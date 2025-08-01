@@ -1,0 +1,65 @@
+//
+//  Eulerziegel_ArraySwiftTests.swift
+//  Eulerziegel-ArraySwiftTests
+//
+//  Created by Fritz Chen on 15.07.25.
+//
+
+import Testing
+import Foundation
+
+let e = 1_000_000
+let end = Int(sqrt(Double(e) / 2).rounded(.up))
+
+typealias ARGS = (end: GanzZahl, cnt: GanzZahl)
+
+let argsA: [ARGS] = [
+    (     1_000,   5),
+    (    10_000,  19),
+    (    50_000,  44),
+    ( 1_000_000, 226),
+]
+
+let argsM: [ARGS] = [
+    (        23,   7),
+    (        71,  24),
+    (       224,  91),
+    (       500, 225),
+]
+
+struct Eulerziegel_ArraySwiftTests {
+    
+    private func calc(_ ez: Eulerziegel, cnt: Int) {
+        ez.calcBlocks()
+        ez.calcBricks()
+        
+        /*
+        print()
+        print("*** showCounts ***")
+        ez.showCounts()
+        */
+        
+        #expect(ez.bricks.count == cnt)
+    }
+    
+    @Test("Calc A", arguments: argsA )
+    func testCalcA(_ i: ARGS) async throws {
+        
+        let ez: Eulerziegel
+        ez = Eulerziegel(a: i.end)
+        calc(ez, cnt: i.cnt)
+    }
+    
+    @Test("Calc M", arguments: argsM )
+    func testCalcM(_ i: ARGS) async throws {
+        
+        let ez: Eulerziegel
+        ez = Eulerziegel(m: i.end)
+        calc(ez, cnt: i.cnt)
+    }
+
+    @Test func testClassBlocks() async throws {
+        let blocks = Blocks(m: 3_000)
+        blocks.calc()
+    }
+}
