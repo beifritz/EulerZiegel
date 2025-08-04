@@ -7,20 +7,26 @@
 
 import Foundation
 
-let end = 22
+let end = 25
 let ez = Eulerziegel(m: end)
 
 print("****")
 ez.calcBlocks()
 for b in ez.blocks {
-    print(b)
+    //print(b)
 }
+
+//ez.blocks
 
 print("****")
 ez.calcBricks()
-print(ez.bricks)
+for b in ez.bricks {
+    //print(b)
+}
 
-ez.showCounts()
+//print(ez.bricks)
+
+print(ez)
 
 //for l in erg {
 //    print(l)

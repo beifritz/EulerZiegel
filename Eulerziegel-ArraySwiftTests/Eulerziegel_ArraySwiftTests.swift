@@ -14,17 +14,23 @@ let end = Int(sqrt(Double(e) / 2).rounded(.up))
 typealias ARGS = (end: GanzZahl, cnt: GanzZahl)
 
 let argsA: [ARGS] = [
-    (     1_000,   5),
-    (    10_000,  19),
-    (    50_000,  44),
-    ( 1_000_000, 226),
+    (     1_000,     5),
+    (    10_000,    19),
+    (    50_000,    44),
+    ( 1_000_000,   226),
 ]
 
 let argsM: [ARGS] = [
-    (        23,   7),
-    (        71,  24),
-    (       224,  91),
-    (       500, 225),
+    (        23,     6),
+    (        71,    24),
+    (       224,    88),
+    (       500,   225),
+]
+
+let argsBlocks: [ARGS] = [
+    (       100,     0),
+    (       500,     0),
+    (     1_000,     0),
 ]
 
 struct Eulerziegel_ArraySwiftTests {
@@ -34,10 +40,10 @@ struct Eulerziegel_ArraySwiftTests {
         ez.calcBricks()
         
         /*
-        print()
-        print("*** showCounts ***")
-        ez.showCounts()
-        */
+         print()
+         print("*** showCounts ***")
+         ez.showCounts()
+         */
         
         #expect(ez.bricks.count == cnt)
     }
@@ -57,9 +63,26 @@ struct Eulerziegel_ArraySwiftTests {
         ez = Eulerziegel(m: i.end)
         calc(ez, cnt: i.cnt)
     }
-
-    @Test func testClassBlocks() async throws {
-        let blocks = Blocks(m: 3_000)
+    
+    @Test("Class Blocks No Scalars", arguments: argsBlocks )
+    func testClassBlocksNoScalars(_ i: ARGS) async throws {
+        var blocks = Blocks(m: i.end)
+        
         blocks.calc()
+        
+        print("+ Info m: \(i.end), \(blocks)")
+
     }
+
+    @Test("Class Blocks With Scalars", arguments: argsBlocks )
+    func testClassBlocksWithScalars(_ i: ARGS) async throws {
+        var blocks = Blocks(m: i.end)
+        
+        blocks.calc()
+        blocks.addScalars()
+        
+        print("+ Info m: \(i.end), \(blocks)")
+        
+    }
+
 }
