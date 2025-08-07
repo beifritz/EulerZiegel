@@ -28,9 +28,9 @@ let argsM: [ARGS] = [
 ]
 
 let argsBlocks: [ARGS] = [
-    (       100,     0),
-    (       500,     0),
-    (     1_000,     0),
+    (       100,    10),
+    (       500,    10),
+    (     1_000,     5),
 ]
 
 struct Eulerziegel_ArraySwiftTests {
@@ -66,21 +66,23 @@ struct Eulerziegel_ArraySwiftTests {
     
     @Test("Class Blocks No Scalars", arguments: argsBlocks )
     func testClassBlocksNoScalars(_ i: ARGS) async throws {
-        var blocks = Blocks(m: i.end)
+        let blocks = Blocks(m: i.end * i.cnt)
         
         blocks.calc()
+        blocks.sortB()
         
         print("+ Info m: \(i.end), \(blocks)")
 
     }
 
-    @Test("Class Blocks With Scalars", arguments: argsBlocks )
+    @Test("Class Blocks With Scalars", .timeLimit(.minutes(1)) ,arguments: argsBlocks )
     func testClassBlocksWithScalars(_ i: ARGS) async throws {
-        var blocks = Blocks(m: i.end)
+        let blocks = Blocks(m: i.end)
         
         blocks.calc()
         blocks.addScalars()
-        
+        blocks.sortB()
+
         print("+ Info m: \(i.end), \(blocks)")
         
     }

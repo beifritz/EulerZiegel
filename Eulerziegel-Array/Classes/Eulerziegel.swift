@@ -40,7 +40,7 @@ class Eulerziegel : CustomStringConvertible {
     func calcBlocks() {
         _blocks.calc()
         _blocks.addScalars()
-        _blocks.sort()
+        _blocks.sortB()
     }
     
     func calcBricks() {

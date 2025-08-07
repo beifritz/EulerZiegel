@@ -11,10 +11,18 @@
 
 import Foundation
 
-struct Blocks: CustomStringConvertible {
+typealias Point2D = (a: GanzZahl, b: GanzZahl)
+
+class Blocks: CustomStringConvertible {
     
     private var _data: [Block] = []
+    
+    /// ends from array and calc
+    /// - Parameter a: is the end of array
+    /// - Parameter m: is the end of euklit cals
     private let _end: (a: GanzZahl, m: GanzZahl)
+    
+    /// if true then a side else b side
     private let _maxA: Bool
     
     init(a: GanzZahl) {
@@ -32,7 +40,7 @@ struct Blocks: CustomStringConvertible {
         initData()
     }
     
-    private mutating func initData() {
+    private func initData() {
         for i in 0...self._end.a {
             _data.append(Block(i, _end.a))
         }
@@ -60,18 +68,22 @@ struct Blocks: CustomStringConvertible {
         _data.filter(\.noEmpty)
     }
     
+    var all: [Block] {
+        _data
+    }
+    
     var maxValue: GanzZahl {
         noEmptys.map(\.maxValue).max() ?? 0
     }
     
-    private mutating func _add(_ x: GanzZahl, _ z: GanzZahl) {
+    private func _add(_ x: GanzZahl, _ y: GanzZahl) {
         
-        let (a, b) = x < z ? (x, z) : (z, x)
+        let (a, b) = x < y ? (x, y) : (y, x)
         
         let endA = _maxA ? a : b
         
         if endA <= _end.a {
-            let b = BSide(b: b, s: gcd(a, b))
+            let b = Side(side: b, scalar: gcd(a, b))
             _data[a].add(b)
         }
     }
@@ -85,7 +97,7 @@ struct Blocks: CustomStringConvertible {
         return _data[a]
     }
     
-    mutating func addScalars() {
+    func addScalars() {
         
         for blk in noEmptys {
             for (a, b) in blk.scalars {
@@ -95,10 +107,11 @@ struct Blocks: CustomStringConvertible {
         
     }
     
-    mutating func calc() {
+    func calc() {
         
         for m in 2..._end.m {
-            for n in 1..<m {
+            let von = (m & 1) + 1
+            for n in stride(from: von, through: m, by: 2) {
                 
                 guard gcd(m, n) == 1 else {
                     continue
@@ -107,28 +120,32 @@ struct Blocks: CustomStringConvertible {
                 let a = m*m - n*n
                 let b = 2 * m*n
                 
-                
+                /*
                 guard gcd(a, b) == 1 else {
                     continue
                 }
+                */
                 
                 _add(a, b)
             }
         }
     }
     
-    func sort() {
-        for var blk in noEmptys {
-            blk.sort()
+    func sortB() {
+        for a in noEmptys.map(\.a.side) {
+            //let re = _data[blk.a.side].bSides.sorted(by: {$0 < $1})
+            _data[a].sortBSides()
+            //print("++++++++", re)
+            //a.sortBSides()
         }
     }
     
     var bricks: [Brick] {
         
-        var result:[Brick] = []
+        var result: [Brick] = []
         
         for block in noEmptys {
-            let a = block.a
+            let a = block.a.side
             for b in block.sidesB {
                 guard let sidesC = get(b)?.findc(block) else {
                     continue
@@ -146,84 +163,91 @@ struct Blocks: CustomStringConvertible {
     
 }
 
-struct BSide: Comparable {
+struct Side: Comparable, CustomStringConvertible {
     
-    let b, s: GanzZahl
+    var description: String {
+        "(side: \(side), scalar: \(scalar))"
+    }
+    
+    let side, scalar: GanzZahl
 
-    static func < (lhs: BSide, rhs: BSide) -> Bool {
-        return lhs.b < rhs.b
+    static func < (lhs: Side, rhs: Side) -> Bool {
+        lhs.side < rhs.side // && lhs.scalar < rhs.scalar
     }
     
-    static func == (lhs: BSide, rhs: BSide) -> Bool {
-        return lhs.b == rhs.b
+    static func == (lhs: Side, rhs: Side) -> Bool {
+        lhs.side == rhs.side //&& lhs.scalar == rhs.scalar
     }
-    
 }
 
 struct Block {
     
-    let a: GanzZahl
-    let maxScalar: GanzZahl
-    private var sides: [BSide] = []
+    let a: Side
+    var bSides: [Side] = []
     
+    var maxScalar: GanzZahl {
+        a.scalar
+    }
+
     var sidesB: [GanzZahl] {
-        sides.map(\.b)
+        bSides.map(\.side)
     }
     
     func findc(_ b: Block) -> [GanzZahl] {
-        sides.filter({b.sides.contains($0)}).map(\.b)
+        bSides.filter({bb in b.bSides.contains(where: {$0 == bb} )}).map(\.side)
     }
     
     var noEmpty: Bool {
-        !sides.isEmpty
+        !bSides.isEmpty
     }
     
     var maxValue: GanzZahl {
-        sides.max()?.b ?? 0
+        bSides.max()?.side ?? 0
     }
     
     var countScalarsNO: Int {
-        sides.count(where: {$0.s == 1})
+        bSides.count(where: {$0.scalar == 1})
     }
     
     var countScalarsYES: Int {
-        sides.count(where: {$0.s >= 2})
+        bSides.count(where: {$0.scalar >= 2})
     }
     
     init(_ a: GanzZahl, _ end: GanzZahl) {
-        self.a = a
-        self.maxScalar = a == 0 ? 0 : end / a
+        let scalar = a == 0 ? 0 : end / a
+        self.a = Side(side: a, scalar: scalar)
     }
     
-    mutating func add(_ b: BSide) {
+    mutating func add(_ b: Side) {
         
-        if !sides.contains(b) {
+        if !bSides.contains(b) {
             /*
              guard let b = Triplet(a, b)?.b else {
              return
              }
              */
             //let s = gcd(a, b.b)
-            sides.append(b)
+            bSides.append(b)
+            //bSides += [b]
         }
     }
     
-    mutating func sort() {
-        sides.sort(by: <)
+    mutating func sortBSides() {
+        bSides.sort(by: <)
     }
     
-    var scalars: [(a: GanzZahl, b: GanzZahl)] {
+    var scalars: [Point2D] {
         
         guard maxScalar > 1 else {
             return []
         }
         
-        var result: [(GanzZahl, GanzZahl)] = []
+        var result: [Point2D] = []
         
         for s in 2...maxScalar {
-            let sa = s * a
-            for side in sides  {
-                let n = (sa, s * side.b)
+            let sa = s * a.side
+            for b in bSides  {
+                let n = (sa, s * b.side)
                 result.append(n)
             }
         }

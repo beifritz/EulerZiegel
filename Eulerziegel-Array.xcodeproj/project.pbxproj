@@ -30,9 +30,9 @@
 				Classes/Block.swift,
 				Classes/Brick.swift,
 				Classes/Eulerziegel.swift,
-				Extentions.swift,
+				Classes/Extentions.swift,
+				Classes/Triplet.swift,
 				GDC.swift,
-				Triplet.swift,
 			);
 			target = 9FF7BCE82E25E17B00648410 /* Eulerziegel-ArraySwiftTests */;
 		};
