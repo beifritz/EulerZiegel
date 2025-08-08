@@ -48,6 +48,7 @@ struct Eulerziegel_ArraySwiftTests {
         #expect(ez.bricks.count == cnt)
     }
     
+    // min: 1.606
     @Test("Calc A", arguments: argsA )
     func testCalcA(_ i: ARGS) async throws {
         
@@ -56,6 +57,7 @@ struct Eulerziegel_ArraySwiftTests {
         calc(ez, cnt: i.cnt)
     }
     
+    // min: 2.878
     @Test("Calc M", arguments: argsM )
     func testCalcM(_ i: ARGS) async throws {
         
@@ -64,6 +66,7 @@ struct Eulerziegel_ArraySwiftTests {
         calc(ez, cnt: i.cnt)
     }
     
+    // min: 5.440 seconds
     @Test("Class Blocks No Scalars", arguments: argsBlocks )
     func testClassBlocksNoScalars(_ i: ARGS) async throws {
         let blocks = Blocks(m: i.end * i.cnt)
@@ -75,6 +78,7 @@ struct Eulerziegel_ArraySwiftTests {
 
     }
 
+    // min: 4.817
     @Test("Class Blocks With Scalars", .timeLimit(.minutes(1)) ,arguments: argsBlocks )
     func testClassBlocksWithScalars(_ i: ARGS) async throws {
         let blocks = Blocks(m: i.end)

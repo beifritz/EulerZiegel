@@ -13,7 +13,7 @@ let ez = Eulerziegel(a: end)
 print("****")
 ez.calcBlocks()
 for b in ez.blocks {
-    print(b)
+    //print(b)
 }
 
 //ez.blocks

@@ -19,18 +19,31 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		9F03902E2E44E33100377B94 /* Eulerziegel_ArrayClassTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Eulerziegel_ArrayClassTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9FF7BCCE2E24129300648410 /* Eulerziegel-Array */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = "Eulerziegel-Array"; sourceTree = BUILT_PRODUCTS_DIR; };
 		9FF7BCE92E25E17B00648410 /* Eulerziegel-ArraySwiftTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Eulerziegel-ArraySwiftTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		9F0390362E44E39400377B94 /* Exceptions for "Eulerziegel-Array" folder in "Eulerziegel_ArrayClassTests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Classes/Block.swift,
+				Classes/Side.swift,
+				GDC.swift,
+			);
+			target = 9F03902D2E44E33100377B94 /* Eulerziegel_ArrayClassTests */;
+		};
 		9FF7BCF12E25E25B00648410 /* Exceptions for "Eulerziegel-Array" folder in "Eulerziegel-ArraySwiftTests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Classes/Block.swift,
+				Classes/Blocks.swift,
 				Classes/Brick.swift,
+				Classes/Bricks.swift,
 				Classes/Eulerziegel.swift,
 				Classes/Extentions.swift,
+				Classes/Side.swift,
 				Classes/Triplet.swift,
 				GDC.swift,
 			);
@@ -39,10 +52,16 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		9F03902F2E44E33100377B94 /* Eulerziegel_ArrayClassTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Eulerziegel_ArrayClassTests;
+			sourceTree = "<group>";
+		};
 		9FF7BCD02E24129300648410 /* Eulerziegel-Array */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				9FF7BCF12E25E25B00648410 /* Exceptions for "Eulerziegel-Array" folder in "Eulerziegel-ArraySwiftTests" target */,
+				9F0390362E44E39400377B94 /* Exceptions for "Eulerziegel-Array" folder in "Eulerziegel_ArrayClassTests" target */,
 			);
 			path = "Eulerziegel-Array";
 			sourceTree = "<group>";
@@ -55,6 +74,13 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		9F03902B2E44E33100377B94 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		9FF7BCCB2E24129300648410 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -77,6 +103,7 @@
 			children = (
 				9FF7BCD02E24129300648410 /* Eulerziegel-Array */,
 				9FF7BCEA2E25E17B00648410 /* Eulerziegel-ArraySwiftTests */,
+				9F03902F2E44E33100377B94 /* Eulerziegel_ArrayClassTests */,
 				9FF7BCCF2E24129300648410 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -86,6 +113,7 @@
 			children = (
 				9FF7BCCE2E24129300648410 /* Eulerziegel-Array */,
 				9FF7BCE92E25E17B00648410 /* Eulerziegel-ArraySwiftTests.xctest */,
+				9F03902E2E44E33100377B94 /* Eulerziegel_ArrayClassTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -93,6 +121,28 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		9F03902D2E44E33100377B94 /* Eulerziegel_ArrayClassTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9F0390342E44E33100377B94 /* Build configuration list for PBXNativeTarget "Eulerziegel_ArrayClassTests" */;
+			buildPhases = (
+				9F03902A2E44E33100377B94 /* Sources */,
+				9F03902B2E44E33100377B94 /* Frameworks */,
+				9F03902C2E44E33100377B94 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				9F03902F2E44E33100377B94 /* Eulerziegel_ArrayClassTests */,
+			);
+			name = Eulerziegel_ArrayClassTests;
+			packageProductDependencies = (
+			);
+			productName = Eulerziegel_ArrayClassTests;
+			productReference = 9F03902E2E44E33100377B94 /* Eulerziegel_ArrayClassTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		9FF7BCCD2E24129300648410 /* Eulerziegel-Array */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 9FF7BCD52E24129300648410 /* Build configuration list for PBXNativeTarget "Eulerziegel-Array" */;
@@ -147,6 +197,9 @@
 				LastSwiftUpdateCheck = 1640;
 				LastUpgradeCheck = 1640;
 				TargetAttributes = {
+					9F03902D2E44E33100377B94 = {
+						CreatedOnToolsVersion = 16.4;
+					};
 					9FF7BCCD2E24129300648410 = {
 						CreatedOnToolsVersion = 16.4;
 					};
@@ -171,11 +224,19 @@
 			targets = (
 				9FF7BCCD2E24129300648410 /* Eulerziegel-Array */,
 				9FF7BCE82E25E17B00648410 /* Eulerziegel-ArraySwiftTests */,
+				9F03902D2E44E33100377B94 /* Eulerziegel_ArrayClassTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		9F03902C2E44E33100377B94 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		9FF7BCE72E25E17B00648410 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -186,6 +247,13 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		9F03902A2E44E33100377B94 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		9FF7BCCA2E24129300648410 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -203,6 +271,34 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
+		9F0390322E44E33100377B94 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "de.beifritz.Eulerziegel-ArrayClassTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		9F0390332E44E33100377B94 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "de.beifritz.Eulerziegel-ArrayClassTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
 		9FF7BCD32E24129300648410 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -370,6 +466,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		9F0390342E44E33100377B94 /* Build configuration list for PBXNativeTarget "Eulerziegel_ArrayClassTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9F0390322E44E33100377B94 /* Debug */,
+				9F0390332E44E33100377B94 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		9FF7BCC92E24129300648410 /* Build configuration list for PBXProject "Eulerziegel-Array" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
