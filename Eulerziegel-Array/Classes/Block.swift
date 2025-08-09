@@ -13,34 +13,60 @@ import Foundation
 
 
 struct Block {
-    
+
     typealias Point2D = (a: GanzZahl, b: GanzZahl)
     typealias GanzZahl = Int
-    typealias SideType = Side
-    
+    typealias SideType = GanzZahl
+
+//    struct Side: Comparable, CustomStringConvertible, Hashable {
+//        
+//        let side: GanzZahl
+////        let scalar: Bool
+//
+//        var description: String {
+//            "\(side)" // \(scalar ? "s" : "p")"
+//        }
+//        
+//        static func < (lhs: Self, rhs: Self) -> Bool {
+//            lhs.side < rhs.side
+//        }
+//        
+////        static func == (lhs: Self, rhs: Self) -> Bool {
+////            lhs.side == rhs.side
+////        }
+//    
+////        func hash(into hasher: inout Hasher) {
+////            hasher.combine(side)
+////        }
+//
+//    }
+
     let a: GanzZahl
-    let maxScalar: GanzZahl
-    var bSides: [SideType] = []
+    var maxScalar: GanzZahl = 0
+    var bSides = Set<SideType>()
     
-    var sidesB: [GanzZahl] {
-        bSides.map(\.side)
-    }
+//    var sidesB: [GanzZahl] {
+//        bSides.map(\.side)
+//    }
     
-    func findc(_ b: Block) -> [GanzZahl] {
-        
-        var result: [GanzZahl] = []
-        let cSides = b.bSides
-        
-        for bSide in bSides {
-            for cSide in cSides {
-                if bSide.side == cSide.side {
-                    result.append(cSide.side)
-                }
-            }
-        }
-        
-        return result
-        
+//    func findc(_ b: Block) -> [GanzZahl] {
+//        
+//        let cSides = b.bSides
+//        let result = bSides.intersection(cSides)
+//        
+//        var result: [GanzZahl] = []
+//        let cSides = b.bSides
+//        
+//        for bSide in bSides {
+//            for cSide in cSides {
+//                if bSide.side == cSide.side {
+//                    result.append(cSide.side)
+//                }
+//            }
+//        }
+//        
+//        return result.map(\.side)
+//        
 //        bSides.filter( {
 //            a in
 //            b.bSides.contains(where: {
@@ -48,50 +74,69 @@ struct Block {
 //                a.side == b.side
 //            })
 //        } ).map(\.side)
-
-    }
+//
+//    }
     
     var noEmpty: Bool {
         !bSides.isEmpty
     }
     
     var maxValue: GanzZahl {
-        bSides.max()?.side ?? 0
+        bSides.max() ?? 0
     }
     
     var countScalarsNO: Int {
-        bSides.count(where: {$0.scalar == false})
+        bSides.count(where: {gcd($0, a).isScalar == true})
     }
     
     var countScalarsYES: Int {
-        bSides.count(where: {$0.scalar == true})
+        bSides.count(where: {gcd($0, a).isScalar == false})
     }
     
-    init(_ a: GanzZahl, _ end: GanzZahl) {
-        self.maxScalar = a == 0 ? 0 : end / a
-        self.a = a
-    }
+//    init(_ a: GanzZahl) {
+//        self.a = a
+//    }
     
-    mutating func add(_ b: SideType) {
+//    init(_ a: GanzZahl, _ end: GanzZahl) {
+//        self.maxScalar = a == 0 ? 0 : end / a
+//        self.a = a
+//    }
+    
+//    mutating func add(_ b: SideType) {
+//        
+//        //if !bSides.contains(b) {
+//            /*
+//             guard let b = Triplet(a, b)?.b else {
+//             return
+//             }
+//             */
+//            //let s = gcd(a, b.b)
+////            bSides.append(b)
+//            //bSides += [b]
+//        //}
+//        
+//        bSides.insert(b)
+//    }
+    
+    mutating func setMaxScalar(_ a: GanzZahl) {
         
-        //if !bSides.contains(b) {
-            /*
-             guard let b = Triplet(a, b)?.b else {
-             return
-             }
-             */
-            //let s = gcd(a, b.b)
-            bSides.append(b)
-            //bSides += [b]
-        //}
+        guard maxScalar == 0 else {
+            return
+        }
+        
+        guard a != 0 else {
+            return
+        }
+        
+        maxScalar = a
     }
     
-    mutating func sort() {
-        let uniq = Set(bSides)
-        let sides = uniq.sorted(by: <)
-        bSides = sides
-    }
-    
+//    mutating func sort() {
+////        let uniq = Set(bSides)
+////        let sides = uniq.sorted(by: <)
+////        bSides = sides
+//    }
+//    
     var scalars: [Point2D] {
         
         guard maxScalar > 1 else {
@@ -103,8 +148,8 @@ struct Block {
         for s in 2...maxScalar {
             let sa = s * a
             for b in bSides  {
-                let n = (sa, s * b.side)
-                result.append(n)
+                let sb = s * b
+                result.append((sa, sb))
             }
         }
         

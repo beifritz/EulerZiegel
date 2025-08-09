@@ -35,7 +35,7 @@ let argsBlocks: [ARGS] = [
 
 struct Eulerziegel_ArraySwiftTests {
     
-    private func calc(_ ez: Eulerziegel, cnt: Int) {
+    private func calc(_ ez: Eulerziegel, cnt: GanzZahl) {
         ez.calcBlocks()
         ez.calcBricks()
         
@@ -48,7 +48,7 @@ struct Eulerziegel_ArraySwiftTests {
         #expect(ez.bricks.count == cnt)
     }
     
-    // min: 1.606
+    // min: 1.471
     @Test("Calc A", arguments: argsA )
     func testCalcA(_ i: ARGS) async throws {
         
@@ -57,7 +57,7 @@ struct Eulerziegel_ArraySwiftTests {
         calc(ez, cnt: i.cnt)
     }
     
-    // min: 2.878
+    // min: 2.776
     @Test("Calc M", arguments: argsM )
     func testCalcM(_ i: ARGS) async throws {
         
@@ -72,20 +72,20 @@ struct Eulerziegel_ArraySwiftTests {
         let blocks = Blocks(m: i.end * i.cnt)
         
         blocks.calc()
-        blocks.sortB()
+//        blocks.sortB()
         
         print("+ Info m: \(i.end), \(blocks)")
 
     }
 
-    // min: 4.817
+    // min: 4.656
     @Test("Class Blocks With Scalars", .timeLimit(.minutes(1)) ,arguments: argsBlocks )
     func testClassBlocksWithScalars(_ i: ARGS) async throws {
         let blocks = Blocks(m: i.end)
         
         blocks.calc()
         blocks.addScalars()
-        blocks.sortB()
+//        blocks.sortB()
 
         print("+ Info m: \(i.end), \(blocks)")
         

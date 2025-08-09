@@ -7,11 +7,11 @@
 
 import Foundation
 
-extension KommaZahl {
+extension Double {
     var isInt: Bool { floor(self) == self }
 }
 
-extension GanzZahl {
+extension BinaryInteger {
 
     var frm: String {
 
@@ -21,6 +21,10 @@ extension GanzZahl {
         formatter.numberStyle = .decimal
         
         return formatter.string(for: self) ?? "\(self)"
+    }
+    
+    var isScalar: Bool {
+        self > 1
     }
 
 }

@@ -9,8 +9,8 @@
 import Foundation
 
 extension KommaZahl {
-    func toInt() -> Int {
-        return Int(self)
+    func toInt() -> GanzZahl {
+        return GanzZahl(self)
     }
 }
 
@@ -41,8 +41,9 @@ extension Sequence where Iterator.Element == Int {
     }
 }
 
-class Triplet : Hashable, CustomStringConvertible {
-    
+//class Triplet : Hashable, CustomStringConvertible {
+class Triplet : CustomStringConvertible {
+
     var description: String {
         let result: (a: GanzZahl, b: GanzZahl, c: GanzZahl, s:GanzZahl) = (a, b, c, scalar)
         return "\(result)"
@@ -56,24 +57,25 @@ class Triplet : Hashable, CustomStringConvertible {
         return lhs.a < rhs.a && lhs.b < rhs.b
     }
     
-    static func > (lhs: Triplet, rhs: Triplet) -> Bool {
-        return !(lhs < rhs)
-    }
+//    static func > (lhs: Triplet, rhs: Triplet) -> Bool {
+//        return !(lhs < rhs)
+//    }
 
-    func hash(into hasher: inout Hasher) {
-        hasher.combine(a)
-        hasher.combine(b)
-        hasher.combine(c)
-    }
+//    func hash(into hasher: inout Hasher) {
+//        hasher.combine(a)
+//        hasher.combine(b)
+//        hasher.combine(c)
+//    }
 
     let a, b, c, scalar: GanzZahl
     
     convenience init?(_ a: GanzZahl, _ b: GanzZahl) {
-        let c = sqrt(KommaZahl(a*a + b*b))
-        guard c.isInt else {
+        let ctmp = sqrt(KommaZahl(a*a + b*b))
+        guard ctmp.isInt else {
             return nil
         }
-        self.init(a, b, c.toInt())
+        let c = GanzZahl(ctmp)
+        self.init(a, b, c)
     }
 
     init?(_ num1: GanzZahl, _ num2: GanzZahl, _ num3: GanzZahl) {
@@ -95,37 +97,37 @@ class Triplet : Hashable, CustomStringConvertible {
         return aSquared + bSquared == cSquared
     }
 
-    static func Where(_ start: Int = 1, maxFactor: Int, sum: Int? = nil) -> [[Int]] {
-
-        var result = [[Int]]()
-        var dupeTracker = Set<Int>()
-
-        for i in (start...maxFactor) {
-            for j in (start...maxFactor) {
-                for k in (start...maxFactor) {
-
-                    var intArray = [Int]()
-                    intArray.append(i)
-                    intArray.append(j)
-                    intArray.append(k)
-                    intArray.sort()
-
-                    if let sum = sum {
-                        if intArray.sum != sum {
-                            continue
-                        }
-                    }
-
-                    if Triplet(i, j, k)?.isPythagorean ?? false {
-                        let product = intArray.product
-                        if dupeTracker.insert(product).inserted {
-                            result.append(intArray)
-                        }
-                    }
-                }
-            }
-        }
-
-        return result
-    }
+//    static func Where(_ start: Int = 1, maxFactor: Int, sum: Int? = nil) -> [[Int]] {
+//
+//        var result = [[Int]]()
+//        var dupeTracker = Set<Int>()
+//
+//        for i in (start...maxFactor) {
+//            for j in (start...maxFactor) {
+//                for k in (start...maxFactor) {
+//
+//                    var intArray = [Int]()
+//                    intArray.append(i)
+//                    intArray.append(j)
+//                    intArray.append(k)
+//                    intArray.sort()
+//
+//                    if let sum = sum {
+//                        if intArray.sum != sum {
+//                            continue
+//                        }
+//                    }
+//
+//                    if Triplet(GanzZahl(i), GanzZahl(j), GanzZahl(k))?.isPythagorean ?? false {
+//                        let product = intArray.product
+//                        if dupeTracker.insert(product).inserted {
+//                            result.append(intArray)
+//                        }
+//                    }
+//                }
+//            }
+//        }
+//
+//        return result
+//    }
 }

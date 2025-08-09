@@ -9,7 +9,7 @@ import Foundation
 
 class Blocks: CustomStringConvertible {
     
-    typealias GanzZahl = Int
+    typealias GanzZahl = Block.GanzZahl
     
     private var _data: [Block] = []
     
@@ -22,8 +22,8 @@ class Blocks: CustomStringConvertible {
     private let _maxA: Bool
     
     init(a: GanzZahl) {
-        let m = sqrt(Double(a/2)).rounded(.up) + 1
-        self._end = (a, m.toInt())
+        let m = GanzZahl(sqrt(Double(a/2)).rounded(.up) + 1)
+        self._end = (a, m)
         self._maxA = false
         initData()
     }
@@ -38,7 +38,7 @@ class Blocks: CustomStringConvertible {
     
     private func initData() {
         for i in 0...self._end.a {
-            _data.append(Block(i, _end.a))
+            _data.append(Block(a: i))
         }
     }
     
@@ -46,7 +46,7 @@ class Blocks: CustomStringConvertible {
         let a = _data.count - 1
         let b = maxValue
         let (p, s) = countScalars
-                
+        
         let txt = "\(type(of: self))(Primitive: %@, Scalare: %@, MaxA: %@, MaxB: %@)"
         let result = String(format: txt, p.frm, s.frm, a.frm, b.frm)
         
@@ -56,7 +56,7 @@ class Blocks: CustomStringConvertible {
     var countScalars: (p: Int, s: Int) {
         let p = _data.map( {$0.countScalarsNO} ).reduce(0, +)
         let s = _data.map( {$0.countScalarsYES} ).reduce(0, +)
-
+        
         return (p, s)
     }
     
@@ -72,20 +72,29 @@ class Blocks: CustomStringConvertible {
         noEmptys.map(\.maxValue).max() ?? 0
     }
     
-    private func _add(_ x: GanzZahl, _ y: GanzZahl, _ isScalar: Bool) {
+    private func _add(_ x: GanzZahl, _ y: GanzZahl, _ isScalar: Bool) -> Int? {
         
         let (a, b) = x < y ? (x, y) : (y, x)
         
         let endA = _maxA ? a : b
         
-        if endA <= _end.a {
-            let s = isScalar // gcd(a, b) > 1
-            let b = Side(side: b, scalar: s)
-            _data[a].add(b)
+        if endA <= _end.a && a > 0 {
+            //let s = isScalar // gcd(a, b) > 1
+            //let b = Block.Side(side: b)
+            _data[a].bSides.insert(b)
+            //_data[i].add(b)
+//            if isScalar == false {
+//                _data[i].setMaxScalar(_end.a / a)
+//            }
+            return a
         }
+        
+        return nil
     }
     
     func get(_ a: GanzZahl) -> Block? {
+        
+//        let a = Int(a)
         
         guard _data.indices.contains(a) else {
             return nil
@@ -98,7 +107,7 @@ class Blocks: CustomStringConvertible {
         
         for blk in noEmptys {
             for (a, b) in blk.scalars {
-                _add(a, b, true)
+                _ = _add(a, b, true)
             }
         }
         
@@ -118,21 +127,23 @@ class Blocks: CustomStringConvertible {
                 let b = 2 * m*n
                 
                 /*
-                guard gcd(a, b) == 1 else {
-                    continue
-                }
-                */
+                 guard gcd(a, b) == 1 else {
+                 continue
+                 }
+                 */
                 
-                _add(a, b, false)
+                if let i = _add(a, b, false) {
+                    _data[i].setMaxScalar(_end.a / GanzZahl(i))
+                }
             }
         }
     }
     
-    func sortB() {
-        for block in noEmptys {
-            _data[block.a].sort()
-        }
-    }
+//    func sortB() {
+////         for block in noEmptys {
+////            _data[Int(block.a)].sort()
+////        }
+//    }
     
     var bricks: [Brick] {
         
@@ -140,19 +151,45 @@ class Blocks: CustomStringConvertible {
         
         for block in noEmptys {
             let a = block.a
-            for b in block.sidesB {
-                guard let sidesC = get(b)?.findc(block) else {
+            let bSides = block.bSides
+            
+            for bSide in bSides {
+                let b = bSide
+                guard let cSides = get(b)?.bSides.intersection(bSides) else {
                     continue
                 }
-                for c in sidesC {
+                for c in cSides {
                     if let brick = Brick(a, b, c) {
                         result.append(brick)
                     }
                 }
             }
         }
+        
         return result
     }
-
     
+    
+//    var bricks2: [Brick] {
+//        
+//        var result: [Brick] = []
+//        
+//        for block in noEmptys {
+//            let a = block.a
+//            
+//            let cnt = block.sidesB.count
+//            for i in 0..<cnt {
+//                let b = block.bSides[i].side
+//                for j in (i+1)..<cnt {
+//                    let c = block.bSides[j].side
+//                    if let brick = Brick(a, b, c) {
+//                        result.append(brick)
+//                    }
+//                }
+//            }
+//        }
+//        
+//        return result
+//    }
+        
 }

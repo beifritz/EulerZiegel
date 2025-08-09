@@ -7,27 +7,54 @@
 
 import Foundation
 
-let end = 1_000
+#if DEBUG
+let end: Block.GanzZahl = 1000
 let ez = Eulerziegel(a: end)
+#else
+let end: Block.GanzZahl = 10_000_000
+let ez = Eulerziegel(a: end)
+#endif
 
-print("****")
+print("**** calcBlocks")
 ez.calcBlocks()
-for b in ez.blocks {
-    //print(b)
-}
 
-//ez.blocks
-
-print("****")
+print("**** calcBricks")
 ez.calcBricks()
-for b in ez.bricks {
+
+#if DEBUG
+for b in ez.blocks {
     print(b)
 }
 
-//print(ez.bricks)
+for b in ez.bricks {
+    print(b)
+}
+#endif
 
 print(ez)
 
-//for l in erg {
-//    print(l)
-//}
+/*
+ Brick(a: 44, b: 117, c: 240, scalar: 1)
+ Brick(a: 85, b: 132, c: 720, scalar: 1)
+ Brick(a: 140, b: 480, c: 693, scalar: 1)
+ Brick(a: 160, b: 231, c: 792, scalar: 1)
+ *Brick(a: 187, b: 1020, c: 1584, scalar: 1)
+ Brick(a: 240, b: 252, c: 275, scalar: 1)
+ *Brick(a: 429, b: 880, c: 2340, scalar: 1)
+ *Brick(a: 780, b: 2475, c: 2992, scalar: 1)
+ Brick(a: 1008, b: 1100, c: 1155, scalar: 1)
+ Blocks(Primitive: 113, Scalare: 2_695, MaxA: 1_012, MaxB: 22_264)
+ Bricks(Primitive: 9, Scalare: 51)
+ 
+ */
+
+
+/*
+ Brick(a: 44, b: 117, c: 240, scalar: 1)
+ Brick(a: 85, b: 132, c: 720, scalar: 1)
+ Brick(a: 140, b: 480, c: 693, scalar: 1)
+ Brick(a: 160, b: 231, c: 792, scalar: 1)
+ Brick(a: 240, b: 252, c: 275, scalar: 1)
+ Blocks(Primitive: 119, Scalare: 855, MaxA: 1_000, MaxB: 1_000)
+ Bricks(Primitive: 5, Scalare: 5)
+ */
