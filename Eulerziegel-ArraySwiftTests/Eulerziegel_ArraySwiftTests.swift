@@ -9,7 +9,7 @@ import Testing
 import Foundation
 
 let e = 1_000_000
-let end = Int(sqrt(Double(e) / 2).rounded(.up))
+let end: GanzZahl = (e / 2).sqrt()
 
 typealias ARGS = (end: GanzZahl, cnt: GanzZahl)
 
@@ -55,15 +55,24 @@ struct Eulerziegel_ArraySwiftTests {
         let ez: Eulerziegel
         ez = Eulerziegel(a: i.end)
         calc(ez, cnt: i.cnt)
+//        for i in ez.bricks.sorted() {
+//            print(i)
+//        }
+        print(ez)
     }
     
-    // min: 2.776
+    // min: 2.258 / 2.559
     @Test("Calc M", arguments: argsM )
     func testCalcM(_ i: ARGS) async throws {
         
         let ez: Eulerziegel
         ez = Eulerziegel(m: i.end)
         calc(ez, cnt: i.cnt)
+        
+//        for i in ez.bricks.sorted() {
+//            print(i)
+//        }
+        print(ez)
     }
     
     // min: 5.440 seconds
@@ -72,8 +81,6 @@ struct Eulerziegel_ArraySwiftTests {
         let blocks = Blocks(m: i.end * i.cnt)
         
         blocks.calc()
-//        blocks.sortB()
-        
         print("+ Info m: \(i.end), \(blocks)")
 
     }
@@ -85,7 +92,6 @@ struct Eulerziegel_ArraySwiftTests {
         
         blocks.calc()
         blocks.addScalars()
-//        blocks.sortB()
 
         print("+ Info m: \(i.end), \(blocks)")
         

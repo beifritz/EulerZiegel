@@ -27,4 +27,27 @@ extension BinaryInteger {
         self > 1
     }
 
+    func sqrt() -> Double {
+        let num = Double(self)
+        return _math.sqrt(num)
+    }
+    
+    func sqrt() -> Self {
+        let num: Double = sqrt()
+        return Self(num)
+    }
+
+    func sqrt() -> Bool {
+        let num: Double = sqrt()
+        return num.isInt
+    }
+
+    func sqrt() -> Self? {
+        let num: Double = sqrt()
+        guard num.isInt else {
+            return nil
+        }
+        return Self(num)
+    }
+    
 }

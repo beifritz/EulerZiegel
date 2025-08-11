@@ -26,7 +26,7 @@ for b in ez.blocks {
     print(b)
 }
 
-for b in ez.bricks {
+for b in ez.bricks.sorted(by: <) {
     print(b)
 }
 #endif

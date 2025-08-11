@@ -9,7 +9,7 @@ import Foundation
 
 class Bricks: CustomStringConvertible {
     
-    private var _data: [Brick] = []
+    private var _data = Set<Brick>()
     
     var description: String {
         let (p ,s) = (
@@ -25,26 +25,20 @@ class Bricks: CustomStringConvertible {
     
     func get(showScalars: Bool) -> [Brick] {
         if showScalars {
-            return _data.filter({$0.scalar >= 2})
+            return _data.sorted()
         } else {
-            return _data.filter({$0.scalar == 1})
+            return _data.filter({$0.scalar.isScalar == false})
         }
-    }
-    
-    func sort() {
-        _data.sort(by: <)
     }
     
     func add(_ brick: Brick) {
-        if !_data.contains(brick) {
-            _data.append(brick)
-        }
+        _data.insert(brick)
     }
     
-    func calc(_ bricks: [Brick]) {
-        for brick in bricks {
-            self.add(brick)
-        }
-    }
+//    func calc(_ bricks: [Brick]) {
+//        for brick in bricks {
+//            self.add(brick)
+//        }
+//    }
     
 }

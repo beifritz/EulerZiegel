@@ -32,7 +32,3 @@ func gcd(_ m: Int, _ n: Int) -> Int {
         return n
     }
 }
-
-func gcdIsScalar(_ m: Int, _ n: Int) -> Bool {
-    gcd(m, n) == 1
-}

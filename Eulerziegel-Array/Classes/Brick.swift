@@ -8,7 +8,7 @@
 import Foundation
 
 //class Brick : CustomDebugStringConvertible, CustomStringConvertible, Hashable, Comparable {
-struct Brick : Comparable {
+struct Brick : Comparable, Hashable {
 
     let a, b, c, scalar: GanzZahl
     
@@ -31,12 +31,23 @@ struct Brick : Comparable {
         }
     }
     
-//    static func == (lhs: Brick, rhs: Brick) -> Bool {
-//        return lhs.a == rhs.a && lhs.b == rhs.b && lhs.c == rhs.c
-//    }
-
     static func < (lhs: Brick, rhs: Brick) -> Bool {
-        return lhs.a < rhs.a && lhs.b < rhs.b && lhs.c < rhs.c
+        
+        if lhs.a < rhs.a {
+            return true
+        }
+        if lhs.a > rhs.a {
+            return false
+        }
+        
+        if lhs.b < rhs.b {
+            return true
+        }
+        if lhs.b > rhs.b {
+            return false
+        }
+
+        return lhs.c < rhs.c
     }
     
     private var isBrick: Bool {
@@ -45,8 +56,7 @@ struct Brick : Comparable {
         let (ab, ac, bc) = (aa+bb, aa+cc, bb+cc)
 
         for i in [ab, ac, bc] {
-            let s = sqrt(KommaZahl(i))
-            guard s.isInt else {
+            guard i.sqrt() else {
                 return false
             }
         }
