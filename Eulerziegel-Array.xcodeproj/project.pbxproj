@@ -45,16 +45,10 @@
 				Classes/Bricks.swift,
 				Classes/Eulerziegel.swift,
 				Classes/Extentions.swift,
+				Classes/Side.swift,
 				GDC.swift,
 			);
 			target = 9F0390492E47CD5B00377B94 /* Eulerziegel_ArrayPerform_1_Tests */;
-		};
-		9F0390592E48029700377B94 /* Exceptions for "Eulerziegel-Array" folder in "Eulerziegel-Array" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Classes/Side.swift,
-			);
-			target = 9FF7BCCD2E24129300648410 /* Eulerziegel-Array */;
 		};
 		9FF7BCF12E25E25B00648410 /* Exceptions for "Eulerziegel-Array" folder in "Eulerziegel-ArraySwiftTests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
@@ -65,6 +59,7 @@
 				Classes/Bricks.swift,
 				Classes/Eulerziegel.swift,
 				Classes/Extentions.swift,
+				Classes/Side.swift,
 				Classes/Triplet.swift,
 				GDC.swift,
 			);
@@ -86,7 +81,6 @@
 		9FF7BCD02E24129300648410 /* Eulerziegel-Array */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				9F0390592E48029700377B94 /* Exceptions for "Eulerziegel-Array" folder in "Eulerziegel-Array" target */,
 				9FF7BCF12E25E25B00648410 /* Exceptions for "Eulerziegel-Array" folder in "Eulerziegel-ArraySwiftTests" target */,
 				9F0390362E44E39400377B94 /* Exceptions for "Eulerziegel-Array" folder in "Eulerziegel_ArrayClassTests" target */,
 				9F0390572E47CEA100377B94 /* Exceptions for "Eulerziegel-Array" folder in "Eulerziegel_ArrayPerform_1_Tests" target */,

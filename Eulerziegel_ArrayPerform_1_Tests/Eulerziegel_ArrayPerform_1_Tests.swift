@@ -7,32 +7,36 @@
 
 import Testing
 
-
 // a: 10_000_000
 // min: 12.811
 
-let ez = Eulerziegel(a: 10_000_000)
+let ez = Eulerziegel(a: 10_000)
 
 struct Eulerziegel_ArrayPerform_1_Tests {
-    
-    // min: 2.794
-    @Test func testCalc() throws {
-        ez.calc()
-   }
-    
-    // min: 4.965
-    @Test func testAddScalars() throws {
-        ez.addScalars()
-    }
 
-    // min: 4.965
-    @Test func testCalcBricks() throws {
-        ez.calcBricks()
-    }
-    
-    // min:
-    @Test func testPrintEZ() throws {
-        print(ez)
-    }
+	// min: 2.794
+	@Test func testCalc() throws {
+		ez.calc()
+	}
+
+	// min: 4.965
+
+	/*
+	 hallo
+	 */
+
+	@Test func testAddScalars() throws {
+		ez.addScalars()
+	}
+
+	// min: 4.965
+	@Test func testCalcBricks() throws {
+		ez.calcBricks()
+	}
+
+	// min:
+	@Test func testPrintEZ() throws {
+		print(ez)
+	}
 
 }

@@ -8,11 +8,11 @@
 import Foundation
 
 #if DEBUG
-let end: Block.GanzZahl = 1000
-let ez = Eulerziegel(a: end)
+	let end: Block.GanzZahl = 1000
+	let ez = Eulerziegel(a: end)
 #else
-let end: Block.GanzZahl = 10_000_000
-let ez = Eulerziegel(a: end)
+	let end: Block.GanzZahl = 10_000_000
+	let ez = Eulerziegel(a: end)
 #endif
 
 print("**** calcBlocks")
@@ -22,13 +22,13 @@ print("**** calcBricks")
 ez.calcBricks()
 
 #if DEBUG
-for b in ez.blocks {
-    print(b)
-}
+	for b in ez.blocks {
+		print(b)
+	}
 
-for b in ez.bricks.sorted(by: <) {
-    print(b)
-}
+	for b in ez.bricks.sorted(by: <) {
+		print(b)
+	}
 #endif
 
 print(ez)
@@ -45,9 +45,8 @@ print(ez)
  Brick(a: 1008, b: 1100, c: 1155, scalar: 1)
  Blocks(Primitive: 113, Scalare: 2_695, MaxA: 1_012, MaxB: 22_264)
  Bricks(Primitive: 9, Scalare: 51)
- 
- */
 
+ */
 
 /*
  Brick(a: 44, b: 117, c: 240, scalar: 1)

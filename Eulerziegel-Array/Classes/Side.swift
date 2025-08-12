@@ -9,23 +9,30 @@
 struct Side: Comparable, CustomStringConvertible, Hashable {
     
     let side: Block.GanzZahl
-    // let scalar: Bool
+    let isScalar: Bool
+	let scalar: Block.GanzZahl
+
+	init(side: Block.GanzZahl, scalar: Block.GanzZahl) {
+		self.side = side
+		self.isScalar = scalar.isScalar
+		self.scalar = scalar
+	}
 
     var description: String {
-        "\(side)" // \(scalar ? "s2" : "p2")"
+        "\(side)\(isScalar ? "" : "*")"
     }
     
     static func < (lhs: Self, rhs: Self) -> Bool {
         lhs.side < rhs.side
     }
     
-//    static func == (lhs: Self, rhs: Self) -> Bool {
-//        lhs.side == rhs.side
-//    }
-//
-//    func hash(into hasher: inout Hasher) {
-//        hasher.combine(side)
-//    }
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.side == rhs.side
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(side)
+    }
 
     
 }

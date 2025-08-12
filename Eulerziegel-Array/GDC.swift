@@ -6,11 +6,11 @@
 //
 
 import Foundation
-    
-func gcd_varadic( _ a: Int, _ b: Int...) -> Int {
-    var x = a
-    b.forEach { y in x = gcd(x, y) }
-    return x
+
+func gcd_varadic(_ a: Int, _ b: Int...) -> Int {
+	var x = a
+	b.forEach { y in x = gcd(x, y) }
+	return x
 }
 
 /// Recursive approach based on the Euclidean algorithm.
@@ -25,10 +25,10 @@ func gcd_varadic( _ a: Int, _ b: Int...) -> Int {
 /// up to be the same in terms of complexity. That said, tail call
 /// elimination is not mutually exclusive to recursion.
 func gcd(_ m: Int, _ n: Int) -> Int {
-    let r: Int = m % n
-    if r != 0 {
-        return gcd(n, r)
-    } else {
-        return n
-    }
+	let r: Int = m % n
+	if r != 0 {
+		return gcd(n, r)
+	} else {
+		return n
+	}
 }
