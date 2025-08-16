@@ -9,19 +9,21 @@
 struct Side: Comparable, CustomStringConvertible, Hashable {
     
     let side: Block.GanzZahl
-    let isScalar: Bool
 	let scalar: Block.GanzZahl
 
 	init(side: Block.GanzZahl, scalar: Block.GanzZahl) {
 		self.side = side
-		self.isScalar = scalar.isScalar
 		self.scalar = scalar
 	}
 
     var description: String {
         "\(side)\(isScalar ? "" : "*")"
     }
-    
+
+	var isScalar: Bool {
+		scalar.isScalar
+	}
+
     static func < (lhs: Self, rhs: Self) -> Bool {
         lhs.side < rhs.side
     }

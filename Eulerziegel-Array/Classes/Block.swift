@@ -9,6 +9,7 @@ import Foundation
 
 struct Block: CustomStringConvertible {
 
+	typealias Point2DScalar = (a: GanzZahl, b: GanzZahl, s: GanzZahl)
 	typealias Point2D = (a: GanzZahl, b: GanzZahl)
 	typealias GanzZahl = Int
 	typealias SideType = Side
@@ -16,6 +17,7 @@ struct Block: CustomStringConvertible {
 	let a: GanzZahl
 	var maxScalar: GanzZahl = 0
 	var bSides = Set<SideType>()
+	var incNoScalar: GanzZahl = 0
 
 	var description: String {
 		let aWithSuffix = "\(a)\(maxScalar == 0 ? " " : "*")"
@@ -52,21 +54,22 @@ struct Block: CustomStringConvertible {
 		}
 
 		maxScalar = a
+		incNoScalar = 1
 	}
 
-	var scalars: [Point2D] {
+	var scalars: [Point2DScalar] {
 
 		guard maxScalar > 1 else {
 			return []
 		}
 
-		var result: [Point2D] = []
+		var result: [Point2DScalar] = []
 
 		for s in 2...maxScalar {
 			let sa = s * a
 			for b in bSides {
 				let sb = s * b.side
-				result.append((sa, sb))
+				result.append((sa, sb, s))
 			}
 		}
 

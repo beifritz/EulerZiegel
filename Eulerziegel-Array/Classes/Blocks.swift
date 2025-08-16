@@ -10,6 +10,7 @@ import Foundation
 class Blocks: CustomStringConvertible {
 
 	typealias GanzZahl = Block.GanzZahl
+	typealias Point3D = (a: GanzZahl, b: GanzZahl, c: GanzZahl)
 
 	private var _data: [Block] = []
 
@@ -41,7 +42,7 @@ class Blocks: CustomStringConvertible {
 	}
 
 	var description: String {
-		let a = _data.count - 1
+		let a = _data.last?.a ?? -1
 		let b = maxValue
 		let (p, s) = countScalars
 
@@ -69,6 +70,26 @@ class Blocks: CustomStringConvertible {
 
 	var maxValue: GanzZahl {
 		noEmptys.map(\.maxValue).max() ?? 0
+	}
+
+	private func _add(_ x: GanzZahl, _ y: GanzZahl, scalar: GanzZahl) -> Int? {
+
+		let a, b: GanzZahl
+		if x < y {
+			(a, b) = (x, y)
+		} else {
+			(a, b) = (y, x)
+		}
+
+		let endA = _maxA ? a : b
+		if endA <= _end.a && a > 0 {
+			let i = Int(a)
+			let side = Side(side: b, scalar: scalar)
+			_data[i].bSides.insert(side)
+			return i
+		}
+
+		return nil
 	}
 
 	private func _add(_ x: GanzZahl, _ y: GanzZahl) -> Int? {
@@ -103,8 +124,8 @@ class Blocks: CustomStringConvertible {
 				continue
 			}
 
-			for (a, b) in blk.scalars {
-				_ = _add(a, b)
+			for (a, b, s) in blk.scalars {
+				_ = _add(a, b, scalar: s)
 			}
 		}
 
@@ -127,16 +148,16 @@ class Blocks: CustomStringConvertible {
 				let a = m * m - n * n
 				let b = 2 * m * n
 
-				if let i = _add(a, b) {
+				if let i = _add(a, b, scalar: 1) {
 					_data[i].setMaxScalar(_end.a / i)
 				}
 			}
 		}
 	}
 
-	var bricks: [Brick] {
+	var bricks: [Point3D] {
 
-		var result: [Brick] = []
+		var result: [Point3D] = []
 
 		for block in _data {
 
@@ -146,29 +167,19 @@ class Blocks: CustomStringConvertible {
 
 			let a = block.a
 			let bSides = block.bSides
-			let aS = maxValue == 0 ? 0 : 1
 
 			for bSide in bSides {
 				let b = bSide.side
-				let bS = bSide.isScalar == false ? 0 : 1
 				guard let blk = _get(b) else {
 					continue
 				}
-				let cS = blk.maxValue == 0 ? 0 : 1
 
-				let sum = aS + bS + cS
-
-				guard sum > 1 else {
-					continue
-				}
 
 				let cSides = blk.bSides
 				let founds = cSides.intersection(bSides)
 
 				for c in founds.map(\.side) {
-					if let brick = Brick(a, b, c) {
-						result.append(brick)
-					}
+					result.append((a, b, c))
 				}
 			}
 		}

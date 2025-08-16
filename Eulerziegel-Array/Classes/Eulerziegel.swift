@@ -48,8 +48,10 @@ class Eulerziegel: CustomStringConvertible {
 	}
 
 	func calcBricks() {
-		for brick in _blocks.bricks {
-			_bricks.add(brick)
+		for (a, b, c) in _blocks.bricks {
+			if let brick = Brick(a, b, c) {
+				_bricks.add(brick)
+			}
 		}
 	}
 }
