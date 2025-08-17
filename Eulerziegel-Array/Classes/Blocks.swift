@@ -10,39 +10,29 @@ import Foundation
 class Blocks: CustomStringConvertible {
 
 	typealias GanzZahl = Block.GanzZahl
-	typealias Point3D = (a: GanzZahl, b: GanzZahl, c: GanzZahl)
+	typealias Point3D = (a: Side, b: Side, c: Side)
+	typealias DataType = [Side: Sides]
 
-	private var _data: [Block] = []
+	private var _data: DataType = [:]
 
 	/// ends from array and calc
 	/// - Parameter a: is the end of array
 	/// - Parameter m: is the end of euklit cals
 	private let _end: (a: GanzZahl, m: GanzZahl)
 
-	/// if true then a side else b side
-	private let _maxA: Bool
-
 	init(a: GanzZahl) {
 		let m: GanzZahl = (a / 2).sqrt()
 		self._end = (a, m)
-		self._maxA = false
-		initData()
 	}
 
 	init(m: GanzZahl) {
 		let n = m - 1
 		let a = 2 * m * n
 		self._end = (a, m)
-		self._maxA = true
-		initData()
-	}
-
-	private func initData() {
-		self._data = (0..._end.a).map({ Block(a: $0) })
 	}
 
 	var description: String {
-		let a = _data.last?.a ?? -1
+		let a = _data.keys.map { $0.side }.max() ?? 0
 		let b = maxValue
 		let (p, s) = countScalars
 
@@ -54,78 +44,60 @@ class Blocks: CustomStringConvertible {
 	}
 
 	var countScalars: (p: Int, s: Int) {
-		let p = _data.map({ $0.countScalarsNO }).reduce(0, +)
-		let s = _data.map({ $0.countScalarsYES }).reduce(0, +)
+		let p = _data.values.map({$0.sides.count(where: {$0.isScalar == false})}).reduce(0, +)
+		let s = _data.values.map({$0.sides.count(where: {$0.isScalar == true })}).reduce(0, +)
 
 		return (p, s)
 	}
 
-	var noEmptys: [Block] {
-		_data.filter(\.noEmpty)
+	var noEmptys: DataType {
+		_data
 	}
 
-	var all: [Block] {
+	var all: DataType {
 		_data
 	}
 
 	var maxValue: GanzZahl {
-		noEmptys.map(\.maxValue).max() ?? 0
+		_data.values.map({ $0.maxSide }).max() ?? 0
 	}
 
-	private func _add(_ x: GanzZahl, _ y: GanzZahl, scalar: GanzZahl) -> Int? {
+	private func _add(_ a: Side, _ b: Side) {
 
-		let a, b: GanzZahl
-		if x < y {
-			(a, b) = (x, y)
+		if _data[a] == nil {
+			_data[a] = .init(side: b)
 		} else {
-			(a, b) = (y, x)
+			_data[a]?.add(side: b)
 		}
-
-		let endA = _maxA ? a : b
-		if endA <= _end.a && a > 0 {
-			let i = Int(a)
-			let side = Side(side: b, scalar: scalar)
-			_data[i].bSides.insert(side)
-			return i
-		}
-
-		return nil
 	}
 
-	private func _add(_ x: GanzZahl, _ y: GanzZahl) -> Int? {
+	private func _add(_ a: Side, _ b: Sides) {
 
-		let (a, b) = x < y ? (x, y) : (y, x)
-
-		let endA = _maxA ? a : b
-		if endA <= _end.a && a > 0 {
-			let i = Int(a)
-			let g = gcd(b, a)
-			let side = Side(side: b, scalar: g)
-			_data[i].bSides.insert(side)
-			return i
+		if _data[a] == nil {
+			_data[a] = .init(sides: b)
+		} else {
+			_data[a]?.add(sides: b)
 		}
-
-		return nil
-	}
-
-	private func _get(_ a: GanzZahl) -> Block? {
-
-		guard _data.indices.contains(a) else {
-			return nil
-		}
-
-		return _data[a]
 	}
 
 	func addScalars() {
 
-		for blk in _data {
-			guard blk.bSides.isEmpty == false else {
+		for (aSide, bSides) in _data {
+
+			guard bSides.isNotEmpty else {
 				continue
 			}
 
-			for (a, b, s) in blk.scalars {
-				_ = _add(a, b, scalar: s)
+			let end = _end.a / aSide.side
+
+			guard end > 1 else {
+				continue
+			}
+
+			for s in 2...end {
+				let sa = aSide * s
+				let sb = bSides * s
+				_add(sa, sb)
 			}
 		}
 
@@ -145,12 +117,20 @@ class Blocks: CustomStringConvertible {
 					continue
 				}
 
-				let a = m * m - n * n
-				let b = 2 * m * n
-
-				if let i = _add(a, b, scalar: 1) {
-					_data[i].setMaxScalar(_end.a / i)
+				let x = m * m - n * n
+				let y = 2 * m * n
+				let a, b: GanzZahl
+				
+				if x > y {
+					(a, b) = (x, y)
+				} else {
+					(a, b) = (y, x)
 				}
+
+				let aSide = Side(a)
+				let bSide = Side(b)
+
+				_add(aSide, bSide)
 			}
 		}
 	}
@@ -159,27 +139,23 @@ class Blocks: CustomStringConvertible {
 
 		var result: [Point3D] = []
 
-		for block in _data {
+		for (aSide, b) in _data {
 
-			guard block.bSides.count > 1 else {
+			let bSides = b.sides
+			guard bSides.count > 1 else {
 				continue
 			}
 
-			let a = block.a
-			let bSides = block.bSides
-
 			for bSide in bSides {
-				let b = bSide.side
-				guard let blk = _get(b) else {
+
+				guard let cSides = _data[bSide]?.sides else {
 					continue
 				}
 
-
-				let cSides = blk.bSides
 				let founds = cSides.intersection(bSides)
 
-				for c in founds.map(\.side) {
-					result.append((a, b, c))
+				for cSide in founds {
+					result.append((aSide, bSide, cSide))
 				}
 			}
 		}

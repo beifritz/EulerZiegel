@@ -19,8 +19,8 @@ class Eulerziegel: CustomStringConvertible {
 	private var _bricks = Bricks()
 	private var _blocks: Blocks
 
-	var blocks: [Block] {
-		_blocks.noEmptys
+	var blocks: Blocks.DataType {
+		_blocks.all
 	}
 
 	var bricks: [Brick] {
@@ -49,7 +49,7 @@ class Eulerziegel: CustomStringConvertible {
 
 	func calcBricks() {
 		for (a, b, c) in _blocks.bricks {
-			if let brick = Brick(a, b, c) {
+			if let brick = Brick(c, b, a) {
 				_bricks.add(brick)
 			}
 		}

@@ -23,10 +23,6 @@ extension BinaryInteger {
 		return formatter.string(for: self) ?? "\(self)"
 	}
 
-	var isScalar: Bool {
-		self > 1
-	}
-
 	func sqrt() -> Double {
 		let num = Double(self)
 		return _math.sqrt(num)

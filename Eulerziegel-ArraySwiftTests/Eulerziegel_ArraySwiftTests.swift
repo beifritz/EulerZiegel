@@ -75,17 +75,18 @@ struct Eulerziegel_ArraySwiftTests {
 		print(ez)
 	}
 
-	// min: 5.440 seconds
+	// min: 4.732 seconds
 	@Test("Class Blocks No Scalars", arguments: argsBlocks)
 	func testClassBlocksNoScalars(_ i: ARGS) async throws {
-		let blocks = Blocks(m: i.end * i.cnt)
+		let end = i.end * i.cnt
+		let blocks = Blocks(m: end)
 
 		blocks.calc()
-		print("+ Info m: \(i.end), \(blocks)")
+		print("+ Info m: \(end), \(blocks)")
 
 	}
 
-	// min: 4.656
+	// min: 3.218
 	@Test(
 		"Class Blocks With Scalars",
 		.timeLimit(.minutes(1)),

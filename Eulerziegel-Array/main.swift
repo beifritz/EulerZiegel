@@ -8,10 +8,10 @@
 import Foundation
 
 #if DEBUG
-	let end: Block.GanzZahl = 1000
+	let end: GanzZahl = 1_000
 	let ez = Eulerziegel(a: end)
 #else
-	let end: Block.GanzZahl = 10_000_000
+	let end: GanzZahl = 10_000_000
 	let ez = Eulerziegel(a: end)
 #endif
 
@@ -22,7 +22,7 @@ print("**** calcBricks")
 ez.calcBricks()
 
 #if DEBUG
-	for b in ez.blocks {
+for b in ez.blocks.sorted(by: {$0.key < $1.key}) {
 		print(b)
 	}
 

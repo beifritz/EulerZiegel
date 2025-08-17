@@ -5,14 +5,31 @@
 //  Created by Fritz Chen on 07.08.25.
 //
 
+extension GanzZahl {
+	var isScalar: Bool {
+		self > 1
+	}
+}
 
 struct Side: Comparable, CustomStringConvertible, Hashable {
     
-    let side: Block.GanzZahl
-	let scalar: Block.GanzZahl
+    let basis, side, scalar: GanzZahl
 
-	init(side: Block.GanzZahl, scalar: Block.GanzZahl) {
+	init(side: GanzZahl, scalar: GanzZahl) {
 		self.side = side
+		self.scalar = scalar
+		self.basis = side / scalar
+	}
+
+	init(_ basis: GanzZahl) {
+		self.side = basis
+		self.basis = basis
+		self.scalar = 1
+	}
+
+	init(basis: GanzZahl, scalar: GanzZahl) {
+		self.basis = basis
+		self.side = basis * scalar
 		self.scalar = scalar
 	}
 
@@ -22,6 +39,14 @@ struct Side: Comparable, CustomStringConvertible, Hashable {
 
 	var isScalar: Bool {
 		scalar.isScalar
+	}
+
+	var square: GanzZahl {
+		side * side
+	}
+
+	static func * (lhs: Self, rhs: GanzZahl) -> Self {
+		.init(basis: lhs.basis, scalar: rhs)
 	}
 
     static func < (lhs: Self, rhs: Self) -> Bool {
@@ -36,5 +61,4 @@ struct Side: Comparable, CustomStringConvertible, Hashable {
         hasher.combine(side)
     }
 
-    
 }

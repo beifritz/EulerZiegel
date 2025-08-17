@@ -46,6 +46,7 @@
 				Classes/Eulerziegel.swift,
 				Classes/Extentions.swift,
 				Classes/Side.swift,
+				Classes/Sides.swift,
 				GDC.swift,
 			);
 			target = 9F0390492E47CD5B00377B94 /* Eulerziegel_ArrayPerform_1_Tests */;
@@ -60,6 +61,7 @@
 				Classes/Eulerziegel.swift,
 				Classes/Extentions.swift,
 				Classes/Side.swift,
+				Classes/Sides.swift,
 				Classes/Triplet.swift,
 				GDC.swift,
 			);
