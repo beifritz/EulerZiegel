@@ -21,6 +21,7 @@
 /* Begin PBXFileReference section */
 		9F03902E2E44E33100377B94 /* Eulerziegel_ArrayClassTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Eulerziegel_ArrayClassTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9F03904A2E47CD5B00377B94 /* Eulerziegel_ArrayPerform_1_Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Eulerziegel_ArrayPerform_1_Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		9F7BBF272E52321500235047 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		9FF7BCCE2E24129300648410 /* Eulerziegel-Array */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = "Eulerziegel-Array"; sourceTree = BUILT_PRODUCTS_DIR; };
 		9FF7BCE92E25E17B00648410 /* Eulerziegel-ArraySwiftTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Eulerziegel-ArraySwiftTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -132,6 +133,7 @@
 		9FF7BCC52E24129300648410 = {
 			isa = PBXGroup;
 			children = (
+				9F7BBF272E52321500235047 /* README.md */,
 				9FF7BCD02E24129300648410 /* Eulerziegel-Array */,
 				9FF7BCEA2E25E17B00648410 /* Eulerziegel-ArraySwiftTests */,
 				9F03902F2E44E33100377B94 /* Eulerziegel_ArrayClassTests */,
