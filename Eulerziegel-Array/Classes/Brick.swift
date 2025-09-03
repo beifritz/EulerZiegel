@@ -11,21 +11,45 @@ import Foundation
 struct Brick: Comparable, Hashable {
 
 	let a, b, c: Side
+	let ab, ac, bc: Triplet
+	let g: Double
+
+	let volume: Int128
 	let scalar: GanzZahl
+
+	var isScalar: Bool {
+		scalar.isScalar
+	}
 
 	init?(_ a: Side, _ b: Side, _ c: Side) {
 
-		if a < b && b < c {
-			self.a = a
-			self.b = b
-			self.c = c
-		} else {
-			let s = [a, b, c].sorted(by: <)
-			self.a = s[0]
-			self.b = s[1]
-			self.c = s[2]
-		}
-		self.scalar = gcd_varadic(self.c.side, self.b.side, self.a.side)
+		let aa = a.square()
+		let bb = b.square()
+		let cc = c.square()
+
+		//		if a < b && b < c {
+		self.a = a
+		self.b = b
+		self.c = c
+		//		} else {
+		//			let s = [a, b, c].sorted(by: <)
+		//			self.a = s[0]
+		//			self.b = s[1]
+		//			self.c = s[2]
+		//		}
+
+		self.scalar = gcd_varadic(self.c.length, self.b.length, self.a.length)
+		self.volume = a.sideConvert() * b.sideConvert() * c.sideConvert()
+
+		guard let ab = Triplet(a.length, b.length) else { return nil }
+		guard let ac = Triplet(a.length, c.length) else { return nil }
+		guard let bc = Triplet(b.length, c.length) else { return nil }
+
+		self.ab = ab
+		self.ac = ac
+		self.bc = bc
+
+		self.g = (aa + bb + cc).squareRoot()
 
 		guard isBrick else {
 			return nil
@@ -33,6 +57,8 @@ struct Brick: Comparable, Hashable {
 	}
 
 	static func < (lhs: Brick, rhs: Brick) -> Bool {
+
+		//		return lhs.volume < rhs.volume
 
 		if lhs.a < rhs.a {
 			return true
@@ -53,11 +79,11 @@ struct Brick: Comparable, Hashable {
 
 	private var isBrick: Bool {
 
-		let (aa, bb, cc) = (a.square, b.square, c.square)
+		let (aa, bb, cc) = (a.square(), b.square(), c.square())
 		let (ab, ac, bc) = (aa + bb, aa + cc, bb + cc)
 
 		for i in [ab, ac, bc] {
-			guard i.sqrt() else {
+			guard i.squareRoot() else {
 				return false
 			}
 		}

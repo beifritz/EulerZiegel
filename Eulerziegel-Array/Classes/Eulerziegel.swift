@@ -7,7 +7,7 @@
 
 import Foundation
 
-typealias GanzZahl = Block.GanzZahl
+typealias GanzZahl = Int
 typealias KommaZahl = Double
 
 class Eulerziegel: CustomStringConvertible {
@@ -18,6 +18,7 @@ class Eulerziegel: CustomStringConvertible {
 
 	private var _bricks = Bricks()
 	private var _blocks: Blocks
+	private var _triplets: Int = 0
 
 	var blocks: Blocks.DataType {
 		_blocks.all
@@ -41,7 +42,8 @@ class Eulerziegel: CustomStringConvertible {
 	}
 
 	func calc() {
-		_blocks.calc()
+		// _blocks.calc()
+		_blocks.createTriplets()
 	}
 	func addScalars() {
 		_blocks.addScalars()
@@ -49,7 +51,7 @@ class Eulerziegel: CustomStringConvertible {
 
 	func calcBricks() {
 		for (a, b, c) in _blocks.bricks {
-			if let brick = Brick(c, b, a) {
+			if let brick = Brick(a, b, c) {
 				_bricks.add(brick)
 			}
 		}

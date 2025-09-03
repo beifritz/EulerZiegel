@@ -27,15 +27,15 @@ struct Block: CustomStringConvertible {
 	}
 
 	var maxValue: GanzZahl {
-		bSides.map(\.side).max() ?? 0
+		bSides.map(\.length).max() ?? 0
 	}
 
 	var countScalarsNO: Int {
-		bSides.count(where: { $0.isScalar == false })
+		bSides.count(where: { $0.scalar == false })
 	}
 
 	var countScalarsYES: Int {
-		bSides.count(where: { $0.isScalar == true })
+		bSides.count(where: { $0.scalar == true })
 	}
 
 }

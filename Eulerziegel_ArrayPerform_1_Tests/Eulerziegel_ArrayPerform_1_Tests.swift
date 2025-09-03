@@ -10,11 +10,12 @@ import Testing
 // a: 10_000_000
 // min: 12.811
 
-let ez = Eulerziegel(a: 10_000_000)
+nonisolated(unsafe) let ez = Eulerziegel(a: 10_000_000)
 
 struct Eulerziegel_ArrayPerform_1_Tests {
 
-	// min: 2.794
+	// New min: 0.412
+	// Old min: 2.794
 	@Test func testCalc() throws {
 		ez.calc()
 	}
@@ -35,4 +36,21 @@ struct Eulerziegel_ArrayPerform_1_Tests {
 		print(ez)
 	}
 
+}
+
+struct Eulerziegel_ArrayPerform_Q_Tests {
+
+	let end = 1_000_000_000
+
+	@Test func wurzel_1() async throws {
+		for i in 1...end {
+			let x = Q_rsqrt(Float(i))
+		}
+	}
+
+	@Test func wurzel_2() async throws {
+		for i in 1...end {
+			let x = InvSqrt(Float(i))
+		}
+	}
 }

@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Numerics
 
 #if DEBUG
 	let end: GanzZahl = 1_000
@@ -16,16 +17,29 @@ import Foundation
 #endif
 
 print("**** calcBlocks")
-ez.calcBlocks()
+ez.calc()
+
+#if DEBUG
+	for b in ez.blocks.sorted(by: { $0.key < $1.key }) {
+		print(b)
+	}
+	print("BlocksCount:", ez.blocks.count)
+#endif
+
+print("**** addScalars")
+ez.addScalars()
+
+#if DEBUG
+	for b in ez.blocks.sorted(by: { $0.key < $1.key }) {
+		print(b)
+	}
+	print("BlocksCount:", ez.blocks.count)
+#endif
 
 print("**** calcBricks")
 ez.calcBricks()
 
 #if DEBUG
-for b in ez.blocks.sorted(by: {$0.key < $1.key}) {
-		print(b)
-	}
-
 	for b in ez.bricks.sorted(by: <) {
 		print(b)
 	}

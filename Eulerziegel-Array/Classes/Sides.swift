@@ -5,50 +5,73 @@
 //  Created by Fritz Chen on 16.08.25.
 //
 
-struct Sides: CustomStringConvertible {
+class Sides: CustomStringConvertible, RandomAccessCollection {
 
-	private var db: Set<Side> = []
+	typealias Index = Int
+	typealias Element = Side
+
+	private var _db: Set<Element> = []
 
 	var description: String {
-		"\(db.sorted(by: >))"
+		"\(_db.sorted(by: >))"
 	}
 
 	var isNotEmpty: Bool {
-		!db.isEmpty
+		!_db.isEmpty
 	}
 
-	var sides: Set<Side> {
-		db
+	var sides: Set<Element> {
+		_db
 	}
 
-	init(side: Side) {
-		self.db = [side]
+	var count: Int {
+		self._db.count
 	}
 
-	init(sides: Self) {
-		self = sides
+	init() {
+		self._db = []
 	}
 
-	init(sides: [Side]) {
-		self.db = Set(sides)
+	init(side: Element) {
+		self._db = [side]
+	}
+
+	init(sides: Sides) {
+		self._db = sides.sides
+	}
+
+	init(sides: [Element]) {
+		self._db = Set(sides)
 	}
 
 	var maxSide: GanzZahl {
-		db.max()?.side ?? 0
+		_db.max()?.length ?? 0
 	}
 
 	@discardableResult
-	mutating func add(side: Side) -> Bool {
-		db.insert(side).inserted
+	func add(_ newElement: Element) -> Bool {
+		_db.insert(newElement).inserted
 	}
 
-	mutating func add(sides: Self) {
-		db = db.union(sides.sides)
+	func add(_ newElements: Set<Element>) {
+		_db = _db.union(newElements)
 	}
 
-	static func * (lhs: Self, rhs: GanzZahl) -> Self {
-		let sides = lhs.db.map({ $0 * rhs })
-		return .init(sides: sides)
+	// MARK: - Collection protocol confirmance
+
+	// Flattened view
+	private var flattened: [Element] {
+		_db.compactMap { $0 }
 	}
+
+	var startIndex: Index { flattened.startIndex }
+	var endIndex: Index { flattened.endIndex }
+
+	subscript(index: Index) -> Element {
+		flattened[index]
+	}
+
+	func index(after i: Index) -> Index { i + 1 }
+	func index(before i: Index) -> Index { i - 1 }
 
 }

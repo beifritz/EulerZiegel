@@ -9,7 +9,7 @@ import Foundation
 import Testing
 
 let e = 1_000_000
-let end: GanzZahl = (e / 2).sqrt()
+let end: GanzZahl = (e / 2).squareRoot()
 
 typealias ARGS = (end: GanzZahl, cnt: GanzZahl)
 
@@ -21,10 +21,10 @@ let argsA: [ARGS] = [
 ]
 
 let argsM: [ARGS] = [
-	(23, 6),
-	(71, 24),
-	(224, 88),
-	(500, 225),
+	(22, 5),
+	(71, 19),
+	(224, 61),
+	(500, 155),
 ]
 
 let argsBlocks: [ARGS] = [

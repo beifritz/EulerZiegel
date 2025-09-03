@@ -9,20 +9,22 @@ import Foundation
 
 class Blocks: CustomStringConvertible {
 
-	typealias GanzZahl = Block.GanzZahl
+	// typealias GanzZahl = Block.GanzZahl
 	typealias Point3D = (a: Side, b: Side, c: Side)
 	typealias DataType = [Side: Sides]
 
 	private var _data: DataType = [:]
+	private var _primitiv = Triplets()
+	private var _bricks = Bricks()
 
 	/// ends from array and calc
 	/// - Parameter a: is the end of array
 	/// - Parameter m: is the end of euklit cals
 	private let _end: (a: GanzZahl, m: GanzZahl)
 
-	init(a: GanzZahl) {
-		let m: GanzZahl = (a / 2).sqrt()
-		self._end = (a, m)
+	convenience init(a: GanzZahl) {
+		let m: GanzZahl = (a / 2).squareRoot()
+		self.init(m: m)
 	}
 
 	init(m: GanzZahl) {
@@ -32,20 +34,50 @@ class Blocks: CustomStringConvertible {
 	}
 
 	var description: String {
-		let a = _data.keys.map { $0.side }.max() ?? 0
+		let a = _data.keys.max()?.length ?? 0
 		let b = maxValue
 		let (p, s) = countScalars
+		let c = _data.count
+		let d = _data.values.map({ $0.sides.count }).reduce(0, +)
 
 		let txt =
-			"\(type(of: self))(Primitive: %@, Scalare: %@, MaxA: %@, MaxB: %@)"
-		let result = String(format: txt, p.frm, s.frm, a.frm, b.frm)
+			"\(type(of: self))(Primitive: %@, Scalare: %@, MaxA: %@, MaxB: %@, CountA: %@, CountB: %@)"
+		let result = String(
+			format: txt,
+			p.frm,
+			s.frm,
+			a.frm,
+			b.frm,
+			c.frm,
+			d.frm
+		)
 
 		return result
 	}
 
 	var countScalars: (p: Int, s: Int) {
-		let p = _data.values.map({$0.sides.count(where: {$0.isScalar == false})}).reduce(0, +)
-		let s = _data.values.map({$0.sides.count(where: {$0.isScalar == true })}).reduce(0, +)
+
+//		var p = 0
+//		var s = 0
+//
+//		for (_, bs) in _data {
+//			for b in bs {
+//				if b.scalar {
+//					s += 1
+//				} else {
+//					p += 1
+//				}
+//			}
+//		}
+
+		func counts(_ b: Bool) -> Int {
+			_data.values.map({
+				$0.sides.count(where: { $0.scalar == b })
+			}).reduce(0, +)
+		}
+
+		let p = counts(false)
+		let s = counts(true)
 
 		return (p, s)
 	}
@@ -58,49 +90,55 @@ class Blocks: CustomStringConvertible {
 		_data
 	}
 
+	var foundBricks: Bricks {
+		_bricks
+	}
+
 	var maxValue: GanzZahl {
 		_data.values.map({ $0.maxSide }).max() ?? 0
 	}
 
 	private func _add(_ a: Side, _ b: Side) {
-
-		if _data[a] == nil {
+		guard let sides = _data[a] else {
 			_data[a] = .init(side: b)
-		} else {
-			_data[a]?.add(side: b)
+			return
 		}
-	}
 
-	private func _add(_ a: Side, _ b: Sides) {
-
-		if _data[a] == nil {
-			_data[a] = .init(sides: b)
-		} else {
-			_data[a]?.add(sides: b)
-		}
+		sides.add(b)
 	}
 
 	func addScalars() {
-
-		for (aSide, bSides) in _data {
-
-			guard bSides.isNotEmpty else {
+		for (t, von) in _primitiv.triplets {
+			let a = t.maxKathete
+			let b = t.minKathete
+			
+			let bis = _end.a / a.length
+			guard von <= bis else {
 				continue
 			}
-
-			let end = _end.a / aSide.side
-
-			guard end > 1 else {
-				continue
-			}
-
-			for s in 2...end {
-				let sa = aSide * s
-				let sb = bSides * s
+			for s in von...bis {
+				let sa = a * s
+				let sb = b * s
 				_add(sa, sb)
 			}
+			_primitiv.update(t, bis)
 		}
+	}
 
+	func createTriplets() {
+		var i = 2
+		let delta = 4
+		while i <= _end.m {
+			let von = i
+			i += delta
+			let bis = min(i, _end.m)
+
+			TripletIterator(start: von, end: bis).forEach {
+				if let triplet = Triplet($0, $1, $2), triplet.isPrimitiv {
+					_primitiv.insert(triplet)
+				}
+			}
+		}
 	}
 
 	func calc() {
@@ -108,6 +146,9 @@ class Blocks: CustomStringConvertible {
 		guard _end.m > 1 else {
 			return
 		}
+
+		var a: GanzZahl
+		var b: GanzZahl
 
 		for m in 2..._end.m {
 			let von = (m & 1) + 1
@@ -119,16 +160,15 @@ class Blocks: CustomStringConvertible {
 
 				let x = m * m - n * n
 				let y = 2 * m * n
-				let a, b: GanzZahl
-				
-				if x > y {
-					(a, b) = (x, y)
-				} else {
-					(a, b) = (y, x)
-				}
 
-				let aSide = Side(a)
-				let bSide = Side(b)
+				//				if x > y {
+				(a, b) = (x, y)
+				//				} else {
+				//					(a, b) = (y, x)
+				//				}
+
+				let aSide = Side(length: a, scalar: false)
+				let bSide = Side(length: b, scalar: false)
 
 				_add(aSide, bSide)
 			}
@@ -139,20 +179,15 @@ class Blocks: CustomStringConvertible {
 
 		var result: [Point3D] = []
 
-		for (aSide, b) in _data {
+		for (aSide, bSides) in _data {
 
-			let bSides = b.sides
 			guard bSides.count > 1 else {
 				continue
 			}
 
-			for bSide in bSides {
+			for bSide in bSides.sides {
 
-				guard let cSides = _data[bSide]?.sides else {
-					continue
-				}
-
-				let founds = cSides.intersection(bSides)
+				let founds = checkC(side: bSide, sides: bSides)
 
 				for cSide in founds {
 					result.append((aSide, bSide, cSide))
@@ -163,4 +198,35 @@ class Blocks: CustomStringConvertible {
 		return result
 	}
 
+	func calcBricks() -> [Point3D] {
+		var result: [Point3D] = []
+
+		for (aSide, b) in _data {
+
+			var bSides = b.sides
+
+			while bSides.count > 1 {
+				let bSide = bSides.removeFirst()
+				let bb = bSide.square()
+				for cSide in bSides {
+					if (bb + cSide.square()).squareRoot() == true {
+						result.append((aSide, bSide, cSide))
+					}
+				}
+			}
+		}
+		
+		return result
+	}
+
+	func checkC(side: Side, sides: Sides) -> Set<Side> {
+		guard let cSides = _data[side]?.sides else {
+			return []
+		}
+
+		let bSides = sides.sides
+		let result = cSides.intersection(bSides)
+
+		return result
+	}
 }

@@ -7,58 +7,53 @@
 
 extension GanzZahl {
 	var isScalar: Bool {
-		self > 1
+		self != 1
 	}
 }
 
 struct Side: Comparable, CustomStringConvertible, Hashable {
     
-    let basis, side, scalar: GanzZahl
+	let length: GanzZahl
+	let scalar: Bool
 
-	init(side: GanzZahl, scalar: GanzZahl) {
-		self.side = side
+	init(length: GanzZahl, scalar: Bool) {
+
+		self.length = length
 		self.scalar = scalar
-		self.basis = side / scalar
-	}
 
-	init(_ basis: GanzZahl) {
-		self.side = basis
-		self.basis = basis
-		self.scalar = 1
-	}
-
-	init(basis: GanzZahl, scalar: GanzZahl) {
-		self.basis = basis
-		self.side = basis * scalar
-		self.scalar = scalar
 	}
 
     var description: String {
-        "\(side)\(isScalar ? "" : "*")"
+        "\(length)\(scalar ? "" : "*")"
     }
 
-	var isScalar: Bool {
-		scalar.isScalar
+	func sideConvert<T: BinaryInteger>() -> T {
+		return T(length)
 	}
 
-	var square: GanzZahl {
-		side * side
+	func square() -> UInt128 {
+		let big: UInt128 = sideConvert()
+		return big * big
 	}
 
 	static func * (lhs: Self, rhs: GanzZahl) -> Self {
-		.init(basis: lhs.basis, scalar: rhs)
+		.init(length: lhs.length * rhs, scalar: rhs.isScalar )
 	}
 
-    static func < (lhs: Self, rhs: Self) -> Bool {
-        lhs.side < rhs.side
+	static func * (lhs: GanzZahl, rhs: Self) -> Self {
+		rhs * lhs
+	}
+
+	static func < (lhs: Self, rhs: Self) -> Bool {
+        lhs.length < rhs.length
     }
-    
+
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.side == rhs.side
+        lhs.length == rhs.length
     }
 
     func hash(into hasher: inout Hasher) {
-        hasher.combine(side)
+        hasher.combine(length)
     }
 
 }

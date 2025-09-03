@@ -8,37 +8,53 @@
 import Foundation
 
 //class Triplet : Hashable, CustomStringConvertible {
-class Triplet: CustomStringConvertible {
+struct Triplet: CustomStringConvertible, Hashable {
 
-	let a, b, c, scalar: GanzZahl
+	let a, b, c: Side
+	let scalar: GanzZahl
 
 	var description: String {
-		let result: (a: GanzZahl, b: GanzZahl, c: GanzZahl, s: GanzZahl) = (
+		let result: (a: Side, b: Side, c: Side, s: GanzZahl) = (
 			a, b, c, scalar
 		)
 		return "\(result)"
 	}
 
-	static func == (lhs: Triplet, rhs: Triplet) -> Bool {
-		return lhs.a == rhs.a && lhs.b == rhs.b && lhs.c == rhs.c
-	}
-
-	static func < (lhs: Triplet, rhs: Triplet) -> Bool {
-		return lhs.a < rhs.a && lhs.b < rhs.b
-	}
-
-	convenience init?(_ a: GanzZahl, _ b: GanzZahl) {
-		guard let c = (a * a + b * b).sqrt() else {
-			return nil
+	static func < (lhs: Self, rhs: Self) -> Bool {
+		if lhs.a < rhs.a {
+			return true
 		}
-		self.init(a, b, c)
+		if lhs.a > rhs.a {
+			return false
+		}
+		return lhs.b < rhs.b
+	}
+
+	static func * (lhs: Self, rhs: Int) -> Self {
+		.init(lhs.a.length * rhs, lhs.b.length * rhs, lhs.c.length * rhs)!
+	}
+
+	func hash(into hasher: inout Hasher) {
+		hasher.combine(a)
+		hasher.combine(b)
+	}
+
+	init?(_ num1: GanzZahl, _ num2: GanzZahl) {
+		let num3 = GanzZahl((num1.square() + num2.square()).squareRoot())
+		self.init(num1, num2, num3)
 	}
 
 	init?(_ num1: GanzZahl, _ num2: GanzZahl, _ num3: GanzZahl) {
-		let n = [num1, num2, num3].sorted()
+		let s = gcd_varadic(num1, num2, num3)
+		let n = [num1, num2, num3].sorted(by: <)
 
-		(a, b, c) = (n[0], n[1], n[2])
-		scalar = gcd_varadic(a, b, c)
+		let (a, b, c) = (n[0], n[1], n[2])
+		let scalar = s.isScalar
+
+		self.a = .init(length: a, scalar: scalar)
+		self.b = .init(length: b, scalar: scalar)
+		self.c = .init(length: c, scalar: scalar)
+		self.scalar = s
 
 		guard isPythagorean else {
 			return nil
@@ -46,7 +62,18 @@ class Triplet: CustomStringConvertible {
 	}
 
 	var isPythagorean: Bool {
-		let (aSquared, bSquared, cSquared) = (a * a, b * b, c * c)
-		return aSquared + bSquared == cSquared
+		return a.square() + b.square() == c.square()
+	}
+
+	var isPrimitiv: Bool {
+		scalar == 1
+	}
+
+	var maxKathete: Side {
+		self.b
+	}
+
+	var minKathete: Side {
+		self.a
 	}
 }

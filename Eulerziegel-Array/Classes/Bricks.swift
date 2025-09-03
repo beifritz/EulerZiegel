@@ -13,8 +13,8 @@ class Bricks: CustomStringConvertible {
 
 	var description: String {
 		let (p, s) = (
-			_data.count(where: { $0.scalar == 1 }),
-			_data.count(where: { $0.scalar >= 2 })
+			_data.count(where: { !$0.scalar.isScalar}),
+			_data.count(where: { $0.scalar.isScalar })
 		)
 
 		let txt = "\(type(of: self))(Primitive: %@, Scalare: %@)"
@@ -24,11 +24,15 @@ class Bricks: CustomStringConvertible {
 	}
 
 	func get(showScalars: Bool) -> [Brick] {
+		let result: [Brick]
+
 		if showScalars {
-			return _data.sorted()
+			result = Array(_data) //.sorted(by: <)
 		} else {
-			return _data.filter({ $0.scalar.isScalar == false })
+			result = _data.filter({ $0.scalar.isScalar == false }) //.sorted(by: <)
 		}
+
+		return result
 	}
 
 	func add(_ brick: Brick) {
