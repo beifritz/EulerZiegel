@@ -10,8 +10,7 @@ import Foundation
 struct Block: CustomStringConvertible {
 
 	typealias Point2DScalar = (a: GanzZahl, b: GanzZahl, s: GanzZahl)
-		//	typealias Point2D = (a: GanzZahl, b: GanzZahl)
-	typealias GanzZahl = Int
+	//	typealias Point2D = (a: GanzZahl, b: GanzZahl)
 
 	let a: Side
 	var bSides = Set<Side>()
@@ -30,11 +29,11 @@ struct Block: CustomStringConvertible {
 		bSides.map(\.length).max() ?? 0
 	}
 
-	var countScalarsNO: Int {
+	var countScalarsNO: GanzZahl {
 		bSides.count(where: { $0.scalar == false })
 	}
 
-	var countScalarsYES: Int {
+	var countScalarsYES: GanzZahl {
 		bSides.count(where: { $0.scalar == true })
 	}
 

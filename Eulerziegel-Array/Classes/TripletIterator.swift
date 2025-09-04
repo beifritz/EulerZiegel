@@ -50,7 +50,6 @@ struct TripletIterator<T>: Sequence, IteratorProtocol where T: BinaryInteger {
 
 		let startN = startN(startM)
 		self.current = Position(m: startM, n: startN)
-
 	}
 
 	private func startN(_ m: T) -> T {
@@ -72,10 +71,12 @@ struct TripletIterator<T>: Sequence, IteratorProtocol where T: BinaryInteger {
 
 		let m = current.m
 		let n = current.n
+		let mm = m * m
+		let nn = n * n
 
-		let u = m * m - n * n
+		let u = mm - nn
 		let v = 2 * m * n
-		let w = m * m + n * n
+		let w = mm + nn
 
 		return (u, v, w)
 	}

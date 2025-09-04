@@ -7,41 +7,34 @@
 
 import Foundation
 
-class Blocks: CustomStringConvertible {
+class Blocks: DataBase {
 
-	// typealias GanzZahl = Block.GanzZahl
-	typealias Point3D = (a: Side, b: Side, c: Side)
-	typealias DataType = [Side: Sides]
+	typealias Element = Side
+	typealias Elements = [Element: Sides]
+	
+	typealias Sides = Set<Element>
+	typealias Point3D = (a: Element, b: Element, c: Element)
 
-	private var _data: DataType = [:]
-	private var _primitiv = Triplets()
-	private var _bricks = Bricks()
-
-	/// ends from array and calc
-	/// - Parameter a: is the end of array
-	/// - Parameter m: is the end of euklit cals
-	private let _end: (a: GanzZahl, m: GanzZahl)
-
-	convenience init(a: GanzZahl) {
-		let m: GanzZahl = (a / 2).squareRoot()
-		self.init(m: m)
-	}
-
-	init(m: GanzZahl) {
-		let n = m - 1
-		let a = 2 * m * n
-		self._end = (a, m)
-	}
+	private var _elements: Elements = .init()
+	var elements: Elements { _elements }
 
 	var description: String {
-		let a = _data.keys.max()?.length ?? 0
+		let a = elements.keys.max()?.length ?? 0
 		let b = maxValue
-		let (p, s) = countScalars
-		let c = _data.count
-		let d = _data.values.map({ $0.sides.count }).reduce(0, +)
+		let p = elements.values.map { $0.count(where: { !$0.scalar }) }.reduce(
+			0,
+			+
+		)
+		let s = elements.values.map { $0.count(where: { $0.scalar }) }.reduce(
+			0,
+			+
+		)
+		let c = elements.count
+		let d = elements.values.map({ $0.count }).reduce(0, +)
 
 		let txt =
 			"\(type(of: self))(Primitive: %@, Scalare: %@, MaxA: %@, MaxB: %@, CountA: %@, CountB: %@)"
+
 		let result = String(
 			format: txt,
 			p.frm,
@@ -57,135 +50,64 @@ class Blocks: CustomStringConvertible {
 
 	var countScalars: (p: Int, s: Int) {
 
-//		var p = 0
-//		var s = 0
-//
-//		for (_, bs) in _data {
-//			for b in bs {
-//				if b.scalar {
-//					s += 1
-//				} else {
-//					p += 1
-//				}
-//			}
-//		}
-
-		func counts(_ b: Bool) -> Int {
-			_data.values.map({
-				$0.sides.count(where: { $0.scalar == b })
-			}).reduce(0, +)
-		}
-
-		let p = counts(false)
-		let s = counts(true)
+		let p = elements.values.map { $0.count(where: { !$0.scalar }) }.reduce(
+			0,
+			+
+		)
+		let s = elements.values.map { $0.count(where: { $0.scalar }) }.reduce(
+			0,
+			+
+		)
 
 		return (p, s)
 	}
 
-	var noEmptys: DataType {
-		_data
+	//	var noEmptys: Element {
+	//		_data
+	//	}
+
+	var all: Elements {
+		elements
 	}
 
-	var all: DataType {
-		_data
-	}
-
-	var foundBricks: Bricks {
-		_bricks
-	}
+	//	var foundBricks: Bricks {
+	//		_bricks
+	//	}
 
 	var maxValue: GanzZahl {
-		_data.values.map({ $0.maxSide }).max() ?? 0
+		elements.values.map({ $0.max()?.length ?? 0 }).max() ?? 0
 	}
 
-	private func _add(_ a: Side, _ b: Side) {
-		guard let sides = _data[a] else {
-			_data[a] = .init(side: b)
-			return
-		}
+	//	func add(_ newElement: Element) {
+	//		add(newElement.)
+	//	}
 
-		sides.add(b)
+	func add(_ side: Side) {
+		_elements[side] = .init()
 	}
 
-	func addScalars() {
-		for (t, von) in _primitiv.triplets {
-			let a = t.maxKathete
-			let b = t.minKathete
-			
-			let bis = _end.a / a.length
-			guard von <= bis else {
-				continue
-			}
-			for s in von...bis {
-				let sa = a * s
-				let sb = b * s
-				_add(sa, sb)
-			}
-			_primitiv.update(t, bis)
-		}
-	}
+	func add(_ s1: Side, _ s2: Side) {
+		let a: Side
+		let b: Side
 
-	func createTriplets() {
-		var i = 2
-		let delta = 4
-		while i <= _end.m {
-			let von = i
-			i += delta
-			let bis = min(i, _end.m)
-
-			TripletIterator(start: von, end: bis).forEach {
-				if let triplet = Triplet($0, $1, $2), triplet.isPrimitiv {
-					_primitiv.insert(triplet)
-				}
-			}
-		}
-	}
-
-	func calc() {
-
-		guard _end.m > 1 else {
-			return
+		if s1 > s2 {
+			(a, b) = (s1, s2)
+		} else {
+			(a, b) = (s2, s1)
 		}
 
-		var a: GanzZahl
-		var b: GanzZahl
-
-		for m in 2..._end.m {
-			let von = (m & 1) + 1
-			for n in stride(from: von, through: m, by: 2) {
-
-				guard gcd(m, n) == 1 else {
-					continue
-				}
-
-				let x = m * m - n * n
-				let y = 2 * m * n
-
-				//				if x > y {
-				(a, b) = (x, y)
-				//				} else {
-				//					(a, b) = (y, x)
-				//				}
-
-				let aSide = Side(length: a, scalar: false)
-				let bSide = Side(length: b, scalar: false)
-
-				_add(aSide, bSide)
-			}
+		if _elements[a] == nil {
+			add(a)
 		}
+		_elements[a]?.insert(b)
 	}
 
 	var bricks: [Point3D] {
 
 		var result: [Point3D] = []
 
-		for (aSide, bSides) in _data {
-
-			guard bSides.count > 1 else {
-				continue
-			}
-
-			for bSide in bSides.sides {
+		for (aSide, bSides) in elements where bSides.count > 1 {
+			for bSide in bSides {
 
 				let founds = checkC(side: bSide, sides: bSides)
 
@@ -198,35 +120,19 @@ class Blocks: CustomStringConvertible {
 		return result
 	}
 
-	func calcBricks() -> [Point3D] {
-		var result: [Point3D] = []
-
-		for (aSide, b) in _data {
-
-			var bSides = b.sides
-
-			while bSides.count > 1 {
-				let bSide = bSides.removeFirst()
-				let bb = bSide.square()
-				for cSide in bSides {
-					if (bb + cSide.square()).squareRoot() == true {
-						result.append((aSide, bSide, cSide))
-					}
-				}
-			}
-		}
-		
-		return result
-	}
-
-	func checkC(side: Side, sides: Sides) -> Set<Side> {
-		guard let cSides = _data[side]?.sides else {
+	private func checkC(side: Side, sides bSides: Sides) -> Sides
+	{
+		guard let cSides = _elements[side] else {
 			return []
 		}
 
-		let bSides = sides.sides
 		let result = cSides.intersection(bSides)
 
 		return result
 	}
+
+	func reset() {
+		_elements = .init()
+	}
+
 }

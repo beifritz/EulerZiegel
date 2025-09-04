@@ -8,7 +8,7 @@
 import Foundation
 import Testing
 
-let e = 1_000_000
+let e: GanzZahl = 1_000_000
 let end: GanzZahl = (e / 2).squareRoot()
 
 typealias ARGS = (end: GanzZahl, cnt: GanzZahl)
@@ -16,7 +16,7 @@ typealias ARGS = (end: GanzZahl, cnt: GanzZahl)
 let argsA: [ARGS] = [
 	(1_000, 5),
 	(10_000, 19),
-	(50_000, 44),
+	(100_000, 61),
 	(1_000_000, 226),
 ]
 
@@ -24,7 +24,7 @@ let argsM: [ARGS] = [
 	(22, 5),
 	(71, 19),
 	(224, 61),
-	(500, 155),
+	(707, 226),
 ]
 
 let argsBlocks: [ARGS] = [
@@ -55,10 +55,6 @@ struct Eulerziegel_ArraySwiftTests {
 		let ez: Eulerziegel
 		ez = Eulerziegel(a: i.end)
 		calc(ez, cnt: i.cnt)
-		//        for i in ez.bricks.sorted() {
-		//            print(i)
-		//        }
-		print(ez)
 	}
 
 	// min: 2.258 / 2.559
@@ -68,37 +64,28 @@ struct Eulerziegel_ArraySwiftTests {
 		let ez: Eulerziegel
 		ez = Eulerziegel(m: i.end)
 		calc(ez, cnt: i.cnt)
-
-		//        for i in ez.bricks.sorted() {
-		//            print(i)
-		//        }
-		print(ez)
 	}
 
-	// min: 4.732 seconds
+	// min: 4.112 seconds
 	@Test("Class Blocks No Scalars", arguments: argsBlocks)
 	func testClassBlocksNoScalars(_ i: ARGS) async throws {
 		let end = i.end * i.cnt
-		let blocks = Blocks(m: end)
+		let ez = Eulerziegel(m: end)
 
-		blocks.calc()
-		print("+ Info m: \(end), \(blocks)")
-
+		ez.calcTriplets()
 	}
 
-	// min: 3.218
+	// min: 3.173
 	@Test(
 		"Class Blocks With Scalars",
 		.timeLimit(.minutes(1)),
 		arguments: argsBlocks
 	)
 	func testClassBlocksWithScalars(_ i: ARGS) async throws {
-		let blocks = Blocks(m: i.end)
+		let ez = Eulerziegel(m: end)
 
-		blocks.calc()
-		blocks.addScalars()
-
-		print("+ Info m: \(i.end), \(blocks)")
+		ez.calcTriplets()
+		ez.calcScalars()
 
 	}
 

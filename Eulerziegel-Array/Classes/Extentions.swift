@@ -7,8 +7,14 @@
 
 import Foundation
 
-extension Double {
-	var isInt: Bool { floor(self) == self }
+extension FloatingPoint {
+	var isInt: Bool {
+		floor(self) == self
+	}
+
+	func squareRoot() -> Self {
+		_math.sqrt(self)
+	}
 }
 
 extension BinaryInteger {
@@ -23,31 +29,30 @@ extension BinaryInteger {
 		return formatter.string(for: self) ?? "\(self)"
 	}
 
+	var isScalar: Bool {
+		self != 1
+	}
+
 	var toDouble: Double {
 		Double(self)
 	}
 
-	func square() -> UInt128 {
-		let i = UInt128(self)
+	func square<T>() -> T where T: BinaryInteger {
+		let i = T(self)
 		return i * i
 	}
 
-	func squareRoot() -> Double {
-		return _math.sqrt(self.toDouble)
-	}
-
 	func squareRoot() -> Self {
-		let num: Double = squareRoot()
+		let num = KommaZahl(self).squareRoot()
 		return Self(num)
 	}
 
 	func squareRoot() -> Bool {
-		let num: Double = squareRoot()
-		return num.isInt
+		squareRootOnlyInt() == nil ? false :  true
 	}
 
-	func squareRoot() -> Self? {
-		let num: Double = squareRoot()
+	func squareRootOnlyInt() -> Self? {
+		let num = KommaZahl(self).squareRoot()
 		guard num.isInt else {
 			return nil
 		}

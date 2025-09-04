@@ -10,11 +10,11 @@ import Foundation
 //class Brick : CustomDebugStringConvertible, CustomStringConvertible, Hashable, Comparable {
 struct Brick: Comparable, Hashable {
 
-	let a, b, c: Side
-	let ab, ac, bc: Triplet
-	let g: Double
+	let side: (a: Side, b: Side, c: Side)
+	let triplets: (ab: Triplet, ac: Triplet, bc: Triplet)
+	let g: KommaZahl
 
-	let volume: Int128
+	let volume: UInt128
 	let scalar: GanzZahl
 
 	var isScalar: Bool {
@@ -23,33 +23,23 @@ struct Brick: Comparable, Hashable {
 
 	init?(_ a: Side, _ b: Side, _ c: Side) {
 
-		let aa = a.square()
-		let bb = b.square()
-		let cc = c.square()
+		self.side = (a, b, c)
 
-		//		if a < b && b < c {
-		self.a = a
-		self.b = b
-		self.c = c
-		//		} else {
-		//			let s = [a, b, c].sorted(by: <)
-		//			self.a = s[0]
-		//			self.b = s[1]
-		//			self.c = s[2]
-		//		}
-
-		self.scalar = gcd_varadic(self.c.length, self.b.length, self.a.length)
+		self.scalar = gcd_varadic(
+			self.side.c.length,
+			self.side.b.length,
+			self.side.a.length
+		)
 		self.volume = a.sideConvert() * b.sideConvert() * c.sideConvert()
 
-		guard let ab = Triplet(a.length, b.length) else { return nil }
-		guard let ac = Triplet(a.length, c.length) else { return nil }
-		guard let bc = Triplet(b.length, c.length) else { return nil }
+		guard let ab = Triplet(a, b),
+			let ac = Triplet(a, c),
+			let bc = Triplet(b, c)
+		else { return nil }
 
-		self.ab = ab
-		self.ac = ac
-		self.bc = bc
+		self.triplets = (ab, ac, bc)
 
-		self.g = (aa + bb + cc).squareRoot()
+		self.g = KommaZahl(a.square() + b.square() + c.square()).squareRoot()
 
 		guard isBrick else {
 			return nil
@@ -57,29 +47,23 @@ struct Brick: Comparable, Hashable {
 	}
 
 	static func < (lhs: Brick, rhs: Brick) -> Bool {
+		lhs.side < rhs.side
+	}
 
-		//		return lhs.volume < rhs.volume
+	static func == (lhs: Brick, rhs: Brick) -> Bool {
+		lhs.side == rhs.side
+	}
 
-		if lhs.a < rhs.a {
-			return true
-		}
-		if lhs.a > rhs.a {
-			return false
-		}
-
-		if lhs.b < rhs.b {
-			return true
-		}
-		if lhs.b > rhs.b {
-			return false
-		}
-
-		return lhs.c < rhs.c
+	func hash(into hasher: inout Hasher) {
+		hasher.combine(side.a)
+		hasher.combine(side.b)
+		hasher.combine(side.c)
 	}
 
 	private var isBrick: Bool {
+		func fn(_ i: Side) -> UInt128 { i.square() }
 
-		let (aa, bb, cc) = (a.square(), b.square(), c.square())
+		let (aa, bb, cc) = (fn(side.a), fn(side.b), fn(side.c))
 		let (ab, ac, bc) = (aa + bb, aa + cc, bb + cc)
 
 		for i in [ab, ac, bc] {

@@ -12,25 +12,25 @@ import Numerics
 	let end: GanzZahl = 1_000
 	let ez = Eulerziegel(a: end)
 #else
-	let end: GanzZahl = 10_000_000
+	let end: GanzZahl = 1_000_000
 	let ez = Eulerziegel(a: end)
 #endif
 
-print("**** calcBlocks")
-ez.calc()
+print("**** calcTriplets")
+ez.calcTriplets()
 
 #if DEBUG
-	for b in ez.blocks.sorted(by: { $0.key < $1.key }) {
+for b in ez.triplets {
 		print(b)
 	}
 	print("BlocksCount:", ez.blocks.count)
 #endif
 
-print("**** addScalars")
-ez.addScalars()
+print("**** calcScalars")
+ez.calcScalars()
 
 #if DEBUG
-	for b in ez.blocks.sorted(by: { $0.key < $1.key }) {
+	for b in ez.blocks {
 		print(b)
 	}
 	print("BlocksCount:", ez.blocks.count)
@@ -40,7 +40,7 @@ print("**** calcBricks")
 ez.calcBricks()
 
 #if DEBUG
-	for b in ez.bricks.sorted(by: <) {
+	for b in ez.bricks {
 		print(b)
 	}
 #endif

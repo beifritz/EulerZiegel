@@ -5,63 +5,88 @@
 //  Created by Fritz Chen on 16.08.25.
 //
 
-class Sides: CustomStringConvertible, RandomAccessCollection {
+class Sides: DataBase, RandomAccessCollection, Comparable, Hashable {
 
 	typealias Index = Int
 	typealias Element = Side
+	typealias Elements = Set<Element>
 
-	private var _db: Set<Element> = []
+	private var _elements: Elements = .init()
+	var elements: Elements { _elements }
+
+	let aSide: Element
 
 	var description: String {
-		"\(_db.sorted(by: >))"
+		"\(aSide) : \(_elements)"
 	}
 
 	var isNotEmpty: Bool {
-		!_db.isEmpty
+		!_elements.isEmpty
 	}
 
-	var sides: Set<Element> {
-		_db
+	var sides: Elements {
+		_elements
 	}
 
 	var count: Int {
-		self._db.count
+		self._elements.count
 	}
 
-	init() {
-		self._db = []
+	init(a: Side, b: Side) {
+		self.aSide = a
+		self._elements = [b]
 	}
 
-	init(side: Element) {
-		self._db = [side]
-	}
+//	init(side: Element) {
+//		self._db = [side]
+//	}
 
-	init(sides: Sides) {
-		self._db = sides.sides
-	}
-
-	init(sides: [Element]) {
-		self._db = Set(sides)
-	}
+//	init(sides: Sides) {
+//		self._db = sides.sides
+//	}
+//
+//	init(sides: [Element]) {
+//		self._db = Set(sides)
+//	}
 
 	var maxSide: GanzZahl {
-		_db.max()?.length ?? 0
+		_elements.max()?.length ?? 0
 	}
 
-	@discardableResult
-	func add(_ newElement: Element) -> Bool {
-		_db.insert(newElement).inserted
+	func count(_ scalar: Bool) -> GanzZahl {
+		_elements.count(where: {$0.scalar == scalar})
 	}
 
-	func add(_ newElements: Set<Element>) {
-		_db = _db.union(newElements)
+	func hash(into hasher: inout Hasher) {
+		hasher.combine(aSide)
 	}
+
+	func reset() {
+		_elements = .init()
+	}
+
+	static func < (lhs: Sides, rhs: Sides) -> Bool {
+		lhs.aSide < rhs.aSide
+	}
+
+	static func == (lhs: Sides, rhs: Sides) -> Bool {
+		lhs.aSide == rhs.aSide
+	}
+
+	//@discardableResult
+	func add(_ newElement: Element) {
+		_elements.insert(newElement)
+	}
+
+//	func add(_ newElements: Set<Element>) {
+//		bSides = bSides.union(newElements)
+//	}
 
 	// MARK: - Collection protocol confirmance
 
 	// Flattened view
 	private var flattened: [Element] {
-		_db.compactMap { $0 }
+		_elements.compactMap { $0 }
 	}
 
 	var startIndex: Index { flattened.startIndex }

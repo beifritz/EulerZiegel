@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>classNames</key>
+	<dict>
+		<key>Eulerziegel_ArrayPerformTests</key>
+		<dict>
+			<key>testPerformance_1_Triplets</key>
+			<dict>
+				<key>com.apple.XCTPerformanceMetric_WallClockTime</key>
+				<dict>
+					<key>baselineAverage</key>
+					<real>0.539000</real>
+					<key>baselineIntegrationDisplayName</key>
+					<string>Time</string>
+				</dict>
+			</dict>
+			<key>testPerformance_2_Scalars</key>
+			<dict>
+				<key>com.apple.XCTPerformanceMetric_WallClockTime</key>
+				<dict>
+					<key>baselineAverage</key>
+					<real>0.424000</real>
+					<key>baselineIntegrationDisplayName</key>
+					<string>Time</string>
+				</dict>
+			</dict>
+			<key>testPerformance_3_Bricks</key>
+			<dict>
+				<key>com.apple.XCTPerformanceMetric_WallClockTime</key>
+				<dict>
+					<key>baselineAverage</key>
+					<real>0.494000</real>
+					<key>baselineIntegrationDisplayName</key>
+					<string>Time</string>
+				</dict>
+			</dict>
+		</dict>
+	</dict>
+</dict>
+</plist>
