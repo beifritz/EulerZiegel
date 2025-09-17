@@ -8,10 +8,17 @@
 import Foundation
 import Testing
 
-let e: GanzZahl = 1_000_000
-let end: GanzZahl = (e / 2).squareRoot()
+let e: Int = 10_000
+let end: Int = (e / 2).squareRoot()
 
-typealias ARGS = (end: GanzZahl, cnt: GanzZahl)
+fileprivate extension Eulerziegel {
+	static var triplets = Triplets()
+	static var tlock = false
+	static let shared = Eulerziegel(0)
+}
+
+
+typealias ARGS = (end: Int, cnt: Int)
 
 let argsA: [ARGS] = [
 	(1_000, 5),
@@ -28,17 +35,14 @@ let argsM: [ARGS] = [
 ]
 
 let argsBlocks: [ARGS] = [
-	(100, 10),
-	(500, 10),
-	(1_000, 5),
+	(1_000_000, 10)
 ]
 
 struct Eulerziegel_ArraySwiftTests {
 
-	private func calc(_ ez: Eulerziegel, cnt: GanzZahl) {
+	private func calc(_ ez: Eulerziegel, cnt: Int) {
 		ez.calcBlocks()
 		ez.calcBricks()
-
 		/*
 		 print()
 		 print("*** showCounts ***")
@@ -53,24 +57,27 @@ struct Eulerziegel_ArraySwiftTests {
 	func testCalcA(_ i: ARGS) async throws {
 
 		let ez: Eulerziegel
-		ez = Eulerziegel(a: i.end)
+		ez = Eulerziegel(i.end)
 		calc(ez, cnt: i.cnt)
-	}
+//		for el in ez.triplets {
+//			while Eulerziegel.tlock { sleep(1) }
+//			Eulerziegel.tlock.toggle()
+//			Eulerziegel.triplets.add(el)
+//			Eulerziegel.tlock.toggle()
+//
+//		}
 
-	// min: 2.258 / 2.559
-	@Test("Calc M", arguments: argsM)
-	func testCalcM(_ i: ARGS) async throws {
 
-		let ez: Eulerziegel
-		ez = Eulerziegel(m: i.end)
-		calc(ez, cnt: i.cnt)
 	}
 
 	// min: 4.112 seconds
-	@Test("Class Blocks No Scalars", arguments: argsBlocks)
+	@Test(
+		"Class Blocks No Scalars",
+		arguments: argsBlocks
+	)
 	func testClassBlocksNoScalars(_ i: ARGS) async throws {
 		let end = i.end * i.cnt
-		let ez = Eulerziegel(m: end)
+		let ez = Eulerziegel(end)
 
 		ez.calcTriplets()
 	}
@@ -82,7 +89,7 @@ struct Eulerziegel_ArraySwiftTests {
 		arguments: argsBlocks
 	)
 	func testClassBlocksWithScalars(_ i: ARGS) async throws {
-		let ez = Eulerziegel(m: end)
+		let ez = Eulerziegel(i.end)
 
 		ez.calcTriplets()
 		ez.calcScalars()
@@ -90,3 +97,4 @@ struct Eulerziegel_ArraySwiftTests {
 	}
 
 }
+

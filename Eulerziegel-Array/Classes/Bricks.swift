@@ -7,12 +7,12 @@
 
 import Foundation
 
-class Bricks: DataBase, CustomStringConvertible {
+class Bricks: DataBase {
 
 	typealias Element = Brick
 	typealias Elements = Set<Element>
 
-	private var _elements: Elements = .init()
+	var _elements: Elements = .init()
 	var elements: Elements { _elements }
 
 	var description: String {
@@ -24,7 +24,8 @@ class Bricks: DataBase, CustomStringConvertible {
 		return "\(type(of: self))(Primitive: \(p), Scalare: \(s)"
 	}
 
-	func add(_ brick: Element) {
+	@discardableResult
+	func add(_ brick: Element) -> (Bool, Element) {
 		_elements.insert(brick)
 	}
 

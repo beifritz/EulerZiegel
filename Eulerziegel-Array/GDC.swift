@@ -7,7 +7,7 @@
 
 import Foundation
 
-func gcd_varadic(_ a: GanzZahl, _ b: GanzZahl...) -> GanzZahl {
+func gcd_varadic(_ a: Int, _ b: Int...) -> Int {
 	var x = a
 	b.forEach { y in x = gcd(x, y) }
 	return x
@@ -24,8 +24,8 @@ func gcd_varadic(_ a: GanzZahl, _ b: GanzZahl...) -> GanzZahl {
 /// optimizations for tail recursive calls, even though it still ends
 /// up to be the same in terms of complexity. That said, tail call
 /// elimination is not mutually exclusive to recursion.
-func gcd(_ m: GanzZahl, _ n: GanzZahl) -> GanzZahl {
-	let r: GanzZahl = m % n
+func gcd(_ m: Int, _ n: Int) -> Int {
+	let r: Int = m % n
 	if r != 0 {
 		return gcd(n, r)
 	} else {

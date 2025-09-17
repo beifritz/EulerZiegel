@@ -7,21 +7,21 @@
 
 import Foundation
 
-class Blocks: DataBase {
+class Blocks: DataDict {	
 
-	typealias Element = Side
-	typealias Elements = [Element: Sides]
-	
-	typealias Sides = Set<Element>
+	typealias Element = Edge
+	typealias Elements = [Element: Set<Element>]
+	//typealias Edges = Set<Element>
+
 	typealias Point3D = (a: Element, b: Element, c: Element)
 
-	private var _elements: Elements = .init()
+	var _elements: Elements = .init()
 	var elements: Elements { _elements }
 
 	var description: String {
-		let a = elements.keys.max()?.length ?? 0
+		let a = elements.keys.max()?.length ?? -1
 		let b = maxValue
-		let p = elements.values.map { $0.count(where: { !$0.scalar }) }.reduce(
+		let p = elements.values.map { $0.count(where: { !$0.scalar }) } .reduce(
 			0,
 			+
 		)
@@ -62,57 +62,26 @@ class Blocks: DataBase {
 		return (p, s)
 	}
 
-	//	var noEmptys: Element {
-	//		_data
-	//	}
-
-	var all: Elements {
-		elements
-	}
-
-	//	var foundBricks: Bricks {
-	//		_bricks
-	//	}
-
-	var maxValue: GanzZahl {
+	var maxValue: Int {
 		elements.values.map({ $0.max()?.length ?? 0 }).max() ?? 0
 	}
 
-	//	func add(_ newElement: Element) {
-	//		add(newElement.)
-	//	}
+//	func reset() {
+//		_elements = .init()
+//	}
 
-	func add(_ side: Side) {
-		_elements[side] = .init()
-	}
-
-	func add(_ s1: Side, _ s2: Side) {
-		let a: Side
-		let b: Side
-
-		if s1 > s2 {
-			(a, b) = (s1, s2)
-		} else {
-			(a, b) = (s2, s1)
-		}
-
-		if _elements[a] == nil {
-			add(a)
-		}
-		_elements[a]?.insert(b)
-	}
-
-	var bricks: [Point3D] {
+	func bricks() -> [Point3D] {
 
 		var result: [Point3D] = []
 
-		for (aSide, bSides) in elements where bSides.count > 1 {
-			for bSide in bSides {
+		for (aEdge, bEdges) in elements where bEdges.count > 1 {
 
-				let founds = checkC(side: bSide, sides: bSides)
+			for bEdge in bEdges {
 
-				for cSide in founds {
-					result.append((aSide, bSide, cSide))
+				let founds = checkC(edge: bEdge, edges: bEdges)
+
+				for cEdge in founds {
+					result.append((aEdge, bEdge, cEdge))
 				}
 			}
 		}
@@ -120,19 +89,15 @@ class Blocks: DataBase {
 		return result
 	}
 
-	private func checkC(side: Side, sides bSides: Sides) -> Sides
+	private func checkC(edge: Element, edges bEdges: Set<Element>) -> Set<Element>
 	{
-		guard let cSides = _elements[side] else {
+	guard let cEdges = _elements[edge] else {
 			return []
 		}
 
-		let result = cSides.intersection(bSides)
+		let result = cEdges.intersection(bEdges)
 
 		return result
-	}
-
-	func reset() {
-		_elements = .init()
 	}
 
 }

@@ -7,26 +7,36 @@
 
 import Foundation
 
-struct Triplets: DataBase, RandomAccessCollection, Equatable {
+class Primitiv: Triplet {
+
+	private var _i: Int = 1
+	var current: Int { _i }
+
+//	static func < (lhs: Primitiv, rhs: Primitiv) -> Bool {
+//
+//		if lhs.high != rhs.high {
+//			return lhs.high < rhs.high
+//		} else {
+//			return lhs.low < rhs.low
+//		}
+//
+//			//		if lhs.high < rhs.high { return true }
+//			//		if lhs.high > rhs.high { return false }
+//			//		return lhs.low < rhs.low
+//
+//	}
+
+	func update(_ i: Int) { _i = i }
+}
+
+class Triplets: DataSet {
 
 	typealias Index = Int
-	typealias Element = Current
+	typealias Element = Primitiv
 	typealias Elements = Set<Element>
 
-	private var _elements: Elements = .init()
+	var _elements: Elements = .init()
 	var elements: Elements { _elements }
-
-	class Current: Triplet {
-
-		private var _i: GanzZahl = 1
-		var current: GanzZahl { _i }
-
-		static func == (lhs: Current, rhs: Current) -> Bool {
-			lhs.maxKathete == rhs.maxKathete && lhs.minKathete == rhs.minKathete
-		}
-
-		func update(_ i: GanzZahl) { _i = i }
-	}
 
 	var description: String {
 		"\(type(of: self))(\(_elements.count))"
@@ -36,32 +46,16 @@ struct Triplets: DataBase, RandomAccessCollection, Equatable {
 		_elements
 	}
 
-	func maxA() -> GanzZahl {
-		_elements.max(by: {$0.maxKathete < $1.maxKathete})?.maxKathete.length ?? 0
+	func high() -> Int {
+		_elements.compactMap(\.kat.high.length).max() ?? 1
 	}
 
-	// MARK: - Collection protocol confirmance
+//	@discardableResult
+//	func add(_ newElement: Element) -> (Bool, Element) {
+//		_elements.insert(newElement)
+//	}
 
-	// Flattened view
-	private var flattened: [Element] {
-		_elements.compactMap { $0 }
-	}
-
-	var startIndex: Index { flattened.startIndex }
-	var endIndex: Index { flattened.endIndex }
-
-	subscript(index: Index) -> Element {
-		flattened[index]
-	}
-
-	func index(after i: Index) -> Index { i + 1 }
-	func index(before i: Index) -> Index { i - 1 }
-
-	mutating func add(_ newElement: Element) {
-		_elements.insert(newElement)
-	}
-
-	mutating func reset() {
+	func reset() {
 		_elements = .init()
 	}
 

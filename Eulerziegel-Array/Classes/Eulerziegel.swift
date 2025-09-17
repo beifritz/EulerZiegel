@@ -16,7 +16,7 @@ class Eulerziegel: CustomStringConvertible {
 	private var _bricks = Bricks()
 	private var _blocks = Blocks()
 	private var _triplets = Triplets()
-	private let _end: (m: GanzZahl, a: GanzZahl)
+	private let _end: Int
 
 	var blocks: Blocks.Elements {
 		_blocks.elements
@@ -30,15 +30,11 @@ class Eulerziegel: CustomStringConvertible {
 		_triplets.triplets
 	}
 
-	convenience init(a: GanzZahl) {
-		let m: GanzZahl = (a / 2).squareRoot()
-		self.init(m: m)
+	init(_ end: Int) {
+		_end = end
 	}
 
-	init(m: GanzZahl) {
-		let a = 2 * m * (m - 1)
-		_end = (m, a)
-	}
+	private init() { _end = 0 }
 
 	func calcBlocks() {
 		calcTriplets()
@@ -46,7 +42,8 @@ class Eulerziegel: CustomStringConvertible {
 	}
 
 	func calcBricks() {
-		for (a, b, c) in _blocks.bricks {
+		let bricks = _blocks.bricks()
+		for (a, b, c) in bricks {
 			if let brick = Brick(a, b, c) {
 				_bricks.add(brick)
 			}
@@ -54,21 +51,22 @@ class Eulerziegel: CustomStringConvertible {
 	}
 
 	func calcTriplets(
-		von: GanzZahl = 2,
-		bis: GanzZahl = GanzZahl.max,
-		delta: GanzZahl = 1,
-		onlyPrimitiv: Bool = true
+		von: Int = 1,
+		bis: Int = Int.max,
+		delta: Int = 1,
+		onlyPrimitive: Bool = false
 	) {
-		let end = min(_end.m, bis)
+		let end = min(_end, bis)
 
 		TripletIterator(
 			start: von,
 			end: end,
-			delta: delta,
-			onlyPrimitiv: onlyPrimitiv
+			delta: delta
 		)
 		.forEach {
-			if let triplet = Triplets.Current($0, $1, $2) {
+			if let triplet = Primitiv($0, $1, $2),
+				!onlyPrimitive || triplet.isPrimitiv
+			{
 				_triplets.add(triplet)
 			}
 		}
@@ -76,19 +74,21 @@ class Eulerziegel: CustomStringConvertible {
 	}
 
 	func calcScalars() {
-		let end = _triplets.maxA()
+		let end = _triplets.high()
 		for t in _triplets.elements {
 			let von = t.current
-			let bis = end / t.maxKathete.length
+			let bis = end / t.kat.high.length
+
 			guard von <= bis else {
 				continue
 			}
-			for s in von...bis {
-				let sa = t.a * s
-				let sb = t.b * s
-				_blocks.add(sa, sb)
-			}
+
 			t.update(bis)
+
+			for s in von...bis {
+				let st = t.kat.scale(s)
+				_blocks.add(st.high, st.low)
+			}
 		}
 	}
 
@@ -103,4 +103,9 @@ class Eulerziegel: CustomStringConvertible {
 	func resetBricks() {
 		_bricks.reset()
 	}
+
+	func resetBlocks() {
+		_blocks.reset()
+	}
 }
+

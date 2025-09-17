@@ -10,36 +10,36 @@ import Foundation
 //class Brick : CustomDebugStringConvertible, CustomStringConvertible, Hashable, Comparable {
 struct Brick: Comparable, Hashable {
 
-	let side: (a: Side, b: Side, c: Side)
-	let triplets: (ab: Triplet, ac: Triplet, bc: Triplet)
-	let g: KommaZahl
+	let edge: (a: Edge, b: Edge, c: Edge)
+	let triplets: (ab: Triplet, bc: Triplet, ca: Triplet)
+	let g: Double
 
 	let volume: UInt128
-	let scalar: GanzZahl
+	let scalar: Int
 
 	var isScalar: Bool {
 		scalar.isScalar
 	}
 
-	init?(_ a: Side, _ b: Side, _ c: Side) {
+	init?(_ a: Edge, _ b: Edge, _ c: Edge) {
 
-		self.side = (a, b, c)
+		self.edge = (a, b, c)
 
 		self.scalar = gcd_varadic(
-			self.side.c.length,
-			self.side.b.length,
-			self.side.a.length
+			self.edge.c.length,
+			self.edge.b.length,
+			self.edge.a.length
 		)
-		self.volume = a.sideConvert() * b.sideConvert() * c.sideConvert()
+		self.volume = a.edgeConvert() * b.edgeConvert() * c.edgeConvert()
 
 		guard let ab = Triplet(a, b),
-			let ac = Triplet(a, c),
-			let bc = Triplet(b, c)
+			  let bc = Triplet(b, c),
+			  let ca = Triplet(c, a)
 		else { return nil }
 
-		self.triplets = (ab, ac, bc)
+		self.triplets = (ab, bc, ca)
 
-		self.g = KommaZahl(a.square() + b.square() + c.square()).squareRoot()
+		self.g = Double(a.square() + b.square() + c.square()).squareRoot()
 
 		guard isBrick else {
 			return nil
@@ -47,30 +47,39 @@ struct Brick: Comparable, Hashable {
 	}
 
 	static func < (lhs: Brick, rhs: Brick) -> Bool {
-		lhs.side < rhs.side
+		lhs.edge < rhs.edge
 	}
 
 	static func == (lhs: Brick, rhs: Brick) -> Bool {
-		lhs.side == rhs.side
+		lhs.volume == rhs.volume
 	}
 
 	func hash(into hasher: inout Hasher) {
-		hasher.combine(side.a)
-		hasher.combine(side.b)
-		hasher.combine(side.c)
+		hasher.combine(volume)
 	}
 
-	private var isBrick: Bool {
-		func fn(_ i: Side) -> UInt128 { i.square() }
+	private var isBrick2: Bool {
 
-		let (aa, bb, cc) = (fn(side.a), fn(side.b), fn(side.c))
+		func fn(_ i: Edge) -> UInt128 { i.square() }
+
+		let (aa, bb, cc) = (fn(edge.a), fn(edge.b), fn(edge.c))
 		let (ab, ac, bc) = (aa + bb, aa + cc, bb + cc)
 
 		for i in [ab, ac, bc] {
-			guard i.squareRoot() else {
+			guard i.squareRootOnlyInt() != nil else {
 				return false
 			}
 		}
+
+		return true
+	}
+
+	private var isBrick: Bool {
+
+		let (a, b, c) = (edge.a, edge.b, edge.c)
+
+		guard a ± b, b ± c, c ± a
+		else { return false }
 
 		return true
 	}

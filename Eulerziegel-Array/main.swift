@@ -9,11 +9,11 @@ import Foundation
 import Numerics
 
 #if DEBUG
-	let end: GanzZahl = 1_000
-	let ez = Eulerziegel(a: end)
+	let end: Int = 1_000
+	let ez = Eulerziegel(end)
 #else
-	let end: GanzZahl = 1_000_000
-	let ez = Eulerziegel(a: end)
+	let end: Int = 10_000_000
+	let ez = Eulerziegel(end)
 #endif
 
 print("**** calcTriplets")
@@ -23,7 +23,7 @@ ez.calcTriplets()
 for b in ez.triplets {
 		print(b)
 	}
-	print("BlocksCount:", ez.blocks.count)
+	print("BlocksCount:", ez.triplets.count)
 #endif
 
 print("**** calcScalars")
@@ -40,12 +40,21 @@ print("**** calcBricks")
 ez.calcBricks()
 
 #if DEBUG
-	for b in ez.bricks {
+for b in ez.bricks.sorted() {
 		print(b)
 	}
 #endif
 
 print(ez)
+
+ez.resetBlocks()
+#if DEBUG
+for _ in ez.blocks {
+//	print(b)
+}
+print("BlocksCount:", ez.blocks.count)
+#endif
+
 
 /*
  Brick(a: 44, b: 117, c: 240, scalar: 1)

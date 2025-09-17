@@ -7,34 +7,38 @@
 
 import Foundation
 
-struct Block: CustomStringConvertible {
+struct Block: CustomStringConvertible, Equatable, Hashable {
 
-	typealias Point2DScalar = (a: GanzZahl, b: GanzZahl, s: GanzZahl)
-	//	typealias Point2D = (a: GanzZahl, b: GanzZahl)
+	typealias Point2DScalar = (a: Int, b: Int, s: Int)
+	let a: Edge
+	var bEdges: Set<Edge> = []
 
-	let a: Side
-	var bSides = Set<Side>()
-
+	@inline(__always)
 	var description: String {
-		let aWithSuffix = "\(a)"
-		let bWithSuffix = "\(bSides)"
-		return "Block(a: \(aWithSuffix), bSides: \(bWithSuffix)"
+		"Block(a: \(a), bEdges: [\(bEdges.map { String(describing: $0) }.joined(separator: ", "))], maxValue: \(maxValue), scalarsYES: \(countScalarsYES), scalarsNO: \(countScalarsNO))"
 	}
 
-	var noEmpty: Bool {
-		!bSides.isEmpty
+	@inline(__always)
+	var hasEdges: Bool { !bEdges.isEmpty }
+
+	@inline(__always)
+	var maxValue: Int {
+		bEdges.map(\.length).max() ?? 0
 	}
 
-	var maxValue: GanzZahl {
-		bSides.map(\.length).max() ?? 0
+	@inline(__always)
+	var countScalarsNO: Int {
+		bEdges.count(where: { $0.scalar == false })
 	}
 
-	var countScalarsNO: GanzZahl {
-		bSides.count(where: { $0.scalar == false })
+	@inline(__always)
+	var countScalarsYES: Int {
+		bEdges.count(where: { $0.scalar })
 	}
 
-	var countScalarsYES: GanzZahl {
-		bSides.count(where: { $0.scalar == true })
+	init(a: Edge, bEdges: Set<Edge> = []) {
+		self.a = a
+		self.bEdges = bEdges
 	}
 
 }

@@ -10,7 +10,7 @@ import Testing
 // a: 10_000_000
 // min: 12.811
 
-nonisolated(unsafe) let ez = Eulerziegel(a: 1_000_000)
+nonisolated(unsafe) let ez = Eulerziegel(5_000_000)
 
 struct Eulerziegel_ArrayPerform_1_Tests {
 
