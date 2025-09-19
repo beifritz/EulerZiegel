@@ -7,7 +7,6 @@
 
 import Foundation
 
-//class Brick : CustomDebugStringConvertible, CustomStringConvertible, Hashable, Comparable {
 struct Brick: Comparable, Hashable {
 
 	let edge: (a: Edge, b: Edge, c: Edge)

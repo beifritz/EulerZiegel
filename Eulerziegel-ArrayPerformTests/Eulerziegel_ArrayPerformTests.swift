@@ -9,12 +9,12 @@ import XCTest
 
 final class Eulerziegel_ArrayPerformTests: XCTestCase {
 
-	let ez: Eulerziegel
+	static let ez = Eulerziegel(100_000)
 
-	override init() {
-		ez = Eulerziegel(a: 10_000_000)
-		super.init()
-	}
+//	override init() {
+//		ez = Eulerziegel(1_000_000)
+//		super.init()
+//	}
 
     override func setUpWithError() throws {
         // Put setup code here. This method is called before the invocation of each test method in the class.
@@ -27,10 +27,9 @@ final class Eulerziegel_ArrayPerformTests: XCTestCase {
 
     func testPerformance_1_Triplets() throws {
 
-
 		measure {
-			//ez.resetTriplets()
-			ez.calcTriplets()
+			Self.ez.resetTriplets()
+			Self.ez.calcTriplets()
         }
 
 		//print("***1***\n\(ez)")
@@ -38,13 +37,11 @@ final class Eulerziegel_ArrayPerformTests: XCTestCase {
 
 	func testPerformance_2_Scalars() throws {
 
-		//let ez = Eulerziegel(a: 3_000_000)
-
-		ez.calcTriplets()
+		Self.ez.calcTriplets()
 
 		measure {
-			//ez.resetScalars()
-			ez.calcScalars()
+			Self.ez.resetScalars()
+			Self.ez.calcScalars()
 		}
 
 		//print("***2***\n\(ez)")
@@ -52,14 +49,9 @@ final class Eulerziegel_ArrayPerformTests: XCTestCase {
 
 	func testPerformance_3_Bricks() throws {
 
-		//let ez = Eulerziegel(a: 500_000)
-
-		//ez.calcTriplets()
-		//ez.calcScalars()
-
 		measure {
-			// Dz.resetBricks()
-			ez.calcBricks()
+			Self.ez.resetBricks()
+			Self.ez.calcBricks()
 		}
 
 		//print("***3***\n\(ez)")

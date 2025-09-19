@@ -7,32 +7,26 @@
 
 import Foundation
 
-class Primitiv: Triplet {
-
-	private var _i: Int = 1
-	var current: Int { _i }
-
-//	static func < (lhs: Primitiv, rhs: Primitiv) -> Bool {
+//class Triplet: Triplet {
 //
-//		if lhs.high != rhs.high {
-//			return lhs.high < rhs.high
-//		} else {
-//			return lhs.low < rhs.low
-//		}
+//	private var _i: Int = 1
+//	var current: Int { _i }
 //
-//			//		if lhs.high < rhs.high { return true }
-//			//		if lhs.high > rhs.high { return false }
-//			//		return lhs.low < rhs.low
-//
-//	}
-
-	func update(_ i: Int) { _i = i }
-}
+//	func update(_ i: Int) { _i = i }
+//}
 
 class Triplets: DataSet {
 
+	class RootTriplet: Triplet {
+
+		private var _i: Int = 1
+		var current: Int { _i }
+
+		func update(_ i: Int) { _i = i }
+	}
+
 	typealias Index = Int
-	typealias Element = Primitiv
+	typealias Element = RootTriplet
 	typealias Elements = Set<Element>
 
 	var _elements: Elements = .init()
@@ -49,11 +43,6 @@ class Triplets: DataSet {
 	func high() -> Int {
 		_elements.compactMap(\.kat.high.length).max() ?? 1
 	}
-
-//	@discardableResult
-//	func add(_ newElement: Element) -> (Bool, Element) {
-//		_elements.insert(newElement)
-//	}
 
 	func reset() {
 		_elements = .init()

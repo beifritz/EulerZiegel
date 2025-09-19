@@ -26,7 +26,7 @@ struct Eulerziegel_ArrayClassTests {
             ( 6,  8),
         ]
         
-		let unsortSides = data.map({Side(length: $0.0)})
+		let unsortSides = data.map({Edge(length: $0.0)})
         let sortDown = unsortSides.sorted(by: >)
         let sortUp = unsortSides.sorted(by: <)
 
@@ -37,8 +37,8 @@ struct Eulerziegel_ArrayClassTests {
             }
         }
         
-		let a = Side(length: 5)
-        let b = Side(length: 3)
+		let a = Edge(length: 5)
+        let b = Edge(length: 3)
 
         #expect((a == b) == false, "==: \(a) : \(b)")
         #expect((a != b) == true , "!=: \(a) : \(b)")
@@ -55,8 +55,8 @@ struct Eulerziegel_ArrayClassTests {
     @Test("Class Side - BinaryInteger")
     func testClassSideBinaryInteger() async throws {
        
-        _ = Side(length: 40)
-        _ = Side(length: 4)
+        _ = Edge(length: 40)
+        _ = Edge(length: 4)
         
     }
 }

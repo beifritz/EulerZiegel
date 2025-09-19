@@ -52,30 +52,14 @@ extension FloatingPoint {
 		floor(self) == self
 	}
 
-//	static func ± (lhs: Self, rhs: Self) -> Self {
-//		let sum = lhs.square() + rhs.square()
-//		return sum.squareRoot()
-//	}
 }
 
 extension BinaryInteger {
-
-//	static func ± (lhs: Self, rhs: Self) -> Bool {
-//		lhs ± rhs != nil
-//	}
-
-//	static func ± (lhs: Self, rhs: Self) -> Self? {
-//		let sum: UInt128 = lhs.square() + rhs.square()
-//		guard let hyp = sum.squareRootOnlyInt()
-//		else { return nil }
-//		return .init(clamping: hyp)
-//	}
 
 	var frm: String {
 
 		let formatter = NumberFormatter()
 		formatter.groupingSeparator = "_"
-		//formatter.locale = Locale(identifier: "en_US")
 		formatter.numberStyle = .decimal
 
 		return formatter.string(for: self) ?? "\(self)"
@@ -93,10 +77,6 @@ extension BinaryInteger {
 		let i = Double(self).squareRoot()
 		return .init(i)
 	}
-
-//	func squareRootx() -> Bool {
-//		squareRootOnlyInt() == nil ? false :  true
-//	}
 
 	func squareRootOnlyInt() -> Self? {
 		let i = Double(self).squareRoot()

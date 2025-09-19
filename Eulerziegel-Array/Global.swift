@@ -59,11 +59,7 @@ protocol Scalar {
 }
 
 extension DataBase {
-	func reset() {
-//		for i in _elements {
-//			i.value._elements = []
-//		}
-	}
+	func reset() { }
 }
 
 extension Scalar {

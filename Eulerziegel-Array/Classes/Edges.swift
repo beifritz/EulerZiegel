@@ -7,7 +7,6 @@
 
 class Edges: DataBase, Comparable, Hashable {
 
-		//	typealias Index = Int
 	typealias Element = Edge
 	typealias Elements = Set<Element>
 
@@ -57,22 +56,5 @@ class Edges: DataBase, Comparable, Hashable {
 	func add(_ newElement: Element)  -> (Bool, Element) {
 		_elements.insert(newElement)
 	}
-
-//	// MARK: - Collection protocol confirmance
-//
-//	// Flattened view
-//	private var flattened: [Element] {
-//		_elements.compactMap { $0 }
-//	}
-//
-//	var startIndex: Index { flattened.startIndex }
-//	var endIndex: Index { flattened.endIndex }
-//
-//	subscript(index: Index) -> Element {
-//		flattened[index]
-//	}
-//
-//	func index(after i: Index) -> Index { i + 1 }
-//	func index(before i: Index) -> Index { i - 1 }
 
 }

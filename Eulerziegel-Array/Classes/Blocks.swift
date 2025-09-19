@@ -11,7 +11,6 @@ class Blocks: DataDict {
 
 	typealias Element = Edge
 	typealias Elements = [Element: Set<Element>]
-	//typealias Edges = Set<Element>
 
 	typealias Point3D = (a: Element, b: Element, c: Element)
 
@@ -21,14 +20,10 @@ class Blocks: DataDict {
 	var description: String {
 		let a = elements.keys.max()?.length ?? -1
 		let b = maxValue
-		let p = elements.values.map { $0.count(where: { !$0.scalar }) } .reduce(
-			0,
-			+
-		)
-		let s = elements.values.map { $0.count(where: { $0.scalar }) }.reduce(
-			0,
-			+
-		)
+		let p = elements.values.map { $0.count(where: { !$0.scalar }) }
+			.reduce(0, +)
+		let s = elements.values.map { $0.count(where: { $0.scalar }) }
+			.reduce(0, +)
 		let c = elements.count
 		let d = elements.values.map({ $0.count }).reduce(0, +)
 

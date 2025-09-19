@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import Numerics
 
 #if DEBUG
 	let end: Int = 1_000
