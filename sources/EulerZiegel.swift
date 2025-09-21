@@ -54,7 +54,8 @@ class EulerZiegel: CustomStringConvertible {
 		von: Int = 1,
 		bis: Int = Int.max,
 		delta: Int = 1,
-		onlyPrimitive: Bool = true
+		onlyPrimitive: Bool = true,
+		alg: TripletIterator.Algorithmus = .euclidean
 	) {
 		let end = min(_end, bis)
 
@@ -62,7 +63,7 @@ class EulerZiegel: CustomStringConvertible {
 			start: von,
 			end: end,
 			delta: delta,
-			alg: .euclideanFormula
+			alg: alg
 		)
 		.forEach {
 			if let triplet = Triplets.RootTriplet($0, $1, $2),
@@ -109,5 +110,4 @@ class EulerZiegel: CustomStringConvertible {
 		_blocks.reset()
 	}
 }
-
 

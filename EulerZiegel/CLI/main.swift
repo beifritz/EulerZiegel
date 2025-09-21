@@ -7,50 +7,24 @@
 
 import Foundation
 
-#if DEBUG
-	let end: Int = 1_000
-	let ez = EulerZiegel(end)
+#if CLI_APP
+exit(Int32(AppController.run()))
 #else
-	let end: Int = 10_000_000
-	let ez = EulerZiegel(end)
+
 #endif
 
-print("**** calcTriplets")
-ez.calcTriplets()
-
+#if !CLI_APP
 #if DEBUG
-for b in ez.triplets {
-		print(b)
-	}
-	print("BlocksCount:", ez.triplets.count)
+    let end: Int = 1_000
+#else
+    let end: Int = 10_000
 #endif
-
-print("**** calcScalars")
-ez.calcScalars()
-
-#if DEBUG
-	for b in ez.blocks {
-		print(b)
-	}
-	print("BlocksCount:", ez.blocks.count)
+    let ez = EulerZiegel(end)
+    print("**** calcTriplets")
+    ez.calcTriplets()
+    print("**** calcScalars")
+    ez.calcScalars()
+    print("**** calcBricks")
+    ez.calcBricks()
+	print(ez.bricks)
 #endif
-
-print("**** calcBricks")
-ez.calcBricks()
-
-#if DEBUG
-for b in ez.bricks.sorted() {
-		print(b)
-	}
-#endif
-
-print(ez)
-
-ez.resetBlocks()
-#if DEBUG
-for _ in ez.blocks {
-//	print(b)
-}
-print("BlocksCount:", ez.blocks.count)
-#endif
-

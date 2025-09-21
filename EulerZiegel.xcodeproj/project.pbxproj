@@ -38,7 +38,7 @@
 /* Begin PBXFileReference section */
 		9F5AC7B82E7F859000027B30 /* EulerZiegelUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EulerZiegelUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9F5AC7CD2E7F862700027B30 /* EulerZiegelTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EulerZiegelTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		9F7BBF272E52321500235047 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		9F6A7C952E80976100DCDAFF /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		9FDF2FDF2E7DFBDE00FC69CB /* EulerZiegel.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EulerZiegel.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9FF7BCCE2E24129300648410 /* eulerziegel */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = eulerziegel; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -175,9 +175,9 @@
 		9FF7BCC52E24129300648410 = {
 			isa = PBXGroup;
 			children = (
+				9F6A7C952E80976100DCDAFF /* README.md */,
 				9F7B3D112E7EDC8400C40888 /* mixes */,
 				9FDF302A2E7E1B7600FC69CB /* sources */,
-				9F7BBF272E52321500235047 /* README.md */,
 				9F7B3D012E7EDBF700C40888 /* EulerZiegel */,
 				9F7B3CE52E7EDBDE00C40888 /* Tests */,
 				9FF7BCCF2E24129300648410 /* Products */,
@@ -318,6 +318,7 @@
 			mainGroup = 9FF7BCC52E24129300648410;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				9F7CCB022E80956A0046CA19 /* XCRemoteSwiftPackageReference "swift-argument-parser" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 9FF7BCCF2E24129300648410 /* Products */;
@@ -735,6 +736,17 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		9F7CCB022E80956A0046CA19 /* XCRemoteSwiftPackageReference "swift-argument-parser" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/apple/swift-argument-parser.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.6.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
 	};
 	rootObject = 9FF7BCC62E24129300648410 /* Project object */;
 }

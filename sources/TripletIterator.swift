@@ -33,12 +33,12 @@ fileprivate extension BinaryInteger {
 /// systematischen Erzeugung pythagoräischer Tripel (u, v, w) mit u² + v² = w².
 ///
 /// **Unterstützte Algorithmen:**
-/// - `.mn`: Euklids klassische Formel mit Parametern m, n
-/// - `.ij`: Alternative Parametrisierung mit Parametern i, j
+/// - `.euclidean`: Euklids klassische Formel mit Parametern m, n
+/// - `.alternative`: Alternative Parametrisierung mit Parametern i, j
 ///
 /// **Beispiel:**
 /// ```swift
-/// let iterator = TripletIterator(start: 1, end: 100, alg: .mn)
+/// let iterator = TripletIterator(start: 1, end: 100, alg: .euclidean)
 /// for (u, v, w) in iterator {
 ///     print("(\(u), \(v), \(w)): \(u*u + v*v) = \(w*w)")
 /// }
@@ -50,25 +50,56 @@ struct TripletIterator: Sequence, IteratorProtocol {
 	/// Algorithmus zur Generierung pythagoräischer Tripel
 	enum Algorithmus: String, CaseIterable, CustomStringConvertible {
 		/// Euklids klassische Formel mit m,n Parametern (bevorzugt)
-		case euclideanFormula = "mn"
+		case euclidean = "mn"
+		case alternative = "ij"
 		
 		/// Startwert für den kleineren Parameter
-		var parameterStart: Int { return 1 }
+		var parameterStart: Int { 
+			switch self {
+			case .euclidean: return 1
+			case .alternative: return 1
+			}
+		}
 		
 		/// Minimaler Startwert für den größeren Parameter
-		var minimumStart: Int { return 2 }  // Für (3,4,5)
+		var minimumStart: Int { 
+			switch self {
+			case .euclidean: return 2
+			case .alternative: return 1
+			}
+		}
 		
 		/// Divisor für die Bereichsberechnung
-		var scalingDivisor: Int { return 4 }  // Angepasst für Endwerte um 100000
+		var scalingDivisor: Int { 
+			switch self {
+			case .euclidean: return 4
+			case .alternative: return 8
+			}
+		}
 		
 		/// Beschreibende Namen für die Parameter
-		var parameterNames: (larger: String, smaller: String) { return ("m", "n") }
+		var parameterNames: (larger: String, smaller: String) { 
+			switch self {
+			case .euclidean: return ("m", "n")
+			case .alternative: return ("i", "j")
+			}
+		}
 		
 		/// Beschreibung des Algorithmus
-		var description: String { return "Euklids Formel (m,n)" }
+		var description: String { 
+			switch self {
+			case .euclidean: return "Euklids Formel (m,n)"
+			case .alternative: return "Alternative Parametrisierung (i,j)"
+			}
+		}
 		
 		/// Mathematische Formel als String
-		var formula: String { return "u=m²-n², v=2mn, w=m²+n²" }
+		var formula: String { 
+			switch self {
+			case .euclidean: return "u=m²-n², v=2mn, w=m²+n²"
+			case .alternative: return "experimentell: abgebildet auf (m,n)"
+			}
+		}
 		
 		/// Validiert ob die Parameter für diesen Algorithmus geeignet sind
 		/// - Parameters:
@@ -270,13 +301,13 @@ struct TripletIterator: Sequence, IteratorProtocol {
 	///   - s: Startwert für die Tripel-Generierung (wird durch scalingDivisor geteilt)
 	///   - e: Endwert für die Tripel-Generierung (wird durch scalingDivisor geteilt)  
 	///   - delta: Schrittweite für die Parameter-Iteration (default: 1)
-	///   - alg: Zu verwendender Algorithmus (default: .euclideanFormula)
+	///   - alg: Zu verwendender Algorithmus (default: .euclidean)
 	/// - Precondition: s > 0, e ≥ s, delta > 0
 	init(
 		start s: Int = 1,
 		end e: Int,
 		delta: Int = 1,
-		alg: Algorithmus = .euclideanFormula
+		alg: Algorithmus = .euclidean
 	) {
 		precondition(s > 0, "Startwert muss positiv sein")
 		precondition(e >= s, "Endwert muss >= Startwert sein")
@@ -305,7 +336,13 @@ struct TripletIterator: Sequence, IteratorProtocol {
 	/// - Returns: Ein Tripel (u, v, w) wobei u² + v² = w²
 	private func algorithm() -> (u: Int, v: Int, w: Int) {
 		let pair = (current.m, current.n)
-		return euclideanFormula(m: pair.0, n: pair.1)
+		switch alg {
+		case .euclidean:
+			return euclideanFormula(m: pair.0, n: pair.1)
+		case .alternative:
+			// Vorläufige Abbildung auf Euklid, damit die Pipeline funktioniert
+			return euclideanFormula(m: pair.0, n: pair.1)
+		}
 	}
 	
 	/// Euklids Formel für pythagoräische Tripel
@@ -418,7 +455,7 @@ struct TripletIterator: Sequence, IteratorProtocol {
 	
 	// Test mit kleineren Bereichen
 	print("🔢 Euklid's Formel (m,n):")
-	let mnTriplets = TripletIterator(start: 20, end: 100, delta: 1, alg: .euclideanFormula)
+	let mnTriplets = TripletIterator(start: 20, end: 100, delta: 1, alg: .euclidean)
 	let mnArray = mnTriplets.map { u, v, w in Triplet(u, v, w)! }.sorted()
 	for (index, triplet) in mnArray.prefix(5).enumerated() {
 		print("  \(index + 1). \(triplet)")
@@ -427,7 +464,7 @@ struct TripletIterator: Sequence, IteratorProtocol {
 	
 	// Test mit großen Zahlen (reduzierte Anzahl für Performance)
 	print("🚀 Test mit größeren Zahlen (start=1000, end=5000):")
-	let largeMN = TripletIterator(start: 1000, end: 5000, alg: .euclideanFormula)
+	let largeMN = TripletIterator(start: 1000, end: 5000, alg: .euclidean)
 	
 	print("Erste 3 Euklid-Tripel (große Zahlen):")
 	for (i, triplet) in largeMN.prefix(3).enumerated() {
@@ -435,5 +472,4 @@ struct TripletIterator: Sequence, IteratorProtocol {
 	}
 
 }
-
 
