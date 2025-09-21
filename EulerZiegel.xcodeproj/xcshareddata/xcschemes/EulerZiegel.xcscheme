@@ -36,6 +36,50 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "9FDF2FEA2E7DFBE000FC69CB"
+               BuildableName = "EulerZiegelTests.old1.xctest"
+               BlueprintName = "EulerZiegelTests.old1"
+               ReferencedContainer = "container:EulerZiegel.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "9FDF2FF42E7DFBE000FC69CB"
+               BuildableName = "EulerZiegelUITests.old2.xctest"
+               BlueprintName = "EulerZiegelUITests.old2"
+               ReferencedContainer = "container:EulerZiegel.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "9F5AC78B2E7F83FB00027B30"
+               BuildableName = "EulerZiegelTestsDel1.xctest"
+               BlueprintName = "EulerZiegelTestsDel1"
+               ReferencedContainer = "container:EulerZiegel.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "9F5AC7982E7F843100027B30"
+               BuildableName = "EulerZiegelTestsDel2.xctest"
+               BlueprintName = "EulerZiegelTestsDel2"
+               ReferencedContainer = "container:EulerZiegel.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "9F5AC7CC2E7F862700027B30"
                BuildableName = "EulerZiegelTests.xctest"
                BlueprintName = "EulerZiegelTests"
                ReferencedContainer = "container:EulerZiegel.xcodeproj">
@@ -46,7 +90,7 @@
             parallelizable = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "9FDF2FF42E7DFBE000FC69CB"
+               BlueprintIdentifier = "9F5AC7B72E7F859000027B30"
                BuildableName = "EulerZiegelUITests.xctest"
                BlueprintName = "EulerZiegelUITests"
                ReferencedContainer = "container:EulerZiegel.xcodeproj">

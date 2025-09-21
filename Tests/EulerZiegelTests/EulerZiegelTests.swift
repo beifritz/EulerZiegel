@@ -1,12 +1,11 @@
 //
-//  EulerZiegel_UITests.swift
-//  EulerZiegel-UITests
+//  EulerZiegelTests.swift
+//  EulerZiegelTests
 //
-//  Created by Fritz Chen on 19.09.25.
+//  Created by Fritz Chen on 21.09.25.
 //
 
 import Testing
-@testable import EulerZiegel
 
 struct EulerZiegelTests {
 
