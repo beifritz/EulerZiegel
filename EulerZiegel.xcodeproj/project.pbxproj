@@ -43,7 +43,6 @@
 		9F5AC7B82E7F859000027B30 /* EulerZiegelUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EulerZiegelUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9F5AC7CD2E7F862700027B30 /* EulerZiegelTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EulerZiegelTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9F6A7C952E80976100DCDAFF /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
-		9FC7ED982E80D5FC0069136E /* BENCHMARKS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = BENCHMARKS.md; sourceTree = "<group>"; };
 		9FDF2FDF2E7DFBDE00FC69CB /* EulerZiegel.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EulerZiegel.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9FF7BCCE2E24129300648410 /* eulerziegel */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = eulerziegel; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -195,7 +194,6 @@
 				9F7B3D012E7EDBF700C40888 /* EulerZiegel */,
 				9F7B3CE52E7EDBDE00C40888 /* Tests */,
 				9FF7BCCF2E24129300648410 /* Products */,
-				9FC7ED982E80D5FC0069136E /* BENCHMARKS.md */,
 			);
 			sourceTree = "<group>";
 		};

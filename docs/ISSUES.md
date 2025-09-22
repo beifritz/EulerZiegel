@@ -15,4 +15,6 @@
 ## Neu
 - Beim Benchmark output anzeigen ob das build release oder debug war
 - Datei MILESTONES mit Inhalt betanken, vorher erst einen Plan schmieden
+- Unit Tests, erstmal 2-3 Stück 
+- XCTest + Swift Testing
 
