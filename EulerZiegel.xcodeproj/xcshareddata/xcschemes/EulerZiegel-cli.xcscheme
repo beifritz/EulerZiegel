@@ -55,16 +55,28 @@
       </BuildableProductRunnable>
       <CommandLineArguments>
          <CommandLineArgument
-            argument = "--primitive"
+            argument = "--bench"
+            isEnabled = "YES">
+         </CommandLineArgument>
+         <CommandLineArgument
+            argument = "--verbose"
             isEnabled = "NO">
          </CommandLineArgument>
          <CommandLineArgument
-            argument = "-DCLI_APP"
+            argument = "--limit-a 200 --limit-b 200 --limit-c 200 --limit-hyp 200"
             isEnabled = "NO">
          </CommandLineArgument>
          <CommandLineArgument
-            argument = "--end 1000"
+            argument = "--limit-a 5000 --limit-b 5000 --limit-c 5000 --limit-hyp 5000"
             isEnabled = "NO">
+         </CommandLineArgument>
+         <CommandLineArgument
+            argument = "--limit-a 100000 --limit-b 100000 --limit-c 100000 --limit-hyp 100000"
+            isEnabled = "NO">
+         </CommandLineArgument>
+         <CommandLineArgument
+            argument = "--end 100000"
+            isEnabled = "YES">
          </CommandLineArgument>
       </CommandLineArguments>
    </LaunchAction>

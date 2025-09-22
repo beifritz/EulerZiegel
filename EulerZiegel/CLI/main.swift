@@ -2,29 +2,7 @@
 //  main.swift
 //  EulerZiegel-cli
 //
-//  Created by Fritz Chen on 13.07.25.
+//  This file is intentionally left without an entry point.
+//  The CLI entry point is defined in EulerZiegel/CLI/EulerZiegelCLI.swift (@main).
+//  The GUI entry point is defined in EulerZiegel/GUI/EulerZiegelApp.swift (@main).
 //
-
-import Foundation
-
-#if CLI_APP
-exit(Int32(AppController.run()))
-#else
-
-#endif
-
-#if !CLI_APP
-#if DEBUG
-    let end: Int = 1_000
-#else
-    let end: Int = 10_000
-#endif
-    let ez = EulerZiegel(end)
-    print("**** calcTriplets")
-    ez.calcTriplets()
-    print("**** calcScalars")
-    ez.calcScalars()
-    print("**** calcBricks")
-    ez.calcBricks()
-	print(ez.bricks)
-#endif

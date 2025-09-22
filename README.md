@@ -1,31 +1,50 @@
 # EulerZiegel
 
-Ein Projekt zur effizienten Berechnung und Darstellung von Euler-Ziegeln mit Swift.
+Kompakte, experimentelle Implementierung zur Berechnung und Visualisierung von Euler-Ziegeln (auf Basis eulerscher Tripel) in Swift. Ziel ist nicht die perfekte Lösung, sondern das Erkunden von Ansätzen, Performance und Tooling (Xcode, Swift, KI).
 
-## Projektübersicht
+## Überblick
+- CLI-first, optionale GUI in SwiftUI
+- Modular: Berechnung | Datenmodell | Darstellung
+- Iterativ: schneller erster Entwurf, danach gezielte Optimierungen
 
-EulerZiegel implementiert numerische Berechnungen basierend auf Euler'schen Triplets und visualisiert diese als Ziegelmuster. Die Kernkomponenten sind:
+Kernkomponenten (geplant/aktuell):
+- `EulerZiegel.swift`: Numerik & Logik
+- `TripletIterator.swift`: Generator/Iterator für Tripel
+- `Brick.swift`: Datenmodell (Ziegel)
+- `ContentView.swift`: SwiftUI-Ansicht (GUI)
+- `EulerZiegelCLI.swift`: Einstiegspunkt (CLI)
+- `CLIOptions.swift`: ArgumentParser für CLI-Flags
+- `AppController-CLI.swift`: CLI-Steuerung (Parsing, Ausführung, Ausgabe)
 
-- **EulerZiegel.swift:** Mathematische Berechnungen und Logik
-- **TripletIterator.swift:** Iterator zur Erzeugung von Triplets
-- **Brick.swift:** Datenmodell für einzelne Ziegel
-- **ContentView.swift:** SwiftUI-basierte Darstellung
-- **main.swift:** Einstiegspunkt und Steuerung
-- **AppController.swift:** Steuerung der CLI (Textausgabe, Kommandozeilen-Argumente)
+## Ziele
+- Erste Suche bis max. 10.000 (schnell, nachvollziehbar)
+- Später: sehr große Suchräume, Performance-Vergleich von Methoden
+- Vergleich: Brute Force vs. optimierte Verfahren (primitive Tripel, Skalierung, Filter)
 
-## Methoden & Architektur
+## Methoden (kurz)
+1) Brute Force
+- Erzeugt alle relevanten Tripel/Dreikreise bis Grenze
+- Einfach, aber rechenintensiv
 
-- **Modulare Struktur:** Klare Trennung von Berechnung, Datenmodell und UI
-- **Iterator Pattern:** `TripletIterator` generiert sequentielle Triplets
-- **Model-View-ViewModel (MVVM):** UI-Komponenten sind von der Logik getrennt
-- **Reaktive UI:** SwiftUI für dynamische Updates und Interaktivität
+2) Optimiert
+- Primitive Tripel identifizieren (z. B. mit m–n, i–j)
+- Skalieren, kombinieren, passende Dreikreise finden
+- Speicherung/Lookup in `Array`/`Set` (später Core Data möglich)
 
-### Beispiel: Triplet Iterator
+3) Offen für Alternativen
+- Weitere mathematische Ansätze willkommen
+- Literatur/Links/Ideen bitte als „Research“-Issue anlegen
 
-```swift
-struct TripletIterator: IteratorProtocol {
-    mutating func next() -> (Int, Int, Int)? {
-        // Generierung des nächsten Triplets
-    }
-}
+## Nutzung (früh)
+- CLI: Fokus der Entwicklung (schnell testbar, skriptbar)
+- GUI: spätere, ansprechende Visualisierung (SwiftUI)
 
+Für Laufzeitmessungen und Vergleichswerte siehe BENCHMARKS.md.
+
+## Schnellstart
+
+- CLI
+  1. In Xcode das Scheme „EulerZiegel-cli“ wählen.
+  2. Unter Run > Arguments gewünschte Flags setzen, z. B. nur Anzahl:
+
+Weitere Messwerte siehe BENCHMARKS.md.
