@@ -49,8 +49,19 @@ Für Laufzeitmessungen und Vergleichswerte siehe BENCHMARKS.md.
 
 Weitere Messwerte siehe BENCHMARKS.md.
 
+## Grundlagen (Kurzfassung)
+- Ziel: Lernprojekt ohne Zeitdruck, keine produktive Abhängigkeit. Fokus: Mathe, Swift, Xcode, sauberes Committen, Git-Branches.
+- Code-Prinzipien: Keine Redundanzen, passende Datenstrukturen (Array/Set/Dict), Laufzeit im Blick, schrittweise Optimierung.
+- Lernpfade: Swift (Protocols, class vs. struct, Collections), Start mit CLI, später SwiftUI-GUI; Dokumentation im Code.
+- Arbeitsablauf: Entscheidungen im Decision Log (ProjectNotes.md), To-Dos in ISSUES.md (P0/P1/…), Detaildokus in ./docs/.
+- Qualität: Kleine, nachvollziehbare Commits; Branch-Strategie für Features/Experimente.
+
 ## Dokumentation
 
-- Assistant-Guide: [docs/Assistant-Guide.md](docs/Assistant-Guide.md)
-- Swift Argument Parser: [docs/Swift-Argument-Parser.md](docs/Swift-Argument-Parser.md)
-- Meilensteine/Roadmap: [docs/MILESTONES.md](docs/MILESTONES.md)
+Die Root-README ist kanonisch; Detaildokumentation liegt unter ./docs/.
+
+- ➡️ Assistant-Guide: [./docs/Assistant-Guide.md](./docs/Assistant-Guide.md)
+- ➡️ Swift Argument Parser: [./docs/Swift-Argument-Parser.md](./docs/Swift-Argument-Parser.md)
+- ➡️ Meilensteine/Roadmap: [./docs/MILESTONES.md](./docs/MILESTONES.md)
+- ➡️ Issues-Leitfaden: [./docs/ISSUES.md](./docs/ISSUES.md)
+

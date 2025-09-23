@@ -11,20 +11,47 @@ Hinweis: Die priorisierte Liste wurde nach docs/ISSUES.md verschoben und dort ge
 ## Offen (v0.1)
 
 - [ ] [P0] Alte README-Varianten final entfernen/migrieren; Commit + Push durchführen (Root-README bleibt, Detailinhalte nach ./docs/; Links prüfen).
-  - [ ] Inhalte aus alten READMEs nach ./docs/ verschoben
-  - [ ] Links/Verweise in README.md auf ./docs/ aktualisiert
-  - [ ] Verwaiste/alte README-Dateien entfernt
+  - [X] Inhalte aus alten READMEs nach ./docs/ verschoben
+  - [X] Links/Verweise in README.md auf ./docs/ aktualisiert
+  - [X] Verwaiste/alte README-Dateien entfernt
   - [ ] Build/Tests lokal erfolgreich
-  - [ ] Commit & Push durchgeführt
+  - [X] Commit & Push durchgeführt
 - [ ] Validierung bis 10.000 dokumentieren (README): Laufzeit, Count, kurze Beispielausgabe
 - [ ] Kleines deterministisches E2E-Beispiel (Limit wählen, erwartete Anzahl, Test)
 - [ ] Verbose-Logging granularisieren (`--vv`), optional Ausgabe in Datei
 - [ ] README konsolidieren: Root-README als kanonische Quelle belassen; Inhalte aus README-docs.md und README-swift-argument-parser.md in ./docs/ überführen.
 - [ ] In ./README.md Abschnitt „Dokumentation“ ergänzen und auf ./docs/Assistant-Guide.md sowie ./docs/Swift-Argument-Parser.md verlinken.
 - [ ] [P1] GitHub-Meilensteine v0.1–v0.4 gemäß docs/MILESTONES.md anlegen.
+  - [ ] v0.1: CLI-MVP (Brute-Force bis 10.000) – Beschreibung gemäß ./docs/MILESTONES.md
+  - [ ] v0.2: Optimierte Methode (primitive Tripel, Benchmarks) – Beschreibung gemäß ./docs/MILESTONES.md
+  - [ ] v0.3: GUI-Basis (SwiftUI) – Beschreibung gemäß ./docs/MILESTONES.md
+  - [ ] v0.4: Skalierung/Performance – Beschreibung gemäß ./docs/MILESTONES.md
+  - [ ] Labels prüfen/ergänzen (type, priority, area)
+  - [ ] Relevante Issues den Meilensteinen zuordnen
+
 - [ ] [P1] Issue „CLI-MVP: Brute-Force bis 10.000“ erstellen (Milestone v0.1).
+  Akzeptanzkriterien:
+  - [ ] CLI-Flag für Obergrenze (z. B. `--limit 10000`), Standardwert sinnvoll gesetzt
+  - [ ] Ausgabe enthält mindestens: Anzahl gefundener Elemente und eine kleine Beispielausgabe
+  - [ ] Lauf ist deterministisch reproduzierbar (gleiche Eingaben → gleiche Ausgabe)
+  - [ ] Kurze Doku in README (Schnellstart) und ggf. BENCHMARKS.md (Zeit, Umgebung)
+  - [ ] Minimaler Test (deterministische Erwartung für kleine Grenze, z. B. 200)
+
 - [ ] [P1] Issue „Primitive Tripel: m–n/i–j-Generator“ erstellen (Milestone v0.2).
+  Akzeptanzkriterien:
+  - [ ] Generator erzeugt primitive Tripel (ggT(m,n)=1, unterschiedliche Parität; Duplikate ausgeschlossen)
+  - [ ] Skalierung von primitiven Tripeln zu nicht-primitiven ist möglich (API oder Hilfsfunktion)
+  - [ ] Validierung gegen kleinen Zahlenbereich (z. B. bis 500) mit bekannter Referenzmenge
+  - [ ] Öffentliche API dokumentiert (Kurzkommentar, Beispiel)
+  - [ ] Vergleich/Abgleich mit Brute-Force-Resultaten für einen kleinen Bereich
+
 - [ ] [P1] Issue „Benchmark: Array vs. Set Lookup“ erstellen (Milestone v0.2).
+  Akzeptanzkriterien:
+  - [ ] Kleiner Benchmark-Harness (ContinuousClock) für Membership-Checks (N, k Durchläufe)
+  - [ ] Vergleich: `Array.contains` vs. `Set.contains` bei gleicher Datenbasis
+  - [ ] Ausgabe inkl. Umgebung (Build-Konfiguration, Gerät/CPU), Messparameter und Mittelwerte
+  - [ ] Kurze Zusammenfassung in BENCHMARKS.md mit Empfehlung (wann Set/Array)
+  - [ ] Optional: Skalierungsversuch (z. B. N=1e4, 1e5) sofern praktikabel
 
 ## Offen (Backlog, P?)
 

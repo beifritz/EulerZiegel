@@ -54,27 +54,62 @@ Bitte:
   Begründung: Vermeidung von Doppelpflege; klare Quelle der Wahrheit für Planung und Nachverfolgung.
   Betroffene Dateien: ISSUES.md, ProjectNotes.md, README.md
 
+- [2025-09-23] Entscheidung: Assistant-Guide kanonisch unter ./docs/Assistant-Guide.md; Root-Assistant-Guide.md ist nur ein Verweis.
+  Begründung: Eine Quelle der Wahrheit verhindert Doppelpflege; Root-Datei dient als Gedächtnisstütze/Pointer.
+  Betroffene Dateien: ./docs/Assistant-Guide.md, Assistant-Guide.md
+
+- [2025-09-23] Entscheidung: Doku-Grundgerüst angelegt (Milestones, Issues-Leitfaden, Swift-Argument-Parser-Kurzleitfaden).
+  Begründung: Schneller Start mit klaren Ankerpunkten; konsistente Verweise aus README.
+  Betroffene Dateien: ./docs/MILESTONES.md, ./docs/ISSUES.md, ./docs/Swift-Argument-Parser.md, README.md
+
 ## Nächste Schritte
 
-- [P0] Alte READMEs final entfernen/migrieren; Commit + Push durchführen (Root-README bleibt kanonisch, Detailinhalte nach ./docs/ verschoben; Links prüfen).
-- [P0] Aus ./mixes/Chatverlauf.txt abgeleitete Start-Issues in ISSUES.md anlegen/spiegeln (siehe unten P1-Liste).
-- [P1] GitHub-Meilensteine v0.1–v0.4 gemäß docs/MILESTONES.md anlegen.
-- [P1] Start-Issues konkretisieren:
-  - „CLI-MVP: Brute-Force bis 10.000“
-  - „Primitive Tripel: m–n/i–j-Generator“
-  - „Benchmark: Array vs. Set Lookup“
-- [P1] Link- und Struktur-Check: README-Verweise auf ./docs/ aktualisieren; keine verwaisten README-Dateien referenzieren.
+- [P0] README „Dokumentation“-Abschnitt: kurzer Hinweis auf kanonische Root-README + Detaildoku unter ./docs/ (Links mit ➡️ geprüft)
+- [P0] Verlinkung ergänzen: Issues-Leitfaden ➡️ ./docs/ISSUES.md (Arbeitsleitfaden; Root-ISSUES bleibt Quelle)
+- [P1] Abschluss-Check: Alle alten README-Verweise/Dateien entfernt bzw. korrekt nach ./docs/ verschoben
+- [P1] Commit & Push: „docs: Grundgerüst (Assistant-Guide, Milestones, Issues-Leitfaden, Swift-Argument-Parser) + README-Links“
 
-- README.md mache noch schnell für die Links wieder so ein Symbol ➡️
-- so ein Committext zum Schluss wäre auch schön
+## Review-Checkliste Doku (kurz)
 
-Hinweis: Relevante Punkte sind in ISSUES.md als To-Dos (P0/P1) gespiegelt.
+- [ ] README: Hinweis auf ./docs/ vorhanden; ➡️-Links funktionieren
+- [ ] Assistant-Guide: ./docs/Assistant-Guide.md vorhanden; Root-Guide verweist korrekt
+- [ ] Milestones: ./docs/MILESTONES.md mit v0.1–v0.4
+- [ ] Issues-Leitfaden: ./docs/ISSUES.md vorhanden und in README verlinkt
+- [ ] Altlasten: Alte README-Dateien entfernt/verschoben; keine toten Links
+
+## Sitzungsabschluss (2025-09-23)
+
+- Doku-Grundgerüst steht: Assistant-Guide (kanonisch unter ./docs/), Milestones, Issues-Leitfaden, Swift-Argument-Parser-Kurzleitfaden.
+- README-Doku-Hinweis ergänzt; ➡️-Links konsolidiert; Issues-Leitfaden verlinkt.
+- ISSUES.md: Start-Issues konkretisiert (CLI-MVP, Primitive Tripel, Benchmark Array vs Set) + Meilenstein-Aufgabe erweitert.
+- Nächste Schritte (spiegeln in ISSUES): P0 Link-/Struktur-Check finalisieren, P1 Altlasten-Check, Commit & Push.
+- README: Grundlagen (Kurzfassung) eingefügt.
+
+## Grundlagen des Projekts – Prompt-Seed
+
+Kopierfertige Seeds für README (kurz) und Assistant-Guide (ausführlich). Diese Texte dienen als Ausgangspunkt und können im nächsten Slot verfeinert werden.
+
+### Kurzfassung für README
+
+
+## Nächster Slot (Plan)
+
+Zeitbox 20–40 Min (ohne Code-Overhead):
+- README: „Grundlagen (Kurzfassung)“ ggf. durch externen Bot-Text ersetzen (konsistenter Stil, keine Widersprüche)
+- Assistant-Guide (docs): Ausführliche Fassung vom externen Bot integrieren (Abschnitte, klare Überschriften)
+- Verweise prüfen/aktualisieren (README ↔︎ docs/Assistant-Guide.md)
+- ISSUES: Folgeaufgaben anlegen (Feinschliff, offene Fragen, Tests/Benchmarks vorbereiten)
+
+Optional (wenn Zeit):
+- Mini-Check: Doku-Lint (Rechtschreibung, tote Links)
+- Notiz im Decision Log: „Grundlagen-Text aus externer Quelle integriert“
 
 ## Offene Fragen / Unklarheiten
 
-- …
-
-## Ergänzungen (frei)
-
-
-
+- Github verwenden, wegen zugriff vom WebPortal-ChatBot.
+	- Ist das sinnvoll?
+	- Bringt das noch andere Vorteile?
+	- Probleme mir Synology - GitServer mit Bot besprechen 
+- Rangfole der Prios? P0 = sehr wichtig, P2 = wichtig, P3 = schön zu haben
+	- oder den Rang umkehren?
+	- ggf. Prioranglist hinterlegen in der ISSUS.md
