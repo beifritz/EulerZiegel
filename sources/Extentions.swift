@@ -10,6 +10,12 @@ import Foundation
 infix operator ± : AdditionPrecedence
 infix operator △ : AdditionPrecedence
 
+extension Sequence {
+    func count(where predicate: (Element) -> Bool) -> Int {
+        reduce(0) { $0 + (predicate($1) ? 1 : 0) }
+    }
+}
+
 protocol Square {
 	var length: Int { get }
 	func square() -> UInt128
@@ -29,11 +35,6 @@ extension Edge {
 		return i * i
 	}
 
-	static func ± (lhs: Edge, rhs: Edge) -> Edge {
-		let i = Double(lhs.square() + rhs.square()).squareRoot()
-		return .init(length: .init(i))
-	}
-
 	static func ± (lhs: Edge, rhs: Edge) -> Edge? {
 		guard let edge = (lhs.square() + rhs.square()).squareRootOnlyInt()
 		else { return nil }
@@ -41,8 +42,8 @@ extension Edge {
 		return .init(length: gz)
 	}
 
-	static func ± (lhs: Edge, rhs: Edge) -> Bool {
-		lhs ± rhs != nil
+	static func △ (lhs: Edge, rhs: Edge) -> Bool {
+		(lhs ± rhs) != nil
 	}
 }
 

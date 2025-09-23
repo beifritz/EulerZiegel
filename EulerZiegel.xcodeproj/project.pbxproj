@@ -109,6 +109,13 @@
 			);
 			target = 9F5AC7CC2E7F862700027B30 /* EulerZiegelTests */;
 		};
+		9F7983F12E816367000D751D /* Exceptions for "sources" folder in "eulerziegel" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				C/EulerZiegelTests.swift,
+			);
+			target = 9FF7BCCD2E24129300648410 /* eulerziegel */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -144,6 +151,7 @@
 		9FDF302A2E7E1B7600FC69CB /* sources */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
+				9F7983F12E816367000D751D /* Exceptions for "sources" folder in "eulerziegel" target */,
 				9F5AC7792E7F830800027B30 /* Exceptions for "sources" folder in "EulerZiegel" target */,
 			);
 			path = sources;

@@ -25,11 +25,13 @@ func gcd_varadic(_ a: Int, _ b: Int...) -> Int {
 /// up to be the same in terms of complexity. That said, tail call
 /// elimination is not mutually exclusive to recursion.
 func gcd(_ m: Int, _ n: Int) -> Int {
-	guard n != 0 else { return 0 }
-	let r: Int = m % n
-	if r != 0 {
-		return gcd(n, r)
-	} else {
-		return n
-	}
+    var a = abs(m)
+    var b = abs(n)
+    if b == 0 { return a }
+    while b != 0 {
+        let r = a % b
+        a = b
+        b = r
+    }
+    return a
 }

@@ -48,3 +48,9 @@ Für Laufzeitmessungen und Vergleichswerte siehe BENCHMARKS.md.
   2. Unter Run > Arguments gewünschte Flags setzen, z. B. nur Anzahl:
 
 Weitere Messwerte siehe BENCHMARKS.md.
+
+## Dokumentation
+
+- Assistant-Guide: [docs/Assistant-Guide.md](docs/Assistant-Guide.md)
+- Swift Argument Parser: [docs/Swift-Argument-Parser.md](docs/Swift-Argument-Parser.md)
+- Meilensteine/Roadmap: [docs/MILESTONES.md](docs/MILESTONES.md)

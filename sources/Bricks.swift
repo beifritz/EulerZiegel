@@ -21,7 +21,7 @@ class Bricks: DataBase {
 			_elements.count(where: { $0.scalar.isScalar })
 		)
 
-		return "\(type(of: self))(Primitive: \(p), Scalare: \(s)"
+		return "\(type(of: self))(Primitive: \(p), Scalare: \(s))"
 	}
 
 	@discardableResult

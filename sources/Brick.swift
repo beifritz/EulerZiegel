@@ -77,7 +77,7 @@ struct Brick: Comparable, Hashable {
 
 		let (a, b, c) = (edge.a, edge.b, edge.c)
 
-		guard a ± b, b ± c, c ± a
+		guard ((a ± b) != nil), ((b ± c) != nil), ((c ± a) != nil)
 		else { return false }
 
 		return true

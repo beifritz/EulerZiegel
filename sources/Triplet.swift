@@ -86,7 +86,7 @@ class Triplet: Scalar, CustomStringConvertible, Hashable, Comparable {
 	}
 
 	convenience init?(_ k1: Edge, _ k2: Edge) {
-		let hyp: Edge = k1 ± k2
+		guard let hyp = (k1 ± k2) else { return nil }
 		self.init(k1, k2, hyp)
 	}
 
@@ -151,3 +151,4 @@ class Triplet: Scalar, CustomStringConvertible, Hashable, Comparable {
     .frame(minWidth: 400, minHeight: 300)
     .padding()
 }
+
