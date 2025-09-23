@@ -34,6 +34,10 @@ Bitte:
 
 ## Entscheidungen & Begründungen (Decision Log)
 
+- [2025-09-24] Entscheidung: Deutsch als verbindliche Standardsprache für Assistenten (CA/WB); keine automatische Umschaltung auf Englisch.
+  Begründung: Konsistenz in der Doku und Kommunikation; Missverständnisse vermeiden. Ausnahmen: Code/API/Zitate in Originalsprache mit kurzer deutscher Einordnung.
+  Betroffene Dateien: ROLE-PROMPTS.md, ProjectNotes.md
+
 - [2025-09-23] Entscheidung: README + ProjectNotes als gemeinsame Quelle der Wahrheit nutzen; To-Dos verbleiben in ISSUES.md.  
   Begründung: Klare Trennung von Regeln/Kontext (README), Sitzungsnotizen/Entscheidungen (ProjectNotes) und Aufgaben (ISSUES) verhindert Doppelpflege und Kontextverlust.  
   Betroffene Dateien: README.md, ProjectNotes.md, ISSUES.md
@@ -94,22 +98,28 @@ Kopierfertige Seeds für README (kurz) und Assistant-Guide (ausführlich). Diese
 
 ## Nächster Slot (Plan)
 
-Zeitbox 20–40 Min (ohne Code-Overhead):
+Zeitbox 30–120 Min (ohne Code-Overhead):
+- !!! Dateien vom WebBot !!!, liegen im Ordner "mixes/VomWebBot" rekursiv einlesen, von dem Path wusster der WB nichts, er ging davon aus, glaube ich, ich lege diese unter docs ab.
 - README: „Grundlagen (Kurzfassung)“ ggf. durch externen Bot-Text ersetzen (konsistenter Stil, keine Widersprüche)
 - Assistant-Guide (docs): Ausführliche Fassung vom externen Bot integrieren (Abschnitte, klare Überschriften)
 - Verweise prüfen/aktualisieren (README ↔︎ docs/Assistant-Guide.md)
 - ISSUES: Folgeaufgaben anlegen (Feinschliff, offene Fragen, Tests/Benchmarks vorbereiten)
+- mixes Ordner benutze ich weiter hin so als Schnittstelle für Projekt fremde Dateien, das kannst du in der Assistant-Guide einbauen
 
 Optional (wenn Zeit):
 - Mini-Check: Doku-Lint (Rechtschreibung, tote Links)
 - Notiz im Decision Log: „Grundlagen-Text aus externer Quelle integriert“
+- weiters Thema mit dem WB war: gitignore und die Datein/Ordner die von dir gelesen werden sollen (Tokens sparen), da schaue ich noch mal beim WB nach
 
 ## Offene Fragen / Unklarheiten
 
 - Github verwenden, wegen zugriff vom WebPortal-ChatBot.
 	- Ist das sinnvoll?
 	- Bringt das noch andere Vorteile?
-	- Probleme mir Synology - GitServer mit Bot besprechen 
+	- Probleme mir Synology - GitServer mit Bot besprechen : Das habe ich heute mit dem [WB] besprochen, das fixe ich nachher
 - Rangfole der Prios? P0 = sehr wichtig, P2 = wichtig, P3 = schön zu haben
 	- oder den Rang umkehren?
 	- ggf. Prioranglist hinterlegen in der ISSUS.md
+- wie soll dieser Abschnitt "Nächste Schritte" bearbeitet werden? vom CA automatisch oder VI manuell
+- in issus: Offen (Backlog, P?) oder alle Prios P? bearbeit VI wenn Frage: Rangfole der Prios? geklärt ist
+

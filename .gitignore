@@ -1,0 +1,68 @@
+# === EulerZiegel ===
+mixes/
+
+# === macOS ===
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# === Xcode ===
+build/
+DerivedData/
+*.xcuserstate
+*.xccheckout
+*.xcscmblueprint
+*.xcuserdatad*
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+
+# Xcode shared data (keep), user data (ignore)
+# *.xcodeproj/project.xcworkspace/xcshareddata/  # typically keep shared settings
+# *.xcworkspace/xcshareddata/                    # typically keep
+
+# === Swift Package Manager ===
+.build/
+# Package.resolved  # meist COMMITTEN, daher NICHT ignorieren
+
+# === CocoaPods (falls verwendet) ===
+# Pods/
+# Podfile.lock  # in Teams meist committen; auskommentiert lassen
+
+# === Carthage (falls verwendet) ===
+# Carthage/Build/
+
+# === Fastlane ===
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots
+fastlane/test_output
+fastlane/readme.md
+
+# === Playgrounds ===
+timeline.xctimeline
+playground.xcworkspace
+
+# === Editors/IDEs ===
+.idea/
+.vscode/
+*.code-workspace
+
+# === Logs & Archives ===
+*.log
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+
+# === Credentials / Env (falls genutzt) ===
+.env
+.env.*
+*.p12
+*.pem
+*.mobileprovision

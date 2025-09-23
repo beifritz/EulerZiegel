@@ -9,4 +9,4 @@ Diese Datei ist ein Verweis. Bitte den aktuellen Leitfaden hier lesen:
 - Dateien: README (Überblick), ProjectNotes (Notizen + Decision Log), ISSUES (To-Dos).
 - Doku: Detailinhalte unter ./docs/.
 - Workflow: Entscheidungen ins Decision Log; To-Dos in ISSUES spiegeln (P0/P1).
-- Nächster Code-Slot: `--limit` für CLI, kleiner Benchmark-Helper, Mini-Test.
+- Überübernächster Code-Slot: `--limit` für CLI, kleiner Benchmark-Helper, Mini-Test.
