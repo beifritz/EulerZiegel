@@ -1,3 +1,7 @@
+# Project Notes & Decision Log
+
+**Hinweis:** Für Kommentare, Entscheidungen und Vorschläge nutzen wir ein Kürzel-System (siehe [KURZEL.md](KURZEL.md)).
+
 # ProjectNotes
 
 Diese Datei ergänzt die README und enthält sitzungsnahe Hinweise, die Assistenten zuerst lesen sollen.
@@ -66,12 +70,16 @@ Bitte:
   Begründung: Schneller Start mit klaren Ankerpunkten; konsistente Verweise aus README.
   Betroffene Dateien: ./docs/MILESTONES.md, ./docs/ISSUES.md, ./docs/Swift-Argument-Parser.md, README.md
 
+- [2025-09-24] Entscheidung: Root-README-SAP (README-swift-argument-parser.md) nur als Verweis nutzen; kanonische Datei liegt unter ./docs/Swift-Argument-Parser.md.
+  Begründung: Vermeidung von Doppelpflege; Root-Datei dient nur als Pointer auf die Detail-Doku.
+  Betroffene Dateien: README-swift-argument-parser.md, ./docs/Swift-Argument-Parser.md, README.md
+
 ## Nächste Schritte
 
-- [P0] README „Dokumentation“-Abschnitt: kurzer Hinweis auf kanonische Root-README + Detaildoku unter ./docs/ (Links mit ➡️ geprüft)
-- [P0] Verlinkung ergänzen: Issues-Leitfaden ➡️ ./docs/ISSUES.md (Arbeitsleitfaden; Root-ISSUES bleibt Quelle)
-- [P1] Abschluss-Check: Alle alten README-Verweise/Dateien entfernt bzw. korrekt nach ./docs/ verschoben
-- [P1] Commit & Push: „docs: Grundgerüst (Assistant-Guide, Milestones, Issues-Leitfaden, Swift-Argument-Parser) + README-Links“
+- [P0] Root-Pointer vereinheitlichen: README-swift-argument-Parser.md → kurzer Verweis auf ./docs/Swift-Argument-Parser.md (Doppelpflege entfernen)
+- [P0] Review-Checkliste: Links in README.md (➡️) erneut prüfen
+- [P1] mixes/ Umgang dokumentieren (Assistant-Guide ergänzen; Skiplist in BOT-SCOPE bestätigt)
+- [P1] Commit & Push: "docs: Pointer bereinigt; ProjectNotes aktualisiert (Sitzungsabschluss 2025-09-24)"
 
 ## Review-Checkliste Doku (kurz)
 
@@ -122,4 +130,19 @@ Optional (wenn Zeit):
 	- ggf. Prioranglist hinterlegen in der ISSUS.md
 - wie soll dieser Abschnitt "Nächste Schritte" bearbeitet werden? vom CA automatisch oder VI manuell
 - in issus: Offen (Backlog, P?) oder alle Prios P? bearbeit VI wenn Frage: Rangfole der Prios? geklärt ist
+
+## Sitzungsabschluss (2025-09-24)
+
+- SSH-Config (außerhalb des Projekts) überarbeitet: Defaults kommentiert/kompakt, Redundanzen entfernt; Test erfolgreich.
+- Doku-Entscheidung festgehalten: Root-README für Swift Argument Parser nur als Pointer; kanonische Doku unter ./docs/.
+- To-Dos aktualisiert (siehe "Nächste Schritte").
+
+### Doku-Review (Kurz-Check)
+- [x] README verweist auf ./docs/ (➡️-Links vorhanden)
+- [x] Swift Argument Parser: kanonische Datei unter ./docs/Swift-Argument-Parser.md
+- [x] BOT-SCOPE: mixes/ als Schnittstelle erwähnt; Skiplist enthält mixes/
+- [ ] Pointer-Datei im Root bereinigt (README-swift-argument-parser.md)
+
+### Notizen
+- Bei nächster Sitzung: Pointer-Datei final kürzen oder entfernen; anschließend Link-Check laufen lassen.
 

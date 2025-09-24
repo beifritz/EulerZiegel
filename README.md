@@ -65,3 +65,19 @@ Die Root-README ist kanonisch; Detaildokumentation liegt unter ./docs/.
 - ➡️ Meilensteine/Roadmap: [./docs/MILESTONES.md](./docs/MILESTONES.md)
 - ➡️ Issues-Leitfaden: [./docs/ISSUES.md](./docs/ISSUES.md)
 
+
+---
+
+## Hinweise zur Zusammenarbeit
+
+Zur einheitlichen Kommunikation in Code, Dokumentation und Commit-Messages nutzen wir ein Kürzel-System.  
+Die Legende dazu findet sich in [docs/KURZEL.md](docs/KURZEL.md).
+
+## Projektziele
+
+- Mathematisches Interesse: Arbeit mit pythagoräischen Tripeln und dem Euler-Ziegel.  
+- Lernen von Softwareentwicklung & Projektmanagement mit Swift/Xcode.  
+- Sauberer Umgang mit Dokumentation (Markdown), Git und Versionierung.  
+- Experimentelles Forschungsprojekt – Fokus auf Lernprozess, nicht auf Produkt.  
+
+➡️ Ausführliche Erläuterungen siehe [docs/GOALS.md](docs/GOALS.md).
