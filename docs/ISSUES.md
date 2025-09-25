@@ -22,13 +22,11 @@ Hinweis: Wenn eine Aufgabe unklar ist, zunächst als P? eintragen und im nächst
 
 ### Nächste Schritte (vereinbart)
 
-- [ ] [P1] Git-Push-Probleme analysieren und beheben (Synology-Serverrechte/Admin/User oder GitShell-Einschränkungen). (Auch im Backlog aufgeführt)
-- [ ] [P1] Unit-Tests hinzufügen (zunächst 2–3) mit Swift Testing; vorhandene Tests („EulerZiegelTests“, „EulerZiegelUITests“) berücksichtigen. (Auch im Backlog aufgeführt)
-- [ ] [P2] Profiling durchführen und Rechenzeitverteilung analysieren. (Auch im Backlog aufgeführt)
-- Alternative Pfad:
-  - [ ] [P2] Allgemeine Xcode-Projekteinstellungen prüfen und setzen. (Auch im Backlog aufgeführt)
-  - [ ] [P2] Mechanismus für globale Einstellungen definieren und integrieren. (Auch im Backlog aufgeführt)
-
+- [ ] [P0] Pfad-Referenzen aktualisieren: "mixes/VomWebBot" → "mixes/WB-OpenAI".
+  - [X] ProjectNotes.md: Verweis aktualisiert
+  - [X] Decision Log-Eintrag hinzugefügt (2025-09-25)
+  - [X] Repo-Suchlauf nach "VomWebBot" (weitere Stellen prüfen)
+  - [ ] Assistant-Guide anpassen: mixes/ Unterordner-Konventionen (WB-OpenAI, WB-Claude) und BOT-SCOPE/Skiplist
 - [ ] [P0] Alte README-Varianten final entfernen/migrieren; Commit + Push durchführen (Root-README bleibt, Detailinhalte nach ./docs/; Links prüfen).
   - [X] Inhalte aus alten READMEs nach ./docs/ verschoben
   - [X] Links/Verweise in README.md auf ./docs/ aktualisiert
@@ -40,6 +38,34 @@ Hinweis: Wenn eine Aufgabe unklar ist, zunächst als P? eintragen und im nächst
 - [ ] Verbose-Logging granularisieren (`--vv`), optional Ausgabe in Datei
 - [ ] README konsolidieren: Root-README als kanonische Quelle belassen; Inhalte aus README-docs.md und README-swift-argument-parser.md in ./docs/ überführen.
 - [ ] In ./README.md Abschnitt „Dokumentation“ ergänzen und auf ./docs/Assistant-Guide.md sowie ./docs/Swift-Argument-Parser.md verlinken.
+
+- [ ] [P0] mixes: Nächster Schritt gemäß Slot-Ende (2025-09-25) vorbereiten/prüfen.
+
+- [ ] [P1] Concurrency-Leitlinie/MainActor: Regeln festlegen und Hotspots prüfen.
+  Akzeptanzkriterien:
+  - [ ] Kurzer Leitfaden in docs/Assistant-Guide.md (wann @MainActor, wann Hintergrund)
+  - [ ] Mind. 2 Stellen im Code identifiziert/markiert, an denen UI-State nur am MainActor geändert wird
+  - [ ] Beispielcode/Snippet für `MainActor.run {}` und `@MainActor class/func`
+
+- [ ] [P1] Algorithmusvergleich: `mixes/AltesProjekt/` vs. Tripel/Heuristik (aktueller Vorschlag).
+  Akzeptanzkriterien:
+  - [ ] Altes Projekt unter `mixes/AltesProjekt/` referenziert (keine Migration nötig)
+  - [ ] Gemeinsamer Benchmark-Case (z. B. Limit=10_000) definiert
+  - [ ] Laufzeit/Ergebnisvergleich dokumentiert (kurzer Absatz in BENCHMARKS.md oder README)
+  - [ ] Erkenntnisse: Wo skaliert was besser? Nächste Optimierungsschritte notiert
+
+- [ ] [P2] Research-Notiz „Perfect Cuboid“ (perfekter Ziegel) anlegen.
+  Akzeptanzkriterien:
+  - [ ] Kurze Zusammenfassung des Forschungsstands (offen/nicht bewiesen)
+  - [ ] 2–3 Referenzen (Literatur/OEIS/Artikel) verlinkt
+  - [ ] Hinweis: Fokus der App bleibt auf Euler bricks; perfect cuboid als Hintergrund
+
+- [ ] [P2] Quake Fast Inverse Square Root evaluieren.
+  Akzeptanzkriterien:
+  - [ ] Vergleich `1/sqrt(x)` vs. `simd`/`Accelerate` vs. Quake-Trick auf Float-Daten
+  - [ ] Messung auf aktuellem Mac (Release-Build), kurze Zahlenreihe
+  - [ ] Fazit: Empfehlung für das Projekt (voraussichtlich Standard/Accelerate bevorzugen)
+
 - [ ] [P1] GitHub-Meilensteine v0.1–v0.4 gemäß docs/MILESTONES.md anlegen.
   - [ ] v0.1: CLI-MVP (Brute-Force bis 10.000) – Beschreibung gemäß ./docs/MILESTONES.md
   - [ ] v0.2: Optimierte Methode (primitive Tripel, Benchmarks) – Beschreibung gemäß ./docs/MILESTONES.md

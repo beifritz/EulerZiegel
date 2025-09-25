@@ -38,6 +38,10 @@ Bitte:
 
 ## Entscheidungen & Begründungen (Decision Log)
 
+- [2025-09-25] Entscheidung: Ordner „mixes/VomWebBot“ in „mixes/WB-OpenAI“ umbenannt.
+  Begründung: Klarere Herkunftsbenennung der WebBot-Quellen; Konsistenz mit bestehender Struktur (WB-OpenAI, WB-Claude).
+  Betroffene Dateien: ProjectNotes.md (Verweis), mixes/* (Ordnerstruktur)
+
 - [2025-09-24] Entscheidung: Deutsch als verbindliche Standardsprache für Assistenten (CA/WB); keine automatische Umschaltung auf Englisch.
   Begründung: Konsistenz in der Doku und Kommunikation; Missverständnisse vermeiden. Ausnahmen: Code/API/Zitate in Originalsprache mit kurzer deutscher Einordnung.
   Betroffene Dateien: ROLE-PROMPTS.md, ProjectNotes.md
@@ -81,6 +85,13 @@ Bitte:
 - [P1] mixes/ Umgang dokumentieren (Assistant-Guide ergänzen; Skiplist in BOT-SCOPE bestätigt)
 - [P1] Commit & Push: "docs: Pointer bereinigt; ProjectNotes aktualisiert (Sitzungsabschluss 2025-09-24)"
 
+### Ergänzung: Sofort-To-Dos aus Offene Fragen
+
+- [P1] Concurrency-Leitlinie/MainActor entwerfen (Kurzleitfaden + Codebeispiele) – siehe ISSUES.md
+- [P1] Algorithmusvergleich vorbereiten: mixes/AltesProjekt/ vs. Tripel/Heuristik (gemeinsamer Benchmarkfall, Limit=10_000)
+- [P2] Research-Notiz „Perfect Cuboid“ anlegen (Forschungsstand + Referenzen)
+- [P2] Quake Fast Inverse Square Root evaluieren (Vergleich vs. simd/Accelerate)
+
 ## Review-Checkliste Doku (kurz)
 
 - [ ] README: Hinweis auf ./docs/ vorhanden; ➡️-Links funktionieren
@@ -107,7 +118,12 @@ Kopierfertige Seeds für README (kurz) und Assistant-Guide (ausführlich). Diese
 ## Nächster Slot (Plan)
 
 Zeitbox 30–120 Min (ohne Code-Overhead):
-- !!! Dateien vom WebBot !!!, liegen im Ordner "mixes/VomWebBot" rekursiv einlesen, von dem Path wusster der WB nichts, er ging davon aus, glaube ich, ich lege diese unter docs ab.
+- heute Verstänisfragen, smalltalk
+- siehe offene Fragen
+- keine Änderungen an Dateien vornehmen, außer den Abschluss der Sitzung durch CA
+
+CA: ab hier verschieben wir alles auf din nächsten Slot 
+- !!! Dateien vom WebBot !!!, liegen im Ordner "mixes/WB-OpenAI" rekursiv einlesen, von dem Path wusster der WB nichts, er ging davon aus, glaube ich, ich lege diese unter docs ab.
 - README: „Grundlagen (Kurzfassung)“ ggf. durch externen Bot-Text ersetzen (konsistenter Stil, keine Widersprüche)
 - Assistant-Guide (docs): Ausführliche Fassung vom externen Bot integrieren (Abschnitte, klare Überschriften)
 - Verweise prüfen/aktualisieren (README ↔︎ docs/Assistant-Guide.md)
@@ -120,7 +136,14 @@ Optional (wenn Zeit):
 - weiters Thema mit dem WB war: gitignore und die Datein/Ordner die von dir gelesen werden sollen (Tokens sparen), da schaue ich noch mal beim WB nach
 
 ## Offene Fragen / Unklarheiten
-
+- MainActor, dazu wurde ich vom Compiler schon mal aufgefordet das einzubauen.
+	- Ich gehe davon aus das der Compiler wenn möglich Code in Theads aufteilen will, ich aber code das manche sachen im mainThead laufen müssen. Frage an CA: Passt das so?
+	- Ja, mit Theads möchte ich mich auch novch auseonander setzen
+- ein Ordner heiß mixes, regulär wird doch dafür misc genommen oder? Verständnisfrage an CA: wie das?
+- maxmaler Brick den mein aktueller Mac finden könnte, welcher Algorithmus wird das wohl sein
+- soweit ich weiß ist es nicht bekannt ob es einen perfekten Ziegel überhaupt gibt. Ich vermuter der ist dan größer als das Universum.
+- Quake Code, ich schon mal kurz getestet, Resultat war nicht so toll
+- Welche md Dateien darf/soll VI bearbeiten, welche werden von CA only verwaltet
 - Github verwenden, wegen zugriff vom WebPortal-ChatBot.
 	- Ist das sinnvoll?
 	- Bringt das noch andere Vorteile?
@@ -144,5 +167,19 @@ Optional (wenn Zeit):
 - [ ] Pointer-Datei im Root bereinigt (README-swift-argument-parser.md)
 
 ### Notizen
+- mixes -> misc
 - Bei nächster Sitzung: Pointer-Datei final kürzen oder entfernen; anschließend Link-Check laufen lassen.
+- VI hat am 24.09 mit Claude WebBot sich aus getauscht, Ergebnisse liegen unter mixes/WB-Claude, kann man berücksichten. 
+	- CA Prüfung mit kurzem Output zB: 80% haben wir schon, 10% neu, rest%
+	- VI will aber wenig Datein fürs Managment, Konflikt
+	- VI Vorschlag: Dateien für CA separieren, denn wenn das Projekt GitHub & Co verfügbar ist, braucht das kein Mensch zu lesen
+	- die Abarbeitung erfolgt später, erst wenn VI go gibt
 
+
+## Sitzungsabschluss (2025-09-25)
+
+- Dauer: 180 Min
+- Ergebnis: Smalltalk mit CA über altes Eulerziegel-Projekt war toll; die ultimative Antwort blieb aus, weil der Chat eingeknickt ist.
+- Änderungen: keine
+- Entscheidungen: keine (Decision Log aktualisiert: ja)
+- Nächste Schritte: [P0] mixes, [P1] —
