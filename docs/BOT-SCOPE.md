@@ -1,7 +1,9 @@
 # BOT-SCOPE: Welche Dateien der Assistent lesen soll
 
 Ziel: Der Xcode-Chat-Assistent (CA) soll **nur relevante Dateien** betrachten, damit Kontext/Tokens geschont werden.
-Diese Liste ist eine *Allowlist* (erlaubt) plus *Skiplist* (ausschließen).
+Diese Liste ist eine *Allowlist* (erlaubt) plus *Skiplist* (ausschließen).  
+**Wichtig:**  
+`misc/` ist strikt zu ignorieren; keine Inhalte daraus werden ohne ausdrückliche [VI]-Anweisung geladen.
 
 ---
 
@@ -9,11 +11,7 @@ Diese Liste ist eine *Allowlist* (erlaubt) plus *Skiplist* (ausschließen).
 **Nur diese Pfade/Dateien zuerst anbieten/öffnen:**
 
 - **README.md**
-- **docs/**
-  - `Assistant-Guide.md`
-  - `GOALS.md`
-  - `WORKFLOW-GUIDE.md`
-  - `KURZEL.md`
+- **docs/*.md** (alle Markdown-Dokumente unter docs/)
 - **EulerZiegel/CLI/**
   - `main.swift`
   - `EulerZiegelCLI.swift`
@@ -25,7 +23,7 @@ Diese Liste ist eine *Allowlist* (erlaubt) plus *Skiplist* (ausschließen).
   - `Brick.swift`, `Bricks.swift`
   - `Edge.swift`, `Edges.swift`
   - `Scalar.swift`
-  - `Extentions.swift`, `Global.swift`
+  - `Extensions.swift`, `Global.swift`
 
 > Hinweis: Reicht diese Liste nicht, kann CA explizit **weitere Dateien anfordern** (mit Begründung).
 
@@ -41,7 +39,10 @@ Diese Liste ist eine *Allowlist* (erlaubt) plus *Skiplist* (ausschließen).
 - temporäre oder OS-/IDE-Dateien: `.DS_Store`, `__MACOSX/**`, `DerivedData/**`
 - große Artefakte/Archive/Medien: `*.zip`, `*.tar*`, `*.png`, `*.jpg`
 
-### misc/ Policy (vom WebBot initial vorgegeben)
-- misc/ dient als Schnittstelle für projektfremde Dateien.
-- Unterordner wie misc/WB-OpenAI und misc/WB-Claude bleiben leer (nur temporäre Ablage). Nichts daraus versionieren.
+### misc/ STRIKT SKIP
+- `misc/` **niemals** ohne ausdrückliche Anweisung öffnen/lesen/referenzieren/zitieren.
+- Grund: temporär, unsortiert, potenziell irreführend.
+- Ausnahmen nur auf explizite [VI]-Anweisung mit **konkretem Pfad** (z. B. `misc/WB-OpenAI/Beispiel.txt`).
+- Bei Verweisen auf `misc/` in anderen Dateien: **Rückfrage** stellen und ansonsten ignorieren.
+
 

@@ -1,7 +1,6 @@
 # Workflow Guide: Umgang mit Zielen und Meilensteinen
 
-Dieses Dokument beschreibt, wie die Dateien **GOALS.md** und **MILESTONES.md** gepflegt werden.  
-Ziel: Klarheit, Konsistenz und keine Doppelarbeit.
+Dieses Dokument beschreibt, wie die Dateien **GOALS.md** und **MILESTONES.md** gepflegt werden. Ziel: Klarheit, Konsistenz und keine Doppelarbeit.
 
 ---
 
@@ -34,7 +33,7 @@ Ziel: Klarheit, Konsistenz und keine Doppelarbeit.
 ---
 
 ## Routine
-1. Prüfen: Geht es um **Warum** → GOALS.md.  
-2. Geht es um **Was/Wann** → MILESTONES.md.  
-3. Geht es um **konkrete Aufgaben** → ISSUES.md.  
-4. Unklar? Erstmal in ProjectNotes.md parken.  
+1. Prüfen: Geht es um **Warum** → GOALS.md.
+2. Geht es um **Was/Wann** → MILESTONES.md.
+3. Geht es um **konkrete Aufgaben** → ISSUES.md.
+4. Unklar? Erstmal in ProjectNotes.md parken.

@@ -43,6 +43,13 @@ Bitte:
   Betroffene Dateien: ROLE-PROMPTS.md, ProjectNotes.md
 
 
+## Sitzungsnotiz (2025-09-26)
+
+- [CA] Kurztest des Assistant-Guide Lese- und Init-Workflows durchgeführt.
+- Es wurden bewusst keine Punkte abgearbeitet; keine Code- oder Doku-Änderungen vorgenommen.
+- Gelesen/überflogen: README.md, docs/Assistant-Guide.md, docs/KURZEL.md, ISSUES.md. BOT-SCOPE beachtet; `misc/` strikt ignoriert.
+- Ergebnis: Leitlinien verstanden, Setup konsistent. Optionaler Next Step für nächste Sitzung: [P1] MILESTONES prüfen/ergänzen.
+
 ## Nächste Schritte
 
 ## Offene Fragen / Unklarheiten

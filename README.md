@@ -56,12 +56,12 @@ Geplante/aktuelle Bausteine:
 
 - [Assistant‑Guide](docs/Assistant-Guide.md)
 - [Meilensteine / Roadmap](docs/MILESTONES.md)
-- [Issues‑Leitfaden](docs/ISSUES.md)
+- [Issues‑Leitfaden](ISSUES.md)
 
 ## Hinweise zur Zusammenarbeit
 
 Für einheitliche Kommunikation in Code, Doku und Commits nutzen wir ein Kürzel‑System.  
-Die Legende dazu findet sich in [Kürzel](docs/KURZEL.md).
+Die Legende dazu findet sich in [Kürzel](KURZEL.md).
 
 ## Projektziele
 
@@ -71,3 +71,4 @@ Die Legende dazu findet sich in [Kürzel](docs/KURZEL.md).
 - Experimentelles Forschungsprojekt – Fokus auf den Lernprozess, nicht auf ein Produkt.
 
 Ausführliche Erläuterungen siehe [Goals](docs/GOALS.md).
+
