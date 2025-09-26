@@ -1,18 +1,11 @@
 # Assistant-Guide (Hinweis)
 
-Diese Datei ist ein Verweis. Bitte den aktuellen Leitfaden hier lesen:
-
-➡️ ./docs/Assistant-Guide.md
-
 ## Gedächtnisstütze
 - Chat-Sprache: Deutsch.
 - Dateien: README (Überblick), ProjectNotes (Notizen + Decision Log), ISSUES (To-Dos).
-- Doku: Detailinhalte unter ./docs/.
-- Workflow: Entscheidungen ins Decision Log; To-Dos in ISSUES spiegeln (P0/P1).
-- Überübernächster Code-Slot: `--limit` für CLI, kleiner Benchmark-Helper, Mini-Test.
+- Doku: Detailinhalte unter docs/
 - Rechtschreibfehler automatisch korregieren en,de
 - Auf möglich Umformulierungen hinweisen, nicht extra scannen nur beim aktuellen Bearbeiten
-- wenn VI CA Anweisung textet so umformulieren das CA es bessert versteht 
 
 ## Sitzungs-Init
 

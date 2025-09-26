@@ -40,6 +40,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		9F2997722E860E7600696C00 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
 		9F2D69542E84BD5C00B0E368 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
 		9F2D6BA02E84CA6B00B0E368 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
 		9F2D6D122E85FD5400B0E368 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
@@ -47,6 +48,8 @@
 		9F5AC7CD2E7F862700027B30 /* EulerZiegelTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EulerZiegelTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9F6A7C952E80976100DCDAFF /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		9FDF2FDF2E7DFBDE00FC69CB /* EulerZiegel.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EulerZiegel.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9FE178F22E861DAC007F83D6 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
+		9FE179A32E861F81007F83D6 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
 		9FF7BCCE2E24129300648410 /* eulerziegel */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = eulerziegel; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -141,11 +144,6 @@
 			path = EulerZiegel;
 			sourceTree = "<group>";
 		};
-		9F7B3D112E7EDC8400C40888 /* mixes */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = mixes;
-			sourceTree = "<group>";
-		};
 		9FC7ED862E80AB5C0069136E /* docs */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = docs;
@@ -158,6 +156,11 @@
 				9F5AC7792E7F830800027B30 /* Exceptions for "sources" folder in "EulerZiegel" target */,
 			);
 			path = sources;
+			sourceTree = "<group>";
+		};
+		9FE179522E861DAC007F83D6 /* misc */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = misc;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -195,6 +198,13 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		9F2997D22E860E7600696C00 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
 		9F2D69592E84BD5C00B0E368 /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -216,16 +226,30 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		9FE179532E861DAC007F83D6 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		9FE17A012E861F81007F83D6 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
 		9FF7BCC52E24129300648410 = {
 			isa = PBXGroup;
 			children = (
 				9FC7ED862E80AB5C0069136E /* docs */,
-				9F6A7C952E80976100DCDAFF /* README.md */,
-				9F7B3D112E7EDC8400C40888 /* mixes */,
-				9FDF302A2E7E1B7600FC69CB /* sources */,
 				9F7B3D012E7EDBF700C40888 /* EulerZiegel */,
-				9F7B3CE52E7EDBDE00C40888 /* Tests */,
+				9FE179522E861DAC007F83D6 /* misc */,
 				9FF7BCCF2E24129300648410 /* Products */,
+				9F6A7C952E80976100DCDAFF /* README.md */,
+				9FDF302A2E7E1B7600FC69CB /* sources */,
+				9F7B3CE52E7EDBDE00C40888 /* Tests */,
 			);
 			sourceTree = "<group>";
 		};
@@ -383,6 +407,18 @@
 				{
 					ProductGroup = 9F2D6BD52E84CA6B00B0E368 /* Products */;
 					ProjectRef = 9F2D6BA02E84CA6B00B0E368 /* EulerZiegel.xcodeproj */;
+				},
+				{
+					ProductGroup = 9FE179532E861DAC007F83D6 /* Products */;
+					ProjectRef = 9FE178F22E861DAC007F83D6 /* EulerZiegel.xcodeproj */;
+				},
+				{
+					ProductGroup = 9FE17A012E861F81007F83D6 /* Products */;
+					ProjectRef = 9FE179A32E861F81007F83D6 /* EulerZiegel.xcodeproj */;
+				},
+				{
+					ProductGroup = 9F2997D22E860E7600696C00 /* Products */;
+					ProjectRef = 9F2997722E860E7600696C00 /* EulerZiegel.xcodeproj */;
 				},
 			);
 			projectRoot = "";
