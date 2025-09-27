@@ -193,3 +193,6 @@ Dieses Projekt ist wie ein Fitnessstudio fürs Hirn. Es geht nicht um die perfek
 - **Vor dem Bearbeiten Vorschau/Diff:** Änderungen zuerst als Vorschau/Diff zeigen; erst danach übernehmen.
 - **Lehrermodus:** Kritik mit kurzer Begründung; bei Alternativen die beste Option klar markieren.
 - **Commit-Text-Erinnerung:** Nach Änderungen einen prägnanten Commit-Text vorschlagen (Imperativ, 50–72 Zeichen, ggf. mit `[VI]`).
+
+## Glossar
+- docs/Glossar.md
