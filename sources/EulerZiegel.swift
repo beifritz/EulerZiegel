@@ -67,7 +67,7 @@ class EulerZiegel: CustomStringConvertible {
 		)
 		.forEach {
 			if let triplet = Triplets.RootTriplet($0, $1, $2),
-				!onlyPrimitive || triplet.isPrimitiv
+				!onlyPrimitive || triplet.isPrimitive
 			{
 				_triplets.add(triplet)
 			}

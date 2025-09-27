@@ -98,5 +98,59 @@ extension BinaryInteger {
 		return x2
 	}
 
+	/// Operator für Int-Hypotenuse (Kompatibilität mit Tests)
+	static func ± (lhs: Self, rhs: Self) -> Edge? {
+		let a = Edge(length: Int(lhs))
+		let b = Edge(length: Int(rhs))
+		return a ± b
+	}
+	
+	/// Operator für Int-Dreieck-Check (Kompatibilität mit Tests)
+	static func △ (lhs: Self, rhs: Self) -> Bool {
+		(lhs ± rhs) != nil
+	}
+}
+
+// MARK: - GCD Functions
+
+/// Greatest Common Divisor für zwei Werte
+func gcd<T: BinaryInteger>(_ a: T, _ b: T) -> T {
+	let absA = a.magnitude
+	let absB = b.magnitude
+	if absB == 0 { return T(absA) }
+	return T(gcd(absB, absA % absB))
+}
+
+/// Greatest Common Divisor für beliebig viele Werte
+func gcd_varadic<T: BinaryInteger>(_ values: T...) -> T {
+	values.reduce(0, gcd)
+}
+
+// MARK: - Fast Inverse Square Root Functions
+
+/// Standard inverse square root
+func InvSqrt(_ x: Float) -> Float {
+	guard x > 0 else { return 0 }
+	return 1.0 / sqrtf(x)
+}
+
+/// Quake's fast inverse square root
+func Q_rsqrt(_ x: Float) -> Float {
+	guard x > 0 else { return 0 }
+	
+	let threehalfs: Float = 1.5
+	let x2 = x * 0.5
+	var y = x
+	
+	// Evil floating point bit level hacking
+	var i = withUnsafeBytes(of: &y) { $0.load(as: UInt32.self) }
+	i = 0x5f3759df - (i >> 1)  // Magic number
+	y = withUnsafeBytes(of: &i) { $0.load(as: Float.self) }
+	
+	// Newton iteration (2x for better precision)
+	y = y * (threehalfs - (x2 * y * y))
+	y = y * (threehalfs - (x2 * y * y))
+	
+	return y
 }
 

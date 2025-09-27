@@ -54,6 +54,9 @@ class Triplet: Scalar, CustomStringConvertible, Hashable, Comparable {
 	private var _scalar: Int!
 
 	var scalar: Int { _scalar }
+	
+	/// Kompatibilitäts-Property für Tests
+	var hypotenuse: Hypotenuse { hyp }
 
 	var description: String {
 		"\(type(of: self))(\(kat), \(hyp)):\(scalar)"
@@ -101,7 +104,7 @@ class Triplet: Scalar, CustomStringConvertible, Hashable, Comparable {
 		kat.a.square() + kat.b.square() == hyp.square()
 	}
 
-	var isPrimitiv: Bool {
+	var isPrimitive: Bool {
 		_scalar == 1
 	}
 }
@@ -119,7 +122,7 @@ class Triplet: Scalar, CustomStringConvertible, Hashable, Comparable {
 
 	_ = triplet1 * 2
 
-	_ = triplet1.isPrimitiv
+	_ = triplet1.isPrimitive
 
 	_ = triplet2.isPythagorean
 
