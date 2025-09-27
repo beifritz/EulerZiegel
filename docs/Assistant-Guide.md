@@ -124,8 +124,8 @@ So bleiben Projekt und Chats schlank und kontrollierbar.
 - Reproduzierbarkeit: feste Seeds/Range-Reihenfolge; Reduktion deterministisch.
 - Profiling-Haken: Zähler ops/s, Zeit pro Batch, Fehlerraten CPU vs. GPU.
 
-## WB-Snapshot Light
-- EulerZiegel ist ein Lernprojekt.
+## WebBot Init Klein
+- EulerZiegel ist mein Lernprojekt.
 - Nicht um Rekorde zu brechen, sondern um Swift, sauberen Code und algorithmisches Denken zu üben.
 - Core bleibt textbasiert, GUI minimal.
 - WB-Lehrermodus: Kritik erwünscht, Zusatzvorschläge sparsam.
@@ -148,12 +148,6 @@ So bleiben Projekt und Chats schlank und kontrollierbar.
 
 **Zusammenfassung:**
 Dieses Projekt ist wie ein Fitnessstudio fürs Hirn. Es geht nicht um die perfekte Lösung, sondern um schrittweises besseres Programmieren, Verstehen und Strukturieren.
-
-## WebBot Init Klein
-- EulerZiegel ist mein Lernprojekt.
-- Nicht um Rekorde zu brechen, sondern um Swift, sauberen Code und algorithmisches Denken zu üben.
-- Core bleibt textbasiert, GUI minimal.
-- WB-Lehrermodus: Kritik erwünscht, Zusatzvorschläge sparsam.
 
 ## Hinweis von VI an CA
 **Vor Aufräumen/Beerdigen alter Pfade (CLI/Demo)**
@@ -193,3 +187,6 @@ Dieses Projekt ist wie ein Fitnessstudio fürs Hirn. Es geht nicht um die perfek
 - **Vor dem Bearbeiten Vorschau/Diff:** Änderungen zuerst als Vorschau/Diff zeigen; erst danach übernehmen.
 - **Lehrermodus:** Kritik mit kurzer Begründung; bei Alternativen die beste Option klar markieren.
 - **Commit-Text-Erinnerung:** Nach Änderungen einen prägnanten Commit-Text vorschlagen (Imperativ, 50–72 Zeichen, ggf. mit `[VI]`).
+
+## Glossar
+- docs/Glossar.md
