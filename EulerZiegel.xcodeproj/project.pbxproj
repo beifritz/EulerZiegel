@@ -44,6 +44,7 @@
 		9F2D69542E84BD5C00B0E368 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
 		9F2D6BA02E84CA6B00B0E368 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
 		9F2D6D122E85FD5400B0E368 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
+		9F57A94C2E876D6700D06691 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
 		9F5AC7B82E7F859000027B30 /* EulerZiegelUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EulerZiegelUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9F5AC7CD2E7F862700027B30 /* EulerZiegelTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EulerZiegelTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9F6A7C952E80976100DCDAFF /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
@@ -226,6 +227,13 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		9F57A98D2E876D6700D06691 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
 		9FE179532E861DAC007F83D6 /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -396,6 +404,10 @@
 			productRefGroup = 9FF7BCCF2E24129300648410 /* Products */;
 			projectDirPath = "";
 			projectReferences = (
+				{
+					ProductGroup = 9F57A98D2E876D6700D06691 /* Products */;
+					ProjectRef = 9F57A94C2E876D6700D06691 /* EulerZiegel.xcodeproj */;
+				},
 				{
 					ProductGroup = 9F2D6D4C2E85FD5400B0E368 /* Products */;
 					ProjectRef = 9F2D6D122E85FD5400B0E368 /* EulerZiegel.xcodeproj */;

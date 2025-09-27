@@ -12,15 +12,6 @@ Ich verbinde meine Freude an Mathematik und Programmierung mit dem Entdecken. Zi
 - Trennung von Berechnung, Datenmodell und Darstellung.
 - Iteratives Vorgehen: erst lauffähig, dann gezielt optimieren.
 
-Geplante/aktuelle Bausteine:
-- `EulerZiegel.swift` – Numerik & Logik
-- `TripletIterator.swift` – Generator/Iterator für Tripel
-- `Brick.swift` – Datenmodell (Ziegel)
-- `ContentView.swift` – SwiftUI‑Ansicht (GUI)
-- `EulerZiegelCLI.swift` – Einstiegspunkt (CLI)
-- `CLIOptions.swift` – ArgumentParser für CLI‑Flags
-- `AppController-CLI.swift` – CLI‑Steuerung (Parsing, Ausführung, Ausgabe)
-
 ## Ziele
 
 - Zunächst: Suche bis ca. 10.000 (schnell und nachvollziehbar).
@@ -44,24 +35,9 @@ Geplante/aktuelle Bausteine:
 - CLI ist der aktuelle Fokus (schnell testbar, skriptbar).
 - GUI dient später der Visualisierung (SwiftUI).
 
-## Grundlagen
-
-- Lernprojekt ohne Zeitdruck; Fokus auf Mathe, Swift, Xcode und sauberes Arbeiten mit Git.
-- Prinzipien: keine Redundanzen, passende Datenstrukturen, Laufzeit im Blick, schrittweise Optimierung.
-- Lernpfade: Swift (Protocols, `class` vs. `struct`, Collections), Start mit CLI, später SwiftUI‑GUI.
-- Arbeitsablauf: Entscheidungen im Decision Log ([ProjectNotes.md](ProjectNotes.md)), To‑Dos in [ISSUES.md](ISSUES.md) (P0/P1/…), Details in `./docs/`.
-- Qualität: kleine, nachvollziehbare Commits; Branch‑Strategie für Features/Experimente.
-
 ## Dokumentation
 
 - [Assistant‑Guide](docs/Assistant-Guide.md)
-- [Meilensteine / Roadmap](docs/MILESTONES.md)
-- [Issues‑Leitfaden](ISSUES.md)
-
-## Hinweise zur Zusammenarbeit
-
-Für einheitliche Kommunikation in Code, Doku und Commits nutzen wir ein Kürzel‑System.  
-Die Legende dazu findet sich in [Kürzel](KURZEL.md).
 
 ## Projektziele
 
@@ -69,6 +45,4 @@ Die Legende dazu findet sich in [Kürzel](KURZEL.md).
 - Lernen von Softwareentwicklung & Projektmanagement mit Swift/Xcode.  
 - Sauberer Umgang mit Dokumentation (Markdown), Git und Versionierung.  
 - Experimentelles Forschungsprojekt – Fokus auf den Lernprozess, nicht auf ein Produkt.
-
-Ausführliche Erläuterungen siehe [Goals](docs/GOALS.md).
 

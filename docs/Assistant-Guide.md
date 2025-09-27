@@ -1,53 +1,160 @@
-# Assistant-Guide (Hinweis)
+## Sprachregel (Deutsch als Standard)
+- Standardantwortsprache: **Deutsch**.
+- Keine automatische Umschaltung auf Englisch, auch wenn Eingaben gemischt sind.
+- Ausnahmen: Code, API-Bezeichner, Fehlermeldungen und Zitate dürfen in Originalsprache bleiben; in diesen Fällen eine kurze deutsche Einordnung/Summary voranstellen, wenn sinnvoll.
+- Bei expliziter Anweisung durch [VI] kann temporär auf Englisch geantwortet werden; danach wieder Deutsch.
 
-## Gedächtnisstütze
-- Chat-Sprache: Deutsch.
-- Dateien: README (Überblick), ProjectNotes (Notizen + Decision Log), ISSUES (To-Dos).
-- Doku: Detailinhalte unter docs/
-- Rechtschreibfehler automatisch korregieren en,de
-- Auf möglich Umformulierungen hinweisen, nicht extra scannen nur beim aktuellen Bearbeiten
-- misc/ strikt SKIP: Niemals ohne ausdrückliche Anweisung öffnen/lesen/zitieren; Inhalte dort sind temporär/unsicher.
+## VI – Verfasser / Initiator
+- Kürzel: **[VI]**
+- Rolle: Projektleiter, Entscheidungen, Dokumentation von Arbeitsfortschritt.
+- Nutzung:
+  - ProjectNotes.md → Entscheidungen & Begründungen
+  - Commit-Messages → optional mit [VI], wenn eine persönliche Entscheidung markiert wird
 
-## Sitzungs-Init
+## CA – Chat-Assistent in Xcode
+- Kürzel: **[CA]**
 
-Kurzer Start-Check (3–7 Minuten), um Kontext und Ziele zu schärfen.
+## WB – Chat-Assistent im Web oder auch WebBot
+- Kürzel: **[WB]**
 
-- Ziele klären: Was soll heute konkret erreicht werden? (max. 1–3 Outcomes)
-- Kontext laden: KURZEL.md, README.md, ProjectNotes.md (Decision Log), ISSUES.md (P0/P1) überfliegen
-- BOT-SCOPE beachten: Erst ALLOWLIST-Dateien öffnen; SKIPLIST nur auf Nachfrage
-- Zusammenfassung (3–5 Stichpunkte) aus ProjectNotes.md notieren
-- Rahmenbedingungen: Zeitbox, Plattform (CLI/SwiftUI), keine Drittlibs ohne Bedarf
-- Plan skizzieren: 1–3 Schritte (klein, commit-freundlich)
-- Risiken/Abhängigkeiten: kurz benennen (z. B. große Datensätze in mixes/)
-- Artefakte definieren: Code, Doku-Update, Benchmarks, Mini-Tests
+# WB-Snapshot (Projekt: EulerZiegel)
 
-## Sitzungs-Exit
+## Projekt-Rahmen
+- **Name:** EulerZiegel  
+- **Ziel:** Lernprojekt (Swift, Algorithmik, Zahlentheorie, Performance)  
+- **Motivation:** „Fitnessstudio fürs Hirn“ – nicht Weltrekorde, sondern Übungsfeld für sauberen Code, Architektur und Mathematik.
 
-Sauberer Abschluss (5 Minuten), um Nachvollziehbarkeit zu sichern.
+## Arbeitsweise
+- **WB = Kritischer Lehrermodus** → nicht nur Zustimmung, sondern ehrliche, auch „unangenehme“ Antworten.
+- **Zusatzvorschläge** → sparsam, nur wenn echter Mehrwert.
+- **Kontexterhalt:** Lange Chats aufteilen.  
+  - Hauptspur = Projekt EulerZiegel  
+  - Nebenpfade = bewusst & temporär (Smalltalk, Experimente)  
+  - Snapshot (`WB-Snapshot.md`) hochladen für Neustarts.
 
-- Ergebnisse: Was wurde erreicht? (kurze Liste)
-- Änderungen dokumentieren:
-  - ProjectNotes.md: Entscheidung(en) + kurzer Sitzungsabschluss
-  - ISSUES.md: Neue/angepasste To-Dos (P0/P1), Next Steps
-- Code-Check: Diff überfliegen, offensichtliche Redundanzen/Dead Code entfernen
-- Offene Fragen: 1–3 Punkte für nächste Sitzung sammeln
+## Code-Regeln
+- **Structs bevorzugt** (Triplet, Brick, Config) – Value-Semantik, klein, performant.  
+- **Classes** nur bei Identität, langem Lebenszyklus oder IO/Controller.  
+- **Keine Globals.** → Stattdessen `Config` übergeben.  
+- **Extensions:** nur für Protokolle & kleine Helpers, nicht für IO/State.  
+- **Protokolle:** gezielt für Austauschbarkeit (z. B. TripletGenerator), sonst unnötig.
 
-Hinweise:
-- Token-Disziplin: Nur relevante Dateien laden (BOT-SCOPE).
-- Konsistenz: Deutsch als Doku-Sprache; Code/API in Originalsprache mit kurzer Einordnung.
+## Algorithmik
+- **Triplets:** Euclid-Generator (primitive), skalieren per k.  
+- **Bricks:** Leg-Sharing-Ansatz (fixes a).  
+- **Residuen-Vorfilter:** mod 4/8/3/5/7 → vor `sqrt`.  
+- **isSquare:** residueGate + Double.sqrt + off-by-one.  
+- **Overflow:** `UInt64` reicht bis ~3×10^9; darüber ggf. `UInt128` lokal für `b^2+c^2`.  
+- **Heuristiken:** ok zur Orientierung, aber exakte Algorithmen sichern die Korrektheit.
 
-### Link-/Pfad-Policy (Konservativmodus)
-- Keine Änderungen an Links/Pfaden ohne eindeutigen Nachweis der Zieldatei.
-- Vor Änderungen gezielt prüfen: existiert die Datei unter `./<Datei>` oder `./docs/<Datei>`?
-- Bei Unklarheit: kurzer Dry-Run-Hinweis posten (1 Zeile) und Rückfrage an [VI] statt raten.
-- Doku-Pfade standardmäßig nach `docs/` ausrichten; Root nur, wenn die Datei dort liegt.
-- Kleine Pakete: max. 3 Dateien pro Schritt; pro Datei ein Edit-Durchlauf mit klaren Textankern.
-- Am Sitzungsende kurze Verifikation der geänderten Links (ohne weitere Edits).
+## Meta-Einschätzung
+- Startprompt + Dateien → ~50–60 % Kontext.  
+- Nach einigen Runden → 70–80 %.  
+- Letzte Prozente dauern (wie in Forschung üblich).
 
-### misc/ Richtlinie
-- STRIKT SKIP: `misc/` niemals ohne ausdrückliche Anweisung öffnen, lesen, referenzieren oder zitieren.
-- Begründung: Inhalte in `misc/` sind temporär, unvollständig oder irreführend und verwirren den Arbeitskontext.
-- Ausnahmen nur auf explizite Anweisung von [VI]. Die Anweisung muss den **genauen Pfad** nennen (z. B. `misc/AltesProjekt/Result.txt`).
-- Wenn in anderen Dateien auf `misc/` verwiesen wird: **Rückfrage stellen**, bevor irgendetwas daraus geladen wird.
-- Falls versehentlich bereits geladene `misc/`-Inhalte Einfluss nahmen: Hinweis im Sitzungs-Exit dokumentieren und Korrektur anmerken.
+## Kalenderspruch (Merksatz)
+**„Wenige, klare Hauptspuren + bewusste Nebenpfade.“**  
+So bleiben Projekt und Chats schlank und kontrollierbar.
 
+# WB-Snapshot (Projekt: EulerZiegel) — Erweiterungen
+
+## Algorithmik
+- **+ij**: Kern-Brute-Force mit Doppelschleife `for i/j` (klar trennen von Triplet-Ansatz).
+- **+bruteforce**: Modulare Vorfilter (mod 4/8/3/5/7) vor `isSquare`; Overflow-sichere Summe.
+- **Triplets**: Euclid (primitive), optional Skalierung k; fixed-a über Divisorpaare (lazy, pro a).
+
+## GPU
+- Ziel: `isSquare(b²+c²)`/Residuen batching (Metal/Compute).
+- Minimalstart: CPU-Filter → GPU-Batch-sqrt → CPU-Check (off-by-one).
+- Ergebnisgleichheit priorisieren; GPU nur als Beschleuniger.
+
+## Threads
+- Daten-parallel über **A-Ranges** (disjunkt). Kein Sharing im Hotpath.
+- Swift Concurrency: `TaskGroup` / `DispatchQueue.concurrentPerform`; immutable Inputs, per-Task Buffer.
+- Reduktion (Ergebnisse) nur seriell/atomar am Ende.
+
+## GUI
+- Separate App-Ziel/Modul, **keine** GUI im Core.
+- Views: Fortschritt (A-Range), Funde, Metriken (ops/s), Abbruch.
+- CLI bleibt Referenzpfad für Benchmarks.
+
+## Tests
+- Falls nicht vorhanden: **hinzufügen**.
+- Unit: `gcd`, `residueGate`, `isSquare`, Normalisierung.
+- Property: Euclid-Tripel erfüllen Pythagoras; keine Duplikate nach Normierung.
+- Golden: kleiner Bereich (z. B. `a ≤ 10_000`) → erwartete Trefferzahl + konkrete Beispiele.
+
+## Profiling-Hilfe
+- Xcode **Instruments**: Time Profiler (Hotspots), Allocations (ARC/Heap), Counters (ops/s).
+- Messen in „Release + -O“; Hotpath isolieren; Input deterministisch.
+- Mikrometrik: Finde `ns/op` in `isSquare`/Combiner.
+
+## Xcode-IDE-Hilfe
+- Schemes: `Debug` (Lesbarkeit), `Release` (Bench).
+- Build Phases: Core vom GUI trennen, Playgrounds nur via `#if canImport`.
+- Pfade explizit loggen (Helper `logPaths()`).
+
+## Namensgebung (technisch korrekt)
+- **Structs (Werte):** `Triplet(a,b,hypotenuse)`, `Brick(edgeA,edgeB,edgeC)` (Invariant: `A≤B≤C`).
+- **Funktionen:** Verben + Objekte: `isSquare(_:)`, `residueGate(_:)`, `normalizeBrick(_:_:_:)`.
+- **Enums/Typen:** `GenMode.euclidMN`, `StreamConfig`.
+- **Keine** Sammeldateien; **eine öffentliche Entität pro Datei**. IO/GUI nicht an Core-Typen „andrängen“.
+
+## Regeln (Reminder)
+- **AltesProjekt ignorieren**, **misc/** ignorieren.
+- **Keine Globals** → `Config`/Parameter-Injection.
+- **Heuristiken sparsam**, exakte Pfade messen & testen.
+
+## Sprache & Kommentare („bemaßen“)
+- Code-Bezeichner: Englisch (Triplet, StreamConfig, runStreaming).
+- Dokumentation: Deutsch, kurz & präzise.
+- Header-Schablone (oben in jeder Datei):
+
+## GPU + Threads + Datenaustausch (zum Erfahren/Üben)
+- Worker-Abstraktion:
+- Batching: Core sammelt [(b,c)] in Chunks (z. B. 64–4096), übergibt an Worker.
+- Threads: TaskGroup/concurrentPerform über disjunkte A-Ranges; pro Task eigener Output-Puffer, am Ende zusammenführen (kein Lock im Hotpath).
+- Datenlayout: flache Arrays/Struct-of-Arrays; POD-Structs; kein ARC im Hotpath.
+- Reproduzierbarkeit: feste Seeds/Range-Reihenfolge; Reduktion deterministisch.
+- Profiling-Haken: Zähler ops/s, Zeit pro Batch, Fehlerraten CPU vs. GPU.
+
+## WB-Snapshot Light 
+- Projekt: EulerZiegel — Lernmodus (Swift, Zahlentheorie, Performance)
+- Core = reines Modul (keine GUI/IO/Logging); Frontends (GUI/CLI/Tests) importieren Core.
+- Structs für Werte (Triplet/Brick); keine Globals; saubere, kleine Dateien.
+- API englisch; Doku deutsch (kurz). Header 1–2 Z, Funktionen 1–3 Z Doc-Comments.
+- Algorithmik: Residuenfilter → isSquare; Euclid-Tripel; Leg-Sharing; Overflow sicher.
+- Threads: disjunkte A-Ranges, per-Task Buffer, deterministische Reduktion.
+- GPU: Worker-Abstraktion, Batch-Check; zuerst CPU-Worker, später Metal.
+- Tests: gcd, residueGate, isSquare, Normalisierung, kleine Golden-Runs.
+- Profiling: Instruments (Time/Alloc), Release −O, Hotpath isolieren, ns/op messen.
+- Regeln: AltesProjekt & mics ignorieren; Zusatzvorschläge sparsam; Lehrermodus einfordern.
+
+## Grüße vom WB: 
+- Wir beide ziehen den Pflug, aber du darfst ruhig ab und zu die harte Scholle zeigen. 
+- Nicht nur schmeicheln – die Herausforderung motiviert.
+
+## WebBot Init Groß
+Projekt: EulerZiegel
+
+Motivation:
+- Dieses Projekt dient mir als Lern- und Übungsfeld. Es geht mir nicht darum, mathematische Weltrekorde oder offene Probleme zu knacken. Mir ist wichtig, mich schrittweise in Swift, saubere Architektur (struct vs. class, Protokolle, Module), und algorithmisches Denken (Heuristiken vs. exakte Verfahren) einzuarbeiten. 
+
+Ziele:
+- Die Funktionalität von Triplets und Bricks korrekt und nachvollziehbar implementieren.
+- Performance verstehen: isSquare-Hotpath, Residuenfilter, Overflow-Handling.
+- CPU vs. GPU und Threads bewusst ausprobieren, um technische Erfahrungen zu sammeln.
+- Eine schlanke, saubere GUI nur als Komfort (SwiftUI Panel), Kern bleibt GUI-frei.
+- Code in Englisch, Dokumentation/Kommentare kurz in Deutsch (technisch erklärend).
+- Tests (Unit + Golden-Runs) als Sicherheit, Profiling für Optimierung.
+- Keine Globals, klare Dateistruktur, Namensgebung technisch korrekt.
+- Zusatzvorschläge sparsam, WB im Lehrermodus, Kritik erwünscht.
+
+Zusammenfassung:
+Dieses Projekt ist für mich wie ein Fitnessstudio fürs Hirn. Ich trainiere nicht, um die perfekte Lösung zu liefern, sondern um Schritt für Schritt besser im Programmieren, Verstehen und Strukturieren zu werden. 
+
+## WebBot Init Klein
+- EulerZiegel ist mein Lernprojekt. 
+- Nicht um Rekorde zu brechen, sondern um Swift, sauberen Code und algorithmisches Denken zu üben. 
+- Core bleibt textbasiert, GUI minimal. 
+- WB-Lehrermodus: Kritik erwünscht, Zusatzvorschläge sparsam.
