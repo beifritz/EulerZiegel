@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-struct ContentView: View {
+struct ContentView2: View {
     @State private var selectedTab = 0
     @State private var eulerziegel = EulerZiegel(1000)
     @State private var isCalculating = false
@@ -478,5 +478,5 @@ struct SettingsView: View {
 }
 
 #Preview {
-    ContentView()
+    ContentView2()
 }

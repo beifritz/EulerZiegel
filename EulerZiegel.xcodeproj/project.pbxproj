@@ -81,14 +81,18 @@
 				CLI/main.swift,
 				GUI/ContentView.swift,
 				GUI/EulerZiegelApp.swift,
+				GUI/EZControlPanel/ContentView.swift,
+				GUI/EZControlPanel/EZControlPanelApp.swift,
+				GUI/EZControlPanel/ViewModel.swift,
 			);
 			target = 9FF7BCCD2E24129300648410 /* eulerziegel */;
 		};
 		9F5AC77F2E7F832300027B30 /* Exceptions for "EulerZiegel" folder in "EulerZiegel" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				GUI/ContentView.swift,
-				GUI/EulerZiegelApp.swift,
+				GUI/EZControlPanel/ContentView.swift,
+				GUI/EZControlPanel/EZControlPanelApp.swift,
+				GUI/EZControlPanel/ViewModel.swift,
 			);
 			target = 9FDF2FDE2E7DFBDE00FC69CB /* EulerZiegel */;
 		};

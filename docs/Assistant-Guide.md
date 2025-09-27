@@ -109,9 +109,6 @@ So bleiben Projekt und Chats schlank und kontrollierbar.
 - Auf Inkonsistenzen achten
 - misc/ = externe Schnittstelle (Datensätze, Fremdcode, temporär). [CA]/[WB]: nicht lesen, nicht anfassen – nur auf explizite Anweisung.
 
-## Glossar
-Siehe Datei: docs/Glossar.md
-
 ## Sprache & Kommentare („bemaßen“)
 - Code-Bezeichner: Englisch (Triplet, StreamConfig, runStreaming).
 - Dokumentation: Deutsch, kurz & präzise.
@@ -165,3 +162,43 @@ Dieses Projekt ist für mich wie ein Fitnessstudio fürs Hirn. Ich trainiere nic
 - Nicht um Rekorde zu brechen, sondern um Swift, sauberen Code und algorithmisches Denken zu üben. 
 - Core bleibt textbasiert, GUI minimal. 
 - WB-Lehrermodus: Kritik erwünscht, Zusatzvorschläge sparsam.
+
+
+## Hinweis von VI an CA
+Vor Aufräumen/Beerdigen alter Pfade (CLI/Demo)
+
+Ziel:
+- Bevor alte Pfade entfernt oder stark umgebaut werden, noch kurze Tests/Benchmarks fahren – soweit möglich unverändert. Nichts vorschnell wegwerfen.
+
+Plan (Kurzlauf):
+- CLI-Referenzlauf:
+  - end=1000, alg=mn, primitive (Default), optional --time/--json
+  - Notiere: counts (triplets, blocks, bricks) + timings (triplets/scalars/bricks/total)
+- GUI/Core-Run (gleiches Ende ~10_000_000): Ende wurde vonn VI stark angehoben, mal sehen
+  - Prüfe, ob Brick-Anzahl vergleichbar ist (Erwartung: ja, gleiche Pipeline)
+
+Wenn Abweichungen:
+- Erst Ursache klären (Filter, Limits, Skalierung, Alg), dann konsolidieren.
+
+Vorläufig bewahren:
+- CLI-Pfad (AppController.swift, CLIOptions.swift) als Bench/JSON-Referenz
+- Demo-Fallback nur, falls noch nötig für schnellen Sicht-Output
+
+Nach Vergleich aufräumen:
+- Doppelte Pfade reduzieren (GUI nutzt Core vollständig; Demo nur Fallback)
+- Schemes entschlacken (ein @main pro Target; CLI optional separat)
+
+Kleine To-Dos (P1):
+- progressText im Core-Run periodisch updaten (z. B. "Bricks: N")
+- Optionales maxBricks-Limit für schnellen Sicht-Output (persistieren)
+- README/Docs kurz anpassen: GUI ist primärer Pfad
+
+Hinweise:
+- Gute Defaults im Code, Persistenz via UserDefaults
+- Tests behalten; API-Namen zwischen Tests/Core synchronisieren (z. B. isPrimitiv vs. isPrimitive)
+
+Extras:
+- snippets bevorzugt
+- bei bearbeiten erst vorschau
+- LehrerModus
+- an commit text erinnerin ggf erzeugen 
