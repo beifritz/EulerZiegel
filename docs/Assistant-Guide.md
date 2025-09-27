@@ -104,6 +104,13 @@ So bleiben Projekt und Chats schlank und kontrollierbar.
 - **AltesProjekt ignorieren**, **misc/** ignorieren.
 - **Keine Globals** → `Config`/Parameter-Injection.
 - **Heuristiken sparsam**, exakte Pfade messen & testen.
+- Quellcode lesen und verstehen
+- Kommentare aufmerksam lesen
+- Auf Inkonsistenzen achten
+- misc/ = externe Schnittstelle (Datensätze, Fremdcode, temporär). [CA]/[WB]: nicht lesen, nicht anfassen – nur auf explizite Anweisung.
+
+## Glossar
+Siehe Datei: docs/Glossar.md
 
 ## Sprache & Kommentare („bemaßen“)
 - Code-Bezeichner: Englisch (Triplet, StreamConfig, runStreaming).

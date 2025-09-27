@@ -1,5 +1,5 @@
 # === EulerZiegel ===
-misc/
+/misc/
 
 # === macOS ===
 .DS_Store
@@ -28,6 +28,12 @@ DerivedData/
 
 # === Swift Package Manager ===
 .build/
+.swiftpm/
+
+# === Test‑Artefakte ===
+*.profdata
+*.coverage
+
 # Package.resolved  # meist COMMITTEN, daher NICHT ignorieren
 
 # === CocoaPods (falls verwendet) ===

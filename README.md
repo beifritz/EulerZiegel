@@ -35,10 +35,6 @@ Ich verbinde meine Freude an Mathematik und Programmierung mit dem Entdecken. Zi
 - CLI ist der aktuelle Fokus (schnell testbar, skriptbar).
 - GUI dient später der Visualisierung (SwiftUI).
 
-## Dokumentation
-
-- [Assistant‑Guide](docs/Assistant-Guide.md)
-
 ## Projektziele
 
 - Mathematisches Interesse: Arbeit mit pythagoräischen Tripeln und dem Euler‑Ziegel.  
