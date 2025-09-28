@@ -44,10 +44,10 @@
 		9F2D69542E84BD5C00B0E368 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
 		9F2D6BA02E84CA6B00B0E368 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
 		9F2D6D122E85FD5400B0E368 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
+		9F428FBD2E89873400095151 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		9F57A94C2E876D6700D06691 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
 		9F5AC7B82E7F859000027B30 /* EulerZiegelUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EulerZiegelUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9F5AC7CD2E7F862700027B30 /* EulerZiegelTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EulerZiegelTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		9F6A7C952E80976100DCDAFF /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		9FDF2FDF2E7DFBDE00FC69CB /* EulerZiegel.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EulerZiegel.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9FE178F22E861DAC007F83D6 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
 		9FE179A32E861F81007F83D6 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
@@ -55,117 +55,77 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		9F5AC7792E7F830800027B30 /* Exceptions for "sources" folder in "EulerZiegel" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Block.swift,
-				Blocks.swift,
-				Brick.swift,
-				Bricks.swift,
-				Edge.swift,
-				Edges.swift,
-				EulerZiegel.swift,
-				Extentions.swift,
-				GDC.swift,
-				Global.swift,
-				Scalar.swift,
-				Triplet.swift,
-				TripletIterator.swift,
-				Triplets.swift,
-			);
-			target = 9FDF2FDE2E7DFBDE00FC69CB /* EulerZiegel */;
-		};
-		9F5AC77E2E7F832300027B30 /* Exceptions for "EulerZiegel" folder in "eulerziegel" target */ = {
+		9F428F752E89838900095151 /* Exceptions for "Source" folder in "eulerziegel" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				CLI/main.swift,
-				GUI/ContentView.swift,
-				GUI/EulerZiegelApp.swift,
+				Core/C/EulerZiegelTests.swift,
 				GUI/EZControlPanel/ContentView.swift,
 				GUI/EZControlPanel/EZControlPanelApp.swift,
 				GUI/EZControlPanel/ViewModel.swift,
 			);
 			target = 9FF7BCCD2E24129300648410 /* eulerziegel */;
 		};
-		9F5AC77F2E7F832300027B30 /* Exceptions for "EulerZiegel" folder in "EulerZiegel" target */ = {
+		9F428FF42E89875000095151 /* Exceptions for "Tests" folder in "eulerziegel" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				EulerZiegelTests/EulerZiegelTests.swift,
+				EulerZiegelUITests/EulerZiegelUITests.swift,
+				EulerZiegelUITests/EulerZiegelUITestsLaunchTests.swift,
+			);
+			target = 9FF7BCCD2E24129300648410 /* eulerziegel */;
+		};
+		9F5AC77F2E7F832300027B30 /* Exceptions for "Source" folder in "EulerZiegel" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Core/Block.swift,
+				Core/Blocks.swift,
+				Core/Brick.swift,
+				Core/Bricks.swift,
+				Core/Edge.swift,
+				Core/Edges.swift,
+				Core/EulerZiegel.swift,
+				Core/Extentions.swift,
+				Core/GDC.swift,
+				Core/Global.swift,
+				Core/Scalar.swift,
+				Core/Triplet.swift,
+				Core/TripletIterator.swift,
+				Core/Triplets.swift,
 				GUI/EZControlPanel/ContentView.swift,
 				GUI/EZControlPanel/EZControlPanelApp.swift,
 				GUI/EZControlPanel/ViewModel.swift,
 			);
 			target = 9FDF2FDE2E7DFBDE00FC69CB /* EulerZiegel */;
-		};
-		9F5AC7A22E7F846000027B30 /* Exceptions for "Tests" folder in "eulerziegel" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				EulerZiegelTests/EulerZiegelTests.swift,
-				EulerZiegelUITests/EulerZiegelUITests.swift,
-				EulerZiegelUITests/EulerZiegelUITestsLaunchTests.swift,
-			);
-			target = 9FF7BCCD2E24129300648410 /* eulerziegel */;
-		};
-		9F5AC7C82E7F85A500027B30 /* Exceptions for "Tests" folder in "EulerZiegelUITests" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				EulerZiegelUITests/EulerZiegelUITests.swift,
-				EulerZiegelUITests/EulerZiegelUITestsLaunchTests.swift,
-			);
-			target = 9F5AC7B72E7F859000027B30 /* EulerZiegelUITests */;
-		};
-		9F5AC7D92E7F871100027B30 /* Exceptions for "Tests" folder in "EulerZiegelTests" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				EulerZiegelTests/EulerZiegelTests.swift,
-			);
-			target = 9F5AC7CC2E7F862700027B30 /* EulerZiegelTests */;
-		};
-		9F7983F12E816367000D751D /* Exceptions for "sources" folder in "eulerziegel" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				C/EulerZiegelTests.swift,
-			);
-			target = 9FF7BCCD2E24129300648410 /* eulerziegel */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		9F7B3CE52E7EDBDE00C40888 /* Tests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				9F5AC7A22E7F846000027B30 /* Exceptions for "Tests" folder in "eulerziegel" target */,
-				9F5AC7C82E7F85A500027B30 /* Exceptions for "Tests" folder in "EulerZiegelUITests" target */,
-				9F5AC7D92E7F871100027B30 /* Exceptions for "Tests" folder in "EulerZiegelTests" target */,
-			);
-			path = Tests;
-			sourceTree = "<group>";
-		};
-		9F7B3D012E7EDBF700C40888 /* EulerZiegel */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				9F5AC77E2E7F832300027B30 /* Exceptions for "EulerZiegel" folder in "eulerziegel" target */,
-				9F5AC77F2E7F832300027B30 /* Exceptions for "EulerZiegel" folder in "EulerZiegel" target */,
-			);
-			path = EulerZiegel;
-			sourceTree = "<group>";
-		};
-		9FC7ED862E80AB5C0069136E /* docs */ = {
+		9F428FED2E89874300095151 /* docs */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = docs;
 			sourceTree = "<group>";
 		};
-		9FDF302A2E7E1B7600FC69CB /* sources */ = {
+		9F428FF32E89875000095151 /* Tests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				9F7983F12E816367000D751D /* Exceptions for "sources" folder in "eulerziegel" target */,
-				9F5AC7792E7F830800027B30 /* Exceptions for "sources" folder in "EulerZiegel" target */,
+				9F428FF42E89875000095151 /* Exceptions for "Tests" folder in "eulerziegel" target */,
 			);
-			path = sources;
+			path = Tests;
 			sourceTree = "<group>";
 		};
-		9FE179522E861DAC007F83D6 /* misc */ = {
+		9F4290072E89876D00095151 /* misc */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = misc;
+			sourceTree = "<group>";
+		};
+		9F7B3D012E7EDBF700C40888 /* Source */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				9F428F752E89838900095151 /* Exceptions for "Source" folder in "eulerziegel" target */,
+				9F5AC77F2E7F832300027B30 /* Exceptions for "Source" folder in "EulerZiegel" target */,
+			);
+			path = Source;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -255,13 +215,12 @@
 		9FF7BCC52E24129300648410 = {
 			isa = PBXGroup;
 			children = (
-				9FC7ED862E80AB5C0069136E /* docs */,
-				9F7B3D012E7EDBF700C40888 /* EulerZiegel */,
-				9FE179522E861DAC007F83D6 /* misc */,
+				9F428FF32E89875000095151 /* Tests */,
+				9F7B3D012E7EDBF700C40888 /* Source */,
 				9FF7BCCF2E24129300648410 /* Products */,
-				9F6A7C952E80976100DCDAFF /* README.md */,
-				9FDF302A2E7E1B7600FC69CB /* sources */,
-				9F7B3CE52E7EDBDE00C40888 /* Tests */,
+				9F428FBD2E89873400095151 /* README.md */,
+				9F428FED2E89874300095151 /* docs */,
+				9F4290072E89876D00095151 /* misc */,
 			);
 			sourceTree = "<group>";
 		};
@@ -351,10 +310,10 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				9F7B3CE52E7EDBDE00C40888 /* Tests */,
-				9F7B3D012E7EDBF700C40888 /* EulerZiegel */,
-				9FC7ED862E80AB5C0069136E /* docs */,
-				9FDF302A2E7E1B7600FC69CB /* sources */,
+				9F428FED2E89874300095151 /* docs */,
+				9F428FF32E89875000095151 /* Tests */,
+				9F4290072E89876D00095151 /* misc */,
+				9F7B3D012E7EDBF700C40888 /* Source */,
 			);
 			name = eulerziegel;
 			packageProductDependencies = (
@@ -783,7 +742,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEAD_CODE_STRIPPING = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_OBJC_BRIDGING_HEADER = "sources/C/Eulerziegel-Bridging-Header.h";
+				SWIFT_OBJC_BRIDGING_HEADER = "EulerZiegel/Core/C/Eulerziegel-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
 			};
@@ -796,7 +755,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEAD_CODE_STRIPPING = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_OBJC_BRIDGING_HEADER = "sources/C/Eulerziegel-Bridging-Header.h";
+				SWIFT_OBJC_BRIDGING_HEADER = "EulerZiegel/Core/C/Eulerziegel-Bridging-Header.h";
 				SWIFT_VERSION = 6.0;
 			};
 			name = Release;
