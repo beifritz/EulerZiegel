@@ -190,3 +190,7 @@ Dieses Projekt ist wie ein Fitnessstudio fürs Hirn. Es geht nicht um die perfek
 
 ## Glossar
 - docs/Glossar.md
+
+## Aktuelles Thema
+- kontext siehe docs/Chat-Protokolle/2025-09-28.txt
+- die zusatzfrage ist es
