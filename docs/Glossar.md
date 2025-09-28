@@ -12,3 +12,9 @@ Kurzdefinitionen für zentrale Begriffe im Projekt. Präzise, knapp, deutsch.
 - Euclid‑Tripel: Primitive pythagoräische Tripel aus m>n, gcd(m,n)=1, unterschiedliche Parität: a=m^2−n^2, b=2mn, h=m^2+n^2.
 - Golden‑Run: Fester, kleiner Referenzlauf (z. B. a ≤ 10_000) mit bekannter Trefferzahl/Beispielen – dient als Regressionstest.
 - ns/op: Nanosekunden pro Operation. Mikrometrik zur Bewertung von Hotpath‑Optimierungen (kleine, reproduzierbare Messblöcke).
+- mn: Euclid‑Parametrisierung für primitive pythagoräische Tripel (m>n≥1, gcd=1, (m−n) ungerade); optionale Skalierung mit k.
+- ij: Generischer 2D‑Indexraum/Traversal (i>j, j≥0; TriangularIndex); explorativ/didaktisch, nicht im Hotpath/Core.
+- EuclidTripletGenerator: Generator für (primitive/skalierte) pythagoräische Tripel nach Euclid.
+- EuclidParameters: Werttyp für die Euclid‑Parameter (m>n≥1).
+- MNIndexIterator: Iterator, der einen linearen Index deterministisch auf (m,n) im Dreiecksbereich abbildet.
+- TriangularIndexExperimental: Exploratives Traversal im oberen Dreieck (i>j), nicht im Hotpath/Core.

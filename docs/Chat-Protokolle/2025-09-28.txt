@@ -201,3 +201,53 @@ struct StreamingBrickFinder {
 - 2 Monate Exploration = unbezahlbares Foundation-Wissen
 - Zeit für systematischen Neuanfang mit solidem Domain-Verständnis
 
+-- zusatz chat
+## Notizen (CA)
+
+- Traversal-Entscheidung: Linearer Index k → (m, n) im Dreiecksbereich m > n ≥ 1. „ij“ als Kernpfad verworfen; bleibt optional-explorativ.
+- „ij“ Leitplanken (explorativ): Eigener Bereich/Namensraum, kein Einfluss auf Core/Benchmarks/GUI, Mini-Golden-Check gegen „mn“ auf Mini-Range, späterer Review; nur zu Lehr-/Visualisierungszwecken.
+- Hotpath-Prinzip: „Sammeln im Hotpath, Aufräumen danach“.
+  - Hotpath: Array/ContiguousArray-Append (reserveCapacity), keine Hash-Inserts.
+  - Cleanup: sort + dedupe außerhalb des Hotpaths; danach Brick-Kombination.
+- Residuen-Gate vor `sqrt`: mod 4/8/3/5/7 (Reihenfolge nach Selektivität/Kosten), Ziel: hohe Gate-Trefferquote, wenig `sqrt`-Aufrufe.
+- Overflow-Grenzen: Int64 sicher ~1e9 (konservativ) bis ~2×10^9 (mit Detection); darüber lokal UInt128 für Summen (nur wo nötig). Bounded-Runs bevorzugen.
+- Threading: Disjunkte m- oder A-Ranges; pro Task lokaler Buffer; deterministisches Merge (k-way), kein Lock im Hotpath.
+- API-Trennung: `findBricks(maxEdge:)` (bounded, reproduzierbar) vs. `brickStream()`/Iterator (unbounded/streaming). Nicht vereinigen.
+- Benchmarks/Tests:
+  - Unit: `gcd`, `residueGate`, `isSquare`, Normalisierung.
+  - Golden: kleiner Bereich (z. B. a ≤ 10_000) mit erwarteter Anzahl + Beispielen.
+  - Referenzlauf (CLI): `end=1000`, `alg=mn`, primitive (Assistant-Guide) → Counts & Timings festhalten.
+- Merksatz: „Boring Code > Clever Code“ und „Traversal ist Werkzeug, kein Ziel — Indexordnung liefert Abdeckung, Steuerbarkeit, Determinismus.“
+
+## Review (CA)
+
+Checkliste (kurz):
+- Abdeckung: Liefert der Index-Traversal lückenlose Abdeckung im Bereich m > n ≥ 1?
+- Abbrüche: Ermöglicht die Ordnung frühe, monotone Breaks an Grenzen (z. B. `c > Cmax`)?
+- Gate-Quote: Wie hoch ist die Trefferquote des Residuen-Gates vor `sqrt`? (Ziel: deutlich > 50%, ideal > 70% — empirisch prüfen)
+- Hotpath-Kosten: ns/op für „generieren → append“ vs. Hash-Insert (erwartet: Array deutlich günstiger, keine Resize-Spikes).
+- Speicher: Peak-RSS pro Fenstergröße (Windowing) innerhalb Zielrahmen?
+- Determinismus: Gleiche k-Ranges → gleiche Ergebnisse (Golden-Tests stabil)?
+- „ij“-Mehrwert: Gab es neue Einsichten (Geometrie/Beweis/Visualisierung)? Wenn nein bis zum Review-Datum → archivieren.
+
+Action Items (ohne Code, zur Planung):
+- Entscheidung dokumentieren (ProjectNotes.md): Index-Traversal primär; „ij“ explorativ mit Leitplanken.
+- Mini-Golden-Run definieren (kleiner Bereich) und erwartete Anzahl notieren.
+- Referenz-Benchmark (CLI) gemäß Assistant-Guide durchführen und Zahlen festhalten (Counts, Timings).
+- Review-Termin für „ij“ setzen: TT.MM.JJJJ (in X Wochen/Monaten) — falls kein Erkenntnisgewinn → archivieren.
+
+## Filter‑Vertrag (CA)
+
+Kurz und verbindlich festgelegt – keine Lücken, keine Doppelungen:
+- Zentrale Funktion bündelt harte, notwendige Filter (Parität O×E, Residuen‑Gate, Bounds/Overflow).
+- Pipeline: sammeln → sort+dedupe → Paritäts‑Partition → ggf. a verwerfen → O×E‑Paare → Residuen‑Gate → integer‑sqrt.
+- Keine Hash‑Strukturen, keine lazy‑Ketten im Hotpath.
+- Invarianten dokumentiert (je Filter 1‑Satz‑Begründung), Golden‑Run verifiziert, Property‑Checks aktiv.
+- Änderungen nur gebündelt und dokumentiert (Commit‑Hinweis), optional Feature‑Flag für neue Gates.
+
+## Organisatorisches (GUI/Git/IDE)
+
+- Pflege von GUI, Git‑Workflow und IDE‑Konfiguration kostet Zeit und Fokus – bewusst einplanen.
+- Core bleibt textbasiert und messbar; GUI als Komfort, nicht als Treiber.
+- Änderungen an Tooling/IDE nicht mit Hotpath‑Arbeit vermischen; getrennte Sessions/Commits.
+- Dokumentation kurz halten (Glossar/Notes als Single Source), Verweise statt Duplikate.
