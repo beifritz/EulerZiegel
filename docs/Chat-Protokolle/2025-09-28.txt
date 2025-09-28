@@ -251,3 +251,28 @@ Kurz und verbindlich festgelegt – keine Lücken, keine Doppelungen:
 - Core bleibt textbasiert und messbar; GUI als Komfort, nicht als Treiber.
 - Änderungen an Tooling/IDE nicht mit Hotpath‑Arbeit vermischen; getrennte Sessions/Commits.
 - Dokumentation kurz halten (Glossar/Notes als Single Source), Verweise statt Duplikate.
+
+## VI Bemerkung zu Protokolle, Info von CA
+
+	Schönes Bild – genau so ist es mit Abstraktionen (Protokolle, Generics, Patterns):
+
+	• Kein Salz (keine Abstraktion): Schmeckt lasch → enge Kopplung, wenig Wiederverwendbarkeit, Tests umständlich.
+	• Zu viel Salz (zu viele Abstraktionen): Ungenießbar → Overhead, Unklarheit, Performance leidet, Lesbarkeit sinkt.
+	• Richtige Prise: Fokus, Klarheit, gezielte Flexibilität dort, wo sie Wert stiftet.
+
+	Pragmatische „Salz‑Dosierung“ fürs Projekt
+	• Core/Hotpath: so wenig wie möglich
+	   • Value‑Types, freie Funktionen, flache Arrays.
+	   • Keine Protokolle/Lazy/Hash im Hotpath.
+	• GUI/Tests/Adapter: so viel wie nötig
+	   • Bequemlichkeit zulassen: Generics, Enums, ggf. Protokolle für echte Austauschbarkeit.
+	   • Lesbarkeit > letzte ns/op.
+
+	Minicheckliste (bevor du „Salz“ hinzugibst)
+	• Brauche ich echte Austauschbarkeit? Wenn nein → kein Protokoll.
+	• Reicht ein Closure oder Enum? Wenn ja → nimm das.
+	• Ist es Hotpath? Wenn ja → Finger weg von bequemen Abstraktionen.
+	• Wird’s dadurch messbar besser (Wartung/Testbarkeit)? Wenn ja → sparsam dosieren.
+
+	Merksatz:
+	„Abstraktionen wie Salz: erst kosten, dann würzen — nur da, wo’s den Geschmack wirklich hebt.“

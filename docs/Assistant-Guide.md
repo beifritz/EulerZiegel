@@ -101,96 +101,23 @@ So bleiben Projekt und Chats schlank und kontrollierbar.
 - **Funktionen:** Verben + Objekte: `isSquare(_:)`, `residueGate(_:)`, `normalizeBrick(_:_:_:)`.
 - **Enums/Typen:** `GenMode.euclidMN`, `StreamConfig`.
 - **Keine** Sammeldateien; **eine öffentliche Entität pro Datei**. IO/GUI nicht an Core-Typen „andrängen“.
+- Verbindliche Namen siehe Glossar: EuclidTripletGenerator, EuclidParameters, MNIndexIterator, TriangularIndexExperimental.
 
-## Regeln (Reminder)
-- **AltesProjekt ignorieren**, **misc/** ignorieren.
-- **Keine Globals** → `Config`/Parameter-Injection.
-- **Heuristiken sparsam**, exakte Pfade messen & testen.
-- Quellcode lesen und verstehen.
-- Kommentare aufmerksam lesen.
-- Auf Inkonsistenzen achten.
-- `misc/` = externe Schnittstelle (Datensätze, Fremdcode, temporär). [CA]/[WB]: nicht lesen, nicht anfassen – nur auf explizite Anweisung.
+## Doku‑Kanon
 
-## Sprache & Kommentare („bemaßen“)
-- Code-Bezeichner: Englisch (`Triplet`, `StreamConfig`, `runStreaming`).
-- Dokumentation: Deutsch, kurz & präzise.
-- Header-Schablone (oben in jeder Datei): kurz, 1–2 Zeilen Zweck/Scope.
+Wir pflegen bewusst wenige, stabile Dokumente (Single Source of Truth):
+- Assistant‑Guide.md – Arbeitsweise, Regeln, Bench‑Pfad.
+- Glossar.md – Kurzdefinitionen & verbindliche Namen (inkl. „Filter‑Vertrag“).
+- ProjectNotes.md – Entscheidungen [VI] + kurze Begründungen, Review‑Termine.
+- docs/Chat‑Protokolle/ – Tagesprotokolle mit „Notizen (CA)“ und „Review (CA)“.
+- Verbindliche Namen siehe Glossar: EuclidTripletGenerator, EuclidParameters, MNIndexIterator, TriangularIndexExperimental.
 
-## GPU + Threads + Datenaustausch (zum Erfahren/Üben)
-- Worker-Abstraktion.
-- Batching: Core sammelt `(b, c)` in Chunks (z. B. 64–4096), übergibt an Worker.
-- Threads: `TaskGroup`/`concurrentPerform` über disjunkte A-Ranges; pro Task eigener Output-Puffer, am Ende zusammenführen (kein Lock im Hotpath).
-- Datenlayout: flache Arrays/Struct-of-Arrays; POD-Structs; kein ARC im Hotpath.
-- Reproduzierbarkeit: feste Seeds/Range-Reihenfolge; Reduktion deterministisch.
-- Profiling-Haken: Zähler ops/s, Zeit pro Batch, Fehlerraten CPU vs. GPU.
+## Doku‑Kanon
 
-## WebBot Init Klein
-- EulerZiegel ist mein Lernprojekt.
-- Nicht um Rekorde zu brechen, sondern um Swift, sauberen Code und algorithmisches Denken zu üben.
-- Core bleibt textbasiert, GUI minimal.
-- WB-Lehrermodus: Kritik erwünscht, Zusatzvorschläge sparsam.
+Wir pflegen bewusst wenige, stabile Dokumente (Single Source of Truth):
+- Assistant‑Guide.md – Arbeitsweise, Regeln, Bench‑Pfad.
+- Glossar.md – Kurzdefinitionen & verbindliche Namen (inkl. „Filter‑Vertrag“).
+- ProjectNotes.md – Entscheidungen [VI] + kurze Begründungen, Review‑Termine.
+- docs/Chat‑Protokolle/ – Tagesprotokolle mit „Notizen (CA)“ und „Review (CA)“.
 
-## WebBot Init Groß
-**Projekt:** EulerZiegel
-
-**Motivation:**
-- Dieses Projekt dient als Lern- und Übungsfeld. Es geht nicht um mathematische Weltrekorde oder offene Probleme. Wichtig ist, sich schrittweise in Swift, saubere Architektur (Struct vs. Class, Protokolle, Module) und algorithmisches Denken (Heuristiken vs. exakte Verfahren) einzuarbeiten.
-
-**Ziele:**
-- Die Funktionalität von Triplets und Bricks korrekt und nachvollziehbar implementieren.
-- Performance verstehen: `isSquare`-Hotpath, Residuenfilter, Overflow-Handling.
-- CPU vs. GPU und Threads bewusst ausprobieren, um technische Erfahrungen zu sammeln.
-- Eine schlanke, saubere GUI nur als Komfort (SwiftUI-Panel), Kern bleibt GUI-frei.
-- Code in Englisch, Dokumentation/Kommentare kurz in Deutsch (technisch erklärend).
-- Tests (Unit + Golden-Runs) als Sicherheit, Profiling für Optimierung.
-- Keine Globals, klare Dateistruktur, Namensgebung technisch korrekt.
-- Zusatzvorschläge sparsam, WB im Lehrermodus, Kritik erwünscht.
-
-**Zusammenfassung:**
-Dieses Projekt ist wie ein Fitnessstudio fürs Hirn. Es geht nicht um die perfekte Lösung, sondern um schrittweises besseres Programmieren, Verstehen und Strukturieren.
-
-## Hinweis von VI an CA
-**Vor Aufräumen/Beerdigen alter Pfade (CLI/Demo)**
-
-**Ziel:**
-- Bevor alte Pfade entfernt oder stark umgebaut werden, noch kurze Tests/Benchmarks fahren – soweit möglich unverändert. Nichts vorschnell wegwerfen.
-
-**Plan (Kurzlauf):**
-- CLI-Referenzlauf:
-  - `end=1000`, `alg=mn`, `primitive` (Default), optional `--time`/`--json`
-  - Notiere: counts (triplets, blocks, bricks) + timings (triplets/scalars/bricks/total)
-- GUI/Core-Run (gleiches Ende ~10_000_000): Ende wurde von [VI] stark angehoben, mal sehen.
-  - Prüfe, ob Brick-Anzahl vergleichbar ist (Erwartung: ja, gleiche Pipeline)
-
-**Wenn Abweichungen:**
-- Erst Ursache klären (Filter, Limits, Skalierung, Alg), dann konsolidieren.
-
-**Vorläufig bewahren:**
-- CLI-Pfad (`AppController.swift`, `CLIOptions.swift`) als Bench/JSON-Referenz
-- Demo-Fallback nur, falls noch nötig für schnellen Sicht-Output
-
-**Nach Vergleich aufräumen:**
-- Doppelte Pfade reduzieren (GUI nutzt Core vollständig; Demo nur Fallback)
-- Schemes entschlacken (ein `@main` pro Target; CLI optional separat)
-
-**Kleine To-Dos (P1):**
-- `progressText` im Core-Run periodisch updaten (z. B. „Bricks: N“)
-- Optionales `maxBricks`-Limit für schnellen Sicht-Output (persistieren)
-- README/Docs kurz anpassen: GUI ist primärer Pfad
-
-**Hinweise:**
-- Gute Defaults im Code, Persistenz via `UserDefaults`
-- Tests behalten; API-Namen zwischen Tests/Core synchronisieren (z. B. `isPrimitiv` vs. `isPrimitive`)
-
-## Extras (global)
-- **Snippets bevorzugt:** kurze, lauffähige Beispiele mit Codefence und Sprachlabel (z. B. `swift`), keine Tabellen.
-- **Vor dem Bearbeiten Vorschau/Diff:** Änderungen zuerst als Vorschau/Diff zeigen; erst danach übernehmen.
-- **Lehrermodus:** Kritik mit kurzer Begründung; bei Alternativen die beste Option klar markieren.
-- **Commit-Text-Erinnerung:** Nach Änderungen einen prägnanten Commit-Text vorschlagen (Imperativ, 50–72 Zeichen, ggf. mit `[VI]`).
-
-## Glossar
-- docs/Glossar.md
-
-## Aktuelles Thema
-- kontext siehe docs/Chat-Protokolle/2025-09-28.txt
-- die zusatzfrage ist es
+Hinweis: Verweise statt Duplikate. Änderungen an Begriffen zuerst im Glossar.

@@ -1,5 +1,7 @@
 # Glossar (EulerZiegel)
 
+Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolgen ausschließlich hier.
+
 Kurzdefinitionen für zentrale Begriffe im Projekt. Präzise, knapp, deutsch.
 
 - Hotpath: Der „heiße“ Codepfad, in dem die meiste Laufzeit verbrannt wird. Mit Instruments identifizieren und zuerst optimieren.
@@ -18,3 +20,4 @@ Kurzdefinitionen für zentrale Begriffe im Projekt. Präzise, knapp, deutsch.
 - EuclidParameters: Werttyp für die Euclid‑Parameter (m>n≥1).
 - MNIndexIterator: Iterator, der einen linearen Index deterministisch auf (m,n) im Dreiecksbereich abbildet.
 - TriangularIndexExperimental: Exploratives Traversal im oberen Dreieck (i>j), nicht im Hotpath/Core.
+
