@@ -1,0 +1,146 @@
+## **Aktuelles Thema**
+- [CA] LehrerModus
+- besprechung des alten "cores"
+- Reorganisation der Projektbasis mittels Worcspace
+- [VI] hat mit [CA] vorbereitet, ich habe soweit alles angepasst. Xcode an/aus, builds laufen, git geht
+- für überblich ordnerstruktur einlesen
+- ein neues Projekt Ordner EulerZiegelNeu
+- ein altes Projekt Ordner EulerZiegelAlt
+- Ein Ordner Playgounds
+- mal schauen ob ich was vom Workspace mit ins Git aufnehme, zB. Playgounds
+- jedes Projekt hat sein eignes git-repo aufm nas, Synology git-paket, gituser hat keine admin rechte, admin vorhanden
+- ~/.gitignore_global + EulerZiegelNeu/.gitignore  und cp EulerZiegelNeu/.gitignore EulerZiegelAlt/.gitignore
+- **[CA]** soll nur nochmal einen letzten Blick drauf werfen.
+
+## Infos
+
+# gitignore Projekt
+// === EulerZiegel ===
+/misc/
+
+// === macOS ===
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+// === Xcode ===
+build/
+DerivedData/
+*.xcuserstate
+*.xccheckout
+*.xcscmblueprint
+*.xcuserdatad*
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+*.moved-aside
+
+// Xcode shared data (keep), user data (ignore)
+// Shared schemes behalten (im Repo), nur UserData ignorieren
+// *.xcodeproj/xcshareddata/xcschemes/   // behalten
+// *.xcworkspace/xcshareddata/           // behalten
+
+// === Swift Package Manager ===
+.build/
+.swiftpm/
+
+// === Test‑Artefakte ===
+*.profdata
+*.coverage
+
+// Package.resolved  // meist COMMITTEN, daher NICHT ignorieren
+
+// === CocoaPods (falls verwendet) ===
+// Pods/
+// Podfile.lock  // in Teams meist committen; auskommentiert lassen
+
+// === Carthage (falls verwendet) ===
+// Carthage/Build/
+// Carthage/Checkouts/
+
+// === Fastlane ===
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots
+fastlane/test_output
+fastlane/readme.md
+
+// === Playgrounds ===
+// Code/Struktur committen, volatile/Userdaten ignorieren
+*.playground/timeline.xctimeline
+*.playground/playground.xcworkspace/xcuserdata/
+*.playground/.swiftpm/
+*.playground/.build/
+// *.playgroundbook/Contents/Chapters/*/Pages/*/Sources/.build/
+
+// === Editors/IDEs ===
+.idea/
+.vscode/
+*.code-workspace
+
+// === Logs & Archives ===
+*.log
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.dSYM
+*.dSYM.zip
+*.ipa
+
+// === Patch/Merge Artefakte ===
+*.orig
+*.rej
+
+// === Credentials / Env (falls genutzt) ===
+.env
+.env.*
+*.p12
+*.pem
+*.mobileprovision
+# ende
+
+## Review (CA)
+
+- .gitignore-Policy vereinheitlicht (EulerZiegelNeu/EulerZiegelAlt).
+- Playgrounds: volatile/Userdaten werden ignoriert, Code/Struktur bleibt versioniert.
+- Xcode: shared schemes bleiben im Repo; UserData ignoriert.
+- Ergänzt: *.moved-aside, *.dSYM, *.dSYM.zip, *.ipa, *.orig, *.rej.
+- Nächste Schritte: einmaliges Aufräumen des Index und Commit.
+  - Beispiel: git rm -r --cached **/xcuserdata build DerivedData .swiftpm .build || true
+
+
+## Spickzettel (CA) – Shared Schemes / Bench‑Argumente
+
+- Schemes teilen und committen (Manage Schemes → Shared anhaken):
+  - Alt – App
+  - Alt – CLI
+  - Alt – Bench (Release)
+  - Neu – App
+  - Neu – CLI
+  - Neu – Bench (Release)
+
+- Bench (Release) – empfohlene Einstellungen:
+  - Build Configuration: Release
+  - Executable/Target: CLI (falls vorhanden), sonst App
+  - Arguments Passed On Launch:
+    - `--alg mn --end 1000 --json`
+  - Environment Variables (optional, für Determinismus/Threads):
+    - `EZ_SEED=1`
+    - `EZ_THREADS=<Anzahl>`
+  - Pre-Action (optional): Pfade/Config loggen (z. B. Arbeitsverzeichnis).
+
+- Workspace (optional):
+  - Shared Workspace-Scheme „Compare – Bench Neu/Alt“ anlegen, wenn du Vergleichsläufe zentral starten willst.
+
+- Hygiene:
+  - Autocreate Schemes deaktivieren (pro Projekt), um Namensmüll zu vermeiden.
+  - In jedem Scheme prüfen, dass Targets/Build/Run/Profile auf das richtige Projekt (Alt vs. Neu) zeigen.
+
+## Abschluss
+- git lokal wie remote Alt festgemacht.
