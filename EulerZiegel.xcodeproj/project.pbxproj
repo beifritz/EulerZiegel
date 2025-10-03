@@ -46,36 +46,35 @@
 		9F2D6D122E85FD5400B0E368 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
 		9F428FBD2E89873400095151 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		9F57A94C2E876D6700D06691 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
-		9F5AC7B82E7F859000027B30 /* EulerZiegelUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EulerZiegelUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		9F5AC7CD2E7F862700027B30 /* EulerZiegelTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EulerZiegelTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		9FDF2FDF2E7DFBDE00FC69CB /* EulerZiegel.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EulerZiegel.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9F5AC7B82E7F859000027B30 /* EulerZiegelUITests.neu.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EulerZiegelUITests.neu.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		9F5AC7CD2E7F862700027B30 /* EulerZiegelTests.neu.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EulerZiegelTests.neu.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		9FDF2FDF2E7DFBDE00FC69CB /* EulerZiegel.neu.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EulerZiegel.neu.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9FE178F22E861DAC007F83D6 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
 		9FE179A32E861F81007F83D6 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
-		9FF7BCCE2E24129300648410 /* eulerziegel */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = eulerziegel; sourceTree = BUILT_PRODUCTS_DIR; };
+		9FF7BCCE2E24129300648410 /* eulerziegel.neu */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = eulerziegel.neu; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		9F428F752E89838900095151 /* Exceptions for "Source" folder in "eulerziegel" target */ = {
+		9F428F752E89838900095151 /* Exceptions for "Source" folder in "eulerziegel.neu" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				CLI/main.swift,
-				Core/C/EulerZiegelTests.swift,
 				GUI/EZControlPanel/ContentView.swift,
 				GUI/EZControlPanel/EZControlPanelApp.swift,
 				GUI/EZControlPanel/ViewModel.swift,
 			);
-			target = 9FF7BCCD2E24129300648410 /* eulerziegel */;
+			target = 9FF7BCCD2E24129300648410 /* eulerziegel.neu */;
 		};
-		9F428FF42E89875000095151 /* Exceptions for "Tests" folder in "eulerziegel" target */ = {
+		9F428FF42E89875000095151 /* Exceptions for "Tests" folder in "eulerziegel.neu" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				EulerZiegelTests/EulerZiegelTests.swift,
 				EulerZiegelUITests/EulerZiegelUITests.swift,
 				EulerZiegelUITests/EulerZiegelUITestsLaunchTests.swift,
 			);
-			target = 9FF7BCCD2E24129300648410 /* eulerziegel */;
+			target = 9FF7BCCD2E24129300648410 /* eulerziegel.neu */;
 		};
-		9F5AC77F2E7F832300027B30 /* Exceptions for "Source" folder in "EulerZiegel" target */ = {
+		9F5AC77F2E7F832300027B30 /* Exceptions for "Source" folder in "EulerZiegel.neu" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Core/Block.swift,
@@ -96,7 +95,7 @@
 				GUI/EZControlPanel/EZControlPanelApp.swift,
 				GUI/EZControlPanel/ViewModel.swift,
 			);
-			target = 9FDF2FDE2E7DFBDE00FC69CB /* EulerZiegel */;
+			target = 9FDF2FDE2E7DFBDE00FC69CB /* EulerZiegel.neu */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -109,7 +108,7 @@
 		9F428FF32E89875000095151 /* Tests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				9F428FF42E89875000095151 /* Exceptions for "Tests" folder in "eulerziegel" target */,
+				9F428FF42E89875000095151 /* Exceptions for "Tests" folder in "eulerziegel.neu" target */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -122,8 +121,8 @@
 		9F7B3D012E7EDBF700C40888 /* Source */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				9F428F752E89838900095151 /* Exceptions for "Source" folder in "eulerziegel" target */,
-				9F5AC77F2E7F832300027B30 /* Exceptions for "Source" folder in "EulerZiegel" target */,
+				9F428F752E89838900095151 /* Exceptions for "Source" folder in "eulerziegel.neu" target */,
+				9F5AC77F2E7F832300027B30 /* Exceptions for "Source" folder in "EulerZiegel.neu" target */,
 			);
 			path = Source;
 			sourceTree = "<group>";
@@ -227,10 +226,10 @@
 		9FF7BCCF2E24129300648410 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				9FF7BCCE2E24129300648410 /* eulerziegel */,
-				9FDF2FDF2E7DFBDE00FC69CB /* EulerZiegel.app */,
-				9F5AC7B82E7F859000027B30 /* EulerZiegelUITests.xctest */,
-				9F5AC7CD2E7F862700027B30 /* EulerZiegelTests.xctest */,
+				9FF7BCCE2E24129300648410 /* eulerziegel.neu */,
+				9FDF2FDF2E7DFBDE00FC69CB /* EulerZiegel.neu.app */,
+				9F5AC7B82E7F859000027B30 /* EulerZiegelUITests.neu.xctest */,
+				9F5AC7CD2E7F862700027B30 /* EulerZiegelTests.neu.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -238,9 +237,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		9F5AC7B72E7F859000027B30 /* EulerZiegelUITests */ = {
+		9F5AC7B72E7F859000027B30 /* EulerZiegelUITests.neu */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 9F5AC7C02E7F859100027B30 /* Build configuration list for PBXNativeTarget "EulerZiegelUITests" */;
+			buildConfigurationList = 9F5AC7C02E7F859100027B30 /* Build configuration list for PBXNativeTarget "EulerZiegelUITests.neu" */;
 			buildPhases = (
 				9F5AC7B42E7F859000027B30 /* Sources */,
 				9F5AC7B52E7F859000027B30 /* Frameworks */,
@@ -251,16 +250,16 @@
 			dependencies = (
 				9F5AC7BF2E7F859100027B30 /* PBXTargetDependency */,
 			);
-			name = EulerZiegelUITests;
+			name = EulerZiegelUITests.neu;
 			packageProductDependencies = (
 			);
 			productName = EulerZiegelUITests;
-			productReference = 9F5AC7B82E7F859000027B30 /* EulerZiegelUITests.xctest */;
+			productReference = 9F5AC7B82E7F859000027B30 /* EulerZiegelUITests.neu.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
-		9F5AC7CC2E7F862700027B30 /* EulerZiegelTests */ = {
+		9F5AC7CC2E7F862700027B30 /* EulerZiegelTests.neu */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 9F5AC7D32E7F862700027B30 /* Build configuration list for PBXNativeTarget "EulerZiegelTests" */;
+			buildConfigurationList = 9F5AC7D32E7F862700027B30 /* Build configuration list for PBXNativeTarget "EulerZiegelTests.neu" */;
 			buildPhases = (
 				9F5AC7C92E7F862700027B30 /* Sources */,
 				9F5AC7CA2E7F862700027B30 /* Frameworks */,
@@ -271,16 +270,16 @@
 			dependencies = (
 				9F5AC7D22E7F862700027B30 /* PBXTargetDependency */,
 			);
-			name = EulerZiegelTests;
+			name = EulerZiegelTests.neu;
 			packageProductDependencies = (
 			);
 			productName = EulerZiegelTests;
-			productReference = 9F5AC7CD2E7F862700027B30 /* EulerZiegelTests.xctest */;
+			productReference = 9F5AC7CD2E7F862700027B30 /* EulerZiegelTests.neu.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		9FDF2FDE2E7DFBDE00FC69CB /* EulerZiegel */ = {
+		9FDF2FDE2E7DFBDE00FC69CB /* EulerZiegel.neu */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 9FDF30032E7DFBE000FC69CB /* Build configuration list for PBXNativeTarget "EulerZiegel" */;
+			buildConfigurationList = 9FDF30032E7DFBE000FC69CB /* Build configuration list for PBXNativeTarget "EulerZiegel.neu" */;
 			buildPhases = (
 				9FDF2FDB2E7DFBDE00FC69CB /* Sources */,
 				9FDF2FDC2E7DFBDE00FC69CB /* Frameworks */,
@@ -290,16 +289,16 @@
 			);
 			dependencies = (
 			);
-			name = EulerZiegel;
+			name = EulerZiegel.neu;
 			packageProductDependencies = (
 			);
 			productName = "EulerZiegel-UI";
-			productReference = 9FDF2FDF2E7DFBDE00FC69CB /* EulerZiegel.app */;
+			productReference = 9FDF2FDF2E7DFBDE00FC69CB /* EulerZiegel.neu.app */;
 			productType = "com.apple.product-type.application";
 		};
-		9FF7BCCD2E24129300648410 /* eulerziegel */ = {
+		9FF7BCCD2E24129300648410 /* eulerziegel.neu */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 9FF7BCD52E24129300648410 /* Build configuration list for PBXNativeTarget "eulerziegel" */;
+			buildConfigurationList = 9FF7BCD52E24129300648410 /* Build configuration list for PBXNativeTarget "eulerziegel.neu" */;
 			buildPhases = (
 				9FF7BCCA2E24129300648410 /* Sources */,
 				9FF7BCCB2E24129300648410 /* Frameworks */,
@@ -315,12 +314,12 @@
 				9F4290072E89876D00095151 /* misc */,
 				9F7B3D012E7EDBF700C40888 /* Source */,
 			);
-			name = eulerziegel;
+			name = eulerziegel.neu;
 			packageProductDependencies = (
 				9FC7ED8E2E80AEB90069136E /* ArgumentParser */,
 			);
 			productName = "Eulerziegel-Array";
-			productReference = 9FF7BCCE2E24129300648410 /* eulerziegel */;
+			productReference = 9FF7BCCE2E24129300648410 /* eulerziegel.neu */;
 			productType = "com.apple.product-type.tool";
 		};
 /* End PBXNativeTarget section */
@@ -398,10 +397,10 @@
 			);
 			projectRoot = "";
 			targets = (
-				9FF7BCCD2E24129300648410 /* eulerziegel */,
-				9FDF2FDE2E7DFBDE00FC69CB /* EulerZiegel */,
-				9F5AC7B72E7F859000027B30 /* EulerZiegelUITests */,
-				9F5AC7CC2E7F862700027B30 /* EulerZiegelTests */,
+				9FF7BCCD2E24129300648410 /* eulerziegel.neu */,
+				9FDF2FDE2E7DFBDE00FC69CB /* EulerZiegel.neu */,
+				9F5AC7B72E7F859000027B30 /* EulerZiegelUITests.neu */,
+				9F5AC7CC2E7F862700027B30 /* EulerZiegelTests.neu */,
 			);
 		};
 /* End PBXProject section */
@@ -464,12 +463,12 @@
 /* Begin PBXTargetDependency section */
 		9F5AC7BF2E7F859100027B30 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 9FDF2FDE2E7DFBDE00FC69CB /* EulerZiegel */;
+			target = 9FDF2FDE2E7DFBDE00FC69CB /* EulerZiegel.neu */;
 			targetProxy = 9F5AC7BE2E7F859100027B30 /* PBXContainerItemProxy */;
 		};
 		9F5AC7D22E7F862700027B30 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 9FDF2FDE2E7DFBDE00FC69CB /* EulerZiegel */;
+			target = 9FDF2FDE2E7DFBDE00FC69CB /* EulerZiegel.neu */;
 			targetProxy = 9F5AC7D12E7F862700027B30 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -483,7 +482,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegelUITests;
+				PRODUCT_BUNDLE_IDENTIFIER = "de.beifritz.$(TARGET_NAME)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -502,7 +501,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegelUITests;
+				PRODUCT_BUNDLE_IDENTIFIER = "de.beifritz.$(TARGET_NAME)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -522,7 +521,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegelTests;
+				PRODUCT_BUNDLE_IDENTIFIER = "de.beifritz.$(TARGET_NAME)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -542,7 +541,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegelTests;
+				PRODUCT_BUNDLE_IDENTIFIER = "de.beifritz.$(TARGET_NAME)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -573,7 +572,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegel.gui;
+				PRODUCT_BUNDLE_IDENTIFIER = "de.beifritz.$(TARGET_NAME)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -603,7 +602,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegel.gui;
+				PRODUCT_BUNDLE_IDENTIFIER = "de.beifritz.$(TARGET_NAME)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -743,8 +742,9 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_STYLE = Automatic;
 				DEAD_CODE_STRIPPING = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "de.beifritz.$(TARGET_NAME)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_OBJC_BRIDGING_HEADER = "EulerZiegel/Core/C/Eulerziegel-Bridging-Header.h";
+				SWIFT_OBJC_BRIDGING_HEADER = "Source/Core/C/Eulerziegel-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
 			};
@@ -756,9 +756,10 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_STYLE = Automatic;
 				DEAD_CODE_STRIPPING = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "de.beifritz.$(TARGET_NAME)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = ALT_STAT;
-				SWIFT_OBJC_BRIDGING_HEADER = "EulerZiegel/Core/C/Eulerziegel-Bridging-Header.h";
+				SWIFT_OBJC_BRIDGING_HEADER = "Source/Core/C/Eulerziegel-Bridging-Header.h";
 				SWIFT_VERSION = 6.0;
 			};
 			name = Release;
@@ -766,7 +767,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		9F5AC7C02E7F859100027B30 /* Build configuration list for PBXNativeTarget "EulerZiegelUITests" */ = {
+		9F5AC7C02E7F859100027B30 /* Build configuration list for PBXNativeTarget "EulerZiegelUITests.neu" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				9F5AC7C12E7F859100027B30 /* Debug */,
@@ -775,7 +776,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		9F5AC7D32E7F862700027B30 /* Build configuration list for PBXNativeTarget "EulerZiegelTests" */ = {
+		9F5AC7D32E7F862700027B30 /* Build configuration list for PBXNativeTarget "EulerZiegelTests.neu" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				9F5AC7D42E7F862700027B30 /* Debug */,
@@ -784,7 +785,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		9FDF30032E7DFBE000FC69CB /* Build configuration list for PBXNativeTarget "EulerZiegel" */ = {
+		9FDF30032E7DFBE000FC69CB /* Build configuration list for PBXNativeTarget "EulerZiegel.neu" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				9FDF2FFD2E7DFBE000FC69CB /* Debug */,
@@ -802,7 +803,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		9FF7BCD52E24129300648410 /* Build configuration list for PBXNativeTarget "eulerziegel" */ = {
+		9FF7BCD52E24129300648410 /* Build configuration list for PBXNativeTarget "eulerziegel.neu" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				9FF7BCD62E24129300648410 /* Debug */,
