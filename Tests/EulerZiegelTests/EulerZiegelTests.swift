@@ -6,7 +6,7 @@
 //
 
 import XCTest
-@testable import EulerZiegel
+@testable import EulerZiegel_neu
 
 final class EulerZiegelTests: XCTestCase {
 

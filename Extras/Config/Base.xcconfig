@@ -1,0 +1,13 @@
+//
+//  Base.xcconfig
+//  EulerZiegelAlt
+//
+//  Created by Fritz Chen on 03.10.25.
+//
+
+// Configuration settings file format documentation can be found at:
+// https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project
+
+// Gemeinsame Defaults (optional)
+CLANG_ENABLE_MODULES = YES
+SWIFT_TREAT_WARNINGS_AS_ERRORS = NO
