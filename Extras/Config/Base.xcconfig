@@ -8,6 +8,42 @@
 // Configuration settings file format documentation can be found at:
 // https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project
 
-// Gemeinsame Defaults (optional)
-CLANG_ENABLE_MODULES = YES
-SWIFT_TREAT_WARNINGS_AS_ERRORS = NO
+// ================== Basis: gilt für alle Konfigurationen (Debug & Release) ==================
+// Projektweiter Swift-Standard (du nutzt Swift 6)
+SWIFT_VERSION = 6.0 // Swift-Sprachversion auf 6 festlegen
+
+// Von VI gesetzt
+ORG_IDENTIFIER = de.beifritz
+PRODUCT_BUNDLE_IDENTIFIER = $(ORG_IDENTIFIER).$(TARGET_NAME)
+PRODUCT_NAME = $(TARGET_NAME)
+
+// Modulname stabil halten (nützlich für Tests/Refactoring)
+PRODUCT_MODULE_NAME = $(PRODUCT_NAME:c99extidentifier) // Sichere Modulnamenableitung
+
+// Standard-Optimierung: erst in Debug/Release differenzieren (siehe unten)
+SWIFT_OPTIMIZATION_LEVEL =  // Absichtlich leer; wird je Konfiguration gesetzt
+
+// Gemeinsame Warnungen sinnvoll aktiv
+CLANG_WARN_DOCUMENTATION_COMMENTS = YES // Doxygen/Doc-Comments prüfen
+CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE // Verfügbarkeits-Checks strenger
+CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES // Nonlocalized-String-Hinweise
+
+// Info.plist handhaben: entweder generieren oder Datei referenzieren (pro Target)
+GENERATE_INFOPLIST_FILE = YES // Minimalen Info.plist automatisch erzeugen
+
+// Swift Concurrency (global konservativ): Feintuning pro Target möglich
+SWIFT_STRICT_CONCURRENCY_LEVEL = minimal // „minimal“, „targeted“ oder „complete“
+
+// Architektur/Plattform allgemein solide Defaults
+ENABLE_BITCODE = NO // Bitcode ist auf Apple-Plattformen obsolet
+VALIDATE_WORKSPACE = YES // Workspaces beim Archivieren validieren
+
+// Logging/OSSignpost nutzbar halten
+GCC_PREPROCESSOR_DEFINITIONS = $(inherited) OS_LOG_ENABLE=1 // OSLog aktivierbar
+
+// Unit-Tests finden @testable-Module (nur Debug erzwingt Testability)
+ENABLE_TESTABILITY = NO // Basis: aus; Debug schaltet es ein
+
+// Swift Package Manager Pfadpflege
+SWIFT_PACKAGE_RESOLUTION_POLICY = when-needed // SPM-Resolver nur bei Bedarf
+
