@@ -6,7 +6,6 @@
 //
 
 import XCTest
-@testable import EulerZiegel_neu
 
 final class EulerZiegelTests: XCTestCase {
 
@@ -59,7 +58,7 @@ final class EulerZiegelTests: XCTestCase {
 		let c = Edge(length: 5)
 		let d = Edge(length: 12)
 		if let triplet = Triplet(c, d) {
-			XCTAssertEqual(triplet.hypotenuse.length, 13, accuracy: 1e-8)
+			XCTAssertEqual(triplet.hypotenuse.length, 13, accuracy: Int(1e-8)) // !!! hack
 		} else {
 			XCTFail("Triplet(Edge(5), Edge(12)) should not be nil")
 		}

@@ -32,6 +32,7 @@
 		9F391E362E90AFBA001F42F1 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		9F428FBD2E89873400095151 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		9F57A94C2E876D6700D06691 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
+		9FA772552E930DD700ED4F71 /* Tests-Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Tests-Debug.xcconfig"; sourceTree = "<group>"; };
 		9FDF2FDF2E7DFBDE00FC69CB /* EulerZiegel.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EulerZiegel.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9FE178F22E861DAC007F83D6 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
 		9FE179A32E861F81007F83D6 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
@@ -165,6 +166,7 @@
 			children = (
 				9F391E342E90AFBA001F42F1 /* Base.xcconfig */,
 				9F391E352E90AFBA001F42F1 /* Debug.xcconfig */,
+				9FA772552E930DD700ED4F71 /* Tests-Debug.xcconfig */,
 				9F391E362E90AFBA001F42F1 /* Release.xcconfig */,
 			);
 			path = Config;
@@ -384,7 +386,7 @@
 		};
 		9FF7BCD32E24129300648410 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 9F391E352E90AFBA001F42F1 /* Debug.xcconfig */;
+			baseConfigurationReference = 9FA772552E930DD700ED4F71 /* Tests-Debug.xcconfig */;
 			buildSettings = {
 			};
 			name = Debug;
