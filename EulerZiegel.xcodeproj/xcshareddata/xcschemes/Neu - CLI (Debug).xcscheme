@@ -16,8 +16,8 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "9FF7BCCD2E24129300648410"
-               BuildableName = "eulerziegel.neu"
-               BlueprintName = "eulerziegel.neu"
+               BuildableName = "eulerziegel"
+               BlueprintName = "eulerziegel"
                ReferencedContainer = "container:EulerZiegel.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
@@ -46,8 +46,8 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "9FF7BCCD2E24129300648410"
-            BuildableName = "eulerziegel.neu"
-            BlueprintName = "eulerziegel.neu"
+            BuildableName = "eulerziegel"
+            BlueprintName = "eulerziegel"
             ReferencedContainer = "container:EulerZiegel.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
@@ -63,8 +63,8 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "9FF7BCCD2E24129300648410"
-            BuildableName = "eulerziegel.neu"
-            BlueprintName = "eulerziegel.neu"
+            BuildableName = "eulerziegel"
+            BlueprintName = "eulerziegel"
             ReferencedContainer = "container:EulerZiegel.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
