@@ -46,4 +46,3 @@ ENABLE_TESTABILITY = NO // Basis: aus; Debug schaltet es ein
 
 // Swift Package Manager Pfadpflege
 SWIFT_PACKAGE_RESOLUTION_POLICY = when-needed // SPM-Resolver nur bei Bedarf
-
