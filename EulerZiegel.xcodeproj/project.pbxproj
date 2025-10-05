@@ -373,12 +373,14 @@
 		9FDF2FFD2E7DFBE000FC69CB /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				INFOPLIST_KEY_CFBundleDisplayName = EulerZiegel;
 			};
 			name = Debug;
 		};
 		9FDF2FFE2E7DFBE000FC69CB /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				INFOPLIST_KEY_CFBundleDisplayName = EulerZiegel;
 			};
 			name = Release;
 		};
