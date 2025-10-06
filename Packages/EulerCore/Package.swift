@@ -32,3 +32,29 @@ let package = Package(
 		),
 	]
 )
+
+/*
+let package = Package(
+	name: "EulerCore",
+	platforms: [.macOS(.v13), .iOS(.v16)],
+	products: [
+		.library(name: "EulerCore", targets: ["EulerCore"])
+	],
+	dependencies: [
+		// Apples „swift-testing“ Paket:
+		.package(url: "https://github.com/apple/swift-testing", from: "0.7.0")
+	],
+	targets: [
+		.target(name: "EulerCore", path: "Sources"),
+		.testTarget(
+			name: "EulerCoreTests",
+			dependencies: [
+				"EulerCore",
+				.product(name: "Testing", package: "swift-testing")
+			],
+			path: "Tests"
+		)
+	]
+)
+*/
+
