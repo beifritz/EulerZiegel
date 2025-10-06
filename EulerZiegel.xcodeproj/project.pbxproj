@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		9FA7745A2E93F11500ED4F71 /* EulerCore in Frameworks */ = {isa = PBXBuildFile; productRef = 9FA774592E93F11500ED4F71 /* EulerCore */; };
 		9FC7ED8F2E80AEB90069136E /* ArgumentParser in Frameworks */ = {isa = PBXBuildFile; productRef = 9FC7ED8E2E80AEB90069136E /* ArgumentParser */; };
 /* End PBXBuildFile section */
 
@@ -115,6 +116,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				9FC7ED8F2E80AEB90069136E /* ArgumentParser in Frameworks */,
+				9FA7745A2E93F11500ED4F71 /* EulerCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -254,6 +256,7 @@
 			name = eulerziegel;
 			packageProductDependencies = (
 				9FC7ED8E2E80AEB90069136E /* ArgumentParser */,
+				9FA774592E93F11500ED4F71 /* EulerCore */,
 			);
 			productName = "Eulerziegel-Array";
 			productReference = 9FF7BCCE2E24129300648410 /* eulerziegel */;
@@ -290,6 +293,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				9FC7ED8D2E80AEB90069136E /* XCRemoteSwiftPackageReference "swift-argument-parser" */,
+				9FA774582E93F11500ED4F71 /* XCLocalSwiftPackageReference "Packages/EulerCore" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 9FF7BCCF2E24129300648410 /* Products */;
@@ -430,6 +434,13 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		9FA774582E93F11500ED4F71 /* XCLocalSwiftPackageReference "Packages/EulerCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/EulerCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		9FC7ED8D2E80AEB90069136E /* XCRemoteSwiftPackageReference "swift-argument-parser" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -442,6 +453,10 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		9FA774592E93F11500ED4F71 /* EulerCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = EulerCore;
+		};
 		9FC7ED8E2E80AEB90069136E /* ArgumentParser */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 9FC7ED8D2E80AEB90069136E /* XCRemoteSwiftPackageReference "swift-argument-parser" */;
