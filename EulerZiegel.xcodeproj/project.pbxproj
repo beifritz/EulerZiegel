@@ -28,12 +28,8 @@
 		9F2D69542E84BD5C00B0E368 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
 		9F2D6BA02E84CA6B00B0E368 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
 		9F2D6D122E85FD5400B0E368 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
-		9F391E342E90AFBA001F42F1 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
-		9F391E352E90AFBA001F42F1 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
-		9F391E362E90AFBA001F42F1 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		9F428FBD2E89873400095151 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		9F57A94C2E876D6700D06691 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
-		9FA772552E930DD700ED4F71 /* Tests-Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Tests-Debug.xcconfig"; sourceTree = "<group>"; };
 		9FDF2FDF2E7DFBDE00FC69CB /* EulerZiegel.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EulerZiegel.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9FE178F22E861DAC007F83D6 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
 		9FE179A32E861F81007F83D6 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
@@ -82,11 +78,6 @@
 			path = docs;
 			sourceTree = "<group>";
 		};
-		9F428FF32E89875000095151 /* Tests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Tests;
-			sourceTree = "<group>";
-		};
 		9F4290072E89876D00095151 /* misc */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = misc;
@@ -99,6 +90,11 @@
 				9F5AC77F2E7F832300027B30 /* Exceptions for "Source" folder in "EulerZiegel" target */,
 			);
 			path = Source;
+			sourceTree = "<group>";
+		};
+		9FA774602E941A0900ED4F71 /* Extras */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Extras;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -151,25 +147,6 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		9F391E372E90AFBA001F42F1 /* Config */ = {
-			isa = PBXGroup;
-			children = (
-				9F391E342E90AFBA001F42F1 /* Base.xcconfig */,
-				9F391E352E90AFBA001F42F1 /* Debug.xcconfig */,
-				9FA772552E930DD700ED4F71 /* Tests-Debug.xcconfig */,
-				9F391E362E90AFBA001F42F1 /* Release.xcconfig */,
-			);
-			path = Config;
-			sourceTree = "<group>";
-		};
-		9F391E382E90AFBA001F42F1 /* Extras */ = {
-			isa = PBXGroup;
-			children = (
-				9F391E372E90AFBA001F42F1 /* Config */,
-			);
-			path = Extras;
-			sourceTree = "<group>";
-		};
 		9F57A98D2E876D6700D06691 /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -194,8 +171,7 @@
 		9FF7BCC52E24129300648410 = {
 			isa = PBXGroup;
 			children = (
-				9F391E382E90AFBA001F42F1 /* Extras */,
-				9F428FF32E89875000095151 /* Tests */,
+				9FA774602E941A0900ED4F71 /* Extras */,
 				9F7B3D012E7EDBF700C40888 /* Source */,
 				9FF7BCCF2E24129300648410 /* Products */,
 				9F428FBD2E89873400095151 /* README.md */,
@@ -249,7 +225,6 @@
 			);
 			fileSystemSynchronizedGroups = (
 				9F428FED2E89874300095151 /* docs */,
-				9F428FF32E89875000095151 /* Tests */,
 				9F4290072E89876D00095151 /* misc */,
 				9F7B3D012E7EDBF700C40888 /* Source */,
 			);
@@ -378,14 +353,16 @@
 		};
 		9FF7BCD32E24129300648410 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 9FA772552E930DD700ED4F71 /* Tests-Debug.xcconfig */;
+			baseConfigurationReferenceAnchor = 9FA774602E941A0900ED4F71 /* Extras */;
+			baseConfigurationReferenceRelativePath = "Config/Tests-Debug.xcconfig";
 			buildSettings = {
 			};
 			name = Debug;
 		};
 		9FF7BCD42E24129300648410 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 9F391E362E90AFBA001F42F1 /* Release.xcconfig */;
+			baseConfigurationReferenceAnchor = 9FA774602E941A0900ED4F71 /* Extras */;
+			baseConfigurationReferenceRelativePath = Config/Release.xcconfig;
 			buildSettings = {
 			};
 			name = Release;
