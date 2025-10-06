@@ -22,6 +22,10 @@ DerivedData/
 *.xcworkspace/xcuserdata/
 *.xcodeproj/xcuserdata/
 
+# Xcode temporäre Sicherungen
+*.pbxproj~*
+*.xcworkspacedata~*
+
 # Xcode shared data (keep), user data (ignore)
 # *.xcodeproj/project.xcworkspace/xcshareddata/  # typically keep shared settings
 # *.xcworkspace/xcshareddata/                    # typically keep
