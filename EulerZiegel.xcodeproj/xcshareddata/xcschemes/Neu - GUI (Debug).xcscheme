@@ -21,6 +21,20 @@
                ReferencedContainer = "container:EulerZiegel.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "EulerCore"
+               BuildableName = "EulerCore"
+               BlueprintName = "EulerCore"
+               ReferencedContainer = "container:Packages/EulerCore">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction
