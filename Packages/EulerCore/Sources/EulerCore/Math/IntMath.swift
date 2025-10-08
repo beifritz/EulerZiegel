@@ -1,6 +1,7 @@
  
 import Foundation
- 
+
+/// Sammlung von integer-basierten Math-Funktionen, inkl. Varianten auf "Ersatzbank" für Benchmarks & Vergleich.
 public enum IntMath {
 
 	/// Schneller Ausschluss via Quadratrückständen mod 16.

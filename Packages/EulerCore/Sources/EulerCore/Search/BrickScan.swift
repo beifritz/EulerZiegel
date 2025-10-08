@@ -19,7 +19,7 @@ public enum BrickScan {
         var partners: [Int: Set<Int>] = [:]
         partners.reserveCapacity(256)
         for t in triplets {
-            let x = t.x, y = t.y
+            let x = t.a, y = t.b
             if x == a { partners[y, default: []].insert(x) }  // symmetrisch behandeln
             if y == a { partners[x, default: []].insert(y) }
         }

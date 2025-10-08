@@ -1,8 +1,15 @@
+//
+//  Triplet.swift
+//  EulerCore
+//
+//  Created by Fritz Chen on 05.10.25.
+//
 
 import Foundation
 
-public struct Brick: Hashable, CustomStringConvertible {
-    public let a: Int   // längste Kante
+public struct Brick: Hashable, Sendable {
+
+	public let a: Int   // längste Kante
     public let b: Int
     public let c: Int   // kürzeste Kante
 
@@ -19,8 +26,3 @@ public struct Brick: Hashable, CustomStringConvertible {
     }
 }
 
-public struct Triplet: Hashable {
-    public let x: Int
-    public let y: Int
-    public let z: Int   // hypotenuse
-}

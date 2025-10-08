@@ -11,5 +11,5 @@ import Foundation
 
 /// Für primitive Tripel gilt: eine Kathete ungerade, die andere gerade, Hypotenuse ungerade.
 public func primitiveParityOK(_ t: Triplet) -> Bool {
-    return parityDifferent(t.x, t.y) && isOdd(t.z)
+    return parityDifferent(t.a, t.b) && isOdd(t.c)
 }

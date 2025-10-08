@@ -4,7 +4,8 @@ import Foundation
 /// Cache für Pythagoräische Tripel bis zu einer Katheten-Obergrenze.
 /// Beinhaltet primitive UND skalierte Tripel.
 public final class TripCache {
-	@MainActor public static let shared = TripCache()
+	// muss weg, mal sehen - nonisolated(unsafe)
+	nonisolated(unsafe) public static let shared = TripCache()
     private init() {}
 
     private var builtUpTo: Int = 0
@@ -38,12 +39,12 @@ public final class TripCache {
                     // primitive erstes Tripel
                     var k = 1
                     while true {
-                        let x = a*k
-                        let y = b*k
-                        let z = c*k
-                        let mx = max(x,y)
+                        let ak = a*k
+                        let bk = b*k
+                        let ck = c*k
+                        let mx = max(ak,bk)
                         if mx > L { break }
-                        results.append(Triplet(x: x, y: y, z: z))
+						results.append(Triplet(a: ak, b: bk, c: ck))
                         any = true
                         k &+= 1
                     }
@@ -61,8 +62,8 @@ public final class TripCache {
     }
 }
 
-@inline(__always) func gcd(_ a0: Int, _ b0: Int) -> Int {
-    var a = a0, b = b0
-    while b != 0 { (a, b) = (b, a % b) }
-    return abs(a)
-}
+//@inline(__always) func gcd(_ a0: Int, _ b0: Int) -> Int {
+//    var a = a0, b = b0
+//    while b != 0 { (a, b) = (b, a % b) }
+//    return abs(a)
+//}
