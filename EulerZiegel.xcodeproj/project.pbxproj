@@ -70,11 +70,40 @@
 			);
 			target = 9FDF2FDE2E7DFBDE00FC69CB /* EulerZiegel */;
 		};
+		9FD397902FE2260500E4AE9B /* Exceptions for "docs" folder in "EulerZiegel" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				InternetSuche/S58.pdf,
+			);
+			target = 9FDF2FDE2E7DFBDE00FC69CB /* EulerZiegel */;
+		};
+		9FD397942FE22CD200E4AE9B /* Exceptions for "docs" folder in "eulerziegel" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				InternetSuche/IntBrick64.c,
+			);
+			target = 9FF7BCCD2E24129300648410 /* eulerziegel */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
+		9FD397952FE22CD200E4AE9B /* Exceptions for "docs" folder in "Copy Bundle Resources" phase from "EulerZiegel" target */ = {
+			isa = PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet;
+			buildPhase = 9FDF2FDD2E7DFBDE00FC69CB /* Resources */;
+			membershipExceptions = (
+				InternetSuche/IntBrick64.c,
+			);
+		};
+/* End PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		9F428FED2E89874300095151 /* docs */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				9FD397942FE22CD200E4AE9B /* Exceptions for "docs" folder in "eulerziegel" target */,
+				9FD397902FE2260500E4AE9B /* Exceptions for "docs" folder in "EulerZiegel" target */,
+				9FD397952FE22CD200E4AE9B /* Exceptions for "docs" folder in "Copy Bundle Resources" phase from "EulerZiegel" target */,
+			);
 			path = docs;
 			sourceTree = "<group>";
 		};
