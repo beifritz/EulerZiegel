@@ -24,15 +24,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		9F2997722E860E7600696C00 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
-		9F2D69542E84BD5C00B0E368 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
-		9F2D6BA02E84CA6B00B0E368 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
-		9F2D6D122E85FD5400B0E368 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
 		9F428FBD2E89873400095151 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
-		9F57A94C2E876D6700D06691 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
 		9FDF2FDF2E7DFBDE00FC69CB /* EulerZiegel.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EulerZiegel.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		9FE178F22E861DAC007F83D6 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
-		9FE179A32E861F81007F83D6 /* EulerZiegel.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = EulerZiegel.xcodeproj; sourceTree = "<group>"; };
 		9FF7BCCE2E24129300648410 /* eulerziegel */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = eulerziegel; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -148,55 +141,6 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		9F2997D22E860E7600696C00 /* Products */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
-		9F2D69592E84BD5C00B0E368 /* Products */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
-		9F2D6BD52E84CA6B00B0E368 /* Products */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
-		9F2D6D4C2E85FD5400B0E368 /* Products */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
-		9F57A98D2E876D6700D06691 /* Products */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
-		9FE179532E861DAC007F83D6 /* Products */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
-		9FE17A012E861F81007F83D6 /* Products */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
 		9FF7BCC52E24129300648410 = {
 			isa = PBXGroup;
 			children = (
@@ -274,7 +218,7 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 2600;
-				LastUpgradeCheck = 2600;
+				LastUpgradeCheck = 2700;
 				TargetAttributes = {
 					9FDF2FDE2E7DFBDE00FC69CB = {
 						CreatedOnToolsVersion = 26.0;
@@ -302,36 +246,6 @@
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 9FF7BCCF2E24129300648410 /* Products */;
 			projectDirPath = "";
-			projectReferences = (
-				{
-					ProductGroup = 9F57A98D2E876D6700D06691 /* Products */;
-					ProjectRef = 9F57A94C2E876D6700D06691 /* EulerZiegel.xcodeproj */;
-				},
-				{
-					ProductGroup = 9F2D6D4C2E85FD5400B0E368 /* Products */;
-					ProjectRef = 9F2D6D122E85FD5400B0E368 /* EulerZiegel.xcodeproj */;
-				},
-				{
-					ProductGroup = 9F2D69592E84BD5C00B0E368 /* Products */;
-					ProjectRef = 9F2D69542E84BD5C00B0E368 /* EulerZiegel.xcodeproj */;
-				},
-				{
-					ProductGroup = 9F2D6BD52E84CA6B00B0E368 /* Products */;
-					ProjectRef = 9F2D6BA02E84CA6B00B0E368 /* EulerZiegel.xcodeproj */;
-				},
-				{
-					ProductGroup = 9FE179532E861DAC007F83D6 /* Products */;
-					ProjectRef = 9FE178F22E861DAC007F83D6 /* EulerZiegel.xcodeproj */;
-				},
-				{
-					ProductGroup = 9FE17A012E861F81007F83D6 /* Products */;
-					ProjectRef = 9FE179A32E861F81007F83D6 /* EulerZiegel.xcodeproj */;
-				},
-				{
-					ProductGroup = 9F2997D22E860E7600696C00 /* Products */;
-					ProjectRef = 9F2997722E860E7600696C00 /* EulerZiegel.xcodeproj */;
-				},
-			);
 			projectRoot = "";
 			targets = (
 				9FF7BCCD2E24129300648410 /* eulerziegel */,
@@ -371,12 +285,16 @@
 		9FDF2FFD2E7DFBE000FC69CB /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				DEAD_CODE_STRIPPING = YES;
 			};
 			name = Debug;
 		};
 		9FDF2FFE2E7DFBE000FC69CB /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				DEAD_CODE_STRIPPING = YES;
 			};
 			name = Release;
 		};
@@ -385,6 +303,37 @@
 			baseConfigurationReferenceAnchor = 9FA774602E941A0900ED4F71 /* Extras */;
 			baseConfigurationReferenceRelativePath = "Config/Tests-Debug.xcconfig";
 			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 			};
 			name = Debug;
 		};
@@ -393,18 +342,53 @@
 			baseConfigurationReferenceAnchor = 9FA774602E941A0900ED4F71 /* Extras */;
 			baseConfigurationReferenceRelativePath = Config/Release.xcconfig;
 			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 			};
 			name = Release;
 		};
 		9FF7BCD62E24129300648410 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				DEAD_CODE_STRIPPING = YES;
 			};
 			name = Debug;
 		};
 		9FF7BCD72E24129300648410 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				DEAD_CODE_STRIPPING = YES;
 			};
 			name = Release;
 		};
