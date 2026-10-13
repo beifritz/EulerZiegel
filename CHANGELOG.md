@@ -2,7 +2,7 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
-## 2026-10-13
+## [0.1.0] - 2026-10-13
 
 ### Added
 
@@ -23,6 +23,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 - CLI-Optionen für Bereich, Suchstrategie und Parität sowie Laufzeitmessung mit
   `ContinuousClock`.
 - CLI zeigt standardmäßig drei Beispielziegel und mit `--all` die vollständige Ergebnisliste.
+- Forschungsunterlagen zum Perfect-Cuboid-Problem einschließlich einer
+  abschnittsweisen deutschen Erläuterung von Robert D. Matsons Suchbericht.
 
 ### Changed
 
@@ -39,6 +41,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   Pfade `Sources/Core` und `CoreTests` bleiben erhalten.
 - CLI-Runtime-Suchpfad auf `@executable_path` gesetzt, sodass das Release-Binary
   das danebenliegende Core-Framework außerhalb Xcodes findet.
+- Alle vier Targets verwenden einheitlich die Marketing-Version `0.1.0` und
+  die Buildnummer `1`.
 
 ### Removed
 
