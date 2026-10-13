@@ -42,3 +42,8 @@ Ich verbinde meine Freude an Mathematik und Programmierung mit dem Entdecken. Zi
 - Sauberer Umgang mit Dokumentation (Markdown), Git und Versionierung.  
 - Experimentelles Forschungsprojekt – Fokus auf den Lernprozess, nicht auf ein Produkt.
 
+## Richtlinien & Begriffe
+- Richtlinien für den KI‑Assistenten: siehe [Assistant-Guide](docs/Assistant-Guide.md)
+- Begriffe/Namenskanon: siehe [Glossar](docs/Glossar.md)
+- Aktueller Arbeitsstand und nächste Schritte: siehe [ProjectNotes](docs/ProjectNotes.md)
+- Bisherige Änderungen und Entscheidungen: siehe [Changelog](CHANGELOG.md)
