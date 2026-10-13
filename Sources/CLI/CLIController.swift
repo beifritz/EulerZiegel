@@ -10,16 +10,31 @@ struct CLIController {
     static func run() -> Int {
         let arguments = Array(CommandLine.arguments.dropFirst())
         guard let options = CLIOptions.parse(arguments) else {
-            print("Verwendung: eulerziegel [--start <Int>] [--end <Int>]")
+            print(
+                "Verwendung: eulerziegel [--start <Int>] [--end <Int>] "
+                    + "[--strategy euclid|brute-force] [--parity none|odd-stride]"
+            )
             return 2
         }
 
-        let triplets = EulerCore.generateTriplets(from: options.start, to: options.end)
-        let bricks = EulerCore.runScan(from: options.start, to: options.end)
+        let clock = ContinuousClock()
+        var bricks: [Brick] = []
+        let duration = clock.measure {
+            bricks = EulerCore.runScan(
+                from: options.start,
+                to: options.end,
+                strategy: options.strategy
+            )
+        }
 
         print("Bereich: \(options.start)...\(options.end)")
-        print("Tripel: \(triplets.count)")
+        print("Strategie: \(options.strategyName)")
+        if case .euclid = options.strategy {
+            let triplets = EulerCore.generateTriplets(from: options.start, to: options.end)
+            print("Tripel: \(triplets.count)")
+        }
         print("Euler-Bricks: \(bricks.count)")
+        print("Dauer: \(duration)")
         for brick in bricks.prefix(3) {
             print("  \(brick)")
         }

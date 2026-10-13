@@ -11,24 +11,21 @@
 
 ## Nächste Schritte
 
-### 1. Ausstehende Laufvalidierung
-
-Ziel: Die bereits implementierten Targets außerhalb des normalen Debug-Builds prüfen.
-
-- Core und Targets explizit als Release bauen; keine Warnungen.
-- Tripel-Scanner für `1...1000` fachlich korrigieren: Er liefert 27 Treffer, während die unabhängige Brute-Force-Referenz exakt 10 bestätigt; insbesondere die Bereichssemantik und Kantenbegrenzung untersuchen.
-
-### 2. Performance-Check
+### 1. Performance-Check
 
 Ziel: Keine groben Ausreißer im Hotpath.
 
-- Release-Build mit kleinem, deterministischem Bereich messen.
-- Allokationen und Laufzeit von `EuclidBrickScanner` prüfen.
+- Optional mit Instruments die Allokationen von `EuclidBrickScanner` prüfen.
 - Erst nach Messung über `@inlinable` oder weitere Optimierungen entscheiden.
 
-### 3. Optionale CLI-Metriken
+Median aus fünf Release-Läufen:
 
-Ziel: Einfache, nachvollziehbare Laufstatistik.
+| Bereich | Euklid | Brute Force Odd-Stride | Brute Force ohne Parität |
+|---:|---:|---:|---:|
+| 1.000 | 7,5 ms | 1,5 ms | 1,9 ms |
+| 2.500 | 35,1 ms | 9,4 ms | 11,8 ms |
+| 5.000 | 121,8 ms | 38,3 ms | 48,0 ms |
 
-- Dauer mit `ContinuousClock` messen.
-- Bereich, Tripelanzahl, Brick-Anzahl und Dauer ausgeben.
+In diesem Bereich ist kein zusätzlicher Hotpath-Eingriff erforderlich. Eine
+Speichermessung bleibt Instruments vorbehalten, da die isolierte Umgebung den
+dafür von `time -l` benötigten Systemzugriff sperrt.

@@ -4,91 +4,55 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## 2026-10-13
 
-### Core
+### Added
 
-- Öffentliche Core-API unter `Sources/Core/CoreAPI` konsolidiert:
-  - `Triplet` mit Katheten, Hypotenuse, `high`/`low` und öffentlicher Initialisierung.
-  - `Brick` mit kanonischer, absteigender Kantenreihenfolge.
-  - `MathHelpers` mit `gcd`, `residueGate` und `isSquare`.
-  - `EulerCore` als öffentliche Fassade für Tripel-Erzeugung und Scans.
-- `EuclidParameters` in `EuclidTripletGenerator` integriert:
-  - zentrale Primitive-Bedingung,
-  - zentrale Euklid-Formel,
-  - optionale Skalierung.
-- Rekursives Überspringen ungültiger Parameter im Generator durch eine Schleife ersetzt.
-- `BrickScanner` implementiert:
-  - primitive und skalierte Tripel,
-  - Gruppierung nach gemeinsamer Kathete,
-  - Prüfung aller drei paarweise pythagoräischen Kanten,
-  - Duplikatelimination mit `Set<Brick>`,
-  - deterministische Sortierung.
-- Veraltete Kompatibilitäts-APIs entfernt:
-  - `gcd_variadic`/`gcd_varadic`,
-  - `plusMinus`/±,
-  - Edge-Shims,
-  - `xTriplet`/`xBrick`.
-- Alten Core vollständig geprüft. Skalierungs- und Schnittmengenidee übernommen; 13 redundante Dateien direkt unter `Sources/Core` gelöscht.
-- Unbenutzten experimentellen `TripletIterator` und provisorischen `Edge`-Alias gelöscht.
-- Automatisch erzeugten, leeren Projektordner `Core` samt DocC-Platzhalter entfernt.
-- Öffentliche Core-Typen, Eigenschaften und Funktionen einheitlich mit DocC-Kommentaren dokumentiert.
-- Unabhängige direkte Brute-Force-Suche ergänzt:
-  - kanonische Dreifachschleife ohne Duplikate,
-  - umschaltbare Paritätsstrategie `.none`/`.oddStride`,
-  - Paritätsoptimierung über Startwerte und Schrittweiten statt nachträgliches Filtern,
-  - überlaufgeprüfte Quadratsummen und exakte `isSquare`-Prüfung.
-- Tripel-basierten `BrickScanner` zur klaren Abgrenzung in `EuclidBrickScanner` umbenannt und beide Suchverfahren in eigene Implementierungsdateien getrennt.
+- Öffentliche API des Moduls `EulerZiegelCore` mit `Triplet`, `Brick`,
+  `EuclidParameters`, `EuclidTripletGenerator`, mathematischen Hilfsfunktionen
+  und `EulerCore` als Fassade.
+- Zwei unabhängige Suchverfahren:
+  - `EuclidBrickScanner` erzeugt und kombiniert primitive sowie skalierte Tripel.
+  - `BruteForceBrickScanner` prüft kanonische Kombinationen `a > b > c`
+    direkt und überlaufgeprüft.
+- Gemeinsame Strategie-API über `BrickSearchStrategy` mit `.euclid` und
+  `.bruteForce(parity:)`.
+- Brute-Force-Paritätsstrategien `.none` als vollständige Referenz und
+  `.oddStride` als ergebnisgleiche Optimierung.
+- Swift-Testing-Suite für Hilfsfunktionen, Tripel, Brick-Normalisierung,
+  Strategiedelegation und bekannte Euler-Ziegel.
+- Minimale SwiftUI-App mit Scan/Stop sowie eine eigenständige CLI.
+- CLI-Optionen für Bereich, Suchstrategie und Parität sowie Laufzeitmessung mit
+  `ContinuousClock`.
 
-### CLI
+### Changed
 
-- CLI auf die neue `Core`-API umgestellt.
-- Einfaches Parsing für `--start` und `--end`.
-- Ausgabe von Tripelanzahl, Euler-Brick-Anzahl und bis zu drei Beispielen.
-- `swift-argument-parser` aus dem Code entfernt; Paketabhängigkeit anschließend manuell aus Xcode entfernt.
-- Leeres `main.swift` gelöscht.
-- `AppController` semantisch in `CLIController` umbenannt.
+- Einheitlicher Suchvertrag: `from...to` begrenzt bei beiden Verfahren alle
+  drei Kanten.
+- Core-API und öffentliche Typen mit DocC-Kommentaren dokumentiert.
+- Brute-Force-Hotpath speichert Kantenquadrate pro Schleifenebene zwischen.
+- Projekt auf vier klar getrennte Targets ausgerichtet:
+  `EulerZiegelCore`, `EulerZiegelCoreTests`, `EulerZiegelCLI` und
+  `EulerZiegelApp`.
+- Drei gemeinsame Schemes eingerichtet und alle Targets auf Swift 6 mit
+  vollständiger Concurrency-Prüfung vereinheitlicht.
+- Build-Einstellungen direkt in Xcode sichtbar gemacht; die kurzen internen
+  Pfade `Sources/Core` und `CoreTests` bleiben erhalten.
+- CLI-Runtime-Suchpfad auf `@executable_path` gesetzt, sodass das Release-Binary
+  das danebenliegende Core-Framework außerhalb Xcodes findet.
 
-### GUI
+### Removed
 
-- Alte Demo-, Export- und Combine-Logik entfernt.
-- Minimale SwiftUI-Oberfläche mit Scan/Stop und Ergebnisanzahl erstellt.
-- Auf `@Observable` und einen `@MainActor`-isolierten `ScanViewModel` umgestellt.
-- GUI verwendet ausschließlich `EulerCore`.
-- Namen vereinheitlicht:
-  - `EulerZiegelApp`,
-  - `ScanView`,
-  - `ScanViewModel`,
-  - Ordner `Sources/GUI/EulerZiegelApp`.
-- CLI- und GUI-Einstieg mit `EULER_CLI` bzw. `EULER_GUI` eindeutig targetgebunden.
+- `swift-argument-parser` und die zugehörige Paketabhängigkeit.
+- Alte Demo-, Export- und Combine-Logik sowie redundante Core-,
+  Kompatibilitäts- und Platzhalterdateien.
+- Externe `.xcconfig`-Ebene unter `Extras/Config`.
+- Veraltete Targets, Schemes und Test-Host-Verknüpfungen.
 
-### Struktur und Dokumentation
+### Validation
 
-- Aktive Struktur auf `Sources/CLI`, `Sources/Core` und `Sources/GUI` reduziert.
-- Core-Unterteilung `CoreAPI`/`CoreImpl` bewusst beibehalten.
-- README-Verweise auf Assistant-Guide, Glossar und ProjectNotes klickbar gemacht.
-- `ProjectNotes.md` auf offene Aufgaben reduziert.
-- Vier klar getrennte Targets und drei gemeinsame Schemes eingerichtet: `Core`, `CoreTests`, `EulerZiegelCLI` und `EulerZiegelApp`.
-- Scheme-Zuordnungen bereinigt; `CoreTests` läuft zentral im `Core`-Scheme und optional im App-Scheme.
-- Veralteten Scheme-Verweis auf das entfernte Target `EulerZiegelTests` gelöscht.
-- Externe `.xcconfig`-Ebene unter `Extras/Config` entfernt und die relevanten Einstellungen sichtbar in die Xcode-Targets übernommen.
-- Alle Targets auf Swift 6 und vollständige Concurrency-Prüfung vereinheitlicht.
-- Framework-Target, Test-Target und Scheme einheitlich in `EulerZiegelCore`, `EulerZiegelCoreTests` und `EulerZiegelCore` umbenannt.
-- Swift-Imports auf das neue Modul `EulerZiegelCore` umgestellt; die kurzen internen Quellpfade `Sources/Core` und `CoreTests` bewusst beibehalten.
-
-### Tests
-
-- Den Platzhalter im Target `CoreTests` durch Swift-Testing-Suites ersetzt.
-- `gcd`, `residueGate`, `isSquare`, Euklid-Parameter, Generatorreihenfolge, Brick-Normalisierung und den bekannten Euler-Ziegel `(44, 117, 240)` abgedeckt.
-- `CoreTests` vom unnötigen GUI-`TEST_HOST` entkoppelt.
-- 16 Testfälle erfolgreich ausgeführt.
-- Brute-Force-Referenz und Gleichheit beider Paritätsstrategien abgesichert; für `1...1000` werden exakt 10 Euler-Ziegel bestätigt. Insgesamt bestehen 19 Tests.
-
-### Validierung
-
-- Der jeweils aktive Xcode-Build wurde nach den Änderungen wiederholt erfolgreich ausgeführt.
-- Live-Diagnosen der geänderten Swift-Dateien waren fehlerfrei.
-- Alle drei Schemes (`Core`, `EulerZiegelCLI`, `EulerZiegelApp`) nach Entfernung der `.xcconfig`-Dateien erfolgreich gebaut.
-- CLI praktisch mit `1...1000` ausgeführt: 5.805 Tripel und 27 Euler-Bricks; die unerwartet hohe Brick-Anzahl ist zur späteren fachlichen Prüfung vorgemerkt.
-- App gestartet und Scan-Bedienung erfolgreich geprüft.
-- Noch offen:
-  - expliziter Release-Build,
-  - fachliche Prüfung der Brick-Anzahl für `1...1000`.
+- Core, CLI und App erfolgreich in Debug und Release gebaut; die App zusätzlich
+  praktisch gestartet und bedient.
+- 21 Tests bestanden.
+- Euklid- und Brute-Force-Suche liefern für `1...1000` dieselben 10 Euler-Ziegel;
+  `.none` und `.oddStride` sind ergebnisgleich.
+- Median aus fünf Release-Läufen bei 5.000: ca. 121,8 ms für Euklid,
+  38,3 ms für Odd-Stride und 48,0 ms für Brute Force ohne Paritätsoptimierung.

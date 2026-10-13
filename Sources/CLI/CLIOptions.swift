@@ -4,27 +4,38 @@
 //
 
 import Foundation
+import EulerZiegelCore
 
 struct CLIOptions {
     let start: Int
     let end: Int
+    let strategy: BrickSearchStrategy
+    let strategyName: String
 
     static func parse(_ arguments: [String]) -> CLIOptions? {
         var start = 1
         var end = 100
+        var strategyName = "euclid"
+        var parityName = "odd-stride"
         var index = 0
 
         while index < arguments.count {
-            guard index + 1 < arguments.count,
-                  let value = Int(arguments[index + 1]) else {
-                return nil
-            }
+            guard index + 1 < arguments.count else { return nil }
+            let value = arguments[index + 1]
 
             switch arguments[index] {
             case "--start":
-                start = value
+                guard let parsed = Int(value) else { return nil }
+                start = parsed
             case "--end":
-                end = value
+                guard let parsed = Int(value) else { return nil }
+                end = parsed
+            case "--strategy":
+                guard value == "euclid" || value == "brute-force" else { return nil }
+                strategyName = value
+            case "--parity":
+                guard value == "none" || value == "odd-stride" else { return nil }
+                parityName = value
             default:
                 return nil
             }
@@ -32,6 +43,17 @@ struct CLIOptions {
         }
 
         guard start > 0, end >= start else { return nil }
-        return CLIOptions(start: start, end: end)
+        let parity: BruteForceParityStrategy = parityName == "none" ? .none : .oddStride
+        let strategy: BrickSearchStrategy = strategyName == "euclid"
+            ? .euclid
+            : .bruteForce(parity: parity)
+        return CLIOptions(
+            start: start,
+            end: end,
+            strategy: strategy,
+            strategyName: strategyName == "euclid"
+                ? "euclid"
+                : "brute-force/\(parityName)"
+        )
     }
 }

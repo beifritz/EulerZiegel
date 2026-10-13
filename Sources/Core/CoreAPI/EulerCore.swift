@@ -26,6 +26,16 @@ public enum BruteForceParityStrategy: Sendable {
     case oddStride
 }
 
+/// Wählt das Verfahren für die Euler-Ziegel-Suche.
+public enum BrickSearchStrategy: Sendable {
+    /// Erzeugt und kombiniert primitive sowie skalierte euklidische Tripel.
+    case euclid
+
+    /// Prüft Kantenkombinationen direkt und verwendet optional Paritätsschritte.
+    /// - Parameter parity: Strategie zur Einschränkung der durchlaufenen Paritäten.
+    case bruteForce(parity: BruteForceParityStrategy)
+}
+
 /// Die öffentliche Fassade für Tripel-Erzeugung und Euler-Ziegel-Suche.
 ///
 /// Implementierungsdetails bleiben im internen Bereich `CoreImpl` verborgen.
@@ -39,14 +49,30 @@ public enum EulerCore {
         EuclidBrickScanner.generateTriplets(aStart: start, aEnd: end)
     }
 
-    /// Sucht Euler-Ziegel über einen Bereich möglicher gemeinsamer Katheten.
+    /// Sucht Euler-Ziegel mit dem ausgewählten Verfahren.
+    ///
+    /// Der Bereich gilt unabhängig von der Strategie für jede der drei Kanten.
     /// - Parameters:
-    ///   - start: Kleinste eingeschlossene Kathete.
-    ///   - end: Größte eingeschlossene Kathete.
+    ///   - start: Kleinster eingeschlossener Kantenwert.
+    ///   - end: Größter eingeschlossener Kantenwert.
+    ///   - strategy: Suchverfahren; standardmäßig `.euclid`.
     /// - Returns: Kanonische Euler-Bricks aus drei paarweise pythagoräischen Kanten.
     @discardableResult
-    public static func runScan(from start: Int, to end: Int) -> [Brick] {
-        EuclidBrickScanner.buildBricks(aStart: start, aEnd: end)
+    public static func runScan(
+        from start: Int,
+        to end: Int,
+        strategy: BrickSearchStrategy = .euclid
+    ) -> [Brick] {
+        switch strategy {
+        case .euclid:
+            EuclidBrickScanner.buildBricks(aStart: start, aEnd: end)
+        case .bruteForce(let parityStrategy):
+            BruteForceBrickScanner.scan(
+                from: start,
+                to: end,
+                parityStrategy: parityStrategy
+            )
+        }
     }
 
     /// Sucht Euler-Ziegel durch direktes Durchlaufen aller Kantenkombinationen.
@@ -64,10 +90,10 @@ public enum EulerCore {
         to end: Int,
         parityStrategy: BruteForceParityStrategy = .oddStride
     ) -> [Brick] {
-        BruteForceBrickScanner.scan(
+        runScan(
             from: start,
             to: end,
-            parityStrategy: parityStrategy
+            strategy: .bruteForce(parity: parityStrategy)
         )
     }
 

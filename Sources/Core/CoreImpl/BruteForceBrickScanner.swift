@@ -8,7 +8,7 @@
 /// Eine absichtlich direkte Referenzsuche über alle drei Kanten.
 ///
 /// Die Schleifen erzeugen ausschließlich kanonische Kombinationen
-/// `largest > middle > smallest`. Dadurch entstehen keine Duplikate.
+/// `a > b > c`. Dadurch entstehen keine Duplikate.
 struct BruteForceBrickScanner {
     static func scan(
         from lowerBound: Int,
@@ -19,37 +19,39 @@ struct BruteForceBrickScanner {
 
         var bricks: [Brick] = []
 
-        for largest in max(lowerBound + 2, 3)...upperBound {
-            let middleRange = lowerBound..<largest
-            let middleStep = parityStrategy.isOddStride && largest.isOdd ? 2 : 1
-            let middleStart = middleStep == 2
-                ? firstEven(in: middleRange)
-                : middleRange.lowerBound
+        for a in max(lowerBound + 2, 3)...upperBound {
+            guard let aSquare = square(of: a) else { continue }
+            let bRange = lowerBound..<a
+            let bStep = parityStrategy.isOddStride && a.isOdd ? 2 : 1
+            let bStart = bStep == 2
+                ? firstEven(in: bRange)
+                : bRange.lowerBound
 
-            guard let middleStart else { continue }
+            guard let bStart else { continue }
 
-            for middle in stride(from: middleStart, to: middleRange.upperBound, by: middleStep) {
-                guard hasIntegralDiagonal(largest, middle) else { continue }
+            for b in stride(from: bStart, to: bRange.upperBound, by: bStep) {
+                guard let bSquare = square(of: b) else { continue }
+                guard hasIntegralDiagonal(aSquare, bSquare) else { continue }
 
-                let smallestRange = lowerBound..<middle
-                let requiresEvenSmallest = parityStrategy.isOddStride
-                    && (largest.isOdd || middle.isOdd)
-                let smallestStep = requiresEvenSmallest ? 2 : 1
-                let smallestStart = requiresEvenSmallest
-                    ? firstEven(in: smallestRange)
-                    : smallestRange.lowerBound
+                let cRange = lowerBound..<b
+                let requiresEvenC = parityStrategy.isOddStride && (a.isOdd || b.isOdd)
+                let cStep = requiresEvenC ? 2 : 1
+                let cStart = requiresEvenC
+                    ? firstEven(in: cRange)
+                    : cRange.lowerBound
 
-                guard let smallestStart else { continue }
+                guard let cStart else { continue }
 
-                for smallest in stride(
-                    from: smallestStart,
-                    to: smallestRange.upperBound,
-                    by: smallestStep
+                for c in stride(
+                    from: cStart,
+                    to: cRange.upperBound,
+                    by: cStep
                 ) {
-                    guard hasIntegralDiagonal(largest, smallest) else { continue }
-                    guard hasIntegralDiagonal(middle, smallest) else { continue }
+                    guard let cSquare = square(of: c) else { continue }
+                    guard hasIntegralDiagonal(aSquare, cSquare) else { continue }
+                    guard hasIntegralDiagonal(bSquare, cSquare) else { continue }
 
-                    bricks.append(Brick(a: largest, b: middle, c: smallest))
+                    bricks.append(Brick(a: a, b: b, c: c))
                 }
             }
         }
@@ -63,11 +65,12 @@ struct BruteForceBrickScanner {
         return first < range.upperBound ? first : nil
     }
 
-    private static func hasIntegralDiagonal(_ lhs: Int, _ rhs: Int) -> Bool {
-        let (lhsSquare, lhsOverflow) = lhs.multipliedReportingOverflow(by: lhs)
-        let (rhsSquare, rhsOverflow) = rhs.multipliedReportingOverflow(by: rhs)
-        guard !lhsOverflow, !rhsOverflow else { return false }
+    private static func square(of value: Int) -> Int? {
+        let (square, overflow) = value.multipliedReportingOverflow(by: value)
+        return overflow ? nil : square
+    }
 
+    private static func hasIntegralDiagonal(_ lhsSquare: Int, _ rhsSquare: Int) -> Bool {
         let (sum, sumOverflow) = lhsSquare.addingReportingOverflow(rhsSquare)
         return !sumOverflow && isSquare(sum)
     }

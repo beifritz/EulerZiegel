@@ -111,15 +111,44 @@ struct BrickTests {
     func bruteForceParityStrategiesAgree() {
         let exhaustive = EulerCore.runBruteForceScan(
             from: 1,
-            to: 240,
+            to: 1_000,
             parityStrategy: .none
         )
         let oddStride = EulerCore.runBruteForceScan(
             from: 1,
-            to: 240,
+            to: 1_000,
             parityStrategy: .oddStride
         )
 
         #expect(oddStride == exhaustive)
+    }
+
+    @Test("Gemeinsame Strategie-API delegiert korrekt")
+    func sharedSearchStrategyAPI() {
+        let direct = EulerCore.runBruteForceScan(from: 1, to: 240)
+        let selected = EulerCore.runScan(
+            from: 1,
+            to: 240,
+            strategy: .bruteForce(parity: .oddStride)
+        )
+
+        #expect(selected == direct)
+        #expect(
+            EulerCore.runScan(from: 1, to: 240)
+                == EulerCore.runScan(from: 1, to: 240, strategy: .euclid)
+        )
+    }
+
+    @Test("Beide Suchstrategien liefern bis 1000 dieselben Ziegel")
+    func searchStrategiesAgree() {
+        let euclid = EulerCore.runScan(from: 1, to: 1_000, strategy: .euclid)
+        let bruteForce = EulerCore.runScan(
+            from: 1,
+            to: 1_000,
+            strategy: .bruteForce(parity: .oddStride)
+        )
+
+        #expect(euclid.count == 10)
+        #expect(euclid == bruteForce)
     }
 }

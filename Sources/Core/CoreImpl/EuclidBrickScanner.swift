@@ -50,12 +50,13 @@ struct EuclidBrickScanner {
 
     /// Erzeugt Euler-Bricks aus drei paarweise pythagoräischen Kanten.
     /// - Parameters:
-    ///   - aStart: Kleinste gemeinsame Kathete.
-    ///   - aEnd: Größte gemeinsame Kathete.
+    ///   - aStart: Kleinster eingeschlossener Kantenwert.
+    ///   - aEnd: Größter eingeschlossener Kantenwert.
     /// - Returns: Kanonische Euler-Bricks ohne Duplikate.
     static func buildBricks(aStart: Int, aEnd: Int) -> [Brick] {
-        guard aStart <= aEnd else { return [] }
+        guard aStart > 0, aStart <= aEnd else { return [] }
 
+        let range = aStart...aEnd
         let triplets = generateTriplets(aStart: aStart, aEnd: aEnd)
         var connectedLegs: [Int: Set<Int>] = [:]
 
@@ -66,7 +67,7 @@ struct EuclidBrickScanner {
 
         var bricks: Set<Brick> = []
         for (sharedLeg, connected) in connectedLegs
-        where (aStart...aEnd).contains(sharedLeg) && connected.count >= 2 {
+        where range.contains(sharedLeg) && connected.count >= 2 {
             let otherLegs = connected.sorted()
             for firstIndex in 0..<(otherLegs.count - 1) {
                 for secondIndex in (firstIndex + 1)..<otherLegs.count {
@@ -86,7 +87,9 @@ struct EuclidBrickScanner {
             }
         }
 
-        return bricks.sorted {
+        return bricks.filter {
+            range.contains($0.a) && range.contains($0.b) && range.contains($0.c)
+        }.sorted {
             ($0.a, $0.b, $0.c) < ($1.a, $1.b, $1.c)
         }
     }
