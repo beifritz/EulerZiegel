@@ -1,0 +1,64 @@
+# AGENTS.md
+
+## Sprachregel (Deutsch als Standard)
+- Standardantwortsprache: **Deutsch**.
+- Antworten möglichst knapp und eindeutig formulieren.
+- Keine automatische Umschaltung auf Englisch, auch wenn Eingaben gemischt sind.
+- Ausnahmen: Code, API-Bezeichner, Fehlermeldungen und Zitate dürfen in Originalsprache bleiben; in diesen Fällen eine kurze deutsche Einordnung/Summary voranstellen, wenn sinnvoll.
+- Bei expliziter Anweisung durch [VI] kann temporär auf Englisch geantwortet werden; danach wieder Deutsch.
+
+## Arbeitsweise
+- Aufgaben in der aufgeführten Reihenfolge und in kleinen, überprüfbaren Schritten bearbeiten.
+- Vor Änderungen `README.md`, `CHANGELOG.md` und die für die Aufgabe relevante Projektdokumentation beachten.
+- Änderungen angemessen validieren:
+  - Codeänderungen bauen und relevante Tests ausführen.
+  - Dokumentations- und Git-Änderungen auf Konsistenz prüfen.
+- Keine fachlich unabhängigen Änderungen ohne vorherige Abstimmung vornehmen.
+- Abgeschlossene Arbeiten und wichtige Entscheidungen im `CHANGELOG.md` festhalten.
+
+## Git und Versionierung
+- Regulär auf `develop` arbeiten.
+- Nur geprüfte Meilensteine nach `main` übernehmen.
+- Beim Merge nach `main`:
+  1. `MARKETING_VERSION` und `CURRENT_PROJECT_VERSION` prüfen.
+  2. `CHANGELOG.md` aktualisieren.
+  3. Den Stand bauen und die relevanten Tests ausführen.
+  4. Einen annotierten Git-Tag im Format `vMAJOR.MINOR.PATCH` setzen.
+- Alte Entwicklungsstände unter `archive/...` aufbewahren.
+- Während der Aufbau- und Forschungsphase Versionen unter `1.0.0` verwenden.
+
+## Kommentare (Swift‑DocC)
+- „///“-Kommentare über öffentlichen/internal APIs.
+- Struktur: kurzer Überblick; - Parameters; - Returns (und - Throws bei Bedarf).
+
+## Kernregeln für Code
+-  Minimal‑invasive Änderungen; Kommentare mitziehen.
+
+## VI – Verfasser / Initiator
+- Kürzel: **[VI]**
+- Rolle: Projektleiter, Entscheidungen und Priorisierung der nächsten Arbeiten.
+- Nutzung:
+  - `ProjectNotes.md` → offene Aufgaben und Prioritäten
+  - `CHANGELOG.md` → abgeschlossene Arbeiten und wichtige Entscheidungen
+  - Commit-Messages → optional mit `[VI]`, wenn eine persönliche Entscheidung markiert wird
+
+## CA – Chat-Assistent in Xcode
+- Kürzel: **[CA]**
+
+## Projekt – EulerZiegel
+- Rahmen: Lern- und Forschungsprojekt für Swift, Algorithmik, Zahlentheorie und Performance.
+- Korrektheit und nachvollziehbare Ergebnisse haben Vorrang vor Optimierungen.
+- Zusatzvorschläge sparsam halten und Nebenpfade bewusst als Experimente kennzeichnen.
+- Der Core bleibt unabhängig von CLI und GUI.
+- Aktive Core-Quellen liegen ausschließlich unter `Sources/Core/CoreAPI` und `Sources/Core/CoreImpl`.
+- Öffentliche Core-Typen und nicht offensichtliche Algorithmen mit DocC dokumentieren.
+- Bestehende Suchstrategien müssen für denselben Suchvertrag vergleichbare Ergebnisse liefern.
+- Performance nur in optimierten Builds mit reproduzierbaren Eingaben bewerten.
+- Doku-Kanon:
+  - `AGENTS.md`: dauerhafte Arbeits-, Git- und Versionsregeln
+  - `README.md`: Projektzweck, Aufbau und Nutzung
+  - `docs/Glossar.md`: Begriffe und verbindliche Benennungen
+  - `docs/ProjectNotes.md`: offene Aufgaben und Prioritäten
+  - `CHANGELOG.md`: abgeschlossene Arbeiten und Entscheidungen
+  - `docs/Chat-Protokolle/`: historische Notizen und Reviews
+
