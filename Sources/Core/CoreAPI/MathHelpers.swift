@@ -12,19 +12,6 @@
 
 import Foundation
 
-/// Variadische gcd-Hilfsfunktion.
-@inlinable
-public func gcd_variadic(_ values: Int...) -> Int {
-    guard var g = values.first else { return 0 }
-    for v in values.dropFirst() { g = gcd(g, v) }
-    return g
-}
-
-/// Fallback-Definition eines ±-Operators als Funktion, falls im Code verwendet.
-/// Gibt (a+b, a-b) zurück.
-@inlinable
-public func plusMinus(_ a: Int, _ b: Int) -> (Int, Int) { (a + b, a - b) }
-
 /// Euklidischer Algorithmus für den größten gemeinsamen Teiler.
 /// - Parameters:
 ///   - x: Erster Wert

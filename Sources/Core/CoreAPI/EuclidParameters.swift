@@ -26,4 +26,18 @@ public struct EuclidParameters: Hashable, Sendable {
     public var isPrimitiveCondition: Bool {
         gcd(m, n) == 1 && ((m ^ n) & 1) == 1
     }
+
+    /// Erzeugt das zugehörige pythagoräische Tripel nach Euklids Formel.
+    /// - Parameter scale: Positiver Skalierungsfaktor für alle drei Seiten.
+    /// - Returns: Das aus `m`, `n` und `scale` berechnete Tripel.
+    public func triplet(scale: Int = 1) -> Triplet {
+        precondition(scale > 0, "Der Skalierungsfaktor muss positiv sein")
+        let m2 = m * m
+        let n2 = n * n
+        return Triplet(
+            a: (m2 - n2) * scale,
+            b: (2 * m * n) * scale,
+            c: (m2 + n2) * scale
+        )
+    }
 }

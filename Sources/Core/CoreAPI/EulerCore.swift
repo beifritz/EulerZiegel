@@ -18,19 +18,24 @@ import Foundation
 ///
 /// - Hinweis: Die Implementierungsdetails liegen in CoreImpl und sind `internal`.
 public enum EulerCore {
+    /// Erzeugt pythagoräische Tripel für den angegebenen Suchbereich.
+    /// - Parameters:
+    ///   - start: Einschließlich Startwert für die relevante Kathete.
+    ///   - end: Einschließlich Endwert für die relevante Kathete.
+    /// - Returns: Generierte pythagoräische Tripel.
+    public static func generateTriplets(from start: Int, to end: Int) -> [Triplet] {
+        BrickScanner.generateTriplets(aStart: start, aEnd: end)
+    }
+
     /// Führt einen einfachen Scan über einen A-Bereich aus und liefert gefundene Bricks.
     /// - Parameters:
     ///   - start: Einschließlich Startwert für a.
     ///   - end: Einschließlich Endwert für a.
-    /// - Returns: Liste gefundener `Brick`-Werte. (Platzhalter: derzeit leer, bis Brick/Scan implementiert ist.)
+    /// - Returns: Kanonische Euler-Bricks aus drei paarweise pythagoräischen Kanten.
     @discardableResult
-	public static func runScan(from start: Int, to end: Int) -> [Brick] {
-		// Erzeuge zunächst Tripel (Diagnose/Grundlage für spätere Brick-Bildung)
-		let triplets = ScanSkeleton.generateTriplets(aStart: start, aEnd: end)
-		_ = triplets
-		// TODO: Brick-Bildung via Leg-Sharing folgt.
-		return []
-	}
+		public static func runScan(from start: Int, to end: Int) -> [Brick] {
+			BrickScanner.buildBricks(aStart: start, aEnd: end)
+		}
 
     /// Prüft, ob zwei Zahlen dieselbe Parität haben (beide gerade oder beide ungerade).
     /// - Parameters:

@@ -31,18 +31,24 @@ public struct EuclidTripletGenerator: Sequence, IteratorProtocol {
 		self.step = step
 	}
 
-	public mutating func next() -> Triplet? {
-		guard m <= endM else { return nil }
-		defer {
-			n += 1
-			if n >= m { m += step; n = 1 }
+		public mutating func next() -> Triplet? {
+			while m <= endM {
+				let currentM = m
+				let currentN = n
+
+				n += 1
+				if n >= m {
+					m += step
+					n = 1
+				}
+
+				let parameters = EuclidParameters(m: currentM, n: currentN)
+				guard parameters.isPrimitiveCondition else {
+					continue
+				}
+
+				return parameters.triplet()
+			}
+			return nil
 		}
-		// Primitive-Bedingung grob: ggT==1 und Parität verschieden
-		if gcd(m, n) != 1 || ((m ^ n) & 1) == 0 { return next() }
-		let m2 = m * m, n2 = n * n
-		let u = m2 - n2
-		let v = 2 * m * n
-		let w = m2 + n2
-		return Triplet(a: u, b: v, c: w)
-	}
 }

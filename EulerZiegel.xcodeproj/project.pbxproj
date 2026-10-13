@@ -12,7 +12,6 @@
 		9F0F11CF307D61800086ED38 /* Core.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* Core.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		9F0F1207307D71550086ED38 /* Core.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* Core.framework */; };
 		9F0F1208307D71550086ED38 /* Core.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* Core.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		9FC7ED8F2E80AEB90069136E /* ArgumentParser in Frameworks */ = {isa = PBXBuildFile; productRef = 9FC7ED8E2E80AEB90069136E /* ArgumentParser */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -83,6 +82,7 @@
 /* Begin PBXFileReference section */
 		9F0F11B9307D61800086ED38 /* Core.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Core.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		9F0F11C3307D61800086ED38 /* CoreTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CoreTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		9F31986A307DC5AC00F4A299 /* CHANGELOG.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CHANGELOG.md; sourceTree = "<group>"; };
 		9F428FBD2E89873400095151 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		9FDF2FDF2E7DFBDE00FC69CB /* EulerZiegel.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EulerZiegel.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9FF7BCCE2E24129300648410 /* eulerziegel */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = eulerziegel; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -93,57 +93,27 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Core/CoreAPI/Brick.swift,
-				Core/CoreAPI/Edge.swift,
 				Core/CoreAPI/EuclidParameters.swift,
 				Core/CoreAPI/EuclidTripletGenerator.swift,
 				Core/CoreAPI/EulerCore.swift,
 				Core/CoreAPI/MathHelpers.swift,
 				Core/CoreAPI/Triplet.swift,
-				Core/CoreImpl/ScanSkeleton.swift,
-				Core/CoreImpl/TripletIterator.swift,
+				Core/CoreImpl/BrickScanner.swift,
 			);
 			target = 9F0F11B8307D61800086ED38 /* Core */;
 		};
 		9F428F752E89838900095151 /* Exceptions for "Sources" folder in "eulerziegel" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				CLI/main.swift,
-				Core/Block.swift,
-				Core/Blocks.swift,
-				Core/Brick.swift,
-				Core/Bricks.swift,
 				Core/CoreAPI/Brick.swift,
-				Core/CoreAPI/Edge.swift,
 				Core/CoreAPI/EuclidParameters.swift,
 				Core/CoreAPI/EuclidTripletGenerator.swift,
 				Core/CoreAPI/EulerCore.swift,
 				Core/CoreAPI/MathHelpers.swift,
 				Core/CoreAPI/Triplet.swift,
-				Core/CoreImpl/ScanSkeleton.swift,
-				Core/CoreImpl/TripletIterator.swift,
-				Core/Edge.swift,
-				Core/Edges.swift,
-				Core/EulerZiegel.swift,
-				Core/Extentions.swift,
-				Core/GDC.swift,
-				Core/Global.swift,
-				Core/Scalar.swift,
-				Core/Triplet.swift,
-				Core/Triplets.swift,
-				GUI/EZControlPanel/ContentView.swift,
-				GUI/EZControlPanel/EZControlPanelApp.swift,
-				GUI/EZControlPanel/ViewModel.swift,
+				Core/CoreImpl/BrickScanner.swift,
 			);
 			target = 9FF7BCCD2E24129300648410 /* eulerziegel */;
-		};
-		9F5AC77F2E7F832300027B30 /* Exceptions for "Sources" folder in "EulerZiegel" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				GUI/EZControlPanel/ContentView.swift,
-				GUI/EZControlPanel/EZControlPanelApp.swift,
-				GUI/EZControlPanel/ViewModel.swift,
-			);
-			target = 9FDF2FDE2E7DFBDE00FC69CB /* EulerZiegel */;
 		};
 		9FD397902FE2260500E4AE9B /* Exceptions for "docs" folder in "EulerZiegel" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
@@ -172,16 +142,6 @@
 /* End PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		9F0F11AD307D5EF80086ED38 /* Tests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Tests;
-			sourceTree = "<group>";
-		};
-		9F0F11BA307D61800086ED38 /* Core */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Core;
-			sourceTree = "<group>";
-		};
 		9F0F11C9307D61800086ED38 /* CoreTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = CoreTests;
@@ -206,7 +166,6 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				9F428F752E89838900095151 /* Exceptions for "Sources" folder in "eulerziegel" target */,
-				9F5AC77F2E7F832300027B30 /* Exceptions for "Sources" folder in "EulerZiegel" target */,
 				9F0F11E2307D6C8D0086ED38 /* Exceptions for "Sources" folder in "Core" target */,
 			);
 			path = Sources;
@@ -247,7 +206,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				9FC7ED8F2E80AEB90069136E /* ArgumentParser in Frameworks */,
 				9F0F1207307D71550086ED38 /* Core.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -258,15 +216,14 @@
 		9FF7BCC52E24129300648410 = {
 			isa = PBXGroup;
 			children = (
-				9F0F11AD307D5EF80086ED38 /* Tests */,
 				9FA774602E941A0900ED4F71 /* Extras */,
 				9F7B3D012E7EDBF700C40888 /* Sources */,
-				9F0F11BA307D61800086ED38 /* Core */,
 				9F0F11C9307D61800086ED38 /* CoreTests */,
 				9FF7BCCF2E24129300648410 /* Products */,
-				9F428FBD2E89873400095151 /* README.md */,
 				9F428FED2E89874300095151 /* docs */,
 				9F4290072E89876D00095151 /* misc */,
+				9F31986A307DC5AC00F4A299 /* CHANGELOG.md */,
+				9F428FBD2E89873400095151 /* README.md */,
 			);
 			sourceTree = "<group>";
 		};
@@ -306,9 +263,6 @@
 			buildRules = (
 			);
 			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				9F0F11BA307D61800086ED38 /* Core */,
 			);
 			name = Core;
 			packageProductDependencies = (
@@ -377,14 +331,12 @@
 				9F0F120A307D71550086ED38 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				9F0F11AD307D5EF80086ED38 /* Tests */,
 				9F428FED2E89874300095151 /* docs */,
 				9F4290072E89876D00095151 /* misc */,
 				9F7B3D012E7EDBF700C40888 /* Sources */,
 			);
 			name = eulerziegel;
 			packageProductDependencies = (
-				9FC7ED8E2E80AEB90069136E /* ArgumentParser */,
 			);
 			productName = "Eulerziegel-Array";
 			productReference = 9FF7BCCE2E24129300648410 /* eulerziegel */;
@@ -427,7 +379,6 @@
 			mainGroup = 9FF7BCC52E24129300648410;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				9FC7ED8D2E80AEB90069136E /* XCRemoteSwiftPackageReference "swift-argument-parser" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 9FF7BCCF2E24129300648410 /* Products */;
@@ -764,6 +715,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				DEAD_CODE_STRIPPING = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) EULER_GUI";
 			};
 			name = Debug;
 		};
@@ -772,6 +724,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				DEAD_CODE_STRIPPING = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) EULER_GUI";
 			};
 			name = Release;
 		};
@@ -858,6 +811,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				DEAD_CODE_STRIPPING = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) EULER_CLI";
 			};
 			name = Debug;
 		};
@@ -866,6 +820,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				DEAD_CODE_STRIPPING = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) EULER_CLI";
 			};
 			name = Release;
 		};
@@ -918,25 +873,6 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
-
-/* Begin XCRemoteSwiftPackageReference section */
-		9FC7ED8D2E80AEB90069136E /* XCRemoteSwiftPackageReference "swift-argument-parser" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/apple/swift-argument-parser.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 1.6.1;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		9FC7ED8E2E80AEB90069136E /* ArgumentParser */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 9FC7ED8D2E80AEB90069136E /* XCRemoteSwiftPackageReference "swift-argument-parser" */;
-			productName = ArgumentParser;
-		};
-/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 9FF7BCC62E24129300648410 /* Project object */;
 }

@@ -7,10 +7,12 @@
 
 import Foundation
 
+#if EULER_CLI
 @main
 struct EulerZiegelCLI {
     static func main() {
-        let code = AppController.run()
+        let code = CLIController.run()
         exit(Int32(code))
     }
 }
+#endif

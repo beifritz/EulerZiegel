@@ -14,29 +14,26 @@
 
 public struct Triplet: Hashable, Sendable {
 	/// Kathete 1 (beliebige Reihenfolge)
-	public let a: Int
+	public private(set) var a: Int
 	/// Kathete 2 (beliebige Reihenfolge)
-	public let b: Int
+	public private(set) var b: Int
 	/// Hypotenuse (größte Seite)
-	public let c: Int
+	public private(set) var c: Int
 
 	/// Größere der beiden Katheten (berechnet)
 	public var high: Int { max(a, b) }
 	/// Kleinere der beiden Katheten (berechnet)
 	public var low: Int { min(a, b) }
 
-//	/// Hotpath-Init: keine Sortierung/Checks, c ist Hypotenuse per Konvention.
-//	/// - Parameters:
-//	///   - a: Kathete 1
-//	///   - b: Kathete 2
-//	///   - c: Hypotenuse
-//	@inlinable
-//	public init(a: Int, b: Int, c: Int) {
-//		self.a = a
-//		self.b = b
-//		self.c = c
-//	}
+	/// Hotpath-Initialisierung ohne Validierung oder Sortierung.
+	/// - Parameters:
+	///   - a: Erste Kathete.
+	///   - b: Zweite Kathete.
+	///   - c: Hypotenuse.
+	public init(a: Int, b: Int, c: Int) {
+		self.a = a
+		self.b = b
+		self.c = c
+	}
 
 }
-
-
