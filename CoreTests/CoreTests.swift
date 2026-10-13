@@ -1,19 +1,95 @@
 //
 //  CoreTests.swift
-//  CoreTests
-//
-//  Created by Fritz Chen on 12.10.26.
+//  EulerZiegelCoreTests
 //
 
 import Testing
-@testable import Core
+@testable import EulerZiegelCore
 
-struct CoreTests {
-
-    @Test func example() async throws {
-        // Write your test here and use APIs like `#expect(...)` to check expected conditions.
-        // Swift Testing Documentation
-        // https://developer.apple.com/documentation/testing
+@Suite("Mathematische Hilfsfunktionen")
+struct MathHelpersTests {
+    @Test(
+        "Größter gemeinsamer Teiler",
+        arguments: [
+            (48, 18, 6),
+            (-48, 18, 6),
+            (0, 7, 7),
+            (0, 0, 0)
+        ]
+    )
+    func greatestCommonDivisor(input: (Int, Int, Int)) {
+        #expect(gcd(input.0, input.1) == input.2)
     }
 
+    @Test("Residuenfilter akzeptiert Quadrate")
+    func residueGateAcceptsSquares() {
+        for value in [0, 1, 4, 9, 16, 25, 49, 64, 81] {
+            #expect(residueGate(value))
+        }
+    }
+
+    @Test("Residuenfilter verwirft sichere Nichtquadrate")
+    func residueGateRejectsNonSquares() {
+        for value in [-1, 2, 3, 6, 7, 10] {
+            #expect(!residueGate(value))
+        }
+    }
+
+    @Test(
+        "Quadratzahlprüfung",
+        arguments: [
+            (-1, false),
+            (0, true),
+            (1, true),
+            (2, false),
+            (81, true),
+            (82, false)
+        ]
+    )
+    func squareDetection(input: (Int, Bool)) {
+        #expect(isSquare(input.0) == input.1)
+    }
+}
+
+@Suite("Euklidische Tripel")
+struct EuclidTripletTests {
+    @Test("Parameter erzeugen ein skaliertes Tripel")
+    func scaledTriplet() {
+        let parameters = EuclidParameters(m: 2, n: 1)
+
+        #expect(parameters.isPrimitiveCondition)
+        #expect(parameters.triplet(scale: 3) == Triplet(a: 9, b: 12, c: 15))
+    }
+
+    @Test("Generator liefert die ersten primitiven Tripel")
+    func firstPrimitiveTriplets() {
+        let triplets = Array(EuclidTripletGenerator(mStart: 2, mEnd: 4).prefix(3))
+
+        #expect(
+            triplets == [
+                Triplet(a: 3, b: 4, c: 5),
+                Triplet(a: 5, b: 12, c: 13),
+                Triplet(a: 15, b: 8, c: 17)
+            ]
+        )
+    }
+}
+
+@Suite("Euler-Ziegel")
+struct BrickTests {
+    @Test("Kanten werden kanonisch sortiert")
+    func canonicalOrdering() {
+        let brick = Brick(a: 3, b: 10, c: 7)
+
+        #expect(brick.a == 10)
+        #expect(brick.b == 7)
+        #expect(brick.c == 3)
+    }
+
+    @Test("Scan findet den kleinsten bekannten Euler-Ziegel")
+    func findsKnownEulerBrick() {
+        let bricks = EulerCore.runScan(from: 1, to: 300)
+
+        #expect(bricks.contains(Brick(a: 44, b: 117, c: 240)))
+    }
 }

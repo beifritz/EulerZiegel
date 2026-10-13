@@ -14,9 +14,9 @@ import Foundation
 
 /// Euklidischer Algorithmus für den größten gemeinsamen Teiler.
 /// - Parameters:
-///   - x: Erster Wert
-///   - y: Zweiter Wert
-/// - Returns: gcd(x,y)
+///   - x: Erster Wert.
+///   - y: Zweiter Wert.
+/// - Returns: Der nichtnegative größte gemeinsame Teiler beider Werte.
 @inline(__always)
 public func gcd(_ x: Int, _ y: Int) -> Int {
 	var a = abs(x), b = abs(y)
@@ -26,9 +26,10 @@ public func gcd(_ x: Int, _ y: Int) -> Int {
 
 /// Prüft, ob ein `Int` ein perfektes Quadrat ist.
 ///
-/// Pipeline: Residuen‑Gate → Double.sqrt → Off‑by‑one Korrektur.
-/// - Parameter x: Zu prüfender (nichtnegativer) Integer.
-/// - Returns: `true` wenn Quadrat, sonst `false`.
+/// Die Prüfung verwendet einen Residuenfilter, eine Gleitkommawurzel und eine
+/// abschließende ganzzahlige Korrektur.
+/// - Parameter x: Der zu prüfende Wert.
+/// - Returns: `true`, wenn `x` ein nichtnegatives perfektes Quadrat ist.
 @inlinable
 public func isSquare(_ x: Int) -> Bool {
 	if x < 0 { return false }
@@ -44,9 +45,10 @@ public func isSquare(_ x: Int) -> Bool {
 }
 
 /// Schneller Residuen-Vorfilter für Quadratzahlenprüfungen.
-/// Nutzt typische Ausschlussmuster (mod 4/8/3/5/7), um offensichtliche Nicht‑Quadrate früh zu verwerfen.
-/// - Parameter x: Zu prüfender nichtnegativer Integer.
-/// - Returns: `true`, wenn der Wert die Residuen-Checks besteht (kann Quadrat sein), sonst `false`.
+/// Nutzt Ausschlussmuster modulo 4, 8, 3, 5 und 7. Ein positives Ergebnis
+/// beweist nicht, dass der Wert ein Quadrat ist.
+/// - Parameter x: Der zu prüfende Wert.
+/// - Returns: `true`, wenn `x` alle Residuenprüfungen besteht.
 @inlinable
 public func residueGate(_ x: Int) -> Bool {
 	if x < 0 { return false }

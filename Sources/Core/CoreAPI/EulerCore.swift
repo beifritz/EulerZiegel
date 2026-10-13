@@ -14,9 +14,9 @@
 
 import Foundation
 
-/// Öffentliche Fassade für Kernfunktionen des Projekts.
+/// Die öffentliche Fassade für Tripel-Erzeugung und Euler-Ziegel-Suche.
 ///
-/// - Hinweis: Die Implementierungsdetails liegen in CoreImpl und sind `internal`.
+/// Implementierungsdetails bleiben im internen Bereich `CoreImpl` verborgen.
 public enum EulerCore {
     /// Erzeugt pythagoräische Tripel für den angegebenen Suchbereich.
     /// - Parameters:
@@ -27,10 +27,10 @@ public enum EulerCore {
         BrickScanner.generateTriplets(aStart: start, aEnd: end)
     }
 
-    /// Führt einen einfachen Scan über einen A-Bereich aus und liefert gefundene Bricks.
+    /// Sucht Euler-Ziegel über einen Bereich möglicher gemeinsamer Katheten.
     /// - Parameters:
-    ///   - start: Einschließlich Startwert für a.
-    ///   - end: Einschließlich Endwert für a.
+    ///   - start: Kleinste eingeschlossene Kathete.
+    ///   - end: Größte eingeschlossene Kathete.
     /// - Returns: Kanonische Euler-Bricks aus drei paarweise pythagoräischen Kanten.
     @discardableResult
 		public static func runScan(from start: Int, to end: Int) -> [Brick] {
@@ -39,8 +39,8 @@ public enum EulerCore {
 
     /// Prüft, ob zwei Zahlen dieselbe Parität haben (beide gerade oder beide ungerade).
     /// - Parameters:
-    ///   - a: Erste Zahl
-    ///   - b: Zweite Zahl
+    ///   - a: Erste Zahl.
+    ///   - b: Zweite Zahl.
     /// - Returns: `true`, wenn gleiche Parität, sonst `false`.
     public static func isSameParity(_ a: Int, _ b: Int) -> Bool {
         (a & 1) == (b & 1)
@@ -51,12 +51,12 @@ public enum EulerCore {
 // MARK: - Domain-Erweiterungen
 
 public extension Triplet {
-    /// Größter gemeinsamer Teiler aller drei Seiten.
+    /// Der größte gemeinsame Teiler aller drei Seiten.
     var scalar: Int { gcd(a, gcd(b, c)) }
 
-    /// True, wenn das Tripel primitiv ist (also gcd == 1).
+    /// Gibt an, ob das Tripel primitiv ist.
     var isPrimitive: Bool { scalar == 1 }
 
-    /// Kanonische Ansicht (nur für Anzeige/Vergleich); intern bleibt Reihenfolge frei.
+    /// Eine Ansicht des Tripels in seiner gespeicherten Reihenfolge.
     var normalized: Triplet { self }
 }

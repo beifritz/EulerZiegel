@@ -15,24 +15,24 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "9FDF2FDE2E7DFBDE00FC69CB"
-               BuildableName = "EulerZiegel.app"
-               BlueprintName = "EulerZiegel"
+               BlueprintIdentifier = "9F0F11B8307D61800086ED38"
+               BuildableName = "EulerZiegelCore.framework"
+               BlueprintName = "EulerZiegelCore"
                ReferencedContainer = "container:EulerZiegel.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
          <BuildActionEntry
             buildForTesting = "YES"
-            buildForRunning = "YES"
-            buildForProfiling = "YES"
-            buildForArchiving = "YES"
-            buildForAnalyzing = "YES">
+            buildForRunning = "NO"
+            buildForProfiling = "NO"
+            buildForArchiving = "NO"
+            buildForAnalyzing = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "EulerCore"
-               BuildableName = "EulerCore"
-               BlueprintName = "EulerCore"
-               ReferencedContainer = "container:Packages/EulerCore">
+               BlueprintIdentifier = "9F0F11C2307D61800086ED38"
+               BuildableName = "EulerZiegelCoreTests.xctest"
+               BlueprintName = "EulerZiegelCoreTests"
+               ReferencedContainer = "container:EulerZiegel.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -49,19 +49,9 @@
             parallelizable = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "9FA772592E930E5C00ED4F71"
-               BuildableName = "EulerZiegelTests.xctest"
-               BlueprintName = "EulerZiegelTests"
-               ReferencedContainer = "container:EulerZiegel.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
-         <TestableReference
-            skipped = "NO"
-            parallelizable = "YES">
-            <BuildableReference
-               BuildableIdentifier = "primary"
                BlueprintIdentifier = "9F0F11C2307D61800086ED38"
-               BuildableName = "CoreTests.xctest"
+               BuildableName = "EulerZiegelCoreTests.xctest"
+               BlueprintName = "EulerZiegelCoreTests"
                ReferencedContainer = "container:EulerZiegel.xcodeproj">
             </BuildableReference>
          </TestableReference>
@@ -77,17 +67,7 @@
       debugDocumentVersioning = "YES"
       debugServiceExtension = "internal"
       allowLocationSimulation = "YES"
-      viewDebuggingEnabled = "No">
-      <BuildableProductRunnable
-         runnableDebuggingMode = "0">
-         <BuildableReference
-            BuildableIdentifier = "primary"
-            BlueprintIdentifier = "9FDF2FDE2E7DFBDE00FC69CB"
-            BuildableName = "EulerZiegel.app"
-            BlueprintName = "EulerZiegel"
-            ReferencedContainer = "container:EulerZiegel.xcodeproj">
-         </BuildableReference>
-      </BuildableProductRunnable>
+      queueDebuggingEnabled = "No">
    </LaunchAction>
    <ProfileAction
       buildConfiguration = "Release"
@@ -98,9 +78,9 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "9FDF2FDE2E7DFBDE00FC69CB"
-            BuildableName = "EulerZiegel.app"
-            BlueprintName = "EulerZiegel"
+            BlueprintIdentifier = "9F0F11B8307D61800086ED38"
+            BuildableName = "EulerZiegelCore.framework"
+            BlueprintName = "EulerZiegelCore"
             ReferencedContainer = "container:EulerZiegel.xcodeproj">
          </BuildableReference>
       </MacroExpansion>

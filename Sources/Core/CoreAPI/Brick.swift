@@ -12,10 +12,16 @@
 //  Wertetyp für Eulersche Backsteine (kanonisch A > B > C, ohne Precondition).
 //  Hotpath-Init: branch-optimierte Sortierung ohne Array-Allokation.
 
+/// Ein Euler-Ziegel in kanonischer, absteigender Kantenreihenfolge.
+///
+/// Die Initialisierung sortiert die Kanten, prüft ihre Flächendiagonalen jedoch nicht.
 public struct Brick: Hashable, Sendable, CustomStringConvertible {
-	public private(set) var a: Int
-	public private(set) var b: Int
-	public private(set) var c: Int
+		/// Die größte Kante.
+		public private(set) var a: Int
+		/// Die mittlere Kante.
+		public private(set) var b: Int
+		/// Die kleinste Kante.
+		public private(set) var c: Int
 
 	/// Normalisiert die drei Kanten ohne Array-Allokation in absteigende Reihenfolge.
 	/// - Parameters:
@@ -34,7 +40,11 @@ public struct Brick: Hashable, Sendable, CustomStringConvertible {
 		self.c = z
 	}
 
-	public var description: String { "Brick(a: \(a), b: \(b), c: \(c))" }
+		/// Eine lesbare Darstellung der drei kanonisch sortierten Kanten.
+		public var description: String { "Brick(a: \(a), b: \(b), c: \(c))" }
 
+		/// Das Produkt der drei Kanten.
+		///
+		/// Bei einem Überlauf von `Int` bricht die Berechnung im geprüften Build ab.
 		public var volume: Int { a * b * c }
 }

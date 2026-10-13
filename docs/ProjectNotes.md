@@ -16,29 +16,9 @@
 Ziel: Die bereits implementierten Targets außerhalb des normalen Debug-Builds prüfen.
 
 - Core und Targets explizit als Release bauen; keine Warnungen.
-- CLI mit kleinem Bereich ausführen, zum Beispiel `--start 1 --end 300`.
-- GUI starten, Scan auslösen und Ergebnisanzeige prüfen.
+- Brick-Anzahl für `1...1000` fachlich prüfen: aktuell 27 Treffer, erwartet werden ungefähr 10; insbesondere skalierte oder nicht primitive Varianten untersuchen.
 
-### 2. Doc-Kommentare
-
-Ziel: Öffentliche Core-API einheitlich dokumentieren.
-
-- Öffentliche Typen und Funktionen in `Triplet`, `Brick`, `EuclidParameters`, `EuclidTripletGenerator`, `EulerCore` und `MathHelpers` prüfen.
-- Kurz dokumentieren: Überblick, Parameter, Rückgabewert und Preconditions.
-
-### 3. Tests
-
-Ziel: Schnelle Basisabsicherung mit Swift Testing im vorhandenen Target `CoreTests`.
-
-- Platzhalter in `CoreTests/CoreTests.swift` ersetzen.
-- `gcd`, `residueGate` und `isSquare` mit mehreren Fällen testen.
-- Erste primitive Tripel des `EuclidTripletGenerator` prüfen.
-- Skalierung über `EuclidParameters.triplet(scale:)` prüfen.
-- Kanonische Sortierung von `Brick` prüfen.
-- Bekannten Euler-Brick `(44, 117, 240)` über den Scan absichern.
-- Gesamten Testplan ausführen.
-
-### 4. Performance-Check
+### 2. Performance-Check
 
 Ziel: Keine groben Ausreißer im Hotpath.
 
@@ -46,7 +26,7 @@ Ziel: Keine groben Ausreißer im Hotpath.
 - Allokationen und Laufzeit von `BrickScanner` prüfen.
 - Erst nach Messung über `@inlinable` oder weitere Optimierungen entscheiden.
 
-### 5. Optionale CLI-Metriken
+### 3. Optionale CLI-Metriken
 
 Ziel: Einfache, nachvollziehbare Laufstatistik.
 

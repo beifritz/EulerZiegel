@@ -15,46 +15,23 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "9FDF2FDE2E7DFBDE00FC69CB"
-               BuildableName = "EulerZiegel.app"
-               BlueprintName = "EulerZiegel"
+               BlueprintIdentifier = "9FF7BCCD2E24129300648410"
+               BuildableName = "eulerziegel"
+               BlueprintName = "EulerZiegelCLI"
                ReferencedContainer = "container:EulerZiegel.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction
-      buildConfiguration = "Release"
-      selectedDebuggerIdentifier = ""
-      selectedLauncherIdentifier = "Xcode.IDEFoundation.Launcher.PosixSpawn"
+      buildConfiguration = "Debug"
+      selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
+      selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       shouldUseLaunchSchemeArgsEnv = "YES"
       shouldAutocreateTestPlan = "YES">
-      <Testables>
-         <TestableReference
-            skipped = "NO"
-            parallelizable = "YES">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "9FA772592E930E5C00ED4F71"
-               BuildableName = "EulerZiegelTests.xctest"
-               BlueprintName = "EulerZiegelTests"
-               ReferencedContainer = "container:EulerZiegel.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
-         <TestableReference
-            skipped = "NO"
-            parallelizable = "YES">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "9F0F11C2307D61800086ED38"
-               BuildableName = "CoreTests.xctest"
-               ReferencedContainer = "container:EulerZiegel.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
-      </Testables>
    </TestAction>
    <LaunchAction
-      buildConfiguration = "Release"
+      buildConfiguration = "Debug"
       selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       launchStyle = "0"
@@ -68,12 +45,18 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "9FDF2FDE2E7DFBDE00FC69CB"
-            BuildableName = "EulerZiegel.app"
-            BlueprintName = "EulerZiegel"
+            BlueprintIdentifier = "9FF7BCCD2E24129300648410"
+            BuildableName = "eulerziegel"
+            BlueprintName = "EulerZiegelCLI"
             ReferencedContainer = "container:EulerZiegel.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
+      <CommandLineArguments>
+         <CommandLineArgument
+            argument = "--end 1000"
+            isEnabled = "YES">
+         </CommandLineArgument>
+      </CommandLineArguments>
    </LaunchAction>
    <ProfileAction
       buildConfiguration = "Release"
@@ -81,15 +64,16 @@
       savedToolIdentifier = ""
       useCustomWorkingDirectory = "NO"
       debugDocumentVersioning = "YES">
-      <MacroExpansion>
+      <BuildableProductRunnable
+         runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "9FDF2FDE2E7DFBDE00FC69CB"
-            BuildableName = "EulerZiegel.app"
-            BlueprintName = "EulerZiegel"
+            BlueprintIdentifier = "9FF7BCCD2E24129300648410"
+            BuildableName = "eulerziegel"
+            BlueprintName = "EulerZiegelCLI"
             ReferencedContainer = "container:EulerZiegel.xcodeproj">
          </BuildableReference>
-      </MacroExpansion>
+      </BuildableProductRunnable>
    </ProfileAction>
    <AnalyzeAction
       buildConfiguration = "Debug">

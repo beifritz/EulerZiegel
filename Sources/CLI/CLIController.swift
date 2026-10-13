@@ -4,7 +4,7 @@
 //
 
 import Foundation
-import Core
+import EulerZiegelCore
 
 struct CLIController {
     static func run() -> Int {

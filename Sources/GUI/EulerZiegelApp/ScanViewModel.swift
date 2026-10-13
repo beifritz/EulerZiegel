@@ -3,7 +3,7 @@
 //  EulerZiegel
 //
 
-import Core
+import EulerZiegelCore
 import Observation
 
 @MainActor
