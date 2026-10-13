@@ -11,15 +11,23 @@ struct CLIOptions {
     let end: Int
     let strategy: BrickSearchStrategy
     let strategyName: String
+    let showAll: Bool
 
     static func parse(_ arguments: [String]) -> CLIOptions? {
         var start = 1
         var end = 100
         var strategyName = "euclid"
         var parityName = "odd-stride"
+        var showAll = false
         var index = 0
 
         while index < arguments.count {
+            if arguments[index] == "--all" {
+                showAll = true
+                index += 1
+                continue
+            }
+
             guard index + 1 < arguments.count else { return nil }
             let value = arguments[index + 1]
 
@@ -53,7 +61,8 @@ struct CLIOptions {
             strategy: strategy,
             strategyName: strategyName == "euclid"
                 ? "euclid"
-                : "brute-force/\(parityName)"
+                : "brute-force/\(parityName)",
+            showAll: showAll
         )
     }
 }

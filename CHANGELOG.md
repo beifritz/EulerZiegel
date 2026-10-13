@@ -22,6 +22,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 - Minimale SwiftUI-App mit Scan/Stop sowie eine eigenständige CLI.
 - CLI-Optionen für Bereich, Suchstrategie und Parität sowie Laufzeitmessung mit
   `ContinuousClock`.
+- CLI zeigt standardmäßig drei Beispielziegel und mit `--all` die vollständige Ergebnisliste.
 
 ### Changed
 

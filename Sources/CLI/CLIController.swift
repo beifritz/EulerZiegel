@@ -12,7 +12,7 @@ struct CLIController {
         guard let options = CLIOptions.parse(arguments) else {
             print(
                 "Verwendung: eulerziegel [--start <Int>] [--end <Int>] "
-                    + "[--strategy euclid|brute-force] [--parity none|odd-stride]"
+                    + "[--strategy euclid|brute-force] [--parity none|odd-stride] [--all]"
             )
             return 2
         }
@@ -35,7 +35,8 @@ struct CLIController {
         }
         print("Euler-Bricks: \(bricks.count)")
         print("Dauer: \(duration)")
-        for brick in bricks.prefix(3) {
+        let displayedBricks = options.showAll ? bricks[...] : bricks.prefix(3)
+        for brick in displayedBricks {
             print("  \(brick)")
         }
 
