@@ -31,6 +31,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 - Unbenutzten experimentellen `TripletIterator` und provisorischen `Edge`-Alias gelöscht.
 - Automatisch erzeugten, leeren Projektordner `Core` samt DocC-Platzhalter entfernt.
 - Öffentliche Core-Typen, Eigenschaften und Funktionen einheitlich mit DocC-Kommentaren dokumentiert.
+- Unabhängige direkte Brute-Force-Suche ergänzt:
+  - kanonische Dreifachschleife ohne Duplikate,
+  - umschaltbare Paritätsstrategie `.none`/`.oddStride`,
+  - Paritätsoptimierung über Startwerte und Schrittweiten statt nachträgliches Filtern,
+  - überlaufgeprüfte Quadratsummen und exakte `isSquare`-Prüfung.
+- Tripel-basierten `BrickScanner` zur klaren Abgrenzung in `EuclidBrickScanner` umbenannt und beide Suchverfahren in eigene Implementierungsdateien getrennt.
 
 ### CLI
 
@@ -74,6 +80,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 - `gcd`, `residueGate`, `isSquare`, Euklid-Parameter, Generatorreihenfolge, Brick-Normalisierung und den bekannten Euler-Ziegel `(44, 117, 240)` abgedeckt.
 - `CoreTests` vom unnötigen GUI-`TEST_HOST` entkoppelt.
 - 16 Testfälle erfolgreich ausgeführt.
+- Brute-Force-Referenz und Gleichheit beider Paritätsstrategien abgesichert; für `1...1000` werden exakt 10 Euler-Ziegel bestätigt. Insgesamt bestehen 19 Tests.
 
 ### Validierung
 

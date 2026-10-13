@@ -14,6 +14,18 @@
 
 import Foundation
 
+/// Steuert, ob die Brute-Force-Suche unmögliche Paritätskombinationen überspringt.
+public enum BruteForceParityStrategy: Sendable {
+    /// Prüft jede kanonische Kombination mit Schrittweite 1.
+    case none
+
+    /// Erzeugt nur Kombinationen mit höchstens einer ungeraden Kante.
+    ///
+    /// Zwei ungerade Kanten können keine ganzzahlige Flächendiagonale besitzen,
+    /// weil die Summe ihrer Quadrate kongruent zu 2 modulo 4 ist.
+    case oddStride
+}
+
 /// Die öffentliche Fassade für Tripel-Erzeugung und Euler-Ziegel-Suche.
 ///
 /// Implementierungsdetails bleiben im internen Bereich `CoreImpl` verborgen.
@@ -24,7 +36,7 @@ public enum EulerCore {
     ///   - end: Einschließlich Endwert für die relevante Kathete.
     /// - Returns: Generierte pythagoräische Tripel.
     public static func generateTriplets(from start: Int, to end: Int) -> [Triplet] {
-        BrickScanner.generateTriplets(aStart: start, aEnd: end)
+        EuclidBrickScanner.generateTriplets(aStart: start, aEnd: end)
     }
 
     /// Sucht Euler-Ziegel über einen Bereich möglicher gemeinsamer Katheten.
@@ -33,9 +45,31 @@ public enum EulerCore {
     ///   - end: Größte eingeschlossene Kathete.
     /// - Returns: Kanonische Euler-Bricks aus drei paarweise pythagoräischen Kanten.
     @discardableResult
-		public static func runScan(from start: Int, to end: Int) -> [Brick] {
-			BrickScanner.buildBricks(aStart: start, aEnd: end)
-		}
+    public static func runScan(from start: Int, to end: Int) -> [Brick] {
+        EuclidBrickScanner.buildBricks(aStart: start, aEnd: end)
+    }
+
+    /// Sucht Euler-Ziegel durch direktes Durchlaufen aller Kantenkombinationen.
+    ///
+    /// Anders als ``runScan(from:to:)`` erzeugt diese Referenzimplementierung
+    /// keine pythagoräischen Tripel vorab. Der Bereich gilt für jede der drei
+    /// Kanten und das Ergebnis ist bereits kanonisch sortiert.
+    /// - Parameters:
+    ///   - start: Kleinster eingeschlossener Kantenwert; muss positiv sein.
+    ///   - end: Größter eingeschlossener Kantenwert.
+    ///   - parityStrategy: Optionale Schleifenverkürzung über Paritätsregeln.
+    /// - Returns: Euler-Ziegel ohne Duplikate.
+    public static func runBruteForceScan(
+        from start: Int,
+        to end: Int,
+        parityStrategy: BruteForceParityStrategy = .oddStride
+    ) -> [Brick] {
+        BruteForceBrickScanner.scan(
+            from: start,
+            to: end,
+            parityStrategy: parityStrategy
+        )
+    }
 
     /// Prüft, ob zwei Zahlen dieselbe Parität haben (beide gerade oder beide ungerade).
     /// - Parameters:

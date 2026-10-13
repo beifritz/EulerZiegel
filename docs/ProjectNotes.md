@@ -16,14 +16,14 @@
 Ziel: Die bereits implementierten Targets außerhalb des normalen Debug-Builds prüfen.
 
 - Core und Targets explizit als Release bauen; keine Warnungen.
-- Brick-Anzahl für `1...1000` fachlich prüfen: aktuell 27 Treffer, erwartet werden ungefähr 10; insbesondere skalierte oder nicht primitive Varianten untersuchen.
+- Tripel-Scanner für `1...1000` fachlich korrigieren: Er liefert 27 Treffer, während die unabhängige Brute-Force-Referenz exakt 10 bestätigt; insbesondere die Bereichssemantik und Kantenbegrenzung untersuchen.
 
 ### 2. Performance-Check
 
 Ziel: Keine groben Ausreißer im Hotpath.
 
 - Release-Build mit kleinem, deterministischem Bereich messen.
-- Allokationen und Laufzeit von `BrickScanner` prüfen.
+- Allokationen und Laufzeit von `EuclidBrickScanner` prüfen.
 - Erst nach Messung über `@inlinable` oder weitere Optimierungen entscheiden.
 
 ### 3. Optionale CLI-Metriken

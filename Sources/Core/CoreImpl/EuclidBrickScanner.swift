@@ -1,5 +1,5 @@
 //
-//  BrickScanner.swift
+//  EuclidBrickScanner.swift
 //  EulerZiegel
 //
 //  Created by Fritz Chen on 12.10.26.
@@ -7,7 +7,7 @@
 
 
 //
-//  BrickScanner.swift
+//  EuclidBrickScanner.swift
 //  CoreImpl
 //
 //  Erzeugt skalierte Tripel und daraus Euler-Bricks.
@@ -15,7 +15,7 @@
 
 import Foundation
 
-struct BrickScanner {
+struct EuclidBrickScanner {
     /// Erzeugt primitive und skalierte Tripel mit mindestens einer Kathete im A-Bereich.
     /// - Parameters:
     ///   - aStart: Startwert für a (heuristisch auf m/n-Bereich gemappt)

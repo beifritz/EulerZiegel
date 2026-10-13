@@ -92,4 +92,34 @@ struct BrickTests {
 
         #expect(bricks.contains(Brick(a: 44, b: 117, c: 240)))
     }
+
+    @Test("Brute Force findet den kleinsten bekannten Euler-Ziegel")
+    func bruteForceFindsKnownEulerBrick() {
+        let bricks = EulerCore.runBruteForceScan(from: 1, to: 240)
+
+        #expect(bricks == [Brick(a: 44, b: 117, c: 240)])
+    }
+
+    @Test("Brute Force findet exakt zehn Euler-Ziegel bis 1000")
+    func bruteForceGoldenCount() {
+        let bricks = EulerCore.runBruteForceScan(from: 1, to: 1_000)
+
+        #expect(bricks.count == 10)
+    }
+
+    @Test("Paritätsstrategien liefern identische Ergebnisse")
+    func bruteForceParityStrategiesAgree() {
+        let exhaustive = EulerCore.runBruteForceScan(
+            from: 1,
+            to: 240,
+            parityStrategy: .none
+        )
+        let oddStride = EulerCore.runBruteForceScan(
+            from: 1,
+            to: 240,
+            parityStrategy: .oddStride
+        )
+
+        #expect(oddStride == exhaustive)
+    }
 }
