@@ -28,6 +28,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Changed
 
+- Projektordner von `EulerZiegelNeu` in `EulerZiegel` umbenannt und den
+  Workspace auf das aktive Projekt, die Playgrounds und Forschungsunterlagen
+  bereinigt; `EulerZiegelAlt` bleibt als eigenständiges historisches Projekt
+  außerhalb des Workspaces erhalten.
 - Einheitlicher Suchvertrag: `from...to` begrenzt bei beiden Verfahren alle
   drei Kanten.
 - Core-API und öffentliche Typen mit DocC-Kommentaren dokumentiert.
@@ -54,6 +58,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Validation
 
+- Historisches Projekt `EulerZiegelAlt` vor der Trennung vom Workspace mit den
+  Debug-Schemes für GUI, CLI und Benchmark erfolgreich gebaut.
 - Core, CLI und App erfolgreich in Debug und Release gebaut; die App zusätzlich
   praktisch gestartet und bedient.
 - 21 Tests bestanden.
