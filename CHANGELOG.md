@@ -2,6 +2,35 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
+## [Unreleased]
+
+### Added
+
+- Unbestimmter Fortschrittsbalken mit „Suche läuft…“ während einer GUI-Suche;
+  verschwindet bei Abschluss oder Stop. Der Core liefert noch keine Prozentwerte.
+- Gemeinsame JSON-Laufprofile in `Sources/Configuration` mit Formatversion,
+  Validierung, verständlichen Fehlermeldungen und Beispiel `docs/vergleich.json`.
+- CLI lädt Profile über `--profile <Datei.json>`; `--all` bleibt kombinierbar,
+  einzelne Suchargumente sind alternativ zum Profil verwendbar.
+- GUI erlaubt Bearbeiten, Laden und Speichern von Profilen und verwendet
+  deren Einstellungen beim Scan.
+- Swift-Testing-Tests für Dateirundlauf, Profilvalidierung, CLI-Argumente,
+  Fehlerfälle und GUI-Modell samt Suchlauf.
+
+### Changed
+
+- CLI und GUI teilen Konfigurationsquellen außerhalb des Core-Frameworks;
+  Algorithmen und Core-API bleiben unverändert.
+
+### Validation
+
+- CLI erfolgreich über Xcode gebaut; Beispielprofil liefert zehn Ziegel.
+- GUI und Testtarget über `xcodebuild` gebaut und Tests erfolgreich ausgeführt.
+  Der Xcode-Testaufruf lieferte zuvor keine ausgeführten Tests.
+- CLI-Ende-zu-Ende-Prüfung für vollständige Ausgabe und Exitcode 2 bei Fehlern.
+- GUI-Logik automatisiert getestet; Dateidialoge nicht interaktiv geprüft,
+  da das verfügbare Device-Interaction-Werkzeug macOS nicht unterstützt.
+
 ## [0.1.0] - 2026-10-13
 
 ### Added
