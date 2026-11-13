@@ -158,6 +158,11 @@
 			path = CoreTests;
 			sourceTree = "<group>";
 		};
+		9F2D15DB30A7741A0053FDE9 /* Profiles */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Profiles;
+			sourceTree = "<group>";
+		};
 		9F428FED2E89874300095151 /* docs */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
@@ -222,6 +227,7 @@
 		9FF7BCC52E24129300648410 = {
 			isa = PBXGroup;
 			children = (
+				9F2D15DB30A7741A0053FDE9 /* Profiles */,
 				9F7B3D012E7EDBF700C40888 /* Sources */,
 				9F0F11C9307D61800086ED38 /* CoreTests */,
 				9FF7BCCF2E24129300648410 /* Products */,
@@ -337,6 +343,7 @@
 				9F0F120A307D71550086ED38 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
+				9F2D15DB30A7741A0053FDE9 /* Profiles */,
 				9F428FED2E89874300095151 /* docs */,
 				9F4290072E89876D00095151 /* misc */,
 				9F7B3D012E7EDBF700C40888 /* Sources */,

@@ -19,8 +19,7 @@ Priorität: hoch; aktueller Schwerpunkt.
   von Fehlern anpassen.
 - Gemeinsame JSON-Laufprofile sind implementiert: CLI über `--profile`,
   GUI mit editierbaren Einstellungen sowie Lade- und Speicherdialog.
-  Beispiel: [vergleich.json](vergleich.json); Bedienung und Format siehe
-  [README](../README.md#nutzung). Der gemeinsame Konfigurationscode liegt
+  Bedienung und Format siehe[ README](../README.md#nutzung). Der gemeinsame Konfigurationscode liegt
   außerhalb des Cores; dessen API bleibt unverändert.
 - Weitere Algorithmen, Parallelisierung mit Threads sowie GPU-/NPU-Ideen
   zurückstellen. Künftige Experimente getrennt von der regulären

@@ -5,7 +5,6 @@
 //  Created by Fritz Chen on 12.10.26.
 //
 
-
 //
 //  CoreAPI
 //
@@ -17,25 +16,25 @@
 /// Der Typ speichert die Katheten in der übergebenen Reihenfolge und validiert
 /// die pythagoräische Gleichung nicht.
 public struct Triplet: Hashable, Sendable {
-		/// Die erste Kathete.
-		public private(set) var a: Int
-		/// Die zweite Kathete.
-		public private(set) var b: Int
-		/// Die Hypotenuse.
-		public private(set) var c: Int
+	/// Die erste Kathete.
+	public private(set) var a: Int
+	/// Die zweite Kathete.
+	public private(set) var b: Int
+	/// Die Hypotenuse.
+	public private(set) var c: Int
 
-		/// Die größere der beiden Katheten.
-		public var high: Int { max(a, b) }
-		/// Die kleinere der beiden Katheten.
-		public var low: Int { min(a, b) }
+	/// Die größere der beiden Katheten.
+	public var high: Int { max(a, b) }
+	/// Die kleinere der beiden Katheten.
+	public var low: Int { min(a, b) }
 
 	/// Hotpath-Initialisierung ohne Validierung oder Sortierung.
 	/// - Parameters:
-		///   - a: Erste Kathete.
-		///   - b: Zweite Kathete.
-		///   - c: Hypotenuse.
-		///
-		/// Die Werte werden nicht auf Positivität oder die pythagoräische Gleichung geprüft.
+	///   - a: Erste Kathete.
+	///   - b: Zweite Kathete.
+	///   - c: Hypotenuse.
+	///
+	/// Die Werte werden nicht auf Positivität oder die pythagoräische Gleichung geprüft.
 	public init(a: Int, b: Int, c: Int) {
 		self.a = a
 		self.b = b
