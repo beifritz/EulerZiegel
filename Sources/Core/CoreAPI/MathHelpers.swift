@@ -5,7 +5,6 @@
 //  Created by Fritz Chen on 12.10.26.
 //
 
-
 //
 //  CoreAPI
 //
@@ -19,7 +18,8 @@ import Foundation
 /// - Returns: Der nichtnegative größte gemeinsame Teiler beider Werte.
 @inline(__always)
 public func gcd(_ x: Int, _ y: Int) -> Int {
-	var a = abs(x), b = abs(y)
+	var a = abs(x)
+	var b = abs(y)
 	while b != 0 { (a, b) = (b, a % b) }
 	return a
 }
@@ -52,7 +52,7 @@ public func isSquare(_ x: Int) -> Bool {
 @inlinable
 public func residueGate(_ x: Int) -> Bool {
 	if x < 0 { return false }
-	if x < 2 { return true } // 0,1
+	if x < 2 { return true }  // 0,1
 
 	// mod 4: Quadrate sind 0 oder 1
 	let m4 = x & 3

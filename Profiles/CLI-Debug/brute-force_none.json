@@ -1,0 +1,8 @@
+{
+	"end": 1000,
+	"name": "Debug 1 bis 1000",
+	"parity": "none",
+	"start": 1,
+	"strategy": "brute-force",
+	"version": 1
+}

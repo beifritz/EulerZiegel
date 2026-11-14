@@ -1,20 +1,46 @@
-//
-//  ScanView.swift
-//  EulerZiegel
-//
-
 import SwiftUI
+import UniformTypeIdentifiers
 
+/// Suchoberfläche mit gemeinsamem JSON-Profil für CLI und GUI.
 struct ScanView: View {
-    let viewModel: ScanViewModel
+    @Bindable var viewModel: ScanViewModel
+    @State private var isImporting = false
+    @State private var isExporting = false
+    @State private var exportItem: ProfileExport?
 
     var body: some View {
         VStack(spacing: 16) {
             Text("EulerZiegel")
                 .font(.title)
 
+            ProfileEditor(viewModel: viewModel)
+                .disabled(viewModel.isScanning)
+
+            HStack {
+                Button("Profil laden…") { isImporting = true }
+                Button("Profil speichern…") {
+                    do {
+                        exportItem = ProfileExport(data: try RunProfileStore.encode(viewModel.makeProfile()))
+                        isExporting = true
+                    } catch {
+                        viewModel.errorMessage = error.localizedDescription
+                    }
+                }
+            }
+            .disabled(viewModel.isScanning)
+
+            Divider()
+            if viewModel.isScanning {
+                ProgressView("Suche läuft…")
+                    .progressViewStyle(.linear)
+            }
             Text("Euler-Bricks: \(viewModel.brickCount)")
                 .monospacedDigit()
+            if !viewModel.resultDescription.isEmpty {
+                Text(viewModel.resultDescription)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
 
             Button(viewModel.isScanning ? "Stop" : "Scan") {
                 if viewModel.isScanning {
@@ -26,7 +52,63 @@ struct ScanView: View {
             .buttonStyle(.borderedProminent)
         }
         .padding()
-        .frame(minWidth: 320, minHeight: 180)
+        .frame(minWidth: 400, minHeight: 360)
+        .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json]) { result in
+            switch result {
+            case .success(let url): viewModel.loadProfile(from: url)
+            case .failure(let error): viewModel.errorMessage = error.localizedDescription
+            }
+        }
+        .fileExporter(
+            isPresented: $isExporting,
+            item: exportItem,
+            contentTypes: [.json],
+            defaultFilename: "profil.json"
+        ) { result in
+            if case .failure(let error) = result {
+                viewModel.errorMessage = error.localizedDescription
+            }
+        }
+        .alert("Profil konnte nicht verwendet werden", isPresented: Binding(
+            get: { viewModel.errorMessage != nil },
+            set: { if !$0 { viewModel.errorMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) { viewModel.errorMessage = nil }
+        } message: {
+            Text(viewModel.errorMessage ?? "")
+        }
+    }
+}
+
+/// Editierbare Sucheinstellungen ohne Datei- oder Suchlogik.
+private struct ProfileEditor: View {
+    @Bindable var viewModel: ScanViewModel
+
+    var body: some View {
+        Form {
+            TextField("Profilname", text: $viewModel.profileName)
+            TextField("Start", text: $viewModel.startText)
+            TextField("Ende", text: $viewModel.endText)
+            Picker("Verfahren", selection: $viewModel.strategy) {
+                Text("Euklid").tag(RunProfile.Strategy.euclid)
+                Text("Brute Force").tag(RunProfile.Strategy.bruteForce)
+            }
+            Picker("Parität", selection: $viewModel.parity) {
+                Text("Keine Einschränkung").tag(RunProfile.Parity.none)
+                Text("Odd-Stride").tag(RunProfile.Parity.oddStride)
+            }
+            .disabled(viewModel.strategy == .euclid)
+        }
+        .textFieldStyle(.roundedBorder)
+    }
+}
+
+/// Übergibt bereits validierte JSON-Daten an den systemeigenen Speicherdialog.
+private struct ProfileExport: Transferable {
+    let data: Data
+
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation(exportedContentType: .json) { item in item.data }
     }
 }
 

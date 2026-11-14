@@ -8,7 +8,7 @@ Ich verbinde meine Freude an Mathematik und Programmierung mit dem Entdecken. Zi
 
 ## Überblick
 
-- Start über die Kommandozeile; eine einfache SwiftUI‑Ansicht folgt später.
+- Kommandozeile und einfache SwiftUI-Oberfläche mit gemeinsamen JSON-Laufprofilen.
 - Trennung von Berechnung, Datenmodell und Darstellung.
 - Iteratives Vorgehen: erst lauffähig, dann gezielt optimieren.
 
@@ -32,8 +32,64 @@ Ich verbinde meine Freude an Mathematik und Programmierung mit dem Entdecken. Zi
 
 ## Nutzung
 
-- CLI ist der aktuelle Fokus (schnell testbar, skriptbar).
-- GUI dient später der Visualisierung (SwiftUI).
+CLI und GUI verwenden dasselbe Profilformat. Ein Beispiel liegt in
+[docs/vergleich.json](docs/vergleich.json).
+
+### CLI
+
+Nach dem Build das CLI-Binary mit einem Profilpfad starten:
+
+```sh
+eulerziegel --profile docs/vergleich.json
+eulerziegel --profile docs/vergleich.json --all
+```
+
+Die Beispiele setzen voraus, dass das Binary im Suchpfad liegt und das
+Arbeitsverzeichnis der Projektordner mit `docs` ist. In Xcode unter
+**Scheme → Run → Arguments** beispielsweise `--profile` und den absoluten
+Pfad zu `docs/vergleich.json` eintragen. Relative Profilpfade beziehen sich
+auf das Arbeitsverzeichnis des gestarteten Prozesses.
+
+Die bisherigen Einzelargumente bleiben verfügbar:
+
+```sh
+eulerziegel --start 1 --end 1000 --strategy brute-force --parity odd-stride
+```
+
+`--profile` darf nicht mit `--start`, `--end`, `--strategy` oder `--parity`
+kombiniert werden. `--all` ist unabhängig davon und zeigt alle Ziegel statt
+der ersten drei. Ungültige Argumente oder Profile liefern eine Fehlermeldung
+und Exitcode 2. Ohne Argumente bleibt der CLI-Standardbereich `1...100`.
+
+### GUI
+
+Im Scheme `EulerZiegelApp` die App starten:
+
+1. **Profil laden…** öffnet eine JSON-Datei, zum Beispiel `docs/vergleich.json`.
+2. Profilname, Start, Ende und Verfahren bearbeiten. Parität wirkt nur bei
+   Brute Force und ist bei Euklid deaktiviert.
+3. **Profil speichern…** schreibt die aktuellen Einstellungen als JSON in
+   eine gewählte Datei, die anschließend auch die CLI laden kann.
+4. **Scan** sucht mit den sichtbaren Einstellungen; während der Suche sind
+   Bearbeitung und Dateiaktionen gesperrt.
+
+Die GUI startet mit Euklid und dem Bereich `1...1000`. Fehler beim Laden
+ersetzen die bisherigen Einstellungen nicht. **Stop** verwirft weiterhin
+das laufende Ergebnis; der synchrone Core rechnet im Hintergrund zu Ende.
+
+### Profilformat und Aufbau
+
+Version 1 benötigt alle sechs Felder des Beispiels: `version`, `name`,
+`start`, `end`, `strategy` und `parity`. Der Name darf nicht leer sein;
+Start muss positiv und Ende mindestens so groß wie Start sein.
+Erlaubte Verfahren: `euclid`, `brute-force`; Parität: `none`, `odd-stride`.
+Die Formatversion ist unabhängig von der App-Version.
+
+`Sources/Configuration` enthält `RunProfile` und `RunProfileStore`.
+Diese Quellen werden gemeinsam von CLI, GUI und Tests verwendet, gehören
+aber nicht zum Core-Framework. Der Core erhält die Werte über seine
+unveränderte API. Die Profil- und Integrationstests liegen im bestehenden
+Testtarget `EulerZiegelCoreTests` und laufen über das Scheme `EulerZiegelCore`.
 
 ## Projektziele
 
@@ -43,7 +99,7 @@ Ich verbinde meine Freude an Mathematik und Programmierung mit dem Entdecken. Zi
 - Experimentelles Forschungsprojekt – Fokus auf den Lernprozess, nicht auf ein Produkt.
 
 ## Richtlinien & Begriffe
-- Richtlinien für den KI‑Assistenten: siehe [Assistant-Guide](docs/Assistant-Guide.md)
+- Verbindliche Projektrichtlinien: siehe [AGENTS.md](AGENTS.md)
 - Begriffe/Namenskanon: siehe [Glossar](docs/Glossar.md)
 - Aktueller Arbeitsstand und nächste Schritte: siehe [ProjectNotes](docs/ProjectNotes.md)
 - Bisherige Änderungen und Entscheidungen: siehe [Changelog](CHANGELOG.md)

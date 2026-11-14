@@ -2,6 +2,81 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
+## [Unreleased]
+
+## [0.1.1] - 2026-11-14
+
+### Added
+
+- Ausgabe mathematischer Formeln im Chat als LaTeX in `latex`-Codeblöcken
+  in `AGENTS.md` vereinbart, um Darstellungsfehler in Xcode zu umgehen
+  und die Ausdrücke unverfälscht kopierbar zu halten.
+
+- Historische UserDefaults-Datei `docs/OldPlists/de.beifritz.EulerZiegel.plist`
+  zur späteren Rekonstruktion der alten Implementierung aufbewahrt.
+  Ausgelesenes Erstellungs- und Änderungsdatum: **20.09.2025, 21:35:19 Uhr
+  (UTC+02:00)**; als Anhaltspunkt für die Git-Suche dokumentiert, da Git diese
+  Dateizeitstempel nicht erhält. Enthält 111 primitive Euler-Ziegel und die
+  gespeicherte Obergrenze 1.000.000, jedoch keine Laufzeitangabe.
+
+- Festes Testprofil `Profiles/CoreTests/vergleich.json`; der Profiltest lädt
+  es unabhängig von den veränderlichen CLI-Profilen.
+
+- Unbestimmter Fortschrittsbalken mit „Suche läuft…“ während einer GUI-Suche;
+  verschwindet bei Abschluss oder Stop. Der Core liefert noch keine Prozentwerte.
+- Gemeinsame JSON-Laufprofile in `Sources/Configuration` mit Formatversion,
+  Validierung, verständlichen Fehlermeldungen und Beispiel `docs/vergleich.json`.
+- CLI lädt Profile über `--profile <Datei.json>`; `--all` bleibt kombinierbar,
+  einzelne Suchargumente sind alternativ zum Profil verwendbar.
+- GUI erlaubt Bearbeiten, Laden und Speichern von Profilen und verwendet
+  deren Einstellungen beim Scan.
+- Swift-Testing-Tests für Dateirundlauf, Profilvalidierung, CLI-Argumente,
+  Fehlerfälle und GUI-Modell samt Suchlauf.
+
+### Changed
+
+- Release 0.1.1: alle vier Targets auf Marketing-Version `0.1.1` und
+  Buildnummer `2` gesetzt.
+
+- Primitive Euclid-Parameter werden zuerst auf unterschiedliche Parität geprüft;
+  der ggT wird nur für verbleibende Kandidaten berechnet.
+
+- Euclid-Ziegelsuche begrenzt Skalierungen auf
+  `ceil(start / low)...floor(end / high)`, sodass beide Katheten im Bereich
+  liegen. Der Tripelcount zählt diese verwendbaren Tripel. Die öffentliche
+  Tripelerzeugung mit mindestens einer Kathete im Bereich bleibt unverändert.
+
+- CLI übernimmt die Tripelanzahl aus dem Suchlauf; die zweite vollständige
+  Tripelerzeugung nur für die Ausgabe entfällt. `runScanWithCounts` liefert
+  Ziegel und optionale Tripelanzahl; die bestehende `runScan`-API bleibt erhalten.
+
+- CLI und GUI teilen Konfigurationsquellen außerhalb des Core-Frameworks;
+  Algorithmen und Core-API bleiben unverändert.
+
+### Validation
+
+- Release 0.1.1: CLI über Xcode erfolgreich gebaut; vollständige Core- und
+  Profiltests über das Scheme `EulerZiegelCore` in Debug erfolgreich ausgeführt
+  (einschließlich Build der GUI). Versionsfelder und Git-Diff geprüft.
+- Tests benötigen die Debug-Konfiguration mit aktivierter Testbarkeit;
+  der Release-Testversuch scheiterte am ohne `-enable-testing` gebauten Core.
+
+- Skalierungsgrenzen: Xcode-Build und vollständige Core-/Profiltests erfolgreich;
+  zusätzliche Tests prüfen inklusive Grenzen, leere Skalierungsintervalle,
+  Hypotenusen außerhalb des Kantenbereichs und Ergebnisgleichheit mit Brute Force.
+
+- Counts-Änderung: Release-Build und CLI-Kontrollläufe für Euclid und Brute Force
+  erfolgreich; neue Counts-Tests und bestehende Core-Suchtests bestanden.
+- Profiltests einschließlich `exampleProfile` nach Umstellung auf
+  `Profiles/CoreTests/vergleich.json` erfolgreich gebaut und ausgeführt.
+
+- CLI erfolgreich über Xcode gebaut; Beispielprofil liefert zehn Ziegel.
+- GUI und Testtarget über `xcodebuild` gebaut und Tests erfolgreich ausgeführt.
+  Der Xcode-Testaufruf lieferte zuvor keine ausgeführten Tests.
+- CLI-Ende-zu-Ende-Prüfung für vollständige Ausgabe und Exitcode 2 bei Fehlern.
+- GUI-Logik automatisiert getestet; Dateidialoge nicht interaktiv geprüft,
+  da das verfügbare Device-Interaction-Werkzeug macOS nicht unterstützt.
+
 ## [0.1.0] - 2026-10-13
 
 ### Added
@@ -28,6 +103,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Changed
 
+- Projektordner von `EulerZiegelNeu` in `EulerZiegel` umbenannt und den
+  Workspace auf das aktive Projekt, die Playgrounds und Forschungsunterlagen
+  bereinigt; `EulerZiegelAlt` bleibt als eigenständiges historisches Projekt
+  außerhalb des Workspaces erhalten.
 - Einheitlicher Suchvertrag: `from...to` begrenzt bei beiden Verfahren alle
   drei Kanten.
 - Core-API und öffentliche Typen mit DocC-Kommentaren dokumentiert.
@@ -54,6 +133,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Validation
 
+- Historisches Projekt `EulerZiegelAlt` vor der Trennung vom Workspace mit den
+  Debug-Schemes für GUI, CLI und Benchmark erfolgreich gebaut.
 - Core, CLI und App erfolgreich in Debug und Release gebaut; die App zusätzlich
   praktisch gestartet und bedient.
 - 21 Tests bestanden.

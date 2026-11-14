@@ -5,7 +5,6 @@
 //  Created by Fritz Chen on 12.10.26.
 //
 
-
 //
 //  CoreAPI
 //
@@ -19,39 +18,42 @@ public struct EuclidTripletGenerator: Sequence, IteratorProtocol {
 
 	/// Initialisiert den Generator über einen Bereich.
 	/// - Parameters:
-		///   - mStart: Erster Wert für `m`.
-		///   - mEnd: Letzter eingeschlossener Wert für `m`.
-		///   - step: Positive Schrittweite für `m`.
-		///   - nStart: Erster Wert für `n`.
-		/// - Precondition: `mStart >= 2`, `mEnd >= mStart`, `step > 0` und `1 <= nStart < mStart`.
-		public init(mStart: Int, mEnd: Int, step: Int = 1, nStart: Int = 1) {
-			precondition(mStart >= 2 && mEnd >= mStart && step > 0 && nStart >= 1 && nStart < mStart)
+	///   - mStart: Erster Wert für `m`.
+	///   - mEnd: Letzter eingeschlossener Wert für `m`.
+	///   - step: Positive Schrittweite für `m`.
+	///   - nStart: Erster Wert für `n`.
+	/// - Precondition: `mStart >= 2`, `mEnd >= mStart`, `step > 0` und `1 <= nStart < mStart`.
+	public init(mStart: Int, mEnd: Int, step: Int = 1, nStart: Int = 1) {
+		precondition(
+			mStart >= 2 && mEnd >= mStart && step > 0 && nStart >= 1
+				&& nStart < mStart
+		)
 		self.m = mStart
 		self.n = nStart
 		self.endM = mEnd
 		self.step = step
 	}
 
-			/// Liefert das nächste primitive Tripel der Sequenz.
-			/// - Returns: Das nächste Tripel oder `nil`, wenn der Parameterbereich erschöpft ist.
-			public mutating func next() -> Triplet? {
-			while m <= endM {
-				let currentM = m
-				let currentN = n
+	/// Liefert das nächste primitive Tripel der Sequenz.
+	/// - Returns: Das nächste Tripel oder `nil`, wenn der Parameterbereich erschöpft ist.
+	public mutating func next() -> Triplet? {
+		while m <= endM {
+			let currentM = m
+			let currentN = n
 
-				n += 1
-				if n >= m {
-					m += step
-					n = 1
-				}
-
-				let parameters = EuclidParameters(m: currentM, n: currentN)
-				guard parameters.isPrimitiveCondition else {
-					continue
-				}
-
-				return parameters.triplet()
+			n += 1
+			if n >= m {
+				m += step
+				n = 1
 			}
-			return nil
+
+			let parameters = EuclidParameters(m: currentM, n: currentN)
+			guard parameters.isPrimitiveCondition else {
+				continue
+			}
+
+			return parameters.triplet()
 		}
+		return nil
+	}
 }

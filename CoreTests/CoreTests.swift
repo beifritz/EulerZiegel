@@ -75,6 +75,68 @@ struct EuclidTripletTests {
     }
 }
 
+@Suite("Skalierungsgrenzen")
+struct TripletScaleTests {
+    @Test("Begrenzte Skalierung entspricht nachträglichem Kathetenfilter",
+          arguments: [(1, 4), (6, 8), (7, 8), (44, 240), (45, 240), (88, 480)])
+    func boundedTriplets(bounds: (Int, Int)) {
+        let expected = EulerCore.generateTriplets(from: bounds.0, to: bounds.1)
+            .filter { $0.low >= bounds.0 && $0.high <= bounds.1 }
+        let actual = EuclidBrickScanner.generateTriplets(
+            aStart: bounds.0, aEnd: bounds.1, bothLegsInRange: true
+        )
+        #expect(actual == expected)
+    }
+
+    @Test("Hypotenuse darf oberhalb der Kantengrenze liegen")
+    func hypotenuseIsUnbounded() {
+        let triplets = EuclidBrickScanner.generateTriplets(
+            aStart: 6, aEnd: 8, bothLegsInRange: true
+        )
+        #expect(triplets == [Triplet(a: 6, b: 8, c: 10)])
+    }
+
+    @Test("Ziegelsuche stimmt auch bei Untergrenzen mit Brute Force überein",
+          arguments: [(44, 240), (45, 240), (88, 480)])
+    func boundedBricks(bounds: (Int, Int)) {
+        #expect(
+            EulerCore.runScan(from: bounds.0, to: bounds.1)
+                == EulerCore.runBruteForceScan(from: bounds.0, to: bounds.1)
+        )
+    }
+}
+
+@Suite("Suchergebnis mit Anzahlen")
+struct BrickScanResultTests {
+    @Test("Euclid zählt die verwendbaren Tripel und liefert bekannte Ziegel")
+    func euclidCounts() {
+        let result = EulerCore.runScanWithCounts(from: 1, to: 240)
+        #expect(result.bricks == [Brick(a: 44, b: 117, c: 240)])
+        let usableTriplets = EulerCore.generateTriplets(from: 1, to: 240)
+            .filter { $0.low >= 1 && $0.high <= 240 }
+        #expect(result.tripletCount == usableTriplets.count)
+    }
+
+    @Test("Brute Force hat keine Tripelanzahl", arguments: [
+        BruteForceParityStrategy.none, .oddStride
+    ])
+    func bruteForceCounts(parity: BruteForceParityStrategy) {
+        let result = EulerCore.runScanWithCounts(
+            from: 1, to: 240, strategy: .bruteForce(parity: parity)
+        )
+        #expect(result.bricks == [Brick(a: 44, b: 117, c: 240)])
+        #expect(result.tripletCount == nil)
+    }
+
+    @Test("Leere und ungültige Euclid-Bereiche liefern null Tripel",
+          arguments: [(1, 2), (0, 10), (10, 1)])
+    func emptyCounts(bounds: (Int, Int)) {
+        let result = EulerCore.runScanWithCounts(from: bounds.0, to: bounds.1)
+        #expect(result.bricks.isEmpty)
+        #expect(result.tripletCount == 0)
+    }
+}
+
 @Suite("Euler-Ziegel")
 struct BrickTests {
     @Test("Kanten werden kanonisch sortiert")
