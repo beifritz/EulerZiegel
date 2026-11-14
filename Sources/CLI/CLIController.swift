@@ -24,25 +24,21 @@ struct CLIController {
 		}
 
 		let clock = ContinuousClock()
-		var bricks: [Brick] = []
-		let duration = clock.measure {
-			bricks = EulerCore.runScan(
-				from: options.start,
-				to: options.end,
-				strategy: options.strategy
-			)
-		}
+        let started = clock.now
+        let result = EulerCore.runScanWithCounts(
+            from: options.start,
+            to: options.end,
+            strategy: options.strategy
+        )
+        let duration = started.duration(to: clock.now)
+        let bricks = result.bricks
 
 		print("Profil: \(options.profile.name)")
 		print("Bereich: \(options.start)...\(options.end)")
 		print("Strategie: \(options.strategyName)")
-		if case .euclid = options.strategy {
-			let triplets = EulerCore.generateTriplets(
-				from: options.start,
-				to: options.end
-			)
-			print("Tripel: \(triplets.count)")
-		}
+        if let tripletCount = result.tripletCount {
+            print("Tripel: \(tripletCount)")
+        }
 		print("Euler-Bricks: \(bricks.count)")
 		print("Dauer: \(duration)")
 		let displayedBricks = options.showAll ? bricks[...] : bricks.prefix(3)

@@ -32,7 +32,7 @@ public struct EuclidParameters: Hashable, Sendable {
 
 	/// Gibt an, ob die Parameter teilerfremd sind und unterschiedliche Parität besitzen.
 	public var isPrimitiveCondition: Bool {
-		gcd(m, n) == 1 && ((m ^ n) & 1) == 1
+		((m ^ n) & 1) == 1 && gcd(m, n) == 1
 	}
 
 	/// Erzeugt das zugehörige pythagoräische Tripel nach Euklids Formel.

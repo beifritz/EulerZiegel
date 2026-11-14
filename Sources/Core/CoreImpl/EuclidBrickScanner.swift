@@ -19,8 +19,13 @@ struct EuclidBrickScanner {
 	/// - Parameters:
 	///   - aStart: Startwert für a (heuristisch auf m/n-Bereich gemappt)
 	///   - aEnd: Endwert für a
-	/// - Returns: Liste der generierten Tripel.
-	static func generateTriplets(aStart: Int, aEnd: Int) -> [Triplet] {
+    ///   - bothLegsInRange: Begrenzt für die Ziegelsuche beide Katheten auf den Bereich.
+    /// - Returns: Liste der generierten Tripel.
+    static func generateTriplets(
+        aStart: Int,
+        aEnd: Int,
+        bothLegsInRange: Bool = false
+    ) -> [Triplet] {
 		guard aStart > 0, aStart <= aEnd else { return [] }
 
 		let range = aStart...aEnd
@@ -29,10 +34,15 @@ struct EuclidBrickScanner {
 		var result: Set<Triplet> = []
 
 		while let primitive = generator.next() {
-			let maximumScale = aEnd / primitive.low
-			guard maximumScale > 0 else { continue }
+            let maximumScale = aEnd / (bothLegsInRange ? primitive.high : primitive.low)
+            guard maximumScale > 0 else { continue }
+            // Aufrunden ohne Addition zu aStart: vermeidet einen möglichen Überlauf.
+            let minimumScale = bothLegsInRange
+                ? max(1, aStart / primitive.low + (aStart % primitive.low == 0 ? 0 : 1))
+                : 1
+            guard minimumScale <= maximumScale else { continue }
 
-			for scale in 1...maximumScale {
+            for scale in minimumScale...maximumScale {
 				let triplet = Triplet(
 					a: primitive.a * scale,
 					b: primitive.b * scale,
@@ -51,12 +61,16 @@ struct EuclidBrickScanner {
 	/// - Parameters:
 	///   - aStart: Kleinster eingeschlossener Kantenwert.
 	///   - aEnd: Größter eingeschlossener Kantenwert.
-	/// - Returns: Kanonische Euler-Bricks ohne Duplikate.
-	static func buildBricks(aStart: Int, aEnd: Int) -> [Brick] {
-		guard aStart > 0, aStart <= aEnd else { return [] }
+    /// - Returns: Kanonische Euler-Bricks und Anzahl der für diesen Lauf erzeugten Tripel.
+    static func buildBricks(aStart: Int, aEnd: Int) -> BrickScanResult {
+        guard aStart > 0, aStart <= aEnd else {
+            return BrickScanResult(bricks: [], tripletCount: 0)
+        }
 
 		let range = aStart...aEnd
-		let triplets = generateTriplets(aStart: aStart, aEnd: aEnd)
+		let triplets = generateTriplets(
+            aStart: aStart, aEnd: aEnd, bothLegsInRange: true
+        )
 		var connectedLegs: [Int: Set<Int>] = [:]
 
 		for triplet in triplets {
@@ -87,10 +101,11 @@ struct EuclidBrickScanner {
 			}
 		}
 
-		return bricks.filter {
+		let sortedBricks = bricks.filter {
 			range.contains($0.a) && range.contains($0.b) && range.contains($0.c)
 		}.sorted {
 			($0.a, $0.b, $0.c) < ($1.a, $1.b, $1.c)
 		}
+        return BrickScanResult(bricks: sortedBricks, tripletCount: triplets.count)
 	}
 }

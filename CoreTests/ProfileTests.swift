@@ -25,7 +25,7 @@ struct ProfileTests {
     @Test("Beispielprofil bleibt kompatibel")
     func exampleProfile() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        let profile = try RunProfileStore.load(from: root.appendingPathComponent("docs/vergleich.json"))
+        let profile = try RunProfileStore.load(from: root.appendingPathComponent("Profiles/CoreTests/vergleich.json"))
         #expect(profile.name == "Vergleich bis 1000")
         #expect(profile.start == 1)
         #expect(profile.end == 1000)

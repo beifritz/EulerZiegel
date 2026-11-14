@@ -35,6 +35,17 @@ public enum BrickSearchStrategy: Sendable {
 	case bruteForce(parity: BruteForceParityStrategy)
 }
 
+/// Ziegel und die während desselben Suchlaufs erfasste Tripelanzahl.
+public struct BrickScanResult: Sendable {
+    /// Kanonisch sortierte Euler-Ziegel ohne Duplikate.
+    public let bricks: [Brick]
+
+    /// Anzahl erzeugter Tripel einschließlich Skalierungen mit beiden Katheten im Suchbereich.
+    /// Die Hypotenuse ist nicht durch den Kantenbereich begrenzt.
+    /// Bei Brute Force `nil`, da dieses Verfahren keine Tripelliste erzeugt.
+    public let tripletCount: Int?
+}
+
 /// Die öffentliche Fassade für Tripel-Erzeugung und Euler-Ziegel-Suche.
 ///
 /// Implementierungsdetails bleiben im internen Bereich `CoreImpl` verborgen.
@@ -64,16 +75,33 @@ public enum EulerCore {
 		to end: Int,
 		strategy: BrickSearchStrategy = .euclid
 	) -> [Brick] {
-		switch strategy {
-		case .euclid:
-			EuclidBrickScanner.buildBricks(aStart: start, aEnd: end)
-		case .bruteForce(let parityStrategy):
-			BruteForceBrickScanner.scan(
-				from: start,
-				to: end,
-				parityStrategy: parityStrategy
-			)
-		}
+        runScanWithCounts(from: start, to: end, strategy: strategy).bricks
+    }
+
+    /// Sucht Ziegel und liefert die Anzahl der dabei erzeugten Tripel mit.
+    /// - Parameters:
+    ///   - start: Kleinster eingeschlossener Kantenwert.
+    ///   - end: Größter eingeschlossener Kantenwert.
+    ///   - strategy: Suchverfahren; standardmäßig `.euclid`.
+    /// - Returns: Ziegel und Tripelanzahl aus demselben Lauf; bei Brute Force ist die Anzahl `nil`.
+    public static func runScanWithCounts(
+        from start: Int,
+        to end: Int,
+        strategy: BrickSearchStrategy = .euclid
+    ) -> BrickScanResult {
+        switch strategy {
+        case .euclid:
+            EuclidBrickScanner.buildBricks(aStart: start, aEnd: end)
+        case .bruteForce(let parityStrategy):
+            BrickScanResult(
+                bricks: BruteForceBrickScanner.scan(
+                    from: start,
+                    to: end,
+                    parityStrategy: parityStrategy
+                ),
+                tripletCount: nil
+            )
+        }
 	}
 
 	/// Sucht Euler-Ziegel durch direktes Durchlaufen aller Kantenkombinationen.
