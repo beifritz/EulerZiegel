@@ -7,6 +7,12 @@
 - Ausnahmen: Code, API-Bezeichner, Fehlermeldungen und Zitate dürfen in Originalsprache bleiben; in diesen Fällen eine kurze deutsche Einordnung/Summary voranstellen, wenn sinnvoll.
 - Bei expliziter Anweisung durch [VI] kann temporär auf Englisch geantwortet werden; danach wieder Deutsch.
 
+## Mathematische Formeln im Chat
+
+- Formeln als LaTeX in Codeblöcken mit Sprachkennung `latex` ausgeben, damit sie im Xcode-Chat unverfälscht kopierbar bleiben.
+- Kurze Formeln möglichst auf einer Zeile halten und bei Bedarf in normalem Text erläutern.
+- Die mathematische Bedeutung darf durch die Formatierung nicht verändert werden.
+
 ## Arbeitsweise
 - Aufgaben in der aufgeführten Reihenfolge und in kleinen, überprüfbaren Schritten bearbeiten.
 - Vor Änderungen `README.md`, `CHANGELOG.md` und die für die Aufgabe relevante Projektdokumentation beachten.

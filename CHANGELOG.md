@@ -4,7 +4,13 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-11-14
+
 ### Added
+
+- Ausgabe mathematischer Formeln im Chat als LaTeX in `latex`-Codeblöcken
+  in `AGENTS.md` vereinbart, um Darstellungsfehler in Xcode zu umgehen
+  und die Ausdrücke unverfälscht kopierbar zu halten.
 
 - Historische UserDefaults-Datei `docs/OldPlists/de.beifritz.EulerZiegel.plist`
   zur späteren Rekonstruktion der alten Implementierung aufbewahrt.
@@ -29,6 +35,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Changed
 
+- Release 0.1.1: alle vier Targets auf Marketing-Version `0.1.1` und
+  Buildnummer `2` gesetzt.
+
 - Primitive Euclid-Parameter werden zuerst auf unterschiedliche Parität geprüft;
   der ggT wird nur für verbleibende Kandidaten berechnet.
 
@@ -45,6 +54,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   Algorithmen und Core-API bleiben unverändert.
 
 ### Validation
+
+- Release 0.1.1: CLI über Xcode erfolgreich gebaut; vollständige Core- und
+  Profiltests über das Scheme `EulerZiegelCore` in Debug erfolgreich ausgeführt
+  (einschließlich Build der GUI). Versionsfelder und Git-Diff geprüft.
+- Tests benötigen die Debug-Konfiguration mit aktivierter Testbarkeit;
+  der Release-Testversuch scheiterte am ohne `-enable-testing` gebauten Core.
 
 - Skalierungsgrenzen: Xcode-Build und vollständige Core-/Profiltests erfolgreich;
   zusätzliche Tests prüfen inklusive Grenzen, leere Skalierungsintervalle,
