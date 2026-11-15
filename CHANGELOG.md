@@ -4,6 +4,20 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+### Added
+
+- Persönliche Forschungs- und GUI-Ziele in `docs/ProjectNotes.md` festgehalten:
+  primitive Ziegel, Formen und Zählfunktion mit Schranken erkunden; GUI auf
+  verlässlichen Daten schrittweise entwickeln, im Rahmen der eigenen Hardware.
+- Separates m/n-Experiment und Voraussetzung einer möglichen Core-Übernahme
+  in den Projektaufgaben vermerkt.
+
+### Changed
+
+- Offene Aufgaben in `docs/ProjectNotes.md` gestrafft: Wiederholungen des
+  Zielbilds und bereits abgeschlossene Profilverwaltung entfernt; nächste
+  GUI-Aufgabe, separates m/n-Experiment und spätere Performance-Prüfungen gegliedert.
+
 ## [0.1.1] - 2026-11-14
 
 ### Added
