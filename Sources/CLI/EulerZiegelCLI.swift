@@ -10,8 +10,8 @@ import Foundation
 #if EULER_CLI
 	@main
 	struct EulerZiegelCLI {
-		static func main() {
-			let code = CLIController.run()
+		static func main() async {
+			let code = await CLIController.run()
 			exit(Int32(code))
 		}
 	}

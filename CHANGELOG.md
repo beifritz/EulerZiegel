@@ -6,6 +6,15 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Added
 
+- MathCore-Counts und `EulerCore.runScanWithCountsAsync`: Tripelzählung aus
+  denselben Seitentabellen, ohne zweiten Suchlauf. CLI auf asynchrone serielle
+  Suche umgestellt; Argumente, Profile und Ausgabe bleiben kompatibel.
+  Obergrenzenfehler liefern Exitcode 2, Task-Abbruch 130. GUI unverändert.
+- Validierung: 16 Package-Tests und 71 Core-/Profiltests bestanden; Xcode-Build
+  und CLI-Kontrollläufe (Euklid: 192 Tripel/1 Ziegel bis 240, Brute Force:
+  10 Ziegel bis 1000, Profil sowie ungültige Obergrenze) erfolgreich.
+
+
 - Asynchrone MathCore-Anbindung über `EulerCore.runScanAsync` mit optionaler
   `BrickScanParallelConfiguration`, eigener Fehler-API und aus MathCore
   abgeleiteter `maximumEdge`. Bestehende synchrone Suche, Counts, CLI und GUI

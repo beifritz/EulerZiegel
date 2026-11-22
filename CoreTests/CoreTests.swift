@@ -5,6 +5,22 @@
 
 import Testing
 
+@Test func asyncCountsMatchReference() async throws {
+    for bounds in [(1, 3), (1, 240), (45, 240), (88, 480)] {
+        for strategy in [BrickSearchStrategy.euclid, .bruteForce(parity: .none), .bruteForce(parity: .oddStride)] {
+            let expected = EulerCore.runScanWithCounts(from: bounds.0, to: bounds.1, strategy: strategy)
+            for workers in [0, 1, 3] {
+                let options = workers == 0 ? nil : try BrickScanParallelConfiguration(rangeSize: 71, maximumConcurrentTasks: workers)
+                let actual = try await EulerCore.runScanWithCountsAsync(
+                    from: bounds.0, to: bounds.1, strategy: strategy, parallel: options
+                )
+                #expect(actual.bricks == expected.bricks)
+                #expect(actual.tripletCount == expected.tripletCount)
+            }
+        }
+    }
+}
+
 @Suite("MathCore-Anbindung")
 struct MathCoreIntegrationTests {
     @Test("Seriell und parallel entsprechen der unabhängigen Referenz",

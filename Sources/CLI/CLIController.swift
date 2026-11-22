@@ -7,7 +7,7 @@ import EulerZiegelCore
 import Foundation
 
 struct CLIController {
-	static func run() -> Int {
+	static func run() async -> Int {
 		let arguments = Array(CommandLine.arguments.dropFirst())
 		let options: CLIOptions
 		do {
@@ -25,11 +25,23 @@ struct CLIController {
 
 		let clock = ContinuousClock()
         let started = clock.now
-        let result = EulerCore.runScanWithCounts(
+        let result: BrickScanResult
+        do {
+            guard options.end <= EulerCore.maximumEdge else {
+                throw ProfileError(message: "Die maximale Kante ist \(EulerCore.maximumEdge).")
+            }
+            result = try await EulerCore.runScanWithCountsAsync(
             from: options.start,
             to: options.end,
             strategy: options.strategy
         )
+        } catch is CancellationError {
+            FileHandle.standardError.write(Data("Suche abgebrochen.\n".utf8))
+            return 130
+        } catch {
+            FileHandle.standardError.write(Data("Fehler: \(error.localizedDescription)\n".utf8))
+            return 2
+        }
         let duration = started.duration(to: clock.now)
         let bricks = result.bricks
 

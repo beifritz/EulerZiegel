@@ -99,6 +99,22 @@ public enum EulerCore {
         strategy: BrickSearchStrategy = .euclid,
         parallel: BrickScanParallelConfiguration? = nil
     ) async throws -> [Brick] {
+        try await runScanWithCountsAsync(from: start, to: end, strategy: strategy, parallel: parallel).bricks
+    }
+
+    /// Sucht über MathCore und zählt die verwendbaren Tripel im selben Lauf.
+    /// - Parameters:
+    ///   - start: Kleinste eingeschlossene Kante, mindestens 1.
+    ///   - end: Größte eingeschlossene Kante, höchstens maximumEdge.
+    ///   - strategy: MN oder Brute-Force-Seitenpaare.
+    ///   - parallel: Optionale Bereichsverarbeitung; nil sucht seriell.
+    /// - Returns: Sortierte Ziegel; Tripelanzahl bei Euklid, bei Brute Force nil.
+    /// - Throws: BrickSearchError bei ungültigen Grenzen, CancellationError bei Abbruch.
+    public static func runScanWithCountsAsync(
+        from start: Int, to end: Int,
+        strategy: BrickSearchStrategy = .euclid,
+        parallel: BrickScanParallelConfiguration? = nil
+    ) async throws -> BrickScanResult {
         try Task.checkCancellation()
         // Vor dem Erzeugen des ClosedRange prüfen, damit umgekehrte Grenzen nicht trapen.
         guard start >= 1, end >= start, end <= maximumEdge else {
@@ -120,24 +136,29 @@ public enum EulerCore {
         let configuration = try MathCore.SearchConfiguration(
             edges: start...end, method: method, bruteForceFilters: filters
         )
-        let results: [MathCore.EulerBrick]
+        let result: MathCore.SearchResult
         if let parallel {
             let options = try MathCore.ParallelConfiguration(
                 rangeSize: parallel.rangeSize,
                 maximumConcurrentTasks: parallel.maximumConcurrentTasks
             )
-            results = try await MathCore.searchParallel(configuration, parallel: options)
+            result = try await MathCore.searchParallelWithCounts(configuration, parallel: options)
         } else {
-            results = try await MathCore.search(configuration)
+            result = try await MathCore.searchWithCounts(configuration)
         }
         var bricks: [Brick] = []
-        bricks.reserveCapacity(results.count)
-        for (index, result) in results.enumerated() {
+        bricks.reserveCapacity(result.bricks.count)
+        for (index, result) in result.bricks.enumerated() {
             if index & 255 == 0 { try Task.checkCancellation() }
             bricks.append(Brick(a: result.a, b: result.b, c: result.c))
         }
         try Task.checkCancellation()
-        return bricks
+        let count: Int?
+        switch strategy {
+        case .euclid: count = result.sidePairCount
+        case .bruteForce: count = nil
+        }
+        return BrickScanResult(bricks: bricks, tripletCount: count)
     }
 
 	/// Erzeugt pythagoräische Tripel für den angegebenen Suchbereich.

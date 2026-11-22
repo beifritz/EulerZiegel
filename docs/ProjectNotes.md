@@ -45,8 +45,11 @@ aus MathCore. Eigene Konfigurations- und Fehlertypen vermeiden einen nötigen
 MathCore-Import bei Aufrufern. Xcode-Build und alle 70 Core-/Profil-Testfälle
 erfolgreich. CLI, GUI und synchrone Suche einschließlich Counts unverändert.
 
-Nächste Etappe: Counts-Vertrag klären und danach CLI/GUI auf asynchrone Suche
-umstellen; GUI-Abbruch tatsächlich weiterreichen. Die folgende Chronik enthält
+Weitere Etappe abgeschlossen: MathCore zählt Seitenpaare im selben Lauf;
+`runScanWithCountsAsync` übernimmt die Anzahl für Euklid, Brute Force bleibt
+bei `nil`. CLI nutzt die neue serielle asynchrone Suche. 16 Package-Tests und
+71 Core-/Profiltests sowie CLI-Kontrollläufe erfolgreich.
+Nächste Etappe: GUI auf asynchrone Suche umstellen und Abbruch weiterreichen. Die folgende Chronik enthält
 auch inzwischen erledigte Schritte der Übergabe.
 
 #### Wiedereinstieg nach der Nutzungslimit-Pause – 21.11.2026

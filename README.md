@@ -95,8 +95,8 @@ Testtarget `EulerZiegelCoreTests` und laufen über das Scheme `EulerZiegelCore`.
 
 Das Target `EulerZiegelCore` verwendet das lokale Package
 `../../../Experimente/EulerZiegel-MN-Array/MathCore` (relativ zum Projektordner).
-Es muss beim Bauen verfügbar sein. CLI und GUI verwenden vorerst die bisherige
-synchrone Suche; die neue Schnittstelle kann separat aufgerufen werden:
+Es muss beim Bauen verfügbar sein. Die CLI verwendet die asynchrone serielle Suche mit Counts; die GUI nutzt
+vorerst die bisherige synchrone Suche. Beispiel mit Parallelisierung:
 
 ```swift
 let parallel = try BrickScanParallelConfiguration(
@@ -112,7 +112,9 @@ Bereich liegen; die obere Grenze ist `EulerCore.maximumEdge` (2.147.483.647).
 Ungültige Grenzen werfen `BrickSearchError`, Task-Abbruch wirft
 `CancellationError`. Das Ergebnis umfasst auch Skalierungen und wird vollständig
 als sortiertes Array gesammelt. Die neue Schnittstelle liefert keine Tripelanzahl;
-die bisherige `runScanWithCounts`-API bleibt verfügbar.
+`runScanWithCountsAsync` liefert zusätzlich die Tripelanzahl bei Euklid
+(bei Brute Force weiterhin `nil`). Die bisherige synchrone API bleibt verfügbar.
+Die CLI lehnt Endwerte oberhalb der MathCore-Grenze mit Exitcode 2 ab.
 
 ## Projektziele
 
