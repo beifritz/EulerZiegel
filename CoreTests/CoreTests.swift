@@ -4,6 +4,64 @@
 //
 
 import Testing
+
+@Suite("MathCore-Anbindung")
+struct MathCoreIntegrationTests {
+    @Test("Seriell und parallel entsprechen der unabhängigen Referenz",
+          arguments: [(1, 1000), (44, 240), (45, 240), (88, 480), (240, 240)])
+    func compare(bounds: (Int, Int)) async throws {
+        let expected = EulerCore.runBruteForceScan(
+            from: bounds.0, to: bounds.1, parityStrategy: .none
+        )
+        for strategy in [BrickSearchStrategy.euclid, .bruteForce(parity: .none),
+                         .bruteForce(parity: .oddStride)] {
+            let serial = try await EulerCore.runScanAsync(
+                from: bounds.0, to: bounds.1, strategy: strategy
+            )
+            #expect(serial == expected)
+            for workers in [1, 3] {
+                let options = try BrickScanParallelConfiguration(
+                    rangeSize: 71, maximumConcurrentTasks: workers
+                )
+                let parallel = try await EulerCore.runScanAsync(
+                    from: bounds.0, to: bounds.1, strategy: strategy, parallel: options
+                )
+                #expect(parallel == expected)
+            }
+        }
+    }
+
+    @Test("Ungültige Grenzen werden geworfen statt einen Range-Trap auszulösen",
+          arguments: [(0, 10), (10, 1), (1, Int.max)])
+    func invalidBounds(bounds: (Int, Int)) async {
+        await #expect(throws: BrickSearchError.invalidEdgeRange) {
+            try await EulerCore.runScanAsync(from: bounds.0, to: bounds.1)
+        }
+    }
+
+    @Test("Neue Obergrenze mit engem Brute-Force-Bereich")
+    func upperBoundary() async throws {
+        #expect(EulerCore.maximumEdge == Int(Int32.max))
+        let result = try await EulerCore.runScanAsync(
+            from: EulerCore.maximumEdge - 4, to: EulerCore.maximumEdge,
+            strategy: .bruteForce(parity: .none)
+        )
+        #expect(result.isEmpty)
+    }
+
+    @Test("Task-Abbruch wird durch die Fassade weitergegeben", arguments: [false, true])
+    func cancellation(parallel: Bool) async throws {
+        let options = parallel
+            ? try BrickScanParallelConfiguration(rangeSize: 71, maximumConcurrentTasks: 2)
+            : nil
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await EulerCore.runScanAsync(from: 1, to: 1000, parallel: options)
+        }
+        await #expect(throws: CancellationError.self) { try await task.value }
+    }
+}
+
 @testable import EulerZiegelCore
 
 @Suite("Mathematische Hilfsfunktionen")

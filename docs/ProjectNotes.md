@@ -34,12 +34,100 @@ Priorität: hoch; aktueller Schwerpunkt.
 - Den bestehenden Core vorerst für GUI-Anforderungen und Fehlerkorrekturen
   anpassen; eine algorithmische Erweiterung separat prüfen (siehe unten).
 
-### 2. Separates m/n-Experiment prüfen
+### 2. MathCore im Experiment vorbereiten und hier integrieren
 
-- Das m/n-Verfahren mit parallelen Kantenbereichen wird separat im Projekt
-  `EulerZiegel-MN-Array` unter `Developer/Experimente` untersucht; Messungen
-  stehen dort in `MESSUNGEN.md`. Eine Übernahme in den Core erst nach Prüfung
-  von Suchvertrag und Ergebnisgleichheit. GPU-/NPU-Ideen bleiben zurückgestellt.
+Vereinbarter Übergabeweg [VI] – 21.11.2026; erste Core-Anbindung abgeschlossen.
+
+Stand 22.11.2026: Lokales Package eingebunden. `EulerCore.runScanAsync`
+liefert sortierte `[Brick]`; optionale `BrickScanParallelConfiguration`
+steuert Bereichsgröße und Workerzahl. `EulerCore.maximumEdge` stammt direkt
+aus MathCore. Eigene Konfigurations- und Fehlertypen vermeiden einen nötigen
+MathCore-Import bei Aufrufern. Xcode-Build und alle 70 Core-/Profil-Testfälle
+erfolgreich. CLI, GUI und synchrone Suche einschließlich Counts unverändert.
+
+Nächste Etappe: Counts-Vertrag klären und danach CLI/GUI auf asynchrone Suche
+umstellen; GUI-Abbruch tatsächlich weiterreichen. Die folgende Chronik enthält
+auch inzwischen erledigte Schritte der Übergabe.
+
+#### Wiedereinstieg nach der Nutzungslimit-Pause – 21.11.2026
+
+Aktualisierung 22.11.2026: Pause durch [VI] beendet. Experiment bis Commit
+`645654d` geprüft; alle 15 Package-Tests unabhängig erfolgreich ausgeführt
+(`swift test`, Debug, Build/Cache unter `/tmp`). Die folgenden Angaben vom
+21.11. beschreiben den damaligen Übergabestand.
+
+- Aktuell `SearchConfiguration.maximumEdge = Int(Int32.max)` = 2.147.483.647:
+  zwei Kantenquadrate passen in Int64; für drei Kantenquadrate bei Bedarf
+  UInt64 verwenden. Die MN-Grenzberechnung bleibt innerhalb von Int64.
+- Ein Worker berechnet Bereiche jetzt direkt im aufrufenden Task; Tests
+  bestätigen Ergebnisgleichheit, Abbruch und vorzeitiges Iterationsende.
+- Integrationsvorbereitung: Die verfügbaren Xcode-Werkzeuge können keine lokale
+  Package-Abhängigkeit hinzufügen. In Xcode den oben genannten MathCore-Ordner
+  als lokales Package hinzufügen und Produkt `MathCore` dem Target
+  `EulerZiegelCore` zuordnen; danach Adapter implementieren.
+- Kompatibilität konkret: MathCore liefert bisher keine Tripelanzahl;
+  `runScanWithCounts` darf diese nicht stillschweigend verlieren oder einen
+  zweiten teuren Suchlauf auslösen. Bestehende synchrone Referenz vorerst
+  erhalten und neue asynchrone Suche separat anbinden. Profilgrenzen später
+  zentral von MathCore ableiten. `Brick.volume: Int` ist für große Kanten
+  nicht überlaufsicher und darf nicht ungeprüft für deren Anzeige dienen.
+
+- [VI]: Bei nur noch 1 % des 5h-Limits Arbeit pausiert; nächste Runde mit
+  erneuertem Budget fortsetzen. Jetzt ausschließlich Dokumentation sichern.
+- Package-Pfad: `/Users/<user>/Developer/Experimente/EulerZiegel-MN-Array/MathCore`.
+  Geprüfter Experiment-Commit: `b81cf5968ca9caf25a675ced0eac09ca543b3dfa`
+  (`Refine MathCore memory and generator bounds`).
+- Quelltextprüfung durch [CA]: gemeinsamer SidePairs/scanC-Weg, globaler
+  Kantenvertrag, begrenzte Parallelität, kooperativer Abbruch und exakt
+  korrigierte Quadratprüfung vorhanden. Öffentliche Einstiegspunkte:
+  `search`, `searchRanges`, `searchParallel`; Konfiguration über
+  `SearchConfiguration` und `ParallelConfiguration`.
+- Nachbesserungen geprüft: verbrauchte Ergebnisgruppen werden vor der nächsten
+  Berechnung und beim abschließenden Abruf freigegeben; engere m-Grenze durch
+  ganzzahlig korrigierte Wurzeln abgesichert; Paarreserve auf eine Million
+  begrenzt. Zwei gezielte Tests ergänzt. Tests hier nicht erneut ausgeführt;
+  ein erfolgreicher Testlauf wurde von [CA] nicht unabhängig bestätigt.
+- Unterstützte maximale Kante: 1.753.413.056 auf 64-Bit-Plattformen.
+  Primitive-Auswahl bleibt offen (ggT aller drei Kanten = 1); aktuell auch
+  Skalierungen. Historische Messwerte gelten nicht ungeprüft für das Package.
+- Nächste Schritte: Git-Stand und Package-Tests prüfen, lokale Abhängigkeit
+  einbinden, über `EulerCore` anschließen. Counts, Profiloptionen und bisherige
+  synchrone APIs vor Anpassung abgleichen; keinen blockierenden Async-Adapter
+  einführen. Anschließend CLI/GUI einschließlich echtem Abbruch anbinden und
+  Core-/Profiltests sowie kleine Ergebnisvergleiche ausführen.
+- Hier bisher keine MathCore-Codeintegration vorgenommen. Keine großen
+  Benchmarks nötig; kein Push ohne Auftrag. Dokumentationsstand vor einem
+  späteren Commit mit `git status` prüfen.
+
+#### Übergabeanforderungen und Integrationsweg
+
+- Der Agent im separaten Projekt `EulerZiegel-MN-Array` bereitet das Swift-Package
+  `MathCore` vor. Zuerst öffentliche Schnittstelle und Package-Struktur abstimmen.
+  Messstände und `MESSUNGEN.md` bleiben als Referenz erhalten.
+- m/n und Brute Force erzeugen gemeinsame `SidePairs`; ScanC bildet daraus
+  eindeutige Ziegel mit `a > b > c`, einschließlich Skalierungen.
+- Globale Kantengrenzen `start...end` gelten für alle drei Kanten. Parallele
+  Teilbereiche begrenzen nur die größte Kante; kleinere Partner dürfen unter
+  der Teilbereichsgrenze liegen, aber nicht unter `start`. Das Experiment mit
+  nur einer Obergrenze entspricht `start = 1`.
+- Serielle und parallele Suche mit gleichen Ergebnissen; Bereichsgröße und
+  maximale Anzahl aktiver Aufgaben konfigurierbar. Swift Concurrency ohne
+  Combine, kooperativer Abbruch auch während der Berechnung.
+- Ergebnisse gesammelt für kleine Läufe und bereichsweise für große Läufe
+  bereitstellen; Reihenfolge und Speicherverhalten der Ausgabe dokumentieren.
+  CLI, GUI, CSV-Export und Konsolenausgabe bleiben außerhalb des Packages.
+- Zahlenbereich und Eingabefehler dokumentieren; Quadratprüfungen mit exakter
+  Integer-Arithmetik absichern. Swift-Testing-Tests für Erzeuger, ScanC,
+  Grenzen, Parallelität und Abbruch; unabhängige direkte Referenz für kleine Läufe.
+- Übergabe: `Package.swift`, Quellen, Tests, kurze Integrationsanleitung,
+  Aufrufbeispiele und geprüfter Commit; keine fest eingebauten absoluten Pfade.
+- Hier anschließend als lokale Package-Abhängigkeit einbinden. `EulerCore`
+  zunächst als Übergangsfassade erhalten; bestehende APIs, Counts und
+  Profiloptionen auf Kompatibilität prüfen. Asynchrone Aufrufe und echten
+  GUI-Abbruch anschließen, ohne asynchrone Arbeit synchron zu blockieren.
+- Vor Ablösung der bisherigen Implementierung vorhandene Core-/Profiltests
+  und Ergebnisvergleiche ausführen. Große Benchmarks nur bei konkretem Bedarf;
+  GPU-/NPU-Ideen bleiben zurückgestellt.
 
 ### 3. Spätere Performance-Untersuchungen
 

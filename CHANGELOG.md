@@ -6,6 +6,29 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Added
 
+- Asynchrone MathCore-Anbindung über `EulerCore.runScanAsync` mit optionaler
+  `BrickScanParallelConfiguration`, eigener Fehler-API und aus MathCore
+  abgeleiteter `maximumEdge`. Bestehende synchrone Suche, Counts, CLI und GUI
+  bleiben unverändert.
+- Validierung am 22.11.2026: Xcode-Build einschließlich Tests erfolgreich;
+  alle 70 Core-/Profil-Testfälle bestanden. Neue Vergleiche prüfen MN und
+  beide Brute-Force-Paritätsoptionen seriell und mit 1/3 Workern gegen die
+  unabhängige Referenz, außerdem ungültige Grenzen, Obergrenze und Abbruch.
+
+- MathCore-Stand `645654d` erneut geprüft: neue maximale Kante
+  2.147.483.647 und direkter Ein-Worker-Pfad berücksichtigt; alle 15
+  Package-Tests am 22.11.2026 erfolgreich ausgeführt. Integrationshinweise
+  zu Package-Zuordnung, Counts und großer Kantenarithmetik festgehalten.
+
+- MathCore-Übergabeanforderungen und späteren Integrationsweg in
+  `docs/ProjectNotes.md` festgehalten: gemeinsamer Suchvertrag, begrenzte
+  Parallelität, Abbruch und Validierung. Package inzwischen im Experiment
+  vorbereitet; Integration hier noch offen.
+- Wiedereinstiegsstand zur Nutzungslimit-Pause dokumentiert: Experiment-Commit
+  `b81cf59` im Quelltext geprüft, Speicherfreigabe und exakte MN-Grenze
+  nachgebessert; nächste Integrationsschritte und noch ausstehende lokale
+  Testbestätigung festgehalten. Keine Codeintegration vorgenommen.
+
 - Persönliche Forschungs- und GUI-Ziele in `docs/ProjectNotes.md` festgehalten:
   primitive Ziegel, Formen und Zählfunktion mit Schranken erkunden; GUI auf
   verlässlichen Daten schrittweise entwickeln, im Rahmen der eigenen Hardware.

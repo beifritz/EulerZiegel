@@ -12,6 +12,7 @@
 		9F0F11CF307D61800086ED38 /* EulerZiegelCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		9F0F1207307D71550086ED38 /* EulerZiegelCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; };
 		9F0F1208307D71550086ED38 /* EulerZiegelCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		9F1C1B6830B284DE007BA625 /* MathCore in Frameworks */ = {isa = PBXBuildFile; productRef = 9F1C1B6730B284DE007BA625 /* MathCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -194,6 +195,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9F1C1B6830B284DE007BA625 /* MathCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -278,6 +280,7 @@
 			);
 			name = EulerZiegelCore;
 			packageProductDependencies = (
+				9F1C1B6730B284DE007BA625 /* MathCore */,
 			);
 			productName = Core;
 			productReference = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */;
@@ -392,6 +395,7 @@
 			mainGroup = 9FF7BCC52E24129300648410;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				9F1C1B6630B284DE007BA625 /* XCLocalSwiftPackageReference "../../../Experimente/EulerZiegel-MN-Array/MathCore" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 9FF7BCCF2E24129300648410 /* Products */;
@@ -935,6 +939,20 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		9F1C1B6630B284DE007BA625 /* XCLocalSwiftPackageReference "../../../Experimente/EulerZiegel-MN-Array/MathCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "../../../Experimente/EulerZiegel-MN-Array/MathCore";
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		9F1C1B6730B284DE007BA625 /* MathCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = MathCore;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 9FF7BCC62E24129300648410 /* Project object */;
 }

@@ -91,6 +91,29 @@ aber nicht zum Core-Framework. Der Core erhält die Werte über seine
 unveränderte API. Die Profil- und Integrationstests liegen im bestehenden
 Testtarget `EulerZiegelCoreTests` und laufen über das Scheme `EulerZiegelCore`.
 
+## Asynchrone Core-Schnittstelle
+
+Das Target `EulerZiegelCore` verwendet das lokale Package
+`../../../Experimente/EulerZiegel-MN-Array/MathCore` (relativ zum Projektordner).
+Es muss beim Bauen verfügbar sein. CLI und GUI verwenden vorerst die bisherige
+synchrone Suche; die neue Schnittstelle kann separat aufgerufen werden:
+
+```swift
+let parallel = try BrickScanParallelConfiguration(
+    rangeSize: 250, maximumConcurrentTasks: 3
+)
+let bricks = try await EulerCore.runScanAsync(
+    from: 1, to: 1000, strategy: .euclid, parallel: parallel
+)
+```
+
+Ohne `parallel` läuft die Suche seriell. Alle drei Kanten müssen im angegebenen
+Bereich liegen; die obere Grenze ist `EulerCore.maximumEdge` (2.147.483.647).
+Ungültige Grenzen werfen `BrickSearchError`, Task-Abbruch wirft
+`CancellationError`. Das Ergebnis umfasst auch Skalierungen und wird vollständig
+als sortiertes Array gesammelt. Die neue Schnittstelle liefert keine Tripelanzahl;
+die bisherige `runScanWithCounts`-API bleibt verfügbar.
+
 ## Projektziele
 
 - Mathematisches Interesse: Arbeit mit pythagoräischen Tripeln und dem Euler‑Ziegel.  

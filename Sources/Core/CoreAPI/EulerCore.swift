@@ -12,6 +12,34 @@
 //
 
 import Foundation
+import MathCore
+
+/// Konfigurationsfehler der asynchronen Suche; Abbruch wirft separat CancellationError.
+public enum BrickSearchError: Error, Equatable, Sendable {
+    case invalidEdgeRange
+    case invalidParallelConfiguration
+}
+
+/// Bereichsgröße und maximale Workerzahl der asynchronen MathCore-Suche.
+public struct BrickScanParallelConfiguration: Sendable {
+    /// Anzahl größter Kanten pro Arbeitsbereich.
+    public let rangeSize: Int
+    /// Maximale Anzahl gleichzeitig berechneter Bereiche.
+    public let maximumConcurrentTasks: Int
+
+    /// Erstellt eine geprüfte Bereichskonfiguration.
+    /// - Parameters:
+    ///   - rangeSize: Positive Bereichsgröße.
+    ///   - maximumConcurrentTasks: Positive Workerzahl; 1 verarbeitet Bereiche direkt.
+    /// - Throws: BrickSearchError.invalidParallelConfiguration bei nicht positiven Werten.
+    public init(rangeSize: Int, maximumConcurrentTasks: Int) throws {
+        guard rangeSize > 0, maximumConcurrentTasks > 0 else {
+            throw BrickSearchError.invalidParallelConfiguration
+        }
+        self.rangeSize = rangeSize
+        self.maximumConcurrentTasks = maximumConcurrentTasks
+    }
+}
 
 /// Steuert, ob die Brute-Force-Suche unmögliche Paritätskombinationen überspringt.
 public enum BruteForceParityStrategy: Sendable {
@@ -50,6 +78,68 @@ public struct BrickScanResult: Sendable {
 ///
 /// Implementierungsdetails bleiben im internen Bereich `CoreImpl` verborgen.
 public enum EulerCore {
+    /// Maximale Kante der asynchronen MathCore-Suche (Flächendiagonalen in Int64).
+    public static let maximumEdge = MathCore.SearchConfiguration.maximumEdge
+
+    /// Sucht über MathCore und sammelt alle Ziegel einschließlich Skalierungen.
+    ///
+    /// Der globale Bereich gilt für alle drei Kanten. Bei Brute Force erzeugt
+    /// MathCore Seitenpaare; oddStride wird auf den ergebnisgleichen Paritätsfilter
+    /// abgebildet. Die synchrone Referenz und ihre Counts bleiben separat verfügbar.
+    /// - Parameters:
+    ///   - start: Kleinste Kante, mindestens 1.
+    ///   - end: Größte Kante, höchstens maximumEdge und mindestens start.
+    ///   - strategy: MN über euclid oder Brute-Force-Seitenpaare.
+    ///   - parallel: Optional begrenzte Bereichsverarbeitung; nil sucht seriell.
+    /// - Returns: Nach a, b, c aufsteigend sortierte Ziegel; alle liegen im Speicher.
+    /// - Throws: BrickSearchError bei ungültigen Grenzen oder CancellationError bei Abbruch.
+    public static func runScanAsync(
+        from start: Int,
+        to end: Int,
+        strategy: BrickSearchStrategy = .euclid,
+        parallel: BrickScanParallelConfiguration? = nil
+    ) async throws -> [Brick] {
+        try Task.checkCancellation()
+        // Vor dem Erzeugen des ClosedRange prüfen, damit umgekehrte Grenzen nicht trapen.
+        guard start >= 1, end >= start, end <= maximumEdge else {
+            throw BrickSearchError.invalidEdgeRange
+        }
+        let method: MathCore.SidePairMethod
+        let filters: MathCore.BruteForceFilters
+        switch strategy {
+        case .euclid:
+            method = .mn
+            filters = []
+        case .bruteForce(let parity):
+            method = .bruteForce
+            switch parity {
+            case .none: filters = []
+            case .oddStride: filters = .parity
+            }
+        }
+        let configuration = try MathCore.SearchConfiguration(
+            edges: start...end, method: method, bruteForceFilters: filters
+        )
+        let results: [MathCore.EulerBrick]
+        if let parallel {
+            let options = try MathCore.ParallelConfiguration(
+                rangeSize: parallel.rangeSize,
+                maximumConcurrentTasks: parallel.maximumConcurrentTasks
+            )
+            results = try await MathCore.searchParallel(configuration, parallel: options)
+        } else {
+            results = try await MathCore.search(configuration)
+        }
+        var bricks: [Brick] = []
+        bricks.reserveCapacity(results.count)
+        for (index, result) in results.enumerated() {
+            if index & 255 == 0 { try Task.checkCancellation() }
+            bricks.append(Brick(a: result.a, b: result.b, c: result.c))
+        }
+        try Task.checkCancellation()
+        return bricks
+    }
+
 	/// Erzeugt pythagoräische Tripel für den angegebenen Suchbereich.
 	/// - Parameters:
 	///   - start: Einschließlich Startwert für die relevante Kathete.
