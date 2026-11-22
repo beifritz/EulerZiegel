@@ -6,6 +6,14 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Added
 
+- Geprüfte Seitenpaarsuche aus Experiment-Commit `ac80aa4` als interne
+  Framework-Implementierung unter CoreImpl übernommen, inklusive aller
+  16 Package-Tests. EulerCore benötigt im Quelltext keinen MathCore-Import
+  mehr. Externe Package- und Produktzuordnung entfernt: EulerZiegelCore
+  ist eigenständig. Anschließender Xcode-Build und alle 87 Core-/Profiltests
+  am 22.11.2026 erfolgreich.
+
+
 - MathCore-Counts und `EulerCore.runScanWithCountsAsync`: Tripelzählung aus
   denselben Seitentabellen, ohne zweiten Suchlauf. CLI auf asynchrone serielle
   Suche umgestellt; Argumente, Profile und Ausgabe bleiben kompatibel.

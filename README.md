@@ -93,10 +93,12 @@ Testtarget `EulerZiegelCoreTests` und laufen über das Scheme `EulerZiegelCore`.
 
 ## Asynchrone Core-Schnittstelle
 
-Das Target `EulerZiegelCore` verwendet das lokale Package
-`../../../Experimente/EulerZiegel-MN-Array/MathCore` (relativ zum Projektordner).
-Es muss beim Bauen verfügbar sein. Die CLI verwendet die asynchrone serielle Suche mit Counts; die GUI nutzt
-vorerst die bisherige synchrone Suche. Beispiel mit Parallelisierung:
+Die geprüfte Seitenpaarsuche liegt jetzt intern unter `Sources/Core/CoreImpl`;
+die öffentliche Schnittstelle bleibt `EulerCore`. Die CLI verwendet die
+asynchrone serielle Suche mit Counts, die GUI vorerst die synchrone Referenz.
+Das Framework ist eigenständig; das externe MathCore-Package und der
+Experimentpfad werden zum Bauen nicht mehr benötigt.
+Beispiel mit Parallelisierung:
 
 ```swift
 let parallel = try BrickScanParallelConfiguration(

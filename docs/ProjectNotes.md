@@ -34,7 +34,18 @@ Priorität: hoch; aktueller Schwerpunkt.
 - Den bestehenden Core vorerst für GUI-Anforderungen und Fehlerkorrekturen
   anpassen; eine algorithmische Erweiterung separat prüfen (siehe unten).
 
-### 2. MathCore im Experiment vorbereiten und hier integrieren
+### 2. Eigenständiges Core-Framework
+
+Aktueller Stand: Implementierung aus Experiment-Commit `ac80aa4` nach
+`CoreImpl/SidePairSearch.swift` übernommen, ausschließlich interne Typen.
+Alle 16 bisherigen Package-Tests liegen jetzt im Framework-Testtarget.
+`EulerCore` verwendet keine MathCore-Imports mehr; öffentliche API unverändert.
+Abgeschlossen am 22.11.2026: [VI] hat die Package- und Produktzuordnung in
+Xcode entfernt. Anschließender Build und alle 87 Framework-/Profiltests
+bestanden. Das Framework benötigt das Experiment nicht mehr.
+Nächste Etappe: GUI auf die asynchrone Suche umstellen, inklusive echtem Abbruch.
+
+#### Historischer Übergabeverlauf
 
 Vereinbarter Übergabeweg [VI] – 21.11.2026; erste Core-Anbindung abgeschlossen.
 

@@ -12,7 +12,6 @@
 //
 
 import Foundation
-import MathCore
 
 /// Konfigurationsfehler der asynchronen Suche; Abbruch wirft separat CancellationError.
 public enum BrickSearchError: Error, Equatable, Sendable {
@@ -79,7 +78,7 @@ public struct BrickScanResult: Sendable {
 /// Implementierungsdetails bleiben im internen Bereich `CoreImpl` verborgen.
 public enum EulerCore {
     /// Maximale Kante der asynchronen MathCore-Suche (Flächendiagonalen in Int64).
-    public static let maximumEdge = MathCore.SearchConfiguration.maximumEdge
+    public static let maximumEdge = SearchConfiguration.maximumEdge
 
     /// Sucht über MathCore und sammelt alle Ziegel einschließlich Skalierungen.
     ///
@@ -120,8 +119,8 @@ public enum EulerCore {
         guard start >= 1, end >= start, end <= maximumEdge else {
             throw BrickSearchError.invalidEdgeRange
         }
-        let method: MathCore.SidePairMethod
-        let filters: MathCore.BruteForceFilters
+        let method: SidePairMethod
+        let filters: BruteForceFilters
         switch strategy {
         case .euclid:
             method = .mn
@@ -133,18 +132,18 @@ public enum EulerCore {
             case .oddStride: filters = .parity
             }
         }
-        let configuration = try MathCore.SearchConfiguration(
+        let configuration = try SearchConfiguration(
             edges: start...end, method: method, bruteForceFilters: filters
         )
-        let result: MathCore.SearchResult
+        let result: SearchResult
         if let parallel {
-            let options = try MathCore.ParallelConfiguration(
+            let options = try ParallelConfiguration(
                 rangeSize: parallel.rangeSize,
                 maximumConcurrentTasks: parallel.maximumConcurrentTasks
             )
-            result = try await MathCore.searchParallelWithCounts(configuration, parallel: options)
+            result = try await searchParallelWithCounts(configuration, parallel: options)
         } else {
-            result = try await MathCore.searchWithCounts(configuration)
+            result = try await searchWithCounts(configuration)
         }
         var bricks: [Brick] = []
         bricks.reserveCapacity(result.bricks.count)
