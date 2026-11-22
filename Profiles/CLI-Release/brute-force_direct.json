@@ -1,0 +1,7 @@
+{
+    "algorithm": "brute-force",
+    "end": 50000,
+    "mode": "direct",
+    "name": "Release",
+    "start": 1
+}

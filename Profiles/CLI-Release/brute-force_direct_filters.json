@@ -1,0 +1,8 @@
+{
+    "algorithm": "brute-force",
+    "end": 50000,
+    "filters": "parity,residues",
+    "mode": "direct",
+    "name": "Release",
+    "start": 1
+}

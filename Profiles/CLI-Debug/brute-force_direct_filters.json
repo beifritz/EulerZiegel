@@ -1,0 +1,8 @@
+{
+    "algorithm": "brute-force",
+    "end": 5000,
+    "filters": "parity,residues",
+    "mode": "direct",
+    "name": "Debug",
+    "start": 1
+}

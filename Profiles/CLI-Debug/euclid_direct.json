@@ -1,0 +1,7 @@
+{
+    "algorithm": "euclid",
+    "end": 5000,
+    "mode": "direct",
+    "name": "Debug",
+    "start": 1
+}

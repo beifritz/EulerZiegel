@@ -125,7 +125,8 @@ Kombinationen; die Profilschicht prüft zusätzlich Format und Namen.
 
 Alle hinterlegten Profile sind auf dieses Format umgestellt. Es gibt keine
 Versionsprüfung oder automatische Übersetzung früherer Profilformate.
-Die Dateinamen bleiben erhalten, damit gespeicherte Pfade weiter funktionieren.
+Die CLI-Profile sind nach Algorithmus, Modus und optionalen Filtern benannt.
+Optionale Felder dürfen fehlen; beim Speichern werden ihre Defaults ausgegeben.
 `Sources/Configuration` enthält Dateiformat und Dateiverwaltung und wird
 von CLI, GUI und Tests geteilt; diese Quellen gehören nicht zum Core-Framework.
 

@@ -95,6 +95,15 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Changed
 
+- CLI-Profile von [VI] nach Algorithmus, Modus und Filtern neu geordnet;
+  Scheme- und Testpfade abgeglichen, JSON-Abschlusskommas entfernt. Euklid mit
+  Filtern verwendet SidePairs; direkte Euklid-Profile bleiben ohne Filter.
+  Suchgrenzen 5.000 (Debug) und 50.000 (Release) beibehalten.
+- Profilprüfung akzeptiert fehlende optionale Felder und prüft weiterhin
+  aktuelle Schlüssel sowie vollständigen Encoding-Rundlauf. Build erfolgreich;
+  alle neun gespeicherten Profilfälle laut Testprotokoll bestanden
+  (Xcode-Werkzeugzusammenfassung meldete irrtümlich null Tests).
+
 - ProjectNotes vollständig auf aktuelle Richtung und offene Aufgaben reduziert:
   erledigte MathCore-Übergaben, Nutzungslimit-Pausen, alte API-/Grenzangaben und
   wiederholte Teststände entfernt. KISS-Richtung und Forschungsziele erhalten;

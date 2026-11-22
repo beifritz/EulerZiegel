@@ -169,8 +169,10 @@ struct ProfileTests {
 }
 
 @Test("Alle hinterlegten Profile verwenden das aktuelle Format", arguments: [
-    "CLI-Debug/euclid.json", "CLI-Debug/brute-force_none.json", "CLI-Debug/brute-force_odd-stride.json",
-    "CLI-Release/euclid.json", "CLI-Release/brute-force_none.json", "CLI-Release/brute-force_odd-stride.json",
+    "CLI-Debug/euclid_direct.json", "CLI-Debug/brute-force_direct.json", "CLI-Debug/brute-force_direct_filters.json",
+    "CLI-Debug/euclid_side-pairs_filters.json",
+    "CLI-Release/euclid_direct.json", "CLI-Release/brute-force_direct.json", "CLI-Release/brute-force_direct_filters.json",
+    "CLI-Release/euclid_side-pairs_filters.json",
     "CoreTests/vergleich.json"
 ])
 func storedProfiles(path: String) throws {
@@ -179,9 +181,12 @@ func storedProfiles(path: String) throws {
     let data = try Data(contentsOf: url)
     let profile = try RunProfileStore.decode(data)
     let expectedKeys: Set<String> = ["name", "start", "end", "algorithm", "mode", "filters", "workers", "rangeSize"]
-    for content in [data, try RunProfileStore.encode(profile)] {
-        let object = try #require(JSONSerialization.jsonObject(with: content) as? [String: Any])
-        #expect(Set(object.keys) == expectedKeys)
-    }
+    let requiredKeys: Set<String> = ["name", "start", "end", "algorithm", "mode"]
+    let input = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    #expect(requiredKeys.isSubset(of: Set(input.keys)))
+    #expect(Set(input.keys).isSubset(of: expectedKeys))
+    let encoded = try RunProfileStore.encode(profile)
+    let output = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+    #expect(Set(output.keys) == expectedKeys)
     #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)) == profile)
 }

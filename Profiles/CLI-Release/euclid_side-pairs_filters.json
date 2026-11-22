@@ -1,0 +1,8 @@
+{
+    "algorithm": "euclid",
+    "end": 50000,
+    "filters": "parity,residues",
+    "mode": "side-pairs",
+    "name": "Release",
+    "start": 1
+}
