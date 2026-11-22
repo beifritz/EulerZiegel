@@ -10,7 +10,7 @@ struct AlgorithmSelectionTests {
         for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
             for mode in [BrickSearchMode.direct, .sidePairs] {
                 let workers = mode == .sidePairs ? [1, 3] : [1]
-                let filters: [BrickSearchFilters] = algorithm == .bruteForce
+                let filters: [BrickSearchFilters] = algorithm == .bruteForce || mode == .sidePairs
                     ? [[], .parity, .residues, [.parity, .residues]] : [[]]
                 for workerCount in workers {
                     for filter in filters {
@@ -35,7 +35,7 @@ struct AlgorithmSelectionTests {
             }
         }
         #expect(throws: BrickSearchError.invalidFilters) {
-            try BrickSearchConfiguration(from: 1, to: 240, filters: .parity)
+            try BrickSearchConfiguration(from: 1, to: 240, mode: .direct, filters: .parity)
         }
         #expect(throws: BrickSearchError.invalidFilters) {
             try BrickSearchConfiguration(from: 1, to: 240, algorithm: .bruteForce, filters: .init(rawValue: 4))
@@ -92,7 +92,7 @@ struct AlgorithmSelectionTests {
         ["--algo", "euclid", "--mode", "direct", "--workers", "2"],
         ["--algo", "brute-force", "--mode", "direct", "--workers", "2"],
         ["--algo", "unknown"], ["--mode", "unknown"],
-        ["--parity", "odd-stride"], ["--filters", "parity"],
+        ["--parity", "odd-stride"], ["--mode", "direct", "--filters", "parity"],
         ["--algo", "euclid", "--mode", "direct", "--filters", "none"],
         ["--algo", "brute-force", "--filters", "unknown"],
         ["--strategy", "side-pair"], ["--generator", "mn"],
@@ -129,6 +129,8 @@ struct AlgorithmSelectionTests {
         model.algorithm = .bruteForce
         model.filters = .residues
         model.algorithm = .euclid
+        #expect(model.filters == .residues)
+        model.mode = .direct
         #expect(model.filters == .none)
     }
 
@@ -225,5 +227,24 @@ extension AlgorithmSelectionTests {
                 #expect(try await EulerCore.search(config).bricks.isEmpty)
             }
         }
+    }
+}
+
+extension AlgorithmSelectionTests {
+    @Test func mnFiltersInCLIAndProfile() throws {
+        for filter in ["none", "parity", "residues", "parity,residues"] {
+            let options = try CLIOptions.parse(["--algo", "euclid", "--filters", filter])
+            #expect(options.profile.mode == .sidePairs)
+            #expect(options.profile.filters.rawValue == filter)
+            #expect(try RunProfileStore.decode(RunProfileStore.encode(options.profile)) == options.profile)
+        }
+        let maximum = EulerCore.maximumEdge
+        let scale = maximum / 4
+        let config = try BrickSearchConfiguration(
+            from: 3 * scale, to: maximum, filters: [.parity, .residues]
+        )
+        let pairs = try sidePairs(configuration: config, largestEdges: (4 * scale)...(4 * scale),
+                                  primitives: [Pair(high: 4, low: 3)])
+        #expect(pairs[4 * scale] == [3 * scale])
     }
 }

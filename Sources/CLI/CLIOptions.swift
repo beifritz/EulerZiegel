@@ -98,7 +98,7 @@ struct CLIOptions {
         if profilePath == nil {
             if explicitOptions.contains("--filters"),
                !BrickSearchConfiguration.supportsFilters(algorithm: profile.algorithm, mode: profile.mode) {
-                throw ProfileError(message: "--filters ist nur für brute-force erlaubt.")
+                throw ProfileError(message: "--filters ist für brute-force und euclid mit --mode side-pairs erlaubt.")
             }
         }
 		try profile.validate()

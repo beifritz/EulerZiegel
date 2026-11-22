@@ -12,7 +12,7 @@ public enum BrickSearchMode: String, Codable, Sendable {
     case sidePairs = "side-pairs"
 }
 
-/// Optionale Vorfilter für beide Brute-Force-Ausführungsarten.
+/// Optionale Vorfilter für Brute Force und die MN-Seitenpaare.
 public struct BrickSearchFilters: OptionSet, Sendable {
     public let rawValue: UInt8
     /// Erstellt eine Filtermenge; die Suchkonfiguration prüft unbekannte Bits.
@@ -44,7 +44,7 @@ public struct BrickSearchConfiguration: Sendable {
 
     /// Gibt an, ob Filter für die Kombination verfügbar sind.
     public static func supportsFilters(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode) -> Bool {
-        algorithm == .bruteForce
+        algorithm == .bruteForce || mode == .sidePairs
     }
 
     /// Erstellt einen geprüften Suchauftrag, bevor ein geschlossener Bereich gebildet wird.
@@ -53,7 +53,7 @@ public struct BrickSearchConfiguration: Sendable {
     ///   - end: Größte Kante, mindestens start und höchstens EulerCore.maximumEdge.
     ///   - algorithm: Euklid oder Brute Force.
     ///   - mode: Direkte Referenz oder Seitenpaare.
-    ///   - filters: Vorfilter für Brute Force.
+    ///   - filters: Vorfilter für Brute Force oder MN-Seitenpaare.
     ///   - workers: Positive Workerzahl; direkte Referenzen erlauben nur 1.
     ///   - rangeSize: Positive Anzahl größter Kanten pro SidePairs-Bereich.
     /// - Throws: BrickSearchError bei ungültigen Werten oder Kombinationen.

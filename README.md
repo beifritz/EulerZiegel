@@ -68,10 +68,11 @@ Bereichsgröße 100.000 und CLI-Suchbereich `1...100`.
 | `brute-force` | Direkte Kantenkombinationen | Brute-Force-Seitenpaare mit scanC |
 
 `--filters none|parity|residues|parity,residues` gilt für Brute Force in beiden
-Modi. `parity` vermeidet zwei ungerade Kanten (direkt über Paritätsschritte),
+Modi sowie Euklid/MN mit `side-pairs`. `parity` vermeidet zwei ungerade Kanten (direkt über Paritätsschritte),
 `residues` verwirft unmögliche Quadratreste modulo 16 vor der exakten Prüfung.
-Ohne Angabe sind alle Filter ausgeschaltet. Euklid akzeptiert kein ausdrückliches
-`--filters`, auch nicht `none`. `--parity`, `--strategy` und `--generator` entfallen.
+Bei MN werden die skalierten Seitenpaare geprüft; korrekt erzeugte Paare bestehen
+diese Prüfungen ohnehin. Ohne Angabe sind alle Filter ausgeschaltet. Nur Euklid
+im Modus `direct` akzeptiert kein ausdrückliches `--filters`, auch nicht `none`. `--parity`, `--strategy` und `--generator` entfallen.
 
 Nur `side-pairs` unterstützt mehrere Worker. `--workers` und `--range-size`
 erwarten positive ganze Zahlen; direkte Referenzen verwenden die Bereichsgröße

@@ -25,4 +25,6 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - SidePair-Erzeugung: Euklid erzeugt Paare über m/n, Brute Force prüft Kathetenpaare direkt. Beide verwenden denselben scanC.
 - Bereichsverarbeitung: Gemeinsamer Ablauf für disjunkte Bereiche größter Kanten. Kleinere Partner beachten die globalen Grenzen; mehrere Worker vorerst nur mit SidePairs.
 - Paritätsfilter (`parity`): Vermeidet zwei ungerade Kanten. Direkte Brute Force verwendet dafür Paritätsschritte (früher `odd-stride`), SidePairs überspringt solche Kathetenpaare.
-- Residuenfilter (`residues`): Optionaler Modulo-16-Vorfilter in beiden Brute-Force-Modi. Unabhängig von `parity` kombinierbar; die exakte Quadratprüfung erfolgt danach.
+- Residuenfilter (`residues`): Optionaler Modulo-16-Vorfilter in beiden Brute-Force-Modi und bei MN-Seitenpaaren. Unabhängig von `parity` kombinierbar; die exakte Quadratprüfung erfolgt danach.
+
+- MN-Filter: `parity` und `residues` prüfen skalierte MN-Seitenpaare vor dem Eintrag in die Tabelle. Bei korrekter Erzeugung bestehen alle Paare diese zusätzlichen Prüfungen.

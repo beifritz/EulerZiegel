@@ -95,6 +95,13 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Changed
 
+- Paritäts-/Residuenfilter auch für Euklid/MN im SidePairs-Modus freigegeben:
+  skalierte Paare werden vor dem Tabelleneintrag geprüft. CLI, GUI und Profile
+  übernehmen die gemeinsame Core-Regel; Euklid direkt bleibt ohne Filter.
+  Bei korrekt erzeugten MN-Paaren sind die Prüfungen redundant. Kosten wurden
+  auf Wunsch von [VI] nicht bewertet; Profilversion 4 bleibt unverändert.
+  Core-Build und alle 131 Tests bestanden, einschließlich Counts und MN-Grenzwert.
+
 - Brute-Force-Filter vereinheitlicht: `BrickSearchFilters` mit `parity` und
   `residues` gilt für direkte Suche und SidePairs. Separate Paritäts-API,
   CLI-Option `--parity` und GUI-Paritätsauswahl entfernt. Neue Läufe ohne Filter;

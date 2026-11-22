@@ -69,7 +69,13 @@ func sidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRang
             for scale in first...last {
                 if scale & 255 == 0 { try Task.checkCancellation() }
                 let low = pair.low * scale
-                if low >= minimum { result[pair.high * scale, default: []].append(low) }
+                guard low >= minimum else { continue }
+                let high = pair.high * scale
+                // Bei gültigen MN-Paaren redundant; dieselben Filter sind bewusst wählbar.
+                guard configuration.filters.allowsParity(high, low) else { continue }
+                if configuration.filters.contains(.residues),
+                   !configuration.filters.allowsSquareCandidate(high * high + low * low) { continue }
+                result[high, default: []].append(low)
             }
         }
     case .bruteForce:
@@ -79,7 +85,7 @@ func sidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRang
             let square = a * a
             for b in minimum..<a {
                 if b & 255 == 0 { try Task.checkCancellation() }
-                if configuration.filters.contains(.parity), a & 1 == 1, b & 1 == 1 { continue }
+                guard configuration.filters.allowsParity(a, b) else { continue }
                 let sum = square + b * b
                 guard configuration.filters.allowsSquareCandidate(sum) else { continue }
                 if isPerfectSquare(sum) { result[a, default: []].append(b) }
@@ -165,6 +171,16 @@ func searchParallelWithCounts(_ configuration: BrickSearchConfiguration, paralle
 
 /// Gemeinsamer optionaler Residuenfilter vor der exakten Quadratprüfung.
 extension BrickSearchFilters {
+    /// Prüft die notwendige Parität zweier Katheten.
+    /// - Parameters:
+    ///   - a: Erste Kathete.
+    ///   - b: Zweite Kathete.
+    /// - Returns: false bei aktivem Paritätsfilter und zwei ungeraden Kanten.
+    func allowsParity(_ a: Int, _ b: Int) -> Bool {
+        !contains(.parity) || a & 1 == 0 || b & 1 == 0
+    }
+
+
     /// Prüft nur notwendige Quadratreste, nicht die Quadrateigenschaft selbst.
     /// - Parameter value: Nichtnegative Summe zweier Kantenquadrate.
     /// - Returns: false bei aktivem Residuenfilter und unmöglichem Rest modulo 16.
