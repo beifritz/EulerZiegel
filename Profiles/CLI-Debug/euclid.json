@@ -1,8 +1,10 @@
 {
-	"end": 1000,
-	"name": "Debug 1 bis 1000",
+	"end": 100000,
+	"name": "Debug 1 bis 100000",
 	"parity": "none",
 	"start": 1,
 	"strategy": "euclid",
-	"version": 1
+	"version": 1,
+	"workers": 1,
+	"rangeSize": 1111111111111
 }

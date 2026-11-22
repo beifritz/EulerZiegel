@@ -1,8 +1,10 @@
 {
-	"end": 100000,
-	"name": "Release 1 bis 100_000",
+	"end": 10000000,
+	"name": "Release 1 bis 10_000_000",
 	"parity": "none",
 	"start": 1,
 	"strategy": "euclid",
-	"version": 1
+	"version": 1,
+	"workers": 100,
+	"rangeSize": 100000
 }

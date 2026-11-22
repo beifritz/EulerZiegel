@@ -21,6 +21,8 @@ struct RunProfile: Codable, Equatable, Sendable {
 	var end = 1_000
 	var strategy: Strategy = .euclid
 	var parity: Parity = .oddStride
+	var workers: Int = 1
+	var rangeSize: Int = 1
 
 	/// Übersetzt die Dateidarstellung in die bestehende Core-API.
 	var coreStrategy: BrickSearchStrategy {

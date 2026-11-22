@@ -30,10 +30,15 @@ struct CLIController {
             guard options.end <= EulerCore.maximumEdge else {
                 throw ProfileError(message: "Die maximale Kante ist \(EulerCore.maximumEdge).")
             }
+			let workers = options.profile.workers
+			let rangeSize = options.profile.rangeSize
+			let parallel = try BrickScanParallelConfiguration(rangeSize: rangeSize, maximumConcurrentTasks: workers)
+
             result = try await EulerCore.runScanWithCountsAsync(
             from: options.start,
             to: options.end,
-            strategy: options.strategy
+            strategy: options.strategy,
+			parallel: parallel
         )
         } catch is CancellationError {
             FileHandle.standardError.write(Data("Suche abgebrochen.\n".utf8))
