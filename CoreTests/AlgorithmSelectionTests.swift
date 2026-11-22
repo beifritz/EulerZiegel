@@ -147,71 +147,9 @@ struct AlgorithmSelectionTests {
         }
     }
 
-    @Test func migrationKeepsGenerators() throws {
-        for strategy in ["euclid", "brute-force"] {
-            for parity in ["none", "odd-stride"] {
-                let json = """
-                {"version":1,"name":"Alt","start":1,"end":240,"strategy":"\(strategy)",
-                "parity":"\(parity)","workers":3,"rangeSize":71}
-                """
-                let profile = try RunProfileStore.decode(Data(json.utf8))
-                #expect(profile.version == 4)
-                #expect(profile.mode == .sidePairs)
-                #expect(profile.algorithm.rawValue == strategy)
-                #expect(profile.filters == (strategy == "brute-force" && parity == "odd-stride" ? .parity : .none))
-                #expect(profile.workers == 3)
-                #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)) == profile)
-            }
-        }
-    }
-
-    @Test func versionTwoPreservesAllFourPaths() async throws {
-        for (strategy, generator, algorithm, mode) in [
-            ("euclid", "mn", BrickSearchAlgorithm.euclid, BrickSearchMode.direct),
-            ("brute-force", "mn", .bruteForce, .direct),
-            ("side-pair", "mn", .euclid, .sidePairs),
-            ("side-pair", "brute-force", .bruteForce, .sidePairs)
-        ] {
-            let workers = mode == .direct ? 1 : 3
-            let filter = generator == "brute-force" ? "parity,residues" : "none"
-            let json = """
-            {"version":2,"name":"V2","start":45,"end":240,"strategy":"\(strategy)",
-            "parity":"odd-stride","generator":"\(generator)","filters":"\(filter)",
-            "workers":\(workers),"rangeSize":71}
-            """
-            let profile = try RunProfileStore.decode(Data(json.utf8))
-            #expect(profile.algorithm == algorithm)
-            #expect(profile.mode == mode)
-            #expect(profile.workers == workers)
-            #expect(profile.filters.rawValue == (algorithm == .bruteForce && mode == .direct ? "parity" : filter))
-            #expect(try await EulerCore.search(profile.configuration()).bricks.isEmpty)
-            let encoded = try RunProfileStore.encode(profile)
-            let object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
-            #expect(object["strategy"] == nil && object["generator"] == nil)
-            #expect(try RunProfileStore.decode(encoded) == profile)
-        }
-    }
 }
 
 extension AlgorithmSelectionTests {
-    @Test func versionThreeParityMigration() throws {
-        for mode in ["direct", "side-pairs"] {
-            for parity in ["none", "odd-stride", "odd-sides"] {
-                let json = """
-                {"version":3,"name":"V3","start":1,"end":240,"algorithm":"brute-force",
-                "mode":"\(mode)","parity":"\(parity)","filters":"none"}
-                """
-                let profile = try RunProfileStore.decode(Data(json.utf8))
-                #expect(profile.version == 4)
-                #expect(profile.filters == (mode == "direct" && parity != "none" ? .parity : .none))
-                let encoded = try RunProfileStore.encode(profile)
-                let object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
-                #expect(object["parity"] == nil)
-                #expect(try RunProfileStore.decode(encoded) == profile)
-            }
-        }
-    }
-
     @Test func residueFilterAndUpperBoundary() async throws {
         let off: BrickSearchFilters = []
         let on: BrickSearchFilters = .residues

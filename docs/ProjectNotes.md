@@ -28,12 +28,13 @@
 Algorithmus (`euclid`/`brute-force`) und Modus (`direct`/`side-pairs`) sind getrennt.
 Standard ist Euklid/SidePairs. CLI und GUI verwenden `BrickSearchConfiguration`
 und `EulerCore.search`, einschließlich Counts. Grenzen, Defaults und gültige
-Kombinationen liegen im Core; Profile werden als Version 4 gespeichert.
-Version 1 bis 3 werden mit ihrer bisherigen Suchbedeutung geladen.
+Kombinationen liegen im Core. Profile verwenden ausschließlich das aktuelle
+JSON-Format ohne Versionierung oder Migration. Alle sieben hinterlegten Profile
+sind angepasst; Suchwerte und Dateipfade bleiben erhalten.
 
 Brute Force in beiden Modi und Euklid/MN im SidePairs-Modus verwenden `filters` mit `none`,
 `parity`, `residues` oder `parity,residues`. Das separate Paritätsfeld entfällt;
-Altprofile werden passend migriert. Neue Läufe starten ohne Filter.
+Neue Läufe starten ohne Filter.
 MN prüft die skalierten Seitenpaare; bei korrekter Erzeugung bleiben alle erhalten.
 Die direkte Suche verwendet jetzt ebenfalls die robuste exakte Quadratprüfung
 und schaltet ihren Modulo-16-Vorfilter nur mit `residues` ein.
@@ -43,7 +44,7 @@ Die von [VI] angenommenen KISS-Punkte sind umgesetzt:
 - Ein primärer Async-Einstieg; alte Async-Strategieadapter entfernt und alle
   Projektaufrufer migriert. Die synchrone Referenz-API bleibt verfügbar.
 - Gemeinsame fachliche Konfiguration statt interner und öffentlicher Duplikate.
-  Profilname, Dateiversion und Migration bleiben außerhalb des Core.
+  Profilname und JSON-Verarbeitung bleiben außerhalb des Core.
 - Gemeinsame Bereichsverarbeitung ohne Vererbung: `RangeResults` verwaltet
   Workergrenze, Task-Abbruch und Ergebnisgruppen. Eine übergebene Funktion
   berechnet den Bereich; ein Worker ruft sie direkt auf. Vorbereitung einmal
@@ -56,8 +57,8 @@ Die von [VI] angenommenen KISS-Punkte sind umgesetzt:
   kein Umkopieren des Ergebnisarrays. Gemeinsame Brick-Sortierung und ggT,
   Triplet-Eigenschaften beim Typ statt in der Fassade.
 
-Core-Build und alle 131 Tests bestanden, einschließlich aller vier Wege,
-Filter, Migrationen, Bereichsgrenzen, Parallelisierung und Abbruch.
+Core-Build und alle 135 Tests bestanden, einschließlich aller vier Wege,
+Filter, Profil-Dateirundläufe, Bereichsgrenzen, Parallelisierung und Abbruch.
 Die neue GUI-Auswahl ist noch nicht interaktiv geprüft. Keine großen Benchmarks.
 
 ## Offene Aufgaben

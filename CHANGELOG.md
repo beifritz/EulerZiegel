@@ -95,6 +95,15 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Changed
 
+- Profilversionierung und sämtliche Migrationen auf Wunsch von [VI] entfernt.
+  RunProfile liest/schreibt ausschließlich das aktuelle Format; Encoding wird
+  wieder automatisch abgeleitet. Defaults für optionale Felder bleiben erhalten.
+- Alle sieben JSON-Profile einschließlich des von [VI] bearbeiteten Debug-Profils
+  umgestellt: Suchwerte und Ausführungsart erhalten, alte Parität in filters
+  übersetzt, version/strategy/parity entfernt. Dateipfade bleiben unverändert.
+  Migrationstests durch Prüfung aller hinterlegten Profile ersetzt.
+  Build einschließlich Testtarget und alle 135 Tests bestanden; keine großen Suchläufe.
+
 - Paritäts-/Residuenfilter auch für Euklid/MN im SidePairs-Modus freigegeben:
   skalierte Paare werden vor dem Tabelleneintrag geprüft. CLI, GUI und Profile
   übernehmen die gemeinsame Core-Regel; Euklid direkt bleibt ohne Filter.

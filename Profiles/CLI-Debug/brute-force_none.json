@@ -1,8 +1,10 @@
 {
-	"end": 1000,
-	"name": "Debug 1 bis 1000",
-	"parity": "none",
-	"start": 1,
-	"strategy": "brute-force",
-	"version": 1
+    "algorithm": "brute-force",
+    "end": 1000,
+    "filters": "none",
+    "mode": "side-pairs",
+    "name": "Debug 1 bis 1000",
+    "rangeSize": 100000,
+    "start": 1,
+    "workers": 1
 }

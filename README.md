@@ -103,11 +103,10 @@ Die GUI startet mit Euklid/SidePairs und dem Bereich `1...1000`.
 
 ### Profilformat und Aufbau
 
-Neue Profile verwenden **Version 4**, zum Beispiel:
+Profile verwenden ein gemeinsames JSON-Format ohne Versionsfeld, zum Beispiel:
 
 ```json
 {
-  "version": 4,
   "name": "Vergleich",
   "start": 1,
   "end": 1000,
@@ -119,26 +118,15 @@ Neue Profile verwenden **Version 4**, zum Beispiel:
 }
 ```
 
-Pflichtfelder: `version`, `name`, `start`, `end`, `algorithm`, `mode`.
+Pflichtfelder: `name`, `start`, `end`, `algorithm`, `mode`.
 Fehlende `filters`, `workers` und `rangeSize` erhalten `none`, 1 und 100.000.
 Der Core prüft Grenzen und erlaubte
 Kombinationen; die Profilschicht prüft zusätzlich Format und Namen.
 
-Altprofile werden beim Laden migriert, ohne die Datei zu ändern:
-
-- Version 1: `euclid` → Euklid/SidePairs; `brute-force` → Brute Force/SidePairs,
-  mit Paritätsfilter bei `odd-stride`.
-- Version 2: `euclid` und `brute-force` bleiben direkte Referenzen; `side-pair`
-  mit `mn` wird Euklid/SidePairs, mit `brute-force` entsprechend Brute Force/SidePairs.
-  Filter, Grenzen und Parallelisierung bleiben erhalten.
-
-Version 3: Direkte Brute Force übernimmt `parity: odd-stride` als
-`filters: parity`; im SidePairs-Modus bleiben die gespeicherten Filter erhalten.
-Auch die alte Schreibweise `odd-sides` wird beim Laden erkannt.
-Für direkte Version-2-Profile gilt dieselbe Paritätsübersetzung.
-
-Speichern schreibt Version 4. Historische Beispielprofile dürfen unverändert
-bleiben. `Sources/Configuration` enthält Dateiformat und Dateiverwaltung und wird
+Alle hinterlegten Profile sind auf dieses Format umgestellt. Es gibt keine
+Versionsprüfung oder automatische Übersetzung früherer Profilformate.
+Die Dateinamen bleiben erhalten, damit gespeicherte Pfade weiter funktionieren.
+`Sources/Configuration` enthält Dateiformat und Dateiverwaltung und wird
 von CLI, GUI und Tests geteilt; diese Quellen gehören nicht zum Core-Framework.
 
 ## Asynchrone Core-Schnittstelle

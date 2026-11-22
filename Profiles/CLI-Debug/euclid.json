@@ -1,10 +1,10 @@
 {
-	"end": 100000,
-	"name": "Debug 1 bis 100000",
-	"parity": "none",
-	"start": 1,
-	"strategy": "euclid",
-	"version": 1,
-	"workers": 1,
-	"rangeSize": 1111111111111
+    "algorithm": "brute-force",
+    "end": 10000,
+    "filters": "parity",
+    "mode": "direct",
+    "name": "Debug 1 bis 100000",
+    "rangeSize": 10000,
+    "start": 1,
+    "workers": 1
 }

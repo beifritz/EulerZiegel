@@ -2,14 +2,14 @@ import Foundation
 import Testing
 import EulerZiegelCore
 
-@Test func parallelProfileCompatibility() throws {
-    let legacy = #"{"version":1,"name":"Alt","start":1,"end":240,"strategy":"euclid","parity":"none"}"#
-    let profile = try RunProfileStore.decode(Data(legacy.utf8))
+@Test func profileDefaults() throws {
+    let minimal = #"{"name":"Minimal","start":1,"end":240,"algorithm":"euclid","mode":"side-pairs"}"#
+    let profile = try RunProfileStore.decode(Data(minimal.utf8))
     #expect(profile.workers == 1)
     #expect(profile.rangeSize == 100_000)
     for field in ["workers", "rangeSize"] {
         for value in ["0", "-1", "null", #""falsch""#] {
-            let json = String(legacy.dropLast()) + ",\"\(field)\":\(value)}"
+            let json = String(minimal.dropLast()) + ",\"\(field)\":\(value)}"
             #expect(throws: (any Error).self) { try RunProfileStore.decode(Data(json.utf8)) }
         }
     }
@@ -58,7 +58,7 @@ struct ProfileTests {
             == [Brick(a: 44, b: 117, c: 240)])
     }
 
-    @Test("Beispielprofil bleibt kompatibel")
+    @Test("Hinterlegtes Vergleichsprofil ist gültig")
     func exampleProfile() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let profile = try RunProfileStore.load(from: root.appendingPathComponent("Profiles/CoreTests/vergleich.json"))
@@ -71,13 +71,13 @@ struct ProfileTests {
     }
 
     @Test("Ungültige Profile werden zurückgewiesen", arguments: [
-        #"{"version":99,"name":"Test","start":1,"end":100,"strategy":"euclid","parity":"none"}"#,
-        #"{"version":1,"name":" ","start":1,"end":100,"strategy":"euclid","parity":"none"}"#,
-        #"{"version":1,"name":"Test","start":0,"end":100,"strategy":"euclid","parity":"none"}"#,
-        #"{"version":1,"name":"Test","start":100,"end":1,"strategy":"euclid","parity":"none"}"#,
-        #"{"version":1,"name":"Test","start":1,"end":100,"strategy":"unknown","parity":"none"}"#,
-        #"{"version":1,"name":"Test","start":1,"end":100,"strategy":"euclid","parity":"unknown"}"#,
-        #"{"version":1,"name":"Test","start":"1","end":100,"strategy":"euclid","parity":"none"}"#,
+        #"{"name":" ","start":1,"end":100,"algorithm":"euclid","mode":"side-pairs"}"#,
+        #"{"name":"Test","start":0,"end":100,"algorithm":"euclid","mode":"side-pairs"}"#,
+        #"{"name":"Test","start":100,"end":1,"algorithm":"euclid","mode":"side-pairs"}"#,
+        #"{"name":"Test","start":1,"end":100,"algorithm":"unknown","mode":"side-pairs"}"#,
+        #"{"name":"Test","start":1,"end":100,"algorithm":"euclid","mode":"unknown"}"#,
+        #"{"name":"Test","start":1,"end":100,"algorithm":"euclid","mode":"side-pairs","filters":"unknown"}"#,
+        #"{"name":"Test","start":"1","end":100,"algorithm":"euclid","mode":"side-pairs"}"#,
         #"{"name":"Test"}"#,
         "not json"
     ])
@@ -166,4 +166,22 @@ struct ProfileTests {
         #expect(!model.isScanning)
         #expect(model.brickCount == 1)
     }
+}
+
+@Test("Alle hinterlegten Profile verwenden das aktuelle Format", arguments: [
+    "CLI-Debug/euclid.json", "CLI-Debug/brute-force_none.json", "CLI-Debug/brute-force_odd-stride.json",
+    "CLI-Release/euclid.json", "CLI-Release/brute-force_none.json", "CLI-Release/brute-force_odd-stride.json",
+    "CoreTests/vergleich.json"
+])
+func storedProfiles(path: String) throws {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    let url = root.appendingPathComponent("Profiles/\(path)")
+    let data = try Data(contentsOf: url)
+    let profile = try RunProfileStore.decode(data)
+    let expectedKeys: Set<String> = ["name", "start", "end", "algorithm", "mode", "filters", "workers", "rangeSize"]
+    for content in [data, try RunProfileStore.encode(profile)] {
+        let object = try #require(JSONSerialization.jsonObject(with: content) as? [String: Any])
+        #expect(Set(object.keys) == expectedKeys)
+    }
+    #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)) == profile)
 }

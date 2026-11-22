@@ -1,8 +1,10 @@
 {
-	"end": 100000,
-	"name": "Release 1 bis 100_000",
-	"parity": "odd-stride",
-	"start": 1,
-	"strategy": "brute-force",
-	"version": 1
+    "algorithm": "brute-force",
+    "end": 100000,
+    "filters": "parity",
+    "mode": "side-pairs",
+    "name": "Release 1 bis 100_000",
+    "rangeSize": 100000,
+    "start": 1,
+    "workers": 1
 }

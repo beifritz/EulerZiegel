@@ -1,10 +1,10 @@
 {
-	"end": 10000000,
-	"name": "Release 1 bis 10_000_000",
-	"parity": "none",
-	"start": 1,
-	"strategy": "euclid",
-	"version": 1,
-	"workers": 100,
-	"rangeSize": 100000
+    "algorithm": "euclid",
+    "end": 10000000,
+    "filters": "none",
+    "mode": "side-pairs",
+    "name": "Release 1 bis 10_000_000",
+    "rangeSize": 100000,
+    "start": 1,
+    "workers": 100
 }
