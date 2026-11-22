@@ -23,6 +23,14 @@
   später bei Bedarf Formvergleiche und Zählkurven. Weitere Ansichten ergeben
   sich aus der Nutzung, die vollständige GUI wird nicht vorab festgelegt.
 
+## Aktueller Profilstand
+
+Parallelisierung aus [VI]-Commit `0be48c4` abgesichert: Altprofile bleiben
+lesbar, Standards 1 Worker/100.000 Kanten; CLI und GUI verwenden die Werte.
+GUI speichert geladene Einstellungen unverändert mit; Eingabefelder für
+Parallelisierung sind noch nicht vorhanden. Alle 96 Tests bestanden.
+Primitivfilter bleibt als nächste angefangene, noch nicht umgesetzte Etappe offen.
+
 ## Offene Aufgaben
 
 ### 1. CLI und GUI weiterentwickeln

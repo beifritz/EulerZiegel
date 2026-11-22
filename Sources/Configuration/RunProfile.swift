@@ -21,8 +21,17 @@ struct RunProfile: Codable, Equatable, Sendable {
 	var end = 1_000
 	var strategy: Strategy = .euclid
 	var parity: Parity = .oddStride
-	var workers: Int = 1
-	var rangeSize: Int = 1
+    static let defaultWorkers = 1
+    static let defaultRangeSize = 100_000
+    var workers: Int = defaultWorkers
+    var rangeSize: Int = defaultRangeSize
+
+    /// Erstellt die gemeinsame Bereichskonfiguration für CLI und GUI.
+    /// - Returns: Geprüfte Workerzahl und Bereichsgröße.
+    /// - Throws: Ein Core-Konfigurationsfehler bei nicht positiven Werten.
+    func parallelConfiguration() throws -> BrickScanParallelConfiguration {
+        try BrickScanParallelConfiguration(rangeSize: rangeSize, maximumConcurrentTasks: workers)
+    }
 
 	/// Übersetzt die Dateidarstellung in die bestehende Core-API.
 	var coreStrategy: BrickSearchStrategy {
@@ -36,7 +45,10 @@ struct RunProfile: Codable, Equatable, Sendable {
 	/// Prüft Formatversion, Namen und Suchbereich vor dem Verwenden oder Speichern.
 	/// - Throws: Ein verständlicher Fehler bei ungültigen Einstellungen.
 	func validate() throws {
-		guard version == 1 else {
+        guard workers > 0, rangeSize > 0 else {
+            throw ProfileError(message: "Workerzahl und Bereichsgröße müssen größer als null sein.")
+        }
+        guard version == 1 else {
 			throw ProfileError(
 				message:
 					"Profilversion \(version) wird nicht unterstützt. Erwartet wird Version 1."
@@ -53,6 +65,25 @@ struct RunProfile: Codable, Equatable, Sendable {
 			)
 		}
 	}
+}
+
+extension RunProfile {
+    /// Liest Version-1-Profile; nur fehlende Parallelitätsfelder erhalten Standards.
+    /// - Parameter decoder: Decoder des gespeicherten Profils.
+    /// - Throws: DecodingError bei fehlenden Pflichtfeldern oder ungültigen Feldtypen.
+    init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        version = try values.decode(Int.self, forKey: .version)
+        name = try values.decode(String.self, forKey: .name)
+        start = try values.decode(Int.self, forKey: .start)
+        end = try values.decode(Int.self, forKey: .end)
+        strategy = try values.decode(Strategy.self, forKey: .strategy)
+        parity = try values.decode(Parity.self, forKey: .parity)
+        workers = try values.contains(.workers)
+            ? values.decode(Int.self, forKey: .workers) : Self.defaultWorkers
+        rangeSize = try values.contains(.rangeSize)
+            ? values.decode(Int.self, forKey: .rangeSize) : Self.defaultRangeSize
+    }
 }
 
 /// Gemeinsame Fehlermeldung für ungültige Profile und Eingaben.

@@ -89,7 +89,12 @@ Version 1 benötigt alle sechs Felder des Beispiels: `version`, `name`,
 `start`, `end`, `strategy` und `parity`. Der Name darf nicht leer sein;
 Start muss positiv und Ende mindestens so groß wie Start sein.
 Erlaubte Verfahren: `euclid`, `brute-force`; Parität: `none`, `odd-stride`.
-Die Formatversion ist unabhängig von der App-Version.
+Optional sind `workers` und `rangeSize`: positive ganze Zahlen für maximale
+Workerzahl und Anzahl größter Kanten pro Bereich. Fehlen sie in älteren
+Profilen, gelten 1 Worker und 100.000 Kanten pro Bereich. Explizit ungültige
+Werte werden abgelehnt. CLI und GUI verwenden diese Einstellungen; die GUI
+erhält sie beim Laden/Speichern, bietet dafür aber noch keine Eingabefelder.
+Die Formatversion bleibt 1 und ist unabhängig von der App-Version.
 
 `Sources/Configuration` enthält `RunProfile` und `RunProfileStore`.
 Diese Quellen werden gemeinsam von CLI, GUI und Tests verwendet, gehören
@@ -100,8 +105,8 @@ Testtarget `EulerZiegelCoreTests` und laufen über das Scheme `EulerZiegelCore`.
 ## Asynchrone Core-Schnittstelle
 
 Die geprüfte Seitenpaarsuche liegt jetzt intern unter `Sources/Core/CoreImpl`;
-die öffentliche Schnittstelle bleibt `EulerCore`. Die CLI verwendet die
-asynchrone serielle Suche mit Counts; auch die GUI sucht asynchron und seriell.
+die öffentliche Schnittstelle bleibt `EulerCore`. CLI und GUI verwenden die
+asynchrone Suche mit der Parallelisierung aus dem Profil.
 Das Framework ist eigenständig; das externe MathCore-Package und der
 Experimentpfad werden zum Bauen nicht mehr benötigt.
 Beispiel mit Parallelisierung:

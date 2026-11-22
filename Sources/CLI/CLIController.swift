@@ -30,9 +30,7 @@ struct CLIController {
             guard options.end <= EulerCore.maximumEdge else {
                 throw ProfileError(message: "Die maximale Kante ist \(EulerCore.maximumEdge).")
             }
-			let workers = options.profile.workers
-			let rangeSize = options.profile.rangeSize
-			let parallel = try BrickScanParallelConfiguration(rangeSize: rangeSize, maximumConcurrentTasks: workers)
+            let parallel = try options.profile.parallelConfiguration()
 
             result = try await EulerCore.runScanWithCountsAsync(
             from: options.start,

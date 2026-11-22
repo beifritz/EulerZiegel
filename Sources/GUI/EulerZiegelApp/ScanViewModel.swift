@@ -20,6 +20,8 @@ final class ScanViewModel {
     var endText = "1000"
     var strategy: RunProfile.Strategy = .euclid
     var parity: RunProfile.Parity = .oddStride
+    private var workers = RunProfile.defaultWorkers
+    private var rangeSize = RunProfile.defaultRangeSize
     var errorMessage: String?
     private(set) var rows: [BrickRow] = []
     var brickCount: Int { rows.count }
@@ -46,7 +48,8 @@ final class ScanViewModel {
     /// - Parameter search: Suche mit unveränderlichem Profil; unterstützt Task-Abbruch.
     init(search: @escaping Search = { profile in
         try await EulerCore.runScanAsync(
-            from: profile.start, to: profile.end, strategy: profile.coreStrategy
+            from: profile.start, to: profile.end, strategy: profile.coreStrategy,
+            parallel: profile.parallelConfiguration()
         )
     }) {
         self.search = search
@@ -61,7 +64,8 @@ final class ScanViewModel {
             throw ProfileError(message: "Start und Ende müssen ganze Zahlen sein.")
         }
         let profile = RunProfile(
-            name: profileName, start: start, end: end, strategy: strategy, parity: parity
+            name: profileName, start: start, end: end, strategy: strategy, parity: parity,
+            workers: workers, rangeSize: rangeSize
         )
         try profile.validate()
         return profile
@@ -80,6 +84,8 @@ final class ScanViewModel {
             endText = String(profile.end)
             strategy = profile.strategy
             parity = profile.parity
+            workers = profile.workers
+            rangeSize = profile.rangeSize
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription

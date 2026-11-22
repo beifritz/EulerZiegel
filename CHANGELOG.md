@@ -6,6 +6,14 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Added
 
+- Profilparallelisierung aus [VI]-Commit `0be48c4` vervollständigt: fehlende
+  `workers`/`rangeSize` erhalten 1/100.000, explizit ungültige Werte werden
+  validiert. GUI erhält die Werte beim Laden/Speichern und nutzt sie für
+  Suchläufe. CLI und GUI teilen die Konfigurationsübersetzung.
+- Alle 96 Tests und Core-/CLI-Build erfolgreich; neue Tests für Altprofile,
+  ungültige Werte, Dateirundlauf und GUI-Weitergabe der Parallelisierung.
+
+
 - GUI-Ergebnistabelle mit Kanten a/b/c, numerisch über Spaltenköpfe sortierbar.
   Zeilenidentität beruht auf den Kanten; Ergebnisanzahl folgt der Tabelle.
   Neue Läufe leeren die Tabelle und behalten die Sortierung bei.

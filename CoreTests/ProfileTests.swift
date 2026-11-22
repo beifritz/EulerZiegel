@@ -2,6 +2,42 @@ import Foundation
 import Testing
 import EulerZiegelCore
 
+@Test func parallelProfileCompatibility() throws {
+    let legacy = #"{"version":1,"name":"Alt","start":1,"end":240,"strategy":"euclid","parity":"none"}"#
+    let profile = try RunProfileStore.decode(Data(legacy.utf8))
+    #expect(profile.workers == 1)
+    #expect(profile.rangeSize == 100_000)
+    for field in ["workers", "rangeSize"] {
+        for value in ["0", "-1", "null", #""falsch""#] {
+            let json = String(legacy.dropLast()) + ",\"\(field)\":\(value)}"
+            #expect(throws: (any Error).self) { try RunProfileStore.decode(Data(json.utf8)) }
+        }
+    }
+    let configured = RunProfile(name: "Parallel", end: 240, workers: 3, rangeSize: 71)
+    #expect(try RunProfileStore.decode(RunProfileStore.encode(configured)) == configured)
+    let options = try configured.parallelConfiguration()
+    #expect(options.rangeSize == 71)
+    #expect(options.maximumConcurrentTasks == 3)
+}
+
+@Test @MainActor func guiPreservesParallelProfile() async throws {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+    defer { try? FileManager.default.removeItem(at: url) }
+    let profile = RunProfile(name: "Parallel", end: 240, workers: 3, rangeSize: 71)
+    try RunProfileStore.save(profile, to: url)
+    let model = ScanViewModel { received in
+        #expect(received.workers == 3)
+        #expect(received.rangeSize == 71)
+        return []
+    }
+    model.loadProfile(from: url)
+    #expect(try model.makeProfile() == profile)
+    #expect(try RunProfileStore.decode(RunProfileStore.encode(model.makeProfile())) == profile)
+    model.scan()
+    await model.scanTask?.value
+    #expect(model.errorMessage == nil)
+}
+
 @Suite("Laufprofile und CLI")
 struct ProfileTests {
     private func temporaryURL() -> URL {
