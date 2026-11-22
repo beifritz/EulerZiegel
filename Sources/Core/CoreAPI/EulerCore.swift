@@ -31,27 +31,6 @@ public enum BrickSearchError: LocalizedError, Equatable, Sendable {
     }
 }
 
-/// Bereichsgröße und maximale Workerzahl der asynchronen Core-Suche.
-public struct BrickScanParallelConfiguration: Sendable {
-    /// Anzahl größter Kanten pro Arbeitsbereich.
-    public let rangeSize: Int
-    /// Maximale Anzahl gleichzeitig berechneter Bereiche.
-    public let maximumConcurrentTasks: Int
-
-    /// Erstellt eine geprüfte Bereichskonfiguration.
-    /// - Parameters:
-    ///   - rangeSize: Positive Bereichsgröße.
-    ///   - maximumConcurrentTasks: Positive Workerzahl; 1 verarbeitet Bereiche direkt.
-    /// - Throws: BrickSearchError.invalidParallelConfiguration bei nicht positiven Werten.
-    public init(rangeSize: Int, maximumConcurrentTasks: Int) throws {
-        guard rangeSize > 0, maximumConcurrentTasks > 0 else {
-            throw BrickSearchError.invalidParallelConfiguration
-        }
-        self.rangeSize = rangeSize
-        self.maximumConcurrentTasks = maximumConcurrentTasks
-    }
-}
-
 /// Ziegel und die während desselben Suchlaufs erfasste Tripelanzahl.
 public struct BrickScanResult: Sendable {
     /// Kanonisch sortierte Euler-Ziegel ohne Duplikate.
@@ -60,7 +39,7 @@ public struct BrickScanResult: Sendable {
     /// Anzahl erzeugter Tripel einschließlich Skalierungen mit beiden Katheten im Suchbereich.
     /// Die Hypotenuse ist nicht durch den Kantenbereich begrenzt.
     /// Bei direkter Brute Force nil.
-    /// Die explizite SidePair-API zählt auch Brute-Force-Seitenpaare.
+    /// Im SidePairs-Modus werden auch Brute-Force-Seitenpaare gezählt.
     public let tripletCount: Int?
 }
 
@@ -80,7 +59,7 @@ public enum EulerCore {
         if configuration.mode == .sidePairs {
             let result = try await searchParallelWithCounts(configuration, parallel: configuration.parallel)
             try Task.checkCancellation()
-            return BrickScanResult(bricks: result.bricks, tripletCount: result.sidePairCount)
+            return result
         }
         let result: BrickScanResult
         switch configuration.algorithm {

@@ -106,6 +106,20 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Changed
 
+- Abschließende Core-Bereinigung: Parallelkonfiguration als interne
+  `RangeConfiguration` nach CoreImpl verlegt. Öffentliche Suchkonfiguration
+  bietet `workers` und `rangeSize`; `BrickScanParallelConfiguration` und
+  öffentliche `parallel`-Eigenschaft entfallen (API-Bruch in der Aufbauphase).
+- Zwischenmodell `SearchResult` entfernt: Bereichssuche liefert `RangeResult`,
+  Gesamtsuche direkt `BrickScanResult`. Ungenutzte Generatoroptionen `step` und
+  `nStart` sowie alten `residueGate` entfernt; Tests prüfen den aktiven Modulo-16-Filter.
+- Nichtwerfende Scanner-Overloads bewusst beibehalten: Swift verlangt bei einem
+  standardmäßig leeren, aber werfend typisierten Callback weiterhin `try`.
+  Gemeinsame MN-Erzeugung, unabhängige Referenzen und Bereichsverträge geprüft.
+- Core-/CLI-/App-Builds und alle 143 Tests bestanden. Abgeschlossenen
+  Richtungsabschnitt aus ProjectNotes entfernt; Architektur bleibt in README
+  dokumentiert. Keine Performance-Messungen oder Änderungen an Suchprofilen.
+
 - Erledigte Core- und GUI-Ausbauschritte aus ProjectNotes entfernt; offene
   manuelle Prüfung, Forschungsaufgaben und verbleibende Zahlengrenzen erhalten.
 

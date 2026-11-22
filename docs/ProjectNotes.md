@@ -21,26 +21,6 @@ frühere Planungsstände bleiben über Git nachvollziehbar.
   exakte Zählwerte, vermutetes Wachstum sowie obere und untere Schranken.
   Beobachtung, Vermutung und Beweis ausdrücklich unterscheiden.
 
-## Aktuelle Richtung: kompakter Core und kleine öffentliche API
-
-Weitere Änderungen sollen konkrete Doppelungen, Fehler oder Anforderungen lösen.
-
-- Gemeinsame Mathematik und primitive MN-Erzeugung einmal implementieren;
-  Unterschiede nur dort erhalten, wo die Verfahren fachlich anders arbeiten.
-- Die beiden Euklid-Wege teilen die primitive Erzeugung, behalten aber ihre
-  unterschiedliche Ziegelbildung. Direkte Brute Force bleibt unabhängig von
-  der MN-Erzeugung und dient als Referenz für kleine Vergleichsbereiche.
-- Öffentlicher Sucheinstieg ist `EulerCore.search` mit geprüfter Konfiguration.
-  CLI und GUI verwenden dieselben fachlichen Regeln; Dateiformat und Darstellung
-  bleiben außerhalb des Core. Profile haben keine Versionierung oder Migration.
-- Algorithmus und Ausführungsmodus bleiben getrennt. Gemeinsame Bereichsverarbeitung
-  statt eigener Task-Verwaltung pro Algorithmus; mehrere Worker vorerst nur bei
-  SidePairs. Teilbereiche begrenzen die größte Kante, kleinere Partner weiterhin
-  die globalen Suchgrenzen.
-- Keine zusätzlichen Wrapper, Klassenhierarchien oder öffentlichen Typen ohne
-  konkreten Aufrufer. Unterschiedliche Suchverträge nicht zur Codeverkürzung
-  vermischen.
-
 ## Nächste Schritte
 
 ### Bedienung auf dem Mac abschließend prüfen

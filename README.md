@@ -160,11 +160,16 @@ Tripel/Seitenpaare einschließlich Skalierungen; bei direkter Brute Force ist es
 Ein Worker ruft dieselbe Bereichsfunktion direkt auf, mehrere verwenden Tasks.
 Die Vorbereitung erfolgt einmal pro Iterator bei erster Nachfrage. Teilbereiche
 begrenzen nur die größte Kante; kleinere Partner beachten die globalen Grenzen.
-Der Ablauf kennt weder MN-Parameter noch Seitentabellen.
+Der Ablauf kennt weder MN-Parameter noch Seitentabellen. Beide Generatoren
+verwenden denselben Bereichsablauf; direkte Brute Force bleibt eine unabhängige
+Referenz. Zusätzliche Wrapper oder öffentliche Typen werden nur für konkrete
+Aufrufer eingeführt; unterschiedliche Suchverträge bleiben getrennt.
 
 Die öffentliche Suche besteht aus `EulerCore.search(configuration)` und
 `EulerCore.maximumEdge`. Dazu kommen die Typen für Konfiguration, Algorithmus,
-Modus, Filter, Parallelisierung, Fehler, Suchergebnis und `Brick`.
+Modus, Filter, Fehler, Suchergebnis und `Brick`.
+Workerzahl und Bereichsgröße sind über `configuration.workers` und
+`configuration.rangeSize` lesbar; die separate `RangeConfiguration` bleibt intern.
 Die früheren synchronen Fassaden (`runScan`, `runScanWithCounts`,
 `runBruteForceScan`, `generateTriplets`), `isSameParity` und `BrickSearchStrategy`
 sind entfernt. Direkte Referenzläufe erfolgen über dieselbe Suche mit `.direct`.

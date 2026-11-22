@@ -83,16 +83,16 @@ struct MathHelpersTests {
     }
 
     @Test("Residuenfilter akzeptiert Quadrate")
-    func residueGateAcceptsSquares() {
+    func residueFilterAcceptsSquares() {
         for value in [0, 1, 4, 9, 16, 25, 49, 64, 81] {
-            #expect(residueGate(value))
+            #expect(BrickSearchFilters.residues.allowsSquareCandidate(value))
         }
     }
 
     @Test("Residuenfilter verwirft sichere Nichtquadrate")
-    func residueGateRejectsNonSquares() {
-        for value in [-1, 2, 3, 6, 7, 10] {
-            #expect(!residueGate(value))
+    func residueFilterRejectsNonSquares() {
+        for value in [2, 3, 6, 7, 10, 15] {
+            #expect(!BrickSearchFilters.residues.allowsSquareCandidate(value))
         }
     }
 

@@ -1,12 +1,6 @@
 // Ursprung: Experiment EulerZiegel-MN-Array, Stand ac80aa4.
 // Integrierter Suchkern; öffentliche Aufrufe erfolgen über EulerCore.
 
-/// Ziegel und Anzahl gültiger Seitenpaare einschließlich Skalierungen.
-struct SearchResult: Sendable {
-    let bricks: [Brick]
-    let sidePairCount: Int
-}
-
 typealias SidePairs = [Int: [Int]]
 
 /// Kanonisches primitives Kathetenpaar für die spätere Skalierung.
@@ -112,28 +106,27 @@ private func prepare(_ configuration: BrickSearchConfiguration) throws -> [Pair]
 /// - Parameter configuration: Globaler Suchbereich und Verfahren.
 /// - Returns: Sortierte Ziegel und Anzahl der Paare mit beiden Katheten im Bereich.
 /// - Throws: CancellationError bei Task-Abbruch.
-func searchWithCounts(_ configuration: BrickSearchConfiguration) async throws -> SearchResult {
+func searchWithCounts(_ configuration: BrickSearchConfiguration) async throws -> RangeResult {
     let primitives = try prepare(configuration)
     return try searchRange(configuration, range: configuration.edges, primitives: primitives)
 }
 
-private func searchRange(_ configuration: BrickSearchConfiguration, range: ClosedRange<Int>, primitives: [Pair]) throws -> SearchResult {
+private func searchRange(_ configuration: BrickSearchConfiguration, range: ClosedRange<Int>, primitives: [Pair]) throws -> RangeResult {
     let pairs = try sidePairs(configuration: configuration, largestEdges: range, primitives: primitives)
     var count = 0
     for partners in pairs.values {
         try Task.checkCancellation()
         count += partners.count
     }
-    return try SearchResult(bricks: scanC(pairs), sidePairCount: count)
+    return try RangeResult(largestEdgeRange: range, bricks: scanC(pairs), sidePairCount: count)
 }
 
 /// Erstellt eine nachfragegesteuerte Folge; die Bereichsreihenfolge ist nicht garantiert.
-func searchRanges(_ configuration: BrickSearchConfiguration, parallel: BrickScanParallelConfiguration) -> RangeResults {
+func searchRanges(_ configuration: BrickSearchConfiguration, parallel: RangeConfiguration) -> RangeResults {
     RangeResults(edges: configuration.edges, parallel: parallel) {
         let primitives = try prepare(configuration)
         return { range in
-            let result = try searchRange(configuration, range: range, primitives: primitives)
-            return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount)
+            try searchRange(configuration, range: range, primitives: primitives)
         }
     }
 }
@@ -144,7 +137,7 @@ func searchRanges(_ configuration: BrickSearchConfiguration, parallel: BrickScan
 ///   - parallel: Bereichsgröße und maximale Workerzahl.
 /// - Returns: Sortierte Ziegel und Seitenpaaranzahl einschließlich Skalierungen.
 /// - Throws: CancellationError bei Task-Abbruch.
-func searchParallelWithCounts(_ configuration: BrickSearchConfiguration, parallel: BrickScanParallelConfiguration) async throws -> SearchResult {
+func searchParallelWithCounts(_ configuration: BrickSearchConfiguration, parallel: RangeConfiguration) async throws -> BrickScanResult {
     var bricks: [Brick] = []
     var count = 0
     for try await result in searchRanges(configuration, parallel: parallel) {
@@ -152,5 +145,5 @@ func searchParallelWithCounts(_ configuration: BrickSearchConfiguration, paralle
         count += result.sidePairCount
     }
     try Task.checkCancellation()
-    return SearchResult(bricks: bricks.sorted(), sidePairCount: count)
+    return BrickScanResult(bricks: bricks.sorted(), tripletCount: count)
 }

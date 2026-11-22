@@ -10,11 +10,19 @@
 /// Die Schleifen erzeugen ausschließlich kanonische Kombinationen
 /// `a > b > c`. Dadurch entstehen keine Duplikate.
 struct BruteForceBrickScanner {
-    /// Synchrone Referenz ohne Task-Abbruch.
+    /// Nichtwerfende Referenz ohne Task-Abbruch; trennt den Callback-Fehlervertrag.
     static func scan(from lowerBound: Int, to upperBound: Int, filters: BrickSearchFilters) -> [Brick] {
         scan(from: lowerBound, to: upperBound, filters: filters, checkCancellation: {})
     }
 
+    /// Prüft Kantenkombinationen direkt; ohne Callback erfolgt keine Abbruchprüfung.
+    /// - Parameters:
+    ///   - lowerBound: Kleinste positive Kante.
+    ///   - upperBound: Größte Kante.
+    ///   - filters: Optionale Paritäts- und Residuenfilter.
+    ///   - checkCancellation: Kooperative Abbruchprüfung.
+    /// - Returns: Kanonisch sortierte Ziegel.
+    /// - Throws: Den Fehler der Abbruchprüfung.
 	static func scan(
 		from lowerBound: Int,
 		to upperBound: Int,

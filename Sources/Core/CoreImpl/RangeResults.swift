@@ -1,3 +1,24 @@
+/// Bereichsgröße und maximale Workerzahl der asynchronen Core-Suche.
+struct RangeConfiguration: Sendable {
+    /// Anzahl größter Kanten pro Arbeitsbereich.
+    let rangeSize: Int
+    /// Maximale Anzahl gleichzeitig berechneter Bereiche.
+    let maximumConcurrentTasks: Int
+
+    /// Erstellt eine geprüfte Bereichskonfiguration.
+    /// - Parameters:
+    ///   - rangeSize: Positive Bereichsgröße.
+    ///   - maximumConcurrentTasks: Positive Workerzahl; 1 verarbeitet Bereiche direkt.
+    /// - Throws: BrickSearchError.invalidParallelConfiguration bei nicht positiven Werten.
+    init(rangeSize: Int, maximumConcurrentTasks: Int) throws {
+        guard rangeSize > 0, maximumConcurrentTasks > 0 else {
+            throw BrickSearchError.invalidParallelConfiguration
+        }
+        self.rangeSize = rangeSize
+        self.maximumConcurrentTasks = maximumConcurrentTasks
+    }
+}
+
 /// Ergebnis eines disjunkten Bereichs größter Kanten.
 struct RangeResult: Sendable {
     let largestEdgeRange: ClosedRange<Int>
@@ -18,12 +39,12 @@ struct RangeResults: AsyncSequence, Sendable {
     typealias Element = RangeResult
     typealias Worker = @Sendable (ClosedRange<Int>) async throws -> RangeResult
     let edges: ClosedRange<Int>
-    let parallel: BrickScanParallelConfiguration
+    let parallel: RangeConfiguration
     let makeWorker: @Sendable () throws -> Worker
 
     struct AsyncIterator: AsyncIteratorProtocol {
         let edges: ClosedRange<Int>
-        let parallel: BrickScanParallelConfiguration
+        let parallel: RangeConfiguration
         let makeWorker: @Sendable () throws -> Worker
         var worker: Worker?
         var nextEdge: Int?

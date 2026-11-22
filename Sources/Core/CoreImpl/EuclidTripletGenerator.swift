@@ -14,24 +14,19 @@ struct EuclidTripletGenerator: Sequence, IteratorProtocol {
 	private var m: Int
 	private var n: Int
 	private let endM: Int
-	private let step: Int
 
 	/// Initialisiert den Generator über einen Bereich.
 	/// - Parameters:
 	///   - mStart: Erster Wert für `m`.
 	///   - mEnd: Letzter eingeschlossener Wert für `m`.
-	///   - step: Positive Schrittweite für `m`.
-	///   - nStart: Erster Wert für `n`.
-	/// - Precondition: `mStart >= 2`, `mEnd >= mStart`, `step > 0` und `1 <= nStart < mStart`.
-	init(mStart: Int, mEnd: Int, step: Int = 1, nStart: Int = 1) {
+	/// - Precondition: `mStart >= 2` und `mEnd >= mStart`.
+	init(mStart: Int, mEnd: Int) {
 		precondition(
-			mStart >= 2 && mEnd >= mStart && step > 0 && nStart >= 1
-				&& nStart < mStart
+			mStart >= 2 && mEnd >= mStart
 		)
 		self.m = mStart
-		self.n = nStart
+		self.n = 1
 		self.endM = mEnd
-		self.step = step
 	}
 
 	/// Liefert das nächste primitive Tripel der Sequenz.
@@ -52,7 +47,7 @@ struct EuclidTripletGenerator: Sequence, IteratorProtocol {
 
 			n += 1
 			if n >= m {
-				m += step
+				m += 1
 				n = 1
 			}
 

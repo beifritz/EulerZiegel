@@ -11,9 +11,9 @@ import Testing
             #expect(serial.sidePairCount == expected)
             #expect(serial.bricks == reference(range))
             for workers in [1, 3] {
-                let options = try BrickScanParallelConfiguration(rangeSize: 71, maximumConcurrentTasks: workers)
+                let options = try RangeConfiguration(rangeSize: 71, maximumConcurrentTasks: workers)
                 let parallel = try await searchParallelWithCounts(config, parallel: options)
-                #expect(parallel.sidePairCount == expected)
+                #expect(parallel.tripletCount == expected)
                 #expect(parallel.bricks == serial.bricks)
             }
         }
@@ -40,8 +40,8 @@ private func reference(_ range: ClosedRange<Int>) -> [Brick] {
     #expect(throws: BrickSearchError.invalidEdgeRange) { try BrickSearchConfiguration(from: 0, to: 10) }
     #expect(throws: Never.self) { try BrickSearchConfiguration(from: 1, to: Int(Int32.max)) }
     #expect(throws: BrickSearchError.invalidEdgeRange) { try BrickSearchConfiguration(from: 1, to: (Int(Int32.max) + 1)) }
-    #expect(throws: BrickSearchError.invalidParallelConfiguration) { try BrickScanParallelConfiguration(rangeSize: 0, maximumConcurrentTasks: 1) }
-    #expect(throws: BrickSearchError.invalidParallelConfiguration) { try BrickScanParallelConfiguration(rangeSize: 1, maximumConcurrentTasks: 0) }
+    #expect(throws: BrickSearchError.invalidParallelConfiguration) { try RangeConfiguration(rangeSize: 0, maximumConcurrentTasks: 1) }
+    #expect(throws: BrickSearchError.invalidParallelConfiguration) { try RangeConfiguration(rangeSize: 1, maximumConcurrentTasks: 0) }
 }
 
 @Test func compareMethodsAndReference() async throws {
@@ -63,7 +63,7 @@ private func reference(_ range: ClosedRange<Int>) -> [Brick] {
             let serial = try await searchWithCounts(config).bricks
             if range == 1...1000 { #expect(serial.count == 10) }
             for size in [1, 71, 1000] {
-                let parallel = try BrickScanParallelConfiguration(rangeSize: size, maximumConcurrentTasks: 3)
+                let parallel = try RangeConfiguration(rangeSize: size, maximumConcurrentTasks: 3)
                 #expect(try await searchParallelWithCounts(config, parallel: parallel).bricks == serial)
                 var ranges: [ClosedRange<Int>] = []
                 for try await result in searchRanges(config, parallel: parallel) { ranges.append(result.largestEdgeRange) }
@@ -76,7 +76,7 @@ private func reference(_ range: ClosedRange<Int>) -> [Brick] {
 
 @Test func cancellation() async throws {
     let config = try BrickSearchConfiguration(from: 1, to: 100_000, algorithm: .bruteForce)
-    let parallel = try BrickScanParallelConfiguration(rangeSize: 1000, maximumConcurrentTasks: 2)
+    let parallel = try RangeConfiguration(rangeSize: 1000, maximumConcurrentTasks: 2)
     let task = Task {
         withUnsafeCurrentTask { $0?.cancel() }
         return try await searchParallelWithCounts(config, parallel: parallel).bricks
@@ -89,7 +89,7 @@ private func reference(_ range: ClosedRange<Int>) -> [Brick] {
     let clipped = try BrickSearchConfiguration(from: 45, to: 240)
     #expect(try await searchWithCounts(full).bricks.contains(Brick(a: 240, b: 117, c: 44)))
     #expect(!(try await searchWithCounts(clipped).bricks).contains(Brick(a: 240, b: 117, c: 44)))
-    let options = try BrickScanParallelConfiguration(rangeSize: 50, maximumConcurrentTasks: 2)
+    let options = try RangeConfiguration(rangeSize: 50, maximumConcurrentTasks: 2)
     var count = 0
     for try await _ in searchRanges(full, parallel: options) {
         count += 1
@@ -124,7 +124,7 @@ private actor WorkerProbe {
 
 @Test func boundedWorkersAndEarlyExit() async throws {
     let config = try BrickSearchConfiguration(from: 1, to: 10, algorithm: .bruteForce)
-    let options = try BrickScanParallelConfiguration(rangeSize: 1, maximumConcurrentTasks: 3)
+    let options = try RangeConfiguration(rangeSize: 1, maximumConcurrentTasks: 3)
     let probe = WorkerProbe(threshold: 3)
     let sequence = RangeResults(edges: config.edges, parallel: options) {
         { range in
@@ -148,7 +148,7 @@ private actor WorkerProbe {
 
 @Test func cancellationDuringActiveWork() async throws {
     let config = try BrickSearchConfiguration(from: 1, to: 100_000, algorithm: .bruteForce)
-    let options = try BrickScanParallelConfiguration(rangeSize: 50_000, maximumConcurrentTasks: 2)
+    let options = try RangeConfiguration(rangeSize: 50_000, maximumConcurrentTasks: 2)
     let probe = WorkerProbe(threshold: 2)
     let sequence = RangeResults(edges: config.edges, parallel: options) {
         { range in
@@ -181,7 +181,7 @@ private actor WorkerProbe {
         let referencePairs = try sidePairs(configuration: referenceConfig, largestEdges: range, primitives: [])
             .mapValues { $0.sorted() }
         let expected = try await searchWithCounts(referenceConfig).bricks
-        let parallel = try BrickScanParallelConfiguration(rangeSize: 47, maximumConcurrentTasks: 2)
+        let parallel = try RangeConfiguration(rangeSize: 47, maximumConcurrentTasks: 2)
         for filters in combinations {
             let config = try BrickSearchConfiguration(from: range.lowerBound, to: range.upperBound, algorithm: .bruteForce, filters: filters)
             let pairs = try sidePairs(configuration: config, largestEdges: range, primitives: [])
@@ -212,7 +212,7 @@ private actor WorkerProbe {
     // Nur wenige Kandidaten am oberen Ende ausführen, keinen großen Suchlauf.
     let narrow = try BrickSearchConfiguration(from: (maximum - 4), to: maximum, algorithm: .bruteForce)
     let expected = try await searchWithCounts(narrow).bricks
-    let parallel = try BrickScanParallelConfiguration(rangeSize: 2, maximumConcurrentTasks: 2)
+    let parallel = try RangeConfiguration(rangeSize: 2, maximumConcurrentTasks: 2)
     #expect(try await searchParallelWithCounts(narrow, parallel: parallel).bricks == expected)
 }
 
@@ -229,7 +229,7 @@ private actor WorkerProbe {
 
 @Test func releasesConsumedResultGroup() async throws {
     let config = try BrickSearchConfiguration(from: 1, to: 4, algorithm: .bruteForce)
-    let options = try BrickScanParallelConfiguration(rangeSize: 1, maximumConcurrentTasks: 2)
+    let options = try RangeConfiguration(rangeSize: 1, maximumConcurrentTasks: 2)
     var iterator = searchRanges(config, parallel: options).makeAsyncIterator()
     #expect(try await iterator.next() != nil)
     #expect(try await iterator.next() != nil)
@@ -242,7 +242,7 @@ private actor WorkerProbe {
 
 @Test func singleWorkerUsesCallingTaskAndStopsOnEarlyExit() async throws {
     let config = try BrickSearchConfiguration(from: 1, to: 10, algorithm: .bruteForce)
-    let options = try BrickScanParallelConfiguration(rangeSize: 2, maximumConcurrentTasks: 1)
+    let options = try RangeConfiguration(rangeSize: 2, maximumConcurrentTasks: 1)
     let probe = WorkerProbe(threshold: 1)
     let caller = withUnsafeCurrentTask { $0?.hashValue }
     let sequence = RangeResults(edges: config.edges, parallel: options) {
@@ -266,7 +266,7 @@ private actor WorkerProbe {
 
 @Test func singleWorkerCancellationDuringSearch() async throws {
     let config = try BrickSearchConfiguration(from: 1, to: 100_000, algorithm: .bruteForce)
-    let options = try BrickScanParallelConfiguration(rangeSize: 100_000, maximumConcurrentTasks: 1)
+    let options = try RangeConfiguration(rangeSize: 100_000, maximumConcurrentTasks: 1)
     let probe = WorkerProbe(threshold: 1)
     let sequence = RangeResults(edges: config.edges, parallel: options) {
         { range in
@@ -297,8 +297,8 @@ private actor WorkerProbe {
         for range in [1...1000, 100...300, 1...3] {
             let config = try BrickSearchConfiguration(from: range.lowerBound, to: range.upperBound, algorithm: method)
             let serial = try await searchWithCounts(config).bricks
-            let one = try BrickScanParallelConfiguration(rangeSize: 71, maximumConcurrentTasks: 1)
-            let many = try BrickScanParallelConfiguration(rangeSize: 71, maximumConcurrentTasks: 3)
+            let one = try RangeConfiguration(rangeSize: 71, maximumConcurrentTasks: 1)
+            let many = try RangeConfiguration(rangeSize: 71, maximumConcurrentTasks: 3)
             #expect(try await searchParallelWithCounts(config, parallel: one).bricks == serial)
             #expect(try await searchParallelWithCounts(config, parallel: many).bricks == serial)
         }

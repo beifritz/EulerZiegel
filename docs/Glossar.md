@@ -3,7 +3,6 @@
 Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolgen ausschließlich hier. Kurz, präzise, deutsch.
 
 - Hotpath: Kritischer Codepfad mit größtem Zeitanteil. Mit Instruments finden, zuerst optimieren.
-- Residuenfilter (residueGate): Modulo-Prüfungen (mod 4/8/3/5/7) schließen Nicht-Quadrate früh aus, sparen `sqrt`.
 - Integer-Sqrt / isSquare: `integerSquareRoot` korrigiert eine Gleitkommaschätzung per Integer-Division in beide Richtungen; `isSquare` prüft exakt ohne implizite Residuenfilter.
 - Kanonische Form: Eindeutige Ordnung, z. B. `A > B > C` für `Brick`. Verhindert Duplikate, vereinfacht Hashing.
 - Deterministische Reduktion: Parallele Teilergebnisse in fester Reihenfolge zusammenführen → reproduzierbare Läufe.

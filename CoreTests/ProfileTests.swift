@@ -15,9 +15,9 @@ import EulerZiegelCore
     }
     let configured = RunProfile(name: "Parallel", end: 240, workers: 3, rangeSize: 71)
     #expect(try RunProfileStore.decode(RunProfileStore.encode(configured)) == configured)
-    let options = try configured.configuration().parallel
+    let options = try configured.configuration()
     #expect(options.rangeSize == 71)
-    #expect(options.maximumConcurrentTasks == 3)
+    #expect(options.workers == 3)
 }
 
 @Test @MainActor func guiPreservesParallelProfile() async throws {

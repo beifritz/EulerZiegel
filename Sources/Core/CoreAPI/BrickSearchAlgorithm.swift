@@ -35,7 +35,11 @@ public struct BrickSearchConfiguration: Sendable {
     public let algorithm: BrickSearchAlgorithm
     public let mode: BrickSearchMode
     public let filters: BrickSearchFilters
-    public let parallel: BrickScanParallelConfiguration
+    /// Maximale Anzahl gleichzeitig berechneter Bereiche.
+    public var workers: Int { parallel.maximumConcurrentTasks }
+    /// Anzahl größter Kanten pro SidePairs-Bereich.
+    public var rangeSize: Int { parallel.rangeSize }
+    let parallel: RangeConfiguration
 
     /// Gibt an, ob die Kombination Bereichsparallelisierung unterstützt.
     public static func supportsParallelism(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode) -> Bool {
@@ -67,7 +71,7 @@ public struct BrickSearchConfiguration: Sendable {
         guard start >= 1, end >= start, end <= EulerCore.maximumEdge else {
             throw BrickSearchError.invalidEdgeRange
         }
-        let parallel = try BrickScanParallelConfiguration(rangeSize: rangeSize, maximumConcurrentTasks: workers)
+        let parallel = try RangeConfiguration(rangeSize: rangeSize, maximumConcurrentTasks: workers)
         guard workers == 1 || Self.supportsParallelism(algorithm: algorithm, mode: mode) else {
             throw BrickSearchError.unsupportedParallelism
         }
