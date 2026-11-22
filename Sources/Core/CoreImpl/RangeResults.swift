@@ -99,3 +99,54 @@ struct RangeResults: AsyncSequence, Sendable {
         AsyncIterator(edges: edges, parallel: parallel, makeWorker: makeWorker, nextEdge: edges.lowerBound)
     }
 }
+
+/// Wählt die Bereichsfunktion; Vorbereitungen erfolgen einmal bei erster Nachfrage.
+/// - Parameters:
+///   - configuration: Globale Suchgrenzen, Verfahren, Modus und Filter.
+///   - parallel: Bereichsgröße und Workerlimit.
+/// - Returns: Nachfragegesteuerte Teilbereiche mit gemeinsamem Abbruchverhalten.
+func searchRanges(_ configuration: BrickSearchConfiguration, parallel: RangeConfiguration) -> RangeResults {
+    if configuration.mode == .sidePairs {
+        return sidePairRanges(configuration, parallel: parallel)
+    }
+    return RangeResults(edges: configuration.edges, parallel: parallel) {
+        try Task.checkCancellation()
+        switch configuration.algorithm {
+        case .euclid:
+            let prepared = try EuclidBrickScanner.prepare(
+                aStart: configuration.edges.lowerBound, aEnd: configuration.edges.upperBound,
+                checkCancellation: { try Task.checkCancellation() }
+            )
+            return { range in
+                try EuclidBrickScanner.scan(prepared, largestEdges: range,
+                                           checkCancellation: { try Task.checkCancellation() })
+            }
+        case .bruteForce:
+            return { range in
+                let bricks = try BruteForceBrickScanner.scan(
+                    from: configuration.edges.lowerBound, to: configuration.edges.upperBound,
+                    filters: configuration.filters, largestEdges: range,
+                    checkCancellation: { try Task.checkCancellation() }
+                )
+                return RangeResult(largestEdgeRange: range, bricks: bricks)
+            }
+        }
+    }
+}
+
+/// Sammelt Ergebnisse und Counts disjunkter Bereiche.
+/// - Parameters:
+///   - configuration: Globaler Suchbereich und Verfahren.
+///   - parallel: Bereichsgröße und maximale Workerzahl.
+/// - Returns: Sortierte Ziegel und Seitenpaaranzahl einschließlich Skalierungen.
+/// - Throws: CancellationError bei Task-Abbruch.
+func searchParallelWithCounts(_ configuration: BrickSearchConfiguration, parallel: RangeConfiguration) async throws -> BrickScanResult {
+    var bricks: [Brick] = []
+    var count = 0
+    for try await result in searchRanges(configuration, parallel: parallel) {
+        bricks.append(contentsOf: result.bricks)
+        count += result.sidePairCount
+    }
+    try Task.checkCancellation()
+    return BrickScanResult(bricks: bricks.sorted(), tripletCount: configuration.mode == .direct && configuration.algorithm == .bruteForce ? nil : count)
+}

@@ -84,43 +84,68 @@ struct EuclidBrickScanner {
             return BrickScanResult(bricks: [], tripletCount: 0)
         }
 
-		let triplets = try generateTriplets(
+        let prepared = try prepare(aStart: aStart, aEnd: aEnd, checkCancellation: checkCancellation)
+        let result = try scan(prepared, largestEdges: aStart...aEnd, checkCancellation: checkCancellation)
+        return BrickScanResult(bricks: result.bricks, tripletCount: result.sidePairCount)
+    }
+
+    /// Unveränderlicher Tripelgraph; wird einmal pro Lauf erzeugt und von Workern geteilt.
+    struct Prepared: Sendable {
+        let connectedLegs: [Int: Set<Int>]
+        let countsByLargestLeg: [Int: Int]
+    }
+
+    /// Erzeugt den global begrenzten Tripelgraphen mit eindeutig zuordenbaren Counts.
+    /// - Parameters:
+    ///   - aStart: Kleinste Kante für beide Katheten.
+    ///   - aEnd: Größte Kante für beide Katheten.
+    ///   - checkCancellation: Kooperative Abbruchprüfung.
+    /// - Returns: Graph und Tripelanzahl pro größter Kathete.
+    /// - Throws: Den Fehler der Abbruchprüfung.
+    static func prepare(aStart: Int, aEnd: Int, checkCancellation: () throws -> Void) rethrows -> Prepared {
+        let triplets = try generateTriplets(
             aStart: aStart, aEnd: aEnd, bothLegsInRange: true, checkCancellation: checkCancellation
         )
-		var connectedLegs: [Int: Set<Int>] = [:]
-
-		for triplet in triplets {
+        var connectedLegs: [Int: Set<Int>] = [:]
+        var counts: [Int: Int] = [:]
+        for triplet in triplets {
             try checkCancellation()
-			connectedLegs[triplet.a, default: []].insert(triplet.b)
-			connectedLegs[triplet.b, default: []].insert(triplet.a)
-		}
+            connectedLegs[triplet.a, default: []].insert(triplet.b)
+            connectedLegs[triplet.b, default: []].insert(triplet.a)
+            counts[triplet.high, default: 0] += 1
+        }
+        return Prepared(connectedLegs: connectedLegs, countsByLargestLeg: counts)
+    }
 
-		var bricks: Set<Brick> = []
-		for (sharedLeg, connected) in connectedLegs
-		where connected.count >= 2 {
-			try checkCancellation()
-            let otherLegs = connected.sorted()
-			for firstIndex in 0..<(otherLegs.count - 1) {
-				for secondIndex in (firstIndex + 1)..<otherLegs.count {
-                    if secondIndex & 255 == 0 { try checkCancellation() }
-					let firstLeg = otherLegs[firstIndex]
-					let secondLeg = otherLegs[secondIndex]
-					guard connectedLegs[firstLeg]?.contains(secondLeg) == true
-					else {
-						continue
-					}
-					bricks.insert(
-						Brick(
-							a: sharedLeg,
-							b: firstLeg,
-							c: secondLeg
-						)
-					)
-				}
-			}
-		}
-
-        // Beide Katheten wurden bereits beim Erzeugen auf den Suchbereich begrenzt.
-        return BrickScanResult(bricks: bricks.sorted(), tripletCount: triplets.count)
-	}
+    /// Kombiniert nur Ziegel mit größter Kante im Teilbereich; kleinere Partner bleiben global.
+    /// - Parameters:
+    ///   - prepared: Einmal vorbereiteter globaler Tripelgraph.
+    ///   - largestEdges: Disjunkter Teilbereich für die größte Ziegelkante.
+    ///   - checkCancellation: Kooperative Abbruchprüfung.
+    /// - Returns: Eindeutige Ziegel und Tripelcount, zugeordnet nach größter Kathete.
+    /// - Throws: Den Fehler der Abbruchprüfung.
+    static func scan(_ prepared: Prepared, largestEdges: ClosedRange<Int>,
+                     checkCancellation: () throws -> Void) rethrows -> RangeResult {
+        var bricks: [Brick] = []
+        var count = 0
+        for (a, connected) in prepared.connectedLegs {
+            try checkCancellation()
+            guard largestEdges.contains(a) else { continue }
+            count += prepared.countsByLargestLeg[a, default: 0]
+            let partners = connected.filter { $0 < a }.sorted(by: >)
+            guard partners.count >= 2 else { continue }
+            for i in 0..<(partners.count - 1) {
+                try checkCancellation()
+                let b = partners[i]
+                for j in (i + 1)..<partners.count {
+                    if j & 255 == 0 { try checkCancellation() }
+                    let c = partners[j]
+                    if prepared.connectedLegs[b]?.contains(c) == true {
+                        bricks.append(Brick(a: a, b: b, c: c))
+                    }
+                }
+            }
+        }
+        return RangeResult(largestEdgeRange: largestEdges, bricks: bricks.sorted(), sidePairCount: count)
+    }
 }

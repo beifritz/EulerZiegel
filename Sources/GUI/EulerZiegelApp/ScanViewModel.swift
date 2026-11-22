@@ -43,7 +43,6 @@ final class ScanViewModel {
 
     /// Entfernt beim Wechsel Einstellungen, die im neuen Verfahren nicht verfügbar sind.
     private func reconcileOptions() {
-        if !BrickSearchConfiguration.supportsParallelism(algorithm: algorithm, mode: mode) { workers = 1 }
         if !supportsFilters { filters = .none }
     }
     var errorMessage: String?

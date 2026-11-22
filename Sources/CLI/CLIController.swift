@@ -44,11 +44,7 @@ struct CLIController {
 		print("Bereich: \(options.start)...\(options.end)")
 		print("Strategie: \(options.strategyName)")
         print("Worker: \(options.profile.workers)")
-        if options.profile.mode == .sidePairs {
-            print("Bereichsgröße: \(options.profile.rangeSize)")
-        } else {
-            print("Bereichsgröße: nicht verwendet (Referenzsuche)")
-        }
+        print("Bereichsgröße: \(options.profile.rangeSize)")
         if let tripletCount = result.tripletCount {
             print("Tripel: \(tripletCount)")
         }

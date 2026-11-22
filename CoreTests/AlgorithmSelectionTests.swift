@@ -9,7 +9,7 @@ struct AlgorithmSelectionTests {
         let reference = EuclidBrickScanner.buildBricks(aStart: bounds.0, aEnd: bounds.1)
         for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
             for mode in [BrickSearchMode.direct, .sidePairs] {
-                let workers = mode == .sidePairs ? [1, 3] : [1]
+                let workers = [1, 3]
                 let filters: [BrickSearchFilters] = algorithm == .bruteForce || mode == .sidePairs
                     ? [[], .parity, .residues, [.parity, .residues]] : [[]]
                 for workerCount in workers {
@@ -29,11 +29,6 @@ struct AlgorithmSelectionTests {
     }
 
     @Test func invalidCoreCombinations() throws {
-        for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
-            #expect(throws: BrickSearchError.unsupportedParallelism) {
-                try BrickSearchConfiguration(from: 1, to: 240, algorithm: algorithm, mode: .direct, workers: 2)
-            }
-        }
         #expect(throws: BrickSearchError.invalidFilters) {
             try BrickSearchConfiguration(from: 1, to: 240, mode: .direct, filters: .parity)
         }
@@ -80,7 +75,10 @@ struct AlgorithmSelectionTests {
             #expect(try RunProfileStore.decode(RunProfileStore.encode(options.profile)) == options.profile)
         }
         for algorithm in ["euclid", "brute-force"] {
-            #expect(try CLIOptions.parse(["--algo", algorithm, "--mode", "direct"]).profile.mode == .direct)
+            let direct = try CLIOptions.parse(["--algo", algorithm, "--mode", "direct", "--workers", "3", "--range-size", "71"])
+            #expect(direct.profile.workers == 3)
+            #expect(direct.profile.rangeSize == 71)
+            #expect(try RunProfileStore.decode(RunProfileStore.encode(direct.profile)) == direct.profile)
         }
         #expect(try CLIOptions.parse(["--mode", "direct", "--algo", "brute-force", "--filters", "none"])
             .profile.filters == .none)
@@ -89,8 +87,6 @@ struct AlgorithmSelectionTests {
     @Test(arguments: [
         ["--workers"], ["--mode"], ["--workers", "0"], ["--range-size", "-1"],
         ["--workers", "abc"], ["--range-size", "999999999999999999999999"],
-        ["--algo", "euclid", "--mode", "direct", "--workers", "2"],
-        ["--algo", "brute-force", "--mode", "direct", "--workers", "2"],
         ["--algo", "unknown"], ["--mode", "unknown"],
         ["--parity", "odd-stride"], ["--mode", "direct", "--filters", "parity"],
         ["--algo", "euclid", "--mode", "direct", "--filters", "none"],
@@ -118,7 +114,8 @@ struct AlgorithmSelectionTests {
         #expect(model.errorMessage == nil)
         model.mode = .direct
         let reference = try model.makeProfile()
-        #expect(reference.workers == 1)
+        #expect(reference.workers == 3)
+        #expect(reference.rangeSize == 71)
         #expect(reference.filters == .parityAndResidues)
         model.algorithm = .euclid
         model.scan()
@@ -185,4 +182,42 @@ extension AlgorithmSelectionTests {
                                   primitives: [Pair(high: 4, low: 3)])
         #expect(pairs[4 * scale] == [3 * scale])
     }
+}
+
+@Test("Direkte Teilbereiche sind disjunkt und erhalten globale Partner und Counts",
+      arguments: [BrickSearchAlgorithm.euclid, .bruteForce])
+func directRangeCoverage(algorithm: BrickSearchAlgorithm) async throws {
+    for bounds in [1...480, 44...240, 45...240, 88...480, 240...240] {
+        let expected = BruteForceBrickScanner.scan(from: bounds.lowerBound, to: bounds.upperBound, filters: [])
+        let count = EuclidBrickScanner.generateTriplets(aStart: bounds.lowerBound, aEnd: bounds.upperBound,
+                                                       bothLegsInRange: true).count
+        for size in [1, 71, 1000] {
+            let config = try BrickSearchConfiguration(from: bounds.lowerBound, to: bounds.upperBound,
+                algorithm: algorithm, mode: .direct, workers: 3, rangeSize: size)
+            var bricks: [Brick] = []
+            var ranges: [Int] = []
+            var counts = 0
+            for try await result in searchRanges(config, parallel: config.parallel) {
+                #expect(result.bricks.allSatisfy { result.largestEdgeRange.contains($0.a) })
+                bricks += result.bricks
+                ranges += Array(result.largestEdgeRange)
+                counts += result.sidePairCount
+            }
+            #expect(ranges.sorted() == Array(bounds))
+            #expect(bricks.sorted() == expected)
+            #expect(Set(bricks).count == bricks.count)
+            #expect(counts == (algorithm == .euclid ? count : 0))
+        }
+    }
+}
+
+@Test("Direkte Bereichssuche bricht während der Arbeit kooperativ ab",
+      arguments: [BrickSearchAlgorithm.euclid, .bruteForce])
+func directRangeCancellation(algorithm: BrickSearchAlgorithm) async throws {
+    let config = try BrickSearchConfiguration(from: 1, to: 100_000, algorithm: algorithm,
+                                              mode: .direct, workers: 3, rangeSize: 10_000)
+    let task = Task { try await EulerCore.search(config) }
+    try await Task.sleep(for: .milliseconds(10))
+    task.cancel()
+    await #expect(throws: CancellationError.self) { try await task.value }
 }

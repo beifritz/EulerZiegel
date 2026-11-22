@@ -20,6 +20,7 @@ struct BruteForceBrickScanner {
     ///   - lowerBound: Kleinste positive Kante.
     ///   - upperBound: Größte Kante.
     ///   - filters: Optionale Paritäts- und Residuenfilter.
+    ///   - largestEdges: Optionaler Teilbereich für a; b und c behalten die globalen Grenzen.
     ///   - checkCancellation: Kooperative Abbruchprüfung.
     /// - Returns: Kanonisch sortierte Ziegel.
     /// - Throws: Den Fehler der Abbruchprüfung.
@@ -27,13 +28,17 @@ struct BruteForceBrickScanner {
 		from lowerBound: Int,
 		to upperBound: Int,
 		filters: BrickSearchFilters,
+        largestEdges: ClosedRange<Int>? = nil,
         checkCancellation: () throws -> Void
 	) rethrows -> [Brick] {
 		guard lowerBound > 0, lowerBound < upperBound, upperBound - lowerBound >= 2 else { return [] }
 
 		var bricks: [Brick] = []
 
-		for a in max(lowerBound + 2, 3)...upperBound {
+        let first = max(lowerBound + 2, largestEdges?.lowerBound ?? lowerBound)
+        let last = min(upperBound, largestEdges?.upperBound ?? upperBound)
+        guard first <= last else { return [] }
+        for a in first...last {
             try checkCancellation()
 			guard let aSquare = square(of: a) else { continue }
 			let bRange = lowerBound..<a

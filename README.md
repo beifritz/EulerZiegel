@@ -74,9 +74,8 @@ Bei MN werden die skalierten Seitenpaare geprüft; korrekt erzeugte Paare besteh
 diese Prüfungen ohnehin. Ohne Angabe sind alle Filter ausgeschaltet. Nur Euklid
 im Modus `direct` akzeptiert kein ausdrückliches `--filters`, auch nicht `none`. `--parity`, `--strategy` und `--generator` entfallen.
 
-Nur `side-pairs` unterstützt mehrere Worker. `--workers` und `--range-size`
-erwarten positive ganze Zahlen; direkte Referenzen verwenden die Bereichsgröße
-nicht. Die Ausgabe nennt die Einstellungen und die Tripel-/Seitenpaaranzahl;
+Alle vier Suchwege unterstützen mehrere Worker und Teilbereiche.
+`--workers` und `--range-size` erwarten positive ganze Zahlen. Die Ausgabe nennt die Einstellungen und die Tripel-/Seitenpaaranzahl;
 nur direkte Brute Force liefert keinen Count. Seitenpaare entstehen pro Lauf,
 es gibt keinen dauerhaften Cache.
 
@@ -87,8 +86,8 @@ statt der ersten drei. Ungültige Argumente oder Profile liefern Exitcode 2.
 
 Im Scheme `EulerZiegelApp` die App starten. Profilname, Start, Ende, Algorithmus
 und Ausführung (Direkt/SidePairs) sind editierbar. Passende
-Filteroptionen werden eingeblendet. Beim Wechsel in den direkten Modus wird die
-Workerzahl auf 1 gesetzt; nicht verfügbare Filter werden zurückgesetzt.
+Filteroptionen werden eingeblendet. Workerzahl und Bereichsgröße bleiben auch beim Moduswechsel
+erhalten; nicht verfügbare Filter werden zurückgesetzt.
 
 **Profil laden…** und **Profil speichern…** verwenden dasselbe JSON-Format wie
 die CLI. Workerzahl und Bereichsgröße bleiben beim Laden/Speichern erhalten;
@@ -160,7 +159,11 @@ Tripel/Seitenpaare einschließlich Skalierungen; bei direkter Brute Force ist es
 Ein Worker ruft dieselbe Bereichsfunktion direkt auf, mehrere verwenden Tasks.
 Die Vorbereitung erfolgt einmal pro Iterator bei erster Nachfrage. Teilbereiche
 begrenzen nur die größte Kante; kleinere Partner beachten die globalen Grenzen.
-Der Ablauf kennt weder MN-Parameter noch Seitentabellen. Beide Generatoren
+Euklid/Direkt bereitet einmal den global begrenzten Tripelgraphen seriell vor;
+Worker kombinieren daraus Ziegel nach größter Kante. Tripelcounts werden nach
+größter Kathete genau einem Bereich zugeordnet. Brute Force/Direkt teilt die
+äußere a-Schleife auf. Auch mit einem Worker wird `rangeSize` berücksichtigt.
+Der Ablauf kennt weder MN-Parameter noch Seitentabellen. Alle vier Suchwege
 verwenden denselben Bereichsablauf; direkte Brute Force bleibt eine unabhängige
 Referenz. Zusätzliche Wrapper oder öffentliche Typen werden nur für konkrete
 Aufrufer eingeführt; unterschiedliche Suchverträge bleiben getrennt.

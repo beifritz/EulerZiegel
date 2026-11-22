@@ -122,28 +122,11 @@ private func searchRange(_ configuration: BrickSearchConfiguration, range: Close
 }
 
 /// Erstellt eine nachfragegesteuerte Folge; die Bereichsreihenfolge ist nicht garantiert.
-func searchRanges(_ configuration: BrickSearchConfiguration, parallel: RangeConfiguration) -> RangeResults {
+func sidePairRanges(_ configuration: BrickSearchConfiguration, parallel: RangeConfiguration) -> RangeResults {
     RangeResults(edges: configuration.edges, parallel: parallel) {
         let primitives = try prepare(configuration)
         return { range in
             try searchRange(configuration, range: range, primitives: primitives)
         }
     }
-}
-
-/// Sammelt Ergebnisse und Counts disjunkter Bereiche.
-/// - Parameters:
-///   - configuration: Globaler Suchbereich und Verfahren.
-///   - parallel: Bereichsgröße und maximale Workerzahl.
-/// - Returns: Sortierte Ziegel und Seitenpaaranzahl einschließlich Skalierungen.
-/// - Throws: CancellationError bei Task-Abbruch.
-func searchParallelWithCounts(_ configuration: BrickSearchConfiguration, parallel: RangeConfiguration) async throws -> BrickScanResult {
-    var bricks: [Brick] = []
-    var count = 0
-    for try await result in searchRanges(configuration, parallel: parallel) {
-        bricks.append(contentsOf: result.bricks)
-        count += result.sidePairCount
-    }
-    try Task.checkCancellation()
-    return BrickScanResult(bricks: bricks.sorted(), tripletCount: count)
 }

@@ -106,6 +106,20 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Changed
 
+- `direct` verarbeitet jetzt ebenfalls `workers` und `rangeSize` über den
+  gemeinsamen RangeResults-Ablauf. Brute Force verteilt die äußere a-Schleife;
+  Euklid bereitet den globalen Tripelgraphen einmal seriell vor und verteilt
+  die Ziegelbildung nach größter Kante. Kleinere Partner bleiben global begrenzt.
+- Direkte Euklid-Kombinationen werden nur als a > b > c erzeugt; Tripelcounts
+  werden nach größter Kathete genau einem Bereich zugeordnet. Zentrale Sammlung
+  und Sortierung aller vier Suchwege; direkte Brute Force behält Count nil.
+- Veraltete Parallelitätsbeschränkung einschließlich supportsParallelism und
+  unsupportedParallelism entfernt. GUI erhält Workerzahl beim Moduswechsel;
+  CLI zeigt die tatsächlich verwendete Bereichsgröße auch bei direct an.
+- Core-/CLI-/App-Builds und alle 145 Tests bestanden. Vergleiche mit 1/3 Workern,
+  Bereichsgrößen 1/71/1000, globalen Untergrenzen, Counts, Duplikatfreiheit,
+  CLI-/Profilrundlauf und kooperativem Abbruch geprüft. Keine Benchmarks.
+
 - ProjectNotes auf Wunsch von [VI] auf Zielbild und spätere Arbeiten reduziert;
   Abschnitt „Nächste Schritte“ einschließlich manueller GUI-Prüfliste entfernt.
 

@@ -17,7 +17,6 @@ import Foundation
 public enum BrickSearchError: LocalizedError, Equatable, Sendable {
     case invalidEdgeRange
     case invalidParallelConfiguration
-    case unsupportedParallelism
     case invalidFilters
 
     /// Verständliche Erklärung einer ungültigen Suchkonfiguration.
@@ -25,7 +24,6 @@ public enum BrickSearchError: LocalizedError, Equatable, Sendable {
         switch self {
         case .invalidEdgeRange: "Kanten müssen zwischen 1 und \(EulerCore.maximumEdge) liegen; Ende muss mindestens Start sein."
         case .invalidParallelConfiguration: "Workerzahl und Bereichsgröße müssen größer als null sein."
-        case .unsupportedParallelism: "Direkte Referenzen erlauben derzeit nur einen Worker."
         case .invalidFilters: "Filter sind für Brute Force und MN-Seitenpaare erlaubt; gültig sind parity und residues."
         }
     }
@@ -56,24 +54,7 @@ public enum EulerCore {
     /// - Throws: CancellationError bei Task-Abbruch.
     public static func search(_ configuration: BrickSearchConfiguration) async throws -> BrickScanResult {
         try Task.checkCancellation()
-        if configuration.mode == .sidePairs {
-            let result = try await searchParallelWithCounts(configuration, parallel: configuration.parallel)
-            try Task.checkCancellation()
-            return result
-        }
-        let result: BrickScanResult
-        switch configuration.algorithm {
-        case .euclid:
-            result = try EuclidBrickScanner.buildBricks(
-                aStart: configuration.edges.lowerBound, aEnd: configuration.edges.upperBound,
-                checkCancellation: { try Task.checkCancellation() }
-            )
-        case .bruteForce:
-            result = try BrickScanResult(bricks: BruteForceBrickScanner.scan(
-                from: configuration.edges.lowerBound, to: configuration.edges.upperBound,
-                filters: configuration.filters, checkCancellation: { try Task.checkCancellation() }
-            ), tripletCount: nil)
-        }
+        let result = try await searchParallelWithCounts(configuration, parallel: configuration.parallel)
         try Task.checkCancellation()
         return result
     }

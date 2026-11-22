@@ -37,14 +37,9 @@ public struct BrickSearchConfiguration: Sendable {
     public let filters: BrickSearchFilters
     /// Maximale Anzahl gleichzeitig berechneter Bereiche.
     public var workers: Int { parallel.maximumConcurrentTasks }
-    /// Anzahl größter Kanten pro SidePairs-Bereich.
+    /// Anzahl größter Kanten pro Bereich.
     public var rangeSize: Int { parallel.rangeSize }
     let parallel: RangeConfiguration
-
-    /// Gibt an, ob die Kombination Bereichsparallelisierung unterstützt.
-    public static func supportsParallelism(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode) -> Bool {
-        mode == .sidePairs
-    }
 
     /// Gibt an, ob Filter für die Kombination verfügbar sind.
     public static func supportsFilters(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode) -> Bool {
@@ -58,8 +53,8 @@ public struct BrickSearchConfiguration: Sendable {
     ///   - algorithm: Euklid oder Brute Force.
     ///   - mode: Direkte Referenz oder Seitenpaare.
     ///   - filters: Vorfilter für Brute Force oder MN-Seitenpaare.
-    ///   - workers: Positive Workerzahl; direkte Referenzen erlauben nur 1.
-    ///   - rangeSize: Positive Anzahl größter Kanten pro SidePairs-Bereich.
+    ///   - workers: Positive maximale Anzahl gleichzeitig berechneter Bereiche.
+    ///   - rangeSize: Positive Anzahl größter Kanten pro Bereich.
     /// - Throws: BrickSearchError bei ungültigen Werten oder Kombinationen.
     public init(
         from start: Int, to end: Int,
@@ -72,9 +67,6 @@ public struct BrickSearchConfiguration: Sendable {
             throw BrickSearchError.invalidEdgeRange
         }
         let parallel = try RangeConfiguration(rangeSize: rangeSize, maximumConcurrentTasks: workers)
-        guard workers == 1 || Self.supportsParallelism(algorithm: algorithm, mode: mode) else {
-            throw BrickSearchError.unsupportedParallelism
-        }
         guard filters.rawValue & ~UInt8(3) == 0,
               filters.isEmpty || Self.supportsFilters(algorithm: algorithm, mode: mode) else {
             throw BrickSearchError.invalidFilters
