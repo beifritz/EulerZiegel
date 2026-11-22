@@ -33,41 +33,59 @@ Ich verbinde meine Freude an Mathematik und Programmierung mit dem Entdecken. Zi
 ## Nutzung
 
 CLI und GUI verwenden dasselbe Profilformat. Ein Beispiel liegt in
-[docs/vergleich.json](docs/vergleich.json).
+[Profiles/CoreTests/vergleich.json](Profiles/CoreTests/vergleich.json).
 
 ### CLI
 
 Nach dem Build das CLI-Binary mit einem Profilpfad starten:
 
 ```sh
-eulerziegel --profile docs/vergleich.json
-eulerziegel --profile docs/vergleich.json --all
+eulerziegel --profile Profiles/CoreTests/vergleich.json
+eulerziegel --profile Profiles/CoreTests/vergleich.json --all
 ```
 
 Die Beispiele setzen voraus, dass das Binary im Suchpfad liegt und das
-Arbeitsverzeichnis der Projektordner mit `docs` ist. In Xcode unter
+Arbeitsverzeichnis der Projektordner ist. In Xcode unter
 **Scheme → Run → Arguments** beispielsweise `--profile` und den absoluten
-Pfad zu `docs/vergleich.json` eintragen. Relative Profilpfade beziehen sich
+Pfad zu `Profiles/CoreTests/vergleich.json` eintragen. Relative Profilpfade beziehen sich
 auf das Arbeitsverzeichnis des gestarteten Prozesses.
 
-Die bisherigen Einzelargumente bleiben verfügbar:
+Die Verfahren lassen sich ausdrücklich auswählen:
 
 ```sh
-eulerziegel --start 1 --end 1000 --strategy brute-force --parity odd-stride
+eulerziegel --end 1000 --strategy euclid
+eulerziegel --end 1000 --strategy brute-force --parity odd-stride
+eulerziegel --end 1000 --strategy side-pair --generator mn --workers 4 --range-size 250
+eulerziegel --end 1000 --strategy side-pair --generator brute-force --filters parity,residues --workers 4 --range-size 250
 ```
 
-`--profile` darf nicht mit `--start`, `--end`, `--strategy` oder `--parity`
-kombiniert werden. `--all` ist unabhängig davon und zeigt alle Ziegel statt
-der ersten drei. Ungültige Argumente oder Profile liefern eine Fehlermeldung
-und Exitcode 2. Ohne Argumente bleibt der CLI-Standardbereich `1...100`.
+`euclid` verwendet die ursprüngliche Tripelsuche, `brute-force` direkte
+Kantenkombinationen. Diese Referenzen erlauben derzeit nur einen Worker;
+`range-size` wird dort nicht verwendet. `side-pair` erzeugt Seitenpaare mit
+`mn` oder `brute-force` und kombiniert sie anschließend mit `scanC`.
+`--parity none|odd-stride` gilt nur für direkte Brute Force. `--filters`
+(`none`, `parity`, `residues`, `parity,residues`) gilt ausschließlich für den
+Brute-Force-Seitenpaargenerator. Unpassende Optionen werden abgelehnt.
+
+Standard: `side-pair`, Generator `mn`, keine Filter, ein Worker, Bereichsgröße
+100.000 und Suchbereich `1...100`. `--workers` und `--range-size` erwarten
+positive ganze Zahlen. Die Ausgabe nennt Verfahren, Workerzahl und Bereichsgröße.
+Counts werden für Euklid und beide Seitenpaargeneratoren ausgegeben; direkte
+Brute Force liefert keine Tripelanzahl.
+
+`--profile` darf mit keinem Suchargument kombiniert werden; nur `--all` ist
+zusätzlich erlaubt und zeigt alle Ziegel statt der ersten drei. Ungültige
+Argumente oder Profile liefern eine Fehlermeldung und Exitcode 2.
 
 ### GUI
 
 Im Scheme `EulerZiegelApp` die App starten:
 
-1. **Profil laden…** öffnet eine JSON-Datei, zum Beispiel `docs/vergleich.json`.
+1. **Profil laden…** öffnet eine JSON-Datei, zum Beispiel `Profiles/CoreTests/vergleich.json`.
 2. Profilname, Start, Ende und Verfahren bearbeiten. Parität wirkt nur bei
-   Brute Force und ist bei Euklid deaktiviert.
+   direkter Brute Force. SidePair bietet Generatorwahl und beim Brute-Force-
+   Generator zusätzlich Paritäts-/Residuenfilter. Der Wechsel zu einer Referenz
+   setzt die Workerzahl auf 1 und entfernt Seitenpaarfilter.
 3. **Profil speichern…** schreibt die aktuellen Einstellungen als JSON in
    eine gewählte Datei, die anschließend auch die CLI laden kann.
 4. **Scan** sucht mit den sichtbaren Einstellungen; während der Suche sind
@@ -77,7 +95,7 @@ Im Scheme `EulerZiegelApp` die App starten:
    aufsteigend; die gewählte Sortierung bleibt beim nächsten Lauf erhalten.
    Ein neuer Suchlauf leert die vorherige Tabelle.
 
-Die GUI startet mit Euklid und dem Bereich `1...1000`. Fehler beim Laden
+Die GUI startet mit SidePair/MN und dem Bereich `1...1000`. Fehler beim Laden
 ersetzen die bisherigen Einstellungen nicht. **Stop** bricht die Berechnung kooperativ ab und verwirft das Ergebnis.
 Ein neuer Lauf kann sofort gestartet werden; verspätete Abschlüsse des alten
 Laufs verändern dessen Anzeige nicht. Endwerte oberhalb von
@@ -85,16 +103,21 @@ Laufs verändern dessen Anzeige nicht. Endwerte oberhalb von
 
 ### Profilformat und Aufbau
 
-Version 1 benötigt alle sechs Felder des Beispiels: `version`, `name`,
-`start`, `end`, `strategy` und `parity`. Der Name darf nicht leer sein;
-Start muss positiv und Ende mindestens so groß wie Start sein.
-Erlaubte Verfahren: `euclid`, `brute-force`; Parität: `none`, `odd-stride`.
-Optional sind `workers` und `rangeSize`: positive ganze Zahlen für maximale
-Workerzahl und Anzahl größter Kanten pro Bereich. Fehlen sie in älteren
-Profilen, gelten 1 Worker und 100.000 Kanten pro Bereich. Explizit ungültige
-Werte werden abgelehnt. CLI und GUI verwenden diese Einstellungen; die GUI
-erhält sie beim Laden/Speichern, bietet dafür aber noch keine Eingabefelder.
-Die Formatversion bleibt 1 und ist unabhängig von der App-Version.
+Neue Profile verwenden **Version 2**. Pflichtfelder bleiben `version`, `name`,
+`start`, `end`, `strategy` und `parity`. Verfahren: `euclid`, `brute-force`,
+`side-pair`. Die zusätzlichen Felder heißen `generator` (`mn` als Standard),
+`filters` (`none` als Standard), `workers` (1) und `rangeSize` (100.000).
+Filter werden als String gespeichert, etwa `"parity,residues"`.
+`parity` wird nur für direkte Brute Force ausgewertet. Generator/Filter müssen
+zum Verfahren passen; Referenzen erlauben nur einen Worker. Namen dürfen nicht
+leer sein, Start muss positiv und Ende mindestens so groß wie Start sein.
+
+Version-1-Profile werden beim Laden auf die zuletzt verwendete Ausführung
+migriert: `euclid` → SidePair/MN, `brute-force` → SidePair/Brute-Force mit
+Paritätsfilter bei `odd-stride`. Grenzen, Workerzahl und Bereichsgröße bleiben
+erhalten. Speichern schreibt Version 2; die Quelldatei wird beim Laden nicht
+verändert. GUI und CLI verwenden dieselbe Übersetzung. Die GUI erhält Workerzahl
+und Bereichsgröße beim Laden/Speichern, bietet dafür noch keine Eingabefelder.
 
 `Sources/Configuration` enthält `RunProfile` und `RunProfileStore`.
 Diese Quellen werden gemeinsam von CLI, GUI und Tests verwendet, gehören
@@ -116,7 +139,7 @@ let parallel = try BrickScanParallelConfiguration(
     rangeSize: 250, maximumConcurrentTasks: 3
 )
 let bricks = try await EulerCore.runScanAsync(
-    from: 1, to: 1000, strategy: .euclid, parallel: parallel
+    from: 1, to: 1000, algorithm: .sidePair(generator: .mn), parallel: parallel
 )
 ```
 
@@ -125,8 +148,10 @@ Bereich liegen; die obere Grenze ist `EulerCore.maximumEdge` (2.147.483.647).
 Ungültige Grenzen werfen `BrickSearchError`, Task-Abbruch wirft
 `CancellationError`. Das Ergebnis umfasst auch Skalierungen und wird vollständig
 als sortiertes Array gesammelt. Die neue Schnittstelle liefert keine Tripelanzahl;
-`runScanWithCountsAsync` liefert zusätzlich die Tripelanzahl bei Euklid
-(bei Brute Force weiterhin `nil`). Die bisherige synchrone API bleibt verfügbar.
+`runScanWithCountsAsync(algorithm:)` liefert zusätzlich die Tripel-/Seitenpaaranzahl
+bei Euklid und SidePair (nur direkte Brute Force liefert `nil`).
+Die bisherigen Async-Aufrufe mit `strategy:` bleiben als Kompatibilitäts-API
+für die frühere Seitenpaarzuordnung erhalten; neue Aufrufer nutzen `algorithm:`. Die bisherige synchrone API bleibt verfügbar.
 Die CLI lehnt Endwerte oberhalb der MathCore-Grenze mit Exitcode 2 ab.
 
 ## Projektziele

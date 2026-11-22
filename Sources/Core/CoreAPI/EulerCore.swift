@@ -17,6 +17,8 @@ import Foundation
 public enum BrickSearchError: Error, Equatable, Sendable {
     case invalidEdgeRange
     case invalidParallelConfiguration
+    case unsupportedParallelism
+    case invalidFilters
 }
 
 /// Bereichsgröße und maximale Workerzahl der asynchronen MathCore-Suche.
@@ -69,7 +71,8 @@ public struct BrickScanResult: Sendable {
 
     /// Anzahl erzeugter Tripel einschließlich Skalierungen mit beiden Katheten im Suchbereich.
     /// Die Hypotenuse ist nicht durch den Kantenbereich begrenzt.
-    /// Bei Brute Force `nil`, da dieses Verfahren keine Tripelliste erzeugt.
+    /// Bei direkter Brute Force und der alten Async-Brute-Force-API nil.
+    /// Die explizite SidePair-API zählt auch Brute-Force-Seitenpaare.
     public let tripletCount: Int?
 }
 
@@ -80,7 +83,8 @@ public enum EulerCore {
     /// Maximale Kante der asynchronen MathCore-Suche (Flächendiagonalen in Int64).
     public static let maximumEdge = SearchConfiguration.maximumEdge
 
-    /// Sucht über MathCore und sammelt alle Ziegel einschließlich Skalierungen.
+    /// Kompatibilitätsaufruf der Seitenpaarsuche; neue Aufrufer verwenden algorithm.
+    /// Sucht über Seitenpaare und sammelt alle Ziegel einschließlich Skalierungen.
     ///
     /// Der globale Bereich gilt für alle drei Kanten. Bei Brute Force erzeugt
     /// MathCore Seitenpaare; oddStride wird auf den ergebnisgleichen Paritätsfilter
@@ -101,7 +105,8 @@ public enum EulerCore {
         try await runScanWithCountsAsync(from: start, to: end, strategy: strategy, parallel: parallel).bricks
     }
 
-    /// Sucht über MathCore und zählt die verwendbaren Tripel im selben Lauf.
+    /// Kompatibilitätsaufruf der Seitenpaarsuche; neue Aufrufer verwenden algorithm.
+    /// Sucht über Seitenpaare und zählt die verwendbaren Tripel im selben Lauf.
     /// - Parameters:
     ///   - start: Kleinste eingeschlossene Kante, mindestens 1.
     ///   - end: Größte eingeschlossene Kante, höchstens maximumEdge.
@@ -114,50 +119,25 @@ public enum EulerCore {
         strategy: BrickSearchStrategy = .euclid,
         parallel: BrickScanParallelConfiguration? = nil
     ) async throws -> BrickScanResult {
-        try Task.checkCancellation()
-        // Vor dem Erzeugen des ClosedRange prüfen, damit umgekehrte Grenzen nicht trapen.
-        guard start >= 1, end >= start, end <= maximumEdge else {
-            throw BrickSearchError.invalidEdgeRange
-        }
-        let method: SidePairMethod
-        let filters: BruteForceFilters
+        // Kompatibilität: Die ursprüngliche Async-API bezeichnete Seitenpaargeneratoren.
+        let algorithm: BrickSearchAlgorithm
         switch strategy {
-        case .euclid:
-            method = .mn
-            filters = []
+        case .euclid: algorithm = .sidePair(generator: .mn)
         case .bruteForce(let parity):
-            method = .bruteForce
+            let filters: BrickSidePairFilters
             switch parity {
             case .none: filters = []
             case .oddStride: filters = .parity
             }
+            algorithm = .sidePair(generator: .bruteForce, filters: filters)
         }
-        let configuration = try SearchConfiguration(
-            edges: start...end, method: method, bruteForceFilters: filters
+        let result = try await runScanWithCountsAsync(
+            from: start, to: end, algorithm: algorithm, parallel: parallel
         )
-        let result: SearchResult
-        if let parallel {
-            let options = try ParallelConfiguration(
-                rangeSize: parallel.rangeSize,
-                maximumConcurrentTasks: parallel.maximumConcurrentTasks
-            )
-            result = try await searchParallelWithCounts(configuration, parallel: options)
-        } else {
-            result = try await searchWithCounts(configuration)
-        }
-        var bricks: [Brick] = []
-        bricks.reserveCapacity(result.bricks.count)
-        for (index, result) in result.bricks.enumerated() {
-            if index & 255 == 0 { try Task.checkCancellation() }
-            bricks.append(Brick(a: result.a, b: result.b, c: result.c))
-        }
-        try Task.checkCancellation()
-        let count: Int?
         switch strategy {
-        case .euclid: count = result.sidePairCount
-        case .bruteForce: count = nil
+        case .euclid: return result
+        case .bruteForce: return BrickScanResult(bricks: result.bricks, tripletCount: nil)
         }
-        return BrickScanResult(bricks: bricks, tripletCount: count)
     }
 
 	/// Erzeugt pythagoräische Tripel für den angegebenen Suchbereich.

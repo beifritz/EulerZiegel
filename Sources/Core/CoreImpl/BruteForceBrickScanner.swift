@@ -10,16 +10,23 @@
 /// Die Schleifen erzeugen ausschließlich kanonische Kombinationen
 /// `a > b > c`. Dadurch entstehen keine Duplikate.
 struct BruteForceBrickScanner {
+    /// Synchrone Referenz ohne Task-Abbruch.
+    static func scan(from lowerBound: Int, to upperBound: Int, parityStrategy: BruteForceParityStrategy) -> [Brick] {
+        scan(from: lowerBound, to: upperBound, parityStrategy: parityStrategy, checkCancellation: {})
+    }
+
 	static func scan(
 		from lowerBound: Int,
 		to upperBound: Int,
-		parityStrategy: BruteForceParityStrategy
-	) -> [Brick] {
-		guard lowerBound > 0, lowerBound < upperBound else { return [] }
+		parityStrategy: BruteForceParityStrategy,
+        checkCancellation: () throws -> Void
+	) rethrows -> [Brick] {
+		guard lowerBound > 0, lowerBound < upperBound, upperBound - lowerBound >= 2 else { return [] }
 
 		var bricks: [Brick] = []
 
 		for a in max(lowerBound + 2, 3)...upperBound {
+            try checkCancellation()
 			guard let aSquare = square(of: a) else { continue }
 			let bRange = lowerBound..<a
 			let bStep = parityStrategy.isOddStride && a.isOdd ? 2 : 1
@@ -31,6 +38,7 @@ struct BruteForceBrickScanner {
 			guard let bStart else { continue }
 
 			for b in stride(from: bStart, to: bRange.upperBound, by: bStep) {
+                if b & 255 == 0 { try checkCancellation() }
 				guard let bSquare = square(of: b) else { continue }
 				guard hasIntegralDiagonal(aSquare, bSquare) else { continue }
 
@@ -50,7 +58,8 @@ struct BruteForceBrickScanner {
 					to: cRange.upperBound,
 					by: cStep
 				) {
-					guard let cSquare = square(of: c) else { continue }
+					if c & 255 == 0 { try checkCancellation() }
+                    guard let cSquare = square(of: c) else { continue }
 					guard hasIntegralDiagonal(aSquare, cSquare) else {
 						continue
 					}

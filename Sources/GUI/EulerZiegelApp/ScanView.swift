@@ -119,14 +119,29 @@ private struct ProfileEditor: View {
             TextField("Start", text: $viewModel.startText)
             TextField("Ende", text: $viewModel.endText)
             Picker("Verfahren", selection: $viewModel.strategy) {
-                Text("Euklid").tag(RunProfile.Strategy.euclid)
-                Text("Brute Force").tag(RunProfile.Strategy.bruteForce)
+                Text("SidePair").tag(RunProfile.Strategy.sidePair)
+                Text("Euklid (Referenz)").tag(RunProfile.Strategy.euclid)
+                Text("Brute Force (direkt)").tag(RunProfile.Strategy.bruteForce)
+            }
+            if viewModel.strategy == .sidePair {
+                Picker("Generator", selection: $viewModel.generator) {
+                    Text("MN").tag(RunProfile.Generator.mn)
+                    Text("Brute Force").tag(RunProfile.Generator.bruteForce)
+                }
+                if viewModel.generator == .bruteForce {
+                    Picker("Filter", selection: $viewModel.filters) {
+                        Text("Keine").tag(RunProfile.Filters.none)
+                        Text("Parität").tag(RunProfile.Filters.parity)
+                        Text("Residuen").tag(RunProfile.Filters.residues)
+                        Text("Parität + Residuen").tag(RunProfile.Filters.parityAndResidues)
+                    }
+                }
             }
             Picker("Parität", selection: $viewModel.parity) {
                 Text("Keine Einschränkung").tag(RunProfile.Parity.none)
                 Text("Odd-Stride").tag(RunProfile.Parity.oddStride)
             }
-            .disabled(viewModel.strategy == .euclid)
+            .disabled(viewModel.strategy != .bruteForce)
         }
         .textFieldStyle(.roundedBorder)
     }

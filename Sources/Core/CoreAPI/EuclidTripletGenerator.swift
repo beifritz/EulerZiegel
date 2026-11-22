@@ -37,7 +37,16 @@ public struct EuclidTripletGenerator: Sequence, IteratorProtocol {
 	/// Liefert das nächste primitive Tripel der Sequenz.
 	/// - Returns: Das nächste Tripel oder `nil`, wenn der Parameterbereich erschöpft ist.
 	public mutating func next() -> Triplet? {
+        next(checkCancellation: {})
+    }
+
+    /// Interner Generatorzugriff mit kooperativer Abbruchprüfung.
+    /// - Parameter checkCancellation: Prüfung während der Parametersuche.
+    /// - Returns: Nächstes primitives Tripel oder nil.
+    /// - Throws: Den Fehler der Abbruchprüfung.
+    mutating func next(checkCancellation: () throws -> Void) rethrows -> Triplet? {
 		while m <= endM {
+            if n & 255 == 0 || n == 1 { try checkCancellation() }
 			let currentM = m
 			let currentN = n
 

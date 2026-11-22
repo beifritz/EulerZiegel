@@ -6,6 +6,23 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Added
 
+- Eindeutige Algorithmusauswahl über `BrickSearchAlgorithm`: ursprüngliches
+  Euklid-Verfahren, direkte Brute Force mit Odd-Stride und SidePair mit
+  MN-/Brute-Force-Generator sowie Paritäts-/Residuenfilter. Referenzen erlauben
+  einen Worker und prüfen Task-Abbruch kooperativ; SidePair bleibt parallel.
+- CLI-Argumente `--generator`, `--filters`, `--workers`, `--range-size` samt
+  Kombinationsprüfung und Ausgabe der Ausführungseinstellungen. GUI bietet
+  dieselbe Algorithmus-/Generator-/Filterauswahl.
+- Profilversion 2: Version-1-Profile werden beim Laden auf ihre bisherige
+  Seitenpaar-Ausführung migriert; Grenzen und Parallelisierung bleiben erhalten.
+  Bestehende Async-Strategie-API bleibt als Kompatibilitätsweg verfügbar.
+- Validierung: alle 122 Tests und Core-/CLI-/App-Build erfolgreich. Neue
+  Algorithmusauswahl in der GUI noch nicht interaktiv geprüft.
+- Kleine CLI-Vergleiche: alle Verfahren liefern dieselben 10 Ziegel bis 1000;
+  Euklid und SidePair zählen 1034 Tripel. Profillauf identisch; ungültige
+  Kombinationen liefern Exitcode 2. Keine großen Benchmarks.
+
+
 - Profilparallelisierung aus [VI]-Commit `0be48c4` vervollständigt: fehlende
   `workers`/`rangeSize` erhalten 1/100.000, explizit ungültige Werte werden
   validiert. GUI erhält die Werte beim Laden/Speichern und nutzt sie für

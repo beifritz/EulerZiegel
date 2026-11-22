@@ -7,6 +7,7 @@ struct RunProfile: Codable, Equatable, Sendable {
 	enum Strategy: String, Codable, Sendable {
 		case euclid
 		case bruteForce = "brute-force"
+        case sidePair = "side-pair"
 	}
 
 	/// Im Dateiformat unterstützte Paritätsstrategien.
@@ -15,16 +16,49 @@ struct RunProfile: Codable, Equatable, Sendable {
 		case oddStride = "odd-stride"
 	}
 
-	var version = 1
+    enum Generator: String, Codable, Sendable {
+        case mn
+        case bruteForce = "brute-force"
+    }
+
+    enum Filters: String, Codable, Sendable {
+        case none
+        case parity
+        case residues
+        case parityAndResidues = "parity,residues"
+
+        var coreFilters: BrickSidePairFilters {
+            switch self {
+            case .none: []
+            case .parity: .parity
+            case .residues: .residues
+            case .parityAndResidues: [.parity, .residues]
+            }
+        }
+    }
+
+    var version = 2
 	var name = "Standard"
 	var start = 1
 	var end = 1_000
-	var strategy: Strategy = .euclid
+	var strategy: Strategy = .sidePair
 	var parity: Parity = .oddStride
     static let defaultWorkers = 1
     static let defaultRangeSize = 100_000
     var workers: Int = defaultWorkers
     var rangeSize: Int = defaultRangeSize
+    var generator: Generator = .mn
+    var filters: Filters = .none
+
+    /// Eindeutige Algorithmusauswahl für CLI und GUI.
+    var coreAlgorithm: BrickSearchAlgorithm {
+        switch strategy {
+        case .euclid: .euclid
+        case .bruteForce: .bruteForce(parity: parity == .none ? .none : .oddStride)
+        case .sidePair:
+            .sidePair(generator: generator == .mn ? .mn : .bruteForce, filters: filters.coreFilters)
+        }
+    }
 
     /// Erstellt die gemeinsame Bereichskonfiguration für CLI und GUI.
     /// - Returns: Geprüfte Workerzahl und Bereichsgröße.
@@ -33,27 +67,27 @@ struct RunProfile: Codable, Equatable, Sendable {
         try BrickScanParallelConfiguration(rangeSize: rangeSize, maximumConcurrentTasks: workers)
     }
 
-	/// Übersetzt die Dateidarstellung in die bestehende Core-API.
-	var coreStrategy: BrickSearchStrategy {
-		switch strategy {
-		case .euclid: .euclid
-		case .bruteForce:
-			.bruteForce(parity: parity == .none ? .none : .oddStride)
-		}
-	}
-
 	/// Prüft Formatversion, Namen und Suchbereich vor dem Verwenden oder Speichern.
 	/// - Throws: Ein verständlicher Fehler bei ungültigen Einstellungen.
 	func validate() throws {
         guard workers > 0, rangeSize > 0 else {
             throw ProfileError(message: "Workerzahl und Bereichsgröße müssen größer als null sein.")
         }
-        guard version == 1 else {
+        guard version == 2 else {
 			throw ProfileError(
 				message:
-					"Profilversion \(version) wird nicht unterstützt. Erwartet wird Version 1."
+					"Profilversion \(version) wird nicht unterstützt. Erwartet wird Version 2."
 			)
 		}
+        guard strategy == .sidePair || workers == 1 else {
+            throw ProfileError(message: "Euklid und direkte Brute Force erlauben derzeit nur einen Worker.")
+        }
+        guard filters == .none || (strategy == .sidePair && generator == .bruteForce) else {
+            throw ProfileError(message: "Filter wirken nur bei SidePair mit Brute-Force-Generator.")
+        }
+        guard strategy == .sidePair || generator == .mn else {
+            throw ProfileError(message: "Generatorwahl ist nur bei SidePair erlaubt.")
+        }
 		guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
 		else {
 			throw ProfileError(message: "Bitte einen Profilnamen angeben.")
@@ -68,7 +102,7 @@ struct RunProfile: Codable, Equatable, Sendable {
 }
 
 extension RunProfile {
-    /// Liest Version-1-Profile; nur fehlende Parallelitätsfelder erhalten Standards.
+    /// Liest Version 2 und migriert Version 1 auf die bisher verwendete Seitenpaarsuche.
     /// - Parameter decoder: Decoder des gespeicherten Profils.
     /// - Throws: DecodingError bei fehlenden Pflichtfeldern oder ungültigen Feldtypen.
     init(from decoder: any Decoder) throws {
@@ -83,6 +117,20 @@ extension RunProfile {
             ? values.decode(Int.self, forKey: .workers) : Self.defaultWorkers
         rangeSize = try values.contains(.rangeSize)
             ? values.decode(Int.self, forKey: .rangeSize) : Self.defaultRangeSize
+        if version == 1 {
+            guard strategy != .sidePair else {
+                throw ProfileError(message: "side-pair benötigt Profilversion 2.")
+            }
+            generator = strategy == .euclid ? .mn : .bruteForce
+            filters = strategy == .bruteForce && parity == .oddStride ? .parity : .none
+            strategy = .sidePair
+            version = 2
+        } else {
+            generator = try values.contains(.generator)
+                ? values.decode(Generator.self, forKey: .generator) : .mn
+            filters = try values.contains(.filters)
+                ? values.decode(Filters.self, forKey: .filters) : .none
+        }
     }
 }
 

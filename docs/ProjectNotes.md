@@ -23,7 +23,18 @@
   später bei Bedarf Formvergleiche und Zählkurven. Weitere Ansichten ergeben
   sich aus der Nutzung, die vollständige GUI wird nicht vorab festgelegt.
 
-## Aktueller Profilstand
+## Aktuelle Algorithmusauswahl
+
+CLI und GUI verwenden `BrickSearchAlgorithm`: euclid = ursprüngliche Referenz,
+brute-force = direkte Kantenkombinationen, side-pair = MN oder Brute-Force-Paare
+mit gemeinsamem scanC. Referenzen unterstützen vorerst einen Worker;
+SidePair unterstützt Bereichsparallelisierung. Profile werden als Version 2
+gezeigt/gespeichert; Version 1 migriert auf die bisherige Seitenpaar-Ausführung.
+Die alten Core-Aufrufe mit `strategy:` bleiben kompatibel, neue verwenden
+`algorithm:`. CLI-Optionen und gültige Filterkombinationen stehen in README.
+Primitivfilter ist weiterhin offen. Große Referenzläufe sind nicht erforderlich.
+
+## Bisheriger Profilstand
 
 Parallelisierung aus [VI]-Commit `0be48c4` abgesichert: Altprofile bleiben
 lesbar, Standards 1 Worker/100.000 Kanten; CLI und GUI verwenden die Werte.

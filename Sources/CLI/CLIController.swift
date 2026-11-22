@@ -17,8 +17,10 @@ struct CLIController {
 			FileHandle.standardError.write(Data(message.utf8))
 			print(
 				"Verwendung: eulerziegel [--start <Int>] [--end <Int>] "
-					+ "[--strategy euclid|brute-force] [--parity none|odd-stride] [--all]\n"
-					+ "oder: eulerziegel --profile <Datei.json> [--all]"
+					+ "[--strategy euclid|brute-force|side-pair] [--parity none|odd-stride] [--all]\n"
+					+ "[--generator mn|brute-force] [--filters none|parity|residues|parity,residues]\n"
+                    + "[--workers <Int>] [--range-size <Int>]\n"
+                    + "oder: eulerziegel --profile <Datei.json> [--all]"
 			)
 			return 2
 		}
@@ -33,11 +35,11 @@ struct CLIController {
             let parallel = try options.profile.parallelConfiguration()
 
             result = try await EulerCore.runScanWithCountsAsync(
-            from: options.start,
-            to: options.end,
-            strategy: options.strategy,
-			parallel: parallel
-        )
+                from: options.start,
+                to: options.end,
+                algorithm: options.algorithm,
+                parallel: parallel
+            )
         } catch is CancellationError {
             FileHandle.standardError.write(Data("Suche abgebrochen.\n".utf8))
             return 130
@@ -51,6 +53,12 @@ struct CLIController {
 		print("Profil: \(options.profile.name)")
 		print("Bereich: \(options.start)...\(options.end)")
 		print("Strategie: \(options.strategyName)")
+        print("Worker: \(options.profile.workers)")
+        if options.profile.strategy == .sidePair {
+            print("Bereichsgröße: \(options.profile.rangeSize)")
+        } else {
+            print("Bereichsgröße: nicht verwendet (Referenzsuche)")
+        }
         if let tripletCount = result.tripletCount {
             print("Tripel: \(tripletCount)")
         }

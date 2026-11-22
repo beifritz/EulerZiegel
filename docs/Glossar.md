@@ -19,3 +19,8 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - EuclidParameters: Werttyp für Euclid-Parameter (`m>n≥1`).
 - MNIndexIterator: Iterator, der einen linearen Index deterministisch auf `(m,n)` im Dreiecksbereich abbildet.
 - TriangularIndexExperimental: Exploratives Traversal im oberen Dreieck (i>j); nicht im Core/Hotpath.
+
+- Algorithmusauswahl (Version 2): `euclid` bezeichnet die ursprüngliche Tripelreferenz, `brute-force` direkte Kantenkombinationen, `side-pair` die Seitentabelle mit anschließendem scanC.
+- SidePair-Generator: `mn` erzeugt Paare über Euklids Parameter; `brute-force` prüft Kathetenpaare direkt. Beide verwenden denselben scanC.
+- Odd-Stride: Paritätsschritte der direkten Brute-Force-Suche; CLI `--parity odd-stride`.
+- SidePair-Filter: `parity` verwirft zwei ungerade Katheten; `residues` prüft Quadratrest modulo 16. Nur beim Brute-Force-Seitenpaargenerator aktiv, unabhängig kombinierbar.

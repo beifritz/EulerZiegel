@@ -18,7 +18,19 @@ final class ScanViewModel {
     var profileName = "Standard"
     var startText = "1"
     var endText = "1000"
-    var strategy: RunProfile.Strategy = .euclid
+    var strategy: RunProfile.Strategy = .sidePair {
+        didSet {
+            if strategy != .sidePair {
+                workers = 1
+                generator = .mn
+                filters = .none
+            }
+        }
+    }
+    var generator: RunProfile.Generator = .mn {
+        didSet { if generator == .mn { filters = .none } }
+    }
+    var filters: RunProfile.Filters = .none
     var parity: RunProfile.Parity = .oddStride
     private var workers = RunProfile.defaultWorkers
     private var rangeSize = RunProfile.defaultRangeSize
@@ -48,7 +60,7 @@ final class ScanViewModel {
     /// - Parameter search: Suche mit unveränderlichem Profil; unterstützt Task-Abbruch.
     init(search: @escaping Search = { profile in
         try await EulerCore.runScanAsync(
-            from: profile.start, to: profile.end, strategy: profile.coreStrategy,
+            from: profile.start, to: profile.end, algorithm: profile.coreAlgorithm,
             parallel: profile.parallelConfiguration()
         )
     }) {
@@ -65,7 +77,7 @@ final class ScanViewModel {
         }
         let profile = RunProfile(
             name: profileName, start: start, end: end, strategy: strategy, parity: parity,
-            workers: workers, rangeSize: rangeSize
+            workers: workers, rangeSize: rangeSize, generator: generator, filters: filters
         )
         try profile.validate()
         return profile
@@ -86,6 +98,8 @@ final class ScanViewModel {
             parity = profile.parity
             workers = profile.workers
             rangeSize = profile.rangeSize
+            generator = profile.generator
+            filters = profile.filters
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription

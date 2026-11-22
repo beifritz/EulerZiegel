@@ -45,7 +45,7 @@ struct ProfileTests {
     }
 
     @Test("Speichern, Laden und CLI verwenden dasselbe Profil")
-    func roundTrip() throws {
+    func roundTrip() async throws {
         let profile = RunProfile(name: "Vergleich", start: 1, end: 240, strategy: .bruteForce, parity: .none)
         let url = temporaryURL()
         defer { try? FileManager.default.removeItem(at: url) }
@@ -54,7 +54,7 @@ struct ProfileTests {
         let options = try CLIOptions.parse(["--profile", url.path, "--all"])
         #expect(options.profile == profile)
         #expect(options.showAll)
-        #expect(EulerCore.runScan(from: options.start, to: options.end, strategy: options.strategy)
+        #expect(try await EulerCore.runScanAsync(from: options.start, to: options.end, algorithm: options.algorithm)
             == [Brick(a: 44, b: 117, c: 240)])
     }
 
@@ -65,12 +65,14 @@ struct ProfileTests {
         #expect(profile.name == "Vergleich bis 1000")
         #expect(profile.start == 1)
         #expect(profile.end == 1000)
-        #expect(profile.strategy == .bruteForce)
+        #expect(profile.strategy == .sidePair)
+        #expect(profile.generator == .bruteForce)
+        #expect(profile.filters == .parity)
         #expect(profile.parity == .oddStride)
     }
 
     @Test("Ungültige Profile werden zurückgewiesen", arguments: [
-        #"{"version":2,"name":"Test","start":1,"end":100,"strategy":"euclid","parity":"none"}"#,
+        #"{"version":99,"name":"Test","start":1,"end":100,"strategy":"euclid","parity":"none"}"#,
         #"{"version":1,"name":" ","start":1,"end":100,"strategy":"euclid","parity":"none"}"#,
         #"{"version":1,"name":"Test","start":0,"end":100,"strategy":"euclid","parity":"none"}"#,
         #"{"version":1,"name":"Test","start":100,"end":1,"strategy":"euclid","parity":"none"}"#,
