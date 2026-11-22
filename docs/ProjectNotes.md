@@ -45,27 +45,40 @@ Doppelungen, Fehler oder Anforderungen lösen.
 
 ## Nächste Schritte
 
-### 1. Bedienung nach den Core-Änderungen prüfen
+### 1. Bedienung auf dem Mac abschließend prüfen
 
-- Neue Algorithmus-/Modus-/Filterauswahl in der GUI einmal interaktiv prüfen,
-  einschließlich Profil laden/speichern und Wechsel der verfügbaren Optionen.
-  Die Logik ist automatisiert geprüft; diese manuelle Prüfung steht noch aus.
-- Bei weiteren Core-Änderungen passende Ergebnis-, Count-, Grenz- und Abbruchtests
-  gezielt bündeln. Keine großen Suchläufe oder Benchmarks ohne konkreten Anlass.
+Automatisierte Profil-, Wechsel-, Filter- und Auswahltests sind bestanden.
+Die interaktive Prüfung bleibt offen: Das Device-Interaction-Werkzeug unterstützt
+macOS nicht; die Vorschau ist mit der aktuellen Optimierung `-O` blockiert.
 
-### 2. Primitive Ziegel und Details erschließen
+Manueller Prüflauf in der App (kleiner Suchbereich `1...1000`):
 
-- Als nächste fachliche GUI-Erweiterung den Primitivfilter planen: ggT aller
-  drei Kanten gleich 1. Die Suche liefert bisher auch Skalierungen. Festlegen,
-  ob zunächst nur die Ansicht gefiltert wird und wie Gesamtzahl und sichtbare
-  Anzahl dargestellt werden.
-- Danach Ziegeldetails für Kantenverhältnisse, Form und optionale Diagonalen
-  entwickeln. Die bereits sortierbare a/b/c-Tabelle bildet die Grundlage.
-- Vor Volumenanzeige oder -sortierung großer Ziegel eine überlaufsichere
-  Darstellung festlegen: `Brick.volume: Int` ist dafür nicht allgemein sicher.
-  Auch neue Diagonalberechnungen benötigen ihren eigenen geprüften Zahlenbereich.
-- Workerzahl und Bereichsgröße können derzeit über Profile gesetzt werden;
-  GUI-Eingabefelder dafür nur bei tatsächlichem Bedarf ergänzen.
+- Euklid/SidePairs und Brute Force/Direkt wählen, Filter wechseln und scannen.
+  Beim Wechsel zu Euklid/Direkt muss die Filterauswahl verschwinden.
+- Profil speichern, Einstellungen ändern und das Profil wieder laden;
+  Werte und verfügbare Optionen müssen zum gespeicherten Profil passen.
+- „Nur primitive Ziegel“ umschalten: sichtbare Anzahl ändert sich,
+  Gesamtanzahl bleibt erhalten. Sortierung über a/b/c prüfen.
+- Eine Zeile auswählen: Kanten, Primitivität, Form und Volumen ansehen;
+  Diagonalen aufklappen. Bei ausgeblendeter Auswahl verschwinden die Details.
+- Neuen Scan starten: alte Ergebnisse und Auswahl verschwinden.
+  Stop und erneuten Start prüfen; Fenster auch mit offenen Details verkleinern.
+
+### 2. Primitive Ziegel und Details: erste Ausbaustufe umgesetzt
+
+- Ansichtsfilter über `Brick.isPrimitive` (positive Kanten und gemeinsamer ggT 1).
+  Suche und Profile bleiben unverändert; Anzeige nennt sichtbar / insgesamt.
+- Auswahl zeigt Kanten, Primitivität, auf a normierte Form, exaktes Volumen und
+  optional aufklappbare Diagonalen als ausdrücklich gerundete Näherungswerte.
+- GUI-Volumen verwendet `Decimal`: bis `maximumEdge` reichen 28 Dezimalstellen.
+  Die bestehende API `Brick.volume: Int` bleibt überlaufgefährdet und wird dafür
+  nicht verwendet. Keine Volumensortierung eingeführt.
+- Diagonalen verwenden `Double`/`hypot` ohne Integer-Quadratsummenüberlauf.
+  Daraus wird keine Ganzzahligkeit der Raumdiagonale abgeleitet; eine exakte
+  Klassifikation bleibt eine spätere, eigenständige mathematische Erweiterung.
+- Nach dem manuellen Prüflauf entscheiden, welche zusätzlichen Eigenschaften
+  oder Sortierungen beim Erkunden tatsächlich helfen. Worker-/Bereichseingaben
+  bleiben vorerst in den Profilen; zusätzliche GUI-Felder nur bei Bedarf.
 
 ## Später, bei konkretem Bedarf
 

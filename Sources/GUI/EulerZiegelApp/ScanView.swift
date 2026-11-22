@@ -35,7 +35,8 @@ struct ScanView: View {
                 ProgressView("Suche läuft…")
                     .progressViewStyle(.linear)
             }
-            Text("Euler-Bricks: \(viewModel.brickCount)")
+            Toggle("Nur primitive Ziegel", isOn: $viewModel.onlyPrimitive)
+            Text("Ziegel: \(viewModel.brickCount) sichtbar / \(viewModel.totalBrickCount) insgesamt")
                 .monospacedDigit()
             if !viewModel.resultDescription.isEmpty {
                 Text(viewModel.resultDescription)
@@ -44,6 +45,9 @@ struct ScanView: View {
             }
 
             BrickResultsTable(viewModel: viewModel)
+            if let brick = viewModel.selectedBrick {
+                BrickDetails(row: BrickRow(brick: brick))
+            }
 
             Button(viewModel.isScanning ? "Stop" : "Scan") {
                 if viewModel.isScanning {
@@ -88,7 +92,7 @@ private struct BrickResultsTable: View {
     @Bindable var viewModel: ScanViewModel
 
     var body: some View {
-        Table(viewModel.rows, sortOrder: $viewModel.sortOrder) {
+        Table(viewModel.rows, selection: $viewModel.selectedBrick, sortOrder: $viewModel.sortOrder) {
             TableColumn("a", value: \BrickRow.a) { row in
                 Text(row.a.formatted()).monospacedDigit()
             }
@@ -102,10 +106,41 @@ private struct BrickResultsTable: View {
         .frame(minHeight: 180)
         .overlay {
             if viewModel.rows.isEmpty && !viewModel.isScanning {
-                Text("Keine Ergebnisse")
+                Text(viewModel.totalBrickCount == 0 ? "Keine Ergebnisse" : "Keine primitiven Ziegel im Ergebnis")
                     .foregroundStyle(.secondary)
                     .allowsHitTesting(false)
             }
+        }
+    }
+}
+
+/// Eigenschaften der gewählten Zeile; Diagonalen sind ausdrücklich Näherungen.
+private struct BrickDetails: View {
+    let row: BrickRow
+
+    var body: some View {
+        GroupBox("Ziegeldetails") {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Kanten: \(row.a) × \(row.b) × \(row.c)")
+                    Text(row.brick.isPrimitive ? "Primitiv (ggT = 1)" : "Skalierung (ggT > 1)")
+                    Text("Form a:b:c ≈ 1 : \(row.relativeB.formatted(.number.precision(.fractionLength(6)))) : \(row.relativeC.formatted(.number.precision(.fractionLength(6))))")
+                    Text("Volumen: \(row.volume.formatted(.number.precision(.fractionLength(0))))")
+                    DisclosureGroup("Diagonalen (Näherungswerte)") {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("ab ≈ \(row.diagonalAB.formatted(.number.precision(.fractionLength(6))))")
+                            Text("ac ≈ \(row.diagonalAC.formatted(.number.precision(.fractionLength(6))))")
+                            Text("bc ≈ \(row.diagonalBC.formatted(.number.precision(.fractionLength(6))))")
+                            Text("Raumdiagonale ≈ \(row.spaceDiagonal.formatted(.number.precision(.fractionLength(6))))")
+                            Text("Gerundete Werte belegen keine Ganzzahligkeit.")
+                                .font(.caption)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .textSelection(.enabled)
+            }
+            .frame(maxHeight: 180)
         }
     }
 }
@@ -153,4 +188,16 @@ private struct ProfileExport: Transferable {
 
 #Preview {
     ScanView(viewModel: ScanViewModel())
+}
+
+#Preview("Ergebnisse und Details") {
+    let model = ScanViewModel { _ in
+        [Brick(a: 240, b: 117, c: 44), Brick(a: 480, b: 234, c: 88)]
+    }
+    ScanView(viewModel: model)
+        .task {
+            model.scan()
+            await model.scanTask?.value
+            model.selectedBrick = model.rows.first?.brick
+        }
 }

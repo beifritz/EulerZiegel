@@ -6,6 +6,17 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Added
 
+- GUI-Ansichtsfilter für primitive Ziegel mit sichtbarer und gesamter Anzahl;
+  öffentliche Eigenschaft `Brick.isPrimitive` nutzt den gemeinsamen ggT.
+  Suche, Profile und vollständige Ergebnisse bleiben unverändert.
+- Tabellenzeilenauswahl mit Ziegeldetails: Kanten, Primitivität, Form,
+  im Suchbereich exaktes Decimal-Volumen und optionale angenäherte Diagonalen.
+  Filterwechsel entfernt unsichtbare Auswahl, neue Suche leert Ergebnis/Details.
+- Core-/App-Builds und alle 143 Tests bestanden, darunter Filter-/Auswahlwechsel,
+  Ergebniserhalt und Detailarithmetik an der Kantenobergrenze. Keine großen Läufe.
+  Manuelle Mac-Prüfung bleibt offen (Interaktionswerkzeug unterstützt macOS nicht;
+  Preview durch `-O` blockiert). Prüflauf in ProjectNotes festgehalten.
+
 - Eindeutige Algorithmusauswahl über `BrickSearchAlgorithm`: ursprüngliches
   Euklid-Verfahren, direkte Brute Force mit Odd-Stride und SidePair mit
   MN-/Brute-Force-Generator sowie Paritäts-/Residuenfilter. Referenzen erlauben

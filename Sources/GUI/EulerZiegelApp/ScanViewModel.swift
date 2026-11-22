@@ -3,12 +3,23 @@ import EulerZiegelCore
 import Observation
 
 /// Tabellenzeile mit stabiler Identität aus den drei unveränderlichen Kanten.
-struct BrickRow: Identifiable {
+struct BrickRow: Identifiable, Equatable {
     let brick: Brick
     var id: Brick { brick }
     var a: Int { brick.a }
     var b: Int { brick.b }
     var c: Int { brick.c }
+
+    /// Exaktes Volumen für Suchergebnisse bis maximumEdge (höchstens 28 Dezimalstellen).
+    var volume: Decimal { Decimal(a) * Decimal(b) * Decimal(c) }
+    /// Form, normiert auf die größte Kante; nur für positive Suchergebnisse.
+    var relativeB: Double { Double(b) / Double(a) }
+    var relativeC: Double { Double(c) / Double(a) }
+    /// Näherungen zur Anzeige; keine Ganzzahligkeitsprüfung der Diagonalen.
+    var diagonalAB: Double { hypot(Double(a), Double(b)) }
+    var diagonalAC: Double { hypot(Double(a), Double(c)) }
+    var diagonalBC: Double { hypot(Double(b), Double(c)) }
+    var spaceDiagonal: Double { hypot(diagonalAB, Double(c)) }
 }
 
 /// Verwaltet die editierbaren Profileinstellungen und den aktuellen Suchlauf.
@@ -36,7 +47,22 @@ final class ScanViewModel {
         if !supportsFilters { filters = .none }
     }
     var errorMessage: String?
+    private var allRows: [BrickRow] = []
     private(set) var rows: [BrickRow] = []
+    var totalBrickCount: Int { allRows.count }
+    var selectedBrick: Brick?
+    var onlyPrimitive = false {
+        didSet { updateVisibleRows() }
+    }
+
+    /// Filtert nur die Ansicht; Gesamtergebnis und Suchprofil bleiben erhalten.
+    private func updateVisibleRows() {
+        rows = onlyPrimitive ? allRows.filter { $0.brick.isPrimitive } : allRows
+        sortRows()
+        if let selectedBrick, !rows.contains(where: { $0.id == selectedBrick }) {
+            self.selectedBrick = nil
+        }
+    }
     var brickCount: Int { rows.count }
     var sortOrder = [KeyPathComparator(\BrickRow.a), KeyPathComparator(\BrickRow.b), KeyPathComparator(\BrickRow.c)] {
         didSet { sortRows() }
@@ -116,7 +142,9 @@ final class ScanViewModel {
         }
         errorMessage = nil
         isScanning = true
+        allRows = []
         rows = []
+        selectedBrick = nil
         resultDescription = "\(profile.name): \(profile.start)…\(profile.end)"
 
         let runID = UUID()
@@ -136,8 +164,8 @@ final class ScanViewModel {
                 }
                 try Task.checkCancellation()
                 guard let self, self.activeRunID == runID else { return }
-                self.rows = bricks.map { BrickRow(brick: $0) }
-                self.sortRows()
+                self.allRows = bricks.map { BrickRow(brick: $0) }
+                self.updateVisibleRows()
             } catch {
                 guard let self, self.activeRunID == runID else { return }
                 if error is CancellationError {

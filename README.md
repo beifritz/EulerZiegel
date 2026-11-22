@@ -98,7 +98,13 @@ Eingabefelder dafür gibt es noch nicht. Ladefehler erhalten die bisherigen Wert
 Ein sofortiger Neustart bleibt gegen verspätete Abschlüsse geschützt. Während der
 Suche sind Bearbeitung und Dateiaktionen gesperrt. Die Tabelle zeigt Kanten a/b/c,
 ist numerisch über Spaltenköpfe sortierbar und behält die Sortierwahl beim nächsten
-Lauf. Ein neuer Lauf leert die vorherigen Ergebnisse.
+Lauf. Ein neuer Lauf leert die vorherigen Ergebnisse und die Auswahl.
+„Nur primitive Ziegel“ filtert die Ansicht nach dem gemeinsamen ggT der drei
+Kanten; die Anzeige unterscheidet sichtbare und insgesamt gefundene Ziegel.
+Der Ansichtsfilter gehört nicht zum Suchprofil. Eine ausgewählte Zeile zeigt
+Primitivität, Kantenverhältnisse und Volumen (exakt mit `Decimal` im zulässigen
+Suchbereich). Aufklappbare Diagonalen sind Näherungswerte, keine Prüfung auf
+ganzzahlige Raumdiagonalen.
 Die GUI startet mit Euklid/SidePairs und dem Bereich `1...1000`.
 
 ### Profilformat und Aufbau

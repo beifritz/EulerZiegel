@@ -147,3 +147,69 @@ struct ScanLifecycleTests {
         #expect(model.errorMessage == nil)
     }
 }
+
+@Test("Primitivität prüft den gemeinsamen ggT aller drei positiven Kanten")
+func brickPrimitivity() {
+    #expect(Brick(a: 240, b: 117, c: 44).isPrimitive)
+    #expect(!Brick(a: 480, b: 234, c: 88).isPrimitive)
+    #expect(Brick(a: 6, b: 10, c: 15).isPrimitive)
+    #expect(!Brick(a: 1, b: 1, c: 0).isPrimitive)
+    #expect(!Brick(a: 1, b: 1, c: Int.min).isPrimitive)
+}
+
+@Test("Ansichtsfilter erhält Ergebnis, Profil und Sortierung und bereinigt die Auswahl")
+@MainActor
+func primitiveResultFilter() async throws {
+    let primitive = Brick(a: 240, b: 117, c: 44)
+    let scaled = Brick(a: 480, b: 234, c: 88)
+    let model = ScanViewModel { _ in [primitive, scaled] }
+    model.scan()
+    await model.scanTask?.value
+    let profile = try model.makeProfile()
+    model.sortOrder = [KeyPathComparator(\BrickRow.a, order: .reverse)]
+    model.selectedBrick = scaled
+    model.onlyPrimitive = true
+    #expect(model.rows.map(\.brick) == [primitive])
+    #expect(model.totalBrickCount == 2)
+    #expect(model.brickCount == 1)
+    #expect(model.selectedBrick == nil)
+    #expect(try model.makeProfile() == profile)
+    model.selectedBrick = primitive
+    model.onlyPrimitive = false
+    #expect(model.rows.map(\.brick) == [scaled, primitive])
+    #expect(model.selectedBrick == primitive)
+    model.onlyPrimitive = true
+    model.scan()
+    #expect(model.selectedBrick == nil)
+    #expect(model.totalBrickCount == 0)
+    await model.scanTask?.value
+    #expect(model.rows.map(\.brick) == [primitive])
+}
+
+@Test("Primitivfilter darf ein nichtleeres Gesamtergebnis vollständig ausblenden")
+@MainActor
+func primitiveFilterEmptyView() async {
+    let model = ScanViewModel { _ in [Brick(a: 480, b: 234, c: 88)] }
+    model.onlyPrimitive = true
+    model.scan()
+    await model.scanTask?.value
+    #expect(model.rows.isEmpty)
+    #expect(model.totalBrickCount == 1)
+    model.onlyPrimitive = false
+    #expect(model.brickCount == 1)
+}
+
+@Test("Ziegeldetails berechnen Volumen ohne Int-Überlauf und endliche Diagonalen")
+func brickDetailsArithmetic() throws {
+    let row = BrickRow(brick: Brick(a: 240, b: 117, c: 44))
+    #expect(row.volume == 1_235_520)
+    #expect(row.diagonalAB == 267)
+    #expect(row.diagonalAC == 244)
+    #expect(row.diagonalBC == 125)
+    #expect(abs(row.spaceDiagonal - 270.601182554851) < 0.000001)
+    let large = BrickRow(brick: Brick(a: EulerCore.maximumEdge, b: EulerCore.maximumEdge, c: EulerCore.maximumEdge))
+    #expect(large.volume == Decimal(string: "9903520300447984150353281023"))
+    #expect(large.spaceDiagonal.isFinite)
+    #expect(large.relativeB == 1)
+    #expect(large.relativeC == 1)
+}

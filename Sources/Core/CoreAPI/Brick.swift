@@ -40,6 +40,13 @@ public struct Brick: Comparable, Hashable, Sendable, CustomStringConvertible {
 		self.c = z
 	}
 
+    /// Ob positive Kanten keinen gemeinsamen Skalierungsfaktor größer als 1 haben.
+    /// Prüft keine Flächendiagonalen; die Initialisierung erlaubt auch Nicht-Ziegel.
+    public var isPrimitive: Bool {
+        guard c > 0 else { return false }
+        return gcd(gcd(a, b), c) == 1
+    }
+
     /// Vergleicht kanonische Ziegel lexikographisch nach a, dann b und c.
     /// - Parameters:
     ///   - lhs: Linker Ziegel.
