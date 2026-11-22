@@ -28,8 +28,14 @@
 Algorithmus (`euclid`/`brute-force`) und Modus (`direct`/`side-pairs`) sind getrennt.
 Standard ist Euklid/SidePairs. CLI und GUI verwenden `BrickSearchConfiguration`
 und `EulerCore.search`, einschließlich Counts. Grenzen, Defaults und gültige
-Kombinationen liegen im Core; Profile werden als Version 3 gespeichert.
-Version 1 und 2 werden mit ihrer bisherigen Suchbedeutung geladen.
+Kombinationen liegen im Core; Profile werden als Version 4 gespeichert.
+Version 1 bis 3 werden mit ihrer bisherigen Suchbedeutung geladen.
+
+Brute Force verwendet in beiden Modi ausschließlich `filters` mit `none`,
+`parity`, `residues` oder `parity,residues`. Das separate Paritätsfeld entfällt;
+Altprofile werden passend migriert. Neue Läufe starten ohne Filter.
+Die direkte Suche verwendet jetzt ebenfalls die robuste exakte Quadratprüfung
+und schaltet ihren Modulo-16-Vorfilter nur mit `residues` ein.
 
 Die von [VI] angenommenen KISS-Punkte sind umgesetzt:
 
@@ -49,7 +55,7 @@ Die von [VI] angenommenen KISS-Punkte sind umgesetzt:
   kein Umkopieren des Ergebnisarrays. Gemeinsame Brick-Sortierung und ggT,
   Triplet-Eigenschaften beim Typ statt in der Fassade.
 
-Core-Build und alle 126 Tests bestanden, einschließlich aller vier Wege,
+Core-Build und alle 130 Tests bestanden, einschließlich aller vier Wege,
 Filter, Migrationen, Bereichsgrenzen, Parallelisierung und Abbruch.
 Die neue GUI-Auswahl ist noch nicht interaktiv geprüft. Keine großen Benchmarks.
 

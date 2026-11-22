@@ -12,8 +12,8 @@ public enum BrickSearchMode: String, Codable, Sendable {
     case sidePairs = "side-pairs"
 }
 
-/// Vorfilter ausschließlich für Brute-Force-Seitenpaare.
-public struct BrickSidePairFilters: OptionSet, Sendable {
+/// Optionale Vorfilter für beide Brute-Force-Ausführungsarten.
+public struct BrickSearchFilters: OptionSet, Sendable {
     public let rawValue: UInt8
     /// Erstellt eine Filtermenge; die Suchkonfiguration prüft unbekannte Bits.
     public init(rawValue: UInt8) { self.rawValue = rawValue }
@@ -27,7 +27,6 @@ public struct BrickSidePairFilters: OptionSet, Sendable {
 public struct BrickSearchConfiguration: Sendable {
     public static let defaultAlgorithm: BrickSearchAlgorithm = .euclid
     public static let defaultMode: BrickSearchMode = .sidePairs
-    public static let defaultParity: BruteForceParityStrategy = .oddStride
     public static let defaultWorkers = 1
     public static let defaultRangeSize = 100_000
 
@@ -35,9 +34,7 @@ public struct BrickSearchConfiguration: Sendable {
     public let edges: ClosedRange<Int>
     public let algorithm: BrickSearchAlgorithm
     public let mode: BrickSearchMode
-    /// Nur direkte Brute Force verwendet Paritätsschritte.
-    public let parity: BruteForceParityStrategy
-    public let filters: BrickSidePairFilters
+    public let filters: BrickSearchFilters
     public let parallel: BrickScanParallelConfiguration
 
     /// Gibt an, ob die Kombination Bereichsparallelisierung unterstützt.
@@ -45,14 +42,9 @@ public struct BrickSearchConfiguration: Sendable {
         mode == .sidePairs
     }
 
-    /// Gibt an, ob Seitenpaarfilter für die Kombination verfügbar sind.
+    /// Gibt an, ob Filter für die Kombination verfügbar sind.
     public static func supportsFilters(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode) -> Bool {
-        algorithm == .bruteForce && mode == .sidePairs
-    }
-
-    /// Gibt an, ob Paritätsschritte für die Kombination verfügbar sind.
-    public static func supportsParity(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode) -> Bool {
-        algorithm == .bruteForce && mode == .direct
+        algorithm == .bruteForce
     }
 
     /// Erstellt einen geprüften Suchauftrag, bevor ein geschlossener Bereich gebildet wird.
@@ -61,8 +53,7 @@ public struct BrickSearchConfiguration: Sendable {
     ///   - end: Größte Kante, mindestens start und höchstens EulerCore.maximumEdge.
     ///   - algorithm: Euklid oder Brute Force.
     ///   - mode: Direkte Referenz oder Seitenpaare.
-    ///   - parity: Paritätsschritte für direkte Brute Force; sonst ohne Wirkung.
-    ///   - filters: Vorfilter für Brute-Force-Seitenpaare.
+    ///   - filters: Vorfilter für Brute Force.
     ///   - workers: Positive Workerzahl; direkte Referenzen erlauben nur 1.
     ///   - rangeSize: Positive Anzahl größter Kanten pro SidePairs-Bereich.
     /// - Throws: BrickSearchError bei ungültigen Werten oder Kombinationen.
@@ -70,8 +61,7 @@ public struct BrickSearchConfiguration: Sendable {
         from start: Int, to end: Int,
         algorithm: BrickSearchAlgorithm = Self.defaultAlgorithm,
         mode: BrickSearchMode = Self.defaultMode,
-        parity: BruteForceParityStrategy = Self.defaultParity,
-        filters: BrickSidePairFilters = [],
+        filters: BrickSearchFilters = [],
         workers: Int = Self.defaultWorkers, rangeSize: Int = Self.defaultRangeSize
     ) throws {
         guard start >= 1, end >= start, end <= EulerCore.maximumEdge else {
@@ -88,7 +78,6 @@ public struct BrickSearchConfiguration: Sendable {
         self.edges = start...end
         self.algorithm = algorithm
         self.mode = mode
-        self.parity = parity
         self.filters = filters
         self.parallel = parallel
     }
@@ -116,7 +105,7 @@ extension EulerCore {
         case .bruteForce:
             result = try BrickScanResult(bricks: BruteForceBrickScanner.scan(
                 from: configuration.edges.lowerBound, to: configuration.edges.upperBound,
-                parityStrategy: configuration.parity, checkCancellation: { try Task.checkCancellation() }
+                filters: configuration.filters, checkCancellation: { try Task.checkCancellation() }
             ), tripletCount: nil)
         }
         try Task.checkCancellation()

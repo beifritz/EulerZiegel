@@ -26,7 +26,7 @@ public enum BrickSearchError: LocalizedError, Equatable, Sendable {
         case .invalidEdgeRange: "Kanten müssen zwischen 1 und \(EulerCore.maximumEdge) liegen; Ende muss mindestens Start sein."
         case .invalidParallelConfiguration: "Workerzahl und Bereichsgröße müssen größer als null sein."
         case .unsupportedParallelism: "Direkte Referenzen erlauben derzeit nur einen Worker."
-        case .invalidFilters: "Seitenpaarfilter sind nur für Brute Force im Modus side-pairs erlaubt."
+        case .invalidFilters: "Filter sind nur für Brute Force erlaubt; gültig sind parity und residues."
         }
     }
 }
@@ -52,26 +52,14 @@ public struct BrickScanParallelConfiguration: Sendable {
     }
 }
 
-/// Steuert, ob die Brute-Force-Suche unmögliche Paritätskombinationen überspringt.
-public enum BruteForceParityStrategy: String, Codable, Sendable {
-	/// Prüft jede kanonische Kombination mit Schrittweite 1.
-	case none
-
-	/// Erzeugt nur Kombinationen mit höchstens einer ungeraden Kante.
-	///
-	/// Zwei ungerade Kanten können keine ganzzahlige Flächendiagonale besitzen,
-	/// weil die Summe ihrer Quadrate kongruent zu 2 modulo 4 ist.
-	case oddStride = "odd-stride"
-}
-
 /// Wählt das Verfahren für die Euler-Ziegel-Suche.
 public enum BrickSearchStrategy: Sendable {
 	/// Erzeugt und kombiniert primitive sowie skalierte euklidische Tripel.
 	case euclid
 
 	/// Prüft Kantenkombinationen direkt und verwendet optional Paritätsschritte.
-	/// - Parameter parity: Strategie zur Einschränkung der durchlaufenen Paritäten.
-	case bruteForce(parity: BruteForceParityStrategy)
+	/// - Parameter filters: Optionale Paritäts- und Residuenfilter.
+	case bruteForce(filters: BrickSearchFilters)
 }
 
 /// Ziegel und die während desselben Suchlaufs erfasste Tripelanzahl.
@@ -135,12 +123,12 @@ public enum EulerCore {
         switch strategy {
         case .euclid:
             EuclidBrickScanner.buildBricks(aStart: start, aEnd: end)
-        case .bruteForce(let parityStrategy):
+        case .bruteForce(let filters):
             BrickScanResult(
                 bricks: BruteForceBrickScanner.scan(
                     from: start,
                     to: end,
-                    parityStrategy: parityStrategy
+                    filters: filters
                 ),
                 tripletCount: nil
             )
@@ -155,17 +143,17 @@ public enum EulerCore {
 	/// - Parameters:
 	///   - start: Kleinster eingeschlossener Kantenwert; muss positiv sein.
 	///   - end: Größter eingeschlossener Kantenwert.
-	///   - parityStrategy: Optionale Schleifenverkürzung über Paritätsregeln.
+	///   - filters: Optionale Paritäts- und Residuenfilter.
 	/// - Returns: Euler-Ziegel ohne Duplikate.
 	public static func runBruteForceScan(
 		from start: Int,
 		to end: Int,
-		parityStrategy: BruteForceParityStrategy = .oddStride
+		filters: BrickSearchFilters = []
 	) -> [Brick] {
 		runScan(
 			from: start,
 			to: end,
-			strategy: .bruteForce(parity: parityStrategy)
+			strategy: .bruteForce(filters: filters)
 		)
 	}
 

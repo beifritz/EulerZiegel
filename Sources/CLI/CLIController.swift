@@ -17,7 +17,7 @@ struct CLIController {
 			FileHandle.standardError.write(Data(message.utf8))
 			print(
 				"Verwendung: eulerziegel [--start <Int>] [--end <Int>] "
-					+ "[--algo euclid|brute-force] [--mode direct|side-pairs] [--parity none|odd-stride] [--all]\n"
+					+ "[--algo euclid|brute-force] [--mode direct|side-pairs] [--all]\n"
 					+ "[--filters none|parity|residues|parity,residues]\n"
                     + "[--workers <Int>] [--range-size <Int>]\n"
                     + "oder: eulerziegel --profile <Datei.json> [--all]"

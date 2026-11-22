@@ -56,7 +56,7 @@ Algorithmus und Ausführungsmodus sind getrennt wählbar:
 eulerziegel --end 1000 --algo euclid
 eulerziegel --end 1000 --algo brute-force --filters parity,residues --workers 4 --range-size 250
 eulerziegel --end 1000 --algo euclid --mode direct
-eulerziegel --end 1000 --algo brute-force --mode direct --parity odd-stride
+eulerziegel --end 1000 --algo brute-force --mode direct --filters parity,residues
 ```
 
 Standard: `--algo euclid --mode side-pairs`, keine Seitenpaarfilter, ein Worker,
@@ -67,11 +67,11 @@ Bereichsgröße 100.000 und CLI-Suchbereich `1...100`.
 | `euclid` | Ursprüngliche Tripelreferenz | MN-Seitenpaare mit scanC |
 | `brute-force` | Direkte Kantenkombinationen | Brute-Force-Seitenpaare mit scanC |
 
-`--parity none|odd-stride` gilt ausschließlich für direkte Brute Force;
-Standard dort ist `odd-stride`. `--filters none|parity|residues|parity,residues`
-gilt ausschließlich für Brute Force mit `side-pairs`. Unpassende ausdrücklich
-angegebene Optionen werden abgelehnt, auch `--filters none`.
-Die alten Argumente `--strategy` und `--generator` entfallen.
+`--filters none|parity|residues|parity,residues` gilt für Brute Force in beiden
+Modi. `parity` vermeidet zwei ungerade Kanten (direkt über Paritätsschritte),
+`residues` verwirft unmögliche Quadratreste modulo 16 vor der exakten Prüfung.
+Ohne Angabe sind alle Filter ausgeschaltet. Euklid akzeptiert kein ausdrückliches
+`--filters`, auch nicht `none`. `--parity`, `--strategy` und `--generator` entfallen.
 
 Nur `side-pairs` unterstützt mehrere Worker. `--workers` und `--range-size`
 erwarten positive ganze Zahlen; direkte Referenzen verwenden die Bereichsgröße
@@ -85,7 +85,7 @@ statt der ersten drei. Ungültige Argumente oder Profile liefern Exitcode 2.
 ### GUI
 
 Im Scheme `EulerZiegelApp` die App starten. Profilname, Start, Ende, Algorithmus
-und Ausführung (Direkt/SidePairs) sind editierbar. Passende Paritäts- bzw.
+und Ausführung (Direkt/SidePairs) sind editierbar. Passende
 Filteroptionen werden eingeblendet. Beim Wechsel in den direkten Modus wird die
 Workerzahl auf 1 gesetzt; nicht verfügbare Filter werden zurückgesetzt.
 
@@ -102,26 +102,25 @@ Die GUI startet mit Euklid/SidePairs und dem Bereich `1...1000`.
 
 ### Profilformat und Aufbau
 
-Neue Profile verwenden **Version 3**, zum Beispiel:
+Neue Profile verwenden **Version 4**, zum Beispiel:
 
 ```json
 {
-  "version": 3,
+  "version": 4,
   "name": "Vergleich",
   "start": 1,
   "end": 1000,
   "algorithm": "brute-force",
   "mode": "side-pairs",
-  "parity": "odd-stride",
   "filters": "parity,residues",
   "workers": 3,
   "rangeSize": 250
 }
 ```
 
-Pflichtfelder: `version`, `name`, `start`, `end`, `algorithm`, `mode`, `parity`.
+Pflichtfelder: `version`, `name`, `start`, `end`, `algorithm`, `mode`.
 Fehlende `filters`, `workers` und `rangeSize` erhalten `none`, 1 und 100.000.
-`parity` wirkt nur bei direkter Brute Force. Der Core prüft Grenzen und erlaubte
+Der Core prüft Grenzen und erlaubte
 Kombinationen; die Profilschicht prüft zusätzlich Format und Namen.
 
 Altprofile werden beim Laden migriert, ohne die Datei zu ändern:
@@ -132,7 +131,12 @@ Altprofile werden beim Laden migriert, ohne die Datei zu ändern:
   mit `mn` wird Euklid/SidePairs, mit `brute-force` entsprechend Brute Force/SidePairs.
   Filter, Grenzen und Parallelisierung bleiben erhalten.
 
-Speichern schreibt Version 3. Historische Beispielprofile dürfen unverändert
+Version 3: Direkte Brute Force übernimmt `parity: odd-stride` als
+`filters: parity`; im SidePairs-Modus bleiben die gespeicherten Filter erhalten.
+Auch die alte Schreibweise `odd-sides` wird beim Laden erkannt.
+Für direkte Version-2-Profile gilt dieselbe Paritätsübersetzung.
+
+Speichern schreibt Version 4. Historische Beispielprofile dürfen unverändert
 bleiben. `Sources/Configuration` enthält Dateiformat und Dateiverwaltung und wird
 von CLI, GUI und Tests geteilt; diese Quellen gehören nicht zum Core-Framework.
 

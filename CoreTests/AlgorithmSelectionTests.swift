@@ -10,20 +10,18 @@ struct AlgorithmSelectionTests {
         for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
             for mode in [BrickSearchMode.direct, .sidePairs] {
                 let workers = mode == .sidePairs ? [1, 3] : [1]
-                let filters: [BrickSidePairFilters] = algorithm == .bruteForce && mode == .sidePairs
+                let filters: [BrickSearchFilters] = algorithm == .bruteForce
                     ? [[], .parity, .residues, [.parity, .residues]] : [[]]
                 for workerCount in workers {
                     for filter in filters {
-                        for parity in [BruteForceParityStrategy.none, .oddStride] {
-                            let config = try BrickSearchConfiguration(
-                                from: bounds.0, to: bounds.1, algorithm: algorithm, mode: mode,
-                                parity: parity, filters: filter, workers: workerCount, rangeSize: 71
-                            )
-                            let result = try await EulerCore.search(config)
-                            #expect(result.bricks == reference.bricks)
-                            #expect(result.tripletCount == (algorithm == .bruteForce && mode == .direct
-                                ? nil : reference.tripletCount))
-                        }
+                        let config = try BrickSearchConfiguration(
+                            from: bounds.0, to: bounds.1, algorithm: algorithm, mode: mode,
+                            filters: filter, workers: workerCount, rangeSize: 71
+                        )
+                        let result = try await EulerCore.search(config)
+                        #expect(result.bricks == reference.bricks)
+                        #expect(result.tripletCount == (algorithm == .bruteForce && mode == .direct
+                            ? nil : reference.tripletCount))
                     }
                 }
             }
@@ -43,7 +41,7 @@ struct AlgorithmSelectionTests {
             try BrickSearchConfiguration(from: 1, to: 240, algorithm: .bruteForce, filters: .init(rawValue: 4))
         }
         #expect(throws: BrickSearchError.invalidFilters) {
-            try BrickSearchConfiguration(from: 1, to: 240, algorithm: .bruteForce, mode: .direct, filters: .residues)
+            try BrickSearchConfiguration(from: 1, to: 240, algorithm: .euclid, mode: .direct, filters: .residues)
         }
     }
 
@@ -58,7 +56,7 @@ struct AlgorithmSelectionTests {
         #expect(calls == 3)
         calls = 0
         #expect(throws: CancellationError.self) {
-            try BruteForceBrickScanner.scan(from: 1, to: 1000, parityStrategy: .oddStride) {
+            try BruteForceBrickScanner.scan(from: 1, to: 1000, filters: .parity) {
                 calls += 1
                 if calls == 3 { throw CancellationError() }
             }
@@ -84,8 +82,8 @@ struct AlgorithmSelectionTests {
         for algorithm in ["euclid", "brute-force"] {
             #expect(try CLIOptions.parse(["--algo", algorithm, "--mode", "direct"]).profile.mode == .direct)
         }
-        #expect(try CLIOptions.parse(["--mode", "direct", "--algo", "brute-force", "--parity", "none"])
-            .profile.parity == .none)
+        #expect(try CLIOptions.parse(["--mode", "direct", "--algo", "brute-force", "--filters", "none"])
+            .profile.filters == .none)
     }
 
     @Test(arguments: [
@@ -95,7 +93,7 @@ struct AlgorithmSelectionTests {
         ["--algo", "brute-force", "--mode", "direct", "--workers", "2"],
         ["--algo", "unknown"], ["--mode", "unknown"],
         ["--parity", "odd-stride"], ["--filters", "parity"],
-        ["--algo", "brute-force", "--mode", "direct", "--filters", "none"],
+        ["--algo", "euclid", "--mode", "direct", "--filters", "none"],
         ["--algo", "brute-force", "--filters", "unknown"],
         ["--strategy", "side-pair"], ["--generator", "mn"],
         ["--workers", "2", "--profile", "x.json"],
@@ -121,7 +119,7 @@ struct AlgorithmSelectionTests {
         model.mode = .direct
         let reference = try model.makeProfile()
         #expect(reference.workers == 1)
-        #expect(reference.filters == .none)
+        #expect(reference.filters == .parityAndResidues)
         model.algorithm = .euclid
         model.scan()
         await model.scanTask?.value
@@ -155,7 +153,7 @@ struct AlgorithmSelectionTests {
                 "parity":"\(parity)","workers":3,"rangeSize":71}
                 """
                 let profile = try RunProfileStore.decode(Data(json.utf8))
-                #expect(profile.version == 3)
+                #expect(profile.version == 4)
                 #expect(profile.mode == .sidePairs)
                 #expect(profile.algorithm.rawValue == strategy)
                 #expect(profile.filters == (strategy == "brute-force" && parity == "odd-stride" ? .parity : .none))
@@ -183,12 +181,49 @@ struct AlgorithmSelectionTests {
             #expect(profile.algorithm == algorithm)
             #expect(profile.mode == mode)
             #expect(profile.workers == workers)
-            #expect(profile.filters.rawValue == filter)
+            #expect(profile.filters.rawValue == (algorithm == .bruteForce && mode == .direct ? "parity" : filter))
             #expect(try await EulerCore.search(profile.configuration()).bricks.isEmpty)
             let encoded = try RunProfileStore.encode(profile)
             let object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
             #expect(object["strategy"] == nil && object["generator"] == nil)
             #expect(try RunProfileStore.decode(encoded) == profile)
+        }
+    }
+}
+
+extension AlgorithmSelectionTests {
+    @Test func versionThreeParityMigration() throws {
+        for mode in ["direct", "side-pairs"] {
+            for parity in ["none", "odd-stride", "odd-sides"] {
+                let json = """
+                {"version":3,"name":"V3","start":1,"end":240,"algorithm":"brute-force",
+                "mode":"\(mode)","parity":"\(parity)","filters":"none"}
+                """
+                let profile = try RunProfileStore.decode(Data(json.utf8))
+                #expect(profile.version == 4)
+                #expect(profile.filters == (mode == "direct" && parity != "none" ? .parity : .none))
+                let encoded = try RunProfileStore.encode(profile)
+                let object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+                #expect(object["parity"] == nil)
+                #expect(try RunProfileStore.decode(encoded) == profile)
+            }
+        }
+    }
+
+    @Test func residueFilterAndUpperBoundary() async throws {
+        let off: BrickSearchFilters = []
+        let on: BrickSearchFilters = .residues
+        #expect(off.allowsSquareCandidate(3))
+        #expect(!on.allowsSquareCandidate(3))
+        for residue in [0, 1, 4, 9] { #expect(on.allowsSquareCandidate(residue)) }
+        for mode in [BrickSearchMode.direct, .sidePairs] {
+            for filters: BrickSearchFilters in [[], .parity, .residues, [.parity, .residues]] {
+                let config = try BrickSearchConfiguration(
+                    from: EulerCore.maximumEdge - 4, to: EulerCore.maximumEdge,
+                    algorithm: .bruteForce, mode: mode, filters: filters
+                )
+                #expect(try await EulerCore.search(config).bricks.isEmpty)
+            }
         }
     }
 }

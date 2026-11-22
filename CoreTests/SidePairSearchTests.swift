@@ -186,7 +186,7 @@ private actor WorkerProbe {
 }
 
 @Test func bruteForceFilterCombinations() async throws {
-    let combinations: [BrickSidePairFilters] = [[], .parity, .residues, [.parity, .residues]]
+    let combinations: [BrickSearchFilters] = [[], .parity, .residues, [.parity, .residues]]
     for range in [1...50, 1...240, 40...240, 117...300, 240...240] {
         let referenceConfig = try BrickSearchConfiguration(from: range.lowerBound, to: range.upperBound, algorithm: .bruteForce)
         let referencePairs = try sidePairs(configuration: referenceConfig, largestEdges: range, primitives: [])

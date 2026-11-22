@@ -81,10 +81,7 @@ func sidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRang
                 if b & 255 == 0 { try Task.checkCancellation() }
                 if configuration.filters.contains(.parity), a & 1 == 1, b & 1 == 1 { continue }
                 let sum = square + b * b
-                if configuration.filters.contains(.residues) {
-                    let residue = sum & 15
-                    if residue != 0 && residue != 1 && residue != 4 && residue != 9 { continue }
-                }
+                guard configuration.filters.allowsSquareCandidate(sum) else { continue }
                 if isPerfectSquare(sum) { result[a, default: []].append(b) }
             }
         }
@@ -164,4 +161,16 @@ func searchParallelWithCounts(_ configuration: BrickSearchConfiguration, paralle
     }
     try Task.checkCancellation()
     return SearchResult(bricks: bricks.sorted(), sidePairCount: count)
+}
+
+/// Gemeinsamer optionaler Residuenfilter vor der exakten Quadratprüfung.
+extension BrickSearchFilters {
+    /// Prüft nur notwendige Quadratreste, nicht die Quadrateigenschaft selbst.
+    /// - Parameter value: Nichtnegative Summe zweier Kantenquadrate.
+    /// - Returns: false bei aktivem Residuenfilter und unmöglichem Rest modulo 16.
+    func allowsSquareCandidate(_ value: Int) -> Bool {
+        guard contains(.residues) else { return true }
+        let residue = value & 15
+        return residue == 0 || residue == 1 || residue == 4 || residue == 9
+    }
 }

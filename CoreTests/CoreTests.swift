@@ -26,7 +26,7 @@ struct CoreIntegrationTests {
     @Test("Seriell und parallel entsprechen der unabhängigen Referenz",
           arguments: [(1, 1000), (44, 240), (45, 240), (88, 480), (240, 240)])
     func compare(bounds: (Int, Int)) async throws {
-        let expected = EulerCore.runBruteForceScan(from: bounds.0, to: bounds.1, parityStrategy: .none)
+        let expected = EulerCore.runBruteForceScan(from: bounds.0, to: bounds.1, filters: [])
         for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
             for workers in [1, 3] {
                 let config = try BrickSearchConfiguration(
@@ -179,11 +179,11 @@ struct BrickScanResultTests {
     }
 
     @Test("Brute Force hat keine Tripelanzahl", arguments: [
-        BruteForceParityStrategy.none, .oddStride
+        BrickSearchFilters(), .parity, .residues, [.parity, .residues]
     ])
-    func bruteForceCounts(parity: BruteForceParityStrategy) {
+    func bruteForceCounts(filters: BrickSearchFilters) {
         let result = EulerCore.runScanWithCounts(
-            from: 1, to: 240, strategy: .bruteForce(parity: parity)
+            from: 1, to: 240, strategy: .bruteForce(filters: filters)
         )
         #expect(result.bricks == [Brick(a: 44, b: 117, c: 240)])
         #expect(result.tripletCount == nil)
@@ -235,12 +235,12 @@ struct BrickTests {
         let exhaustive = EulerCore.runBruteForceScan(
             from: 1,
             to: 1_000,
-            parityStrategy: .none
+            filters: []
         )
         let oddStride = EulerCore.runBruteForceScan(
             from: 1,
             to: 1_000,
-            parityStrategy: .oddStride
+            filters: .parity
         )
 
         #expect(oddStride == exhaustive)
@@ -252,7 +252,7 @@ struct BrickTests {
         let selected = EulerCore.runScan(
             from: 1,
             to: 240,
-            strategy: .bruteForce(parity: .oddStride)
+            strategy: .bruteForce(filters: .parity)
         )
 
         #expect(selected == direct)
@@ -268,7 +268,7 @@ struct BrickTests {
         let bruteForce = EulerCore.runScan(
             from: 1,
             to: 1_000,
-            strategy: .bruteForce(parity: .oddStride)
+            strategy: .bruteForce(filters: .parity)
         )
 
         #expect(euclid.count == 10)

@@ -9,7 +9,7 @@ struct CLIOptions {
 	var start: Int { profile.start }
 	var end: Int { profile.end }
     var strategyName: String {
-        let detail = profile.mode == .direct ? profile.parity.rawValue : profile.filters.rawValue
+        let detail = profile.filters.rawValue
         return "\(profile.algorithm.rawValue)/\(profile.mode.rawValue)/\(detail)"
     }
 
@@ -76,15 +76,6 @@ struct CLIOptions {
                 }
                 profile.filters = filters
                 hasSearchArguments = true
-			case "--parity":
-				guard let parity = BruteForceParityStrategy(rawValue: value) else {
-					throw ProfileError(
-						message:
-							"Unbekannte Parität: \(value). Erlaubt: none, odd-stride."
-					)
-				}
-				profile.parity = parity
-				hasSearchArguments = true
 			default:
 				throw ProfileError(
 					message: "Unbekanntes Argument: \(argument)."
@@ -105,13 +96,9 @@ struct CLIOptions {
 			)
 		}
         if profilePath == nil {
-            if explicitOptions.contains("--parity"),
-               !BrickSearchConfiguration.supportsParity(algorithm: profile.algorithm, mode: profile.mode) {
-                throw ProfileError(message: "--parity ist nur für brute-force mit --mode direct erlaubt.")
-            }
             if explicitOptions.contains("--filters"),
                !BrickSearchConfiguration.supportsFilters(algorithm: profile.algorithm, mode: profile.mode) {
-                throw ProfileError(message: "--filters ist nur für brute-force mit --mode side-pairs erlaubt.")
+                throw ProfileError(message: "--filters ist nur für brute-force erlaubt.")
             }
         }
 		try profile.validate()

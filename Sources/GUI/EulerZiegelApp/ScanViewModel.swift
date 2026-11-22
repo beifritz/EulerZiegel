@@ -25,12 +25,10 @@ final class ScanViewModel {
         didSet { reconcileOptions() }
     }
     var filters: RunProfile.Filters = .none
-    var parity = BrickSearchConfiguration.defaultParity
     private var workers = BrickSearchConfiguration.defaultWorkers
     private var rangeSize = BrickSearchConfiguration.defaultRangeSize
 
     var supportsFilters: Bool { BrickSearchConfiguration.supportsFilters(algorithm: algorithm, mode: mode) }
-    var supportsParity: Bool { BrickSearchConfiguration.supportsParity(algorithm: algorithm, mode: mode) }
 
     /// Entfernt beim Wechsel Einstellungen, die im neuen Verfahren nicht verfügbar sind.
     private func reconcileOptions() {
@@ -76,7 +74,7 @@ final class ScanViewModel {
             throw ProfileError(message: "Start und Ende müssen ganze Zahlen sein.")
         }
         let profile = RunProfile(
-            name: profileName, start: start, end: end, algorithm: algorithm, mode: mode, parity: parity,
+            name: profileName, start: start, end: end, algorithm: algorithm, mode: mode,
             workers: workers, rangeSize: rangeSize, filters: filters
         )
         try profile.validate()
@@ -96,7 +94,6 @@ final class ScanViewModel {
             endText = String(profile.end)
             algorithm = profile.algorithm
             mode = profile.mode
-            parity = profile.parity
             workers = profile.workers
             rangeSize = profile.rangeSize
             filters = profile.filters

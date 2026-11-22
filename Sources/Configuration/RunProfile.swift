@@ -10,7 +10,7 @@ struct RunProfile: Codable, Equatable, Sendable {
         case residues
         case parityAndResidues = "parity,residues"
 
-        var coreFilters: BrickSidePairFilters {
+        var coreFilters: BrickSearchFilters {
             switch self {
             case .none: []
             case .parity: .parity
@@ -20,13 +20,12 @@ struct RunProfile: Codable, Equatable, Sendable {
         }
     }
 
-    var version = 3
+    var version = 4
     var name = "Standard"
     var start = 1
     var end = 1_000
     var algorithm = BrickSearchConfiguration.defaultAlgorithm
     var mode = BrickSearchConfiguration.defaultMode
-    var parity = BrickSearchConfiguration.defaultParity
     var workers = BrickSearchConfiguration.defaultWorkers
     var rangeSize = BrickSearchConfiguration.defaultRangeSize
     var filters: Filters = .none
@@ -37,7 +36,7 @@ struct RunProfile: Codable, Equatable, Sendable {
     func configuration() throws -> BrickSearchConfiguration {
         do {
             return try BrickSearchConfiguration(
-                from: start, to: end, algorithm: algorithm, mode: mode, parity: parity,
+                from: start, to: end, algorithm: algorithm, mode: mode,
                 filters: filters.coreFilters, workers: workers, rangeSize: rangeSize
             )
         } catch {
@@ -48,8 +47,8 @@ struct RunProfile: Codable, Equatable, Sendable {
     /// Prüft Dateimetadaten und lässt den Core die Suchwerte prüfen.
     /// - Throws: ProfileError bei ungültigem Profil.
     func validate() throws {
-        guard version == 3 else {
-            throw ProfileError(message: "Profilversion \(version) wird nicht unterstützt. Erwartet wird Version 3.")
+        guard version == 4 else {
+            throw ProfileError(message: "Profilversion \(version) wird nicht unterstützt. Erwartet wird Version 4.")
         }
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw ProfileError(message: "Bitte einen Profilnamen angeben.")
@@ -70,18 +69,29 @@ extension RunProfile {
     init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         let sourceVersion = try values.decode(Int.self, forKey: .version)
-        guard (1...3).contains(sourceVersion) else {
+        guard (1...4).contains(sourceVersion) else {
             throw ProfileError(message: "Profilversion \(sourceVersion) wird nicht unterstützt.")
         }
         name = try values.decode(String.self, forKey: .name)
         start = try values.decode(Int.self, forKey: .start)
         end = try values.decode(Int.self, forKey: .end)
-        parity = try values.decode(BruteForceParityStrategy.self, forKey: .parity)
+        let parity: String
+        if sourceVersion < 4 {
+            parity = try values.decode(String.self, forKey: .parity)
+            guard ["none", "odd-stride", "odd-sides"].contains(parity) else {
+                throw ProfileError(message: "Ungültige Parität im Altprofil.")
+            }
+        } else {
+            guard !values.contains(.parity) else {
+                throw ProfileError(message: "Version 4 verwendet filters statt parity.")
+            }
+            parity = "none"
+        }
         workers = try values.contains(.workers)
             ? values.decode(Int.self, forKey: .workers) : BrickSearchConfiguration.defaultWorkers
         rangeSize = try values.contains(.rangeSize)
             ? values.decode(Int.self, forKey: .rangeSize) : BrickSearchConfiguration.defaultRangeSize
-        if sourceVersion == 3 {
+        if sourceVersion >= 3 {
             algorithm = try values.decode(BrickSearchAlgorithm.self, forKey: .algorithm)
             mode = try values.decode(BrickSearchMode.self, forKey: .mode)
             filters = try values.contains(.filters) ? values.decode(Filters.self, forKey: .filters) : .none
@@ -94,7 +104,7 @@ extension RunProfile {
             if sourceVersion == 1 {
                 algorithm = strategy == "euclid" ? .euclid : .bruteForce
                 mode = .sidePairs
-                filters = algorithm == .bruteForce && parity == .oddStride ? .parity : .none
+                filters = algorithm == .bruteForce && parity != "none" ? .parity : .none
             } else {
                 let generator = try values.contains(.generator)
                     ? values.decode(String.self, forKey: .generator) : "mn"
@@ -109,7 +119,13 @@ extension RunProfile {
                 filters = try values.contains(.filters) ? values.decode(Filters.self, forKey: .filters) : .none
             }
         }
-        version = 3
+        if sourceVersion == 2 || sourceVersion == 3 {
+            guard filters == .none || (algorithm == .bruteForce && mode == .sidePairs) else {
+                throw ProfileError(message: "Ungültige Filterkombination im Altprofil.")
+            }
+            if algorithm == .bruteForce && mode == .direct && parity != "none" { filters = .parity }
+        }
+        version = 4
     }
 
     /// Schreibt ausschließlich das aktuelle Profilformat.
@@ -123,7 +139,6 @@ extension RunProfile {
         try values.encode(end, forKey: .end)
         try values.encode(algorithm, forKey: .algorithm)
         try values.encode(mode, forKey: .mode)
-        try values.encode(parity, forKey: .parity)
         try values.encode(workers, forKey: .workers)
         try values.encode(rangeSize, forKey: .rangeSize)
         try values.encode(filters, forKey: .filters)

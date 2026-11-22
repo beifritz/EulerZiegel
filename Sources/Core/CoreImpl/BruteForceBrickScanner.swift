@@ -11,14 +11,14 @@
 /// `a > b > c`. Dadurch entstehen keine Duplikate.
 struct BruteForceBrickScanner {
     /// Synchrone Referenz ohne Task-Abbruch.
-    static func scan(from lowerBound: Int, to upperBound: Int, parityStrategy: BruteForceParityStrategy) -> [Brick] {
-        scan(from: lowerBound, to: upperBound, parityStrategy: parityStrategy, checkCancellation: {})
+    static func scan(from lowerBound: Int, to upperBound: Int, filters: BrickSearchFilters) -> [Brick] {
+        scan(from: lowerBound, to: upperBound, filters: filters, checkCancellation: {})
     }
 
 	static func scan(
 		from lowerBound: Int,
 		to upperBound: Int,
-		parityStrategy: BruteForceParityStrategy,
+		filters: BrickSearchFilters,
         checkCancellation: () throws -> Void
 	) rethrows -> [Brick] {
 		guard lowerBound > 0, lowerBound < upperBound, upperBound - lowerBound >= 2 else { return [] }
@@ -29,7 +29,7 @@ struct BruteForceBrickScanner {
             try checkCancellation()
 			guard let aSquare = square(of: a) else { continue }
 			let bRange = lowerBound..<a
-			let bStep = parityStrategy.isOddStride && a.isOdd ? 2 : 1
+			let bStep = filters.contains(.parity) && a.isOdd ? 2 : 1
 			let bStart =
 				bStep == 2
 				? firstEven(in: bRange)
@@ -40,11 +40,11 @@ struct BruteForceBrickScanner {
 			for b in stride(from: bStart, to: bRange.upperBound, by: bStep) {
                 if b & 255 == 0 { try checkCancellation() }
 				guard let bSquare = square(of: b) else { continue }
-				guard hasIntegralDiagonal(aSquare, bSquare) else { continue }
+				guard hasIntegralDiagonal(aSquare, bSquare, filters: filters) else { continue }
 
 				let cRange = lowerBound..<b
 				let requiresEvenC =
-					parityStrategy.isOddStride && (a.isOdd || b.isOdd)
+					filters.contains(.parity) && (a.isOdd || b.isOdd)
 				let cStep = requiresEvenC ? 2 : 1
 				let cStart =
 					requiresEvenC
@@ -60,10 +60,10 @@ struct BruteForceBrickScanner {
 				) {
 					if c & 255 == 0 { try checkCancellation() }
                     guard let cSquare = square(of: c) else { continue }
-					guard hasIntegralDiagonal(aSquare, cSquare) else {
+					guard hasIntegralDiagonal(aSquare, cSquare, filters: filters) else {
 						continue
 					}
-					guard hasIntegralDiagonal(bSquare, cSquare) else {
+					guard hasIntegralDiagonal(bSquare, cSquare, filters: filters) else {
 						continue
 					}
 
@@ -87,18 +87,11 @@ struct BruteForceBrickScanner {
 		return overflow ? nil : square
 	}
 
-	private static func hasIntegralDiagonal(_ lhsSquare: Int, _ rhsSquare: Int)
+	private static func hasIntegralDiagonal(_ lhsSquare: Int, _ rhsSquare: Int, filters: BrickSearchFilters)
 		-> Bool
 	{
 		let (sum, sumOverflow) = lhsSquare.addingReportingOverflow(rhsSquare)
-		return !sumOverflow && isSquare(sum)
-	}
-}
-
-extension BruteForceParityStrategy {
-	fileprivate var isOddStride: Bool {
-		if case .oddStride = self { return true }
-		return false
+		return !sumOverflow && filters.allowsSquareCandidate(sum) && isPerfectSquare(sum)
 	}
 }
 

@@ -95,6 +95,18 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Changed
 
+- Brute-Force-Filter vereinheitlicht: `BrickSearchFilters` mit `parity` und
+  `residues` gilt für direkte Suche und SidePairs. Separate Paritäts-API,
+  CLI-Option `--parity` und GUI-Paritätsauswahl entfernt. Neue Läufe ohne Filter;
+  Paritätsfilter verwendet direkt weiterhin die bisherigen Paritätsschritte.
+- Direkte Brute Force verwendet den gemeinsamen optionalen Modulo-16-Filter
+  und die robuste exakte Quadratprüfung; kein stets aktiver Residuenfilter mehr.
+- Profilversion 4 ohne `parity`; Version 1–3 bleiben lesbar, direkte Altprofile
+  mit `odd-stride` (auch `odd-sides`) erhalten `filters: parity`. Bestehende
+  SidePairs-Filter bleiben erhalten. Auch die synchrone API nimmt jetzt Filter.
+- Core-/CLI-/App-Builds und alle 130 Tests erfolgreich: vier Filterkombinationen in beiden
+  Modi, Grenzwerte, Abbruch und Profilmigration geprüft.
+
 - KISS-Umstellung abgeschlossen: `BrickSearchConfiguration` bündelt Grenzen,
   Algorithmus, Modus, Parität, Filter und Parallelisierung mit gemeinsamer
   Validierung und Defaults. Primärer Async-Einstieg ist `EulerCore.search`;

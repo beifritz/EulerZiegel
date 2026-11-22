@@ -46,7 +46,7 @@ struct ProfileTests {
 
     @Test("Speichern, Laden und CLI verwenden dasselbe Profil")
     func roundTrip() async throws {
-        let profile = RunProfile(name: "Vergleich", start: 1, end: 240, algorithm: .bruteForce, parity: .none)
+        let profile = RunProfile(name: "Vergleich", start: 1, end: 240, algorithm: .bruteForce)
         let url = temporaryURL()
         defer { try? FileManager.default.removeItem(at: url) }
         try RunProfileStore.save(profile, to: url)
@@ -68,7 +68,6 @@ struct ProfileTests {
         #expect(profile.mode == .sidePairs)
         #expect(profile.algorithm == .bruteForce)
         #expect(profile.filters == .parity)
-        #expect(profile.parity == .oddStride)
     }
 
     @Test("Ungültige Profile werden zurückgewiesen", arguments: [
@@ -106,7 +105,7 @@ struct ProfileTests {
         #expect(defaults.start == 1)
         #expect(defaults.end == 100)
         let options = try CLIOptions.parse([
-            "--start", "10", "--end", "300", "--algo", "brute-force", "--mode", "direct", "--parity", "none", "--all"
+            "--start", "10", "--end", "300", "--algo", "brute-force", "--mode", "direct", "--filters", "none", "--all"
         ])
         #expect(options.start == 10)
         #expect(options.end == 300)
@@ -138,7 +137,7 @@ struct ProfileTests {
     func guiProfile() throws {
         let url = temporaryURL()
         defer { try? FileManager.default.removeItem(at: url) }
-        let profile = RunProfile(name: "GUI", start: 5, end: 240, algorithm: .bruteForce, parity: .none)
+        let profile = RunProfile(name: "GUI", start: 5, end: 240, algorithm: .bruteForce)
         try RunProfileStore.save(profile, to: url)
         let model = ScanViewModel()
         model.loadProfile(from: url)

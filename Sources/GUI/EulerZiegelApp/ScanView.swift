@@ -136,12 +136,7 @@ private struct ProfileEditor: View {
                     Text("Parität + Residuen").tag(RunProfile.Filters.parityAndResidues)
                 }
             }
-            if viewModel.supportsParity {
-                Picker("Parität", selection: $viewModel.parity) {
-                    Text("Keine Einschränkung").tag(BruteForceParityStrategy.none)
-                    Text("Odd-Stride").tag(BruteForceParityStrategy.oddStride)
-                }
-            }
+
         }
         .textFieldStyle(.roundedBorder)
     }
