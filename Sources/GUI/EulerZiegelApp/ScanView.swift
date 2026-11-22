@@ -163,13 +163,11 @@ private struct ProfileEditor: View {
                 Text("SidePairs").tag(BrickSearchMode.sidePairs)
             }
             .pickerStyle(.segmented)
-            if viewModel.supportsFilters {
-                Picker("Filter", selection: $viewModel.filters) {
-                    Text("Keine").tag(RunProfile.Filters.none)
-                    Text("Parität").tag(RunProfile.Filters.parity)
-                    Text("Residuen").tag(RunProfile.Filters.residues)
-                    Text("Parität + Residuen").tag(RunProfile.Filters.parityAndResidues)
-                }
+            Picker("Filter", selection: $viewModel.filters) {
+                Text("Keine").tag(RunProfile.Filters.none)
+                Text("Parität").tag(RunProfile.Filters.parity)
+                Text("Residuen").tag(RunProfile.Filters.residues)
+                Text("Parität + Residuen").tag(RunProfile.Filters.parityAndResidues)
             }
 
         }

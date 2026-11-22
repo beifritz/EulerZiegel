@@ -24,7 +24,7 @@ public enum BrickSearchError: LocalizedError, Equatable, Sendable {
         switch self {
         case .invalidEdgeRange: "Kanten müssen zwischen 1 und \(EulerCore.maximumEdge) liegen; Ende muss mindestens Start sein."
         case .invalidParallelConfiguration: "Workerzahl und Bereichsgröße müssen größer als null sein."
-        case .invalidFilters: "Filter sind für Brute Force und MN-Seitenpaare erlaubt; gültig sind parity und residues."
+        case .invalidFilters: "Gültige Filter sind parity und residues."
         }
     }
 }

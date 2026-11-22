@@ -115,7 +115,7 @@ func searchRanges(_ configuration: BrickSearchConfiguration, parallel: RangeConf
         case .euclid:
             let prepared = try EuclidBrickScanner.prepare(
                 aStart: configuration.edges.lowerBound, aEnd: configuration.edges.upperBound,
-                checkCancellation: { try Task.checkCancellation() }
+                filters: configuration.filters, checkCancellation: { try Task.checkCancellation() }
             )
             return { range in
                 try EuclidBrickScanner.scan(prepared, largestEdges: range,

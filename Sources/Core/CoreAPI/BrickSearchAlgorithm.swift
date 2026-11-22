@@ -12,7 +12,7 @@ public enum BrickSearchMode: String, Codable, Sendable {
     case sidePairs = "side-pairs"
 }
 
-/// Optionale Vorfilter für Brute Force und die MN-Seitenpaare.
+/// Optionale Vorfilter für alle Suchwege.
 public struct BrickSearchFilters: OptionSet, Sendable {
     public let rawValue: UInt8
     /// Erstellt eine Filtermenge; die Suchkonfiguration prüft unbekannte Bits.
@@ -41,18 +41,13 @@ public struct BrickSearchConfiguration: Sendable {
     public var rangeSize: Int { parallel.rangeSize }
     let parallel: RangeConfiguration
 
-    /// Gibt an, ob Filter für die Kombination verfügbar sind.
-    public static func supportsFilters(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode) -> Bool {
-        algorithm == .bruteForce || mode == .sidePairs
-    }
-
     /// Erstellt einen geprüften Suchauftrag, bevor ein geschlossener Bereich gebildet wird.
     /// - Parameters:
     ///   - start: Kleinste Kante, mindestens 1.
     ///   - end: Größte Kante, mindestens start und höchstens EulerCore.maximumEdge.
     ///   - algorithm: Euklid oder Brute Force.
     ///   - mode: Direkte Referenz oder Seitenpaare.
-    ///   - filters: Vorfilter für Brute Force oder MN-Seitenpaare.
+    ///   - filters: Optionale Paritäts- und Residuenfilter für alle Suchwege.
     ///   - workers: Positive maximale Anzahl gleichzeitig berechneter Bereiche.
     ///   - rangeSize: Positive Anzahl größter Kanten pro Bereich.
     /// - Throws: BrickSearchError bei ungültigen Werten oder Kombinationen.
@@ -67,8 +62,7 @@ public struct BrickSearchConfiguration: Sendable {
             throw BrickSearchError.invalidEdgeRange
         }
         let parallel = try RangeConfiguration(rangeSize: rangeSize, maximumConcurrentTasks: workers)
-        guard filters.rawValue & ~UInt8(3) == 0,
-              filters.isEmpty || Self.supportsFilters(algorithm: algorithm, mode: mode) else {
+        guard filters.rawValue & ~UInt8(3) == 0 else {
             throw BrickSearchError.invalidFilters
         }
         self.edges = start...end

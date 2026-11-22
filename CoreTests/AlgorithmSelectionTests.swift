@@ -10,8 +10,7 @@ struct AlgorithmSelectionTests {
         for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
             for mode in [BrickSearchMode.direct, .sidePairs] {
                 let workers = [1, 3]
-                let filters: [BrickSearchFilters] = algorithm == .bruteForce || mode == .sidePairs
-                    ? [[], .parity, .residues, [.parity, .residues]] : [[]]
+                let filters: [BrickSearchFilters] = [[], .parity, .residues, [.parity, .residues]]
                 for workerCount in workers {
                     for filter in filters {
                         let config = try BrickSearchConfiguration(
@@ -30,13 +29,7 @@ struct AlgorithmSelectionTests {
 
     @Test func invalidCoreCombinations() throws {
         #expect(throws: BrickSearchError.invalidFilters) {
-            try BrickSearchConfiguration(from: 1, to: 240, mode: .direct, filters: .parity)
-        }
-        #expect(throws: BrickSearchError.invalidFilters) {
             try BrickSearchConfiguration(from: 1, to: 240, algorithm: .bruteForce, filters: .init(rawValue: 4))
-        }
-        #expect(throws: BrickSearchError.invalidFilters) {
-            try BrickSearchConfiguration(from: 1, to: 240, algorithm: .euclid, mode: .direct, filters: .residues)
         }
     }
 
@@ -88,8 +81,7 @@ struct AlgorithmSelectionTests {
         ["--workers"], ["--mode"], ["--workers", "0"], ["--range-size", "-1"],
         ["--workers", "abc"], ["--range-size", "999999999999999999999999"],
         ["--algo", "unknown"], ["--mode", "unknown"],
-        ["--parity", "odd-stride"], ["--mode", "direct", "--filters", "parity"],
-        ["--algo", "euclid", "--mode", "direct", "--filters", "none"],
+        ["--parity", "odd-stride"],
         ["--algo", "brute-force", "--filters", "unknown"],
         ["--strategy", "side-pair"], ["--generator", "mn"],
         ["--workers", "2", "--profile", "x.json"],
@@ -128,7 +120,7 @@ struct AlgorithmSelectionTests {
         model.algorithm = .euclid
         #expect(model.filters == .residues)
         model.mode = .direct
-        #expect(model.filters == .none)
+        #expect(model.filters == .residues)
     }
 
     @Test func explicitAlgorithmCancellation() async throws {
@@ -220,4 +212,12 @@ func directRangeCancellation(algorithm: BrickSearchAlgorithm) async throws {
     try await Task.sleep(for: .milliseconds(10))
     task.cancel()
     await #expect(throws: CancellationError.self) { try await task.value }
+}
+
+@Test("Euklid direkt akzeptiert alle Filter in CLI und Profil", arguments: ["none", "parity", "residues", "parity,residues"])
+func directEuclidFilterProfile(filter: String) throws {
+    let options = try CLIOptions.parse(["--algo", "euclid", "--mode", "direct", "--filters", filter,
+                                       "--workers", "3", "--range-size", "71"])
+    #expect(options.profile.filters.rawValue == filter)
+    #expect(try RunProfileStore.decode(RunProfileStore.encode(options.profile)) == options.profile)
 }

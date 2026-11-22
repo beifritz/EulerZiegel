@@ -29,22 +29,12 @@ final class ScanViewModel {
     var profileName = "Standard"
     var startText = "1"
     var endText = "1000"
-    var algorithm = BrickSearchConfiguration.defaultAlgorithm {
-        didSet { reconcileOptions() }
-    }
-    var mode = BrickSearchConfiguration.defaultMode {
-        didSet { reconcileOptions() }
-    }
+    var algorithm = BrickSearchConfiguration.defaultAlgorithm
+    var mode = BrickSearchConfiguration.defaultMode
     var filters: RunProfile.Filters = .none
     private var workers = BrickSearchConfiguration.defaultWorkers
     private var rangeSize = BrickSearchConfiguration.defaultRangeSize
 
-    var supportsFilters: Bool { BrickSearchConfiguration.supportsFilters(algorithm: algorithm, mode: mode) }
-
-    /// Entfernt beim Wechsel Einstellungen, die im neuen Verfahren nicht verfügbar sind.
-    private func reconcileOptions() {
-        if !supportsFilters { filters = .none }
-    }
     var errorMessage: String?
     private var allRows: [BrickRow] = []
     private(set) var rows: [BrickRow] = []

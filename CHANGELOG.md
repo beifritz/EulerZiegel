@@ -106,6 +106,17 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Changed
 
+- Filterkonfiguration für alle vier Suchwege vereinheitlicht: Euklid/Direkt
+  prüft skalierte Kathetenpaare vor dem Grapheneintrag auf optionale Parität
+  und Modulo-16-Residuen. Ohne Filter entfallen diese mathematischen Prüfungen;
+  bei korrekten Tripeln bleiben Ergebnisse und Counts mit Filtern unverändert.
+- supportsFilters und Sonderregeln in CLI/GUI entfernt. Filterauswahl bleibt
+  immer sichtbar und wird bei Algorithmus-/Moduswechseln erhalten. Unbekannte
+  Filterbits bleiben ungültig; scanC bleibt ohne optionale Vorfilter.
+- Core-/CLI-/App-Builds und alle 147 Tests bestanden: sämtliche Filterkombinationen
+  aller Suchwege mit 1/3 Workern, Ergebnis-/Countvergleich, CLI-/Profilrundlauf
+  und GUI-Filtererhalt geprüft. Keine Laufzeitmessung oder manuelle GUI-Prüfung.
+
 - `direct` verarbeitet jetzt ebenfalls `workers` und `rangeSize` über den
   gemeinsamen RangeResults-Ablauf. Brute Force verteilt die äußere a-Schleife;
   Euklid bereitet den globalen Tripelgraphen einmal seriell vor und verteilt

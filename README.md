@@ -67,12 +67,14 @@ Bereichsgröße 100.000 und CLI-Suchbereich `1...100`.
 | `euclid` | Ursprüngliche Tripelreferenz | MN-Seitenpaare mit scanC |
 | `brute-force` | Direkte Kantenkombinationen | Brute-Force-Seitenpaare mit scanC |
 
-`--filters none|parity|residues|parity,residues` gilt für Brute Force in beiden
-Modi sowie Euklid/MN mit `side-pairs`. `parity` vermeidet zwei ungerade Kanten (direkt über Paritätsschritte),
-`residues` verwirft unmögliche Quadratreste modulo 16 vor der exakten Prüfung.
-Bei MN werden die skalierten Seitenpaare geprüft; korrekt erzeugte Paare bestehen
-diese Prüfungen ohnehin. Ohne Angabe sind alle Filter ausgeschaltet. Nur Euklid
-im Modus `direct` akzeptiert kein ausdrückliches `--filters`, auch nicht `none`. `--parity`, `--strategy` und `--generator` entfallen.
+`--filters none|parity|residues|parity,residues` gilt für alle vier Suchwege.
+`parity` vermeidet zwei ungerade Kanten (bei direkter Brute Force über
+Paritätsschritte), `residues` prüft mögliche Quadratreste modulo 16.
+Euklid prüft skalierte Kathetenpaare vor dem Graphen- beziehungsweise
+Seitentabelleneintrag; korrekt erzeugte Paare bestehen diese Prüfungen ohnehin.
+Ohne Angabe sind alle Filter ausgeschaltet. `scanC` prüft die dritte Fläche
+weiterhin exakt ohne optionale Vorfilter. `--parity`, `--strategy` und
+`--generator` entfallen.
 
 Alle vier Suchwege unterstützen mehrere Worker und Teilbereiche.
 `--workers` und `--range-size` erwarten positive ganze Zahlen. Die Ausgabe nennt die Einstellungen und die Tripel-/Seitenpaaranzahl;
@@ -85,9 +87,9 @@ statt der ersten drei. Ungültige Argumente oder Profile liefern Exitcode 2.
 ### GUI
 
 Im Scheme `EulerZiegelApp` die App starten. Profilname, Start, Ende, Algorithmus
-und Ausführung (Direkt/SidePairs) sind editierbar. Passende
-Filteroptionen werden eingeblendet. Workerzahl und Bereichsgröße bleiben auch beim Moduswechsel
-erhalten; nicht verfügbare Filter werden zurückgesetzt.
+und Ausführung (Direkt/SidePairs) sind editierbar. Alle
+Filteroptionen sind immer verfügbar. Filter, Workerzahl und Bereichsgröße
+bleiben beim Algorithmus- und Moduswechsel erhalten.
 
 **Profil laden…** und **Profil speichern…** verwenden dasselbe JSON-Format wie
 die CLI. Workerzahl und Bereichsgröße bleiben beim Laden/Speichern erhalten;

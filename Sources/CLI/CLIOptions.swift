@@ -21,7 +21,6 @@ struct CLIOptions {
 		var profile = RunProfile(end: 100)
 		var profilePath: String?
 		var hasSearchArguments = false
-        var explicitOptions: Set<String> = []
 		var showAll = false
 		var index = 0
 
@@ -36,7 +35,6 @@ struct CLIOptions {
 				throw ProfileError(message: "Wert für '\(argument)' fehlt.")
 			}
 			let value = arguments[index + 1]
-            explicitOptions.insert(argument)
 			switch argument {
 			case "--profile":
 				guard profilePath == nil, !value.isEmpty else {
@@ -95,12 +93,6 @@ struct CLIOptions {
 				from: URL(fileURLWithPath: profilePath)
 			)
 		}
-        if profilePath == nil {
-            if explicitOptions.contains("--filters"),
-               !BrickSearchConfiguration.supportsFilters(algorithm: profile.algorithm, mode: profile.mode) {
-                throw ProfileError(message: "--filters ist für brute-force und euclid mit --mode side-pairs erlaubt.")
-            }
-        }
 		try profile.validate()
 		return CLIOptions(profile: profile, showAll: showAll)
 	}

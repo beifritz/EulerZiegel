@@ -99,10 +99,11 @@ struct EuclidBrickScanner {
     /// - Parameters:
     ///   - aStart: Kleinste Kante für beide Katheten.
     ///   - aEnd: Größte Kante für beide Katheten.
+    ///   - filters: Optionale Prüfungen skalierter Kathetenpaare vor dem Grapheneintrag.
     ///   - checkCancellation: Kooperative Abbruchprüfung.
     /// - Returns: Graph und Tripelanzahl pro größter Kathete.
     /// - Throws: Den Fehler der Abbruchprüfung.
-    static func prepare(aStart: Int, aEnd: Int, checkCancellation: () throws -> Void) rethrows -> Prepared {
+    static func prepare(aStart: Int, aEnd: Int, filters: BrickSearchFilters = [], checkCancellation: () throws -> Void) rethrows -> Prepared {
         let triplets = try generateTriplets(
             aStart: aStart, aEnd: aEnd, bothLegsInRange: true, checkCancellation: checkCancellation
         )
@@ -110,6 +111,12 @@ struct EuclidBrickScanner {
         var counts: [Int: Int] = [:]
         for triplet in triplets {
             try checkCancellation()
+            // Für korrekt erzeugte Tripel redundant; einheitlich mit MN/SidePairs.
+            if !filters.isEmpty {
+                guard filters.allowsParity(triplet.a, triplet.b) else { continue }
+                if filters.contains(.residues),
+                   !filters.allowsSquareCandidate(triplet.a * triplet.a + triplet.b * triplet.b) { continue }
+            }
             connectedLegs[triplet.a, default: []].insert(triplet.b)
             connectedLegs[triplet.b, default: []].insert(triplet.a)
             counts[triplet.high, default: 0] += 1
