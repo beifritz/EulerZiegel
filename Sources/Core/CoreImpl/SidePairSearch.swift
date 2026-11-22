@@ -9,22 +9,6 @@ struct SearchResult: Sendable {
 
 typealias SidePairs = [Int: [Int]]
 
-/// Ganzzahlige Wurzel; korrigiert die Gleitkommaschätzung ohne Überlauf.
-func integerSquareRoot(_ value: Int) -> Int {
-    precondition(value >= 0)
-    if value < 2 { return value }
-    var root = Int(Double(value).squareRoot())
-    while root > value / root { root -= 1 }
-    while root + 1 <= value / (root + 1) { root += 1 }
-    return root
-}
-
-func isPerfectSquare(_ value: Int) -> Bool {
-    guard value >= 0 else { return false }
-    let root = integerSquareRoot(value)
-    return root * root == value
-}
-
 struct Pair: Sendable {
     let high: Int
     let low: Int
@@ -88,7 +72,7 @@ func sidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRang
                 guard configuration.filters.allowsParity(a, b) else { continue }
                 let sum = square + b * b
                 guard configuration.filters.allowsSquareCandidate(sum) else { continue }
-                if isPerfectSquare(sum) { result[a, default: []].append(b) }
+                if isSquare(sum) { result[a, default: []].append(b) }
             }
         }
     }
@@ -107,7 +91,7 @@ func scanC(_ pairs: SidePairs) throws -> [Brick] {
             for j in (i + 1)..<sides.count {
                 if j & 255 == 0 { try Task.checkCancellation() }
                 let c = sides[j]
-                if isPerfectSquare(b * b + c * c) { bricks.append(Brick(a: a, b: b, c: c)) }
+                if isSquare(b * b + c * c) { bricks.append(Brick(a: a, b: b, c: c)) }
             }
         }
     }
@@ -167,26 +151,4 @@ func searchParallelWithCounts(_ configuration: BrickSearchConfiguration, paralle
     }
     try Task.checkCancellation()
     return SearchResult(bricks: bricks.sorted(), sidePairCount: count)
-}
-
-/// Gemeinsamer optionaler Residuenfilter vor der exakten Quadratprüfung.
-extension BrickSearchFilters {
-    /// Prüft die notwendige Parität zweier Katheten.
-    /// - Parameters:
-    ///   - a: Erste Kathete.
-    ///   - b: Zweite Kathete.
-    /// - Returns: false bei aktivem Paritätsfilter und zwei ungeraden Kanten.
-    func allowsParity(_ a: Int, _ b: Int) -> Bool {
-        !contains(.parity) || a & 1 == 0 || b & 1 == 0
-    }
-
-
-    /// Prüft nur notwendige Quadratreste, nicht die Quadrateigenschaft selbst.
-    /// - Parameter value: Nichtnegative Summe zweier Kantenquadrate.
-    /// - Returns: false bei aktivem Residuenfilter und unmöglichem Rest modulo 16.
-    func allowsSquareCandidate(_ value: Int) -> Bool {
-        guard contains(.residues) else { return true }
-        let residue = value & 15
-        return residue == 0 || residue == 1 || residue == 4 || residue == 9
-    }
 }

@@ -95,6 +95,15 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Changed
 
+- Mathematische Helfer aus SidePairSearch nach MathHelpers zusammengeführt:
+  eine robuste `integerSquareRoot` und eine exakte `isSquare` für alle Suchwege;
+  doppelte `isPerfectSquare` entfernt. Ganzzahlige Korrektur in beide Richtungen
+  vermeidet Überläufe auch nahe Int.max. `isSquare` aktiviert keine Filter implizit.
+- Gemeinsame optionale Paritäts-/Residuenprüfungen aus SidePairSearch nach
+  MathHelpers verschoben; bisheriger öffentlicher residueGate bleibt separat.
+  Grenzwerttests und unabhängiger Quadratvergleich ergänzen die Ergebnisvergleiche.
+  Core-Build und alle 136 Tests bestanden; keine Performance-Messungen.
+
 - Profilversionierung und sämtliche Migrationen auf Wunsch von [VI] entfernt.
   RunProfile liest/schreibt ausschließlich das aktuelle Format; Encoding wird
   wieder automatisch abgeleitet. Defaults für optionale Felder bleiben erhalten.

@@ -44,17 +44,6 @@ private func reference(_ range: ClosedRange<Int>) -> [Brick] {
     #expect(throws: BrickSearchError.invalidParallelConfiguration) { try BrickScanParallelConfiguration(rangeSize: 1, maximumConcurrentTasks: 0) }
 }
 
-@Test func squares() {
-    #expect(!isPerfectSquare(-1))
-    #expect(isPerfectSquare(0))
-    for root in [1, 2, 100_000_000, 141_421_356, 2_479_000_000, 3_037_000_499] {
-        let square = root * root
-        #expect(isPerfectSquare(square))
-        #expect(!isPerfectSquare(square + 1))
-        if root > 1 { #expect(!isPerfectSquare(square - 1)) }
-    }
-}
-
 @Test func compareMethodsAndReference() async throws {
     for range in [1...40, 20...80, 40...120, 1...240] {
         let mn = try BrickSearchConfiguration(from: range.lowerBound, to: range.upperBound, algorithm: .euclid)
@@ -218,7 +207,7 @@ private actor WorkerProbe {
     let pairs = try sidePairs(configuration: config, largestEdges: high...high,
                               primitives: [Pair(high: 4, low: 3)])
     #expect(pairs[high] == [low])
-    #expect(isPerfectSquare(high * high + low * low))
+    #expect(isSquare(high * high + low * low))
 
     // Nur wenige Kandidaten am oberen Ende ausführen, keinen großen Suchlauf.
     let narrow = try BrickSearchConfiguration(from: (maximum - 4), to: maximum, algorithm: .bruteForce)

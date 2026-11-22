@@ -91,7 +91,7 @@ struct BruteForceBrickScanner {
 		-> Bool
 	{
 		let (sum, sumOverflow) = lhsSquare.addingReportingOverflow(rhsSquare)
-		return !sumOverflow && filters.allowsSquareCandidate(sum) && isPerfectSquare(sum)
+		return !sumOverflow && filters.allowsSquareCandidate(sum) && isSquare(sum)
 	}
 }
 

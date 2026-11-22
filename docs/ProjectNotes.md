@@ -57,19 +57,21 @@ Die von [VI] angenommenen KISS-Punkte sind umgesetzt:
   kein Umkopieren des Ergebnisarrays. Gemeinsame Brick-Sortierung und ggT,
   Triplet-Eigenschaften beim Typ statt in der Fassade.
 
-Core-Build und alle 135 Tests bestanden, einschließlich aller vier Wege,
+Core-Build und alle 136 Tests bestanden, einschließlich aller vier Wege,
 Filter, Profil-Dateirundläufe, Bereichsgrenzen, Parallelisierung und Abbruch.
 Die neue GUI-Auswahl ist noch nicht interaktiv geprüft. Keine großen Benchmarks.
+
+Mathematische Helfer sind in `MathHelpers` gebündelt: `integerSquareRoot`
+korrigiert in beide Richtungen ohne Überlauf; `isSquare` prüft darauf aufbauend
+exakt und ohne implizite Filter. SidePair und direkte Brute Force nutzen diese
+Funktionen. Die getrennte Quadratprüfung `isPerfectSquare` entfällt; optionale
+Paritäts-/Modulo-16-Prüfungen liegen ebenfalls bei den mathematischen Helfern.
+Der ältere öffentliche `residueGate` mit weiteren Moduli bleibt separat verfügbar.
 
 ## Offene Aufgaben
 
 ### Verbleibende Core-Prüfpunkte
 
-- `isSquare` und `isPerfectSquare` nicht blind zusammenlegen: unterschiedliche
-  Residuenfilter und Wurzelkorrekturen. `isSquare` korrigiert nur nach oben und
-  multipliziert die Schätzung ungeprüft; nahe `Int.max` besteht Überlaufrisiko.
-  Gemeinsame robuste Wurzelbasis separat mit Grenzwerten prüfen; optionale
-  Filtersemantik erhalten. Keine weitere Optimierung ohne Messanlass.
 - `Triplet.normalized` gibt lediglich `self` zurück; mögliche Entfernung der
   öffentlichen Alt-API separat klären.
 - `SearchResult` mit stets vorhandenem Seitenpaarcount und `BrickScanResult`

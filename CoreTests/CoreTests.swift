@@ -275,3 +275,41 @@ struct BrickTests {
         #expect(euclid == bruteForce)
     }
 }
+
+extension MathHelpersTests {
+    @Test func squares() {
+        #expect(!isSquare(-1))
+        #expect(isSquare(0))
+        for root in [1, 2, 100_000_000, 141_421_356, 2_479_000_000, 3_037_000_499] {
+            let square = root * root
+            #expect(isSquare(square))
+            #expect(!isSquare(square + 1))
+            if root > 1 { #expect(!isSquare(square - 1)) }
+        }
+    }
+
+    @Test("Integer-Wurzel bleibt an großen Quadraten und Int.max exakt")
+    func squareRootBoundaries() {
+        for root in [1, 2, 94_906_265, 100_000_000, 2_479_000_000, 3_037_000_499] {
+            let square = root * root
+            #expect(integerSquareRoot(square) == root)
+            #expect(integerSquareRoot(square - 1) == root - 1)
+            #expect(integerSquareRoot(square + 1) == root)
+        }
+        #expect(integerSquareRoot(0) == 0)
+        #expect(integerSquareRoot(Int.max) == 3_037_000_499)
+        #expect(!isSquare(Int.max))
+        #expect(!isSquare(Int.min))
+        for value in (Int.max - 256)...Int.max {
+            let root = integerSquareRoot(value)
+            #expect(root <= value / root)
+            #expect(root + 1 > value / (root + 1))
+            #expect(!isSquare(value))
+        }
+        // Unabhängige Kontrolle über eine kleine, vorab gebildete Quadratmenge.
+        let squares = Set((0...100).map { $0 * $0 })
+        for value in 0...10_000 {
+            #expect(isSquare(value) == squares.contains(value))
+        }
+    }
+}
