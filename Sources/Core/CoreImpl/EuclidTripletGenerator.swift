@@ -6,11 +6,11 @@
 //
 
 //
-//  CoreAPI
+//  CoreImpl
 //
 
 /// Eine Sequenz primitiver pythagoräischer Tripel nach Euklids Formel.
-public struct EuclidTripletGenerator: Sequence, IteratorProtocol {
+struct EuclidTripletGenerator: Sequence, IteratorProtocol {
 	private var m: Int
 	private var n: Int
 	private let endM: Int
@@ -23,7 +23,7 @@ public struct EuclidTripletGenerator: Sequence, IteratorProtocol {
 	///   - step: Positive Schrittweite für `m`.
 	///   - nStart: Erster Wert für `n`.
 	/// - Precondition: `mStart >= 2`, `mEnd >= mStart`, `step > 0` und `1 <= nStart < mStart`.
-	public init(mStart: Int, mEnd: Int, step: Int = 1, nStart: Int = 1) {
+	init(mStart: Int, mEnd: Int, step: Int = 1, nStart: Int = 1) {
 		precondition(
 			mStart >= 2 && mEnd >= mStart && step > 0 && nStart >= 1
 				&& nStart < mStart
@@ -36,7 +36,7 @@ public struct EuclidTripletGenerator: Sequence, IteratorProtocol {
 
 	/// Liefert das nächste primitive Tripel der Sequenz.
 	/// - Returns: Das nächste Tripel oder `nil`, wenn der Parameterbereich erschöpft ist.
-	public mutating func next() -> Triplet? {
+	mutating func next() -> Triplet? {
         next(checkCancellation: {})
     }
 

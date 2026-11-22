@@ -6,22 +6,22 @@
 //
 
 //
-//  CoreAPI
+//  CoreImpl
 //
 
 /// Ein gültiges Parameterpaar für Euklids Tripel-Formel mit `m > n ≥ 1`.
-public struct EuclidParameters: Hashable, Sendable {
+struct EuclidParameters: Hashable, Sendable {
 	/// Der größere Parameter.
-	public let m: Int
+	let m: Int
 	/// Der kleinere, positive Parameter.
-	public let n: Int
+	let n: Int
 
 	/// Erstellt ein Parameterpaar für Euklids Formel.
 	/// - Parameters:
 	///   - m: Der größere Parameter.
 	///   - n: Der kleinere, positive Parameter.
 	/// - Precondition: `m > n` und `n >= 1`.
-	public init(m: Int, n: Int) {
+	init(m: Int, n: Int) {
 		precondition(
 			m > n && n >= 1,
 			"Ungültige Euclid-Parameter: m>n>=1 erforderlich"
@@ -31,7 +31,7 @@ public struct EuclidParameters: Hashable, Sendable {
 	}
 
 	/// Gibt an, ob die Parameter teilerfremd sind und unterschiedliche Parität besitzen.
-	public var isPrimitiveCondition: Bool {
+	var isPrimitiveCondition: Bool {
 		((m ^ n) & 1) == 1 && gcd(m, n) == 1
 	}
 
@@ -39,7 +39,7 @@ public struct EuclidParameters: Hashable, Sendable {
 	/// - Parameter scale: Positiver Skalierungsfaktor für alle drei Seiten.
 	/// - Returns: Das aus `m`, `n` und `scale` berechnete Tripel.
 	/// - Precondition: `scale` ist größer als null und die Berechnung läuft nicht über.
-	public func triplet(scale: Int = 1) -> Triplet {
+	func triplet(scale: Int = 1) -> Triplet {
 		precondition(scale > 0, "Der Skalierungsfaktor muss positiv sein")
 		let m2 = m * m
 		let n2 = n * n

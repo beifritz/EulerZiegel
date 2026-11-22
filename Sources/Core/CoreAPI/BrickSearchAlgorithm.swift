@@ -82,33 +82,3 @@ public struct BrickSearchConfiguration: Sendable {
         self.parallel = parallel
     }
 }
-
-extension EulerCore {
-    /// Führt einen geprüften Suchauftrag aus und zählt Tripel im selben Lauf.
-    /// - Parameter configuration: Unveränderliche globale Suchkonfiguration.
-    /// - Returns: Nach a/b/c sortierte Ziegel einschließlich Skalierungen; direkte Brute Force hat keinen Tripelcount.
-    /// - Throws: CancellationError bei Task-Abbruch.
-    public static func search(_ configuration: BrickSearchConfiguration) async throws -> BrickScanResult {
-        try Task.checkCancellation()
-        if configuration.mode == .sidePairs {
-            let result = try await searchParallelWithCounts(configuration, parallel: configuration.parallel)
-            try Task.checkCancellation()
-            return BrickScanResult(bricks: result.bricks, tripletCount: result.sidePairCount)
-        }
-        let result: BrickScanResult
-        switch configuration.algorithm {
-        case .euclid:
-            result = try EuclidBrickScanner.buildBricks(
-                aStart: configuration.edges.lowerBound, aEnd: configuration.edges.upperBound,
-                checkCancellation: { try Task.checkCancellation() }
-            )
-        case .bruteForce:
-            result = try BrickScanResult(bricks: BruteForceBrickScanner.scan(
-                from: configuration.edges.lowerBound, to: configuration.edges.upperBound,
-                filters: configuration.filters, checkCancellation: { try Task.checkCancellation() }
-            ), tripletCount: nil)
-        }
-        try Task.checkCancellation()
-        return result
-    }
-}

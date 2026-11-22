@@ -27,7 +27,7 @@ struct EuclidBrickScanner {
 
 	/// Erzeugt primitive und skalierte Tripel mit mindestens einer Kathete im A-Bereich.
 	/// - Parameters:
-	///   - aStart: Startwert für a (heuristisch auf m/n-Bereich gemappt)
+	///   - aStart: Kleinster eingeschlossener Kathetenwert.
 	///   - aEnd: Endwert für a
     ///   - bothLegsInRange: Begrenzt für die Ziegelsuche beide Katheten auf den Bereich.
     ///   - checkCancellation: Prüfung während der Parametersuche und Skalierung.
@@ -63,7 +63,7 @@ struct EuclidBrickScanner {
 					b: primitive.b * scale,
 					c: primitive.c * scale
 				)
-				if range.contains(triplet.a) || range.contains(triplet.b) {
+				if bothLegsInRange || range.contains(triplet.a) || range.contains(triplet.b) {
 					result.insert(triplet)
 				}
 			}
@@ -84,7 +84,6 @@ struct EuclidBrickScanner {
             return BrickScanResult(bricks: [], tripletCount: 0)
         }
 
-		let range = aStart...aEnd
 		let triplets = try generateTriplets(
             aStart: aStart, aEnd: aEnd, bothLegsInRange: true, checkCancellation: checkCancellation
         )
@@ -98,7 +97,7 @@ struct EuclidBrickScanner {
 
 		var bricks: Set<Brick> = []
 		for (sharedLeg, connected) in connectedLegs
-		where range.contains(sharedLeg) && connected.count >= 2 {
+		where connected.count >= 2 {
 			try checkCancellation()
             let otherLegs = connected.sorted()
 			for firstIndex in 0..<(otherLegs.count - 1) {
@@ -121,9 +120,7 @@ struct EuclidBrickScanner {
 			}
 		}
 
-		let sortedBricks = bricks.filter {
-			range.contains($0.a) && range.contains($0.b) && range.contains($0.c)
-		}.sorted()
-        return BrickScanResult(bricks: sortedBricks, tripletCount: triplets.count)
+        // Beide Katheten wurden bereits beim Erzeugen auf den Suchbereich begrenzt.
+        return BrickScanResult(bricks: bricks.sorted(), tripletCount: triplets.count)
 	}
 }

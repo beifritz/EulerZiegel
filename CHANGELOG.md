@@ -95,6 +95,18 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Changed
 
+- Vorgemerkte Core-/API-Bereinigung umgesetzt: SidePair nutzt den gemeinsamen
+  EuclidTripletGenerator mit EuclidParameters statt eigener m/n-Schleife und
+  Formelduplikaten. Enge SidePair-Parametergrenze bleibt erhalten; Ziegelbildung
+  bleibt getrennt. Redundante Kathetenprüfungen im Euklid-Scanner entfernt.
+- Öffentliche synchrone Fassaden, BrickSearchStrategy und isSameParity entfernt;
+  Triplet.normalized entfällt. Parameter, Generator, Triplet und MathHelpers
+  nach CoreImpl verschoben und internalisiert. Öffentliche Referenzläufe nutzen
+  EulerCore.search mit direct; Tests rufen interne Scanner direkt auf.
+  Bewusster API-Bruch innerhalb der Aufbauphase; CLI-/GUI-Aufrufe unverändert.
+- Core-/CLI-/App-Builds und alle 137 Tests bestanden, einschließlich unabhängiger primitiver
+  Paaraufzählung, beider Kathetenverträge, Ergebniscounts und Abbruch.
+
 - Mathematische Helfer aus SidePairSearch nach MathHelpers zusammengeführt:
   eine robuste `integerSquareRoot` und eine exakte `isSquare` für alle Suchwege;
   doppelte `isPerfectSquare` entfernt. Ganzzahlige Korrektur in beide Richtungen

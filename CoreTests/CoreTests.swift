@@ -7,7 +7,7 @@ import Testing
 
 @Test func asyncCountsMatchReference() async throws {
     for bounds in [(1, 3), (1, 240), (45, 240), (88, 480)] {
-        let expected = EulerCore.runScanWithCounts(from: bounds.0, to: bounds.1)
+        let expected = EuclidBrickScanner.buildBricks(aStart: bounds.0, aEnd: bounds.1)
         for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
             for workers in [1, 3] {
                 let config = try BrickSearchConfiguration(
@@ -26,7 +26,7 @@ struct CoreIntegrationTests {
     @Test("Seriell und parallel entsprechen der unabhängigen Referenz",
           arguments: [(1, 1000), (44, 240), (45, 240), (88, 480), (240, 240)])
     func compare(bounds: (Int, Int)) async throws {
-        let expected = EulerCore.runBruteForceScan(from: bounds.0, to: bounds.1, filters: [])
+        let expected = BruteForceBrickScanner.scan(from: bounds.0, to: bounds.1, filters: [])
         for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
             for workers in [1, 3] {
                 let config = try BrickSearchConfiguration(
@@ -141,7 +141,7 @@ struct TripletScaleTests {
     @Test("Begrenzte Skalierung entspricht nachträglichem Kathetenfilter",
           arguments: [(1, 4), (6, 8), (7, 8), (44, 240), (45, 240), (88, 480)])
     func boundedTriplets(bounds: (Int, Int)) {
-        let expected = EulerCore.generateTriplets(from: bounds.0, to: bounds.1)
+        let expected = EuclidBrickScanner.generateTriplets(aStart: bounds.0, aEnd: bounds.1)
             .filter { $0.low >= bounds.0 && $0.high <= bounds.1 }
         let actual = EuclidBrickScanner.generateTriplets(
             aStart: bounds.0, aEnd: bounds.1, bothLegsInRange: true
@@ -161,8 +161,8 @@ struct TripletScaleTests {
           arguments: [(44, 240), (45, 240), (88, 480)])
     func boundedBricks(bounds: (Int, Int)) {
         #expect(
-            EulerCore.runScan(from: bounds.0, to: bounds.1)
-                == EulerCore.runBruteForceScan(from: bounds.0, to: bounds.1)
+            EuclidBrickScanner.buildBricks(aStart: bounds.0, aEnd: bounds.1).bricks
+                == BruteForceBrickScanner.scan(from: bounds.0, to: bounds.1, filters: [])
         )
     }
 }
@@ -171,9 +171,9 @@ struct TripletScaleTests {
 struct BrickScanResultTests {
     @Test("Euclid zählt die verwendbaren Tripel und liefert bekannte Ziegel")
     func euclidCounts() {
-        let result = EulerCore.runScanWithCounts(from: 1, to: 240)
+        let result = EuclidBrickScanner.buildBricks(aStart: 1, aEnd: 240)
         #expect(result.bricks == [Brick(a: 44, b: 117, c: 240)])
-        let usableTriplets = EulerCore.generateTriplets(from: 1, to: 240)
+        let usableTriplets = EuclidBrickScanner.generateTriplets(aStart: 1, aEnd: 240)
             .filter { $0.low >= 1 && $0.high <= 240 }
         #expect(result.tripletCount == usableTriplets.count)
     }
@@ -181,10 +181,10 @@ struct BrickScanResultTests {
     @Test("Brute Force hat keine Tripelanzahl", arguments: [
         BrickSearchFilters(), .parity, .residues, [.parity, .residues]
     ])
-    func bruteForceCounts(filters: BrickSearchFilters) {
-        let result = EulerCore.runScanWithCounts(
-            from: 1, to: 240, strategy: .bruteForce(filters: filters)
-        )
+    func bruteForceCounts(filters: BrickSearchFilters) async throws {
+        let result = try await EulerCore.search(BrickSearchConfiguration(
+            from: 1, to: 240, algorithm: .bruteForce, mode: .direct, filters: filters
+        ))
         #expect(result.bricks == [Brick(a: 44, b: 117, c: 240)])
         #expect(result.tripletCount == nil)
     }
@@ -192,7 +192,7 @@ struct BrickScanResultTests {
     @Test("Leere und ungültige Euclid-Bereiche liefern null Tripel",
           arguments: [(1, 2), (0, 10), (10, 1)])
     func emptyCounts(bounds: (Int, Int)) {
-        let result = EulerCore.runScanWithCounts(from: bounds.0, to: bounds.1)
+        let result = EuclidBrickScanner.buildBricks(aStart: bounds.0, aEnd: bounds.1)
         #expect(result.bricks.isEmpty)
         #expect(result.tripletCount == 0)
     }
@@ -211,33 +211,33 @@ struct BrickTests {
 
     @Test("Scan findet den kleinsten bekannten Euler-Ziegel")
     func findsKnownEulerBrick() {
-        let bricks = EulerCore.runScan(from: 1, to: 300)
+        let bricks = EuclidBrickScanner.buildBricks(aStart: 1, aEnd: 300).bricks
 
         #expect(bricks.contains(Brick(a: 44, b: 117, c: 240)))
     }
 
     @Test("Brute Force findet den kleinsten bekannten Euler-Ziegel")
     func bruteForceFindsKnownEulerBrick() {
-        let bricks = EulerCore.runBruteForceScan(from: 1, to: 240)
+        let bricks = BruteForceBrickScanner.scan(from: 1, to: 240, filters: [])
 
         #expect(bricks == [Brick(a: 44, b: 117, c: 240)])
     }
 
     @Test("Brute Force findet exakt zehn Euler-Ziegel bis 1000")
     func bruteForceGoldenCount() {
-        let bricks = EulerCore.runBruteForceScan(from: 1, to: 1_000)
+        let bricks = BruteForceBrickScanner.scan(from: 1, to: 1_000, filters: [])
 
         #expect(bricks.count == 10)
     }
 
     @Test("Paritätsstrategien liefern identische Ergebnisse")
     func bruteForceParityStrategiesAgree() {
-        let exhaustive = EulerCore.runBruteForceScan(
+        let exhaustive = BruteForceBrickScanner.scan(
             from: 1,
             to: 1_000,
             filters: []
         )
-        let oddStride = EulerCore.runBruteForceScan(
+        let oddStride = BruteForceBrickScanner.scan(
             from: 1,
             to: 1_000,
             filters: .parity
@@ -246,30 +246,24 @@ struct BrickTests {
         #expect(oddStride == exhaustive)
     }
 
-    @Test("Gemeinsame Strategie-API delegiert korrekt")
-    func sharedSearchStrategyAPI() {
-        let direct = EulerCore.runBruteForceScan(from: 1, to: 240)
-        let selected = EulerCore.runScan(
-            from: 1,
-            to: 240,
-            strategy: .bruteForce(filters: .parity)
-        )
-
-        #expect(selected == direct)
-        #expect(
-            EulerCore.runScan(from: 1, to: 240)
-                == EulerCore.runScan(from: 1, to: 240, strategy: .euclid)
-        )
+    @Test("Öffentliche Suche delegiert an die direkten Referenzen")
+    func directSearchAPI() async throws {
+        for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
+            let configuration = try BrickSearchConfiguration(from: 1, to: 240, algorithm: algorithm, mode: .direct)
+            let actual = try await EulerCore.search(configuration)
+            let reference = algorithm == .euclid
+                ? EuclidBrickScanner.buildBricks(aStart: 1, aEnd: 240).bricks
+                : BruteForceBrickScanner.scan(from: 1, to: 240, filters: [])
+            #expect(actual.bricks == reference)
+        }
     }
 
     @Test("Beide Suchstrategien liefern bis 1000 dieselben Ziegel")
     func searchStrategiesAgree() {
-        let euclid = EulerCore.runScan(from: 1, to: 1_000, strategy: .euclid)
-        let bruteForce = EulerCore.runScan(
+        let euclid = EuclidBrickScanner.buildBricks(aStart: 1, aEnd: 1_000).bricks
+        let bruteForce = BruteForceBrickScanner.scan(
             from: 1,
-            to: 1_000,
-            strategy: .bruteForce(filters: .parity)
-        )
+            to: 1_000, filters: .parity)
 
         #expect(euclid.count == 10)
         #expect(euclid == bruteForce)

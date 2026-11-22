@@ -52,16 +52,6 @@ public struct BrickScanParallelConfiguration: Sendable {
     }
 }
 
-/// Wählt das Verfahren für die Euler-Ziegel-Suche.
-public enum BrickSearchStrategy: Sendable {
-	/// Erzeugt und kombiniert primitive sowie skalierte euklidische Tripel.
-	case euclid
-
-	/// Prüft Kantenkombinationen direkt und verwendet optional Paritätsschritte.
-	/// - Parameter filters: Optionale Paritäts- und Residuenfilter.
-	case bruteForce(filters: BrickSearchFilters)
-}
-
 /// Ziegel und die während desselben Suchlaufs erfasste Tripelanzahl.
 public struct BrickScanResult: Sendable {
     /// Kanonisch sortierte Euler-Ziegel ohne Duplikate.
@@ -74,96 +64,38 @@ public struct BrickScanResult: Sendable {
     public let tripletCount: Int?
 }
 
-/// Die öffentliche Fassade für Tripel-Erzeugung und Euler-Ziegel-Suche.
+/// Die öffentliche Fassade für die Euler-Ziegel-Suche.
 ///
 /// Implementierungsdetails bleiben im internen Bereich `CoreImpl` verborgen.
 public enum EulerCore {
     /// Maximale Kante der asynchronen Core-Suche (Flächendiagonalen in Int64).
     public static let maximumEdge = Int(Int32.max)
 
-	/// Erzeugt pythagoräische Tripel für den angegebenen Suchbereich.
-	/// - Parameters:
-	///   - start: Einschließlich Startwert für die relevante Kathete.
-	///   - end: Einschließlich Endwert für die relevante Kathete.
-	/// - Returns: Generierte pythagoräische Tripel.
-	public static func generateTriplets(from start: Int, to end: Int)
-		-> [Triplet]
-	{
-		EuclidBrickScanner.generateTriplets(aStart: start, aEnd: end)
-	}
-
-	/// Sucht Euler-Ziegel mit dem ausgewählten Verfahren.
-	///
-	/// Der Bereich gilt unabhängig von der Strategie für jede der drei Kanten.
-	/// - Parameters:
-	///   - start: Kleinster eingeschlossener Kantenwert.
-	///   - end: Größter eingeschlossener Kantenwert.
-	///   - strategy: Suchverfahren; standardmäßig `.euclid`.
-	/// - Returns: Kanonische Euler-Bricks aus drei paarweise pythagoräischen Kanten.
-	@discardableResult
-	public static func runScan(
-		from start: Int,
-		to end: Int,
-		strategy: BrickSearchStrategy = .euclid
-	) -> [Brick] {
-        runScanWithCounts(from: start, to: end, strategy: strategy).bricks
-    }
-
-    /// Sucht Ziegel und liefert die Anzahl der dabei erzeugten Tripel mit.
-    /// - Parameters:
-    ///   - start: Kleinster eingeschlossener Kantenwert.
-    ///   - end: Größter eingeschlossener Kantenwert.
-    ///   - strategy: Suchverfahren; standardmäßig `.euclid`.
-    /// - Returns: Ziegel und Tripelanzahl aus demselben Lauf; bei Brute Force ist die Anzahl `nil`.
-    public static func runScanWithCounts(
-        from start: Int,
-        to end: Int,
-        strategy: BrickSearchStrategy = .euclid
-    ) -> BrickScanResult {
-        switch strategy {
-        case .euclid:
-            EuclidBrickScanner.buildBricks(aStart: start, aEnd: end)
-        case .bruteForce(let filters):
-            BrickScanResult(
-                bricks: BruteForceBrickScanner.scan(
-                    from: start,
-                    to: end,
-                    filters: filters
-                ),
-                tripletCount: nil
-            )
+    /// Führt einen geprüften Suchauftrag aus und zählt Tripel im selben Lauf.
+    /// - Parameter configuration: Unveränderliche globale Suchkonfiguration.
+    /// - Returns: Nach a/b/c sortierte Ziegel einschließlich Skalierungen; direkte Brute Force hat keinen Tripelcount.
+    /// - Throws: CancellationError bei Task-Abbruch.
+    public static func search(_ configuration: BrickSearchConfiguration) async throws -> BrickScanResult {
+        try Task.checkCancellation()
+        if configuration.mode == .sidePairs {
+            let result = try await searchParallelWithCounts(configuration, parallel: configuration.parallel)
+            try Task.checkCancellation()
+            return BrickScanResult(bricks: result.bricks, tripletCount: result.sidePairCount)
         }
-	}
-
-	/// Sucht Euler-Ziegel durch direktes Durchlaufen aller Kantenkombinationen.
-	///
-	/// Anders als ``runScan(from:to:)`` erzeugt diese Referenzimplementierung
-	/// keine pythagoräischen Tripel vorab. Der Bereich gilt für jede der drei
-	/// Kanten und das Ergebnis ist bereits kanonisch sortiert.
-	/// - Parameters:
-	///   - start: Kleinster eingeschlossener Kantenwert; muss positiv sein.
-	///   - end: Größter eingeschlossener Kantenwert.
-	///   - filters: Optionale Paritäts- und Residuenfilter.
-	/// - Returns: Euler-Ziegel ohne Duplikate.
-	public static func runBruteForceScan(
-		from start: Int,
-		to end: Int,
-		filters: BrickSearchFilters = []
-	) -> [Brick] {
-		runScan(
-			from: start,
-			to: end,
-			strategy: .bruteForce(filters: filters)
-		)
-	}
-
-	/// Prüft, ob zwei Zahlen dieselbe Parität haben (beide gerade oder beide ungerade).
-	/// - Parameters:
-	///   - a: Erste Zahl.
-	///   - b: Zweite Zahl.
-	/// - Returns: `true`, wenn gleiche Parität, sonst `false`.
-	public static func isSameParity(_ a: Int, _ b: Int) -> Bool {
-		(a & 1) == (b & 1)
-	}
-
+        let result: BrickScanResult
+        switch configuration.algorithm {
+        case .euclid:
+            result = try EuclidBrickScanner.buildBricks(
+                aStart: configuration.edges.lowerBound, aEnd: configuration.edges.upperBound,
+                checkCancellation: { try Task.checkCancellation() }
+            )
+        case .bruteForce:
+            result = try BrickScanResult(bricks: BruteForceBrickScanner.scan(
+                from: configuration.edges.lowerBound, to: configuration.edges.upperBound,
+                filters: configuration.filters, checkCancellation: { try Task.checkCancellation() }
+            ), tripletCount: nil)
+        }
+        try Task.checkCancellation()
+        return result
+    }
 }

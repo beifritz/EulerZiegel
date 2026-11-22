@@ -304,3 +304,18 @@ private actor WorkerProbe {
         }
     }
 }
+
+@Test func primitivePairsMatchIndependentEnumeration() throws {
+    for maximum in [1, 3, 4, 40, 240] {
+        let squares = Set((0...(2 * maximum)).map { $0 * $0 })
+        var expected: Set<[Int]> = []
+        for high in 1...maximum {
+            for low in 1..<high where gcd(high, low) == 1 {
+                if squares.contains(high * high + low * low) { expected.insert([high, low]) }
+            }
+        }
+        let actual = try primitivePairs(maxEdge: maximum)
+        #expect(Set(actual.map { [$0.high, $0.low] }) == expected)
+        #expect(actual.count == expected.count)
+    }
+}

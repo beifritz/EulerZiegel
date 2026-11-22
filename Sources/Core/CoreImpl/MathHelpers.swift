@@ -6,7 +6,7 @@
 //
 
 //
-//  CoreAPI
+//  CoreImpl
 //
 
 import Foundation
@@ -17,7 +17,7 @@ import Foundation
 ///   - y: Zweiter Wert.
 /// - Returns: Der nichtnegative größte gemeinsame Teiler beider Werte.
 @inline(__always)
-public func gcd(_ x: Int, _ y: Int) -> Int {
+func gcd(_ x: Int, _ y: Int) -> Int {
 	var a = abs(x)
 	var b = abs(y)
 	while b != 0 { (a, b) = (b, a % b) }
@@ -29,8 +29,7 @@ public func gcd(_ x: Int, _ y: Int) -> Int {
 /// - Parameter value: Nichtnegative ganze Zahl.
 /// - Returns: Größtes r mit r² ≤ value.
 /// - Precondition: value ist nicht negativ.
-@inlinable
-public func integerSquareRoot(_ value: Int) -> Int {
+func integerSquareRoot(_ value: Int) -> Int {
     precondition(value >= 0)
     if value < 2 { return value }
     var root = Int(Double(value).squareRoot())
@@ -42,8 +41,7 @@ public func integerSquareRoot(_ value: Int) -> Int {
 /// Prüft exakt, ob ein Int ein Quadrat ist; ohne implizite Vorfilter.
 /// - Parameter x: Zu prüfender Wert, einschließlich negativer Zahlen.
 /// - Returns: true für nichtnegative Quadratzahlen, sonst false.
-@inlinable
-public func isSquare(_ x: Int) -> Bool {
+func isSquare(_ x: Int) -> Bool {
     guard x >= 0 else { return false }
     let root = integerSquareRoot(x)
     // Die korrigierte Wurzel garantiert root² ≤ x; die Multiplikation läuft nicht über.
@@ -55,8 +53,7 @@ public func isSquare(_ x: Int) -> Bool {
 /// beweist nicht, dass der Wert ein Quadrat ist.
 /// - Parameter x: Der zu prüfende Wert.
 /// - Returns: `true`, wenn `x` alle Residuenprüfungen besteht.
-@inlinable
-public func residueGate(_ x: Int) -> Bool {
+func residueGate(_ x: Int) -> Bool {
 	if x < 0 { return false }
 	if x < 2 { return true }  // 0,1
 

@@ -155,10 +155,19 @@ Die Vorbereitung erfolgt einmal pro Iterator bei erster Nachfrage. Teilbereiche
 begrenzen nur die größte Kante; kleinere Partner beachten die globalen Grenzen.
 Der Ablauf kennt weder MN-Parameter noch Seitentabellen.
 
-**API-Umstellung:** Die bisherigen Async-Überladungen `runScanAsync` und
-`runScanWithCountsAsync` sind durch `search(configuration)` ersetzt.
-Synchrone Referenzaufrufe bleiben verfügbar. Der Core ist unabhängig von CLI,
-GUI und dem externen Experiment-Package.
+Die öffentliche Suche besteht aus `EulerCore.search(configuration)` und
+`EulerCore.maximumEdge`. Dazu kommen die Typen für Konfiguration, Algorithmus,
+Modus, Filter, Parallelisierung, Fehler, Suchergebnis und `Brick`.
+Die früheren synchronen Fassaden (`runScan`, `runScanWithCounts`,
+`runBruteForceScan`, `generateTriplets`), `isSameParity` und `BrickSearchStrategy`
+sind entfernt. Direkte Referenzläufe erfolgen über dieselbe Suche mit `.direct`.
+
+`EuclidParameters`, `EuclidTripletGenerator`, `Triplet` und `MathHelpers` liegen
+intern unter `CoreImpl`. Beide Euklid-Wege nutzen dieselbe primitive Erzeugung;
+SidePair behält seine enge m-Grenze. Die Ziegelbildung bleibt unterschiedlich,
+und direkte Brute Force dient weiter als unabhängige Referenz. Die interne
+Tripelerzeugung unterscheidet weiterhin zwischen mindestens einer und beiden
+Katheten im Suchbereich. Der Core benötigt weder CLI/GUI noch das Experiment.
 
 ## Projektziele
 

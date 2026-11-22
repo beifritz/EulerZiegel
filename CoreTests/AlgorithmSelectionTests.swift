@@ -6,7 +6,7 @@ import Testing
 struct AlgorithmSelectionTests {
     @Test(arguments: [(1, 240), (45, 240), (88, 480), (240, 240), (239, 240)])
     func algorithmsAgree(bounds: (Int, Int)) async throws {
-        let reference = EulerCore.runScanWithCounts(from: bounds.0, to: bounds.1)
+        let reference = EuclidBrickScanner.buildBricks(aStart: bounds.0, aEnd: bounds.1)
         for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
             for mode in [BrickSearchMode.direct, .sidePairs] {
                 let workers = mode == .sidePairs ? [1, 3] : [1]

@@ -9,32 +9,34 @@ struct SearchResult: Sendable {
 
 typealias SidePairs = [Int: [Int]]
 
+/// Kanonisches primitives Kathetenpaar für die spätere Skalierung.
 struct Pair: Sendable {
     let high: Int
     let low: Int
 }
 
-// m² + n² ist die Hypotenuse und höchstens sqrt(2) * maxEdge.
-// m⁴ <= 2 * maxEdge² ist notwendig; beide Wurzeln werden exakt korrigiert.
+/// Notwendige obere m-Grenze, wenn beide Katheten höchstens maxEdge sind.
+/// m² + n² ist die Hypotenuse; m⁴ ≤ 2 * maxEdge² ist deshalb notwendig.
+/// - Parameter maxEdge: Positive Kante innerhalb EulerCore.maximumEdge.
+/// - Returns: Exakt abgerundete vierte Wurzel von 2 * maxEdge².
 func primitiveMaxM(maxEdge: Int) -> Int {
     integerSquareRoot(integerSquareRoot(2 * maxEdge * maxEdge))
 }
 
+/// Sammelt primitive Kathetenpaare über den gemeinsamen Tripelgenerator.
+/// - Parameter maxEdge: Größte erlaubte Kathete.
+/// - Returns: Primitive Paare ohne Skalierungen; beide Katheten liegen innerhalb der Grenze.
+/// - Throws: CancellationError bei Task-Abbruch während der Parametersuche.
 func primitivePairs(maxEdge: Int) throws -> [Pair] {
     let maxM = primitiveMaxM(maxEdge: maxEdge)
     var pairs: [Pair] = []
     // Die Messversion reservierte maxEdge / 5; die Kappe begrenzt Vorabbelegung.
     pairs.reserveCapacity(min(maxEdge / 5, 1_000_000))
     guard maxM >= 2 else { return pairs }
-    for m in 2...maxM {
-        try Task.checkCancellation()
-        for n in 1..<m {
-            if n & 255 == 0 { try Task.checkCancellation() }
-            guard (m - n) & 1 == 1, gcd(m, n) == 1 else { continue }
-            let x = m * m - n * n
-            let y = 2 * m * n
-            let high = max(x, y)
-            if high <= maxEdge { pairs.append(Pair(high: high, low: min(x, y))) }
+    var generator = EuclidTripletGenerator(mStart: 2, mEnd: maxM)
+    while let triplet = try generator.next(checkCancellation: { try Task.checkCancellation() }) {
+        if triplet.high <= maxEdge {
+            pairs.append(Pair(high: triplet.high, low: triplet.low))
         }
     }
     return pairs

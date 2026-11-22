@@ -42,7 +42,8 @@ und schaltet ihren Modulo-16-Vorfilter nur mit `residues` ein.
 Die von [VI] angenommenen KISS-Punkte sind umgesetzt:
 
 - Ein primärer Async-Einstieg; alte Async-Strategieadapter entfernt und alle
-  Projektaufrufer migriert. Die synchrone Referenz-API bleibt verfügbar.
+  Projektaufrufer migriert. Die Referenzscanner bleiben intern verfügbar; öffentliche Läufe verwenden
+  denselben Einstieg mit dem Modus direct.
 - Gemeinsame fachliche Konfiguration statt interner und öffentlicher Duplikate.
   Profilname und JSON-Verarbeitung bleiben außerhalb des Core.
 - Gemeinsame Bereichsverarbeitung ohne Vererbung: `RangeResults` verwaltet
@@ -57,7 +58,7 @@ Die von [VI] angenommenen KISS-Punkte sind umgesetzt:
   kein Umkopieren des Ergebnisarrays. Gemeinsame Brick-Sortierung und ggT,
   Triplet-Eigenschaften beim Typ statt in der Fassade.
 
-Core-Build und alle 136 Tests bestanden, einschließlich aller vier Wege,
+Core-Build und alle 137 Tests bestanden, einschließlich aller vier Wege,
 Filter, Profil-Dateirundläufe, Bereichsgrenzen, Parallelisierung und Abbruch.
 Die neue GUI-Auswahl ist noch nicht interaktiv geprüft. Keine großen Benchmarks.
 
@@ -66,17 +67,28 @@ korrigiert in beide Richtungen ohne Überlauf; `isSquare` prüft darauf aufbauen
 exakt und ohne implizite Filter. SidePair und direkte Brute Force nutzen diese
 Funktionen. Die getrennte Quadratprüfung `isPerfectSquare` entfällt; optionale
 Paritäts-/Modulo-16-Prüfungen liegen ebenfalls bei den mathematischen Helfern.
-Der ältere öffentliche `residueGate` mit weiteren Moduli bleibt separat verfügbar.
+`residueGate` mit weiteren Moduli bleibt als interner mathematischer Helfer verfügbar.
 
 ## Offene Aufgaben
 
-### Verbleibende Core-Prüfpunkte
+### Core-Bereinigung abgeschlossen [VI]
 
-- `Triplet.normalized` gibt lediglich `self` zurück; mögliche Entfernung der
-  öffentlichen Alt-API separat klären.
-- `SearchResult` mit stets vorhandenem Seitenpaarcount und `BrickScanResult`
-  mit optionalem Count haben unterschiedliche Verträge. `RangeResult` ergänzt
-  Bereichsgrenzen. Synchrone Wrapper erhalten nicht werfende Referenzaufrufe.
+- `primitivePairs` nutzt `EuclidTripletGenerator` und dessen `EuclidParameters`;
+  eigene m/n-Schleife, Primitivprüfung und Formelduplikate entfallen.
+  Die enge `primitiveMaxM`-Grenze bleibt erhalten. Ziegelbildung in
+  EuclidBrickScanner und SidePairSearch bleibt getrennt; direkte Brute Force
+  ist weiterhin unabhängig von der MN-Erzeugung.
+- Redundante Bereichsprüfungen nach bereits beidseitig begrenzter Tripelerzeugung
+  entfernt. Der interne Vertrag „mindestens eine Kathete im Bereich“ bleibt
+  unverändert und separat getestet.
+- Öffentliche synchrone Fassaden, `BrickSearchStrategy`, `isSameParity` und das
+  wirkungslose `Triplet.normalized` entfernt. CLI und GUI nutzen bereits
+  `EulerCore.search`; Tests greifen direkt auf interne Referenzscanner zu.
+- Parameter, Generator, Triplet und MathHelpers sind interne Implementierung
+  unter CoreImpl. Öffentlich bleiben Suche, Konfiguration, Ergebnis, Brick und
+  die zugehörigen Auswahl-/Fehlertypen. Dies ist eine bewusste API-Verkleinerung.
+- Die unterschiedlichen Ergebnisverträge (optionaler Gesamtcount, fester
+  Seitenpaarcount, zusätzliche Bereichsgrenzen) bleiben bestehen.
 
 ### 1. CLI und GUI weiterentwickeln
 
