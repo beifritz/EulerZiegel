@@ -79,6 +79,39 @@ struct ScanLifecycleTests {
         #expect(model.errorMessage == nil)
     }
 
+    @Test("Tabelle entspricht der Referenz und sortiert jede Kante numerisch")
+    func tableSorting() async {
+        let model = ScanViewModel()
+        model.endText = "1000"
+        model.scan()
+        await model.scanTask?.value
+        let expected = EulerCore.runBruteForceScan(from: 1, to: 1000, parityStrategy: .none)
+        #expect(model.rows.map(\.brick) == expected)
+        #expect(model.brickCount == 10)
+        let ids = Set(model.rows.map(\.id))
+        for key in [\BrickRow.a, \BrickRow.b, \BrickRow.c] {
+            for order in [SortOrder.forward, .reverse] {
+                model.sortOrder = [KeyPathComparator(key, order: order)]
+                let values = model.rows.map { $0[keyPath: key] }
+                #expect(values == (order == .forward ? values.sorted() : values.sorted(by: >)))
+                #expect(Set(model.rows.map(\.id)) == ids)
+                #expect(model.brickCount == 10)
+            }
+        }
+        let savedOrder = model.sortOrder
+        model.endText = "240"
+        model.scan()
+        #expect(model.rows.isEmpty)
+        await model.scanTask?.value
+        #expect(model.rows.map(\.brick) == [Brick(a: 240, b: 117, c: 44)])
+        #expect(model.sortOrder == savedOrder)
+        model.endText = "3"
+        model.scan()
+        await model.scanTask?.value
+        #expect(model.rows.isEmpty)
+        #expect(model.brickCount == 0)
+    }
+
     @Test("Zu große Grenze startet keine Berechnung")
     func invalidUpperBound() {
         let model = ScanViewModel { _ in

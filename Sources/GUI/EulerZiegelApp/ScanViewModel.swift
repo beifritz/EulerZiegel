@@ -2,6 +2,15 @@ import Foundation
 import EulerZiegelCore
 import Observation
 
+/// Tabellenzeile mit stabiler Identität aus den drei unveränderlichen Kanten.
+struct BrickRow: Identifiable {
+    let brick: Brick
+    var id: Brick { brick }
+    var a: Int { brick.a }
+    var b: Int { brick.b }
+    var c: Int { brick.c }
+}
+
 /// Verwaltet die editierbaren Profileinstellungen und den aktuellen Suchlauf.
 @MainActor
 @Observable
@@ -12,7 +21,17 @@ final class ScanViewModel {
     var strategy: RunProfile.Strategy = .euclid
     var parity: RunProfile.Parity = .oddStride
     var errorMessage: String?
-    private(set) var brickCount = 0
+    private(set) var rows: [BrickRow] = []
+    var brickCount: Int { rows.count }
+    var sortOrder = [KeyPathComparator(\BrickRow.a), KeyPathComparator(\BrickRow.b), KeyPathComparator(\BrickRow.c)] {
+        didSet { sortRows() }
+    }
+
+    /// Sortiert numerisch; bei Gleichstand entscheiden a, b und c aufsteigend.
+    private func sortRows() {
+        let tieBreakers = [KeyPathComparator(\BrickRow.a), KeyPathComparator(\BrickRow.b), KeyPathComparator(\BrickRow.c)]
+        rows.sort(using: sortOrder + tieBreakers)
+    }
     private(set) var isScanning = false
     private(set) var resultDescription = ""
 
@@ -82,7 +101,7 @@ final class ScanViewModel {
         }
         errorMessage = nil
         isScanning = true
-        brickCount = 0
+        rows = []
         resultDescription = "\(profile.name): \(profile.start)…\(profile.end)"
 
         let runID = UUID()
@@ -102,7 +121,8 @@ final class ScanViewModel {
                 }
                 try Task.checkCancellation()
                 guard let self, self.activeRunID == runID else { return }
-                self.brickCount = bricks.count
+                self.rows = bricks.map { BrickRow(brick: $0) }
+                self.sortRows()
             } catch {
                 guard let self, self.activeRunID == runID else { return }
                 if error is CancellationError {

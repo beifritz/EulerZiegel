@@ -29,8 +29,8 @@
 
 Priorität: hoch; aktueller Schwerpunkt.
 
-- Als nächsten GUI-Schritt die im Zielbild beschriebene Ergebnistabelle umsetzen
-  und ihre Ausgabe mit demselben CLI-Suchlauf vergleichen.
+- Sortierbare Ergebnistabelle für a/b/c umgesetzt und gegen die unabhängige
+  Core-Referenz geprüft. Als Nächstes Primitivfilter und Ziegeldetails planen.
 - Den bestehenden Core vorerst für GUI-Anforderungen und Fehlerkorrekturen
   anpassen; eine algorithmische Erweiterung separat prüfen (siehe unten).
 
@@ -45,7 +45,8 @@ Xcode entfernt. Anschließender Build und alle 87 Framework-/Profiltests
 bestanden. Das Framework benötigt das Experiment nicht mehr.
 GUI-Etappe abgeschlossen: asynchrone serielle Suche mit weitergereichtem
 Task-Abbruch und Laufkennung gegen verspätete Abschlüsse. Alle 93 Tests und
-App-Build erfolgreich. Nächster fachlicher Schritt: Ergebnistabelle gemäß Zielbild.
+App-Build erfolgreich. Ergebnistabelle ebenfalls umgesetzt: numerische Sortierung nach a/b/c,
+stabile Zeilenidentität und Ergebnisvergleich; alle 94 Tests bestanden.
 
 #### Historischer Übergabeverlauf
 

@@ -6,6 +6,14 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Added
 
+- GUI-Ergebnistabelle mit Kanten a/b/c, numerisch über Spaltenköpfe sortierbar.
+  Zeilenidentität beruht auf den Kanten; Ergebnisanzahl folgt der Tabelle.
+  Neue Läufe leeren die Tabelle und behalten die Sortierung bei.
+- App-Build und alle 94 Tests erfolgreich: Ergebnisvergleich bis 1000,
+  Sortierung aller Kanten in beide Richtungen, neue und leere Suchläufe.
+  Spalteninteraktion noch nicht manuell geprüft.
+
+
 - GUI auf asynchrone serielle Core-Suche umgestellt. Stop reicht Task-Abbruch
   an die Berechnung weiter; Laufkennungen schützen sofortige Neustarts vor
   verspäteten Ergebnissen und Fehlern. Obergrenze wird vor Suchstart geprüft.

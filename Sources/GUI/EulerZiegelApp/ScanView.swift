@@ -42,6 +42,8 @@ struct ScanView: View {
                     .foregroundStyle(.secondary)
             }
 
+            BrickResultsTable(viewModel: viewModel)
+
             Button(viewModel.isScanning ? "Stop" : "Scan") {
                 if viewModel.isScanning {
                     viewModel.stop()
@@ -52,7 +54,7 @@ struct ScanView: View {
             .buttonStyle(.borderedProminent)
         }
         .padding()
-        .frame(minWidth: 400, minHeight: 360)
+        .frame(minWidth: 480, minHeight: 560)
         .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json]) { result in
             switch result {
             case .success(let url): viewModel.loadProfile(from: url)
@@ -76,6 +78,33 @@ struct ScanView: View {
             Button("OK", role: .cancel) { viewModel.errorMessage = nil }
         } message: {
             Text(viewModel.errorMessage ?? "")
+        }
+    }
+}
+
+/// Zeigt die gefundenen Ziegel mit numerischer Sortierung über die Spaltenköpfe.
+private struct BrickResultsTable: View {
+    @Bindable var viewModel: ScanViewModel
+
+    var body: some View {
+        Table(viewModel.rows, sortOrder: $viewModel.sortOrder) {
+            TableColumn("a", value: \BrickRow.a) { row in
+                Text(row.a.formatted()).monospacedDigit()
+            }
+            TableColumn("b", value: \BrickRow.b) { row in
+                Text(row.b.formatted()).monospacedDigit()
+            }
+            TableColumn("c", value: \BrickRow.c) { row in
+                Text(row.c.formatted()).monospacedDigit()
+            }
+        }
+        .frame(minHeight: 180)
+        .overlay {
+            if viewModel.rows.isEmpty && !viewModel.isScanning {
+                Text("Keine Ergebnisse")
+                    .foregroundStyle(.secondary)
+                    .allowsHitTesting(false)
+            }
         }
     }
 }

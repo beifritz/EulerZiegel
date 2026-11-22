@@ -72,6 +72,10 @@ Im Scheme `EulerZiegelApp` die App starten:
    eine gewählte Datei, die anschließend auch die CLI laden kann.
 4. **Scan** sucht mit den sichtbaren Einstellungen; während der Suche sind
    Bearbeitung und Dateiaktionen gesperrt.
+5. Die Ergebnistabelle zeigt alle gefundenen Ziegel mit den Kanten **a, b, c**.
+   Spaltenköpfe sortieren numerisch auf- oder absteigend. Standard ist a/b/c
+   aufsteigend; die gewählte Sortierung bleibt beim nächsten Lauf erhalten.
+   Ein neuer Suchlauf leert die vorherige Tabelle.
 
 Die GUI startet mit Euklid und dem Bereich `1...1000`. Fehler beim Laden
 ersetzen die bisherigen Einstellungen nicht. **Stop** bricht die Berechnung kooperativ ab und verwirft das Ergebnis.
