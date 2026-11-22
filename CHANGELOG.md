@@ -95,6 +95,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Changed
 
+- ProjectNotes vollständig auf aktuelle Richtung und offene Aufgaben reduziert:
+  erledigte MathCore-Übergaben, Nutzungslimit-Pausen, alte API-/Grenzangaben und
+  wiederholte Teststände entfernt. KISS-Richtung und Forschungsziele erhalten;
+  GUI-Prüfung, Primitivfilter, Details und spätere Messungen klar gegliedert.
+  Weiterhin relevante Grenzen bei Volumen und Ergebnisspeicher beibehalten.
+
 - Vorgemerkte Core-/API-Bereinigung umgesetzt: SidePair nutzt den gemeinsamen
   EuclidTripletGenerator mit EuclidParameters statt eigener m/n-Schleife und
   Formelduplikaten. Enge SidePair-Parametergrenze bleibt erhalten; Ziegelbildung
