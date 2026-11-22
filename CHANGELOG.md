@@ -106,6 +106,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Changed
 
+- Erledigte Core- und GUI-Ausbauschritte aus ProjectNotes entfernt; offene
+  manuelle Prüfung, Forschungsaufgaben und verbleibende Zahlengrenzen erhalten.
+
 - CLI-Profile von [VI] nach Algorithmus, Modus und Filtern neu geordnet;
   Scheme- und Testpfade abgeglichen, JSON-Abschlusskommas entfernt. Euklid mit
   Filtern verwendet SidePairs; direkte Euklid-Profile bleiben ohne Filter.

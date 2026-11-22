@@ -23,9 +23,7 @@ frühere Planungsstände bleiben über Git nachvollziehbar.
 
 ## Aktuelle Richtung: kompakter Core und kleine öffentliche API
 
-Die Zusammenführung der übernommenen Experimentlogik und die vorgemerkte
-API-Bereinigung sind abgeschlossen. Weitere Änderungen sollen konkrete
-Doppelungen, Fehler oder Anforderungen lösen.
+Weitere Änderungen sollen konkrete Doppelungen, Fehler oder Anforderungen lösen.
 
 - Gemeinsame Mathematik und primitive MN-Erzeugung einmal implementieren;
   Unterschiede nur dort erhalten, wo die Verfahren fachlich anders arbeiten.
@@ -41,13 +39,12 @@ Doppelungen, Fehler oder Anforderungen lösen.
   die globalen Suchgrenzen.
 - Keine zusätzlichen Wrapper, Klassenhierarchien oder öffentlichen Typen ohne
   konkreten Aufrufer. Unterschiedliche Suchverträge nicht zur Codeverkürzung
-  vermischen. Der Core benötigt das Experiment-Projekt nicht mehr.
+  vermischen.
 
 ## Nächste Schritte
 
-### 1. Bedienung auf dem Mac abschließend prüfen
+### Bedienung auf dem Mac abschließend prüfen
 
-Automatisierte Profil-, Wechsel-, Filter- und Auswahltests sind bestanden.
 Die interaktive Prüfung bleibt offen: Das Device-Interaction-Werkzeug unterstützt
 macOS nicht; die Vorschau ist mit der aktuellen Optimierung `-O` blockiert.
 
@@ -64,23 +61,17 @@ Manueller Prüflauf in der App (kleiner Suchbereich `1...1000`):
 - Neuen Scan starten: alte Ergebnisse und Auswahl verschwinden.
   Stop und erneuten Start prüfen; Fenster auch mit offenen Details verkleinern.
 
-### 2. Primitive Ziegel und Details: erste Ausbaustufe umgesetzt
-
-- Ansichtsfilter über `Brick.isPrimitive` (positive Kanten und gemeinsamer ggT 1).
-  Suche und Profile bleiben unverändert; Anzeige nennt sichtbar / insgesamt.
-- Auswahl zeigt Kanten, Primitivität, auf a normierte Form, exaktes Volumen und
-  optional aufklappbare Diagonalen als ausdrücklich gerundete Näherungswerte.
-- GUI-Volumen verwendet `Decimal`: bis `maximumEdge` reichen 28 Dezimalstellen.
-  Die bestehende API `Brick.volume: Int` bleibt überlaufgefährdet und wird dafür
-  nicht verwendet. Keine Volumensortierung eingeführt.
-- Diagonalen verwenden `Double`/`hypot` ohne Integer-Quadratsummenüberlauf.
-  Daraus wird keine Ganzzahligkeit der Raumdiagonale abgeleitet; eine exakte
-  Klassifikation bleibt eine spätere, eigenständige mathematische Erweiterung.
-- Nach dem manuellen Prüflauf entscheiden, welche zusätzlichen Eigenschaften
-  oder Sortierungen beim Erkunden tatsächlich helfen. Worker-/Bereichseingaben
-  bleiben vorerst in den Profilen; zusätzliche GUI-Felder nur bei Bedarf.
+Nach dem Prüflauf entscheiden, welche zusätzlichen Eigenschaften oder
+Sortierungen beim Erkunden tatsächlich helfen.
 
 ## Später, bei konkretem Bedarf
+
+- Vor einer weiteren Nutzung von `Brick.volume: Int` dessen Überlaufverhalten
+  klären; die GUI verwendet bereits `Decimal` für den zulässigen Suchbereich.
+- Ganzzahligkeit der Raumdiagonale bei Bedarf exakt prüfen. Die angezeigten
+  Näherungswerte erlauben keine solche Klassifikation.
+- GUI-Eingaben für Workerzahl und Bereichsgröße nur bei Bedarf ergänzen;
+  derzeit werden diese Werte über Profile gesetzt.
 
 - Zählreihen primitiver Ziegel bis zur größten Kante X aufbauen; daraus
   Formvergleiche, Zählkurven und überprüfbare Vermutungen entwickeln.
