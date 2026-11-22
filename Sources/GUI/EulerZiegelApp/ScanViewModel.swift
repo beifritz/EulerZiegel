@@ -16,7 +16,22 @@ final class ScanViewModel {
     private(set) var isScanning = false
     private(set) var resultDescription = ""
 
-    private var scanTask: Task<Void, Never>?
+    /// Austauschbare Suche für deterministische Tests.
+    typealias Search = @Sendable (RunProfile) async throws -> [Brick]
+
+    @ObservationIgnored private let search: Search
+    @ObservationIgnored private(set) var scanTask: Task<Void, Never>?
+    @ObservationIgnored private var activeRunID: UUID?
+
+    /// Erstellt das Modell mit der asynchronen Core-Suche oder einer Testfunktion.
+    /// - Parameter search: Suche mit unveränderlichem Profil; unterstützt Task-Abbruch.
+    init(search: @escaping Search = { profile in
+        try await EulerCore.runScanAsync(
+            from: profile.start, to: profile.end, strategy: profile.coreStrategy
+        )
+    }) {
+        self.search = search
+    }
 
     /// Erstellt aus den Eingabefeldern ein geprüftes Profil.
     /// - Returns: Ein gültiges Profil.
@@ -58,6 +73,9 @@ final class ScanViewModel {
         let profile: RunProfile
         do {
             profile = try makeProfile()
+            guard profile.end <= EulerCore.maximumEdge else {
+                throw ProfileError(message: "Die maximale Kante ist \(EulerCore.maximumEdge).")
+            }
         } catch {
             errorMessage = error.localizedDescription
             return
@@ -67,22 +85,43 @@ final class ScanViewModel {
         brickCount = 0
         resultDescription = "\(profile.name): \(profile.start)…\(profile.end)"
 
-        scanTask = Task {
-            let bricks = await Task.detached(priority: .userInitiated) {
-                EulerCore.runScan(
-                    from: profile.start, to: profile.end, strategy: profile.coreStrategy
-                )
-            }.value
-
-            guard !Task.isCancelled else { return }
-            brickCount = bricks.count
-            isScanning = false
-            scanTask = nil
+        let runID = UUID()
+        activeRunID = runID
+        let search = self.search
+        scanTask = Task { [weak self] in
+            // Explizit außerhalb des MainActor rechnen und Abbruch weiterreichen.
+            let worker = Task.detached(priority: .userInitiated) {
+                try Task.checkCancellation()
+                return try await search(profile)
+            }
+            do {
+                let bricks = try await withTaskCancellationHandler {
+                    try await worker.value
+                } onCancel: {
+                    worker.cancel()
+                }
+                try Task.checkCancellation()
+                guard let self, self.activeRunID == runID else { return }
+                self.brickCount = bricks.count
+            } catch {
+                guard let self, self.activeRunID == runID else { return }
+                if error is CancellationError {
+                    self.resultDescription = "Abgebrochen"
+                } else {
+                    self.errorMessage = error.localizedDescription
+                }
+            }
+            guard let self, self.activeRunID == runID else { return }
+            self.activeRunID = nil
+            self.isScanning = false
+            self.scanTask = nil
         }
     }
 
-    /// Verwirft das Ergebnis des laufenden Tasks; der synchrone Core rechnet noch zu Ende.
+    /// Bricht die Berechnung kooperativ ab und verwirft das laufende Ergebnis.
     func stop() {
+        guard activeRunID != nil else { return }
+        activeRunID = nil
         scanTask?.cancel()
         scanTask = nil
         isScanning = false

@@ -6,6 +6,14 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Added
 
+- GUI auf asynchrone serielle Core-Suche umgestellt. Stop reicht Task-Abbruch
+  an die Berechnung weiter; Laufkennungen schützen sofortige Neustarts vor
+  verspäteten Ergebnissen und Fehlern. Obergrenze wird vor Suchstart geprüft.
+- Sechs GUI-Testfälle für beide Verfahren, Abbruchweitergabe, Neustart,
+  verspätete Ergebnisse/Fehler und ungültige Obergrenze. Alle 93 Tests sowie
+  Core- und App-Build am 22.11.2026 erfolgreich; keine interaktive UI-Prüfung.
+
+
 - Geprüfte Seitenpaarsuche aus Experiment-Commit `ac80aa4` als interne
   Framework-Implementierung unter CoreImpl übernommen, inklusive aller
   16 Package-Tests. EulerCore benötigt im Quelltext keinen MathCore-Import

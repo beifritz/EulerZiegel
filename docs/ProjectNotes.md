@@ -43,7 +43,9 @@ Alle 16 bisherigen Package-Tests liegen jetzt im Framework-Testtarget.
 Abgeschlossen am 22.11.2026: [VI] hat die Package- und Produktzuordnung in
 Xcode entfernt. Anschließender Build und alle 87 Framework-/Profiltests
 bestanden. Das Framework benötigt das Experiment nicht mehr.
-Nächste Etappe: GUI auf die asynchrone Suche umstellen, inklusive echtem Abbruch.
+GUI-Etappe abgeschlossen: asynchrone serielle Suche mit weitergereichtem
+Task-Abbruch und Laufkennung gegen verspätete Abschlüsse. Alle 93 Tests und
+App-Build erfolgreich. Nächster fachlicher Schritt: Ergebnistabelle gemäß Zielbild.
 
 #### Historischer Übergabeverlauf
 

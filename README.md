@@ -74,8 +74,10 @@ Im Scheme `EulerZiegelApp` die App starten:
    Bearbeitung und Dateiaktionen gesperrt.
 
 Die GUI startet mit Euklid und dem Bereich `1...1000`. Fehler beim Laden
-ersetzen die bisherigen Einstellungen nicht. **Stop** verwirft weiterhin
-das laufende Ergebnis; der synchrone Core rechnet im Hintergrund zu Ende.
+ersetzen die bisherigen Einstellungen nicht. **Stop** bricht die Berechnung kooperativ ab und verwirft das Ergebnis.
+Ein neuer Lauf kann sofort gestartet werden; verspätete Abschlüsse des alten
+Laufs verändern dessen Anzeige nicht. Endwerte oberhalb von
+`EulerCore.maximumEdge` werden vor dem Suchstart abgelehnt.
 
 ### Profilformat und Aufbau
 
@@ -95,7 +97,7 @@ Testtarget `EulerZiegelCoreTests` und laufen über das Scheme `EulerZiegelCore`.
 
 Die geprüfte Seitenpaarsuche liegt jetzt intern unter `Sources/Core/CoreImpl`;
 die öffentliche Schnittstelle bleibt `EulerCore`. Die CLI verwendet die
-asynchrone serielle Suche mit Counts, die GUI vorerst die synchrone Referenz.
+asynchrone serielle Suche mit Counts; auch die GUI sucht asynchron und seriell.
 Das Framework ist eigenständig; das externe MathCore-Package und der
 Experimentpfad werden zum Bauen nicht mehr benötigt.
 Beispiel mit Parallelisierung:
