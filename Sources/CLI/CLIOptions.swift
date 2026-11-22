@@ -8,14 +8,10 @@ struct CLIOptions {
 
 	var start: Int { profile.start }
 	var end: Int { profile.end }
-	var algorithm: BrickSearchAlgorithm { profile.coreAlgorithm }
-	var strategyName: String {
-        switch profile.strategy {
-        case .euclid: "euclid"
-        case .bruteForce: "brute-force/\(profile.parity.rawValue)"
-        case .sidePair: "side-pair/\(profile.generator.rawValue)/\(profile.filters.rawValue)"
-        }
-	}
+    var strategyName: String {
+        let detail = profile.mode == .direct ? profile.parity.rawValue : profile.filters.rawValue
+        return "\(profile.algorithm.rawValue)/\(profile.mode.rawValue)/\(detail)"
+    }
 
 	/// Liest CLI-Argumente und lädt bei Bedarf das Profil.
 	/// - Parameter arguments: Argumente ohne Programmnamen.
@@ -62,20 +58,17 @@ struct CLIOptions {
                 default: profile.rangeSize = number
                 }
 				hasSearchArguments = true
-			case "--strategy":
-				guard let strategy = RunProfile.Strategy(rawValue: value) else {
-					throw ProfileError(
-						message:
-							"Unbekannte Strategie: \(value). Erlaubt: euclid, brute-force, side-pair."
-					)
-				}
-				profile.strategy = strategy
-				hasSearchArguments = true
-            case "--generator":
-                guard let generator = RunProfile.Generator(rawValue: value) else {
-                    throw ProfileError(message: "Generator muss mn oder brute-force sein.")
+            case "--algo":
+                guard let algorithm = BrickSearchAlgorithm(rawValue: value) else {
+                    throw ProfileError(message: "Algorithmus muss euclid oder brute-force sein.")
                 }
-                profile.generator = generator
+                profile.algorithm = algorithm
+                hasSearchArguments = true
+            case "--mode":
+                guard let mode = BrickSearchMode(rawValue: value) else {
+                    throw ProfileError(message: "Modus muss direct oder side-pairs sein.")
+                }
+                profile.mode = mode
                 hasSearchArguments = true
             case "--filters":
                 guard let filters = RunProfile.Filters(rawValue: value) else {
@@ -84,7 +77,7 @@ struct CLIOptions {
                 profile.filters = filters
                 hasSearchArguments = true
 			case "--parity":
-				guard let parity = RunProfile.Parity(rawValue: value) else {
+				guard let parity = BruteForceParityStrategy(rawValue: value) else {
 					throw ProfileError(
 						message:
 							"Unbekannte Parität: \(value). Erlaubt: none, odd-stride."
@@ -112,15 +105,13 @@ struct CLIOptions {
 			)
 		}
         if profilePath == nil {
-            if explicitOptions.contains("--parity"), profile.strategy != .bruteForce {
-                throw ProfileError(message: "--parity ist nur für direkte brute-force erlaubt.")
-            }
-            if explicitOptions.contains("--generator"), profile.strategy != .sidePair {
-                throw ProfileError(message: "--generator ist nur für side-pair erlaubt.")
+            if explicitOptions.contains("--parity"),
+               !BrickSearchConfiguration.supportsParity(algorithm: profile.algorithm, mode: profile.mode) {
+                throw ProfileError(message: "--parity ist nur für brute-force mit --mode direct erlaubt.")
             }
             if explicitOptions.contains("--filters"),
-               !(profile.strategy == .sidePair && profile.generator == .bruteForce) {
-                throw ProfileError(message: "--filters ist nur für side-pair mit brute-force-Generator erlaubt.")
+               !BrickSearchConfiguration.supportsFilters(algorithm: profile.algorithm, mode: profile.mode) {
+                throw ProfileError(message: "--filters ist nur für brute-force mit --mode side-pairs erlaubt.")
             }
         }
 		try profile.validate()

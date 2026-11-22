@@ -123,9 +123,7 @@ struct EuclidBrickScanner {
 
 		let sortedBricks = bricks.filter {
 			range.contains($0.a) && range.contains($0.b) && range.contains($0.c)
-		}.sorted {
-			($0.a, $0.b, $0.c) < ($1.a, $1.b, $1.c)
-		}
+		}.sorted()
         return BrickScanResult(bricks: sortedBricks, tripletCount: triplets.count)
 	}
 }

@@ -14,14 +14,24 @@
 import Foundation
 
 /// Konfigurationsfehler der asynchronen Suche; Abbruch wirft separat CancellationError.
-public enum BrickSearchError: Error, Equatable, Sendable {
+public enum BrickSearchError: LocalizedError, Equatable, Sendable {
     case invalidEdgeRange
     case invalidParallelConfiguration
     case unsupportedParallelism
     case invalidFilters
+
+    /// Verständliche Erklärung einer ungültigen Suchkonfiguration.
+    public var errorDescription: String? {
+        switch self {
+        case .invalidEdgeRange: "Kanten müssen zwischen 1 und \(EulerCore.maximumEdge) liegen; Ende muss mindestens Start sein."
+        case .invalidParallelConfiguration: "Workerzahl und Bereichsgröße müssen größer als null sein."
+        case .unsupportedParallelism: "Direkte Referenzen erlauben derzeit nur einen Worker."
+        case .invalidFilters: "Seitenpaarfilter sind nur für Brute Force im Modus side-pairs erlaubt."
+        }
+    }
 }
 
-/// Bereichsgröße und maximale Workerzahl der asynchronen MathCore-Suche.
+/// Bereichsgröße und maximale Workerzahl der asynchronen Core-Suche.
 public struct BrickScanParallelConfiguration: Sendable {
     /// Anzahl größter Kanten pro Arbeitsbereich.
     public let rangeSize: Int
@@ -43,7 +53,7 @@ public struct BrickScanParallelConfiguration: Sendable {
 }
 
 /// Steuert, ob die Brute-Force-Suche unmögliche Paritätskombinationen überspringt.
-public enum BruteForceParityStrategy: Sendable {
+public enum BruteForceParityStrategy: String, Codable, Sendable {
 	/// Prüft jede kanonische Kombination mit Schrittweite 1.
 	case none
 
@@ -51,7 +61,7 @@ public enum BruteForceParityStrategy: Sendable {
 	///
 	/// Zwei ungerade Kanten können keine ganzzahlige Flächendiagonale besitzen,
 	/// weil die Summe ihrer Quadrate kongruent zu 2 modulo 4 ist.
-	case oddStride
+	case oddStride = "odd-stride"
 }
 
 /// Wählt das Verfahren für die Euler-Ziegel-Suche.
@@ -71,7 +81,7 @@ public struct BrickScanResult: Sendable {
 
     /// Anzahl erzeugter Tripel einschließlich Skalierungen mit beiden Katheten im Suchbereich.
     /// Die Hypotenuse ist nicht durch den Kantenbereich begrenzt.
-    /// Bei direkter Brute Force und der alten Async-Brute-Force-API nil.
+    /// Bei direkter Brute Force nil.
     /// Die explizite SidePair-API zählt auch Brute-Force-Seitenpaare.
     public let tripletCount: Int?
 }
@@ -80,65 +90,8 @@ public struct BrickScanResult: Sendable {
 ///
 /// Implementierungsdetails bleiben im internen Bereich `CoreImpl` verborgen.
 public enum EulerCore {
-    /// Maximale Kante der asynchronen MathCore-Suche (Flächendiagonalen in Int64).
-    public static let maximumEdge = SearchConfiguration.maximumEdge
-
-    /// Kompatibilitätsaufruf der Seitenpaarsuche; neue Aufrufer verwenden algorithm.
-    /// Sucht über Seitenpaare und sammelt alle Ziegel einschließlich Skalierungen.
-    ///
-    /// Der globale Bereich gilt für alle drei Kanten. Bei Brute Force erzeugt
-    /// MathCore Seitenpaare; oddStride wird auf den ergebnisgleichen Paritätsfilter
-    /// abgebildet. Die synchrone Referenz und ihre Counts bleiben separat verfügbar.
-    /// - Parameters:
-    ///   - start: Kleinste Kante, mindestens 1.
-    ///   - end: Größte Kante, höchstens maximumEdge und mindestens start.
-    ///   - strategy: MN über euclid oder Brute-Force-Seitenpaare.
-    ///   - parallel: Optional begrenzte Bereichsverarbeitung; nil sucht seriell.
-    /// - Returns: Nach a, b, c aufsteigend sortierte Ziegel; alle liegen im Speicher.
-    /// - Throws: BrickSearchError bei ungültigen Grenzen oder CancellationError bei Abbruch.
-    public static func runScanAsync(
-        from start: Int,
-        to end: Int,
-        strategy: BrickSearchStrategy = .euclid,
-        parallel: BrickScanParallelConfiguration? = nil
-    ) async throws -> [Brick] {
-        try await runScanWithCountsAsync(from: start, to: end, strategy: strategy, parallel: parallel).bricks
-    }
-
-    /// Kompatibilitätsaufruf der Seitenpaarsuche; neue Aufrufer verwenden algorithm.
-    /// Sucht über Seitenpaare und zählt die verwendbaren Tripel im selben Lauf.
-    /// - Parameters:
-    ///   - start: Kleinste eingeschlossene Kante, mindestens 1.
-    ///   - end: Größte eingeschlossene Kante, höchstens maximumEdge.
-    ///   - strategy: MN oder Brute-Force-Seitenpaare.
-    ///   - parallel: Optionale Bereichsverarbeitung; nil sucht seriell.
-    /// - Returns: Sortierte Ziegel; Tripelanzahl bei Euklid, bei Brute Force nil.
-    /// - Throws: BrickSearchError bei ungültigen Grenzen, CancellationError bei Abbruch.
-    public static func runScanWithCountsAsync(
-        from start: Int, to end: Int,
-        strategy: BrickSearchStrategy = .euclid,
-        parallel: BrickScanParallelConfiguration? = nil
-    ) async throws -> BrickScanResult {
-        // Kompatibilität: Die ursprüngliche Async-API bezeichnete Seitenpaargeneratoren.
-        let algorithm: BrickSearchAlgorithm
-        switch strategy {
-        case .euclid: algorithm = .sidePair(generator: .mn)
-        case .bruteForce(let parity):
-            let filters: BrickSidePairFilters
-            switch parity {
-            case .none: filters = []
-            case .oddStride: filters = .parity
-            }
-            algorithm = .sidePair(generator: .bruteForce, filters: filters)
-        }
-        let result = try await runScanWithCountsAsync(
-            from: start, to: end, algorithm: algorithm, parallel: parallel
-        )
-        switch strategy {
-        case .euclid: return result
-        case .bruteForce: return BrickScanResult(bricks: result.bricks, tripletCount: nil)
-        }
-    }
+    /// Maximale Kante der asynchronen Core-Suche (Flächendiagonalen in Int64).
+    public static let maximumEdge = Int(Int32.max)
 
 	/// Erzeugt pythagoräische Tripel für den angegebenen Suchbereich.
 	/// - Parameters:
@@ -225,17 +178,4 @@ public enum EulerCore {
 		(a & 1) == (b & 1)
 	}
 
-}
-
-// MARK: - Domain-Erweiterungen
-
-extension Triplet {
-	/// Der größte gemeinsame Teiler aller drei Seiten.
-	public var scalar: Int { gcd(a, gcd(b, c)) }
-
-	/// Gibt an, ob das Tripel primitiv ist.
-	public var isPrimitive: Bool { scalar == 1 }
-
-	/// Eine Ansicht des Tripels in seiner gespeicherten Reihenfolge.
-	public var normalized: Triplet { self }
 }

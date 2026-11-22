@@ -2,45 +2,48 @@ import Foundation
 import Testing
 @testable import EulerZiegelCore
 
-@Suite("Explizite Algorithmusauswahl")
+@Suite("Algorithmus und Ausführungsmodus")
 struct AlgorithmSelectionTests {
     @Test(arguments: [(1, 240), (45, 240), (88, 480), (240, 240), (239, 240)])
     func algorithmsAgree(bounds: (Int, Int)) async throws {
         let reference = EulerCore.runScanWithCounts(from: bounds.0, to: bounds.1)
-        let algorithms: [BrickSearchAlgorithm] = [
-            .euclid, .bruteForce(parity: .none), .bruteForce(parity: .oddStride),
-            .sidePair(generator: .mn),
-            .sidePair(generator: .bruteForce),
-            .sidePair(generator: .bruteForce, filters: .parity),
-            .sidePair(generator: .bruteForce, filters: .residues),
-            .sidePair(generator: .bruteForce, filters: [.parity, .residues])
-        ]
-        for algorithm in algorithms {
-            let workers = if case .sidePair = algorithm { [1, 3] } else { [1] }
-            for workerCount in workers {
-                let parallel = try BrickScanParallelConfiguration(rangeSize: 71, maximumConcurrentTasks: workerCount)
-                let result = try await EulerCore.runScanWithCountsAsync(
-                    from: bounds.0, to: bounds.1, algorithm: algorithm, parallel: parallel
-                )
-                #expect(result.bricks == reference.bricks)
-                if case .bruteForce = algorithm {
-                    #expect(result.tripletCount == nil)
-                } else {
-                    #expect(result.tripletCount == reference.tripletCount)
+        for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
+            for mode in [BrickSearchMode.direct, .sidePairs] {
+                let workers = mode == .sidePairs ? [1, 3] : [1]
+                let filters: [BrickSidePairFilters] = algorithm == .bruteForce && mode == .sidePairs
+                    ? [[], .parity, .residues, [.parity, .residues]] : [[]]
+                for workerCount in workers {
+                    for filter in filters {
+                        for parity in [BruteForceParityStrategy.none, .oddStride] {
+                            let config = try BrickSearchConfiguration(
+                                from: bounds.0, to: bounds.1, algorithm: algorithm, mode: mode,
+                                parity: parity, filters: filter, workers: workerCount, rangeSize: 71
+                            )
+                            let result = try await EulerCore.search(config)
+                            #expect(result.bricks == reference.bricks)
+                            #expect(result.tripletCount == (algorithm == .bruteForce && mode == .direct
+                                ? nil : reference.tripletCount))
+                        }
+                    }
                 }
             }
         }
     }
 
-    @Test func invalidCoreCombinations() async throws {
-        let parallel = try BrickScanParallelConfiguration(rangeSize: 71, maximumConcurrentTasks: 2)
-        for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce(parity: .none)] {
-            await #expect(throws: BrickSearchError.unsupportedParallelism) {
-                try await EulerCore.runScanAsync(from: 1, to: 240, algorithm: algorithm, parallel: parallel)
+    @Test func invalidCoreCombinations() throws {
+        for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
+            #expect(throws: BrickSearchError.unsupportedParallelism) {
+                try BrickSearchConfiguration(from: 1, to: 240, algorithm: algorithm, mode: .direct, workers: 2)
             }
         }
-        await #expect(throws: BrickSearchError.invalidFilters) {
-            try await EulerCore.runScanAsync(from: 1, to: 240, algorithm: .sidePair(generator: .mn, filters: .parity))
+        #expect(throws: BrickSearchError.invalidFilters) {
+            try BrickSearchConfiguration(from: 1, to: 240, filters: .parity)
+        }
+        #expect(throws: BrickSearchError.invalidFilters) {
+            try BrickSearchConfiguration(from: 1, to: 240, algorithm: .bruteForce, filters: .init(rawValue: 4))
+        }
+        #expect(throws: BrickSearchError.invalidFilters) {
+            try BrickSearchConfiguration(from: 1, to: 240, algorithm: .bruteForce, mode: .direct, filters: .residues)
         }
     }
 
@@ -65,32 +68,36 @@ struct AlgorithmSelectionTests {
 
     @Test func cliAlgorithms() throws {
         let defaults = try CLIOptions.parse([])
-        #expect(defaults.profile.strategy == .sidePair)
-        #expect(defaults.profile.generator == .mn)
+        #expect(defaults.profile.algorithm == .euclid)
+        #expect(defaults.profile.mode == .sidePairs)
         #expect(defaults.profile.workers == 1)
         #expect(defaults.profile.rangeSize == 100_000)
         for filter in ["none", "parity", "residues", "parity,residues"] {
             let options = try CLIOptions.parse([
-                "--strategy", "side-pair", "--generator", "brute-force",
-                "--filters", filter, "--workers", "3", "--range-size", "71"
+                "--algo", "brute-force", "--filters", filter, "--workers", "3", "--range-size", "71"
             ])
             #expect(options.profile.filters.rawValue == filter)
             #expect(options.profile.workers == 3)
             #expect(options.profile.rangeSize == 71)
             #expect(try RunProfileStore.decode(RunProfileStore.encode(options.profile)) == options.profile)
         }
-        #expect(try CLIOptions.parse(["--strategy", "euclid"]).profile.strategy == .euclid)
+        for algorithm in ["euclid", "brute-force"] {
+            #expect(try CLIOptions.parse(["--algo", algorithm, "--mode", "direct"]).profile.mode == .direct)
+        }
+        #expect(try CLIOptions.parse(["--mode", "direct", "--algo", "brute-force", "--parity", "none"])
+            .profile.parity == .none)
     }
 
     @Test(arguments: [
-        ["--workers"], ["--range-size"], ["--workers", "0"], ["--range-size", "-1"],
+        ["--workers"], ["--mode"], ["--workers", "0"], ["--range-size", "-1"],
         ["--workers", "abc"], ["--range-size", "999999999999999999999999"],
-        ["--strategy", "euclid", "--workers", "2"],
-        ["--strategy", "brute-force", "--workers", "2"],
-        ["--strategy", "euclid", "--generator", "mn"],
-        ["--strategy", "side-pair", "--parity", "odd-stride"],
-        ["--strategy", "side-pair", "--filters", "parity"],
-        ["--generator", "unknown"], ["--filters", "unknown"],
+        ["--algo", "euclid", "--mode", "direct", "--workers", "2"],
+        ["--algo", "brute-force", "--mode", "direct", "--workers", "2"],
+        ["--algo", "unknown"], ["--mode", "unknown"],
+        ["--parity", "odd-stride"], ["--filters", "parity"],
+        ["--algo", "brute-force", "--mode", "direct", "--filters", "none"],
+        ["--algo", "brute-force", "--filters", "unknown"],
+        ["--strategy", "side-pair"], ["--generator", "mn"],
         ["--workers", "2", "--profile", "x.json"],
         ["--profile", "x.json", "--range-size", "71"]
     ])
@@ -101,8 +108,8 @@ struct AlgorithmSelectionTests {
     @Test @MainActor func guiKeepsExplicitAlgorithm() async throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
-        let profile = RunProfile(name: "SidePair", end: 240, workers: 3, rangeSize: 71,
-                                 generator: .bruteForce, filters: .parityAndResidues)
+        let profile = RunProfile(name: "SidePair", end: 240, algorithm: .bruteForce,
+                                 workers: 3, rangeSize: 71, filters: .parityAndResidues)
         try RunProfileStore.save(profile, to: url)
         let model = ScanViewModel()
         model.loadProfile(from: url)
@@ -111,23 +118,32 @@ struct AlgorithmSelectionTests {
         await model.scanTask?.value
         #expect(model.brickCount == 1)
         #expect(model.errorMessage == nil)
-        model.strategy = .euclid
+        model.mode = .direct
         let reference = try model.makeProfile()
         #expect(reference.workers == 1)
         #expect(reference.filters == .none)
+        model.algorithm = .euclid
         model.scan()
         await model.scanTask?.value
         #expect(model.brickCount == 1)
         #expect(model.errorMessage == nil)
+        model.mode = .sidePairs
+        model.algorithm = .bruteForce
+        model.filters = .residues
+        model.algorithm = .euclid
+        #expect(model.filters == .none)
     }
 
-    @Test func explicitAlgorithmCancellation() async {
-        for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce(parity: .oddStride), .sidePair(generator: .mn)] {
-            let task = Task {
-                withUnsafeCurrentTask { $0?.cancel() }
-                return try await EulerCore.runScanAsync(from: 1, to: 240, algorithm: algorithm)
+    @Test func explicitAlgorithmCancellation() async throws {
+        for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
+            for mode in [BrickSearchMode.direct, .sidePairs] {
+                let config = try BrickSearchConfiguration(from: 1, to: 240, algorithm: algorithm, mode: mode)
+                let task = Task {
+                    withUnsafeCurrentTask { $0?.cancel() }
+                    return try await EulerCore.search(config)
+                }
+                await #expect(throws: CancellationError.self) { try await task.value }
             }
-            await #expect(throws: CancellationError.self) { try await task.value }
         }
     }
 
@@ -139,13 +155,40 @@ struct AlgorithmSelectionTests {
                 "parity":"\(parity)","workers":3,"rangeSize":71}
                 """
                 let profile = try RunProfileStore.decode(Data(json.utf8))
-                #expect(profile.version == 2)
-                #expect(profile.strategy == .sidePair)
-                #expect(profile.generator == (strategy == "euclid" ? .mn : .bruteForce))
+                #expect(profile.version == 3)
+                #expect(profile.mode == .sidePairs)
+                #expect(profile.algorithm.rawValue == strategy)
                 #expect(profile.filters == (strategy == "brute-force" && parity == "odd-stride" ? .parity : .none))
                 #expect(profile.workers == 3)
                 #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)) == profile)
             }
+        }
+    }
+
+    @Test func versionTwoPreservesAllFourPaths() async throws {
+        for (strategy, generator, algorithm, mode) in [
+            ("euclid", "mn", BrickSearchAlgorithm.euclid, BrickSearchMode.direct),
+            ("brute-force", "mn", .bruteForce, .direct),
+            ("side-pair", "mn", .euclid, .sidePairs),
+            ("side-pair", "brute-force", .bruteForce, .sidePairs)
+        ] {
+            let workers = mode == .direct ? 1 : 3
+            let filter = generator == "brute-force" ? "parity,residues" : "none"
+            let json = """
+            {"version":2,"name":"V2","start":45,"end":240,"strategy":"\(strategy)",
+            "parity":"odd-stride","generator":"\(generator)","filters":"\(filter)",
+            "workers":\(workers),"rangeSize":71}
+            """
+            let profile = try RunProfileStore.decode(Data(json.utf8))
+            #expect(profile.algorithm == algorithm)
+            #expect(profile.mode == mode)
+            #expect(profile.workers == workers)
+            #expect(profile.filters.rawValue == filter)
+            #expect(try await EulerCore.search(profile.configuration()).bricks.isEmpty)
+            let encoded = try RunProfileStore.encode(profile)
+            let object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+            #expect(object["strategy"] == nil && object["generator"] == nil)
+            #expect(try RunProfileStore.decode(encoded) == profile)
         }
     }
 }

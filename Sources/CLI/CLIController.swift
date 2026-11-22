@@ -17,8 +17,8 @@ struct CLIController {
 			FileHandle.standardError.write(Data(message.utf8))
 			print(
 				"Verwendung: eulerziegel [--start <Int>] [--end <Int>] "
-					+ "[--strategy euclid|brute-force|side-pair] [--parity none|odd-stride] [--all]\n"
-					+ "[--generator mn|brute-force] [--filters none|parity|residues|parity,residues]\n"
+					+ "[--algo euclid|brute-force] [--mode direct|side-pairs] [--parity none|odd-stride] [--all]\n"
+					+ "[--filters none|parity|residues|parity,residues]\n"
                     + "[--workers <Int>] [--range-size <Int>]\n"
                     + "oder: eulerziegel --profile <Datei.json> [--all]"
 			)
@@ -29,17 +29,7 @@ struct CLIController {
         let started = clock.now
         let result: BrickScanResult
         do {
-            guard options.end <= EulerCore.maximumEdge else {
-                throw ProfileError(message: "Die maximale Kante ist \(EulerCore.maximumEdge).")
-            }
-            let parallel = try options.profile.parallelConfiguration()
-
-            result = try await EulerCore.runScanWithCountsAsync(
-                from: options.start,
-                to: options.end,
-                algorithm: options.algorithm,
-                parallel: parallel
-            )
+            result = try await EulerCore.search(options.profile.configuration())
         } catch is CancellationError {
             FileHandle.standardError.write(Data("Suche abgebrochen.\n".utf8))
             return 130
@@ -54,7 +44,7 @@ struct CLIController {
 		print("Bereich: \(options.start)...\(options.end)")
 		print("Strategie: \(options.strategyName)")
         print("Worker: \(options.profile.workers)")
-        if options.profile.strategy == .sidePair {
+        if options.profile.mode == .sidePairs {
             print("Bereichsgröße: \(options.profile.rangeSize)")
         } else {
             print("Bereichsgröße: nicht verwendet (Referenzsuche)")

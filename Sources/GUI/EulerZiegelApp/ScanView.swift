@@ -1,4 +1,5 @@
 import SwiftUI
+import EulerZiegelCore
 import UniformTypeIdentifiers
 
 /// Suchoberfläche mit gemeinsamem JSON-Profil für CLI und GUI.
@@ -118,30 +119,29 @@ private struct ProfileEditor: View {
             TextField("Profilname", text: $viewModel.profileName)
             TextField("Start", text: $viewModel.startText)
             TextField("Ende", text: $viewModel.endText)
-            Picker("Verfahren", selection: $viewModel.strategy) {
-                Text("SidePair").tag(RunProfile.Strategy.sidePair)
-                Text("Euklid (Referenz)").tag(RunProfile.Strategy.euclid)
-                Text("Brute Force (direkt)").tag(RunProfile.Strategy.bruteForce)
+            Picker("Algorithmus", selection: $viewModel.algorithm) {
+                Text("Euklid").tag(BrickSearchAlgorithm.euclid)
+                Text("Brute Force").tag(BrickSearchAlgorithm.bruteForce)
             }
-            if viewModel.strategy == .sidePair {
-                Picker("Generator", selection: $viewModel.generator) {
-                    Text("MN").tag(RunProfile.Generator.mn)
-                    Text("Brute Force").tag(RunProfile.Generator.bruteForce)
-                }
-                if viewModel.generator == .bruteForce {
-                    Picker("Filter", selection: $viewModel.filters) {
-                        Text("Keine").tag(RunProfile.Filters.none)
-                        Text("Parität").tag(RunProfile.Filters.parity)
-                        Text("Residuen").tag(RunProfile.Filters.residues)
-                        Text("Parität + Residuen").tag(RunProfile.Filters.parityAndResidues)
-                    }
+            Picker("Ausführung", selection: $viewModel.mode) {
+                Text("Direkt").tag(BrickSearchMode.direct)
+                Text("SidePairs").tag(BrickSearchMode.sidePairs)
+            }
+            .pickerStyle(.segmented)
+            if viewModel.supportsFilters {
+                Picker("Filter", selection: $viewModel.filters) {
+                    Text("Keine").tag(RunProfile.Filters.none)
+                    Text("Parität").tag(RunProfile.Filters.parity)
+                    Text("Residuen").tag(RunProfile.Filters.residues)
+                    Text("Parität + Residuen").tag(RunProfile.Filters.parityAndResidues)
                 }
             }
-            Picker("Parität", selection: $viewModel.parity) {
-                Text("Keine Einschränkung").tag(RunProfile.Parity.none)
-                Text("Odd-Stride").tag(RunProfile.Parity.oddStride)
+            if viewModel.supportsParity {
+                Picker("Parität", selection: $viewModel.parity) {
+                    Text("Keine Einschränkung").tag(BruteForceParityStrategy.none)
+                    Text("Odd-Stride").tag(BruteForceParityStrategy.oddStride)
+                }
             }
-            .disabled(viewModel.strategy != .bruteForce)
         }
         .textFieldStyle(.roundedBorder)
     }

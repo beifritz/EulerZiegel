@@ -135,10 +135,10 @@ struct ScanLifecycleTests {
     }
 
     @Test("Beide Verfahren verwenden den asynchronen Core",
-          arguments: [RunProfile.Strategy.euclid, .bruteForce])
-    func knownBrick(strategy: RunProfile.Strategy) async {
+          arguments: [BrickSearchAlgorithm.euclid, .bruteForce])
+    func knownBrick(strategy: BrickSearchAlgorithm) async {
         let model = ScanViewModel()
-        model.strategy = strategy
+        model.algorithm = strategy
         model.endText = "240"
         model.scan()
         await model.scanTask?.value

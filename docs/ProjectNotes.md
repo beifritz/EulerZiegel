@@ -23,26 +23,50 @@
   später bei Bedarf Formvergleiche und Zählkurven. Weitere Ansichten ergeben
   sich aus der Nutzung, die vollständige GUI wird nicht vorab festgelegt.
 
-## Aktuelle Algorithmusauswahl
+## Aktueller Stand: gemeinsame Suchkonfiguration und KISS [VI]
 
-CLI und GUI verwenden `BrickSearchAlgorithm`: euclid = ursprüngliche Referenz,
-brute-force = direkte Kantenkombinationen, side-pair = MN oder Brute-Force-Paare
-mit gemeinsamem scanC. Referenzen unterstützen vorerst einen Worker;
-SidePair unterstützt Bereichsparallelisierung. Profile werden als Version 2
-gezeigt/gespeichert; Version 1 migriert auf die bisherige Seitenpaar-Ausführung.
-Die alten Core-Aufrufe mit `strategy:` bleiben kompatibel, neue verwenden
-`algorithm:`. CLI-Optionen und gültige Filterkombinationen stehen in README.
-Primitivfilter ist weiterhin offen. Große Referenzläufe sind nicht erforderlich.
+Algorithmus (`euclid`/`brute-force`) und Modus (`direct`/`side-pairs`) sind getrennt.
+Standard ist Euklid/SidePairs. CLI und GUI verwenden `BrickSearchConfiguration`
+und `EulerCore.search`, einschließlich Counts. Grenzen, Defaults und gültige
+Kombinationen liegen im Core; Profile werden als Version 3 gespeichert.
+Version 1 und 2 werden mit ihrer bisherigen Suchbedeutung geladen.
 
-## Bisheriger Profilstand
+Die von [VI] angenommenen KISS-Punkte sind umgesetzt:
 
-Parallelisierung aus [VI]-Commit `0be48c4` abgesichert: Altprofile bleiben
-lesbar, Standards 1 Worker/100.000 Kanten; CLI und GUI verwenden die Werte.
-GUI speichert geladene Einstellungen unverändert mit; Eingabefelder für
-Parallelisierung sind noch nicht vorhanden. Alle 96 Tests bestanden.
-Primitivfilter bleibt als nächste angefangene, noch nicht umgesetzte Etappe offen.
+- Ein primärer Async-Einstieg; alte Async-Strategieadapter entfernt und alle
+  Projektaufrufer migriert. Die synchrone Referenz-API bleibt verfügbar.
+- Gemeinsame fachliche Konfiguration statt interner und öffentlicher Duplikate.
+  Profilname, Dateiversion und Migration bleiben außerhalb des Core.
+- Gemeinsame Bereichsverarbeitung ohne Vererbung: `RangeResults` verwaltet
+  Workergrenze, Task-Abbruch und Ergebnisgruppen. Eine übergebene Funktion
+  berechnet den Bereich; ein Worker ruft sie direkt auf. Vorbereitung einmal
+  pro Iterator, erst bei Nachfrage. Keine MN-/SidePair-Typen im Ablauf.
+- Teilbereiche begrenzen nur die größte Kante; kleinere Partner beachten die
+  globalen Grenzen. MN und Brute Force nutzen denselben SidePair/scanC-Weg.
+- Enums und Funktionen statt Plugin-Registrierung oder Klassenhierarchie.
+  Unabhängige direkte Referenzen bleiben als Korrektheitskontrolle erhalten.
+- `EulerBrick` und doppelte Generator-/Filter-/Parallel-/Fehlertypen entfernt;
+  kein Umkopieren des Ergebnisarrays. Gemeinsame Brick-Sortierung und ggT,
+  Triplet-Eigenschaften beim Typ statt in der Fassade.
+
+Core-Build und alle 126 Tests bestanden, einschließlich aller vier Wege,
+Filter, Migrationen, Bereichsgrenzen, Parallelisierung und Abbruch.
+Die neue GUI-Auswahl ist noch nicht interaktiv geprüft. Keine großen Benchmarks.
 
 ## Offene Aufgaben
+
+### Verbleibende Core-Prüfpunkte
+
+- `isSquare` und `isPerfectSquare` nicht blind zusammenlegen: unterschiedliche
+  Residuenfilter und Wurzelkorrekturen. `isSquare` korrigiert nur nach oben und
+  multipliziert die Schätzung ungeprüft; nahe `Int.max` besteht Überlaufrisiko.
+  Gemeinsame robuste Wurzelbasis separat mit Grenzwerten prüfen; optionale
+  Filtersemantik erhalten. Keine weitere Optimierung ohne Messanlass.
+- `Triplet.normalized` gibt lediglich `self` zurück; mögliche Entfernung der
+  öffentlichen Alt-API separat klären.
+- `SearchResult` mit stets vorhandenem Seitenpaarcount und `BrickScanResult`
+  mit optionalem Count haben unterschiedliche Verträge. `RangeResult` ergänzt
+  Bereichsgrenzen. Synchrone Wrapper erhalten nicht werfende Referenzaufrufe.
 
 ### 1. CLI und GUI weiterentwickeln
 

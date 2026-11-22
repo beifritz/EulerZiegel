@@ -95,6 +95,28 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Changed
 
+- KISS-Umstellung abgeschlossen: `BrickSearchConfiguration` bündelt Grenzen,
+  Algorithmus, Modus, Parität, Filter und Parallelisierung mit gemeinsamer
+  Validierung und Defaults. Primärer Async-Einstieg ist `EulerCore.search`;
+  alte Async-Überladungen und Strategieadapter entfernt, Projektaufrufer migriert.
+  Synchrone Referenzen bleiben verfügbar; dies ist eine Änderung der Async-API.
+- CLI verwendet `--algo euclid|brute-force` und `--mode direct|side-pairs`;
+  Standard Euklid/SidePairs. `--strategy` und `--generator` entfallen. GUI bietet
+  separate Algorithmus-/Modusauswahl und nur die jeweils passenden Filter.
+- Profilversion 3 mit `algorithm` und `mode`; Version 1 und 2 werden beim Laden
+  unter Erhalt ihrer Suchbedeutung migriert. Speichern schreibt Version 3.
+- Bereichsverarbeitung nach `RangeResults.swift` entkoppelt: einmalige verzögerte
+  Vorbereitung, begrenzte Task-Gruppen, direkter Ein-Worker-Aufruf und Abbruch.
+  Der Ablauf benötigt keine Kenntnis von MN-Parametern oder Seitentabellen.
+- Redundante Experimenttypen einschließlich `EulerBrick` entfernt. SidePair
+  verwendet `Brick`, gemeinsame Konfigurationstypen und ggT; zusätzliche
+  Ergebnisumkopierung entfällt. Gemeinsame Sortierung über `Brick.Comparable`,
+  Triplet-Eigenschaften beim Typ und reine Test-Kurzformen entfernt.
+- Gebündelte Validierung: Core-/CLI-/App-Builds und alle 126 Tests bestanden.
+  Ergebnisvergleich aller vier Suchwege, Filter, Profile v1/v2/v3, Abbruch und
+  Bereichsparallelisierung geprüft. Keine großen Benchmarks; GUI noch nicht
+  interaktiv geprüft. Verbleibende Mathematik-Prüfpunkte stehen in ProjectNotes.
+
 - Offene Aufgaben in `docs/ProjectNotes.md` gestrafft: Wiederholungen des
   Zielbilds und bereits abgeschlossene Profilverwaltung entfernt; nächste
   GUI-Aufgabe, separates m/n-Experiment und spätere Performance-Prüfungen gegliedert.

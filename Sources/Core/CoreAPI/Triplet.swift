@@ -42,3 +42,14 @@ public struct Triplet: Hashable, Sendable {
 	}
 
 }
+
+extension Triplet {
+	/// Der größte gemeinsame Teiler aller drei Seiten.
+	public var scalar: Int { gcd(a, gcd(b, c)) }
+
+	/// Gibt an, ob das Tripel primitiv ist.
+	public var isPrimitive: Bool { scalar == 1 }
+
+	/// Eine Ansicht des Tripels in seiner gespeicherten Reihenfolge.
+	public var normalized: Triplet { self }
+}

@@ -102,6 +102,7 @@
 				Core/CoreAPI/Triplet.swift,
 				Core/CoreImpl/BruteForceBrickScanner.swift,
 				Core/CoreImpl/EuclidBrickScanner.swift,
+				Core/CoreImpl/RangeResults.swift,
 				Core/CoreImpl/SidePairSearch.swift,
 			);
 			target = 9F0F11B8307D61800086ED38 /* EulerZiegelCore */;
@@ -130,6 +131,7 @@
 				Core/CoreAPI/Triplet.swift,
 				Core/CoreImpl/BruteForceBrickScanner.swift,
 				Core/CoreImpl/EuclidBrickScanner.swift,
+				Core/CoreImpl/RangeResults.swift,
 				Core/CoreImpl/SidePairSearch.swift,
 				GUI/EulerZiegelApp/EulerZiegelApp.swift,
 				GUI/EulerZiegelApp/ScanView.swift,

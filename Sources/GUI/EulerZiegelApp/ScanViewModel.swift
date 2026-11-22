@@ -18,22 +18,25 @@ final class ScanViewModel {
     var profileName = "Standard"
     var startText = "1"
     var endText = "1000"
-    var strategy: RunProfile.Strategy = .sidePair {
-        didSet {
-            if strategy != .sidePair {
-                workers = 1
-                generator = .mn
-                filters = .none
-            }
-        }
+    var algorithm = BrickSearchConfiguration.defaultAlgorithm {
+        didSet { reconcileOptions() }
     }
-    var generator: RunProfile.Generator = .mn {
-        didSet { if generator == .mn { filters = .none } }
+    var mode = BrickSearchConfiguration.defaultMode {
+        didSet { reconcileOptions() }
     }
     var filters: RunProfile.Filters = .none
-    var parity: RunProfile.Parity = .oddStride
-    private var workers = RunProfile.defaultWorkers
-    private var rangeSize = RunProfile.defaultRangeSize
+    var parity = BrickSearchConfiguration.defaultParity
+    private var workers = BrickSearchConfiguration.defaultWorkers
+    private var rangeSize = BrickSearchConfiguration.defaultRangeSize
+
+    var supportsFilters: Bool { BrickSearchConfiguration.supportsFilters(algorithm: algorithm, mode: mode) }
+    var supportsParity: Bool { BrickSearchConfiguration.supportsParity(algorithm: algorithm, mode: mode) }
+
+    /// Entfernt beim Wechsel Einstellungen, die im neuen Verfahren nicht verfügbar sind.
+    private func reconcileOptions() {
+        if !BrickSearchConfiguration.supportsParallelism(algorithm: algorithm, mode: mode) { workers = 1 }
+        if !supportsFilters { filters = .none }
+    }
     var errorMessage: String?
     private(set) var rows: [BrickRow] = []
     var brickCount: Int { rows.count }
@@ -59,10 +62,7 @@ final class ScanViewModel {
     /// Erstellt das Modell mit der asynchronen Core-Suche oder einer Testfunktion.
     /// - Parameter search: Suche mit unveränderlichem Profil; unterstützt Task-Abbruch.
     init(search: @escaping Search = { profile in
-        try await EulerCore.runScanAsync(
-            from: profile.start, to: profile.end, algorithm: profile.coreAlgorithm,
-            parallel: profile.parallelConfiguration()
-        )
+        try await EulerCore.search(profile.configuration()).bricks
     }) {
         self.search = search
     }
@@ -76,8 +76,8 @@ final class ScanViewModel {
             throw ProfileError(message: "Start und Ende müssen ganze Zahlen sein.")
         }
         let profile = RunProfile(
-            name: profileName, start: start, end: end, strategy: strategy, parity: parity,
-            workers: workers, rangeSize: rangeSize, generator: generator, filters: filters
+            name: profileName, start: start, end: end, algorithm: algorithm, mode: mode, parity: parity,
+            workers: workers, rangeSize: rangeSize, filters: filters
         )
         try profile.validate()
         return profile
@@ -94,11 +94,11 @@ final class ScanViewModel {
             profileName = profile.name
             startText = String(profile.start)
             endText = String(profile.end)
-            strategy = profile.strategy
+            algorithm = profile.algorithm
+            mode = profile.mode
             parity = profile.parity
             workers = profile.workers
             rangeSize = profile.rangeSize
-            generator = profile.generator
             filters = profile.filters
             errorMessage = nil
         } catch {
@@ -112,9 +112,7 @@ final class ScanViewModel {
         let profile: RunProfile
         do {
             profile = try makeProfile()
-            guard profile.end <= EulerCore.maximumEdge else {
-                throw ProfileError(message: "Die maximale Kante ist \(EulerCore.maximumEdge).")
-            }
+
         } catch {
             errorMessage = error.localizedDescription
             return

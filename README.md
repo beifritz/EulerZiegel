@@ -50,109 +50,122 @@ Arbeitsverzeichnis der Projektordner ist. In Xcode unter
 Pfad zu `Profiles/CoreTests/vergleich.json` eintragen. Relative Profilpfade beziehen sich
 auf das Arbeitsverzeichnis des gestarteten Prozesses.
 
-Die Verfahren lassen sich ausdrücklich auswählen:
+Algorithmus und Ausführungsmodus sind getrennt wählbar:
 
 ```sh
-eulerziegel --end 1000 --strategy euclid
-eulerziegel --end 1000 --strategy brute-force --parity odd-stride
-eulerziegel --end 1000 --strategy side-pair --generator mn --workers 4 --range-size 250
-eulerziegel --end 1000 --strategy side-pair --generator brute-force --filters parity,residues --workers 4 --range-size 250
+eulerziegel --end 1000 --algo euclid
+eulerziegel --end 1000 --algo brute-force --filters parity,residues --workers 4 --range-size 250
+eulerziegel --end 1000 --algo euclid --mode direct
+eulerziegel --end 1000 --algo brute-force --mode direct --parity odd-stride
 ```
 
-`euclid` verwendet die ursprüngliche Tripelsuche, `brute-force` direkte
-Kantenkombinationen. Diese Referenzen erlauben derzeit nur einen Worker;
-`range-size` wird dort nicht verwendet. `side-pair` erzeugt Seitenpaare mit
-`mn` oder `brute-force` und kombiniert sie anschließend mit `scanC`.
-`--parity none|odd-stride` gilt nur für direkte Brute Force. `--filters`
-(`none`, `parity`, `residues`, `parity,residues`) gilt ausschließlich für den
-Brute-Force-Seitenpaargenerator. Unpassende Optionen werden abgelehnt.
+Standard: `--algo euclid --mode side-pairs`, keine Seitenpaarfilter, ein Worker,
+Bereichsgröße 100.000 und CLI-Suchbereich `1...100`.
 
-Standard: `side-pair`, Generator `mn`, keine Filter, ein Worker, Bereichsgröße
-100.000 und Suchbereich `1...100`. `--workers` und `--range-size` erwarten
-positive ganze Zahlen. Die Ausgabe nennt Verfahren, Workerzahl und Bereichsgröße.
-Counts werden für Euklid und beide Seitenpaargeneratoren ausgegeben; direkte
-Brute Force liefert keine Tripelanzahl.
+| Algorithmus | `direct` | `side-pairs` |
+| --- | --- | --- |
+| `euclid` | Ursprüngliche Tripelreferenz | MN-Seitenpaare mit scanC |
+| `brute-force` | Direkte Kantenkombinationen | Brute-Force-Seitenpaare mit scanC |
 
-`--profile` darf mit keinem Suchargument kombiniert werden; nur `--all` ist
-zusätzlich erlaubt und zeigt alle Ziegel statt der ersten drei. Ungültige
-Argumente oder Profile liefern eine Fehlermeldung und Exitcode 2.
+`--parity none|odd-stride` gilt ausschließlich für direkte Brute Force;
+Standard dort ist `odd-stride`. `--filters none|parity|residues|parity,residues`
+gilt ausschließlich für Brute Force mit `side-pairs`. Unpassende ausdrücklich
+angegebene Optionen werden abgelehnt, auch `--filters none`.
+Die alten Argumente `--strategy` und `--generator` entfallen.
+
+Nur `side-pairs` unterstützt mehrere Worker. `--workers` und `--range-size`
+erwarten positive ganze Zahlen; direkte Referenzen verwenden die Bereichsgröße
+nicht. Die Ausgabe nennt die Einstellungen und die Tripel-/Seitenpaaranzahl;
+nur direkte Brute Force liefert keinen Count. Seitenpaare entstehen pro Lauf,
+es gibt keinen dauerhaften Cache.
+
+`--profile` darf nur mit `--all` kombiniert werden. `--all` zeigt alle Ziegel
+statt der ersten drei. Ungültige Argumente oder Profile liefern Exitcode 2.
 
 ### GUI
 
-Im Scheme `EulerZiegelApp` die App starten:
+Im Scheme `EulerZiegelApp` die App starten. Profilname, Start, Ende, Algorithmus
+und Ausführung (Direkt/SidePairs) sind editierbar. Passende Paritäts- bzw.
+Filteroptionen werden eingeblendet. Beim Wechsel in den direkten Modus wird die
+Workerzahl auf 1 gesetzt; nicht verfügbare Filter werden zurückgesetzt.
 
-1. **Profil laden…** öffnet eine JSON-Datei, zum Beispiel `Profiles/CoreTests/vergleich.json`.
-2. Profilname, Start, Ende und Verfahren bearbeiten. Parität wirkt nur bei
-   direkter Brute Force. SidePair bietet Generatorwahl und beim Brute-Force-
-   Generator zusätzlich Paritäts-/Residuenfilter. Der Wechsel zu einer Referenz
-   setzt die Workerzahl auf 1 und entfernt Seitenpaarfilter.
-3. **Profil speichern…** schreibt die aktuellen Einstellungen als JSON in
-   eine gewählte Datei, die anschließend auch die CLI laden kann.
-4. **Scan** sucht mit den sichtbaren Einstellungen; während der Suche sind
-   Bearbeitung und Dateiaktionen gesperrt.
-5. Die Ergebnistabelle zeigt alle gefundenen Ziegel mit den Kanten **a, b, c**.
-   Spaltenköpfe sortieren numerisch auf- oder absteigend. Standard ist a/b/c
-   aufsteigend; die gewählte Sortierung bleibt beim nächsten Lauf erhalten.
-   Ein neuer Suchlauf leert die vorherige Tabelle.
+**Profil laden…** und **Profil speichern…** verwenden dasselbe JSON-Format wie
+die CLI. Workerzahl und Bereichsgröße bleiben beim Laden/Speichern erhalten;
+Eingabefelder dafür gibt es noch nicht. Ladefehler erhalten die bisherigen Werte.
 
-Die GUI startet mit SidePair/MN und dem Bereich `1...1000`. Fehler beim Laden
-ersetzen die bisherigen Einstellungen nicht. **Stop** bricht die Berechnung kooperativ ab und verwirft das Ergebnis.
-Ein neuer Lauf kann sofort gestartet werden; verspätete Abschlüsse des alten
-Laufs verändern dessen Anzeige nicht. Endwerte oberhalb von
-`EulerCore.maximumEdge` werden vor dem Suchstart abgelehnt.
+**Scan** startet die Suche; **Stop** bricht kooperativ ab und verwirft das Ergebnis.
+Ein sofortiger Neustart bleibt gegen verspätete Abschlüsse geschützt. Während der
+Suche sind Bearbeitung und Dateiaktionen gesperrt. Die Tabelle zeigt Kanten a/b/c,
+ist numerisch über Spaltenköpfe sortierbar und behält die Sortierwahl beim nächsten
+Lauf. Ein neuer Lauf leert die vorherigen Ergebnisse.
+Die GUI startet mit Euklid/SidePairs und dem Bereich `1...1000`.
 
 ### Profilformat und Aufbau
 
-Neue Profile verwenden **Version 2**. Pflichtfelder bleiben `version`, `name`,
-`start`, `end`, `strategy` und `parity`. Verfahren: `euclid`, `brute-force`,
-`side-pair`. Die zusätzlichen Felder heißen `generator` (`mn` als Standard),
-`filters` (`none` als Standard), `workers` (1) und `rangeSize` (100.000).
-Filter werden als String gespeichert, etwa `"parity,residues"`.
-`parity` wird nur für direkte Brute Force ausgewertet. Generator/Filter müssen
-zum Verfahren passen; Referenzen erlauben nur einen Worker. Namen dürfen nicht
-leer sein, Start muss positiv und Ende mindestens so groß wie Start sein.
+Neue Profile verwenden **Version 3**, zum Beispiel:
 
-Version-1-Profile werden beim Laden auf die zuletzt verwendete Ausführung
-migriert: `euclid` → SidePair/MN, `brute-force` → SidePair/Brute-Force mit
-Paritätsfilter bei `odd-stride`. Grenzen, Workerzahl und Bereichsgröße bleiben
-erhalten. Speichern schreibt Version 2; die Quelldatei wird beim Laden nicht
-verändert. GUI und CLI verwenden dieselbe Übersetzung. Die GUI erhält Workerzahl
-und Bereichsgröße beim Laden/Speichern, bietet dafür noch keine Eingabefelder.
+```json
+{
+  "version": 3,
+  "name": "Vergleich",
+  "start": 1,
+  "end": 1000,
+  "algorithm": "brute-force",
+  "mode": "side-pairs",
+  "parity": "odd-stride",
+  "filters": "parity,residues",
+  "workers": 3,
+  "rangeSize": 250
+}
+```
 
-`Sources/Configuration` enthält `RunProfile` und `RunProfileStore`.
-Diese Quellen werden gemeinsam von CLI, GUI und Tests verwendet, gehören
-aber nicht zum Core-Framework. Der Core erhält die Werte über seine
-unveränderte API. Die Profil- und Integrationstests liegen im bestehenden
-Testtarget `EulerZiegelCoreTests` und laufen über das Scheme `EulerZiegelCore`.
+Pflichtfelder: `version`, `name`, `start`, `end`, `algorithm`, `mode`, `parity`.
+Fehlende `filters`, `workers` und `rangeSize` erhalten `none`, 1 und 100.000.
+`parity` wirkt nur bei direkter Brute Force. Der Core prüft Grenzen und erlaubte
+Kombinationen; die Profilschicht prüft zusätzlich Format und Namen.
+
+Altprofile werden beim Laden migriert, ohne die Datei zu ändern:
+
+- Version 1: `euclid` → Euklid/SidePairs; `brute-force` → Brute Force/SidePairs,
+  mit Paritätsfilter bei `odd-stride`.
+- Version 2: `euclid` und `brute-force` bleiben direkte Referenzen; `side-pair`
+  mit `mn` wird Euklid/SidePairs, mit `brute-force` entsprechend Brute Force/SidePairs.
+  Filter, Grenzen und Parallelisierung bleiben erhalten.
+
+Speichern schreibt Version 3. Historische Beispielprofile dürfen unverändert
+bleiben. `Sources/Configuration` enthält Dateiformat und Dateiverwaltung und wird
+von CLI, GUI und Tests geteilt; diese Quellen gehören nicht zum Core-Framework.
 
 ## Asynchrone Core-Schnittstelle
 
-Die geprüfte Seitenpaarsuche liegt jetzt intern unter `Sources/Core/CoreImpl`;
-die öffentliche Schnittstelle bleibt `EulerCore`. CLI und GUI verwenden die
-asynchrone Suche mit der Parallelisierung aus dem Profil.
-Das Framework ist eigenständig; das externe MathCore-Package und der
-Experimentpfad werden zum Bauen nicht mehr benötigt.
-Beispiel mit Parallelisierung:
+Ein primärer Einstieg nimmt eine unveränderliche, validierte Konfiguration an:
 
 ```swift
-let parallel = try BrickScanParallelConfiguration(
-    rangeSize: 250, maximumConcurrentTasks: 3
+let configuration = try BrickSearchConfiguration(
+    from: 1, to: 1000, algorithm: .euclid, mode: .sidePairs,
+    workers: 3, rangeSize: 250
 )
-let bricks = try await EulerCore.runScanAsync(
-    from: 1, to: 1000, algorithm: .sidePair(generator: .mn), parallel: parallel
-)
+let result = try await EulerCore.search(configuration)
+let bricks = result.bricks
 ```
 
-Ohne `parallel` läuft die Suche seriell. Alle drei Kanten müssen im angegebenen
-Bereich liegen; die obere Grenze ist `EulerCore.maximumEdge` (2.147.483.647).
-Ungültige Grenzen werfen `BrickSearchError`, Task-Abbruch wirft
-`CancellationError`. Das Ergebnis umfasst auch Skalierungen und wird vollständig
-als sortiertes Array gesammelt. Die neue Schnittstelle liefert keine Tripelanzahl;
-`runScanWithCountsAsync(algorithm:)` liefert zusätzlich die Tripel-/Seitenpaaranzahl
-bei Euklid und SidePair (nur direkte Brute Force liefert `nil`).
-Die bisherigen Async-Aufrufe mit `strategy:` bleiben als Kompatibilitäts-API
-für die frühere Seitenpaarzuordnung erhalten; neue Aufrufer nutzen `algorithm:`. Die bisherige synchrone API bleibt verfügbar.
-Die CLI lehnt Endwerte oberhalb der MathCore-Grenze mit Exitcode 2 ab.
+Der Bereich gilt für alle drei Kanten. Die maximale Kante ist
+`EulerCore.maximumEdge` (2.147.483.647). Ungültige Einstellungen werfen
+`BrickSearchError` bereits bei Erstellung der Konfiguration; Abbruch wirft
+`CancellationError`. Das Ergebnis umfasst Skalierungen, ist nach a/b/c sortiert
+und wird vollständig im Speicher gesammelt. `tripletCount` zählt erzeugte
+Tripel/Seitenpaare einschließlich Skalierungen; bei direkter Brute Force ist es `nil`.
+
+`RangeResults` verwaltet intern Bereiche, begrenzte Parallelität und Abbruch.
+Ein Worker ruft dieselbe Bereichsfunktion direkt auf, mehrere verwenden Tasks.
+Die Vorbereitung erfolgt einmal pro Iterator bei erster Nachfrage. Teilbereiche
+begrenzen nur die größte Kante; kleinere Partner beachten die globalen Grenzen.
+Der Ablauf kennt weder MN-Parameter noch Seitentabellen.
+
+**API-Umstellung:** Die bisherigen Async-Überladungen `runScanAsync` und
+`runScanWithCountsAsync` sind durch `search(configuration)` ersetzt.
+Synchrone Referenzaufrufe bleiben verfügbar. Der Core ist unabhängig von CLI,
+GUI und dem externen Experiment-Package.
 
 ## Projektziele
 

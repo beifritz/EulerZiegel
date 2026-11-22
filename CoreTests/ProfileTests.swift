@@ -15,7 +15,7 @@ import EulerZiegelCore
     }
     let configured = RunProfile(name: "Parallel", end: 240, workers: 3, rangeSize: 71)
     #expect(try RunProfileStore.decode(RunProfileStore.encode(configured)) == configured)
-    let options = try configured.parallelConfiguration()
+    let options = try configured.configuration().parallel
     #expect(options.rangeSize == 71)
     #expect(options.maximumConcurrentTasks == 3)
 }
@@ -46,7 +46,7 @@ struct ProfileTests {
 
     @Test("Speichern, Laden und CLI verwenden dasselbe Profil")
     func roundTrip() async throws {
-        let profile = RunProfile(name: "Vergleich", start: 1, end: 240, strategy: .bruteForce, parity: .none)
+        let profile = RunProfile(name: "Vergleich", start: 1, end: 240, algorithm: .bruteForce, parity: .none)
         let url = temporaryURL()
         defer { try? FileManager.default.removeItem(at: url) }
         try RunProfileStore.save(profile, to: url)
@@ -54,7 +54,7 @@ struct ProfileTests {
         let options = try CLIOptions.parse(["--profile", url.path, "--all"])
         #expect(options.profile == profile)
         #expect(options.showAll)
-        #expect(try await EulerCore.runScanAsync(from: options.start, to: options.end, algorithm: options.algorithm)
+        #expect(try await EulerCore.search(options.profile.configuration()).bricks
             == [Brick(a: 44, b: 117, c: 240)])
     }
 
@@ -65,8 +65,8 @@ struct ProfileTests {
         #expect(profile.name == "Vergleich bis 1000")
         #expect(profile.start == 1)
         #expect(profile.end == 1000)
-        #expect(profile.strategy == .sidePair)
-        #expect(profile.generator == .bruteForce)
+        #expect(profile.mode == .sidePairs)
+        #expect(profile.algorithm == .bruteForce)
         #expect(profile.filters == .parity)
         #expect(profile.parity == .oddStride)
     }
@@ -106,11 +106,11 @@ struct ProfileTests {
         #expect(defaults.start == 1)
         #expect(defaults.end == 100)
         let options = try CLIOptions.parse([
-            "--start", "10", "--end", "300", "--strategy", "brute-force", "--parity", "none", "--all"
+            "--start", "10", "--end", "300", "--algo", "brute-force", "--mode", "direct", "--parity", "none", "--all"
         ])
         #expect(options.start == 10)
         #expect(options.end == 300)
-        #expect(options.strategyName == "brute-force/none")
+        #expect(options.strategyName == "brute-force/direct/none")
         #expect(options.showAll)
     }
 
@@ -138,7 +138,7 @@ struct ProfileTests {
     func guiProfile() throws {
         let url = temporaryURL()
         defer { try? FileManager.default.removeItem(at: url) }
-        let profile = RunProfile(name: "GUI", start: 5, end: 240, strategy: .bruteForce, parity: .none)
+        let profile = RunProfile(name: "GUI", start: 5, end: 240, algorithm: .bruteForce, parity: .none)
         try RunProfileStore.save(profile, to: url)
         let model = ScanViewModel()
         model.loadProfile(from: url)
@@ -158,7 +158,7 @@ struct ProfileTests {
     func guiScan() async throws {
         let model = ScanViewModel()
         model.endText = "240"
-        model.strategy = .bruteForce
+        model.algorithm = .bruteForce
         model.scan()
         let deadline = ContinuousClock.now.advanced(by: .seconds(10))
         while model.isScanning && ContinuousClock.now < deadline {

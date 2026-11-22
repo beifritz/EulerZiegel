@@ -15,7 +15,7 @@
 /// Ein Euler-Ziegel in kanonischer, absteigender Kantenreihenfolge.
 ///
 /// Die Initialisierung sortiert die Kanten, prüft ihre Flächendiagonalen jedoch nicht.
-public struct Brick: Hashable, Sendable, CustomStringConvertible {
+public struct Brick: Comparable, Hashable, Sendable, CustomStringConvertible {
 		/// Die größte Kante.
 		public private(set) var a: Int
 		/// Die mittlere Kante.
@@ -39,6 +39,15 @@ public struct Brick: Hashable, Sendable, CustomStringConvertible {
 		self.b = y
 		self.c = z
 	}
+
+    /// Vergleicht kanonische Ziegel lexikographisch nach a, dann b und c.
+    /// - Parameters:
+    ///   - lhs: Linker Ziegel.
+    ///   - rhs: Rechter Ziegel.
+    /// - Returns: Ob der linke Ziegel in der aufsteigenden Kantenordnung zuerst kommt.
+    public static func < (lhs: Self, rhs: Self) -> Bool {
+        (lhs.a, lhs.b, lhs.c) < (rhs.a, rhs.b, rhs.c)
+    }
 
 		/// Eine lesbare Darstellung der drei kanonisch sortierten Kanten.
 		public var description: String { "Brick(a: \(a), b: \(b), c: \(c))" }

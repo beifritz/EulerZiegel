@@ -20,7 +20,9 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - MNIndexIterator: Iterator, der einen linearen Index deterministisch auf `(m,n)` im Dreiecksbereich abbildet.
 - TriangularIndexExperimental: Exploratives Traversal im oberen Dreieck (i>j); nicht im Core/Hotpath.
 
-- Algorithmusauswahl (Version 2): `euclid` bezeichnet die ursprüngliche Tripelreferenz, `brute-force` direkte Kantenkombinationen, `side-pair` die Seitentabelle mit anschließendem scanC.
-- SidePair-Generator: `mn` erzeugt Paare über Euklids Parameter; `brute-force` prüft Kathetenpaare direkt. Beide verwenden denselben scanC.
+- Algorithmus: `euclid` oder `brute-force`; unabhängig vom Ausführungsmodus.
+- Ausführungsmodus: `direct` verwendet die ursprüngliche Referenz, `side-pairs` eine Seitentabelle mit anschließendem scanC. Standard ist Euklid/SidePairs.
+- SidePair-Erzeugung: Euklid erzeugt Paare über m/n, Brute Force prüft Kathetenpaare direkt. Beide verwenden denselben scanC.
+- Bereichsverarbeitung: Gemeinsamer Ablauf für disjunkte Bereiche größter Kanten. Kleinere Partner beachten die globalen Grenzen; mehrere Worker vorerst nur mit SidePairs.
 - Odd-Stride: Paritätsschritte der direkten Brute-Force-Suche; CLI `--parity odd-stride`.
-- SidePair-Filter: `parity` verwirft zwei ungerade Katheten; `residues` prüft Quadratrest modulo 16. Nur beim Brute-Force-Seitenpaargenerator aktiv, unabhängig kombinierbar.
+- SidePair-Filter: `parity` verwirft zwei ungerade Katheten; `residues` prüft Quadratrest modulo 16. Nur für Brute Force im SidePairs-Modus aktiv, unabhängig kombinierbar.
