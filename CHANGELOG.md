@@ -106,6 +106,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Changed
 
+- ProjectNotes auf Wunsch von [VI] auf Zielbild und spätere Arbeiten reduziert;
+  Abschnitt „Nächste Schritte“ einschließlich manueller GUI-Prüfliste entfernt.
+
 - Entscheidung über zusätzliche GUI-Eigenschaften und Sortierungen auf Wunsch
   von [VI] nach „Später, bei konkretem Bedarf“ verschoben.
 

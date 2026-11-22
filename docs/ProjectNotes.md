@@ -1,6 +1,6 @@
 # ProjectNotes
 
-Diese Datei hält die aktuelle Richtung und offene Aufgaben fest.
+Diese Datei hält das Zielbild und mögliche spätere Arbeiten fest.
 Arbeitsregeln stehen in [AGENTS.md](../AGENTS.md), Nutzung und API in
 [README.md](../README.md), Begriffe im [Glossar](Glossar.md).
 Abgeschlossene Arbeiten und Entscheidungen stehen im [Changelog](../CHANGELOG.md);
@@ -21,26 +21,6 @@ frühere Planungsstände bleiben über Git nachvollziehbar.
   exakte Zählwerte, vermutetes Wachstum sowie obere und untere Schranken.
   Beobachtung, Vermutung und Beweis ausdrücklich unterscheiden.
 
-## Nächste Schritte
-
-### Bedienung auf dem Mac abschließend prüfen
-
-Die interaktive Prüfung bleibt offen: Das Device-Interaction-Werkzeug unterstützt
-macOS nicht; die Vorschau ist mit der aktuellen Optimierung `-O` blockiert.
-
-Manueller Prüflauf in der App (kleiner Suchbereich `1...1000`):
-
-- Euklid/SidePairs und Brute Force/Direkt wählen, Filter wechseln und scannen.
-  Beim Wechsel zu Euklid/Direkt muss die Filterauswahl verschwinden.
-- Profil speichern, Einstellungen ändern und das Profil wieder laden;
-  Werte und verfügbare Optionen müssen zum gespeicherten Profil passen.
-- „Nur primitive Ziegel“ umschalten: sichtbare Anzahl ändert sich,
-  Gesamtanzahl bleibt erhalten. Sortierung über a/b/c prüfen.
-- Eine Zeile auswählen: Kanten, Primitivität, Form und Volumen ansehen;
-  Diagonalen aufklappen. Bei ausgeblendeter Auswahl verschwinden die Details.
-- Neuen Scan starten: alte Ergebnisse und Auswahl verschwinden.
-  Stop und erneuten Start prüfen; Fenster auch mit offenen Details verkleinern.
-
 ## Später, bei konkretem Bedarf
 
 - Entscheiden, welche zusätzlichen Eigenschaften oder Sortierungen beim Erkunden
@@ -51,7 +31,6 @@ Manueller Prüflauf in der App (kleiner Suchbereich `1...1000`):
   Näherungswerte erlauben keine solche Klassifikation.
 - GUI-Eingaben für Workerzahl und Bereichsgröße nur bei Bedarf ergänzen;
   derzeit werden diese Werte über Profile gesetzt.
-
 - Zählreihen primitiver Ziegel bis zur größten Kante X aufbauen; daraus
   Formvergleiche, Zählkurven und überprüfbare Vermutungen entwickeln.
 - Für größere Ergebnismengen bereichsweise Ausgabe oder Export prüfen.
