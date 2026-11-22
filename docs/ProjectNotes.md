@@ -41,11 +41,10 @@ Manueller Prüflauf in der App (kleiner Suchbereich `1...1000`):
 - Neuen Scan starten: alte Ergebnisse und Auswahl verschwinden.
   Stop und erneuten Start prüfen; Fenster auch mit offenen Details verkleinern.
 
-Nach dem Prüflauf entscheiden, welche zusätzlichen Eigenschaften oder
-Sortierungen beim Erkunden tatsächlich helfen.
-
 ## Später, bei konkretem Bedarf
 
+- Entscheiden, welche zusätzlichen Eigenschaften oder Sortierungen beim Erkunden
+  tatsächlich helfen.
 - Vor einer weiteren Nutzung von `Brick.volume: Int` dessen Überlaufverhalten
   klären; die GUI verwendet bereits `Decimal` für den zulässigen Suchbereich.
 - Ganzzahligkeit der Raumdiagonale bei Bedarf exakt prüfen. Die angezeigten

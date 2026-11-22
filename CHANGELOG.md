@@ -106,6 +106,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Changed
 
+- Entscheidung über zusätzliche GUI-Eigenschaften und Sortierungen auf Wunsch
+  von [VI] nach „Später, bei konkretem Bedarf“ verschoben.
+
 - Abschließende Core-Bereinigung: Parallelkonfiguration als interne
   `RangeConfiguration` nach CoreImpl verlegt. Öffentliche Suchkonfiguration
   bietet `workers` und `rangeSize`; `BrickScanParallelConfiguration` und
