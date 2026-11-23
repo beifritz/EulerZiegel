@@ -31,8 +31,21 @@ import EulerZiegelCore
         return []
     }
     model.loadProfile(from: url)
+    #expect(model.workersText == "3")
+    #expect(model.rangeSizeText == "71")
     #expect(try model.makeProfile() == profile)
-    #expect(try RunProfileStore.decode(RunProfileStore.encode(model.makeProfile())) == profile)
+    model.workersText = " 4 "
+    model.rangeSizeText = "23"
+    #expect(try model.makeProfile().workers == 4)
+    #expect(try RunProfileStore.decode(RunProfileStore.encode(model.makeProfile())).rangeSize == 23)
+    for invalid in ["", "abc", "0", "-1", "999999999999999999999999"] {
+        model.workersText = invalid
+        #expect(throws: (any Error).self) { try model.makeProfile() }
+        model.workersText = "3"
+        model.rangeSizeText = invalid
+        #expect(throws: (any Error).self) { try model.makeProfile() }
+    }
+    model.rangeSizeText = "71"
     model.scan()
     await model.scanTask?.value
     #expect(model.errorMessage == nil)

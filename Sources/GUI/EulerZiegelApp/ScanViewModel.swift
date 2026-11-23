@@ -32,8 +32,8 @@ final class ScanViewModel {
     var algorithm = BrickSearchConfiguration.defaultAlgorithm
     var mode = BrickSearchConfiguration.defaultMode
     var filters: RunProfile.Filters = .none
-    private var workers = BrickSearchConfiguration.defaultWorkers
-    private var rangeSize = BrickSearchConfiguration.defaultRangeSize
+    var workersText = String(BrickSearchConfiguration.defaultWorkers)
+    var rangeSizeText = String(BrickSearchConfiguration.defaultRangeSize)
 
     var errorMessage: String?
     private var allRows: [BrickRow] = []
@@ -64,20 +64,43 @@ final class ScanViewModel {
     }
     private(set) var isScanning = false
     private(set) var resultDescription = ""
+    private(set) var progress: Double?
+    private var completedEdges = 0
+    private(set) var elapsed: Duration = .zero
+    @ObservationIgnored private var startedAt: ContinuousClock.Instant?
+    @ObservationIgnored private var timerTask: Task<Void, Never>?
 
     /// Austauschbare Suche für deterministische Tests.
-    typealias Search = @Sendable (RunProfile) async throws -> [Brick]
+    typealias BatchHandler = @Sendable (ClosedRange<Int>, [Brick]) async -> Void
+    typealias Search = @Sendable (RunProfile, @escaping BatchHandler) async throws -> Void
 
     @ObservationIgnored private let search: Search
     @ObservationIgnored private(set) var scanTask: Task<Void, Never>?
     @ObservationIgnored private var activeRunID: UUID?
 
-    /// Erstellt das Modell mit der asynchronen Core-Suche oder einer Testfunktion.
-    /// - Parameter search: Suche mit unveränderlichem Profil; unterstützt Task-Abbruch.
-    init(search: @escaping Search = { profile in
-        try await EulerCore.search(profile.configuration()).bricks
-    }) {
-        self.search = search
+    /// Erstellt das Modell mit der asynchronen Core-Bereichsfolge.
+    init() {
+        self.search = { profile, deliver in
+            for try await batch in EulerCore.batches(try profile.configuration()) {
+                try Task.checkCancellation()
+                await deliver(batch.edges, batch.bricks)
+            }
+        }
+    }
+
+    /// Erstellt das Modell mit einer austauschbaren Suche für Tests.
+    /// - Parameter search: Suche mit unveränderlichem Profil.
+    init(search: @escaping @Sendable (RunProfile) async throws -> [Brick]) {
+        self.search = { profile, deliver in
+            let bricks = try await search(profile)
+            await deliver(profile.start...profile.end, bricks)
+        }
+    }
+
+    /// Erstellt das Modell mit einer austauschbaren Bereichssuche für Tests.
+    /// - Parameter batchSearch: Suche mit Rückmeldung abgeschlossener Bereiche.
+    init(batchSearch: @escaping Search) {
+        self.search = batchSearch
     }
 
     /// Erstellt aus den Eingabefeldern ein geprüftes Profil.
@@ -87,6 +110,10 @@ final class ScanViewModel {
         guard let start = Int(startText.trimmingCharacters(in: .whitespacesAndNewlines)),
               let end = Int(endText.trimmingCharacters(in: .whitespacesAndNewlines)) else {
             throw ProfileError(message: "Start und Ende müssen ganze Zahlen sein.")
+        }
+        guard let workers = Int(workersText.trimmingCharacters(in: .whitespacesAndNewlines)),
+              let rangeSize = Int(rangeSizeText.trimmingCharacters(in: .whitespacesAndNewlines)) else {
+            throw ProfileError(message: "Workerzahl und Bereichsgröße müssen ganze Zahlen sein.")
         }
         let profile = RunProfile(
             name: profileName, start: start, end: end, algorithm: algorithm, mode: mode,
@@ -109,8 +136,8 @@ final class ScanViewModel {
             endText = String(profile.end)
             algorithm = profile.algorithm
             mode = profile.mode
-            workers = profile.workers
-            rangeSize = profile.rangeSize
+            workersText = String(profile.workers)
+            rangeSizeText = String(profile.rangeSize)
             filters = profile.filters
             errorMessage = nil
         } catch {
@@ -135,6 +162,19 @@ final class ScanViewModel {
         rows = []
         selectedBrick = nil
         resultDescription = "\(profile.name): \(profile.start)…\(profile.end)"
+        progress = nil
+        completedEdges = 0
+        elapsed = .zero
+        let clock = ContinuousClock()
+        startedAt = clock.now
+        timerTask?.cancel()
+        timerTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self, let start = self.startedAt else { return }
+                self.elapsed = start.duration(to: clock.now)
+                do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
+            }
+        }
 
         let runID = UUID()
         activeRunID = runID
@@ -143,40 +183,58 @@ final class ScanViewModel {
             // Explizit außerhalb des MainActor rechnen und Abbruch weiterreichen.
             let worker = Task.detached(priority: .userInitiated) {
                 try Task.checkCancellation()
-                return try await search(profile)
+                try await search(profile) { [weak self] range, bricks in
+                    await MainActor.run {
+                        guard let self, self.activeRunID == runID else { return }
+                        self.allRows.append(contentsOf: bricks.map { BrickRow(brick: $0) })
+                        self.updateVisibleRows()
+                        self.completedEdges += range.upperBound - range.lowerBound + 1
+                        self.progress = Double(self.completedEdges) / Double(profile.end - profile.start + 1)
+                    }
+                }
             }
             do {
-                let bricks = try await withTaskCancellationHandler {
+                try await withTaskCancellationHandler {
                     try await worker.value
                 } onCancel: {
                     worker.cancel()
                 }
                 try Task.checkCancellation()
                 guard let self, self.activeRunID == runID else { return }
-                self.allRows = bricks.map { BrickRow(brick: $0) }
-                self.updateVisibleRows()
+                self.progress = 1
             } catch {
                 guard let self, self.activeRunID == runID else { return }
                 if error is CancellationError {
-                    self.resultDescription = "Abgebrochen"
+                    self.resultDescription = "Abgebrochen – Ergebnis unvollständig"
                 } else {
                     self.errorMessage = error.localizedDescription
+                    self.resultDescription += " – Ergebnis unvollständig"
                 }
             }
             guard let self, self.activeRunID == runID else { return }
+            self.finishTiming()
             self.activeRunID = nil
             self.isScanning = false
             self.scanTask = nil
         }
     }
 
-    /// Bricht die Berechnung kooperativ ab und verwirft das laufende Ergebnis.
+    /// Hält die verstrichene monotone Zeit fest.
+    private func finishTiming() {
+        if let startedAt { elapsed = startedAt.duration(to: ContinuousClock().now) }
+        startedAt = nil
+        timerTask?.cancel()
+        timerTask = nil
+    }
+
+    /// Bricht die Berechnung kooperativ ab und behält bisherige Teilergebnisse.
     func stop() {
         guard activeRunID != nil else { return }
         activeRunID = nil
+        finishTiming()
         scanTask?.cancel()
         scanTask = nil
         isScanning = false
-        resultDescription = "Abgebrochen"
+        resultDescription = "Abgebrochen – Ergebnis unvollständig"
     }
 }

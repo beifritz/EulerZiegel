@@ -53,7 +53,7 @@ struct ScanLifecycleTests {
         try await waitForStart(gate, key: 240)
         model.stop()
         #expect(!model.isScanning)
-        #expect(model.resultDescription == "Abgebrochen")
+        #expect(model.resultDescription == "Abgebrochen – Ergebnis unvollständig")
         model.stop()
 
         model.endText = "480"
@@ -146,6 +146,36 @@ struct ScanLifecycleTests {
         #expect(!model.isScanning)
         #expect(model.errorMessage == nil)
     }
+}
+
+@Test("Live-Ergebnisse und Fortschritt bleiben nach Stop erhalten")
+@MainActor
+func liveResultsAndStop() async throws {
+    let gate = SearchGate()
+    let brick = Brick(a: 240, b: 117, c: 44)
+    let model = ScanViewModel(batchSearch: { _, deliver in
+        await deliver(1...100, [brick])
+        _ = try await gate.run(1)
+        await deliver(101...240, [])
+    })
+    model.endText = "240"
+    model.scan()
+    let task = model.scanTask
+    let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+    while !(await gate.contains(1)), ContinuousClock.now < deadline {
+        try await Task.sleep(for: .milliseconds(1))
+    }
+    try #require(await gate.contains(1))
+    #expect(model.rows.map(\.brick) == [brick])
+    #expect(model.progress == 100.0 / 240.0)
+    model.stop()
+    let elapsed = model.elapsed
+    #expect(model.rows.map(\.brick) == [brick])
+    #expect(model.resultDescription.contains("unvollständig"))
+    await gate.finish(1)
+    await task?.value
+    #expect(model.elapsed == elapsed)
+    #expect(model.progress == 100.0 / 240.0)
 }
 
 @Test("Ansichtsfilter erhält Ergebnis, Profil und Sortierung und bereinigt die Auswahl")

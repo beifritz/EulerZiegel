@@ -6,6 +6,27 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Added
 
+- CLI zeigt während der Suche nur Fortschritt und Anzahl; gefundene Ziegel folgen
+  in der Abschlussliste. Fortschrittszeilen verwenden keine ANSI-Löschsequenzen.
+- CLI zeigt Profil und Sucheinstellungen vor Suchbeginn und erneut beim Abschluss.
+- CLI verwendet die öffentliche Bereichsfolge: Ziegel erscheinen live auf stdout,
+  Fortschritt und Laufzeit auf stderr. Ctrl-C gibt ein sortiertes, als unvollständig
+  markiertes Teilergebnis aus und liefert Exitcode 130; Abschlussliste bleibt sortiert.
+  CLI-Build und 132 Coretests bestanden; alle vier Suchwege mit 1/3 Workern,
+  Umleitung, Terminalausgabe und Ctrl-C vor und nach einem Teilergebnis geprüft.
+- Öffentliche Bereichsfolge `EulerCore.batches` liefert Ergebnisse und Counts
+  parallel abgeschlossener Bereiche unmittelbar; `search` bleibt kompatibel.
+- GUI zeigt Ziegel, Bereichsfortschritt und monotone Laufzeit während der Suche.
+  Stop erhält Teilergebnisse und kennzeichnet sie als unvollständig.
+- Core-Testlauf: alle 132 Fälle bestanden, einschließlich Ergebnis-/Countvergleich,
+  sofortiger Ausgabe eines schnellen Workers und GUI-Abbruch mit Teilergebnis.
+
+- GUI-Eingabefelder für Workerzahl und Bereichsgröße ergänzt; Profilvalidierung
+  prüft positive ganze Zahlen. Laden, Speichern und Scan übernehmen die Eingaben.
+- Gestraffte Tests validiert: Core mit Testtarget gebaut, alle 129 Fälle bestanden,
+  einschließlich Worker-Barriere und Abbruch beider direkten Bereichsfunktionen.
+  GUI-Profilübernahme und ungültige Eingaben ebenfalls geprüft.
+
 - GUI-Ansichtsfilter für primitive Ziegel mit sichtbarer und gesamter Anzahl;
   öffentliche Eigenschaft `Brick.isPrimitive` nutzt den gemeinsamen ggT.
   Suche, Profile und vollständige Ergebnisse bleiben unverändert.

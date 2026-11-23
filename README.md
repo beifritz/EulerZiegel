@@ -76,28 +76,39 @@ Ohne Angabe sind alle Filter ausgeschaltet. `scanC` prüft die dritte Fläche
 weiterhin exakt ohne optionale Vorfilter. `--parity`, `--strategy` und
 `--generator` entfallen.
 
-Alle vier Suchwege unterstützen mehrere Worker und Teilbereiche.
+Alle vier Suchwege unterstützen mehrere Worker und Teilbereiche. Die CLI gibt
+die Sucheinstellungen vor dem Start und in der Abschlussübersicht aus.
 `--workers` und `--range-size` erwarten positive ganze Zahlen. Die Ausgabe nennt die Einstellungen und die Tripel-/Seitenpaaranzahl;
 nur direkte Brute Force liefert keinen Count. Seitenpaare entstehen pro Lauf,
 es gibt keinen dauerhaften Cache.
 
-`--profile` darf nur mit `--all` kombiniert werden. `--all` zeigt alle Ziegel
-statt der ersten drei. Ungültige Argumente oder Profile liefern Exitcode 2.
+`--profile` darf nur mit `--all` kombiniert werden. Nach der Suche zeigt die CLI
+eine sortierte Abschlussliste: ohne `--all` die ersten drei Ziegel, mit `--all`
+alle. Fortschritt, Ziegelzahl und Laufzeit stehen auf stderr und werden etwa
+sekündlich als einzelne Zeilen ausgegeben. Prozentwerte zählen abgeschlossene
+Kantenbereiche, nicht die verbleibende Zeit. Ctrl-C bricht kooperativ ab, gibt empfangene Ergebnisse
+als unvollständig aus und liefert Exitcode 130. Ungültige Argumente oder Profile
+liefern Exitcode 2.
 
 ### GUI
 
-Im Scheme `EulerZiegelApp` die App starten. Profilname, Start, Ende, Algorithmus
-und Ausführung (Direkt/SidePairs) sind editierbar. Alle
+Im Scheme `EulerZiegelApp` die App starten. Profilname, Start, Ende, Workerzahl,
+Bereichsgröße, Algorithmus und Ausführung (Direkt/SidePairs) sind editierbar. Alle
 Filteroptionen sind immer verfügbar. Filter, Workerzahl und Bereichsgröße
 bleiben beim Algorithmus- und Moduswechsel erhalten.
 
 **Profil laden…** und **Profil speichern…** verwenden dasselbe JSON-Format wie
-die CLI. Workerzahl und Bereichsgröße bleiben beim Laden/Speichern erhalten;
-Eingabefelder dafür gibt es noch nicht. Ladefehler erhalten die bisherigen Werte.
+die CLI. Workerzahl und Bereichsgröße müssen positive ganze Zahlen sein und bleiben beim
+Laden/Speichern erhalten. Ladefehler erhalten die bisherigen Werte.
 
-**Scan** startet die Suche; **Stop** bricht kooperativ ab und verwirft das Ergebnis.
-Ein sofortiger Neustart bleibt gegen verspätete Abschlüsse geschützt. Während der
-Suche sind Bearbeitung und Dateiaktionen gesperrt. Die Tabelle zeigt Kanten a/b/c,
+**Scan** startet die Suche; abgeschlossene Bereiche erscheinen laufend in der
+Tabelle. Während der Vorbereitung ist der Fortschritt unbestimmt; anschließend
+zeigt er den Anteil abgeschlossener Kantenbereiche, keine Zeitprognose. Bei großer
+Bereichsgröße können Aktualisierungen entsprechend spät erscheinen. Die Laufzeit
+wird während der Suche angezeigt und danach festgehalten.
+**Stop** bricht kooperativ ab; bereits angezeigte Ziegel bleiben als unvollständiges
+Ergebnis erhalten. Ein sofortiger Neustart bleibt gegen verspätete Abschlüsse geschützt.
+Während der Suche sind Bearbeitung und Dateiaktionen gesperrt. Die Tabelle zeigt Kanten a/b/c,
 ist numerisch über Spaltenköpfe sortierbar und behält die Sortierwahl beim nächsten
 Lauf. Ein neuer Lauf leert die vorherigen Ergebnisse und die Auswahl.
 „Nur primitive Ziegel“ filtert die Ansicht nach dem gemeinsamen ggT der drei
@@ -168,6 +179,12 @@ let configuration = try BrickSearchConfiguration(
 let result = try await EulerCore.search(configuration)
 let bricks = result.bricks
 ```
+
+Für laufende Ergebnisse liefert `EulerCore.batches(configuration)` eine
+`AsyncThrowingStream` abgeschlossener, disjunkter Bereiche in Abschlussreihenfolge.
+Jedes Element enthält Bereichsgrenzen, Ziegel und den zugehörigen optionalen
+Tripelcount; mehrere Worker müssen nicht aufeinander warten. Die Folge beginnt
+ihre Arbeit beim Erstellen und unterstützt kooperativen Task-Abbruch.
 
 Der Bereich gilt für alle drei Kanten. Die maximale Kante ist
 `EulerCore.maximumEdge` (2.147.483.647). Ungültige Einstellungen werfen

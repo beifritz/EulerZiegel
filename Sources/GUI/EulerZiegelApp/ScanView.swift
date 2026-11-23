@@ -32,8 +32,19 @@ struct ScanView: View {
 
             Divider()
             if viewModel.isScanning {
-                ProgressView("Suche läuft…")
+                if let progress = viewModel.progress {
+                    ProgressView(value: progress) {
+                        Text("Bereiche abgeschlossen: \(progress, format: .percent.precision(.fractionLength(0)))")
+                    }
                     .progressViewStyle(.linear)
+                } else {
+                    ProgressView("Vorbereitung / erster Bereich läuft…")
+                        .progressViewStyle(.linear)
+                }
+            }
+            if viewModel.isScanning || !viewModel.resultDescription.isEmpty {
+                Text("Laufzeit: \(viewModel.elapsed.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated)))")
+                    .monospacedDigit()
             }
             Toggle("Nur primitive Ziegel", isOn: $viewModel.onlyPrimitive)
             Text("Ziegel: \(viewModel.brickCount) sichtbar / \(viewModel.totalBrickCount) insgesamt")
@@ -154,6 +165,8 @@ private struct ProfileEditor: View {
             TextField("Profilname", text: $viewModel.profileName)
             TextField("Start", text: $viewModel.startText)
             TextField("Ende", text: $viewModel.endText)
+            TextField("Workerzahl", text: $viewModel.workersText)
+            TextField("Bereichsgröße", text: $viewModel.rangeSizeText)
             Picker("Algorithmus", selection: $viewModel.algorithm) {
                 Text("Euklid").tag(BrickSearchAlgorithm.euclid)
                 Text("Brute Force").tag(BrickSearchAlgorithm.bruteForce)
