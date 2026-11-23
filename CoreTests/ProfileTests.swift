@@ -99,7 +99,7 @@ struct ProfileTests {
         #expect(try RunProfileStore.load(from: url) == original)
     }
 
-    @Test("Bisherige CLI-Argumente und Standardwerte bleiben erhalten")
+    @Test("CLI übernimmt Grenzen, Modus und Ausgabeoptionen")
     func directArguments() throws {
         let defaults = try CLIOptions.parse([])
         #expect(defaults.start == 1)
@@ -152,20 +152,6 @@ struct ProfileTests {
         #expect(model.errorMessage != nil)
     }
 
-    @Test("GUI-Suche verwendet den bearbeiteten Bereich und das Verfahren")
-    @MainActor
-    func guiScan() async throws {
-        let model = ScanViewModel()
-        model.endText = "240"
-        model.algorithm = .bruteForce
-        model.scan()
-        let deadline = ContinuousClock.now.advanced(by: .seconds(10))
-        while model.isScanning && ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        #expect(!model.isScanning)
-        #expect(model.brickCount == 1)
-    }
 }
 
 @Test("Alle hinterlegten Profile verwenden das aktuelle Format", arguments: [
@@ -189,4 +175,45 @@ func storedProfiles(path: String) throws {
     let output = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
     #expect(Set(output.keys) == expectedKeys)
     #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)) == profile)
+}
+
+extension ProfileTests {
+    @Test("CLI und Profil erhalten alle Algorithmus-, Modus- und Filterkombinationen")
+    func cliAlgorithms() throws {
+        let defaults = try CLIOptions.parse([])
+        #expect(defaults.profile.algorithm == .euclid)
+        #expect(defaults.profile.mode == .sidePairs)
+        #expect(defaults.profile.workers == 1)
+        #expect(defaults.profile.rangeSize == 100_000)
+        for algorithm in ["euclid", "brute-force"] {
+            for mode in ["direct", "side-pairs"] {
+                for filter in ["none", "parity", "residues", "parity,residues"] {
+                    let options = try CLIOptions.parse([
+                        "--algo", algorithm, "--mode", mode, "--filters", filter,
+                        "--workers", "3", "--range-size", "71"
+                    ])
+                    #expect(options.profile.algorithm.rawValue == algorithm)
+                    #expect(options.profile.mode.rawValue == mode)
+                    #expect(options.profile.filters.rawValue == filter)
+                    #expect(options.profile.workers == 3)
+                    #expect(options.profile.rangeSize == 71)
+                    #expect(try RunProfileStore.decode(RunProfileStore.encode(options.profile)) == options.profile)
+                }
+            }
+        }
+    }
+
+    @Test(arguments: [
+        ["--workers"], ["--mode"], ["--workers", "0"], ["--range-size", "-1"],
+        ["--workers", "abc"], ["--range-size", "999999999999999999999999"],
+        ["--algo", "unknown"], ["--mode", "unknown"],
+        ["--parity", "odd-stride"],
+        ["--algo", "brute-force", "--filters", "unknown"],
+        ["--strategy", "side-pair"], ["--generator", "mn"],
+        ["--workers", "2", "--profile", "x.json"],
+        ["--profile", "x.json", "--range-size", "71"]
+    ])
+    func invalidCLI(arguments: [String]) {
+        #expect(throws: ProfileError.self) { try CLIOptions.parse(arguments) }
+    }
 }

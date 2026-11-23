@@ -106,6 +106,17 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Changed
 
+- Tests gestrafft: 63 statt 75 Testdeklarationen. Wiederholte Ergebnis-/Count-
+  und CLI-/Profilvergleiche gebündelt; Grenzfälle in gemeinsame Matrix übernommen.
+  CLI-Tests nach ProfileTests, GUI-Wechseltest nach ScanLifecycleTests und
+  Primitivitätstest nach CoreTests verschoben. Redundanten GUI-Pollingtest entfernt.
+- Workerüberlappung über Startbarriere statt 30-ms-Wartezeit geprüft; direkter
+  Abbruchtest löst Task-Abbruch in der laufenden Bereichsfunktion gezielt aus
+  statt Arbeitsbeginn nach 10 ms anzunehmen. Öffentliche Vorab-Abbruchprüfung
+  und aktive Bereichsabbruchtests bleiben separat erhalten.
+- Nur Quelltext/Diff geprüft. Build und Tests auf ausdrücklichen Wunsch von [VI]
+  verschoben; ausstehende Validierung in ProjectNotes festgehalten.
+
 - Core nach `Sources/Core/API`, `Search` und `Math` gegliedert; Xcode-Verweise
   über die IDE nachgeführt. AGENTS beschreibt zusätzlich Zuständigkeiten von
   CLI, GUI und gemeinsamer Configuration; diese bleiben außerhalb des Core.

@@ -148,15 +148,6 @@ struct ScanLifecycleTests {
     }
 }
 
-@Test("Primitivität prüft den gemeinsamen ggT aller drei positiven Kanten")
-func brickPrimitivity() {
-    #expect(Brick(a: 240, b: 117, c: 44).isPrimitive)
-    #expect(!Brick(a: 480, b: 234, c: 88).isPrimitive)
-    #expect(Brick(a: 6, b: 10, c: 15).isPrimitive)
-    #expect(!Brick(a: 1, b: 1, c: 0).isPrimitive)
-    #expect(!Brick(a: 1, b: 1, c: Int.min).isPrimitive)
-}
-
 @Test("Ansichtsfilter erhält Ergebnis, Profil und Sortierung und bereinigt die Auswahl")
 @MainActor
 func primitiveResultFilter() async throws {
@@ -212,4 +203,38 @@ func brickDetailsArithmetic() throws {
     #expect(large.spaceDiagonal.isFinite)
     #expect(large.relativeB == 1)
     #expect(large.relativeC == 1)
+}
+
+extension ScanLifecycleTests {
+    @Test @MainActor func guiKeepsExplicitAlgorithm() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let profile = RunProfile(name: "SidePair", end: 240, algorithm: .bruteForce,
+                                 workers: 3, rangeSize: 71, filters: .parityAndResidues)
+        try RunProfileStore.save(profile, to: url)
+        let model = ScanViewModel()
+        model.loadProfile(from: url)
+        #expect(try model.makeProfile() == profile)
+        model.scan()
+        await model.scanTask?.value
+        #expect(model.brickCount == 1)
+        #expect(model.errorMessage == nil)
+        model.mode = .direct
+        let reference = try model.makeProfile()
+        #expect(reference.workers == 3)
+        #expect(reference.rangeSize == 71)
+        #expect(reference.filters == .parityAndResidues)
+        model.algorithm = .euclid
+        model.scan()
+        await model.scanTask?.value
+        #expect(model.brickCount == 1)
+        #expect(model.errorMessage == nil)
+        model.mode = .sidePairs
+        model.algorithm = .bruteForce
+        model.filters = .residues
+        model.algorithm = .euclid
+        #expect(model.filters == .residues)
+        model.mode = .direct
+        #expect(model.filters == .residues)
+    }
 }

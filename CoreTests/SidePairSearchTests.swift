@@ -1,4 +1,5 @@
 import Testing
+@testable import EulerZiegelCore
 
 @Test func searchCounts() async throws {
     for range in [1...3, 1...240, 45...240, 88...480, 240...240] {
@@ -19,7 +20,6 @@ import Testing
         }
     }
 }
-@testable import EulerZiegelCore
 
 private func reference(_ range: ClosedRange<Int>) -> [Brick] {
     var result: [Brick] = []
@@ -74,16 +74,6 @@ private func reference(_ range: ClosedRange<Int>) -> [Brick] {
     }
 }
 
-@Test func cancellation() async throws {
-    let config = try BrickSearchConfiguration(from: 1, to: 100_000, algorithm: .bruteForce)
-    let parallel = try RangeConfiguration(rangeSize: 1000, maximumConcurrentTasks: 2)
-    let task = Task {
-        withUnsafeCurrentTask { $0?.cancel() }
-        return try await SearchDispatcher.search(config, parallel: parallel).bricks
-    }
-    await #expect(throws: CancellationError.self) { try await task.value }
-}
-
 @Test func globalLowerBoundAndEarlyExit() async throws {
     let full = try BrickSearchConfiguration(from: 1, to: 240)
     let clipped = try BrickSearchConfiguration(from: 45, to: 240)
@@ -102,7 +92,7 @@ private actor WorkerProbe {
     private(set) var active = 0
     private(set) var peak = 0
     private(set) var started = 0
-    private var waiter: CheckedContinuation<Void, Never>?
+    private var waiters: [CheckedContinuation<Void, Never>] = []
     private let threshold: Int
 
     init(threshold: Int) { self.threshold = threshold }
@@ -111,14 +101,18 @@ private actor WorkerProbe {
         active += 1
         started += 1
         peak = max(peak, active)
-        if started >= threshold { waiter?.resume(); waiter = nil }
+        if started >= threshold {
+            let ready = waiters
+            waiters = []
+            for waiter in ready { waiter.resume() }
+        }
     }
 
     func leave() { active -= 1 }
 
     func waitUntilStarted() async {
         if started >= threshold { return }
-        await withCheckedContinuation { waiter = $0 }
+        await withCheckedContinuation { waiters.append($0) }
     }
 }
 
@@ -130,7 +124,8 @@ private actor WorkerProbe {
         { range in
             await probe.enter()
             do {
-                try await Task.sleep(for: .milliseconds(30))
+                await probe.waitUntilStarted()
+                try Task.checkCancellation()
                 await probe.leave()
                 return RangeResult(largestEdgeRange: range, bricks: [])
             } catch {
@@ -290,19 +285,6 @@ private actor WorkerProbe {
     task.cancel()
     await #expect(throws: CancellationError.self) { try await task.value }
     #expect(await probe.active == 0)
-}
-
-@Test func singleWorkerMatchesSerialAndParallel() async throws {
-    for method in [BrickSearchAlgorithm.euclid, .bruteForce] {
-        for range in [1...1000, 100...300, 1...3] {
-            let config = try BrickSearchConfiguration(from: range.lowerBound, to: range.upperBound, algorithm: method)
-            let serial = try await searchWithCounts(config).bricks
-            let one = try RangeConfiguration(rangeSize: 71, maximumConcurrentTasks: 1)
-            let many = try RangeConfiguration(rangeSize: 71, maximumConcurrentTasks: 3)
-            #expect(try await SearchDispatcher.search(config, parallel: one).bricks == serial)
-            #expect(try await SearchDispatcher.search(config, parallel: many).bricks == serial)
-        }
-    }
 }
 
 @Test func primitivePairsMatchIndependentEnumeration() throws {

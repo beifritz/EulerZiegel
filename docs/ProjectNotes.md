@@ -21,6 +21,20 @@ frühere Planungsstände bleiben über Git nachvollziehbar.
   exakte Zählwerte, vermutetes Wachstum sowie obere und untere Schranken.
   Beobachtung, Vermutung und Beweis ausdrücklich unterscheiden.
 
+## Nächstes: Testbereinigung validieren
+
+- Testcode am 23.11.2026 gestrafft; auf ausdrücklichen Wunsch von [VI]
+  noch nicht gebaut oder ausgeführt. Die früheren 147 bestandenen Fälle
+  beziehen sich auf den Stand vor dieser Bereinigung.
+- Nächste Runde: Scheme `EulerZiegelCore` mit Testtarget bauen und Tests ausführen.
+  Compiler-/Testfehler beheben, besonders Worker-Barriere und deterministischen
+  Abbruch der direkten Bereichsfunktionen prüfen. Erst dann Bereinigung als
+  validiert abschließen und diesen Abschnitt entfernen.
+- Gemeinsame Ergebnis-/Countmatrix deckt alle vier Suchwege, Filter und 1/3 Worker
+  ab. CLI-/Profilmatrix zusammengeführt; doppelte Vergleiche und GUI-Pollingtest
+  entfernt. Unabhängige Paarreferenz, Zahlen-/Bereichsgrenzen, Speicherfreigabe
+  und GUI-Neustartschutz bleiben erhalten. Produktionscode unverändert.
+
 ## Später, bei konkretem Bedarf
 
 - Entscheiden, welche zusätzlichen Eigenschaften oder Sortierungen beim Erkunden

@@ -4,9 +4,12 @@ import Testing
 
 @Suite("Algorithmus und Ausführungsmodus")
 struct AlgorithmSelectionTests {
-    @Test(arguments: [(1, 240), (45, 240), (88, 480), (240, 240), (239, 240)])
+    @Test(arguments: [(1, 3), (1, 240), (44, 240), (45, 240), (88, 480), (100, 300), (240, 240), (239, 240), (1, 1000)])
     func algorithmsAgree(bounds: (Int, Int)) async throws {
-        let reference = EuclidDirectSearch.buildBricks(aStart: bounds.0, aEnd: bounds.1)
+        let reference = BruteForceDirectSearch.scan(from: bounds.0, to: bounds.1, filters: [])
+        let expectedCount = EuclidDirectSearch.generateTriplets(
+            aStart: bounds.0, aEnd: bounds.1, bothLegsInRange: true
+        ).count
         for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
             for mode in [BrickSearchMode.direct, .sidePairs] {
                 let workers = [1, 3]
@@ -18,16 +21,16 @@ struct AlgorithmSelectionTests {
                             filters: filter, workers: workerCount, rangeSize: 71
                         )
                         let result = try await EulerCore.search(config)
-                        #expect(result.bricks == reference.bricks)
+                        #expect(result.bricks == reference)
                         #expect(result.tripletCount == (algorithm == .bruteForce && mode == .direct
-                            ? nil : reference.tripletCount))
+                            ? nil : expectedCount))
                     }
                 }
             }
         }
     }
 
-    @Test func invalidCoreCombinations() throws {
+    @Test func unknownFilterBitsAreRejected() {
         #expect(throws: BrickSearchError.invalidFilters) {
             try BrickSearchConfiguration(from: 1, to: 240, algorithm: .bruteForce, filters: .init(rawValue: 4))
         }
@@ -52,81 +55,10 @@ struct AlgorithmSelectionTests {
         #expect(calls == 3)
     }
 
-    @Test func cliAlgorithms() throws {
-        let defaults = try CLIOptions.parse([])
-        #expect(defaults.profile.algorithm == .euclid)
-        #expect(defaults.profile.mode == .sidePairs)
-        #expect(defaults.profile.workers == 1)
-        #expect(defaults.profile.rangeSize == 100_000)
-        for filter in ["none", "parity", "residues", "parity,residues"] {
-            let options = try CLIOptions.parse([
-                "--algo", "brute-force", "--filters", filter, "--workers", "3", "--range-size", "71"
-            ])
-            #expect(options.profile.filters.rawValue == filter)
-            #expect(options.profile.workers == 3)
-            #expect(options.profile.rangeSize == 71)
-            #expect(try RunProfileStore.decode(RunProfileStore.encode(options.profile)) == options.profile)
-        }
-        for algorithm in ["euclid", "brute-force"] {
-            let direct = try CLIOptions.parse(["--algo", algorithm, "--mode", "direct", "--workers", "3", "--range-size", "71"])
-            #expect(direct.profile.workers == 3)
-            #expect(direct.profile.rangeSize == 71)
-            #expect(try RunProfileStore.decode(RunProfileStore.encode(direct.profile)) == direct.profile)
-        }
-        #expect(try CLIOptions.parse(["--mode", "direct", "--algo", "brute-force", "--filters", "none"])
-            .profile.filters == .none)
-    }
-
-    @Test(arguments: [
-        ["--workers"], ["--mode"], ["--workers", "0"], ["--range-size", "-1"],
-        ["--workers", "abc"], ["--range-size", "999999999999999999999999"],
-        ["--algo", "unknown"], ["--mode", "unknown"],
-        ["--parity", "odd-stride"],
-        ["--algo", "brute-force", "--filters", "unknown"],
-        ["--strategy", "side-pair"], ["--generator", "mn"],
-        ["--workers", "2", "--profile", "x.json"],
-        ["--profile", "x.json", "--range-size", "71"]
-    ])
-    func invalidCLI(arguments: [String]) {
-        #expect(throws: ProfileError.self) { try CLIOptions.parse(arguments) }
-    }
-
-    @Test @MainActor func guiKeepsExplicitAlgorithm() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
-        defer { try? FileManager.default.removeItem(at: url) }
-        let profile = RunProfile(name: "SidePair", end: 240, algorithm: .bruteForce,
-                                 workers: 3, rangeSize: 71, filters: .parityAndResidues)
-        try RunProfileStore.save(profile, to: url)
-        let model = ScanViewModel()
-        model.loadProfile(from: url)
-        #expect(try model.makeProfile() == profile)
-        model.scan()
-        await model.scanTask?.value
-        #expect(model.brickCount == 1)
-        #expect(model.errorMessage == nil)
-        model.mode = .direct
-        let reference = try model.makeProfile()
-        #expect(reference.workers == 3)
-        #expect(reference.rangeSize == 71)
-        #expect(reference.filters == .parityAndResidues)
-        model.algorithm = .euclid
-        model.scan()
-        await model.scanTask?.value
-        #expect(model.brickCount == 1)
-        #expect(model.errorMessage == nil)
-        model.mode = .sidePairs
-        model.algorithm = .bruteForce
-        model.filters = .residues
-        model.algorithm = .euclid
-        #expect(model.filters == .residues)
-        model.mode = .direct
-        #expect(model.filters == .residues)
-    }
-
-    @Test func explicitAlgorithmCancellation() async throws {
+    @Test(arguments: [1, 3]) func explicitAlgorithmCancellation(workers: Int) async throws {
         for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
             for mode in [BrickSearchMode.direct, .sidePairs] {
-                let config = try BrickSearchConfiguration(from: 1, to: 240, algorithm: algorithm, mode: mode)
+                let config = try BrickSearchConfiguration(from: 1, to: 240, algorithm: algorithm, mode: mode, workers: workers)
                 let task = Task {
                     withUnsafeCurrentTask { $0?.cancel() }
                     return try await EulerCore.search(config)
@@ -140,6 +72,7 @@ struct AlgorithmSelectionTests {
 
 extension AlgorithmSelectionTests {
     @Test func residueFilterAndUpperBoundary() async throws {
+        #expect(EulerCore.maximumEdge == Int(Int32.max))
         let off: BrickSearchFilters = []
         let on: BrickSearchFilters = .residues
         #expect(off.allowsSquareCandidate(3))
@@ -158,13 +91,7 @@ extension AlgorithmSelectionTests {
 }
 
 extension AlgorithmSelectionTests {
-    @Test func mnFiltersInCLIAndProfile() throws {
-        for filter in ["none", "parity", "residues", "parity,residues"] {
-            let options = try CLIOptions.parse(["--algo", "euclid", "--filters", filter])
-            #expect(options.profile.mode == .sidePairs)
-            #expect(options.profile.filters.rawValue == filter)
-            #expect(try RunProfileStore.decode(RunProfileStore.encode(options.profile)) == options.profile)
-        }
+    @Test func mnFiltersAtUpperBoundary() throws {
         let maximum = EulerCore.maximumEdge
         let scale = maximum / 4
         let config = try BrickSearchConfiguration(
@@ -203,21 +130,25 @@ func directRangeCoverage(algorithm: BrickSearchAlgorithm) async throws {
     }
 }
 
-@Test("Direkte Bereichssuche bricht während der Arbeit kooperativ ab",
+@Test("Direkte Bereichsfunktion prüft Task-Abbruch während der Berechnung",
       arguments: [BrickSearchAlgorithm.euclid, .bruteForce])
 func directRangeCancellation(algorithm: BrickSearchAlgorithm) async throws {
-    let config = try BrickSearchConfiguration(from: 1, to: 100_000, algorithm: algorithm,
-                                              mode: .direct, workers: 3, rangeSize: 10_000)
-    let task = Task { try await EulerCore.search(config) }
-    try await Task.sleep(for: .milliseconds(10))
-    task.cancel()
+    let task = Task {
+        var checks = 0
+        func checkCancellation() throws {
+            checks += 1
+            if checks == 3 { withUnsafeCurrentTask { $0?.cancel() } }
+            try Task.checkCancellation()
+        }
+        switch algorithm {
+        case .euclid:
+            let prepared = try EuclidDirectSearch.prepare(aStart: 1, aEnd: 1000, checkCancellation: {})
+            _ = try EuclidDirectSearch.scan(prepared, largestEdges: 1...1000,
+                                           checkCancellation: checkCancellation)
+        case .bruteForce:
+            _ = try BruteForceDirectSearch.scan(from: 1, to: 1000, filters: [], largestEdges: 1...1000,
+                                                checkCancellation: checkCancellation)
+        }
+    }
     await #expect(throws: CancellationError.self) { try await task.value }
-}
-
-@Test("Euklid direkt akzeptiert alle Filter in CLI und Profil", arguments: ["none", "parity", "residues", "parity,residues"])
-func directEuclidFilterProfile(filter: String) throws {
-    let options = try CLIOptions.parse(["--algo", "euclid", "--mode", "direct", "--filters", filter,
-                                       "--workers", "3", "--range-size", "71"])
-    #expect(options.profile.filters.rawValue == filter)
-    #expect(try RunProfileStore.decode(RunProfileStore.encode(options.profile)) == options.profile)
 }

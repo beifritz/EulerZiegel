@@ -4,38 +4,10 @@
 //
 
 import Testing
-
-@Test func asyncCountsMatchReference() async throws {
-    for bounds in [(1, 3), (1, 240), (45, 240), (88, 480)] {
-        let expected = EuclidDirectSearch.buildBricks(aStart: bounds.0, aEnd: bounds.1)
-        for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
-            for workers in [1, 3] {
-                let config = try BrickSearchConfiguration(
-                    from: bounds.0, to: bounds.1, algorithm: algorithm, workers: workers, rangeSize: 71
-                )
-                let actual = try await EulerCore.search(config)
-                #expect(actual.bricks == expected.bricks)
-                #expect(actual.tripletCount == expected.tripletCount)
-            }
-        }
-    }
-}
+@testable import EulerZiegelCore
 
 @Suite("Core-Suche")
 struct CoreIntegrationTests {
-    @Test("Seriell und parallel entsprechen der unabhängigen Referenz",
-          arguments: [(1, 1000), (44, 240), (45, 240), (88, 480), (240, 240)])
-    func compare(bounds: (Int, Int)) async throws {
-        let expected = BruteForceDirectSearch.scan(from: bounds.0, to: bounds.1, filters: [])
-        for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
-            for workers in [1, 3] {
-                let config = try BrickSearchConfiguration(
-                    from: bounds.0, to: bounds.1, algorithm: algorithm, workers: workers, rangeSize: 71
-                )
-                #expect(try await EulerCore.search(config).bricks == expected)
-            }
-        }
-    }
 
     @Test("Ungültige Grenzen werden geworfen statt einen Range-Trap auszulösen",
           arguments: [(0, 10), (10, 1), (1, Int.max)])
@@ -45,27 +17,8 @@ struct CoreIntegrationTests {
         }
     }
 
-    @Test("Neue Obergrenze mit engem Brute-Force-Bereich")
-    func upperBoundary() async throws {
-        #expect(EulerCore.maximumEdge == Int(Int32.max))
-        let config = try BrickSearchConfiguration(
-            from: EulerCore.maximumEdge - 4, to: EulerCore.maximumEdge, algorithm: .bruteForce
-        )
-        #expect(try await EulerCore.search(config).bricks.isEmpty)
-    }
-
-    @Test("Task-Abbruch wird durch die Fassade weitergegeben", arguments: [1, 2])
-    func cancellation(workers: Int) async throws {
-        let config = try BrickSearchConfiguration(from: 1, to: 1000, workers: workers, rangeSize: 71)
-        let task = Task {
-            withUnsafeCurrentTask { $0?.cancel() }
-            return try await EulerCore.search(config)
-        }
-        await #expect(throws: CancellationError.self) { try await task.value }
-    }
 }
 
-@testable import EulerZiegelCore
 
 @Suite("Mathematische Hilfsfunktionen")
 struct MathHelpersTests {
@@ -178,17 +131,6 @@ struct BrickSearchResultTests {
         #expect(result.tripletCount == usableTriplets.count)
     }
 
-    @Test("Brute Force hat keine Tripelanzahl", arguments: [
-        BrickSearchFilters(), .parity, .residues, [.parity, .residues]
-    ])
-    func bruteForceCounts(filters: BrickSearchFilters) async throws {
-        let result = try await EulerCore.search(BrickSearchConfiguration(
-            from: 1, to: 240, algorithm: .bruteForce, mode: .direct, filters: filters
-        ))
-        #expect(result.bricks == [Brick(a: 44, b: 117, c: 240)])
-        #expect(result.tripletCount == nil)
-    }
-
     @Test("Leere und ungültige Euclid-Bereiche liefern null Tripel",
           arguments: [(1, 2), (0, 10), (10, 1)])
     func emptyCounts(bounds: (Int, Int)) {
@@ -230,44 +172,6 @@ struct BrickTests {
         #expect(bricks.count == 10)
     }
 
-    @Test("Paritätsstrategien liefern identische Ergebnisse")
-    func bruteForceParityStrategiesAgree() {
-        let exhaustive = BruteForceDirectSearch.scan(
-            from: 1,
-            to: 1_000,
-            filters: []
-        )
-        let oddStride = BruteForceDirectSearch.scan(
-            from: 1,
-            to: 1_000,
-            filters: .parity
-        )
-
-        #expect(oddStride == exhaustive)
-    }
-
-    @Test("Öffentliche Suche delegiert an die direkten Referenzen")
-    func directSearchAPI() async throws {
-        for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
-            let configuration = try BrickSearchConfiguration(from: 1, to: 240, algorithm: algorithm, mode: .direct)
-            let actual = try await EulerCore.search(configuration)
-            let reference = algorithm == .euclid
-                ? EuclidDirectSearch.buildBricks(aStart: 1, aEnd: 240).bricks
-                : BruteForceDirectSearch.scan(from: 1, to: 240, filters: [])
-            #expect(actual.bricks == reference)
-        }
-    }
-
-    @Test("Beide Suchstrategien liefern bis 1000 dieselben Ziegel")
-    func searchStrategiesAgree() {
-        let euclid = EuclidDirectSearch.buildBricks(aStart: 1, aEnd: 1_000).bricks
-        let bruteForce = BruteForceDirectSearch.scan(
-            from: 1,
-            to: 1_000, filters: .parity)
-
-        #expect(euclid.count == 10)
-        #expect(euclid == bruteForce)
-    }
 }
 
 extension MathHelpersTests {
@@ -306,4 +210,13 @@ extension MathHelpersTests {
             #expect(isSquare(value) == squares.contains(value))
         }
     }
+}
+
+@Test("Primitivität prüft den gemeinsamen ggT aller drei positiven Kanten")
+func brickPrimitivity() {
+    #expect(Brick(a: 240, b: 117, c: 44).isPrimitive)
+    #expect(!Brick(a: 480, b: 234, c: 88).isPrimitive)
+    #expect(Brick(a: 6, b: 10, c: 15).isPrimitive)
+    #expect(!Brick(a: 1, b: 1, c: 0).isPrimitive)
+    #expect(!Brick(a: 1, b: 1, c: Int.min).isPrimitive)
 }
