@@ -1,0 +1,12 @@
+%% Ist-Zustand: genau ein ausgewählter Suchweg pro Lauf
+flowchart TD
+    A["EulerCore.search"] --> B["SearchDispatcher.ranges<br/>Bereichsfunktion auswählen"]
+    B --> C["RangeResults: erste Nachfrage<br/>Einmalige Vorbereitung"]
+    C --> D{"workers?"}
+    D -->|1| S["Bereiche direkt nacheinander"]
+    D -->|"> 1"| P["Begrenzte Task-Gruppe"]
+    S --> H["Ausgewählte Bereichsfunktion<br/>Rechenschleifen des Suchverfahrens"]
+    P --> H
+    H --> R["RangeResult"]
+    R --> G["SearchDispatcher.search<br/>Sammeln und sortieren"]
+    G --> O["BrickSearchResult"]

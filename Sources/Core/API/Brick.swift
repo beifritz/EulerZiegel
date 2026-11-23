@@ -7,7 +7,7 @@
 
 
 //
-//  CoreAPI
+//  API
 //
 //  Wertetyp für Eulersche Backsteine (kanonisch A > B > C, ohne Precondition).
 //  Hotpath-Init: branch-optimierte Sortierung ohne Array-Allokation.

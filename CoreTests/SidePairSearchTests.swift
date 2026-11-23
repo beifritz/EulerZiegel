@@ -12,7 +12,7 @@ import Testing
             #expect(serial.bricks == reference(range))
             for workers in [1, 3] {
                 let options = try RangeConfiguration(rangeSize: 71, maximumConcurrentTasks: workers)
-                let parallel = try await searchParallelWithCounts(config, parallel: options)
+                let parallel = try await SearchDispatcher.search(config, parallel: options)
                 #expect(parallel.tripletCount == expected)
                 #expect(parallel.bricks == serial.bricks)
             }
@@ -64,9 +64,9 @@ private func reference(_ range: ClosedRange<Int>) -> [Brick] {
             if range == 1...1000 { #expect(serial.count == 10) }
             for size in [1, 71, 1000] {
                 let parallel = try RangeConfiguration(rangeSize: size, maximumConcurrentTasks: 3)
-                #expect(try await searchParallelWithCounts(config, parallel: parallel).bricks == serial)
+                #expect(try await SearchDispatcher.search(config, parallel: parallel).bricks == serial)
                 var ranges: [ClosedRange<Int>] = []
-                for try await result in searchRanges(config, parallel: parallel) { ranges.append(result.largestEdgeRange) }
+                for try await result in SearchDispatcher.ranges(config, parallel: parallel) { ranges.append(result.largestEdgeRange) }
                 let covered = ranges.flatMap { Array($0) }.sorted()
                 #expect(covered == Array(range))
             }
@@ -79,7 +79,7 @@ private func reference(_ range: ClosedRange<Int>) -> [Brick] {
     let parallel = try RangeConfiguration(rangeSize: 1000, maximumConcurrentTasks: 2)
     let task = Task {
         withUnsafeCurrentTask { $0?.cancel() }
-        return try await searchParallelWithCounts(config, parallel: parallel).bricks
+        return try await SearchDispatcher.search(config, parallel: parallel).bricks
     }
     await #expect(throws: CancellationError.self) { try await task.value }
 }
@@ -91,7 +91,7 @@ private func reference(_ range: ClosedRange<Int>) -> [Brick] {
     #expect(!(try await searchWithCounts(clipped).bricks).contains(Brick(a: 240, b: 117, c: 44)))
     let options = try RangeConfiguration(rangeSize: 50, maximumConcurrentTasks: 2)
     var count = 0
-    for try await _ in searchRanges(full, parallel: options) {
+    for try await _ in SearchDispatcher.ranges(full, parallel: options) {
         count += 1
         break
     }
@@ -187,7 +187,7 @@ private actor WorkerProbe {
             let pairs = try sidePairs(configuration: config, largestEdges: range, primitives: [])
             #expect(pairs.mapValues { $0.sorted() } == referencePairs)
             #expect(try await searchWithCounts(config).bricks == expected)
-            #expect(try await searchParallelWithCounts(config, parallel: parallel).bricks == expected)
+            #expect(try await SearchDispatcher.search(config, parallel: parallel).bricks == expected)
         }
     }
     let config = try BrickSearchConfiguration(from: 1, to: 1000, algorithm: .bruteForce, filters: [.parity, .residues])
@@ -213,7 +213,7 @@ private actor WorkerProbe {
     let narrow = try BrickSearchConfiguration(from: (maximum - 4), to: maximum, algorithm: .bruteForce)
     let expected = try await searchWithCounts(narrow).bricks
     let parallel = try RangeConfiguration(rangeSize: 2, maximumConcurrentTasks: 2)
-    #expect(try await searchParallelWithCounts(narrow, parallel: parallel).bricks == expected)
+    #expect(try await SearchDispatcher.search(narrow, parallel: parallel).bricks == expected)
 }
 
 @Test func exactPrimitiveGeneratorBound() {
@@ -230,7 +230,7 @@ private actor WorkerProbe {
 @Test func releasesConsumedResultGroup() async throws {
     let config = try BrickSearchConfiguration(from: 1, to: 4, algorithm: .bruteForce)
     let options = try RangeConfiguration(rangeSize: 1, maximumConcurrentTasks: 2)
-    var iterator = searchRanges(config, parallel: options).makeAsyncIterator()
+    var iterator = SearchDispatcher.ranges(config, parallel: options).makeAsyncIterator()
     #expect(try await iterator.next() != nil)
     #expect(try await iterator.next() != nil)
     #expect(try await iterator.next() != nil)
@@ -299,8 +299,8 @@ private actor WorkerProbe {
             let serial = try await searchWithCounts(config).bricks
             let one = try RangeConfiguration(rangeSize: 71, maximumConcurrentTasks: 1)
             let many = try RangeConfiguration(rangeSize: 71, maximumConcurrentTasks: 3)
-            #expect(try await searchParallelWithCounts(config, parallel: one).bricks == serial)
-            #expect(try await searchParallelWithCounts(config, parallel: many).bricks == serial)
+            #expect(try await SearchDispatcher.search(config, parallel: one).bricks == serial)
+            #expect(try await SearchDispatcher.search(config, parallel: many).bricks == serial)
         }
     }
 }

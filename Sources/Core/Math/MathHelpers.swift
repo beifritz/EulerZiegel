@@ -6,7 +6,7 @@
 //
 
 //
-//  CoreImpl
+//  Math
 //
 
 import Foundation

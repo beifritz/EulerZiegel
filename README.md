@@ -137,6 +137,25 @@ Optionale Felder dürfen fehlen; beim Speichern werden ihre Defaults ausgegeben.
 `Sources/Configuration` enthält Dateiformat und Dateiverwaltung und wird
 von CLI, GUI und Tests geteilt; diese Quellen gehören nicht zum Core-Framework.
 
+## Quellstruktur
+
+```text
+Sources/
+├── Core/
+│   ├── API/     Öffentliche Konfiguration, Brick, BrickSearchResult und EulerCore
+│   ├── Search/  SearchDispatcher, RangeResults und Suchverfahren
+│   └── Math/    Euclid-Parameter, Tripelgenerator, Triplet und MathHelpers
+├── CLI/        Kommandozeilenbedienung
+├── GUI/        SwiftUI-Oberfläche und Ansichtsmodell
+└── Configuration/  Gemeinsame JSON-Profile für CLI und GUI
+```
+
+`EuclidDirectSearch` und `BruteForceDirectSearch` implementieren die direkten
+Verfahren. `SidePairSearch.swift` enthält beide Seitenpaarerzeuger und den
+geteilten `scanC`. Es gibt keine vier zusätzlichen Wrapper-Typen.
+Die Vorbereitung erfolgt verzögert bei erster Bereichsnachfrage; die vier Wege
+werden nicht vorab ausgeführt. `RangeResults` bleibt eine `AsyncSequence`.
+
 ## Asynchrone Core-Schnittstelle
 
 Ein primärer Einstieg nimmt eine unveränderliche, validierte Konfiguration an:
@@ -157,6 +176,7 @@ Der Bereich gilt für alle drei Kanten. Die maximale Kante ist
 und wird vollständig im Speicher gesammelt. `tripletCount` zählt erzeugte
 Tripel/Seitenpaare einschließlich Skalierungen; bei direkter Brute Force ist es `nil`.
 
+`SearchDispatcher` wählt die Bereichsfunktion und sammelt ihre Ergebnisse.
 `RangeResults` verwaltet intern Bereiche, begrenzte Parallelität und Abbruch.
 Ein Worker ruft dieselbe Bereichsfunktion direkt auf, mehrere verwenden Tasks.
 Die Vorbereitung erfolgt einmal pro Iterator bei erster Nachfrage. Teilbereiche
@@ -180,7 +200,7 @@ Die früheren synchronen Fassaden (`runScan`, `runScanWithCounts`,
 sind entfernt. Direkte Referenzläufe erfolgen über dieselbe Suche mit `.direct`.
 
 `EuclidParameters`, `EuclidTripletGenerator`, `Triplet` und `MathHelpers` liegen
-intern unter `CoreImpl`. Beide Euklid-Wege nutzen dieselbe primitive Erzeugung;
+intern unter `Sources/Core/Math`. Beide Euklid-Wege nutzen dieselbe primitive Erzeugung;
 SidePair behält seine enge m-Grenze. Die Ziegelbildung bleibt unterschiedlich,
 und direkte Brute Force dient weiter als unabhängige Referenz. Die interne
 Tripelerzeugung unterscheidet weiterhin zwischen mindestens einer und beiden

@@ -56,7 +56,13 @@
 - Korrektheit und nachvollziehbare Ergebnisse haben Vorrang vor Optimierungen.
 - Zusatzvorschläge sparsam halten und Nebenpfade bewusst als Experimente kennzeichnen.
 - Der Core bleibt unabhängig von CLI und GUI.
-- Aktive Core-Quellen liegen ausschließlich unter `Sources/Core/CoreAPI` und `Sources/Core/CoreImpl`.
+- Quellstruktur und Zuständigkeiten:
+  - `Sources/Core/API`: öffentliche Core-Typen und Sucheinstieg.
+  - `Sources/Core/Search`: interne Suchverfahren, Auswahl und Bereichsverarbeitung.
+  - `Sources/Core/Math`: interne Zahlentheorie, Tripel und mathematische Helfer.
+  - `Sources/CLI` und `Sources/GUI`: jeweilige Bedienung und Darstellung.
+  - `Sources/Configuration`: gemeinsames Profilformat und Dateiverwaltung für CLI/GUI, außerhalb des Core.
+- `SearchDispatcher` wählt die Bereichsfunktion und bereitet sie vor; `RangeResults` verwaltet deren Ausführung ohne Kenntnis der Suchverfahren.
 - Öffentliche Core-Typen und nicht offensichtliche Algorithmen mit DocC dokumentieren.
 - Bestehende Suchstrategien müssen für denselben Suchvertrag vergleichbare Ergebnisse liefern.
 - Performance nur in optimierten Builds mit reproduzierbaren Eingaben bewerten.

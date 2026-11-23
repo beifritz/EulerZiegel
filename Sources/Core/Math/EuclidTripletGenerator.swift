@@ -6,7 +6,7 @@
 //
 
 //
-//  CoreImpl
+//  Math
 //
 
 /// Eine Sequenz primitiver pythagoräischer Tripel nach Euklids Formel.

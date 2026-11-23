@@ -27,7 +27,7 @@ struct CLIController {
 
 		let clock = ContinuousClock()
         let started = clock.now
-        let result: BrickScanResult
+        let result: BrickSearchResult
         do {
             result = try await EulerCore.search(options.profile.configuration())
         } catch is CancellationError {

@@ -6,7 +6,7 @@ import Testing
 struct AlgorithmSelectionTests {
     @Test(arguments: [(1, 240), (45, 240), (88, 480), (240, 240), (239, 240)])
     func algorithmsAgree(bounds: (Int, Int)) async throws {
-        let reference = EuclidBrickScanner.buildBricks(aStart: bounds.0, aEnd: bounds.1)
+        let reference = EuclidDirectSearch.buildBricks(aStart: bounds.0, aEnd: bounds.1)
         for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
             for mode in [BrickSearchMode.direct, .sidePairs] {
                 let workers = [1, 3]
@@ -36,7 +36,7 @@ struct AlgorithmSelectionTests {
     @Test func referenceCancellationHooks() throws {
         var calls = 0
         #expect(throws: CancellationError.self) {
-            try EuclidBrickScanner.buildBricks(aStart: 1, aEnd: 1000) {
+            try EuclidDirectSearch.buildBricks(aStart: 1, aEnd: 1000) {
                 calls += 1
                 if calls == 3 { throw CancellationError() }
             }
@@ -44,7 +44,7 @@ struct AlgorithmSelectionTests {
         #expect(calls == 3)
         calls = 0
         #expect(throws: CancellationError.self) {
-            try BruteForceBrickScanner.scan(from: 1, to: 1000, filters: .parity) {
+            try BruteForceDirectSearch.scan(from: 1, to: 1000, filters: .parity) {
                 calls += 1
                 if calls == 3 { throw CancellationError() }
             }
@@ -180,8 +180,8 @@ extension AlgorithmSelectionTests {
       arguments: [BrickSearchAlgorithm.euclid, .bruteForce])
 func directRangeCoverage(algorithm: BrickSearchAlgorithm) async throws {
     for bounds in [1...480, 44...240, 45...240, 88...480, 240...240] {
-        let expected = BruteForceBrickScanner.scan(from: bounds.lowerBound, to: bounds.upperBound, filters: [])
-        let count = EuclidBrickScanner.generateTriplets(aStart: bounds.lowerBound, aEnd: bounds.upperBound,
+        let expected = BruteForceDirectSearch.scan(from: bounds.lowerBound, to: bounds.upperBound, filters: [])
+        let count = EuclidDirectSearch.generateTriplets(aStart: bounds.lowerBound, aEnd: bounds.upperBound,
                                                        bothLegsInRange: true).count
         for size in [1, 71, 1000] {
             let config = try BrickSearchConfiguration(from: bounds.lowerBound, to: bounds.upperBound,
@@ -189,7 +189,7 @@ func directRangeCoverage(algorithm: BrickSearchAlgorithm) async throws {
             var bricks: [Brick] = []
             var ranges: [Int] = []
             var counts = 0
-            for try await result in searchRanges(config, parallel: config.parallel) {
+            for try await result in SearchDispatcher.ranges(config, parallel: config.parallel) {
                 #expect(result.bricks.allSatisfy { result.largestEdgeRange.contains($0.a) })
                 bricks += result.bricks
                 ranges += Array(result.largestEdgeRange)

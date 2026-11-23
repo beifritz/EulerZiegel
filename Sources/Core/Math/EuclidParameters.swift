@@ -6,7 +6,7 @@
 //
 
 //
-//  CoreImpl
+//  Math
 //
 
 /// Ein gültiges Parameterpaar für Euklids Tripel-Formel mit `m > n ≥ 1`.

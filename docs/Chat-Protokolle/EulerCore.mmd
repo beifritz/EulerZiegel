@@ -1,0 +1,18 @@
+%% Ist-Zustand nach Strukturänderung am 23.11.2026
+flowchart TD
+    C["BrickSearchConfiguration"] --> E["EulerCore.search"]
+    E --> D["SearchDispatcher<br/>Bereichsfunktion auswählen"]
+    D --> R["RangeResults<br/>Vorbereitung bei erster Nachfrage<br/>Bereiche seriell oder parallel"]
+    R --> W["Ausgewählte Bereichsfunktion"]
+    W --> EU["EuclidDirectSearch<br/>Tripelgraph kombinieren"]
+    W --> BF["BruteForceDirectSearch<br/>Kantenkombinationen prüfen"]
+    W --> SP["SidePairSearch<br/>MN- oder Brute-Force-Seitenpaare"]
+    SP --> SC["scanC<br/>Dritte Fläche prüfen"]
+    EU --> RR["RangeResult"]
+    BF --> RR
+    SC --> RR
+    RR --> COL["SearchDispatcher<br/>Sammeln und sortieren"]
+    COL --> OUT["BrickSearchResult"]
+    MN["EuclidTripletGenerator<br/>EuclidParameters · Triplet · MathHelpers"]
+    EU -. Vorbereitung nutzt .-> MN
+    SP -. MN-Vorbereitung nutzt .-> MN

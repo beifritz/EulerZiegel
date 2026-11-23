@@ -6,7 +6,7 @@
 //
 
 //
-//  CoreImpl
+//  Math
 //
 //  Wertetyp für pythagoräische Tripel.
 //  Semantik: a,b = Katheten (Reihenfolge beliebig), c = Hypotenuse (größte Seite).

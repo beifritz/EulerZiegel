@@ -106,6 +106,22 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Changed
 
+- Core nach `Sources/Core/API`, `Search` und `Math` gegliedert; Xcode-Verweise
+  über die IDE nachgeführt. AGENTS beschreibt zusätzlich Zuständigkeiten von
+  CLI, GUI und gemeinsamer Configuration; diese bleiben außerhalb des Core.
+- Suchauswahl und Ergebnissammlung nach SearchDispatcher ausgelagert;
+  RangeResults bleibt eine verfahrensunabhängige AsyncSequence. Gemeinsame
+  SidePair-Implementierung und verzögerte einmalige Vorbereitung erhalten.
+- EuclidBrickScanner/BruteForceBrickScanner in EuclidDirectSearch/
+  BruteForceDirectSearch umbenannt, BrickScanResult in BrickSearchResult
+  (öffentliche API-Umbenennung). Konfigurationsdatei heißt jetzt
+  BrickSearchConfiguration.swift; Ergebnis erhält eigene API-Datei.
+- Aufrufer und Tests nachgeführt, README/Glossar und beide Mermaid-Diagramme
+  aktualisiert. Strukturvorschlag von [VI] als historische Notiz eingeordnet;
+  kopiertes Diagramm-CSS entfernt, erledigte Strukturplanung aus ProjectNotes entfernt.
+- Core-/CLI-/App-Builds und alle 147 Tests bestanden. Suchlogik, Filter,
+  Bereichsverarbeitung und Profilformat unverändert; keine Benchmarks.
+
 - Filterkonfiguration für alle vier Suchwege vereinheitlicht: Euklid/Direkt
   prüft skalierte Kathetenpaare vor dem Grapheneintrag auf optionale Parität
   und Modulo-16-Residuen. Ohne Filter entfallen diese mathematischen Prüfungen;

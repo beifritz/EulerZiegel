@@ -1,27 +1,27 @@
 //
-//  EuclidBrickScanner.swift
+//  EuclidDirectSearch.swift
 //  EulerZiegel
 //
 //  Created by Fritz Chen on 12.10.26.
 //
 
 //
-//  EuclidBrickScanner.swift
-//  CoreImpl
+//  EuclidDirectSearch.swift
+//  Search
 //
 //  Erzeugt skalierte Tripel und daraus Euler-Bricks.
 //
 
 import Foundation
 
-struct EuclidBrickScanner {
+struct EuclidDirectSearch {
     /// Synchrone Tripelerzeugung ohne Task-Abbruch.
     static func generateTriplets(aStart: Int, aEnd: Int, bothLegsInRange: Bool = false) -> [Triplet] {
         generateTriplets(aStart: aStart, aEnd: aEnd, bothLegsInRange: bothLegsInRange, checkCancellation: {})
     }
 
     /// Synchrone Referenz ohne Task-Abbruch.
-    static func buildBricks(aStart: Int, aEnd: Int) -> BrickScanResult {
+    static func buildBricks(aStart: Int, aEnd: Int) -> BrickSearchResult {
         buildBricks(aStart: aStart, aEnd: aEnd, checkCancellation: {})
     }
 
@@ -79,14 +79,14 @@ struct EuclidBrickScanner {
     ///   - checkCancellation: Kooperative Prüfung während Erzeugung und Kombination.
     /// - Throws: Den Fehler der Abbruchprüfung.
     /// - Returns: Kanonische Euler-Bricks und Anzahl der für diesen Lauf erzeugten Tripel.
-    static func buildBricks(aStart: Int, aEnd: Int, checkCancellation: () throws -> Void) rethrows -> BrickScanResult {
+    static func buildBricks(aStart: Int, aEnd: Int, checkCancellation: () throws -> Void) rethrows -> BrickSearchResult {
         guard aStart > 0, aStart <= aEnd else {
-            return BrickScanResult(bricks: [], tripletCount: 0)
+            return BrickSearchResult(bricks: [], tripletCount: 0)
         }
 
         let prepared = try prepare(aStart: aStart, aEnd: aEnd, checkCancellation: checkCancellation)
         let result = try scan(prepared, largestEdges: aStart...aEnd, checkCancellation: checkCancellation)
-        return BrickScanResult(bricks: result.bricks, tripletCount: result.sidePairCount)
+        return BrickSearchResult(bricks: result.bricks, tripletCount: result.sidePairCount)
     }
 
     /// Unveränderlicher Tripelgraph; wird einmal pro Lauf erzeugt und von Workern geteilt.

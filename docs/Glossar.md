@@ -27,3 +27,8 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - Residuenfilter (`residues`): Optionaler Modulo-16-Vorfilter in allen vier Suchwegen. Unabhängig von `parity` kombinierbar; bei Brute Force folgt die exakte Quadratprüfung.
 
 - MN-Filter: `parity` und `residues` prüfen skalierte MN-Seitenpaare vor dem Eintrag in den Graphen (Direkt) oder die Seitentabelle (SidePairs). Bei korrekter Erzeugung bestehen alle Paare diese zusätzlichen Prüfungen.
+
+- SearchDispatcher: Interne Auswahl der Bereichsfunktion und Sammlung der Suchergebnisse; Vorbereitung bei erster Nachfrage.
+- RangeResults: Interne AsyncSequence für begrenzte serielle/parallele Bereichsverarbeitung, ohne Kenntnis des Suchverfahrens.
+- EuclidDirectSearch / BruteForceDirectSearch: Interne direkte Suchverfahren; gemeinsame Bereichsverwaltung außerhalb der Berechnung.
+- BrickSearchResult: Öffentliches Suchergebnis mit sortierten Ziegeln und optionaler Tripel-/Seitenpaaranzahl.

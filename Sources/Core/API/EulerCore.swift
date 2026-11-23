@@ -6,7 +6,7 @@
 //
 
 //
-//  CoreAPI
+//  API
 //
 //  Öffentliche Fassade des Core-Moduls.
 //
@@ -29,21 +29,9 @@ public enum BrickSearchError: LocalizedError, Equatable, Sendable {
     }
 }
 
-/// Ziegel und die während desselben Suchlaufs erfasste Tripelanzahl.
-public struct BrickScanResult: Sendable {
-    /// Kanonisch sortierte Euler-Ziegel ohne Duplikate.
-    public let bricks: [Brick]
-
-    /// Anzahl erzeugter Tripel einschließlich Skalierungen mit beiden Katheten im Suchbereich.
-    /// Die Hypotenuse ist nicht durch den Kantenbereich begrenzt.
-    /// Bei direkter Brute Force nil.
-    /// Im SidePairs-Modus werden auch Brute-Force-Seitenpaare gezählt.
-    public let tripletCount: Int?
-}
-
 /// Die öffentliche Fassade für die Euler-Ziegel-Suche.
 ///
-/// Implementierungsdetails bleiben im internen Bereich `CoreImpl` verborgen.
+/// Implementierungsdetails bleiben im internen Bereich `Search` und `Math` verborgen.
 public enum EulerCore {
     /// Maximale Kante der asynchronen Core-Suche (Flächendiagonalen in Int64).
     public static let maximumEdge = Int(Int32.max)
@@ -52,9 +40,9 @@ public enum EulerCore {
     /// - Parameter configuration: Unveränderliche globale Suchkonfiguration.
     /// - Returns: Nach a/b/c sortierte Ziegel einschließlich Skalierungen; direkte Brute Force hat keinen Tripelcount.
     /// - Throws: CancellationError bei Task-Abbruch.
-    public static func search(_ configuration: BrickSearchConfiguration) async throws -> BrickScanResult {
+    public static func search(_ configuration: BrickSearchConfiguration) async throws -> BrickSearchResult {
         try Task.checkCancellation()
-        let result = try await searchParallelWithCounts(configuration, parallel: configuration.parallel)
+        let result = try await SearchDispatcher.search(configuration, parallel: configuration.parallel)
         try Task.checkCancellation()
         return result
     }

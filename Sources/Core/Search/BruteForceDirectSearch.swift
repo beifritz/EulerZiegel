@@ -1,5 +1,5 @@
 //
-//  BruteForceBrickScanner.swift
+//  BruteForceDirectSearch.swift
 //  EulerZiegel
 //
 //  Created by Fritz Chen on 13.10.26.
@@ -9,7 +9,7 @@
 ///
 /// Die Schleifen erzeugen ausschließlich kanonische Kombinationen
 /// `a > b > c`. Dadurch entstehen keine Duplikate.
-struct BruteForceBrickScanner {
+struct BruteForceDirectSearch {
     /// Nichtwerfende Referenz ohne Task-Abbruch; trennt den Callback-Fehlervertrag.
     static func scan(from lowerBound: Int, to upperBound: Int, filters: BrickSearchFilters) -> [Brick] {
         scan(from: lowerBound, to: upperBound, filters: filters, checkCancellation: {})
