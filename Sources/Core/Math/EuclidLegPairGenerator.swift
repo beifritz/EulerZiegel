@@ -1,5 +1,5 @@
 //
-//  EuclidTripletGenerator.swift
+//  EuclidLegPairGenerator.swift
 //  EulerZiegel
 //
 //  Created by Fritz Chen on 12.10.26.
@@ -9,8 +9,8 @@
 //  Math
 //
 
-/// Eine Sequenz primitiver pythagoräischer Tripel nach Euklids Formel.
-struct EuclidTripletGenerator: Sequence, IteratorProtocol {
+/// Eine Sequenz primitiver pythagoräischer Kathetenpaare nach Euklids Formel.
+struct EuclidLegPairGenerator: Sequence, IteratorProtocol {
 	private var m: Int
 	private var n: Int
 	private let endM: Int
@@ -29,17 +29,17 @@ struct EuclidTripletGenerator: Sequence, IteratorProtocol {
 		self.endM = mEnd
 	}
 
-	/// Liefert das nächste primitive Tripel der Sequenz.
-	/// - Returns: Das nächste Tripel oder `nil`, wenn der Parameterbereich erschöpft ist.
-	mutating func next() -> Triplet? {
+	/// Liefert das nächste primitive Kathetenpaar der Sequenz.
+	/// - Returns: Das nächste Kathetenpaar oder `nil`, wenn der Parameterbereich erschöpft ist.
+	mutating func next() -> LegPair? {
         next(checkCancellation: {})
     }
 
     /// Interner Generatorzugriff mit kooperativer Abbruchprüfung.
     /// - Parameter checkCancellation: Prüfung während der Parametersuche.
-    /// - Returns: Nächstes primitives Tripel oder nil.
+    /// - Returns: Nächstes primitives Kathetenpaar oder nil.
     /// - Throws: Den Fehler der Abbruchprüfung.
-    mutating func next(checkCancellation: () throws -> Void) rethrows -> Triplet? {
+    mutating func next(checkCancellation: () throws -> Void) rethrows -> LegPair? {
 		while m <= endM {
             if n & 255 == 0 || n == 1 { try checkCancellation() }
 			let currentM = m
@@ -56,7 +56,7 @@ struct EuclidTripletGenerator: Sequence, IteratorProtocol {
 				continue
 			}
 
-			return parameters.triplet()
+			return parameters.legPair()
 		}
 		return nil
 	}

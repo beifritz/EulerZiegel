@@ -31,29 +31,7 @@ struct ScanView: View {
             .disabled(viewModel.isScanning)
 
             Divider()
-            if viewModel.isScanning {
-                if let progress = viewModel.progress {
-                    ProgressView(value: progress) {
-                        Text("Bereiche abgeschlossen: \(progress, format: .percent.precision(.fractionLength(0)))")
-                    }
-                    .progressViewStyle(.linear)
-                } else {
-                    ProgressView("Vorbereitung / erster Bereich läuft…")
-                        .progressViewStyle(.linear)
-                }
-            }
-            if viewModel.isScanning || !viewModel.resultDescription.isEmpty {
-                Text("Laufzeit: \(viewModel.elapsed.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated)))")
-                    .monospacedDigit()
-            }
-            Toggle("Nur primitive Ziegel", isOn: $viewModel.onlyPrimitive)
-            Text("Ziegel: \(viewModel.brickCount) sichtbar / \(viewModel.totalBrickCount) insgesamt")
-                .monospacedDigit()
-            if !viewModel.resultDescription.isEmpty {
-                Text(viewModel.resultDescription)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+            ScanStatus(viewModel: viewModel)
 
             BrickResultsTable(viewModel: viewModel)
             if let brick = viewModel.selectedBrick {
@@ -98,12 +76,48 @@ struct ScanView: View {
     }
 }
 
-/// Zeigt die gefundenen Ziegel mit numerischer Sortierung über die Spaltenköpfe.
-private struct BrickResultsTable: View {
+/// Begrenzt laufende Statusaktualisierungen auf diesen Ansichtsbereich.
+private struct ScanStatus: View {
     @Bindable var viewModel: ScanViewModel
 
     var body: some View {
-        Table(viewModel.rows, selection: $viewModel.selectedBrick, sortOrder: $viewModel.sortOrder) {
+        VStack(spacing: 16) {
+            if viewModel.isScanning {
+                if let progress = viewModel.progress {
+                    ProgressView(value: progress) {
+                        Text("Bereiche abgeschlossen: \(progress, format: .percent.precision(.fractionLength(0)))")
+                    }
+                    .progressViewStyle(.linear)
+                } else {
+                    ProgressView("Vorbereitung / erster Bereich läuft…")
+                        .progressViewStyle(.linear)
+                }
+            }
+            if viewModel.isScanning || !viewModel.resultDescription.isEmpty {
+                Text("Laufzeit: \(viewModel.elapsed.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated)))")
+                    .monospacedDigit()
+            }
+            Toggle("Nur primitive Ziegel", isOn: $viewModel.onlyPrimitive)
+            Text("Ziegel: \(viewModel.brickCount, format: .number) sichtbar / \(viewModel.totalBrickCount, format: .number) insgesamt")
+                .monospacedDigit()
+            if !viewModel.resultDescription.isEmpty {
+                Text(viewModel.resultDescription)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+/// Zeigt die gefundenen Ziegel mit numerischer Sortierung über die Spaltenköpfe.
+private struct BrickResultsTable: View {
+    @Bindable var viewModel: ScanViewModel
+    @State private var pageIndex = 0
+
+    var body: some View {
+        let page = ResultPage(count: viewModel.rows.count, requestedIndex: pageIndex)
+        VStack {
+            Table(Array(viewModel.rows[page.range]), selection: $viewModel.selectedBrick, sortOrder: $viewModel.sortOrder) {
             TableColumn("a", value: \BrickRow.a) { row in
                 Text(row.a.formatted()).monospacedDigit()
             }
@@ -114,13 +128,34 @@ private struct BrickResultsTable: View {
                 Text(row.c.formatted()).monospacedDigit()
             }
         }
-        .frame(minHeight: 180)
-        .overlay {
-            if viewModel.rows.isEmpty && !viewModel.isScanning {
-                Text(viewModel.totalBrickCount == 0 ? "Keine Ergebnisse" : "Keine primitiven Ziegel im Ergebnis")
-                    .foregroundStyle(.secondary)
-                    .allowsHitTesting(false)
+            .frame(minHeight: 180)
+            .overlay {
+                if viewModel.rows.isEmpty && !viewModel.isScanning {
+                    Text(viewModel.totalBrickCount == 0 ? "Keine Ergebnisse" : "Keine primitiven Ziegel im Ergebnis")
+                        .foregroundStyle(.secondary)
+                        .allowsHitTesting(false)
+                }
             }
+            if page.pageCount > 1 {
+                HStack {
+                    Button("Erste") { pageIndex = 0 }
+                        .disabled(page.index == 0)
+                    Button("Zurück") { pageIndex = page.index - 1 }
+                        .disabled(page.index == 0)
+                    Text("Seite \(page.index + 1, format: .number) von \(page.pageCount, format: .number)")
+                        .monospacedDigit()
+                    Button("Weiter") { pageIndex = page.index + 1 }
+                        .disabled(page.index + 1 >= page.pageCount)
+                    Button("Letzte") { pageIndex = page.pageCount - 1 }
+                        .disabled(page.index + 1 >= page.pageCount)
+                }
+            }
+        }
+        .onChange(of: pageIndex) { _, _ in viewModel.selectedBrick = nil }
+        .onChange(of: viewModel.onlyPrimitive) { _, _ in pageIndex = 0 }
+        .onChange(of: viewModel.sortOrder) { _, _ in pageIndex = 0 }
+        .onChange(of: viewModel.isScanning) { _, scanning in
+            if scanning { pageIndex = 0 }
         }
     }
 }
@@ -133,7 +168,7 @@ private struct BrickDetails: View {
         GroupBox("Ziegeldetails") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Kanten: \(row.a) × \(row.b) × \(row.c)")
+                    Text("Kanten: \(row.a, format: .number) × \(row.b, format: .number) × \(row.c, format: .number)")
                     Text(row.brick.isPrimitive ? "Primitiv (ggT = 1)" : "Skalierung (ggT > 1)")
                     Text("Form a:b:c ≈ 1 : \(row.relativeB.formatted(.number.precision(.fractionLength(6)))) : \(row.relativeC.formatted(.number.precision(.fractionLength(6))))")
                     Text("Volumen: \(row.volume.formatted(.number.precision(.fractionLength(0))))")
@@ -163,10 +198,10 @@ private struct ProfileEditor: View {
     var body: some View {
         Form {
             TextField("Profilname", text: $viewModel.profileName)
-            TextField("Start", text: $viewModel.startText)
-            TextField("Ende", text: $viewModel.endText)
-            TextField("Workerzahl", text: $viewModel.workersText)
-            TextField("Bereichsgröße", text: $viewModel.rangeSizeText)
+            NumberInput("Start", text: $viewModel.startText)
+            NumberInput("Ende", text: $viewModel.endText)
+            NumberInput("Workerzahl", text: $viewModel.workersText)
+            NumberInput("Bereichsgröße", text: $viewModel.rangeSizeText)
             Picker("Algorithmus", selection: $viewModel.algorithm) {
                 Text("Euklid").tag(BrickSearchAlgorithm.euclid)
                 Text("Brute Force").tag(BrickSearchAlgorithm.bruteForce)
@@ -185,6 +220,33 @@ private struct ProfileEditor: View {
 
         }
         .textFieldStyle(.roundedBorder)
+    }
+}
+
+/// Formatiert gültige Zahlen nach Abschluss der Bearbeitung.
+private struct NumberInput: View {
+    let title: LocalizedStringKey
+    @Binding var text: String
+    @FocusState private var isFocused: Bool
+
+    init(_ title: LocalizedStringKey, text: Binding<String>) {
+        self.title = title
+        self._text = text
+    }
+
+    var body: some View {
+        TextField(title, text: $text)
+            .focused($isFocused)
+            .onSubmit { format() }
+            .onChange(of: isFocused) { _, focused in
+                if !focused { format() }
+            }
+    }
+
+    private func format() {
+        if let value = InputNumber.parse(text) {
+            text = InputNumber.format(value)
+        }
     }
 }
 

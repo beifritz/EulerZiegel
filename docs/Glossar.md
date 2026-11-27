@@ -14,7 +14,8 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - mn: Euclid-Parametrisierung (m>n≥1, gcd=1, (m−n) ungerade); optional Skalierung `k`.
 - ij: Generischer 2D-Indexraum (i>j, j≥0; TriangularIndex); explorativ/didaktisch, nicht im Core-Hotpath.
 - Filter-Vertrag: Reihenfolge und Kriterien der Filter (Residuen → `isSquare` → Normalisierung) sind stabil und getestet.
-- EuclidTripletGenerator: Interner gemeinsamer Generator primitiver Tripel für beide Euklid-Wege; Skalierung erfolgt in den Suchverfahren.
+- LegPair: Internes kanonisches Kathetenpaar (`high`, `low`); eine Hypotenuse wird nicht gespeichert.
+- EuclidLegPairGenerator: Interner gemeinsamer Generator primitiver Kathetenpaare für beide Euklid-Wege; Skalierung erfolgt in den Suchverfahren.
 - EuclidParameters: Interner Werttyp für Euclid-Parameter (`m>n≥1`).
 - MNIndexIterator: Iterator, der einen linearen Index deterministisch auf `(m,n)` im Dreiecksbereich abbildet.
 - TriangularIndexExperimental: Exploratives Traversal im oberen Dreieck (i>j); nicht im Core/Hotpath.

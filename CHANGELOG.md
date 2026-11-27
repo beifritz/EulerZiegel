@@ -6,6 +6,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Added
 
+- Gemeinsames Scheme `EulerZiegelApp (Release)` für App-Läufe mit optimierter
+  Release-Konfiguration ergänzt; Tests bleiben auf Debug konfiguriert.
+
 - CLI zeigt während der Suche nur Fortschritt und Anzahl; gefundene Ziegel folgen
   in der Abschlussliste. Fortschrittszeilen verwenden keine ANSI-Löschsequenzen.
 - CLI zeigt Profil und Sucheinstellungen vor Suchbeginn und erneut beim Abschluss.
@@ -126,6 +129,51 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   in den Projektaufgaben vermerkt.
 
 ### Changed
+
+- GUI-Ergebnistabelle zeigt höchstens 1.000 Zeilen je Seite; Navigation erreicht
+  das gesamte Ergebnis. Sortierung und Primitivfilter wirken weiterhin global.
+  Seitenwechsel hebt die Auswahl auf. Release-App-Build und 138 Tests bestanden.
+  Praktischer GUI-Kontrolllauf von [VI]: 1...10.000.000, Euklid/SidePairs,
+  100 Worker, Bereichsgröße 100.000; 180.953 Ziegel in angezeigten 4 Sekunden.
+- Time-Profiler-Aufzeichnung des GUI-Laufs bis 10.000.000 zeigt neben Spitzen
+  von 980 % CPU rund 48 s CPU-Zeit auf dem Hauptthread, darunter SwiftUI-Tabellen-
+  und AttributeGraph-Verarbeitung. Instruments meldete zusätzlich einen Fehler
+  im Logging-Datenstrom; die CPU-Samples waren auswertbar.
+
+
+- Laufzeit, Fortschritt und Ergebniszähler in eigenen SwiftUI-Ansichtsbereich
+  ausgelagert, damit deren Änderungen nicht die gesamte Suchansicht aktualisieren.
+  Release-App-Build und 137 Tests erfolgreich; Auswirkung auf reale GUI-Laufzeit
+  noch nicht gemessen.
+
+- GUI bündelt schnell eintreffende Bereichsergebnisse und sortiert die Tabelle
+  höchstens etwa alle 300 ms sowie bei Abschluss/Stop; gepufferte Ergebnisse
+  bleiben beim Stop erhalten. Release-App gebaut, alle 137 Tests bestanden.
+- Isolierter Release-Modellvergleich ohne SwiftUI/Observation, Euklid/SidePairs,
+  1...1.000.000, 100 Worker und Bereiche à 10.000: drei Läufe vor Bündelung
+  1,58–1,63 s, danach 0,22–0,26 s; jeweils 17.873 Ziegel. Das Modell mit dem
+  Profil 1...10.000.000/100 Worker/100.000 lieferte 180.953 Ziegel in 3,01 s.
+  Die tatsächliche GUI-Laufzeit und Tabellenaktualisierung bleiben zu prüfen.
+
+
+- App-Release übernimmt wie die CLI die Swift-Optimierung `-O`; die explizite
+  Ausnahme `-Onone` entfällt nur für Release. Release-App-Build und alle 136
+  Coretests erfolgreich. Ein GUI-Laufzeitvergleich steht noch aus.
+
+- GUI und CLI unterstützen regionale Tausendergruppierung bei Zahleneingaben und
+  Ausgaben; falsch gruppierte Eingaben werden abgelehnt. GUI-Felder formatieren
+  gültige Eingaben nach der Bearbeitung, JSON-Profile bleiben numerisch.
+  Release-App und CLI gebaut; alle 136 Tests und CLI-Rundlauf erfolgreich.
+
+
+- Doppelt eingefügten, unvollständigen Testblock entfernt; App-Build und alle
+  134 Coretests erneut erfolgreich.
+
+- Interne Euklid-Erzeugung auf gemeinsames kanonisches `LegPair` umgestellt;
+  Hypotenuse und separater `Pair`-Typ entfallen. Ergebnisse und Tripelcounts bleiben
+  unverändert. Core, CLI und App gebaut; alle 134 Tests bestanden, einschließlich
+  unabhängiger Paaraufzählung und beider Kathetenbereichsverträge.
+
 
 - Tests gestrafft: 63 statt 75 Testdeklarationen. Wiederholte Ergebnis-/Count-
   und CLI-/Profilvergleiche gebündelt; Grenzfälle in gemeinsame Matrix übernommen.

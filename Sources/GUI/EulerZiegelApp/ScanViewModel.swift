@@ -22,21 +22,45 @@ struct BrickRow: Identifiable, Equatable {
     var spaceDiagonal: Double { hypot(diagonalAB, Double(c)) }
 }
 
+/// Begrenzter Ausschnitt der insgesamt gefilterten und sortierten Ergebnisse.
+struct ResultPage {
+    static let pageSize = 1_000
+
+    let index: Int
+    let pageCount: Int
+    let range: Range<Int>
+
+    /// Ermittelt eine gültige Seite für eine nichtnegative Anzahl.
+    /// - Parameters:
+    ///   - count: Anzahl der sichtbaren Ergebnisse.
+    ///   - requestedIndex: Gewünschter nullbasierter Seitenindex.
+    init(count: Int, requestedIndex: Int) {
+        precondition(count >= 0)
+        pageCount = count == 0 ? 1 : (count - 1) / Self.pageSize + 1
+        index = min(max(0, requestedIndex), pageCount - 1)
+        let start = index * Self.pageSize
+        range = start..<(start + min(Self.pageSize, count - start))
+    }
+}
+
 /// Verwaltet die editierbaren Profileinstellungen und den aktuellen Suchlauf.
 @MainActor
 @Observable
 final class ScanViewModel {
     var profileName = "Standard"
     var startText = "1"
-    var endText = "1000"
+    var endText = InputNumber.format(1_000)
     var algorithm = BrickSearchConfiguration.defaultAlgorithm
     var mode = BrickSearchConfiguration.defaultMode
     var filters: RunProfile.Filters = .none
     var workersText = String(BrickSearchConfiguration.defaultWorkers)
-    var rangeSizeText = String(BrickSearchConfiguration.defaultRangeSize)
+    var rangeSizeText = InputNumber.format(BrickSearchConfiguration.defaultRangeSize)
 
     var errorMessage: String?
     private var allRows: [BrickRow] = []
+    private var pendingRows: [BrickRow] = []
+    private var receivedFirstBatch = false
+    private var lastRowsUpdate: ContinuousClock.Instant?
     private(set) var rows: [BrickRow] = []
     var totalBrickCount: Int { allRows.count }
     var selectedBrick: Brick?
@@ -52,6 +76,15 @@ final class ScanViewModel {
             self.selectedBrick = nil
         }
     }
+    /// Übernimmt gesammelte Teilergebnisse gebündelt in die sortierte Tabelle.
+    private func flushPendingRows() {
+        guard !pendingRows.isEmpty else { return }
+        allRows.append(contentsOf: pendingRows)
+        pendingRows.removeAll(keepingCapacity: false)
+        updateVisibleRows()
+        lastRowsUpdate = ContinuousClock.now
+    }
+
     var brickCount: Int { rows.count }
     var sortOrder = [KeyPathComparator(\BrickRow.a), KeyPathComparator(\BrickRow.b), KeyPathComparator(\BrickRow.c)] {
         didSet { sortRows() }
@@ -107,12 +140,12 @@ final class ScanViewModel {
     /// - Returns: Ein gültiges Profil.
     /// - Throws: Ein Fehler bei ungültigen Zahlen oder Profileinstellungen.
     func makeProfile() throws -> RunProfile {
-        guard let start = Int(startText.trimmingCharacters(in: .whitespacesAndNewlines)),
-              let end = Int(endText.trimmingCharacters(in: .whitespacesAndNewlines)) else {
+        guard let start = InputNumber.parse(startText),
+              let end = InputNumber.parse(endText) else {
             throw ProfileError(message: "Start und Ende müssen ganze Zahlen sein.")
         }
-        guard let workers = Int(workersText.trimmingCharacters(in: .whitespacesAndNewlines)),
-              let rangeSize = Int(rangeSizeText.trimmingCharacters(in: .whitespacesAndNewlines)) else {
+        guard let workers = InputNumber.parse(workersText),
+              let rangeSize = InputNumber.parse(rangeSizeText) else {
             throw ProfileError(message: "Workerzahl und Bereichsgröße müssen ganze Zahlen sein.")
         }
         let profile = RunProfile(
@@ -132,12 +165,12 @@ final class ScanViewModel {
         do {
             let profile = try RunProfileStore.load(from: url)
             profileName = profile.name
-            startText = String(profile.start)
-            endText = String(profile.end)
+            startText = InputNumber.format(profile.start)
+            endText = InputNumber.format(profile.end)
             algorithm = profile.algorithm
             mode = profile.mode
-            workersText = String(profile.workers)
-            rangeSizeText = String(profile.rangeSize)
+            workersText = InputNumber.format(profile.workers)
+            rangeSizeText = InputNumber.format(profile.rangeSize)
             filters = profile.filters
             errorMessage = nil
         } catch {
@@ -159,9 +192,12 @@ final class ScanViewModel {
         errorMessage = nil
         isScanning = true
         allRows = []
+        pendingRows = []
+        receivedFirstBatch = false
+        lastRowsUpdate = nil
         rows = []
         selectedBrick = nil
-        resultDescription = "\(profile.name): \(profile.start)…\(profile.end)"
+        resultDescription = "\(profile.name): \(InputNumber.format(profile.start))…\(InputNumber.format(profile.end))"
         progress = nil
         completedEdges = 0
         elapsed = .zero
@@ -172,6 +208,10 @@ final class ScanViewModel {
             while !Task.isCancelled {
                 guard let self, let start = self.startedAt else { return }
                 self.elapsed = start.duration(to: clock.now)
+                if let lastUpdate = self.lastRowsUpdate,
+                   lastUpdate.duration(to: clock.now) >= .milliseconds(300) {
+                    self.flushPendingRows()
+                }
                 do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
             }
         }
@@ -186,8 +226,12 @@ final class ScanViewModel {
                 try await search(profile) { [weak self] range, bricks in
                     await MainActor.run {
                         guard let self, self.activeRunID == runID else { return }
-                        self.allRows.append(contentsOf: bricks.map { BrickRow(brick: $0) })
-                        self.updateVisibleRows()
+                        self.pendingRows.append(contentsOf: bricks.map { BrickRow(brick: $0) })
+                        if !self.receivedFirstBatch {
+                            self.receivedFirstBatch = true
+                            self.lastRowsUpdate = ContinuousClock.now
+                            self.flushPendingRows()
+                        }
                         self.completedEdges += range.upperBound - range.lowerBound + 1
                         self.progress = Double(self.completedEdges) / Double(profile.end - profile.start + 1)
                     }
@@ -212,6 +256,7 @@ final class ScanViewModel {
                 }
             }
             guard let self, self.activeRunID == runID else { return }
+            self.flushPendingRows()
             self.finishTiming()
             self.activeRunID = nil
             self.isScanning = false
@@ -231,6 +276,7 @@ final class ScanViewModel {
     func stop() {
         guard activeRunID != nil else { return }
         activeRunID = nil
+        flushPendingRows()
         finishTiming()
         scanTask?.cancel()
         scanTask = nil

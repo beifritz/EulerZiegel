@@ -44,7 +44,7 @@ struct CLIOptions {
 				}
 				profilePath = value
 			case "--start", "--end", "--workers", "--range-size":
-				guard let number = Int(value) else {
+				guard let number = InputNumber.parse(value) else {
 					throw ProfileError(
 						message: "'\(argument)' erwartet eine ganze Zahl."
 					)

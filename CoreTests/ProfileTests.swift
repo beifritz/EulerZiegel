@@ -2,6 +2,35 @@ import Foundation
 import Testing
 import EulerZiegelCore
 
+@Test("Regionale Tausendergruppen werden korrekt und streng gelesen")
+func groupedIntegerInput() throws {
+    let german = Locale(identifier: "de_DE")
+    let american = Locale(identifier: "en_US")
+    #expect(InputNumber.format(1_234_567, locale: german) == "1.234.567")
+    #expect(InputNumber.parse("1.234.567", locale: german) == 1_234_567)
+    #expect(InputNumber.parse(" 1234567 ", locale: german) == 1_234_567)
+    #expect(InputNumber.parse("1,234,567", locale: american) == 1_234_567)
+    for invalid in ["1.23", "12.34", "1..000", "1.000x", "1,000", "9.999.999.999.999.999.999.999"] {
+        #expect(InputNumber.parse(invalid, locale: german) == nil)
+    }
+}
+
+@Test @MainActor func groupedGuiAndCLIInput() throws {
+    let value = InputNumber.format(1_000)
+    let model = ScanViewModel()
+    model.endText = value
+    model.rangeSizeText = value
+    #expect(try model.makeProfile().end == 1_000)
+    #expect(try model.makeProfile().rangeSize == 1_000)
+    let cli = try CLIOptions.parse(["--end", value, "--range-size", value])
+    #expect(cli.end == 1_000)
+    #expect(cli.profile.rangeSize == 1_000)
+    let encoded = try RunProfileStore.encode(model.makeProfile())
+    let decoded = try RunProfileStore.decode(encoded)
+    #expect(decoded.end == 1_000)
+    #expect(decoded.rangeSize == 1_000)
+}
+
 @Test func profileDefaults() throws {
     let minimal = #"{"name":"Minimal","start":1,"end":240,"algorithm":"euclid","mode":"side-pairs"}"#
     let profile = try RunProfileStore.decode(Data(minimal.utf8))

@@ -15,7 +15,7 @@ struct CoreIntegrationTests {
         #expect(throws: BrickSearchError.invalidEdgeRange) {
             try BrickSearchConfiguration(from: bounds.0, to: bounds.1)
         }
-    }
+	}
 
 }
 
@@ -122,27 +122,62 @@ struct MathHelpersTests {
     }
 }
 
-@Suite("Euklidische Tripel")
+@Test("Kathetenpaar ist unabhängig von der Eingabereihenfolge kanonisch")
+func legPairCanonicalIdentity() {
+    let first = LegPair(high: 3, low: 4)
+    let second = LegPair(high: 4, low: 3)
+    #expect(first == second)
+    #expect(first.high == 4)
+    #expect(first.low == 3)
+    #expect(Set([first, second]).count == 1)
+}
+
+@Suite("Euklidische Kathetenpaare")
 struct EuclidTripletTests {
     @Test("Parameter erzeugen ein skaliertes Tripel")
     func scaledTriplet() {
         let parameters = EuclidParameters(m: 2, n: 1)
 
         #expect(parameters.isPrimitiveCondition)
-        #expect(parameters.triplet(scale: 3) == Triplet(a: 9, b: 12, c: 15))
+        #expect(parameters.legPair(scale: 3) == LegPair(high: 12, low: 9))
     }
 
     @Test("Generator liefert die ersten primitiven Tripel")
     func firstPrimitiveTriplets() {
-        let triplets = Array(EuclidTripletGenerator(mStart: 2, mEnd: 4).prefix(3))
+        let triplets = Array(EuclidLegPairGenerator(mStart: 2, mEnd: 4).prefix(3))
 
         #expect(
             triplets == [
-                Triplet(a: 3, b: 4, c: 5),
-                Triplet(a: 5, b: 12, c: 13),
-                Triplet(a: 15, b: 8, c: 17)
+                LegPair(high: 4, low: 3),
+                LegPair(high: 12, low: 5),
+                LegPair(high: 15, low: 8)
             ]
         )
+    }
+}
+
+@Test("Kathetenbereichsverträge entsprechen unabhängiger Paaraufzählung")
+func legPairsMatchIndependentEnumeration() {
+    let squares = Set((1...300).map { $0 * $0 })
+    for bounds in [1...4, 6...8, 10...20] {
+        for both in [false, true] {
+            var expected: Set<LegPair> = []
+            for high in 1...200 {
+                for low in 1..<high {
+                    let inRange = both
+                        ? bounds.contains(high) && bounds.contains(low)
+                        : bounds.contains(high) || bounds.contains(low)
+                    if inRange && squares.contains(high * high + low * low) {
+                        expected.insert(LegPair(high: high, low: low))
+                    }
+                }
+            }
+            let actual = EuclidDirectSearch.generateLegPairs(
+                aStart: bounds.lowerBound, aEnd: bounds.upperBound, bothLegsInRange: both
+            )
+            #expect(Set(actual) == expected)
+            #expect(actual.count == expected.count)
+        }
     }
 }
 
@@ -151,9 +186,9 @@ struct TripletScaleTests {
     @Test("Begrenzte Skalierung entspricht nachträglichem Kathetenfilter",
           arguments: [(1, 4), (6, 8), (7, 8), (44, 240), (45, 240), (88, 480)])
     func boundedTriplets(bounds: (Int, Int)) {
-        let expected = EuclidDirectSearch.generateTriplets(aStart: bounds.0, aEnd: bounds.1)
+        let expected = EuclidDirectSearch.generateLegPairs(aStart: bounds.0, aEnd: bounds.1)
             .filter { $0.low >= bounds.0 && $0.high <= bounds.1 }
-        let actual = EuclidDirectSearch.generateTriplets(
+        let actual = EuclidDirectSearch.generateLegPairs(
             aStart: bounds.0, aEnd: bounds.1, bothLegsInRange: true
         )
         #expect(actual == expected)
@@ -161,10 +196,10 @@ struct TripletScaleTests {
 
     @Test("Hypotenuse darf oberhalb der Kantengrenze liegen")
     func hypotenuseIsUnbounded() {
-        let triplets = EuclidDirectSearch.generateTriplets(
+        let triplets = EuclidDirectSearch.generateLegPairs(
             aStart: 6, aEnd: 8, bothLegsInRange: true
         )
-        #expect(triplets == [Triplet(a: 6, b: 8, c: 10)])
+        #expect(triplets == [LegPair(high: 8, low: 6)])
     }
 
     @Test("Ziegelsuche stimmt auch bei Untergrenzen mit Brute Force überein",
@@ -183,7 +218,7 @@ struct BrickSearchResultTests {
     func euclidCounts() {
         let result = EuclidDirectSearch.buildBricks(aStart: 1, aEnd: 240)
         #expect(result.bricks == [Brick(a: 44, b: 117, c: 240)])
-        let usableTriplets = EuclidDirectSearch.generateTriplets(aStart: 1, aEnd: 240)
+        let usableTriplets = EuclidDirectSearch.generateLegPairs(aStart: 1, aEnd: 240)
             .filter { $0.low >= 1 && $0.high <= 240 }
         #expect(result.tripletCount == usableTriplets.count)
     }

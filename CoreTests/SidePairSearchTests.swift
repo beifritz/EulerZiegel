@@ -200,7 +200,7 @@ private actor WorkerProbe {
     let high = 4 * scale
     let config = try BrickSearchConfiguration(from: low, to: maximum, algorithm: .euclid)
     let pairs = try sidePairs(configuration: config, largestEdges: high...high,
-                              primitives: [Pair(high: 4, low: 3)])
+                              primitives: [LegPair(high: 4, low: 3)])
     #expect(pairs[high] == [low])
     #expect(isSquare(high * high + low * low))
 

@@ -3,12 +3,6 @@
 
 typealias SidePairs = [Int: [Int]]
 
-/// Kanonisches primitives Kathetenpaar für die spätere Skalierung.
-struct Pair: Sendable {
-    let high: Int
-    let low: Int
-}
-
 /// Notwendige obere m-Grenze, wenn beide Katheten höchstens maxEdge sind.
 /// m² + n² ist die Hypotenuse; m⁴ ≤ 2 * maxEdge² ist deshalb notwendig.
 /// - Parameter maxEdge: Positive Kante innerhalb EulerCore.maximumEdge.
@@ -21,22 +15,22 @@ func primitiveMaxM(maxEdge: Int) -> Int {
 /// - Parameter maxEdge: Größte erlaubte Kathete.
 /// - Returns: Primitive Paare ohne Skalierungen; beide Katheten liegen innerhalb der Grenze.
 /// - Throws: CancellationError bei Task-Abbruch während der Parametersuche.
-func primitivePairs(maxEdge: Int) throws -> [Pair] {
+func primitivePairs(maxEdge: Int) throws -> [LegPair] {
     let maxM = primitiveMaxM(maxEdge: maxEdge)
-    var pairs: [Pair] = []
+    var pairs: [LegPair] = []
     // Die Messversion reservierte maxEdge / 5; die Kappe begrenzt Vorabbelegung.
     pairs.reserveCapacity(min(maxEdge / 5, 1_000_000))
     guard maxM >= 2 else { return pairs }
-    var generator = EuclidTripletGenerator(mStart: 2, mEnd: maxM)
-    while let triplet = try generator.next(checkCancellation: { try Task.checkCancellation() }) {
-        if triplet.high <= maxEdge {
-            pairs.append(Pair(high: triplet.high, low: triplet.low))
+    var generator = EuclidLegPairGenerator(mStart: 2, mEnd: maxM)
+    while let pair = try generator.next(checkCancellation: { try Task.checkCancellation() }) {
+        if pair.high <= maxEdge {
+            pairs.append(pair)
         }
     }
     return pairs
 }
 
-func sidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Int>, primitives: [Pair]) throws -> SidePairs {
+func sidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Int>, primitives: [LegPair]) throws -> SidePairs {
     var result: SidePairs = [:]
     let minimum = configuration.edges.lowerBound
     switch configuration.algorithm {
@@ -94,7 +88,7 @@ func scanC(_ pairs: SidePairs) throws -> [Brick] {
     return bricks.sorted()
 }
 
-private func prepare(_ configuration: BrickSearchConfiguration) throws -> [Pair] {
+private func prepare(_ configuration: BrickSearchConfiguration) throws -> [LegPair] {
     try Task.checkCancellation()
     switch configuration.algorithm {
     case .euclid: return try primitivePairs(maxEdge: configuration.edges.upperBound)
@@ -111,7 +105,7 @@ func searchWithCounts(_ configuration: BrickSearchConfiguration) async throws ->
     return try searchRange(configuration, range: configuration.edges, primitives: primitives)
 }
 
-private func searchRange(_ configuration: BrickSearchConfiguration, range: ClosedRange<Int>, primitives: [Pair]) throws -> RangeResult {
+private func searchRange(_ configuration: BrickSearchConfiguration, range: ClosedRange<Int>, primitives: [LegPair]) throws -> RangeResult {
     let pairs = try sidePairs(configuration: configuration, largestEdges: range, primitives: primitives)
     var count = 0
     for partners in pairs.values {

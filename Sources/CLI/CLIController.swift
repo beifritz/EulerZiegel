@@ -26,7 +26,7 @@ private actor CLIProgress {
             ? "Vorbereitung / erster Bereich läuft"
             : String(format: "%.0f%%", 100 * Double(completed) / Double(options.end - options.start + 1))
         let seconds = started.duration(to: .now).components.seconds
-        let message = "Fortschritt: \(progress) | Ziegel: \(bricks.count) | Laufzeit: \(seconds) s"
+        let message = "Fortschritt: \(progress) | Ziegel: \(InputNumber.format(bricks.count)) | Laufzeit: \(seconds) s"
         writeError("\(message)\n")
     }
 
@@ -36,12 +36,12 @@ private actor CLIProgress {
         writeOutput(incomplete ? "\nErgebnis unvollständig (\(reason))\n" : "\nErgebnis vollständig\n")
         writeSettings(options)
         if options.profile.algorithm != .bruteForce || options.profile.mode != .direct {
-            writeOutput("Tripel: \(tripletCount)\n")
+            writeOutput("Tripel: \(InputNumber.format(tripletCount))\n")
         }
-        writeOutput("Euler-Bricks: \(sorted.count)\n")
+        writeOutput("Euler-Bricks: \(InputNumber.format(sorted.count))\n")
         writeOutput("Dauer: \(duration)\n")
         for brick in options.showAll ? sorted[...] : sorted.prefix(3) {
-            writeOutput("  \(brick)\n")
+            writeOutput("  Brick(a: \(InputNumber.format(brick.a)), b: \(InputNumber.format(brick.b)), c: \(InputNumber.format(brick.c)))\n")
         }
     }
 }
@@ -49,10 +49,10 @@ private actor CLIProgress {
 /// Gibt die Einstellungen vor und nach der Suche einheitlich aus.
 private func writeSettings(_ options: CLIOptions) {
     writeOutput("Profil: \(options.profile.name)\n")
-    writeOutput("Bereich: \(options.start)...\(options.end)\n")
+    writeOutput("Bereich: \(InputNumber.format(options.start))...\(InputNumber.format(options.end))\n")
     writeOutput("Strategie: \(options.strategyName)\n")
-    writeOutput("Worker: \(options.profile.workers)\n")
-    writeOutput("Bereichsgröße: \(options.profile.rangeSize)\n")
+    writeOutput("Worker: \(InputNumber.format(options.profile.workers))\n")
+    writeOutput("Bereichsgröße: \(InputNumber.format(options.profile.rangeSize))\n")
 }
 
 private func writeOutput(_ message: String) {

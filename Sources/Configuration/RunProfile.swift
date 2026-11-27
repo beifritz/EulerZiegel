@@ -1,6 +1,34 @@
 import EulerZiegelCore
 import Foundation
 
+/// Liest und formatiert ganzzahlige Benutzereingaben mit regionaler Gruppierung.
+enum InputNumber {
+    /// Liest ungegruppierte oder korrekt regional gruppierte ganze Zahlen.
+    /// - Parameters:
+    ///   - text: Eingabe einschließlich optionaler äußerer Leerzeichen.
+    ///   - locale: Region für das Gruppierungszeichen.
+    /// - Returns: Die Zahl oder nil bei ungültiger Eingabe.
+    static func parse(_ text: String, locale: Locale = .current) -> Int? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let value = Int(trimmed) { return value }
+        guard let separator = locale.groupingSeparator, !separator.isEmpty,
+              trimmed.contains(separator) else { return nil }
+        let ungrouped = trimmed.replacingOccurrences(of: separator, with: "")
+        guard let value = Int(ungrouped),
+              value.formatted(.number.locale(locale)) == trimmed else { return nil }
+        return value
+    }
+
+    /// Formatiert eine ganze Zahl mit regionalem Gruppierungszeichen.
+    /// - Parameters:
+    ///   - value: Darzustellende Zahl.
+    ///   - locale: Region für die Darstellung.
+    /// - Returns: Formatierte Zahl.
+    static func format(_ value: Int, locale: Locale = .current) -> String {
+        value.formatted(.number.locale(locale))
+    }
+}
+
 /// Gemeinsames Laufprofil; fachliche Suchregeln gehören dem Core.
 struct RunProfile: Codable, Equatable, Sendable {
     /// Dateidarstellung der unabhängig kombinierbaren Seitenpaarfilter.

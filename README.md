@@ -78,7 +78,10 @@ weiterhin exakt ohne optionale Vorfilter. `--parity`, `--strategy` und
 
 Alle vier Suchwege unterstützen mehrere Worker und Teilbereiche. Die CLI gibt
 die Sucheinstellungen vor dem Start und in der Abschlussübersicht aus.
-`--workers` und `--range-size` erwarten positive ganze Zahlen. Die Ausgabe nennt die Einstellungen und die Tripel-/Seitenpaaranzahl;
+Zahleneingaben akzeptieren ungruppierte und korrekt nach der Region gruppierte
+Ganzzahlen (beispielsweise `1000` oder `1.000` bei deutscher Region). Zahlen in
+GUI und CLI werden entsprechend dem Regionsformat ausgegeben. JSON-Profile
+enthalten weiterhin unformatierte Zahlen. `--workers` und `--range-size` erwarten positive ganze Zahlen. Die Ausgabe nennt die Einstellungen und die Tripel-/Seitenpaaranzahl;
 nur direkte Brute Force liefert keinen Count. Seitenpaare entstehen pro Lauf,
 es gibt keinen dauerhaften Cache.
 
@@ -92,8 +95,10 @@ liefern Exitcode 2.
 
 ### GUI
 
-Im Scheme `EulerZiegelApp` die App starten. Profilname, Start, Ende, Workerzahl,
-Bereichsgröße, Algorithmus und Ausführung (Direkt/SidePairs) sind editierbar. Alle
+Im Scheme `EulerZiegelApp` die App starten; `EulerZiegelApp (Release)` startet
+sie mit der optimierten Release-Konfiguration. Profilname, Start, Ende, Workerzahl,
+Bereichsgröße, Algorithmus und Ausführung (Direkt/SidePairs) sind editierbar.
+Gültige Zahleneingaben erhalten beim Verlassen des Feldes Tausendertrennzeichen. Alle
 Filteroptionen sind immer verfügbar. Filter, Workerzahl und Bereichsgröße
 bleiben beim Algorithmus- und Moduswechsel erhalten.
 
@@ -101,8 +106,8 @@ bleiben beim Algorithmus- und Moduswechsel erhalten.
 die CLI. Workerzahl und Bereichsgröße müssen positive ganze Zahlen sein und bleiben beim
 Laden/Speichern erhalten. Ladefehler erhalten die bisherigen Werte.
 
-**Scan** startet die Suche; abgeschlossene Bereiche erscheinen laufend in der
-Tabelle. Während der Vorbereitung ist der Fortschritt unbestimmt; anschließend
+**Scan** startet die Suche; abgeschlossene Bereiche erscheinen gebündelt und
+laufend in der Tabelle. Bei Stop oder Abschluss werden ausstehende Ziegel übernommen. Während der Vorbereitung ist der Fortschritt unbestimmt; anschließend
 zeigt er den Anteil abgeschlossener Kantenbereiche, keine Zeitprognose. Bei großer
 Bereichsgröße können Aktualisierungen entsprechend spät erscheinen. Die Laufzeit
 wird während der Suche angezeigt und danach festgehalten.
@@ -110,7 +115,10 @@ wird während der Suche angezeigt und danach festgehalten.
 Ergebnis erhalten. Ein sofortiger Neustart bleibt gegen verspätete Abschlüsse geschützt.
 Während der Suche sind Bearbeitung und Dateiaktionen gesperrt. Die Tabelle zeigt Kanten a/b/c,
 ist numerisch über Spaltenköpfe sortierbar und behält die Sortierwahl beim nächsten
-Lauf. Ein neuer Lauf leert die vorherigen Ergebnisse und die Auswahl.
+Lauf. Ab mehr als 1.000 sichtbaren Ziegeln wird die Tabelle seitenweise angezeigt;
+Erste, Zurück, Weiter und Letzte blättern durch alle gefilterten Ergebnisse.
+Sortierung und Primitivfilter gelten für das gesamte Ergebnis. Beim Seitenwechsel
+wird die Auswahl aufgehoben; ein neuer Lauf leert Ergebnisse und Auswahl.
 „Nur primitive Ziegel“ filtert die Ansicht nach dem gemeinsamen ggT der drei
 Kanten; die Anzeige unterscheidet sichtbare und insgesamt gefundene Ziegel.
 Der Ansichtsfilter gehört nicht zum Suchprofil. Eine ausgewählte Zeile zeigt
@@ -155,7 +163,7 @@ Sources/
 ├── Core/
 │   ├── API/     Öffentliche Konfiguration, Brick, BrickSearchResult und EulerCore
 │   ├── Search/  SearchDispatcher, RangeResults und Suchverfahren
-│   └── Math/    Euclid-Parameter, Tripelgenerator, Triplet und MathHelpers
+│   └── Math/    Euclid-Parameter, Kathetenpaargenerator, LegPair und MathHelpers
 ├── CLI/        Kommandozeilenbedienung
 ├── GUI/        SwiftUI-Oberfläche und Ansichtsmodell
 └── Configuration/  Gemeinsame JSON-Profile für CLI und GUI
@@ -216,7 +224,7 @@ Die früheren synchronen Fassaden (`runScan`, `runScanWithCounts`,
 `runBruteForceScan`, `generateTriplets`), `isSameParity` und `BrickSearchStrategy`
 sind entfernt. Direkte Referenzläufe erfolgen über dieselbe Suche mit `.direct`.
 
-`EuclidParameters`, `EuclidTripletGenerator`, `Triplet` und `MathHelpers` liegen
+`EuclidParameters`, `EuclidLegPairGenerator`, `LegPair` und `MathHelpers` liegen
 intern unter `Sources/Core/Math`. Beide Euklid-Wege nutzen dieselbe primitive Erzeugung;
 SidePair behält seine enge m-Grenze. Die Ziegelbildung bleibt unterschiedlich,
 und direkte Brute Force dient weiter als unabhängige Referenz. Die interne

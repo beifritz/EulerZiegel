@@ -9,15 +9,15 @@
 //  EuclidDirectSearch.swift
 //  Search
 //
-//  Erzeugt skalierte Tripel und daraus Euler-Bricks.
+//  Erzeugt skalierte Kathetenpaare und daraus Euler-Bricks.
 //
 
 import Foundation
 
 struct EuclidDirectSearch {
-    /// Synchrone Tripelerzeugung ohne Task-Abbruch.
-    static func generateTriplets(aStart: Int, aEnd: Int, bothLegsInRange: Bool = false) -> [Triplet] {
-        generateTriplets(aStart: aStart, aEnd: aEnd, bothLegsInRange: bothLegsInRange, checkCancellation: {})
+    /// Synchrone Kathetenpaarerzeugung ohne Task-Abbruch.
+    static func generateLegPairs(aStart: Int, aEnd: Int, bothLegsInRange: Bool = false) -> [LegPair] {
+        generateLegPairs(aStart: aStart, aEnd: aEnd, bothLegsInRange: bothLegsInRange, checkCancellation: {})
     }
 
     /// Synchrone Referenz ohne Task-Abbruch.
@@ -25,26 +25,26 @@ struct EuclidDirectSearch {
         buildBricks(aStart: aStart, aEnd: aEnd, checkCancellation: {})
     }
 
-	/// Erzeugt primitive und skalierte Tripel mit mindestens einer Kathete im A-Bereich.
+	/// Erzeugt primitive und skalierte Kathetenpaare mit mindestens einer Kathete im A-Bereich.
 	/// - Parameters:
 	///   - aStart: Kleinster eingeschlossener Kathetenwert.
 	///   - aEnd: Endwert für a
     ///   - bothLegsInRange: Begrenzt für die Ziegelsuche beide Katheten auf den Bereich.
     ///   - checkCancellation: Prüfung während der Parametersuche und Skalierung.
-    /// - Returns: Liste der generierten Tripel.
+    /// - Returns: Liste der generierten Kathetenpaare.
     /// - Throws: Den Fehler der Abbruchprüfung.
-    static func generateTriplets(
+    static func generateLegPairs(
         aStart: Int,
         aEnd: Int,
         bothLegsInRange: Bool = false,
         checkCancellation: () throws -> Void
-    ) rethrows -> [Triplet] {
+    ) rethrows -> [LegPair] {
 		guard aStart > 0, aStart <= aEnd else { return [] }
 
 		let range = aStart...aEnd
 		let maximumM = max(2, (aEnd + 1) / 2)
-		var generator = EuclidTripletGenerator(mStart: 2, mEnd: maximumM)
-		var result: Set<Triplet> = []
+		var generator = EuclidLegPairGenerator(mStart: 2, mEnd: maximumM)
+		var result: Set<LegPair> = []
 
 		while let primitive = try generator.next(checkCancellation: checkCancellation) {
             try checkCancellation()
@@ -58,18 +58,18 @@ struct EuclidDirectSearch {
 
             for scale in minimumScale...maximumScale {
                 if scale & 255 == 0 { try checkCancellation() }
-				let triplet = Triplet(
-					a: primitive.a * scale,
-					b: primitive.b * scale,
-					c: primitive.c * scale
+				let pair = LegPair(
+					high: primitive.high * scale,
+					low: primitive.low * scale
+
 				)
-				if bothLegsInRange || range.contains(triplet.a) || range.contains(triplet.b) {
-					result.insert(triplet)
+				if bothLegsInRange || range.contains(pair.high) || range.contains(pair.low) {
+					result.insert(pair)
 				}
 			}
 		}
 
-		return result.sorted { ($0.c, $0.low) < ($1.c, $1.low) }
+		return result.sorted { ($0.high, $0.low) < ($1.high, $1.low) }
 	}
 
 	/// Erzeugt Euler-Bricks aus drei paarweise pythagoräischen Kanten.
@@ -104,22 +104,22 @@ struct EuclidDirectSearch {
     /// - Returns: Graph und Tripelanzahl pro größter Kathete.
     /// - Throws: Den Fehler der Abbruchprüfung.
     static func prepare(aStart: Int, aEnd: Int, filters: BrickSearchFilters = [], checkCancellation: () throws -> Void) rethrows -> Prepared {
-        let triplets = try generateTriplets(
+        let pairs = try generateLegPairs(
             aStart: aStart, aEnd: aEnd, bothLegsInRange: true, checkCancellation: checkCancellation
         )
         var connectedLegs: [Int: Set<Int>] = [:]
         var counts: [Int: Int] = [:]
-        for triplet in triplets {
+        for pair in pairs {
             try checkCancellation()
             // Für korrekt erzeugte Tripel redundant; einheitlich mit MN/SidePairs.
             if !filters.isEmpty {
-                guard filters.allowsParity(triplet.a, triplet.b) else { continue }
+                guard filters.allowsParity(pair.high, pair.low) else { continue }
                 if filters.contains(.residues),
-                   !filters.allowsSquareCandidate(triplet.a * triplet.a + triplet.b * triplet.b) { continue }
+                   !filters.allowsSquareCandidate(pair.high * pair.high + pair.low * pair.low) { continue }
             }
-            connectedLegs[triplet.a, default: []].insert(triplet.b)
-            connectedLegs[triplet.b, default: []].insert(triplet.a)
-            counts[triplet.high, default: 0] += 1
+            connectedLegs[pair.high, default: []].insert(pair.low)
+            connectedLegs[pair.low, default: []].insert(pair.high)
+            counts[pair.high, default: 0] += 1
         }
         return Prepared(connectedLegs: connectedLegs, countsByLargestLeg: counts)
     }

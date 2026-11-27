@@ -148,6 +148,27 @@ struct ScanLifecycleTests {
     }
 }
 
+@Test("Ergebnisseiten begrenzen und korrigieren Seitenindizes")
+func resultPageBoundaries() {
+    let empty = ResultPage(count: 0, requestedIndex: 99)
+    #expect(empty.pageCount == 1)
+    #expect(empty.index == 0)
+    #expect(empty.range == 0..<0)
+    let exact = ResultPage(count: 1_000, requestedIndex: 0)
+    #expect(exact.pageCount == 1)
+    #expect(exact.range == 0..<1_000)
+    let last = ResultPage(count: 2_001, requestedIndex: 100)
+    #expect(last.pageCount == 3)
+    #expect(last.index == 2)
+    #expect(last.range == 2_000..<2_001)
+    let before = ResultPage(count: 2_001, requestedIndex: -1)
+    #expect(before.index == 0)
+    #expect(before.range == 0..<1_000)
+    let afterFiltering = ResultPage(count: 500, requestedIndex: 2)
+    #expect(afterFiltering.index == 0)
+    #expect(afterFiltering.range == 0..<500)
+}
+
 @Test("Live-Ergebnisse und Fortschritt bleiben nach Stop erhalten")
 @MainActor
 func liveResultsAndStop() async throws {
@@ -176,6 +197,33 @@ func liveResultsAndStop() async throws {
     await task?.value
     #expect(model.elapsed == elapsed)
     #expect(model.progress == 100.0 / 240.0)
+}
+
+@Test("Stop übernimmt auch noch gepufferte Bereiche")
+@MainActor
+func stopFlushesPendingRows() async throws {
+    let gate = SearchGate()
+    let first = Brick(a: 240, b: 117, c: 44)
+    let second = Brick(a: 480, b: 234, c: 88)
+    let model = ScanViewModel(batchSearch: { _, deliver in
+        await deliver(1...100, [first])
+        await deliver(101...200, [second])
+        _ = try await gate.run(1)
+    })
+    model.endText = "480"
+    model.scan()
+    let task = model.scanTask
+    let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+    while !(await gate.contains(1)), ContinuousClock.now < deadline {
+        try await Task.sleep(for: .milliseconds(1))
+    }
+    try #require(await gate.contains(1))
+    model.stop()
+    #expect(model.rows.map(\.brick) == [first, second])
+    #expect(model.progress == 200.0 / 480.0)
+    await gate.finish(1)
+    await task?.value
+    #expect(model.rows.map(\.brick) == [first, second])
 }
 
 @Test("Ansichtsfilter erhält Ergebnis, Profil und Sortierung und bereinigt die Auswahl")
