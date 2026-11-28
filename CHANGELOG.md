@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+### Removed
+
+- Alte Xcode-Sicherungsdateien und überholte CLI-/GUI-Schemes entfernt.
+- Historische Chat-Protokolle, Recherchen und Plist aus `docs/` ins lokale,
+  nicht versionierte Archiv `misc/Archiv/docs/` verschoben; Git-Historie bleibt erhalten.
+
 ## [0.2.0] - 2026-11-28
 
 ### Changed

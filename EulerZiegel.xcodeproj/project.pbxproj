@@ -143,13 +143,6 @@
 			);
 			target = 9FF7BCCD2E24129300648410 /* EulerZiegelCLI */;
 		};
-		9FD397942FE22CD200E4AE9B /* Exceptions for "docs" folder in "EulerZiegelCLI" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				InternetSuche/IntBrick64.c,
-			);
-			target = 9FF7BCCD2E24129300648410 /* EulerZiegelCLI */;
-		};
 		A12420261019000000000001 /* Exceptions for "Sources" folder in "EulerZiegelCoreTests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -175,9 +168,6 @@
 		};
 		9F428FED2E89874300095151 /* docs */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				9FD397942FE22CD200E4AE9B /* Exceptions for "docs" folder in "EulerZiegelCLI" target */,
-			);
 			path = docs;
 			sourceTree = "<group>";
 		};
