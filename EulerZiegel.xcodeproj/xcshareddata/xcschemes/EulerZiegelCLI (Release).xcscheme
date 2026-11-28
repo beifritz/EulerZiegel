@@ -53,19 +53,15 @@
       </BuildableProductRunnable>
       <CommandLineArguments>
          <CommandLineArgument
-            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/CLI-Release/brute-force_direct.json&quot;"
-            isEnabled = "NO">
-         </CommandLineArgument>
-         <CommandLineArgument
-            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/CLI-Release/brute-force_direct_filters.json&quot;"
-            isEnabled = "NO">
-         </CommandLineArgument>
-         <CommandLineArgument
-            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/CLI-Release/euclid_direct.json&quot;"
+            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/CLI-Release/Benchmark.json&quot;"
             isEnabled = "YES">
          </CommandLineArgument>
          <CommandLineArgument
-            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/CLI-Release/euclid_side-pairs_filters.json&quot;"
+            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/CLI-Release/Compare.json&quot;"
+            isEnabled = "NO">
+         </CommandLineArgument>
+         <CommandLineArgument
+            argument = "--all"
             isEnabled = "NO">
          </CommandLineArgument>
       </CommandLineArguments>

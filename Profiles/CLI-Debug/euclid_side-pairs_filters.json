@@ -1,8 +1,0 @@
-{
-    "algorithm": "euclid",
-    "end": 5000,
-    "filters": "parity,residues",
-    "mode": "side-pairs",
-    "name": "Debug",
-    "start": 1
-}

@@ -53,20 +53,12 @@
       </BuildableProductRunnable>
       <CommandLineArguments>
          <CommandLineArgument
-            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/CLI-Debug/brute-force_direct.json&quot;"
+            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/CLI-Debug/Golden.json&quot;"
             isEnabled = "NO">
          </CommandLineArgument>
          <CommandLineArgument
-            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/CLI-Debug/brute-force_direct_filters.json&quot;"
-            isEnabled = "NO">
-         </CommandLineArgument>
-         <CommandLineArgument
-            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/CLI-Debug/euclid_direct.json&quot;"
+            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/CLI-Debug/Parallel.json&quot;"
             isEnabled = "YES">
-         </CommandLineArgument>
-         <CommandLineArgument
-            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/CLI-Debug/euclid_side-pairs_filters.json&quot;"
-            isEnabled = "NO">
          </CommandLineArgument>
          <CommandLineArgument
             argument = "--all"

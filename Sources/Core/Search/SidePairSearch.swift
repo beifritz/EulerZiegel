@@ -73,7 +73,8 @@ func scanC(_ pairs: SidePairs) throws -> [Brick] {
     var bricks: [Brick] = []
     for (a, partners) in pairs {
         try Task.checkCancellation()
-        let sides = partners.sorted(by: >)
+        // Jedes Paar von Positionen wird einmal geprüft; die Reihenfolge ist unerheblich.
+        let sides = partners
         guard sides.count >= 2 else { continue }
         for i in 0..<(sides.count - 1) {
             if i & 255 == 0 { try Task.checkCancellation() }

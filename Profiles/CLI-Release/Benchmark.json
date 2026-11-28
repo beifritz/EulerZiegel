@@ -1,0 +1,10 @@
+{
+  "name": "Benchmark",
+  "start": 1,
+  "end": 10000000,
+  "algorithm": "euclid",
+  "mode": "side-pairs",
+  "filters": "none",
+  "workers": 100,
+  "rangeSize": 100000
+}

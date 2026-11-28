@@ -4,6 +4,15 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+### Changed
+
+- `scanC` verzichtet auf die nicht benötigte Sortierung der Partnerseiten;
+  ein Test prüft die Unabhängigkeit von deren Reihenfolge. Je zehn abwechselnde
+  optimierte CLI-Benchmarkläufe bis 10.000.000: Median 0,787 s ohne und 0,857 s
+  mit Sortierung; vollständige Ziegellisten und Seitenpaarzahlen identisch.
+- CLI-Profile auf Golden, Parallel, Benchmark und Compare reduziert; CLI-Schemes
+  und Formatprüfung auf die vier Profile umgestellt.
+
 ### Added
 
 - Gemeinsames Scheme `EulerZiegelApp (Release)` für App-Läufe mit optimierter

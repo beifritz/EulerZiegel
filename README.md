@@ -151,7 +151,12 @@ Kombinationen; die Profilschicht prüft zusätzlich Format und Namen.
 
 Alle hinterlegten Profile sind auf dieses Format umgestellt. Es gibt keine
 Versionsprüfung oder automatische Übersetzung früherer Profilformate.
-Die CLI-Profile sind nach Algorithmus, Modus und optionalen Filtern benannt.
+Die CLI-Profile haben jeweils einen klaren Zweck: `CLI-Debug/Golden.json` prüft
+Euklid direkt bis 1.000, `CLI-Debug/Parallel.json` den parallelen SidePairs-Lauf.
+`CLI-Release/Benchmark.json` misst SidePairs bis 10.000.000 mit 100 Workern und
+Bereichsgröße 100.000. `CLI-Release/Compare.json` nutzt Brute Force direkt bis
+1.000 und ist bei gleichem Bereich und gleicher Parallelisierung mit Golden
+vergleichbar. Für Leistungsmessungen beide im Release-Build ausführen.
 Optionale Felder dürfen fehlen; beim Speichern werden ihre Defaults ausgegeben.
 `Sources/Configuration` enthält Dateiformat und Dateiverwaltung und wird
 von CLI, GUI und Tests geteilt; diese Quellen gehören nicht zum Core-Framework.

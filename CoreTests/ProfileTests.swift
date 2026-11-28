@@ -197,10 +197,8 @@ struct ProfileTests {
 }
 
 @Test("Alle hinterlegten Profile verwenden das aktuelle Format", arguments: [
-    "CLI-Debug/euclid_direct.json", "CLI-Debug/brute-force_direct.json", "CLI-Debug/brute-force_direct_filters.json",
-    "CLI-Debug/euclid_side-pairs_filters.json",
-    "CLI-Release/euclid_direct.json", "CLI-Release/brute-force_direct.json", "CLI-Release/brute-force_direct_filters.json",
-    "CLI-Release/euclid_side-pairs_filters.json",
+    "CLI-Debug/Golden.json", "CLI-Debug/Parallel.json",
+    "CLI-Release/Benchmark.json", "CLI-Release/Compare.json",
     "CoreTests/vergleich.json"
 ])
 func storedProfiles(path: String) throws {

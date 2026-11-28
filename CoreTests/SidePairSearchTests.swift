@@ -1,6 +1,14 @@
 import Testing
 @testable import EulerZiegelCore
 
+@Test("Seitenpaarprüfung ist unabhängig von der Partnerreihenfolge")
+func scanCPartnerOrder() throws {
+    let expected = [Brick(a: 240, b: 117, c: 44)]
+    for partners in [[44, 117, 50], [117, 50, 44], [50, 44, 117]] {
+        #expect(try scanC([240: partners]) == expected)
+    }
+}
+
 @Test func searchCounts() async throws {
     for range in [1...3, 1...240, 45...240, 88...480, 240...240] {
         let config = try BrickSearchConfiguration(from: range.lowerBound, to: range.upperBound, algorithm: .bruteForce)
