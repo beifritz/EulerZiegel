@@ -8,11 +8,10 @@ struct CLIOptions {
 
 	var start: Int { profile.start }
 	var end: Int { profile.end }
-	var strategy: BrickSearchStrategy { profile.coreStrategy }
-	var strategyName: String {
-		profile.strategy == .euclid
-			? "euclid" : "brute-force/\(profile.parity.rawValue)"
-	}
+    var strategyName: String {
+        let detail = profile.filters.rawValue
+        return "\(profile.algorithm.rawValue)/\(profile.mode.rawValue)/\(detail)"
+    }
 
 	/// Liest CLI-Argumente und lädt bei Bedarf das Profil.
 	/// - Parameter arguments: Argumente ohne Programmnamen.
@@ -44,36 +43,37 @@ struct CLIOptions {
 					)
 				}
 				profilePath = value
-			case "--start", "--end":
-				guard let number = Int(value) else {
+			case "--start", "--end", "--workers", "--range-size":
+				guard let number = InputNumber.parse(value) else {
 					throw ProfileError(
 						message: "'\(argument)' erwartet eine ganze Zahl."
 					)
 				}
-				if argument == "--start" {
-					profile.start = number
-				} else {
-					profile.end = number
-				}
+                switch argument {
+                case "--start": profile.start = number
+                case "--end": profile.end = number
+                case "--workers": profile.workers = number
+                default: profile.rangeSize = number
+                }
 				hasSearchArguments = true
-			case "--strategy":
-				guard let strategy = RunProfile.Strategy(rawValue: value) else {
-					throw ProfileError(
-						message:
-							"Unbekannte Strategie: \(value). Erlaubt: euclid, brute-force."
-					)
-				}
-				profile.strategy = strategy
-				hasSearchArguments = true
-			case "--parity":
-				guard let parity = RunProfile.Parity(rawValue: value) else {
-					throw ProfileError(
-						message:
-							"Unbekannte Parität: \(value). Erlaubt: none, odd-stride."
-					)
-				}
-				profile.parity = parity
-				hasSearchArguments = true
+            case "--algo":
+                guard let algorithm = BrickSearchAlgorithm(rawValue: value) else {
+                    throw ProfileError(message: "Algorithmus muss euclid oder brute-force sein.")
+                }
+                profile.algorithm = algorithm
+                hasSearchArguments = true
+            case "--mode":
+                guard let mode = BrickSearchMode(rawValue: value) else {
+                    throw ProfileError(message: "Modus muss direct oder side-pairs sein.")
+                }
+                profile.mode = mode
+                hasSearchArguments = true
+            case "--filters":
+                guard let filters = RunProfile.Filters(rawValue: value) else {
+                    throw ProfileError(message: "Filter: none, parity, residues oder parity,residues.")
+                }
+                profile.filters = filters
+                hasSearchArguments = true
 			default:
 				throw ProfileError(
 					message: "Unbekanntes Argument: \(argument)."
@@ -86,7 +86,7 @@ struct CLIOptions {
 			guard !hasSearchArguments else {
 				throw ProfileError(
 					message:
-						"--profile kann nicht mit --start, --end, --strategy oder --parity kombiniert werden."
+						"--profile kann nicht mit Suchargumenten kombiniert werden (nur --all ist zusätzlich erlaubt)."
 				)
 			}
 			profile = try RunProfileStore.load(

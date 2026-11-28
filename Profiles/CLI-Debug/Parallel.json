@@ -1,0 +1,10 @@
+{
+  "name": "Parallel",
+  "start": 1,
+  "end": 10000,
+  "algorithm": "euclid",
+  "mode": "side-pairs",
+  "filters": "none",
+  "workers": 4,
+  "rangeSize": 1000
+}

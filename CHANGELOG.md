@@ -4,6 +4,355 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-28
+
+### Changed
+
+- Version aller Targets auf `0.2.0` und Buildnummer auf `3` gesetzt.
+- `scanC` verzichtet auf die nicht benötigte Sortierung der Partnerseiten;
+  ein Test prüft die Unabhängigkeit von deren Reihenfolge. Je zehn abwechselnde
+  optimierte CLI-Benchmarkläufe bis 10.000.000: Median 0,787 s ohne und 0,857 s
+  mit Sortierung; vollständige Ziegellisten und Seitenpaarzahlen identisch.
+- CLI-Profile auf Golden, Parallel, Benchmark und Compare reduziert; CLI-Schemes
+  und Formatprüfung auf die vier Profile umgestellt.
+
+### Added
+
+- GUI zeigt die Build-Konfiguration Debug oder Release neben dem App-Titel an.
+- Gemeinsames Scheme `EulerZiegelApp (Release)` für App-Läufe mit optimierter
+  Release-Konfiguration ergänzt; Tests bleiben auf Debug konfiguriert.
+
+- CLI zeigt während der Suche nur Fortschritt und Anzahl; gefundene Ziegel folgen
+  in der Abschlussliste. Fortschrittszeilen verwenden keine ANSI-Löschsequenzen.
+- CLI zeigt Profil und Sucheinstellungen vor Suchbeginn und erneut beim Abschluss.
+- CLI verwendet die öffentliche Bereichsfolge: Ziegel erscheinen live auf stdout,
+  Fortschritt und Laufzeit auf stderr. Ctrl-C gibt ein sortiertes, als unvollständig
+  markiertes Teilergebnis aus und liefert Exitcode 130; Abschlussliste bleibt sortiert.
+  CLI-Build und 132 Coretests bestanden; alle vier Suchwege mit 1/3 Workern,
+  Umleitung, Terminalausgabe und Ctrl-C vor und nach einem Teilergebnis geprüft.
+- Öffentliche Bereichsfolge `EulerCore.batches` liefert Ergebnisse und Counts
+  parallel abgeschlossener Bereiche unmittelbar; `search` bleibt kompatibel.
+- GUI zeigt Ziegel, Bereichsfortschritt und monotone Laufzeit während der Suche.
+  Stop erhält Teilergebnisse und kennzeichnet sie als unvollständig.
+- Core-Testlauf: alle 132 Fälle bestanden, einschließlich Ergebnis-/Countvergleich,
+  sofortiger Ausgabe eines schnellen Workers und GUI-Abbruch mit Teilergebnis.
+
+- GUI-Eingabefelder für Workerzahl und Bereichsgröße ergänzt; Profilvalidierung
+  prüft positive ganze Zahlen. Laden, Speichern und Scan übernehmen die Eingaben.
+- Gestraffte Tests validiert: Core mit Testtarget gebaut, alle 129 Fälle bestanden,
+  einschließlich Worker-Barriere und Abbruch beider direkten Bereichsfunktionen.
+  GUI-Profilübernahme und ungültige Eingaben ebenfalls geprüft.
+
+- GUI-Ansichtsfilter für primitive Ziegel mit sichtbarer und gesamter Anzahl;
+  öffentliche Eigenschaft `Brick.isPrimitive` nutzt den gemeinsamen ggT.
+  Suche, Profile und vollständige Ergebnisse bleiben unverändert.
+- Tabellenzeilenauswahl mit Ziegeldetails: Kanten, Primitivität, Form,
+  im Suchbereich exaktes Decimal-Volumen und optionale angenäherte Diagonalen.
+  Filterwechsel entfernt unsichtbare Auswahl, neue Suche leert Ergebnis/Details.
+- Core-/App-Builds und alle 143 Tests bestanden, darunter Filter-/Auswahlwechsel,
+  Ergebniserhalt und Detailarithmetik an der Kantenobergrenze. Keine großen Läufe.
+  Manuelle Mac-Prüfung bleibt offen (Interaktionswerkzeug unterstützt macOS nicht;
+  Preview durch `-O` blockiert). Prüflauf in ProjectNotes festgehalten.
+
+- Eindeutige Algorithmusauswahl über `BrickSearchAlgorithm`: ursprüngliches
+  Euklid-Verfahren, direkte Brute Force mit Odd-Stride und SidePair mit
+  MN-/Brute-Force-Generator sowie Paritäts-/Residuenfilter. Referenzen erlauben
+  einen Worker und prüfen Task-Abbruch kooperativ; SidePair bleibt parallel.
+- CLI-Argumente `--generator`, `--filters`, `--workers`, `--range-size` samt
+  Kombinationsprüfung und Ausgabe der Ausführungseinstellungen. GUI bietet
+  dieselbe Algorithmus-/Generator-/Filterauswahl.
+- Profilversion 2: Version-1-Profile werden beim Laden auf ihre bisherige
+  Seitenpaar-Ausführung migriert; Grenzen und Parallelisierung bleiben erhalten.
+  Bestehende Async-Strategie-API bleibt als Kompatibilitätsweg verfügbar.
+- Validierung: alle 122 Tests und Core-/CLI-/App-Build erfolgreich. Neue
+  Algorithmusauswahl in der GUI noch nicht interaktiv geprüft.
+- Kleine CLI-Vergleiche: alle Verfahren liefern dieselben 10 Ziegel bis 1000;
+  Euklid und SidePair zählen 1034 Tripel. Profillauf identisch; ungültige
+  Kombinationen liefern Exitcode 2. Keine großen Benchmarks.
+
+
+- Profilparallelisierung aus [VI]-Commit `0be48c4` vervollständigt: fehlende
+  `workers`/`rangeSize` erhalten 1/100.000, explizit ungültige Werte werden
+  validiert. GUI erhält die Werte beim Laden/Speichern und nutzt sie für
+  Suchläufe. CLI und GUI teilen die Konfigurationsübersetzung.
+- Alle 96 Tests und Core-/CLI-Build erfolgreich; neue Tests für Altprofile,
+  ungültige Werte, Dateirundlauf und GUI-Weitergabe der Parallelisierung.
+
+
+- GUI-Ergebnistabelle mit Kanten a/b/c, numerisch über Spaltenköpfe sortierbar.
+  Zeilenidentität beruht auf den Kanten; Ergebnisanzahl folgt der Tabelle.
+  Neue Läufe leeren die Tabelle und behalten die Sortierung bei.
+- App-Build und alle 94 Tests erfolgreich: Ergebnisvergleich bis 1000,
+  Sortierung aller Kanten in beide Richtungen, neue und leere Suchläufe.
+  Spalteninteraktion noch nicht manuell geprüft.
+
+
+- GUI auf asynchrone serielle Core-Suche umgestellt. Stop reicht Task-Abbruch
+  an die Berechnung weiter; Laufkennungen schützen sofortige Neustarts vor
+  verspäteten Ergebnissen und Fehlern. Obergrenze wird vor Suchstart geprüft.
+- Sechs GUI-Testfälle für beide Verfahren, Abbruchweitergabe, Neustart,
+  verspätete Ergebnisse/Fehler und ungültige Obergrenze. Alle 93 Tests sowie
+  Core- und App-Build am 22.11.2026 erfolgreich; keine interaktive UI-Prüfung.
+
+
+- Geprüfte Seitenpaarsuche aus Experiment-Commit `ac80aa4` als interne
+  Framework-Implementierung unter CoreImpl übernommen, inklusive aller
+  16 Package-Tests. EulerCore benötigt im Quelltext keinen MathCore-Import
+  mehr. Externe Package- und Produktzuordnung entfernt: EulerZiegelCore
+  ist eigenständig. Anschließender Xcode-Build und alle 87 Core-/Profiltests
+  am 22.11.2026 erfolgreich.
+
+
+- MathCore-Counts und `EulerCore.runScanWithCountsAsync`: Tripelzählung aus
+  denselben Seitentabellen, ohne zweiten Suchlauf. CLI auf asynchrone serielle
+  Suche umgestellt; Argumente, Profile und Ausgabe bleiben kompatibel.
+  Obergrenzenfehler liefern Exitcode 2, Task-Abbruch 130. GUI unverändert.
+- Validierung: 16 Package-Tests und 71 Core-/Profiltests bestanden; Xcode-Build
+  und CLI-Kontrollläufe (Euklid: 192 Tripel/1 Ziegel bis 240, Brute Force:
+  10 Ziegel bis 1000, Profil sowie ungültige Obergrenze) erfolgreich.
+
+
+- Asynchrone MathCore-Anbindung über `EulerCore.runScanAsync` mit optionaler
+  `BrickScanParallelConfiguration`, eigener Fehler-API und aus MathCore
+  abgeleiteter `maximumEdge`. Bestehende synchrone Suche, Counts, CLI und GUI
+  bleiben unverändert.
+- Validierung am 22.11.2026: Xcode-Build einschließlich Tests erfolgreich;
+  alle 70 Core-/Profil-Testfälle bestanden. Neue Vergleiche prüfen MN und
+  beide Brute-Force-Paritätsoptionen seriell und mit 1/3 Workern gegen die
+  unabhängige Referenz, außerdem ungültige Grenzen, Obergrenze und Abbruch.
+
+- MathCore-Stand `645654d` erneut geprüft: neue maximale Kante
+  2.147.483.647 und direkter Ein-Worker-Pfad berücksichtigt; alle 15
+  Package-Tests am 22.11.2026 erfolgreich ausgeführt. Integrationshinweise
+  zu Package-Zuordnung, Counts und großer Kantenarithmetik festgehalten.
+
+- MathCore-Übergabeanforderungen und späteren Integrationsweg in
+  `docs/ProjectNotes.md` festgehalten: gemeinsamer Suchvertrag, begrenzte
+  Parallelität, Abbruch und Validierung. Package inzwischen im Experiment
+  vorbereitet; Integration hier noch offen.
+- Wiedereinstiegsstand zur Nutzungslimit-Pause dokumentiert: Experiment-Commit
+  `b81cf59` im Quelltext geprüft, Speicherfreigabe und exakte MN-Grenze
+  nachgebessert; nächste Integrationsschritte und noch ausstehende lokale
+  Testbestätigung festgehalten. Keine Codeintegration vorgenommen.
+
+- Persönliche Forschungs- und GUI-Ziele in `docs/ProjectNotes.md` festgehalten:
+  primitive Ziegel, Formen und Zählfunktion mit Schranken erkunden; GUI auf
+  verlässlichen Daten schrittweise entwickeln, im Rahmen der eigenen Hardware.
+- Separates m/n-Experiment und Voraussetzung einer möglichen Core-Übernahme
+  in den Projektaufgaben vermerkt.
+
+### Changed
+
+- GUI-Ergebnistabelle zeigt höchstens 1.000 Zeilen je Seite; Navigation erreicht
+  das gesamte Ergebnis. Sortierung und Primitivfilter wirken weiterhin global.
+  Seitenwechsel hebt die Auswahl auf. Release-App-Build und 138 Tests bestanden.
+  Praktischer GUI-Kontrolllauf von [VI]: 1...10.000.000, Euklid/SidePairs,
+  100 Worker, Bereichsgröße 100.000; 180.953 Ziegel in angezeigten 4 Sekunden.
+- Time-Profiler-Aufzeichnung des GUI-Laufs bis 10.000.000 zeigt neben Spitzen
+  von 980 % CPU rund 48 s CPU-Zeit auf dem Hauptthread, darunter SwiftUI-Tabellen-
+  und AttributeGraph-Verarbeitung. Instruments meldete zusätzlich einen Fehler
+  im Logging-Datenstrom; die CPU-Samples waren auswertbar.
+
+
+- Laufzeit, Fortschritt und Ergebniszähler in eigenen SwiftUI-Ansichtsbereich
+  ausgelagert, damit deren Änderungen nicht die gesamte Suchansicht aktualisieren.
+  Release-App-Build und 137 Tests erfolgreich; Auswirkung auf reale GUI-Laufzeit
+  noch nicht gemessen.
+
+- GUI bündelt schnell eintreffende Bereichsergebnisse und sortiert die Tabelle
+  höchstens etwa alle 300 ms sowie bei Abschluss/Stop; gepufferte Ergebnisse
+  bleiben beim Stop erhalten. Release-App gebaut, alle 137 Tests bestanden.
+- Isolierter Release-Modellvergleich ohne SwiftUI/Observation, Euklid/SidePairs,
+  1...1.000.000, 100 Worker und Bereiche à 10.000: drei Läufe vor Bündelung
+  1,58–1,63 s, danach 0,22–0,26 s; jeweils 17.873 Ziegel. Das Modell mit dem
+  Profil 1...10.000.000/100 Worker/100.000 lieferte 180.953 Ziegel in 3,01 s.
+  Die tatsächliche GUI-Laufzeit und Tabellenaktualisierung bleiben zu prüfen.
+
+
+- App-Release übernimmt wie die CLI die Swift-Optimierung `-O`; die explizite
+  Ausnahme `-Onone` entfällt nur für Release. Release-App-Build und alle 136
+  Coretests erfolgreich. Ein GUI-Laufzeitvergleich steht noch aus.
+
+- GUI und CLI unterstützen regionale Tausendergruppierung bei Zahleneingaben und
+  Ausgaben; falsch gruppierte Eingaben werden abgelehnt. GUI-Felder formatieren
+  gültige Eingaben nach der Bearbeitung, JSON-Profile bleiben numerisch.
+  Release-App und CLI gebaut; alle 136 Tests und CLI-Rundlauf erfolgreich.
+
+
+- Doppelt eingefügten, unvollständigen Testblock entfernt; App-Build und alle
+  134 Coretests erneut erfolgreich.
+
+- Interne Euklid-Erzeugung auf gemeinsames kanonisches `LegPair` umgestellt;
+  Hypotenuse und separater `Pair`-Typ entfallen. Ergebnisse und Tripelcounts bleiben
+  unverändert. Core, CLI und App gebaut; alle 134 Tests bestanden, einschließlich
+  unabhängiger Paaraufzählung und beider Kathetenbereichsverträge.
+
+
+- Tests gestrafft: 63 statt 75 Testdeklarationen. Wiederholte Ergebnis-/Count-
+  und CLI-/Profilvergleiche gebündelt; Grenzfälle in gemeinsame Matrix übernommen.
+  CLI-Tests nach ProfileTests, GUI-Wechseltest nach ScanLifecycleTests und
+  Primitivitätstest nach CoreTests verschoben. Redundanten GUI-Pollingtest entfernt.
+- Workerüberlappung über Startbarriere statt 30-ms-Wartezeit geprüft; direkter
+  Abbruchtest löst Task-Abbruch in der laufenden Bereichsfunktion gezielt aus
+  statt Arbeitsbeginn nach 10 ms anzunehmen. Öffentliche Vorab-Abbruchprüfung
+  und aktive Bereichsabbruchtests bleiben separat erhalten.
+- Nur Quelltext/Diff geprüft. Build und Tests auf ausdrücklichen Wunsch von [VI]
+  verschoben; ausstehende Validierung in ProjectNotes festgehalten.
+
+- Core nach `Sources/Core/API`, `Search` und `Math` gegliedert; Xcode-Verweise
+  über die IDE nachgeführt. AGENTS beschreibt zusätzlich Zuständigkeiten von
+  CLI, GUI und gemeinsamer Configuration; diese bleiben außerhalb des Core.
+- Suchauswahl und Ergebnissammlung nach SearchDispatcher ausgelagert;
+  RangeResults bleibt eine verfahrensunabhängige AsyncSequence. Gemeinsame
+  SidePair-Implementierung und verzögerte einmalige Vorbereitung erhalten.
+- EuclidBrickScanner/BruteForceBrickScanner in EuclidDirectSearch/
+  BruteForceDirectSearch umbenannt, BrickScanResult in BrickSearchResult
+  (öffentliche API-Umbenennung). Konfigurationsdatei heißt jetzt
+  BrickSearchConfiguration.swift; Ergebnis erhält eigene API-Datei.
+- Aufrufer und Tests nachgeführt, README/Glossar und beide Mermaid-Diagramme
+  aktualisiert. Strukturvorschlag von [VI] als historische Notiz eingeordnet;
+  kopiertes Diagramm-CSS entfernt, erledigte Strukturplanung aus ProjectNotes entfernt.
+- Core-/CLI-/App-Builds und alle 147 Tests bestanden. Suchlogik, Filter,
+  Bereichsverarbeitung und Profilformat unverändert; keine Benchmarks.
+
+- Filterkonfiguration für alle vier Suchwege vereinheitlicht: Euklid/Direkt
+  prüft skalierte Kathetenpaare vor dem Grapheneintrag auf optionale Parität
+  und Modulo-16-Residuen. Ohne Filter entfallen diese mathematischen Prüfungen;
+  bei korrekten Tripeln bleiben Ergebnisse und Counts mit Filtern unverändert.
+- supportsFilters und Sonderregeln in CLI/GUI entfernt. Filterauswahl bleibt
+  immer sichtbar und wird bei Algorithmus-/Moduswechseln erhalten. Unbekannte
+  Filterbits bleiben ungültig; scanC bleibt ohne optionale Vorfilter.
+- Core-/CLI-/App-Builds und alle 147 Tests bestanden: sämtliche Filterkombinationen
+  aller Suchwege mit 1/3 Workern, Ergebnis-/Countvergleich, CLI-/Profilrundlauf
+  und GUI-Filtererhalt geprüft. Keine Laufzeitmessung oder manuelle GUI-Prüfung.
+
+- `direct` verarbeitet jetzt ebenfalls `workers` und `rangeSize` über den
+  gemeinsamen RangeResults-Ablauf. Brute Force verteilt die äußere a-Schleife;
+  Euklid bereitet den globalen Tripelgraphen einmal seriell vor und verteilt
+  die Ziegelbildung nach größter Kante. Kleinere Partner bleiben global begrenzt.
+- Direkte Euklid-Kombinationen werden nur als a > b > c erzeugt; Tripelcounts
+  werden nach größter Kathete genau einem Bereich zugeordnet. Zentrale Sammlung
+  und Sortierung aller vier Suchwege; direkte Brute Force behält Count nil.
+- Veraltete Parallelitätsbeschränkung einschließlich supportsParallelism und
+  unsupportedParallelism entfernt. GUI erhält Workerzahl beim Moduswechsel;
+  CLI zeigt die tatsächlich verwendete Bereichsgröße auch bei direct an.
+- Core-/CLI-/App-Builds und alle 145 Tests bestanden. Vergleiche mit 1/3 Workern,
+  Bereichsgrößen 1/71/1000, globalen Untergrenzen, Counts, Duplikatfreiheit,
+  CLI-/Profilrundlauf und kooperativem Abbruch geprüft. Keine Benchmarks.
+
+- ProjectNotes auf Wunsch von [VI] auf Zielbild und spätere Arbeiten reduziert;
+  Abschnitt „Nächste Schritte“ einschließlich manueller GUI-Prüfliste entfernt.
+
+- Entscheidung über zusätzliche GUI-Eigenschaften und Sortierungen auf Wunsch
+  von [VI] nach „Später, bei konkretem Bedarf“ verschoben.
+
+- Abschließende Core-Bereinigung: Parallelkonfiguration als interne
+  `RangeConfiguration` nach CoreImpl verlegt. Öffentliche Suchkonfiguration
+  bietet `workers` und `rangeSize`; `BrickScanParallelConfiguration` und
+  öffentliche `parallel`-Eigenschaft entfallen (API-Bruch in der Aufbauphase).
+- Zwischenmodell `SearchResult` entfernt: Bereichssuche liefert `RangeResult`,
+  Gesamtsuche direkt `BrickScanResult`. Ungenutzte Generatoroptionen `step` und
+  `nStart` sowie alten `residueGate` entfernt; Tests prüfen den aktiven Modulo-16-Filter.
+- Nichtwerfende Scanner-Overloads bewusst beibehalten: Swift verlangt bei einem
+  standardmäßig leeren, aber werfend typisierten Callback weiterhin `try`.
+  Gemeinsame MN-Erzeugung, unabhängige Referenzen und Bereichsverträge geprüft.
+- Core-/CLI-/App-Builds und alle 143 Tests bestanden. Abgeschlossenen
+  Richtungsabschnitt aus ProjectNotes entfernt; Architektur bleibt in README
+  dokumentiert. Keine Performance-Messungen oder Änderungen an Suchprofilen.
+
+- Erledigte Core- und GUI-Ausbauschritte aus ProjectNotes entfernt; offene
+  manuelle Prüfung, Forschungsaufgaben und verbleibende Zahlengrenzen erhalten.
+
+- CLI-Profile von [VI] nach Algorithmus, Modus und Filtern neu geordnet;
+  Scheme- und Testpfade abgeglichen, JSON-Abschlusskommas entfernt. Euklid mit
+  Filtern verwendet SidePairs; direkte Euklid-Profile bleiben ohne Filter.
+  Suchgrenzen 5.000 (Debug) und 50.000 (Release) beibehalten.
+- Profilprüfung akzeptiert fehlende optionale Felder und prüft weiterhin
+  aktuelle Schlüssel sowie vollständigen Encoding-Rundlauf. Build erfolgreich;
+  alle neun gespeicherten Profilfälle laut Testprotokoll bestanden
+  (Xcode-Werkzeugzusammenfassung meldete irrtümlich null Tests).
+
+- ProjectNotes vollständig auf aktuelle Richtung und offene Aufgaben reduziert:
+  erledigte MathCore-Übergaben, Nutzungslimit-Pausen, alte API-/Grenzangaben und
+  wiederholte Teststände entfernt. KISS-Richtung und Forschungsziele erhalten;
+  GUI-Prüfung, Primitivfilter, Details und spätere Messungen klar gegliedert.
+  Weiterhin relevante Grenzen bei Volumen und Ergebnisspeicher beibehalten.
+
+- Vorgemerkte Core-/API-Bereinigung umgesetzt: SidePair nutzt den gemeinsamen
+  EuclidTripletGenerator mit EuclidParameters statt eigener m/n-Schleife und
+  Formelduplikaten. Enge SidePair-Parametergrenze bleibt erhalten; Ziegelbildung
+  bleibt getrennt. Redundante Kathetenprüfungen im Euklid-Scanner entfernt.
+- Öffentliche synchrone Fassaden, BrickSearchStrategy und isSameParity entfernt;
+  Triplet.normalized entfällt. Parameter, Generator, Triplet und MathHelpers
+  nach CoreImpl verschoben und internalisiert. Öffentliche Referenzläufe nutzen
+  EulerCore.search mit direct; Tests rufen interne Scanner direkt auf.
+  Bewusster API-Bruch innerhalb der Aufbauphase; CLI-/GUI-Aufrufe unverändert.
+- Core-/CLI-/App-Builds und alle 137 Tests bestanden, einschließlich unabhängiger primitiver
+  Paaraufzählung, beider Kathetenverträge, Ergebniscounts und Abbruch.
+
+- Mathematische Helfer aus SidePairSearch nach MathHelpers zusammengeführt:
+  eine robuste `integerSquareRoot` und eine exakte `isSquare` für alle Suchwege;
+  doppelte `isPerfectSquare` entfernt. Ganzzahlige Korrektur in beide Richtungen
+  vermeidet Überläufe auch nahe Int.max. `isSquare` aktiviert keine Filter implizit.
+- Gemeinsame optionale Paritäts-/Residuenprüfungen aus SidePairSearch nach
+  MathHelpers verschoben; bisheriger öffentlicher residueGate bleibt separat.
+  Grenzwerttests und unabhängiger Quadratvergleich ergänzen die Ergebnisvergleiche.
+  Core-Build und alle 136 Tests bestanden; keine Performance-Messungen.
+
+- Profilversionierung und sämtliche Migrationen auf Wunsch von [VI] entfernt.
+  RunProfile liest/schreibt ausschließlich das aktuelle Format; Encoding wird
+  wieder automatisch abgeleitet. Defaults für optionale Felder bleiben erhalten.
+- Alle sieben JSON-Profile einschließlich des von [VI] bearbeiteten Debug-Profils
+  umgestellt: Suchwerte und Ausführungsart erhalten, alte Parität in filters
+  übersetzt, version/strategy/parity entfernt. Dateipfade bleiben unverändert.
+  Migrationstests durch Prüfung aller hinterlegten Profile ersetzt.
+  Build einschließlich Testtarget und alle 135 Tests bestanden; keine großen Suchläufe.
+
+- Paritäts-/Residuenfilter auch für Euklid/MN im SidePairs-Modus freigegeben:
+  skalierte Paare werden vor dem Tabelleneintrag geprüft. CLI, GUI und Profile
+  übernehmen die gemeinsame Core-Regel; Euklid direkt bleibt ohne Filter.
+  Bei korrekt erzeugten MN-Paaren sind die Prüfungen redundant. Kosten wurden
+  auf Wunsch von [VI] nicht bewertet; Profilversion 4 bleibt unverändert.
+  Core-Build und alle 131 Tests bestanden, einschließlich Counts und MN-Grenzwert.
+
+- Brute-Force-Filter vereinheitlicht: `BrickSearchFilters` mit `parity` und
+  `residues` gilt für direkte Suche und SidePairs. Separate Paritäts-API,
+  CLI-Option `--parity` und GUI-Paritätsauswahl entfernt. Neue Läufe ohne Filter;
+  Paritätsfilter verwendet direkt weiterhin die bisherigen Paritätsschritte.
+- Direkte Brute Force verwendet den gemeinsamen optionalen Modulo-16-Filter
+  und die robuste exakte Quadratprüfung; kein stets aktiver Residuenfilter mehr.
+- Profilversion 4 ohne `parity`; Version 1–3 bleiben lesbar, direkte Altprofile
+  mit `odd-stride` (auch `odd-sides`) erhalten `filters: parity`. Bestehende
+  SidePairs-Filter bleiben erhalten. Auch die synchrone API nimmt jetzt Filter.
+- Core-/CLI-/App-Builds und alle 130 Tests erfolgreich: vier Filterkombinationen in beiden
+  Modi, Grenzwerte, Abbruch und Profilmigration geprüft.
+
+- KISS-Umstellung abgeschlossen: `BrickSearchConfiguration` bündelt Grenzen,
+  Algorithmus, Modus, Parität, Filter und Parallelisierung mit gemeinsamer
+  Validierung und Defaults. Primärer Async-Einstieg ist `EulerCore.search`;
+  alte Async-Überladungen und Strategieadapter entfernt, Projektaufrufer migriert.
+  Synchrone Referenzen bleiben verfügbar; dies ist eine Änderung der Async-API.
+- CLI verwendet `--algo euclid|brute-force` und `--mode direct|side-pairs`;
+  Standard Euklid/SidePairs. `--strategy` und `--generator` entfallen. GUI bietet
+  separate Algorithmus-/Modusauswahl und nur die jeweils passenden Filter.
+- Profilversion 3 mit `algorithm` und `mode`; Version 1 und 2 werden beim Laden
+  unter Erhalt ihrer Suchbedeutung migriert. Speichern schreibt Version 3.
+- Bereichsverarbeitung nach `RangeResults.swift` entkoppelt: einmalige verzögerte
+  Vorbereitung, begrenzte Task-Gruppen, direkter Ein-Worker-Aufruf und Abbruch.
+  Der Ablauf benötigt keine Kenntnis von MN-Parametern oder Seitentabellen.
+- Redundante Experimenttypen einschließlich `EulerBrick` entfernt. SidePair
+  verwendet `Brick`, gemeinsame Konfigurationstypen und ggT; zusätzliche
+  Ergebnisumkopierung entfällt. Gemeinsame Sortierung über `Brick.Comparable`,
+  Triplet-Eigenschaften beim Typ und reine Test-Kurzformen entfernt.
+- Gebündelte Validierung: Core-/CLI-/App-Builds und alle 126 Tests bestanden.
+  Ergebnisvergleich aller vier Suchwege, Filter, Profile v1/v2/v3, Abbruch und
+  Bereichsparallelisierung geprüft. Keine großen Benchmarks; GUI noch nicht
+  interaktiv geprüft. Verbleibende Mathematik-Prüfpunkte stehen in ProjectNotes.
+
+- Offene Aufgaben in `docs/ProjectNotes.md` gestrafft: Wiederholungen des
+  Zielbilds und bereits abgeschlossene Profilverwaltung entfernt; nächste
+  GUI-Aufgabe, separates m/n-Experiment und spätere Performance-Prüfungen gegliedert.
+
 ## [0.1.1] - 2026-11-14
 
 ### Added

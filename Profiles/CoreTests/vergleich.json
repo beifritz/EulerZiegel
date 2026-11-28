@@ -1,8 +1,10 @@
 {
+    "algorithm": "brute-force",
     "end": 1000,
+    "filters": "parity",
+    "mode": "side-pairs",
     "name": "Vergleich bis 1000",
-    "parity": "odd-stride",
+    "rangeSize": 100000,
     "start": 1,
-    "strategy": "brute-force",
-    "version": 1
+    "workers": 1
 }

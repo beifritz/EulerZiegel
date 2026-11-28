@@ -6,6 +6,77 @@
 import Testing
 @testable import EulerZiegelCore
 
+@Suite("Core-Suche")
+struct CoreIntegrationTests {
+
+    @Test("Ungültige Grenzen werden geworfen statt einen Range-Trap auszulösen",
+          arguments: [(0, 10), (10, 1), (1, Int.max)])
+    func invalidBounds(bounds: (Int, Int)) {
+        #expect(throws: BrickSearchError.invalidEdgeRange) {
+            try BrickSearchConfiguration(from: bounds.0, to: bounds.1)
+        }
+	}
+
+}
+
+
+private actor StreamTestGate {
+    private var continuation: CheckedContinuation<Void, Never>?
+    private var released = false
+    func wait() async {
+        if released { return }
+        await withCheckedContinuation { continuation = $0 }
+    }
+    func release() {
+        released = true
+        continuation?.resume()
+        continuation = nil
+    }
+}
+
+@Test("Schneller Bereich wird vor einem blockierten Worker geliefert")
+func streamingDoesNotWaitForGroup() async throws {
+    let gate = StreamTestGate()
+    let config = try BrickSearchConfiguration(from: 1, to: 2, workers: 2, rangeSize: 1)
+    let ranges = RangeResults(edges: config.edges, parallel: config.parallel) {
+        { range in
+            if range.lowerBound == 1 { await gate.wait() }
+            return RangeResult(largestEdgeRange: range, bricks: [])
+        }
+    }
+    var iterator = EulerCore.batches(config, ranges: ranges).makeAsyncIterator()
+    let first = try await iterator.next()
+    #expect(first?.edges == 2...2)
+    await gate.release()
+    let second = try await iterator.next()
+    #expect(second?.edges == 1...1)
+}
+
+@Test("Öffentliche Bereichsfolge entspricht der Gesamtsuche")
+func streamedSearchMatches() async throws {
+    for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
+        for mode in [BrickSearchMode.direct, .sidePairs] {
+            for workers in [1, 3] {
+                let config = try BrickSearchConfiguration(from: 1, to: 300, algorithm: algorithm, mode: mode,
+                                                          workers: workers, rangeSize: 71)
+                let expected = try await EulerCore.search(config)
+                var bricks: [Brick] = []
+                var count = 0
+                var covered = 0
+                for try await batch in EulerCore.batches(config) {
+                    bricks.append(contentsOf: batch.bricks)
+                    count += batch.tripletCount ?? 0
+                    covered += batch.edges.count
+                    #expect((batch.tripletCount == nil) == (algorithm == .bruteForce && mode == .direct))
+                }
+                #expect(bricks.sorted() == expected.bricks)
+                #expect(covered == 300)
+                if let expectedCount = expected.tripletCount { #expect(count == expectedCount) }
+            }
+        }
+    }
+}
+
 @Suite("Mathematische Hilfsfunktionen")
 struct MathHelpersTests {
     @Test(
@@ -22,16 +93,16 @@ struct MathHelpersTests {
     }
 
     @Test("Residuenfilter akzeptiert Quadrate")
-    func residueGateAcceptsSquares() {
+    func residueFilterAcceptsSquares() {
         for value in [0, 1, 4, 9, 16, 25, 49, 64, 81] {
-            #expect(residueGate(value))
+            #expect(BrickSearchFilters.residues.allowsSquareCandidate(value))
         }
     }
 
     @Test("Residuenfilter verwirft sichere Nichtquadrate")
-    func residueGateRejectsNonSquares() {
-        for value in [-1, 2, 3, 6, 7, 10] {
-            #expect(!residueGate(value))
+    func residueFilterRejectsNonSquares() {
+        for value in [2, 3, 6, 7, 10, 15] {
+            #expect(!BrickSearchFilters.residues.allowsSquareCandidate(value))
         }
     }
 
@@ -51,27 +122,62 @@ struct MathHelpersTests {
     }
 }
 
-@Suite("Euklidische Tripel")
+@Test("Kathetenpaar ist unabhängig von der Eingabereihenfolge kanonisch")
+func legPairCanonicalIdentity() {
+    let first = LegPair(high: 3, low: 4)
+    let second = LegPair(high: 4, low: 3)
+    #expect(first == second)
+    #expect(first.high == 4)
+    #expect(first.low == 3)
+    #expect(Set([first, second]).count == 1)
+}
+
+@Suite("Euklidische Kathetenpaare")
 struct EuclidTripletTests {
     @Test("Parameter erzeugen ein skaliertes Tripel")
     func scaledTriplet() {
         let parameters = EuclidParameters(m: 2, n: 1)
 
         #expect(parameters.isPrimitiveCondition)
-        #expect(parameters.triplet(scale: 3) == Triplet(a: 9, b: 12, c: 15))
+        #expect(parameters.legPair(scale: 3) == LegPair(high: 12, low: 9))
     }
 
     @Test("Generator liefert die ersten primitiven Tripel")
     func firstPrimitiveTriplets() {
-        let triplets = Array(EuclidTripletGenerator(mStart: 2, mEnd: 4).prefix(3))
+        let triplets = Array(EuclidLegPairGenerator(mStart: 2, mEnd: 4).prefix(3))
 
         #expect(
             triplets == [
-                Triplet(a: 3, b: 4, c: 5),
-                Triplet(a: 5, b: 12, c: 13),
-                Triplet(a: 15, b: 8, c: 17)
+                LegPair(high: 4, low: 3),
+                LegPair(high: 12, low: 5),
+                LegPair(high: 15, low: 8)
             ]
         )
+    }
+}
+
+@Test("Kathetenbereichsverträge entsprechen unabhängiger Paaraufzählung")
+func legPairsMatchIndependentEnumeration() {
+    let squares = Set((1...300).map { $0 * $0 })
+    for bounds in [1...4, 6...8, 10...20] {
+        for both in [false, true] {
+            var expected: Set<LegPair> = []
+            for high in 1...200 {
+                for low in 1..<high {
+                    let inRange = both
+                        ? bounds.contains(high) && bounds.contains(low)
+                        : bounds.contains(high) || bounds.contains(low)
+                    if inRange && squares.contains(high * high + low * low) {
+                        expected.insert(LegPair(high: high, low: low))
+                    }
+                }
+            }
+            let actual = EuclidDirectSearch.generateLegPairs(
+                aStart: bounds.lowerBound, aEnd: bounds.upperBound, bothLegsInRange: both
+            )
+            #expect(Set(actual) == expected)
+            #expect(actual.count == expected.count)
+        }
     }
 }
 
@@ -80,9 +186,9 @@ struct TripletScaleTests {
     @Test("Begrenzte Skalierung entspricht nachträglichem Kathetenfilter",
           arguments: [(1, 4), (6, 8), (7, 8), (44, 240), (45, 240), (88, 480)])
     func boundedTriplets(bounds: (Int, Int)) {
-        let expected = EulerCore.generateTriplets(from: bounds.0, to: bounds.1)
+        let expected = EuclidDirectSearch.generateLegPairs(aStart: bounds.0, aEnd: bounds.1)
             .filter { $0.low >= bounds.0 && $0.high <= bounds.1 }
-        let actual = EuclidBrickScanner.generateTriplets(
+        let actual = EuclidDirectSearch.generateLegPairs(
             aStart: bounds.0, aEnd: bounds.1, bothLegsInRange: true
         )
         #expect(actual == expected)
@@ -90,48 +196,37 @@ struct TripletScaleTests {
 
     @Test("Hypotenuse darf oberhalb der Kantengrenze liegen")
     func hypotenuseIsUnbounded() {
-        let triplets = EuclidBrickScanner.generateTriplets(
+        let triplets = EuclidDirectSearch.generateLegPairs(
             aStart: 6, aEnd: 8, bothLegsInRange: true
         )
-        #expect(triplets == [Triplet(a: 6, b: 8, c: 10)])
+        #expect(triplets == [LegPair(high: 8, low: 6)])
     }
 
     @Test("Ziegelsuche stimmt auch bei Untergrenzen mit Brute Force überein",
           arguments: [(44, 240), (45, 240), (88, 480)])
     func boundedBricks(bounds: (Int, Int)) {
         #expect(
-            EulerCore.runScan(from: bounds.0, to: bounds.1)
-                == EulerCore.runBruteForceScan(from: bounds.0, to: bounds.1)
+            EuclidDirectSearch.buildBricks(aStart: bounds.0, aEnd: bounds.1).bricks
+                == BruteForceDirectSearch.scan(from: bounds.0, to: bounds.1, filters: [])
         )
     }
 }
 
 @Suite("Suchergebnis mit Anzahlen")
-struct BrickScanResultTests {
+struct BrickSearchResultTests {
     @Test("Euclid zählt die verwendbaren Tripel und liefert bekannte Ziegel")
     func euclidCounts() {
-        let result = EulerCore.runScanWithCounts(from: 1, to: 240)
+        let result = EuclidDirectSearch.buildBricks(aStart: 1, aEnd: 240)
         #expect(result.bricks == [Brick(a: 44, b: 117, c: 240)])
-        let usableTriplets = EulerCore.generateTriplets(from: 1, to: 240)
+        let usableTriplets = EuclidDirectSearch.generateLegPairs(aStart: 1, aEnd: 240)
             .filter { $0.low >= 1 && $0.high <= 240 }
         #expect(result.tripletCount == usableTriplets.count)
-    }
-
-    @Test("Brute Force hat keine Tripelanzahl", arguments: [
-        BruteForceParityStrategy.none, .oddStride
-    ])
-    func bruteForceCounts(parity: BruteForceParityStrategy) {
-        let result = EulerCore.runScanWithCounts(
-            from: 1, to: 240, strategy: .bruteForce(parity: parity)
-        )
-        #expect(result.bricks == [Brick(a: 44, b: 117, c: 240)])
-        #expect(result.tripletCount == nil)
     }
 
     @Test("Leere und ungültige Euclid-Bereiche liefern null Tripel",
           arguments: [(1, 2), (0, 10), (10, 1)])
     func emptyCounts(bounds: (Int, Int)) {
-        let result = EulerCore.runScanWithCounts(from: bounds.0, to: bounds.1)
+        let result = EuclidDirectSearch.buildBricks(aStart: bounds.0, aEnd: bounds.1)
         #expect(result.bricks.isEmpty)
         #expect(result.tripletCount == 0)
     }
@@ -150,67 +245,70 @@ struct BrickTests {
 
     @Test("Scan findet den kleinsten bekannten Euler-Ziegel")
     func findsKnownEulerBrick() {
-        let bricks = EulerCore.runScan(from: 1, to: 300)
+        let bricks = EuclidDirectSearch.buildBricks(aStart: 1, aEnd: 300).bricks
 
         #expect(bricks.contains(Brick(a: 44, b: 117, c: 240)))
     }
 
     @Test("Brute Force findet den kleinsten bekannten Euler-Ziegel")
     func bruteForceFindsKnownEulerBrick() {
-        let bricks = EulerCore.runBruteForceScan(from: 1, to: 240)
+        let bricks = BruteForceDirectSearch.scan(from: 1, to: 240, filters: [])
 
         #expect(bricks == [Brick(a: 44, b: 117, c: 240)])
     }
 
     @Test("Brute Force findet exakt zehn Euler-Ziegel bis 1000")
     func bruteForceGoldenCount() {
-        let bricks = EulerCore.runBruteForceScan(from: 1, to: 1_000)
+        let bricks = BruteForceDirectSearch.scan(from: 1, to: 1_000, filters: [])
 
         #expect(bricks.count == 10)
     }
 
-    @Test("Paritätsstrategien liefern identische Ergebnisse")
-    func bruteForceParityStrategiesAgree() {
-        let exhaustive = EulerCore.runBruteForceScan(
-            from: 1,
-            to: 1_000,
-            parityStrategy: .none
-        )
-        let oddStride = EulerCore.runBruteForceScan(
-            from: 1,
-            to: 1_000,
-            parityStrategy: .oddStride
-        )
+}
 
-        #expect(oddStride == exhaustive)
+extension MathHelpersTests {
+    @Test func squares() {
+        #expect(!isSquare(-1))
+        #expect(isSquare(0))
+        for root in [1, 2, 100_000_000, 141_421_356, 2_479_000_000, 3_037_000_499] {
+            let square = root * root
+            #expect(isSquare(square))
+            #expect(!isSquare(square + 1))
+            if root > 1 { #expect(!isSquare(square - 1)) }
+        }
     }
 
-    @Test("Gemeinsame Strategie-API delegiert korrekt")
-    func sharedSearchStrategyAPI() {
-        let direct = EulerCore.runBruteForceScan(from: 1, to: 240)
-        let selected = EulerCore.runScan(
-            from: 1,
-            to: 240,
-            strategy: .bruteForce(parity: .oddStride)
-        )
-
-        #expect(selected == direct)
-        #expect(
-            EulerCore.runScan(from: 1, to: 240)
-                == EulerCore.runScan(from: 1, to: 240, strategy: .euclid)
-        )
+    @Test("Integer-Wurzel bleibt an großen Quadraten und Int.max exakt")
+    func squareRootBoundaries() {
+        for root in [1, 2, 94_906_265, 100_000_000, 2_479_000_000, 3_037_000_499] {
+            let square = root * root
+            #expect(integerSquareRoot(square) == root)
+            #expect(integerSquareRoot(square - 1) == root - 1)
+            #expect(integerSquareRoot(square + 1) == root)
+        }
+        #expect(integerSquareRoot(0) == 0)
+        #expect(integerSquareRoot(Int.max) == 3_037_000_499)
+        #expect(!isSquare(Int.max))
+        #expect(!isSquare(Int.min))
+        for value in (Int.max - 256)...Int.max {
+            let root = integerSquareRoot(value)
+            #expect(root <= value / root)
+            #expect(root + 1 > value / (root + 1))
+            #expect(!isSquare(value))
+        }
+        // Unabhängige Kontrolle über eine kleine, vorab gebildete Quadratmenge.
+        let squares = Set((0...100).map { $0 * $0 })
+        for value in 0...10_000 {
+            #expect(isSquare(value) == squares.contains(value))
+        }
     }
+}
 
-    @Test("Beide Suchstrategien liefern bis 1000 dieselben Ziegel")
-    func searchStrategiesAgree() {
-        let euclid = EulerCore.runScan(from: 1, to: 1_000, strategy: .euclid)
-        let bruteForce = EulerCore.runScan(
-            from: 1,
-            to: 1_000,
-            strategy: .bruteForce(parity: .oddStride)
-        )
-
-        #expect(euclid.count == 10)
-        #expect(euclid == bruteForce)
-    }
+@Test("Primitivität prüft den gemeinsamen ggT aller drei positiven Kanten")
+func brickPrimitivity() {
+    #expect(Brick(a: 240, b: 117, c: 44).isPrimitive)
+    #expect(!Brick(a: 480, b: 234, c: 88).isPrimitive)
+    #expect(Brick(a: 6, b: 10, c: 15).isPrimitive)
+    #expect(!Brick(a: 1, b: 1, c: 0).isPrimitive)
+    #expect(!Brick(a: 1, b: 1, c: Int.min).isPrimitive)
 }

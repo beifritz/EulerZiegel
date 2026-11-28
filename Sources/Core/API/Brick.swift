@@ -7,7 +7,7 @@
 
 
 //
-//  CoreAPI
+//  API
 //
 //  Wertetyp für Eulersche Backsteine (kanonisch A > B > C, ohne Precondition).
 //  Hotpath-Init: branch-optimierte Sortierung ohne Array-Allokation.
@@ -15,7 +15,7 @@
 /// Ein Euler-Ziegel in kanonischer, absteigender Kantenreihenfolge.
 ///
 /// Die Initialisierung sortiert die Kanten, prüft ihre Flächendiagonalen jedoch nicht.
-public struct Brick: Hashable, Sendable, CustomStringConvertible {
+public struct Brick: Comparable, Hashable, Sendable, CustomStringConvertible {
 		/// Die größte Kante.
 		public private(set) var a: Int
 		/// Die mittlere Kante.
@@ -39,6 +39,22 @@ public struct Brick: Hashable, Sendable, CustomStringConvertible {
 		self.b = y
 		self.c = z
 	}
+
+    /// Ob positive Kanten keinen gemeinsamen Skalierungsfaktor größer als 1 haben.
+    /// Prüft keine Flächendiagonalen; die Initialisierung erlaubt auch Nicht-Ziegel.
+    public var isPrimitive: Bool {
+        guard c > 0 else { return false }
+        return gcd(gcd(a, b), c) == 1
+    }
+
+    /// Vergleicht kanonische Ziegel lexikographisch nach a, dann b und c.
+    /// - Parameters:
+    ///   - lhs: Linker Ziegel.
+    ///   - rhs: Rechter Ziegel.
+    /// - Returns: Ob der linke Ziegel in der aufsteigenden Kantenordnung zuerst kommt.
+    public static func < (lhs: Self, rhs: Self) -> Bool {
+        (lhs.a, lhs.b, lhs.c) < (rhs.a, rhs.b, rhs.c)
+    }
 
 		/// Eine lesbare Darstellung der drei kanonisch sortierten Kanten.
 		public var description: String { "Brick(a: \(a), b: \(b), c: \(c))" }

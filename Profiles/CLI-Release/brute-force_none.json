@@ -1,8 +1,0 @@
-{
-	"end": 100000,
-	"name": "Release 1 bis 100_000",
-	"parity": "none",
-	"start": 1,
-	"strategy": "brute-force",
-	"version": 1
-}
