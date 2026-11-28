@@ -4,8 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-28
+
 ### Changed
 
+- Version aller Targets auf `0.2.0` und Buildnummer auf `3` gesetzt.
 - `scanC` verzichtet auf die nicht benötigte Sortierung der Partnerseiten;
   ein Test prüft die Unabhängigkeit von deren Reihenfolge. Je zehn abwechselnde
   optimierte CLI-Benchmarkläufe bis 10.000.000: Median 0,787 s ohne und 0,857 s
@@ -15,6 +18,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Added
 
+- GUI zeigt die Build-Konfiguration Debug oder Release neben dem App-Titel an.
 - Gemeinsames Scheme `EulerZiegelApp (Release)` für App-Läufe mit optimierter
   Release-Konfiguration ergänzt; Tests bleiben auf Debug konfiguriert.
 

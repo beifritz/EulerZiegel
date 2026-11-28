@@ -11,8 +11,23 @@ struct ScanView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Text("EulerZiegel")
-                .font(.title)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("EulerZiegel")
+                    .font(.title)
+                #if Debug
+                Text("Debug")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                #elseif Release
+                Text("Release")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                #else
+                Text("Unbekannte Konfiguration")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                #endif
+            }
 
             ProfileEditor(viewModel: viewModel)
                 .disabled(viewModel.isScanning)
