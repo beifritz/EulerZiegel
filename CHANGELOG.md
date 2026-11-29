@@ -11,6 +11,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ### Fixed
 
+- Unnötiges `try` im Abbruchtest entfernt und Strip-Warnung beim Kopieren des
+  signierten Core-Frameworks behoben.
 - Code-Coverage-Instrumentierung im Core-Target deaktiviert, damit der Release-Core
   beim App-Build ohne die gemessenen zusätzlichen Profilzähler gebaut wird.
 - Archivierte C-Referenzdatei aus dem CLI-Build ausgeschlossen; sie erzeugte
