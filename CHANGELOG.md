@@ -4,8 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-29
+
 ### Changed
 
+- Version aller Targets auf `0.2.1` und Buildnummer auf `4` gesetzt.
 - GUI bereitet gebündelte Live-Ergebnisse im Hintergrund für die Tabelle auf;
   Fortschrittsanzeige und Bedienung werden dadurch weniger durch Sortieren blockiert.
 
