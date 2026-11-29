@@ -54,11 +54,15 @@
       <CommandLineArguments>
          <CommandLineArgument
             argument = "--profile &quot;$(PROJECT_DIR)/Profiles/CLI-Release/Benchmark.json&quot;"
-            isEnabled = "YES">
+            isEnabled = "NO">
          </CommandLineArgument>
          <CommandLineArgument
             argument = "--profile &quot;$(PROJECT_DIR)/Profiles/CLI-Release/Compare.json&quot;"
             isEnabled = "NO">
+         </CommandLineArgument>
+         <CommandLineArgument
+            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/Misc/Test-Release.json&quot;"
+            isEnabled = "YES">
          </CommandLineArgument>
          <CommandLineArgument
             argument = "--all"

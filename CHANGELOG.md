@@ -4,6 +4,29 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-29
+
+### Changed
+
+- Version aller Targets auf `0.2.1` und Buildnummer auf `4` gesetzt.
+- GUI bereitet gebündelte Live-Ergebnisse im Hintergrund für die Tabelle auf;
+  Fortschrittsanzeige und Bedienung werden dadurch weniger durch Sortieren blockiert.
+
+### Fixed
+
+- Unnötiges `try` im Abbruchtest entfernt und Strip-Warnung beim Kopieren des
+  signierten Core-Frameworks behoben.
+- Code-Coverage-Instrumentierung im Core-Target deaktiviert, damit der Release-Core
+  beim App-Build ohne die gemessenen zusätzlichen Profilzähler gebaut wird.
+- Archivierte C-Referenzdatei aus dem CLI-Build ausgeschlossen; sie erzeugte
+  nach der Archivverschiebung einen doppelten Programmeinstieg.
+
+### Removed
+
+- Alte Xcode-Sicherungsdateien und überholte CLI-/GUI-Schemes entfernt.
+- Historische Chat-Protokolle, Recherchen und Plist aus `docs/` ins lokale,
+  nicht versionierte Archiv `misc/Archiv/docs/` verschoben; Git-Historie bleibt erhalten.
+
 ## [0.2.0] - 2026-11-28
 
 ### Changed

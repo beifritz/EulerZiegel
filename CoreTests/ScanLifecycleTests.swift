@@ -226,6 +226,26 @@ func stopFlushesPendingRows() async throws {
     #expect(model.rows.map(\.brick) == [first, second])
 }
 
+@Test("Gepufferte Bereiche werden vollständig sortiert übernommen")
+@MainActor
+func bufferedRowsArePublished() async throws {
+    let first = Brick(a: 240, b: 117, c: 44)
+    let second = Brick(a: 480, b: 234, c: 88)
+    let third = Brick(a: 693, b: 480, c: 140)
+    let model = ScanViewModel(batchSearch: { _, deliver in
+        await deliver(1...100, [third])
+        await deliver(101...200, [second])
+        try await Task.sleep(for: .milliseconds(450))
+        await deliver(201...300, [first])
+    })
+    model.endText = "1000"
+    model.scan()
+    await model.scanTask?.value
+    #expect(model.rows.map(\.brick) == [first, second, third])
+    #expect(model.totalBrickCount == 3)
+    #expect(model.progress == 1)
+}
+
 @Test("Ansichtsfilter erhält Ergebnis, Profil und Sortierung und bereinigt die Auswahl")
 @MainActor
 func primitiveResultFilter() async throws {

@@ -3,7 +3,7 @@ import EulerZiegelCore
 import Observation
 
 /// Tabellenzeile mit stabiler Identität aus den drei unveränderlichen Kanten.
-struct BrickRow: Identifiable, Equatable {
+struct BrickRow: Identifiable, Equatable, Sendable {
     let brick: Brick
     var id: Brick { brick }
     var a: Int { brick.a }
@@ -61,6 +61,8 @@ final class ScanViewModel {
     private var pendingRows: [BrickRow] = []
     private var receivedFirstBatch = false
     private var lastRowsUpdate: ContinuousClock.Instant?
+    @ObservationIgnored private var rowsUpdateTask: Task<Void, Never>?
+    @ObservationIgnored private var rowsUpdateRevision = 0
     private(set) var rows: [BrickRow] = []
     var totalBrickCount: Int { allRows.count }
     var selectedBrick: Brick?
@@ -70,6 +72,9 @@ final class ScanViewModel {
 
     /// Filtert nur die Ansicht; Gesamtergebnis und Suchprofil bleiben erhalten.
     private func updateVisibleRows() {
+        rowsUpdateRevision += 1
+        rowsUpdateTask?.cancel()
+        rowsUpdateTask = nil
         rows = onlyPrimitive ? allRows.filter { $0.brick.isPrimitive } : allRows
         sortRows()
         if let selectedBrick, !rows.contains(where: { $0.id == selectedBrick }) {
@@ -85,9 +90,36 @@ final class ScanViewModel {
         lastRowsUpdate = ContinuousClock.now
     }
 
+    /// Bereitet einen unveränderlichen Ergebnisstand außerhalb des MainActor auf.
+    private func flushPendingRowsInBackground() {
+        guard !pendingRows.isEmpty, rowsUpdateTask == nil else { return }
+        allRows.append(contentsOf: pendingRows)
+        pendingRows.removeAll(keepingCapacity: false)
+        lastRowsUpdate = ContinuousClock.now
+        rowsUpdateRevision += 1
+        let revision = rowsUpdateRevision
+        let snapshot = allRows
+        let primitiveOnly = onlyPrimitive
+        let comparators = sortOrder + [KeyPathComparator(\BrickRow.a), KeyPathComparator(\BrickRow.b), KeyPathComparator(\BrickRow.c)]
+        rowsUpdateTask = Task { [weak self] in
+            let worker = Task.detached(priority: .userInitiated) {
+                var visible = primitiveOnly ? snapshot.filter { $0.brick.isPrimitive } : snapshot
+                visible.sort(using: comparators)
+                return visible
+            }
+            let visible = await worker.value
+            guard !Task.isCancelled, let self, self.rowsUpdateRevision == revision else { return }
+            self.rows = visible
+            if let selectedBrick = self.selectedBrick, !visible.contains(where: { $0.id == selectedBrick }) {
+                self.selectedBrick = nil
+            }
+            self.rowsUpdateTask = nil
+        }
+    }
+
     var brickCount: Int { rows.count }
     var sortOrder = [KeyPathComparator(\BrickRow.a), KeyPathComparator(\BrickRow.b), KeyPathComparator(\BrickRow.c)] {
-        didSet { sortRows() }
+        didSet { updateVisibleRows() }
     }
 
     /// Sortiert numerisch; bei Gleichstand entscheiden a, b und c aufsteigend.
@@ -191,6 +223,9 @@ final class ScanViewModel {
         }
         errorMessage = nil
         isScanning = true
+        rowsUpdateRevision += 1
+        rowsUpdateTask?.cancel()
+        rowsUpdateTask = nil
         allRows = []
         pendingRows = []
         receivedFirstBatch = false
@@ -210,7 +245,7 @@ final class ScanViewModel {
                 self.elapsed = start.duration(to: clock.now)
                 if let lastUpdate = self.lastRowsUpdate,
                    lastUpdate.duration(to: clock.now) >= .milliseconds(300) {
-                    self.flushPendingRows()
+                    self.flushPendingRowsInBackground()
                 }
                 do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
             }
@@ -256,7 +291,11 @@ final class ScanViewModel {
                 }
             }
             guard let self, self.activeRunID == runID else { return }
-            self.flushPendingRows()
+            await self.rowsUpdateTask?.value
+            guard self.activeRunID == runID else { return }
+            self.flushPendingRowsInBackground()
+            await self.rowsUpdateTask?.value
+            guard self.activeRunID == runID else { return }
             self.finishTiming()
             self.activeRunID = nil
             self.isScanning = false
@@ -276,7 +315,7 @@ final class ScanViewModel {
     func stop() {
         guard activeRunID != nil else { return }
         activeRunID = nil
-        flushPendingRows()
+        if pendingRows.isEmpty { updateVisibleRows() } else { flushPendingRows() }
         finishTiming()
         scanTask?.cancel()
         scanTask = nil

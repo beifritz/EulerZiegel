@@ -142,7 +142,7 @@ func directRangeCancellation(algorithm: BrickSearchAlgorithm) async throws {
         }
         switch algorithm {
         case .euclid:
-            let prepared = try EuclidDirectSearch.prepare(aStart: 1, aEnd: 1000, checkCancellation: {})
+            let prepared = EuclidDirectSearch.prepare(aStart: 1, aEnd: 1000, checkCancellation: {})
             _ = try EuclidDirectSearch.scan(prepared, largestEdges: 1...1000,
                                            checkCancellation: checkCancellation)
         case .bruteForce:

@@ -72,5 +72,5 @@
   - `docs/Glossar.md`: Begriffe und verbindliche Benennungen
   - `docs/ProjectNotes.md`: offene Aufgaben und Prioritäten
   - `CHANGELOG.md`: abgeschlossene Arbeiten und Entscheidungen
-  - `docs/Chat-Protokolle/`: historische Notizen und Reviews
+  - `misc/Archiv/docs/`: lokal aufbewahrte historische Notizen und Recherchen
 
