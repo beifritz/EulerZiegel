@@ -4,6 +4,18 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+### Changed
+
+- GUI bereitet gebündelte Live-Ergebnisse im Hintergrund für die Tabelle auf;
+  Fortschrittsanzeige und Bedienung werden dadurch weniger durch Sortieren blockiert.
+
+### Fixed
+
+- Code-Coverage-Instrumentierung im Core-Target deaktiviert, damit der Release-Core
+  beim App-Build ohne die gemessenen zusätzlichen Profilzähler gebaut wird.
+- Archivierte C-Referenzdatei aus dem CLI-Build ausgeschlossen; sie erzeugte
+  nach der Archivverschiebung einen doppelten Programmeinstieg.
+
 ### Removed
 
 - Alte Xcode-Sicherungsdateien und überholte CLI-/GUI-Schemes entfernt.
