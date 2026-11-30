@@ -47,7 +47,7 @@ struct ScanLifecycleTests {
                 Task { await gate.markCancelled() }
             }
         }
-        model.endText = "240"
+        model.end = 240
         model.scan()
         let oldTask = model.scanTask
         try await waitForStart(gate, key: 240)
@@ -56,7 +56,7 @@ struct ScanLifecycleTests {
         #expect(model.resultDescription == "Abgebrochen – Ergebnis unvollständig")
         model.stop()
 
-        model.endText = "480"
+        model.end = 480
         model.scan()
         let newTask = model.scanTask
         try await waitForStart(gate, key: 480)
@@ -82,7 +82,7 @@ struct ScanLifecycleTests {
     @Test("Tabelle entspricht der Referenz und sortiert jede Kante numerisch")
     func tableSorting() async {
         let model = ScanViewModel()
-        model.endText = "1000"
+        model.end = 1000
         model.scan()
         await model.scanTask?.value
         let expected = BruteForceDirectSearch.scan(from: 1, to: 1000, filters: [])
@@ -99,13 +99,13 @@ struct ScanLifecycleTests {
             }
         }
         let savedOrder = model.sortOrder
-        model.endText = "240"
+        model.end = 240
         model.scan()
         #expect(model.rows.isEmpty)
         await model.scanTask?.value
         #expect(model.rows.map(\.brick) == [Brick(a: 240, b: 117, c: 44)])
         #expect(model.sortOrder == savedOrder)
-        model.endText = "3"
+        model.end = 3
         model.scan()
         await model.scanTask?.value
         #expect(model.rows.isEmpty)
@@ -118,7 +118,7 @@ struct ScanLifecycleTests {
             Issue.record("Suche trotz ungültiger Grenze gestartet")
             return []
         }
-        model.endText = String(EulerCore.maximumEdge + 1)
+        model.end = EulerCore.maximumEdge + 1
         model.scan()
         #expect(model.scanTask == nil)
         #expect(!model.isScanning)
@@ -139,7 +139,7 @@ struct ScanLifecycleTests {
     func knownBrick(strategy: BrickSearchAlgorithm) async {
         let model = ScanViewModel()
         model.algorithm = strategy
-        model.endText = "240"
+        model.end = 240
         model.scan()
         await model.scanTask?.value
         #expect(model.brickCount == 1)
@@ -179,7 +179,7 @@ func liveResultsAndStop() async throws {
         _ = try await gate.run(1)
         await deliver(101...240, [])
     })
-    model.endText = "240"
+    model.end = 240
     model.scan()
     let task = model.scanTask
     let deadline = ContinuousClock.now.advanced(by: .seconds(5))
@@ -210,7 +210,7 @@ func stopFlushesPendingRows() async throws {
         await deliver(101...200, [second])
         _ = try await gate.run(1)
     })
-    model.endText = "480"
+    model.end = 480
     model.scan()
     let task = model.scanTask
     let deadline = ContinuousClock.now.advanced(by: .seconds(5))
@@ -238,7 +238,7 @@ func bufferedRowsArePublished() async throws {
         try await Task.sleep(for: .milliseconds(450))
         await deliver(201...300, [first])
     })
-    model.endText = "1000"
+    model.end = 1000
     model.scan()
     await model.scanTask?.value
     #expect(model.rows.map(\.brick) == [first, second, third])

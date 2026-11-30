@@ -2,24 +2,22 @@ import Foundation
 import Testing
 import EulerZiegelCore
 
-@Test("Regionale Tausendergruppen werden korrekt und streng gelesen")
+@Test("CLI verwendet den regionalen Foundation-Zahlenparser")
 func groupedIntegerInput() throws {
-    let german = Locale(identifier: "de_DE")
-    let american = Locale(identifier: "en_US")
-    #expect(InputNumber.format(1_234_567, locale: german) == "1.234.567")
-    #expect(InputNumber.parse("1.234.567", locale: german) == 1_234_567)
-    #expect(InputNumber.parse(" 1234567 ", locale: german) == 1_234_567)
-    #expect(InputNumber.parse("1,234,567", locale: american) == 1_234_567)
-    for invalid in ["1.23", "12.34", "1..000", "1.000x", "1,000", "9.999.999.999.999.999.999.999"] {
-        #expect(InputNumber.parse(invalid, locale: german) == nil)
+    let formatted = 1_234_567.formatted(.number)
+    #expect(try CLIOptions.parse(["--end", formatted]).end == 1_234_567)
+    #expect(try CLIOptions.parse(["--end", " 1234567 "]).end == 1_234_567)
+    #expect(try CLIOptions.parse(["--end", "1x"]).end == 1)
+    for invalid in ["abc", "999999999999999999999999"] {
+        #expect(throws: ProfileError.self) { try CLIOptions.parse(["--end", invalid]) }
     }
 }
 
 @Test @MainActor func groupedGuiAndCLIInput() throws {
-    let value = InputNumber.format(1_000)
+    let value = 1_000.formatted(.number)
     let model = ScanViewModel()
-    model.endText = value
-    model.rangeSizeText = value
+    model.end = 1_000
+    model.rangeSize = 1_000
     #expect(try model.makeProfile().end == 1_000)
     #expect(try model.makeProfile().rangeSize == 1_000)
     let cli = try CLIOptions.parse(["--end", value, "--range-size", value])
@@ -60,21 +58,21 @@ func groupedIntegerInput() throws {
         return []
     }
     model.loadProfile(from: url)
-    #expect(model.workersText == "3")
-    #expect(model.rangeSizeText == "71")
+    #expect(model.workers == 3)
+    #expect(model.rangeSize == 71)
     #expect(try model.makeProfile() == profile)
-    model.workersText = " 4 "
-    model.rangeSizeText = "23"
+    model.workers = 4
+    model.rangeSize = 23
     #expect(try model.makeProfile().workers == 4)
     #expect(try RunProfileStore.decode(RunProfileStore.encode(model.makeProfile())).rangeSize == 23)
-    for invalid in ["", "abc", "0", "-1", "999999999999999999999999"] {
-        model.workersText = invalid
+    for invalid in [0, -1] {
+        model.workers = invalid
         #expect(throws: (any Error).self) { try model.makeProfile() }
-        model.workersText = "3"
-        model.rangeSizeText = invalid
+        model.workers = 3
+        model.rangeSize = invalid
         #expect(throws: (any Error).self) { try model.makeProfile() }
     }
-    model.rangeSizeText = "71"
+    model.rangeSize = 71
     model.scan()
     await model.scanTask?.value
     #expect(model.errorMessage == nil)
@@ -188,7 +186,7 @@ struct ProfileTests {
         model.loadProfile(from: url)
         #expect(model.errorMessage != nil)
         #expect(try model.makeProfile() == profile)
-        model.startText = "keine Zahl"
+        model.start = 0
         model.scan()
         #expect(!model.isScanning)
         #expect(model.errorMessage != nil)

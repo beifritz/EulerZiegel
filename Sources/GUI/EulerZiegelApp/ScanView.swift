@@ -97,16 +97,21 @@ private struct ScanStatus: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            if viewModel.isScanning {
-                if let progress = viewModel.progress {
-                    ProgressView(value: progress) {
-                        Text("Bereiche abgeschlossen: \(progress, format: .percent.precision(.fractionLength(0)))")
-                    }
-                    .progressViewStyle(.linear)
-                } else {
-                    ProgressView("Vorbereitung / erster Bereich läuft…")
+            if let progress = viewModel.progress {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Fortschritt: \(progress, format: .percent.precision(.fractionLength(0))) | Ziegel: \(viewModel.receivedBrickCount, format: .number)")
+                        .monospacedDigit()
+                    ProgressView(value: progress)
                         .progressViewStyle(.linear)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else if viewModel.isScanning {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Vorbereitung / erster Bereich läuft…")
+                    ProgressView()
+                        .progressViewStyle(.linear)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             if viewModel.isScanning || !viewModel.resultDescription.isEmpty {
                 Text("Laufzeit: \(viewModel.elapsed.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated)))")
@@ -213,10 +218,10 @@ private struct ProfileEditor: View {
     var body: some View {
         Form {
             TextField("Profilname", text: $viewModel.profileName)
-            NumberInput("Start", text: $viewModel.startText)
-            NumberInput("Ende", text: $viewModel.endText)
-            NumberInput("Workerzahl", text: $viewModel.workersText)
-            NumberInput("Bereichsgröße", text: $viewModel.rangeSizeText)
+            TextField("Start", value: $viewModel.start, format: .number)
+            TextField("Ende", value: $viewModel.end, format: .number)
+            TextField("Workerzahl", value: $viewModel.workers, format: .number)
+            TextField("Bereichsgröße", value: $viewModel.rangeSize, format: .number)
             Picker("Algorithmus", selection: $viewModel.algorithm) {
                 Text("Euklid").tag(BrickSearchAlgorithm.euclid)
                 Text("Brute Force").tag(BrickSearchAlgorithm.bruteForce)
@@ -235,33 +240,6 @@ private struct ProfileEditor: View {
 
         }
         .textFieldStyle(.roundedBorder)
-    }
-}
-
-/// Formatiert gültige Zahlen nach Abschluss der Bearbeitung.
-private struct NumberInput: View {
-    let title: LocalizedStringKey
-    @Binding var text: String
-    @FocusState private var isFocused: Bool
-
-    init(_ title: LocalizedStringKey, text: Binding<String>) {
-        self.title = title
-        self._text = text
-    }
-
-    var body: some View {
-        TextField(title, text: $text)
-            .focused($isFocused)
-            .onSubmit { format() }
-            .onChange(of: isFocused) { _, focused in
-                if !focused { format() }
-            }
-    }
-
-    private func format() {
-        if let value = InputNumber.parse(text) {
-            text = InputNumber.format(value)
-        }
     }
 }
 

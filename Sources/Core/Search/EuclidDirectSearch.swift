@@ -57,7 +57,6 @@ struct EuclidDirectSearch {
             guard minimumScale <= maximumScale else { continue }
 
             for scale in minimumScale...maximumScale {
-                if scale & 255 == 0 { try checkCancellation() }
 				let pair = LegPair(
 					high: primitive.high * scale,
 					low: primitive.low * scale
@@ -145,7 +144,6 @@ struct EuclidDirectSearch {
                 try checkCancellation()
                 let b = partners[i]
                 for j in (i + 1)..<partners.count {
-                    if j & 255 == 0 { try checkCancellation() }
                     let c = partners[j]
                     if prepared.connectedLegs[b]?.contains(c) == true {
                         bricks.append(Brick(a: a, b: b, c: c))

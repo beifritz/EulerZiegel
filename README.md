@@ -78,8 +78,10 @@ weiterhin exakt ohne optionale Vorfilter. `--parity`, `--strategy` und
 
 Alle vier Suchwege unterstützen mehrere Worker und Teilbereiche. Die CLI gibt
 die Sucheinstellungen vor dem Start und in der Abschlussübersicht aus.
-Zahleneingaben akzeptieren ungruppierte und korrekt nach der Region gruppierte
-Ganzzahlen (beispielsweise `1000` oder `1.000` bei deutscher Region). Zahlen in
+CLI-Zahleneingaben werden mit dem regionalen Zahlenformat von Foundation gelesen
+(beispielsweise `1000` oder `1.000` bei deutscher Region). Der Parser kann
+einen gültigen Zahlenanfang übernehmen: `1x` wird beispielsweise als `1`
+gelesen. Zahlen in
 GUI und CLI werden entsprechend dem Regionsformat ausgegeben. JSON-Profile
 enthalten weiterhin unformatierte Zahlen. `--workers` und `--range-size` erwarten positive ganze Zahlen. Die Ausgabe nennt die Einstellungen und die Tripel-/Seitenpaaranzahl;
 nur direkte Brute Force liefert keinen Count. Seitenpaare entstehen pro Lauf,
@@ -98,7 +100,9 @@ liefern Exitcode 2.
 Im Scheme `EulerZiegelApp` die App starten; `EulerZiegelApp (Release)` startet
 sie mit der optimierten Release-Konfiguration. Profilname, Start, Ende, Workerzahl,
 Bereichsgröße, Algorithmus und Ausführung (Direkt/SidePairs) sind editierbar.
-Gültige Zahleneingaben erhalten beim Verlassen des Feldes Tausendertrennzeichen. Alle
+Zahlenfelder verwenden die regionale Formatierung von SwiftUI und übernehmen gültige
+Eingaben bei Abschluss der Bearbeitung. Ungültiger Text übernimmt keinen neuen Zahlenwert.
+Alle
 Filteroptionen sind immer verfügbar. Filter, Workerzahl und Bereichsgröße
 bleiben beim Algorithmus- und Moduswechsel erhalten.
 
@@ -107,8 +111,11 @@ die CLI. Workerzahl und Bereichsgröße müssen positive ganze Zahlen sein und b
 Laden/Speichern erhalten. Ladefehler erhalten die bisherigen Werte.
 
 **Scan** startet die Suche; abgeschlossene Bereiche erscheinen gebündelt und
-laufend in der Tabelle. Bei Stop oder Abschluss werden ausstehende Ziegel übernommen. Während der Vorbereitung ist der Fortschritt unbestimmt; anschließend
-zeigt er den Anteil abgeschlossener Kantenbereiche, keine Zeitprognose. Bei großer
+laufend in der Tabelle. Bei Stop oder Abschluss werden ausstehende Ziegel übernommen. Bis zum ersten abgeschlossenen Bereich zeigt die GUI „Vorbereitung / erster Bereich läuft“
+mit unbestimmtem Fortschritt. Danach zeigt sie den Anteil abgeschlossener Kantenbereiche
+und die Anzahl aller bereits empfangenen Ziegel; der Prozentwert ist keine Zeitprognose.
+Der erreichte Fortschritt bleibt nach Abschluss oder Abbruch sichtbar. Um Zwischenstände
+zu sehen, muss der Suchbereich in mehrere Bereiche aufgeteilt sein. Bei großer
 Bereichsgröße können Aktualisierungen entsprechend spät erscheinen. Die Laufzeit
 wird während der Suche angezeigt und danach festgehalten.
 **Stop** bricht kooperativ ab; bereits angezeigte Ziegel bleiben als unvollständiges

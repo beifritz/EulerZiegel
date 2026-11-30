@@ -4,6 +4,28 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Abbruchprüfungen in inneren Suchschleifen vereinfacht; die äußeren Schleifen
+  prüfen weiterhin kooperativ auf Abbruch.
+
+- `scanC` prüft den Task-Abbruch einmal je größter Kante; die inneren
+  Kombinationsschleifen bleiben dadurch einfacher.
+
+- CLI liest Zahleneingaben mit `Int(_:format:)` und dem regionalen
+  Foundation-Zahlenformat; der eigene Zahlenparser entfällt. Foundation kann
+  dabei einen gültigen Zahlenanfang übernehmen (beispielsweise `1x` als 1).
+
+- `InputNumber` entfernt; die CLI formatiert Zahlen direkt mit Foundation und
+  prüft ihre regional gruppierten Eingaben in der Argumentverarbeitung.
+
+- GUI-Zahlenfelder direkt an `Int`-Werte gebunden; SwiftUI übernimmt die regionale
+  Formatierung und Umwandlung. Die fachliche Profilvalidierung bleibt erhalten.
+
+- GUI-Fortschritt bleibt nach Abschluss oder Abbruch sichtbar; ein Suchlauf mit
+  nur einem Bereich zeigt seinen ersten Prozentwert erst bei dessen Abschluss.
+
+- GUI zeigt Vorbereitung beziehungsweise ersten laufenden Bereich ausdrücklich und
+  wechselt nach dem ersten abgeschlossenen Bereich zu Prozent und empfangener Ziegelzahl.
+
 ## [0.2.1] - 2026-11-29
 
 ### Changed

@@ -51,7 +51,6 @@ struct BruteForceDirectSearch {
 			guard let bStart else { continue }
 
 			for b in stride(from: bStart, to: bRange.upperBound, by: bStep) {
-                if b & 255 == 0 { try checkCancellation() }
 				guard let bSquare = square(of: b) else { continue }
 				guard hasIntegralDiagonal(aSquare, bSquare, filters: filters) else { continue }
 
@@ -71,7 +70,6 @@ struct BruteForceDirectSearch {
 					to: cRange.upperBound,
 					by: cStep
 				) {
-					if c & 255 == 0 { try checkCancellation() }
                     guard let cSquare = square(of: c) else { continue }
 					guard hasIntegralDiagonal(aSquare, cSquare, filters: filters) else {
 						continue

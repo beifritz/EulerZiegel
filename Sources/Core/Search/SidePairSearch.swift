@@ -41,7 +41,6 @@ func sidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRang
             let last = largestEdges.upperBound / pair.high
             guard first <= last else { continue }
             for scale in first...last {
-                if scale & 255 == 0 { try Task.checkCancellation() }
                 let low = pair.low * scale
                 guard low >= minimum else { continue }
                 let high = pair.high * scale
@@ -58,7 +57,6 @@ func sidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRang
             guard minimum < a else { continue }
             let square = a * a
             for b in minimum..<a {
-                if b & 255 == 0 { try Task.checkCancellation() }
                 guard configuration.filters.allowsParity(a, b) else { continue }
                 let sum = square + b * b
                 guard configuration.filters.allowsSquareCandidate(sum) else { continue }
@@ -73,18 +71,18 @@ func scanC(_ pairs: SidePairs) throws -> [Brick] {
     var bricks: [Brick] = []
     for (a, partners) in pairs {
         try Task.checkCancellation()
+
         // Jedes Paar von Positionen wird einmal geprüft; die Reihenfolge ist unerheblich.
-        let sides = partners
-        guard sides.count >= 2 else { continue }
-        for i in 0..<(sides.count - 1) {
-            if i & 255 == 0 { try Task.checkCancellation() }
-            let b = sides[i]
-            for j in (i + 1)..<sides.count {
-                if j & 255 == 0 { try Task.checkCancellation() }
-                let c = sides[j]
-                if isSquare(b * b + c * c) { bricks.append(Brick(a: a, b: b, c: c)) }
-            }
-        }
+		guard partners.count >= 2 else { continue }
+		for i in 0..<(partners.count - 1) {
+			let b = partners[i]
+			for j in (i + 1)..<partners.count {
+				let c = partners[j]
+				if isSquare(b * b + c * c) {
+					bricks.append(Brick(a: a, b: b, c: c))
+				}
+			}
+		}
     }
     return bricks.sorted()
 }

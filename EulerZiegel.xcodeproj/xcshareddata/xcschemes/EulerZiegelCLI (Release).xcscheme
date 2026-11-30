@@ -62,6 +62,10 @@
          </CommandLineArgument>
          <CommandLineArgument
             argument = "--profile &quot;$(PROJECT_DIR)/Profiles/Misc/Test-Release.json&quot;"
+            isEnabled = "NO">
+         </CommandLineArgument>
+         <CommandLineArgument
+            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/Misc/maxA-Release.json&quot;"
             isEnabled = "YES">
          </CommandLineArgument>
          <CommandLineArgument

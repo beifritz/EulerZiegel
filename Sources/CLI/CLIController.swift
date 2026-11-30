@@ -26,7 +26,7 @@ private actor CLIProgress {
             ? "Vorbereitung / erster Bereich läuft"
             : String(format: "%.0f%%", 100 * Double(completed) / Double(options.end - options.start + 1))
         let seconds = started.duration(to: .now).components.seconds
-        let message = "Fortschritt: \(progress) | Ziegel: \(InputNumber.format(bricks.count)) | Laufzeit: \(seconds) s"
+        let message = "Fortschritt: \(progress) | Ziegel: \(bricks.count.formatted(.number)) | Laufzeit: \(seconds) s"
         writeError("\(message)\n")
     }
 
@@ -36,12 +36,12 @@ private actor CLIProgress {
         writeOutput(incomplete ? "\nErgebnis unvollständig (\(reason))\n" : "\nErgebnis vollständig\n")
         writeSettings(options)
         if options.profile.algorithm != .bruteForce || options.profile.mode != .direct {
-            writeOutput("Tripel: \(InputNumber.format(tripletCount))\n")
+            writeOutput("Tripel: \(tripletCount.formatted(.number))\n")
         }
-        writeOutput("Euler-Bricks: \(InputNumber.format(sorted.count))\n")
+        writeOutput("Euler-Bricks: \(sorted.count.formatted(.number))\n")
         writeOutput("Dauer: \(duration)\n")
         for brick in options.showAll ? sorted[...] : sorted.prefix(3) {
-            writeOutput("  Brick(a: \(InputNumber.format(brick.a)), b: \(InputNumber.format(brick.b)), c: \(InputNumber.format(brick.c)))\n")
+            writeOutput("  Brick(a: \(brick.a.formatted(.number)), b: \(brick.b.formatted(.number)), c: \(brick.c.formatted(.number)))\n")
         }
     }
 }
@@ -49,10 +49,10 @@ private actor CLIProgress {
 /// Gibt die Einstellungen vor und nach der Suche einheitlich aus.
 private func writeSettings(_ options: CLIOptions) {
     writeOutput("Profil: \(options.profile.name)\n")
-    writeOutput("Bereich: \(InputNumber.format(options.start))...\(InputNumber.format(options.end))\n")
+    writeOutput("Bereich: \(options.start.formatted(.number))...\(options.end.formatted(.number))\n")
     writeOutput("Strategie: \(options.strategyName)\n")
-    writeOutput("Worker: \(InputNumber.format(options.profile.workers))\n")
-    writeOutput("Bereichsgröße: \(InputNumber.format(options.profile.rangeSize))\n")
+    writeOutput("Worker: \(options.profile.workers.formatted(.number))\n")
+    writeOutput("Bereichsgröße: \(options.profile.rangeSize.formatted(.number))\n")
 }
 
 private func writeOutput(_ message: String) {

@@ -48,13 +48,13 @@ struct ResultPage {
 @Observable
 final class ScanViewModel {
     var profileName = "Standard"
-    var startText = "1"
-    var endText = InputNumber.format(1_000)
+    var start = 1
+    var end = 1_000
     var algorithm = BrickSearchConfiguration.defaultAlgorithm
     var mode = BrickSearchConfiguration.defaultMode
     var filters: RunProfile.Filters = .none
-    var workersText = String(BrickSearchConfiguration.defaultWorkers)
-    var rangeSizeText = InputNumber.format(BrickSearchConfiguration.defaultRangeSize)
+    var workers = BrickSearchConfiguration.defaultWorkers
+    var rangeSize = BrickSearchConfiguration.defaultRangeSize
 
     var errorMessage: String?
     private var allRows: [BrickRow] = []
@@ -65,6 +65,8 @@ final class ScanViewModel {
     @ObservationIgnored private var rowsUpdateRevision = 0
     private(set) var rows: [BrickRow] = []
     var totalBrickCount: Int { allRows.count }
+    /// Alle empfangenen Ziegel einschließlich noch nicht in die Tabelle übernommener Ergebnisse.
+    var receivedBrickCount: Int { allRows.count + pendingRows.count }
     var selectedBrick: Brick?
     var onlyPrimitive = false {
         didSet { updateVisibleRows() }
@@ -172,14 +174,6 @@ final class ScanViewModel {
     /// - Returns: Ein gültiges Profil.
     /// - Throws: Ein Fehler bei ungültigen Zahlen oder Profileinstellungen.
     func makeProfile() throws -> RunProfile {
-        guard let start = InputNumber.parse(startText),
-              let end = InputNumber.parse(endText) else {
-            throw ProfileError(message: "Start und Ende müssen ganze Zahlen sein.")
-        }
-        guard let workers = InputNumber.parse(workersText),
-              let rangeSize = InputNumber.parse(rangeSizeText) else {
-            throw ProfileError(message: "Workerzahl und Bereichsgröße müssen ganze Zahlen sein.")
-        }
         let profile = RunProfile(
             name: profileName, start: start, end: end, algorithm: algorithm, mode: mode,
             workers: workers, rangeSize: rangeSize, filters: filters
@@ -197,12 +191,12 @@ final class ScanViewModel {
         do {
             let profile = try RunProfileStore.load(from: url)
             profileName = profile.name
-            startText = InputNumber.format(profile.start)
-            endText = InputNumber.format(profile.end)
+            start = profile.start
+            end = profile.end
             algorithm = profile.algorithm
             mode = profile.mode
-            workersText = InputNumber.format(profile.workers)
-            rangeSizeText = InputNumber.format(profile.rangeSize)
+            workers = profile.workers
+            rangeSize = profile.rangeSize
             filters = profile.filters
             errorMessage = nil
         } catch {
@@ -232,7 +226,7 @@ final class ScanViewModel {
         lastRowsUpdate = nil
         rows = []
         selectedBrick = nil
-        resultDescription = "\(profile.name): \(InputNumber.format(profile.start))…\(InputNumber.format(profile.end))"
+        resultDescription = "\(profile.name): \(profile.start.formatted(.number))…\(profile.end.formatted(.number))"
         progress = nil
         completedEdges = 0
         elapsed = .zero

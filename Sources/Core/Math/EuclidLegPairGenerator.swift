@@ -41,7 +41,7 @@ struct EuclidLegPairGenerator: Sequence, IteratorProtocol {
     /// - Throws: Den Fehler der Abbruchprüfung.
     mutating func next(checkCancellation: () throws -> Void) rethrows -> LegPair? {
 		while m <= endM {
-            if n & 255 == 0 || n == 1 { try checkCancellation() }
+            if n == 1 { try checkCancellation() }
 			let currentM = m
 			let currentN = n
 
