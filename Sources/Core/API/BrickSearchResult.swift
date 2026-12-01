@@ -1,3 +1,81 @@
+import Foundation
+
+/// Gemeinsamer, nebenläufig lesbarer Arbeitsstand eines Suchlaufs.
+public final class BrickSearchProgress: @unchecked Sendable {
+    /// Momentaufnahme der getrennten Arbeitsstände.
+    public struct Snapshot: Sendable {
+        /// Die globale Vorbereitung ist noch nicht abgeschlossen.
+        public let isPreparing: Bool
+        /// Gleichgewichteter Arbeitsstand der Seitenpaarerzeugung über alle Bereiche.
+        public let pairsFraction: Double
+        /// Gleichgewichteter Arbeitsstand der Ziegelsuche über alle Bereiche.
+        public let scanFraction: Double
+        /// Anzahl vollständig abgeschlossener Bereiche.
+        public let completedRanges: Int
+        /// Gesamtzahl der Bereiche einschließlich des letzten Teilbereichs.
+        public let totalRanges: Int
+    }
+
+    private let lock = NSLock()
+    private let totalRanges: Int
+    private var preparing = true
+    private var pairsTotal = 0.0
+    private var scanTotal = 0.0
+    private var completed = 0
+    private var pairsByRange: [Int: Double] = [:]
+    private var scanByRange: [Int: Double] = [:]
+
+    /// Erstellt einen Fortschrittsstand für eine geprüfte Konfiguration.
+    /// - Parameter configuration: Suchbereich und Bereichsgröße.
+    public init(configuration: BrickSearchConfiguration) {
+        let count = configuration.edges.upperBound - configuration.edges.lowerBound + 1
+        totalRanges = (count - 1) / configuration.rangeSize + 1
+    }
+
+    /// Liest eine konsistente Momentaufnahme.
+    public func snapshot() -> Snapshot {
+        lock.lock()
+        defer { lock.unlock() }
+        return Snapshot(isPreparing: preparing, pairsFraction: min(1, pairsTotal / Double(totalRanges)),
+                        scanFraction: min(1, scanTotal / Double(totalRanges)),
+                        completedRanges: completed, totalRanges: totalRanges)
+    }
+
+    func prepared() {
+        lock.lock()
+        preparing = false
+        lock.unlock()
+    }
+
+    func update(range: ClosedRange<Int>, pairs: Bool, fraction: Double) {
+        lock.lock()
+        defer { lock.unlock() }
+        let value = min(1, max(0, fraction))
+        let key = range.lowerBound
+        if pairs {
+            let previous = pairsByRange[key, default: 0]
+            if value > previous {
+                pairsTotal += value - previous
+                pairsByRange[key] = value
+            }
+        } else {
+            let previous = scanByRange[key, default: 0]
+            if value > previous {
+                scanTotal += value - previous
+                scanByRange[key] = value
+            }
+        }
+    }
+
+    func finished(range: ClosedRange<Int>) {
+        lock.lock()
+        completed += 1
+        pairsByRange.removeValue(forKey: range.lowerBound)
+        scanByRange.removeValue(forKey: range.lowerBound)
+        lock.unlock()
+    }
+}
+
 /// Ergebnis eines abgeschlossenen, disjunkten Suchbereichs.
 public struct BrickSearchBatch: Sendable {
     /// Bereich der bearbeiteten größten Kanten.

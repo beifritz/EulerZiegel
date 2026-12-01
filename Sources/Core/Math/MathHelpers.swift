@@ -56,7 +56,8 @@ extension BrickSearchFilters {
     ///   - b: Zweite Kathete.
     /// - Returns: false bei aktivem Paritätsfilter und zwei ungeraden Kanten.
     func allowsParity(_ a: Int, _ b: Int) -> Bool {
-        !contains(.parity) || a & 1 == 0 || b & 1 == 0
+		guard contains(.parity) else { return true }
+		return a & 1 == 0 || b & 1 == 0
     }
 
     /// Prüft nur notwendige Quadratreste, nicht die Quadrateigenschaft selbst.

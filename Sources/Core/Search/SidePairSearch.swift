@@ -30,13 +30,16 @@ func primitivePairs(maxEdge: Int) throws -> [LegPair] {
     return pairs
 }
 
-func sidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Int>, primitives: [LegPair]) throws -> SidePairs {
+func sidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Int>, primitives: [LegPair], progress: ((Double) -> Void)? = nil) throws -> SidePairs {
     var result: SidePairs = [:]
     let minimum = configuration.edges.lowerBound
     switch configuration.algorithm {
     case .euclid:
         for (index, pair) in primitives.enumerated() {
-            if index & 255 == 0 { try Task.checkCancellation() }
+            if index & 255 == 0 {
+                try Task.checkCancellation()
+                progress?(Double(index) / Double(primitives.count))
+            }
             let first = (largestEdges.lowerBound - 1) / pair.high + 1
             let last = largestEdges.upperBound / pair.high
             guard first <= last else { continue }
@@ -54,6 +57,9 @@ func sidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRang
     case .bruteForce:
         for a in largestEdges {
             try Task.checkCancellation()
+            if (a - largestEdges.lowerBound) & 255 == 0 {
+                progress?(Double(a - largestEdges.lowerBound) / Double(largestEdges.count))
+            }
             guard minimum < a else { continue }
             let square = a * a
             for b in minimum..<a {
@@ -64,13 +70,16 @@ func sidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRang
             }
         }
     }
+    progress?(1)
     return result
 }
 
-func scanC(_ pairs: SidePairs) throws -> [Brick] {
+func scanC(_ pairs: SidePairs, progress: ((Double) -> Void)? = nil) throws -> [Brick] {
     var bricks: [Brick] = []
-    for (a, partners) in pairs {
+    for (index, entry) in pairs.enumerated() {
+        let (a, partners) = entry
         try Task.checkCancellation()
+        if index & 255 == 0 { progress?(Double(index) / Double(pairs.count)) }
 
         // Jedes Paar von Positionen wird einmal geprüft; die Reihenfolge ist unerheblich.
 		guard partners.count >= 2 else { continue }
@@ -84,6 +93,7 @@ func scanC(_ pairs: SidePairs) throws -> [Brick] {
 			}
 		}
     }
+    progress?(1)
     return bricks.sorted()
 }
 
@@ -104,22 +114,23 @@ func searchWithCounts(_ configuration: BrickSearchConfiguration) async throws ->
     return try searchRange(configuration, range: configuration.edges, primitives: primitives)
 }
 
-private func searchRange(_ configuration: BrickSearchConfiguration, range: ClosedRange<Int>, primitives: [LegPair]) throws -> RangeResult {
-    let pairs = try sidePairs(configuration: configuration, largestEdges: range, primitives: primitives)
+private func searchRange(_ configuration: BrickSearchConfiguration, range: ClosedRange<Int>, primitives: [LegPair], progress: BrickSearchProgress? = nil) throws -> RangeResult {
+    let pairs = try sidePairs(configuration: configuration, largestEdges: range, primitives: primitives,
+                              progress: { progress?.update(range: range, pairs: true, fraction: $0) })
     var count = 0
     for partners in pairs.values {
         try Task.checkCancellation()
         count += partners.count
     }
-    return try RangeResult(largestEdgeRange: range, bricks: scanC(pairs), sidePairCount: count)
+    return try RangeResult(largestEdgeRange: range, bricks: scanC(pairs, progress: { progress?.update(range: range, pairs: false, fraction: $0) }), sidePairCount: count)
 }
 
 /// Erstellt eine nachfragegesteuerte Folge; die Bereichsreihenfolge ist nicht garantiert.
-func sidePairRanges(_ configuration: BrickSearchConfiguration, parallel: RangeConfiguration) -> RangeResults {
+func sidePairRanges(_ configuration: BrickSearchConfiguration, parallel: RangeConfiguration, progress: BrickSearchProgress? = nil) -> RangeResults {
     RangeResults(edges: configuration.edges, parallel: parallel) {
         let primitives = try prepare(configuration)
         return { range in
-            try searchRange(configuration, range: range, primitives: primitives)
+            try searchRange(configuration, range: range, primitives: primitives, progress: progress)
         }
     }
 }

@@ -5,9 +5,9 @@ enum SearchDispatcher {
     ///   - configuration: Globale Suchgrenzen, Verfahren, Modus und Filter.
     ///   - parallel: Bereichsgröße und Workerlimit.
     /// - Returns: Nachfragegesteuerte Teilbereiche mit gemeinsamem Abbruchverhalten.
-    static func ranges(_ configuration: BrickSearchConfiguration, parallel: RangeConfiguration) -> RangeResults {
+    static func ranges(_ configuration: BrickSearchConfiguration, parallel: RangeConfiguration, progress: BrickSearchProgress? = nil) -> RangeResults {
         if configuration.mode == .sidePairs {
-            return sidePairRanges(configuration, parallel: parallel)
+            return sidePairRanges(configuration, parallel: parallel, progress: progress)
         }
         return RangeResults(edges: configuration.edges, parallel: parallel) {
             try Task.checkCancellation()
@@ -19,14 +19,16 @@ enum SearchDispatcher {
                 )
                 return { range in
                     try EuclidDirectSearch.scan(prepared, largestEdges: range,
-                                               checkCancellation: { try Task.checkCancellation() })
+                                               checkCancellation: { try Task.checkCancellation() },
+                                               progress: { progress?.update(range: range, pairs: false, fraction: $0) })
                 }
             case .bruteForce:
                 return { range in
                     let bricks = try BruteForceDirectSearch.scan(
                         from: configuration.edges.lowerBound, to: configuration.edges.upperBound,
                         filters: configuration.filters, largestEdges: range,
-                        checkCancellation: { try Task.checkCancellation() }
+                        checkCancellation: { try Task.checkCancellation() },
+                        progress: { progress?.update(range: range, pairs: false, fraction: $0) }
                     )
                     return RangeResult(largestEdgeRange: range, bricks: bricks)
                 }

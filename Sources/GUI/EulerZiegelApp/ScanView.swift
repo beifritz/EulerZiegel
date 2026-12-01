@@ -97,6 +97,20 @@ private struct ScanStatus: View {
 
     var body: some View {
         VStack(spacing: 16) {
+            if let phase = viewModel.phaseProgress {
+                if phase.isPreparing {
+                    Text(viewModel.isScanning ? "Vorbereitung läuft…" : "Vorbereitung nicht abgeschlossen")
+                } else {
+                    Text("Vorbereitung abgeschlossen")
+                    if viewModel.progressMode == .sidePairs {
+                        let label = viewModel.progressAlgorithm == .euclid ? "Skalieren" : "Seitenpaare"
+                        Text("\(label): \(phase.pairsFraction, format: .percent.precision(.fractionLength(0))) | scanC: \(phase.scanFraction, format: .percent.precision(.fractionLength(0)))")
+                    } else {
+                        Text("Suche: \(phase.scanFraction, format: .percent.precision(.fractionLength(0)))")
+                    }
+                    Text("Bereiche: \(phase.completedRanges) von \(phase.totalRanges) abgeschlossen")
+                }
+            }
             if let progress = viewModel.progress {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Fortschritt: \(progress, format: .percent.precision(.fractionLength(0))) | Ziegel: \(viewModel.receivedBrickCount, format: .number)")
@@ -105,9 +119,9 @@ private struct ScanStatus: View {
                         .progressViewStyle(.linear)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-            } else if viewModel.isScanning {
+            } else if viewModel.isScanning && viewModel.phaseProgress?.isPreparing != true {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Vorbereitung / erster Bereich läuft…")
+                    Text("Erster Bereich läuft…")
                     ProgressView()
                         .progressViewStyle(.linear)
                 }

@@ -4,6 +4,16 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Euklid/Direkt speichert Kathetenpaare im Tripelgraphen nur von der größeren
+  zur kleineren Kathete; die Suche benötigt keine Rückwärtseinträge.
+
+- GUI behält die Vorbereitung und den letzten Phasenstand auch nach Abschluss
+  oder Abbruch sichtbar; die Bezeichnungen gehören zum ausgeführten Suchlauf.
+
+- GUI und CLI zeigen gemeinsame Arbeitsstände für Vorbereitung, Seitenpaarerzeugung
+  beziehungsweise Skalierung, `scanC` und direkte Suche sowie abgeschlossene Bereiche.
+  Die Phasenprozente gewichten Bereiche gleich und sind keine Zeitprognose.
+
 - Abbruchprüfungen in inneren Suchschleifen vereinfacht; die äußeren Schleifen
   prüfen weiterhin kooperativ auf Abbruch.
 

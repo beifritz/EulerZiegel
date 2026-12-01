@@ -111,8 +111,13 @@ die CLI. Workerzahl und Bereichsgröße müssen positive ganze Zahlen sein und b
 Laden/Speichern erhalten. Ladefehler erhalten die bisherigen Werte.
 
 **Scan** startet die Suche; abgeschlossene Bereiche erscheinen gebündelt und
-laufend in der Tabelle. Bei Stop oder Abschluss werden ausstehende Ziegel übernommen. Bis zum ersten abgeschlossenen Bereich zeigt die GUI „Vorbereitung / erster Bereich läuft“
-mit unbestimmtem Fortschritt. Danach zeigt sie den Anteil abgeschlossener Kantenbereiche
+laufend in der Tabelle. Bei Stop oder Abschluss werden ausstehende Ziegel übernommen. Während der Vorbereitung zeigt die GUI einen unbestimmten Fortschritt. Danach zeigen
+GUI und CLI getrennte Arbeitsstände für Seitenpaarerzeugung beziehungsweise Skalierung
+und `scanC`; bei direkter Suche zeigen sie den Suchfortschritt. Die Phasenwerte
+mitteln die Anteile aller Bereiche gleichgewichtet, auch noch nicht gestartete Bereiche
+zählen als null. Die Rückmeldungen erfolgen gebündelt aus äußeren Schleifen; die Werte
+sind keine Zeitprognose. Ein vollständig abgeschlossener Bereich zählt separat.
+Nach dem ersten abgeschlossenen Bereich zeigt die GUI den Anteil abgeschlossener Kantenbereiche
 und die Anzahl aller bereits empfangenen Ziegel; der Prozentwert ist keine Zeitprognose.
 Der erreichte Fortschritt bleibt nach Abschluss oder Abbruch sichtbar. Um Zwischenstände
 zu sehen, muss der Suchbereich in mehrere Bereiche aufgeteilt sein. Bei großer

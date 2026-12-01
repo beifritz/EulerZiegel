@@ -40,16 +40,17 @@ public enum EulerCore {
     /// - Parameter configuration: Unveränderliche globale Suchkonfiguration.
     /// - Returns: Asynchrone Folge disjunkter Bereichsergebnisse.
     /// - Throws: Die Folge meldet Fehler und CancellationError bei Abbruch.
-    public static func batches(_ configuration: BrickSearchConfiguration) -> AsyncThrowingStream<BrickSearchBatch, any Error> {
-        batches(configuration, ranges: SearchDispatcher.ranges(configuration, parallel: configuration.parallel))
+    public static func batches(_ configuration: BrickSearchConfiguration, progress: BrickSearchProgress? = nil) -> AsyncThrowingStream<BrickSearchBatch, any Error> {
+        batches(configuration, ranges: SearchDispatcher.ranges(configuration, parallel: configuration.parallel, progress: progress), progress: progress)
     }
 
-    static func batches(_ configuration: BrickSearchConfiguration, ranges: RangeResults) -> AsyncThrowingStream<BrickSearchBatch, any Error> {
+    static func batches(_ configuration: BrickSearchConfiguration, ranges: RangeResults, progress: BrickSearchProgress? = nil) -> AsyncThrowingStream<BrickSearchBatch, any Error> {
         AsyncThrowingStream { continuation in
             let task = Task.detached(priority: .userInitiated) {
                 do {
                     try Task.checkCancellation()
                     let worker = try ranges.makeWorker()
+                    progress?.prepared()
                     try await withThrowingTaskGroup(of: RangeResult.self) { group in
                         var next = configuration.edges.lowerBound
                         let upper = configuration.edges.upperBound
@@ -59,7 +60,11 @@ public enum EulerCore {
                             let end = next + min(configuration.rangeSize - 1, upper - next)
                             let range = next...end
                             if end == upper { hasMore = false } else { next = end + 1 }
-                            group.addTask { try await worker(range) }
+                            group.addTask {
+                                let result = try await worker(range)
+                                progress?.update(range: range, pairs: false, fraction: 1)
+                                return result
+                            }
                         }
                         for _ in 0..<min(configuration.workers, upper - next + 1) {
                             guard hasMore else { break }
@@ -69,6 +74,7 @@ public enum EulerCore {
                             try Task.checkCancellation()
                             let count = configuration.mode == .direct && configuration.algorithm == .bruteForce
                                 ? nil : result.sidePairCount
+                            progress?.finished(range: result.largestEdgeRange)
                             continuation.yield(BrickSearchBatch(edges: result.largestEdgeRange, bricks: result.bricks, tripletCount: count))
                             addRange()
                         }

@@ -29,7 +29,8 @@ struct BruteForceDirectSearch {
 		to upperBound: Int,
 		filters: BrickSearchFilters,
         largestEdges: ClosedRange<Int>? = nil,
-        checkCancellation: () throws -> Void
+        checkCancellation: () throws -> Void,
+        progress: ((Double) -> Void)? = nil
 	) rethrows -> [Brick] {
 		guard lowerBound > 0, lowerBound < upperBound, upperBound - lowerBound >= 2 else { return [] }
 
@@ -40,6 +41,9 @@ struct BruteForceDirectSearch {
         guard first <= last else { return [] }
         for a in first...last {
             try checkCancellation()
+            if (a - first) & 255 == 0 {
+                progress?(Double(a - first) / Double(last - first + 1))
+            }
 			guard let aSquare = square(of: a) else { continue }
 			let bRange = lowerBound..<a
 			let bStep = filters.contains(.parity) && a.isOdd ? 2 : 1

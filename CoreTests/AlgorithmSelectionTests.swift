@@ -2,6 +2,53 @@ import Foundation
 import Testing
 @testable import EulerZiegelCore
 
+@Test("Fortschrittsphasen aggregieren unabhängige Bereiche")
+func phaseProgressAggregation() throws {
+    let config = try BrickSearchConfiguration(from: 1, to: 10, workers: 2, rangeSize: 5)
+    let progress = BrickSearchProgress(configuration: config)
+    progress.prepared()
+    progress.update(range: 6...10, pairs: true, fraction: 0.5)
+    progress.update(range: 1...5, pairs: true, fraction: 1)
+    progress.update(range: 1...5, pairs: false, fraction: 0.4)
+    var snapshot = progress.snapshot()
+    #expect(snapshot.pairsFraction == 0.75)
+    #expect(snapshot.scanFraction == 0.2)
+    progress.update(range: 1...5, pairs: false, fraction: 1)
+    progress.finished(range: 1...5)
+    snapshot = progress.snapshot()
+    #expect(snapshot.completedRanges == 1)
+    #expect(snapshot.scanFraction == 0.5)
+    #expect(snapshot.pairsFraction == 0.75)
+}
+
+@Test("Fortschritt erfasst alle Bereiche und Suchwege")
+func phaseProgressCompletes() async throws {
+    for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
+        for mode in [BrickSearchMode.direct, .sidePairs] {
+            let config = try BrickSearchConfiguration(from: 1, to: 240, algorithm: algorithm,
+                                                      mode: mode, workers: 3, rangeSize: 71)
+            let progress = BrickSearchProgress(configuration: config)
+            let initial = progress.snapshot()
+            #expect(initial.isPreparing)
+            #expect(initial.totalRanges == 4)
+            #expect(initial.completedRanges == 0)
+            var previous = 0.0
+            for try await _ in EulerCore.batches(config, progress: progress) {
+                let snapshot = progress.snapshot()
+                #expect(snapshot.scanFraction >= previous)
+                previous = snapshot.scanFraction
+            }
+            let final = progress.snapshot()
+            #expect(!final.isPreparing)
+            #expect(final.completedRanges == final.totalRanges)
+            #expect(abs(final.scanFraction - 1) < 0.000001)
+            if mode == .sidePairs {
+                #expect(abs(final.pairsFraction - 1) < 0.000001)
+            }
+        }
+    }
+}
+
 @Suite("Algorithmus und Ausführungsmodus")
 struct AlgorithmSelectionTests {
     @Test(arguments: [(1, 3), (1, 240), (44, 240), (45, 240), (88, 480), (100, 300), (240, 240), (239, 240), (1, 1000)])

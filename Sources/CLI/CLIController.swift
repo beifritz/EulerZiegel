@@ -10,9 +10,14 @@ private actor CLIProgress {
     private var completed = 0
     private var bricks: [Brick] = []
     private var tripletCount = 0
+    private var phaseProgress: BrickSearchProgress?
 
     init(options: CLIOptions) {
         self.options = options
+    }
+
+    func setProgress(_ progress: BrickSearchProgress) {
+        phaseProgress = progress
     }
 
     func accept(_ batch: BrickSearchBatch) {
@@ -26,7 +31,22 @@ private actor CLIProgress {
             ? "Vorbereitung / erster Bereich läuft"
             : String(format: "%.0f%%", 100 * Double(completed) / Double(options.end - options.start + 1))
         let seconds = started.duration(to: .now).components.seconds
-        let message = "Fortschritt: \(progress) | Ziegel: \(bricks.count.formatted(.number)) | Laufzeit: \(seconds) s"
+        let phase = phaseProgress?.snapshot()
+        var phaseText: String
+        if let phase, !phase.isPreparing {
+            let scan = phase.scanFraction.formatted(.percent.precision(.fractionLength(0)))
+            if options.profile.mode == .sidePairs {
+                let pairs = phase.pairsFraction.formatted(.percent.precision(.fractionLength(0)))
+                let label = options.profile.algorithm == .euclid ? "Skalieren" : "Seitenpaare"
+                phaseText = "\(label): \(pairs) | scanC: \(scan)"
+            } else {
+                phaseText = "Suche: \(scan)"
+            }
+            phaseText += " | Bereiche: \(phase.completedRanges)/\(phase.totalRanges)"
+        } else {
+            phaseText = "Vorbereitung"
+        }
+        let message = "Fortschritt: \(progress) | \(phaseText) | Ziegel: \(bricks.count.formatted(.number)) | Laufzeit: \(seconds) s"
         writeError("\(message)\n")
     }
 
@@ -90,7 +110,9 @@ struct CLIController {
         let interrupt = DispatchSource.makeSignalSource(signal: SIGINT, queue: .global())
         let search = Task {
             let configuration = try options.profile.configuration()
-            for try await batch in EulerCore.batches(configuration) {
+            let phaseProgress = BrickSearchProgress(configuration: configuration)
+            await progress.setProgress(phaseProgress)
+            for try await batch in EulerCore.batches(configuration, progress: phaseProgress) {
                 try Task.checkCancellation()
                 await progress.accept(batch)
             }

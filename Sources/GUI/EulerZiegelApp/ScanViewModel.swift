@@ -132,6 +132,10 @@ final class ScanViewModel {
     private(set) var isScanning = false
     private(set) var resultDescription = ""
     private(set) var progress: Double?
+    private(set) var phaseProgress: BrickSearchProgress.Snapshot?
+    private(set) var progressAlgorithm = BrickSearchConfiguration.defaultAlgorithm
+    private(set) var progressMode = BrickSearchConfiguration.defaultMode
+    @ObservationIgnored private var searchProgress: BrickSearchProgress?
     private var completedEdges = 0
     private(set) var elapsed: Duration = .zero
     @ObservationIgnored private var startedAt: ContinuousClock.Instant?
@@ -139,7 +143,7 @@ final class ScanViewModel {
 
     /// Austauschbare Suche für deterministische Tests.
     typealias BatchHandler = @Sendable (ClosedRange<Int>, [Brick]) async -> Void
-    typealias Search = @Sendable (RunProfile, @escaping BatchHandler) async throws -> Void
+    typealias Search = @Sendable (RunProfile, BrickSearchProgress?, @escaping BatchHandler) async throws -> Void
 
     @ObservationIgnored private let search: Search
     @ObservationIgnored private(set) var scanTask: Task<Void, Never>?
@@ -147,8 +151,8 @@ final class ScanViewModel {
 
     /// Erstellt das Modell mit der asynchronen Core-Bereichsfolge.
     init() {
-        self.search = { profile, deliver in
-            for try await batch in EulerCore.batches(try profile.configuration()) {
+        self.search = { profile, progress, deliver in
+            for try await batch in EulerCore.batches(try profile.configuration(), progress: progress) {
                 try Task.checkCancellation()
                 await deliver(batch.edges, batch.bricks)
             }
@@ -158,7 +162,7 @@ final class ScanViewModel {
     /// Erstellt das Modell mit einer austauschbaren Suche für Tests.
     /// - Parameter search: Suche mit unveränderlichem Profil.
     init(search: @escaping @Sendable (RunProfile) async throws -> [Brick]) {
-        self.search = { profile, deliver in
+        self.search = { profile, _, deliver in
             let bricks = try await search(profile)
             await deliver(profile.start...profile.end, bricks)
         }
@@ -166,8 +170,8 @@ final class ScanViewModel {
 
     /// Erstellt das Modell mit einer austauschbaren Bereichssuche für Tests.
     /// - Parameter batchSearch: Suche mit Rückmeldung abgeschlossener Bereiche.
-    init(batchSearch: @escaping Search) {
-        self.search = batchSearch
+    init(batchSearch: @escaping @Sendable (RunProfile, @escaping BatchHandler) async throws -> Void) {
+        self.search = { profile, _, deliver in try await batchSearch(profile, deliver) }
     }
 
     /// Erstellt aus den Eingabefeldern ein geprüftes Profil.
@@ -228,6 +232,10 @@ final class ScanViewModel {
         selectedBrick = nil
         resultDescription = "\(profile.name): \(profile.start.formatted(.number))…\(profile.end.formatted(.number))"
         progress = nil
+        searchProgress = try? BrickSearchProgress(configuration: profile.configuration())
+        progressAlgorithm = profile.algorithm
+        progressMode = profile.mode
+        phaseProgress = searchProgress?.snapshot()
         completedEdges = 0
         elapsed = .zero
         let clock = ContinuousClock()
@@ -237,6 +245,7 @@ final class ScanViewModel {
             while !Task.isCancelled {
                 guard let self, let start = self.startedAt else { return }
                 self.elapsed = start.duration(to: clock.now)
+                self.phaseProgress = self.searchProgress?.snapshot()
                 if let lastUpdate = self.lastRowsUpdate,
                    lastUpdate.duration(to: clock.now) >= .milliseconds(300) {
                     self.flushPendingRowsInBackground()
@@ -248,11 +257,12 @@ final class ScanViewModel {
         let runID = UUID()
         activeRunID = runID
         let search = self.search
+        let searchProgress = self.searchProgress
         scanTask = Task { [weak self] in
             // Explizit außerhalb des MainActor rechnen und Abbruch weiterreichen.
             let worker = Task.detached(priority: .userInitiated) {
                 try Task.checkCancellation()
-                try await search(profile) { [weak self] range, bricks in
+                try await search(profile, searchProgress) { [weak self] range, bricks in
                     await MainActor.run {
                         guard let self, self.activeRunID == runID else { return }
                         self.pendingRows.append(contentsOf: bricks.map { BrickRow(brick: $0) })
@@ -275,6 +285,7 @@ final class ScanViewModel {
                 try Task.checkCancellation()
                 guard let self, self.activeRunID == runID else { return }
                 self.progress = 1
+                self.phaseProgress = self.searchProgress?.snapshot()
             } catch {
                 guard let self, self.activeRunID == runID else { return }
                 if error is CancellationError {
@@ -310,6 +321,7 @@ final class ScanViewModel {
         guard activeRunID != nil else { return }
         activeRunID = nil
         if pendingRows.isEmpty { updateVisibleRows() } else { flushPendingRows() }
+        phaseProgress = searchProgress?.snapshot()
         finishTiming()
         scanTask?.cancel()
         scanTask = nil

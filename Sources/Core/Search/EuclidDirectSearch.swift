@@ -116,8 +116,8 @@ struct EuclidDirectSearch {
                 if filters.contains(.residues),
                    !filters.allowsSquareCandidate(pair.high * pair.high + pair.low * pair.low) { continue }
             }
+            // Die Suche fragt Paare nur von der größeren zur kleineren Kathete ab.
             connectedLegs[pair.high, default: []].insert(pair.low)
-            connectedLegs[pair.low, default: []].insert(pair.high)
             counts[pair.high, default: 0] += 1
         }
         return Prepared(connectedLegs: connectedLegs, countsByLargestLeg: counts)
@@ -131,11 +131,14 @@ struct EuclidDirectSearch {
     /// - Returns: Eindeutige Ziegel und Tripelcount, zugeordnet nach größter Kathete.
     /// - Throws: Den Fehler der Abbruchprüfung.
     static func scan(_ prepared: Prepared, largestEdges: ClosedRange<Int>,
-                     checkCancellation: () throws -> Void) rethrows -> RangeResult {
+                     checkCancellation: () throws -> Void,
+                     progress: ((Double) -> Void)? = nil) rethrows -> RangeResult {
         var bricks: [Brick] = []
         var count = 0
-        for (a, connected) in prepared.connectedLegs {
+        for (index, entry) in prepared.connectedLegs.enumerated() {
+            let (a, connected) = entry
             try checkCancellation()
+            if index & 255 == 0 { progress?(Double(index) / Double(prepared.connectedLegs.count)) }
             guard largestEdges.contains(a) else { continue }
             count += prepared.countsByLargestLeg[a, default: 0]
             let partners = connected.filter { $0 < a }.sorted(by: >)
