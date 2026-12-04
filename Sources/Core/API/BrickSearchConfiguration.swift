@@ -62,7 +62,7 @@ public struct BrickSearchConfiguration: Sendable {
             throw BrickSearchError.invalidEdgeRange
         }
         let parallel = try RangeConfiguration(rangeSize: rangeSize, maximumConcurrentTasks: workers)
-        guard filters.rawValue & ~UInt8(3) == 0 else {
+        guard filters.isSubset(of: [.parity, .residues]) else {
             throw BrickSearchError.invalidFilters
         }
         self.edges = start...end

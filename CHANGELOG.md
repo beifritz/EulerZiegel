@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Filtervalidierung nennt die zulässigen Optionen `parity` und `residues` direkt.
+
 - Euklid/Direkt speichert Kathetenpaare im Tripelgraphen nur von der größeren
   zur kleineren Kathete; die Suche benötigt keine Rückwärtseinträge.
 
