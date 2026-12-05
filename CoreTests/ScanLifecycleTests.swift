@@ -297,7 +297,7 @@ func brickDetailsArithmetic() throws {
     #expect(row.diagonalBC == 125)
     #expect(abs(row.spaceDiagonal - 270.601182554851) < 0.000001)
     let large = BrickRow(brick: Brick(a: EulerCore.maximumEdge, b: EulerCore.maximumEdge, c: EulerCore.maximumEdge))
-    #expect(large.volume == Decimal(string: "9903520300447984150353281023"))
+    #expect(large.volume == Decimal(string: "28011385460385661648235251499"))
     #expect(large.spaceDiagonal.isFinite)
     #expect(large.relativeB == 1)
     #expect(large.relativeC == 1)

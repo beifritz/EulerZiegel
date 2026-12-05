@@ -21,11 +21,11 @@ struct RangeConfiguration: Sendable {
 
 /// Ergebnis eines disjunkten Bereichs größter Kanten.
 struct RangeResult: Sendable {
-    let largestEdgeRange: ClosedRange<Int>
+    let largestEdgeRange: ClosedRange<Edge>
     let bricks: [Brick]
     let sidePairCount: Int
 
-    init(largestEdgeRange: ClosedRange<Int>, bricks: [Brick], sidePairCount: Int = 0) {
+    init(largestEdgeRange: ClosedRange<Edge>, bricks: [Brick], sidePairCount: Int = 0) {
         self.largestEdgeRange = largestEdgeRange
         self.bricks = bricks
         self.sidePairCount = sidePairCount
@@ -37,17 +37,17 @@ struct RangeResult: Sendable {
 /// bleiben keine Hintergrundaufgaben zurück. Iteratoren sind unabhängig.
 struct RangeResults: AsyncSequence, Sendable {
     typealias Element = RangeResult
-    typealias Worker = @Sendable (ClosedRange<Int>) async throws -> RangeResult
-    let edges: ClosedRange<Int>
+    typealias Worker = @Sendable (ClosedRange<Edge>) async throws -> RangeResult
+    let edges: ClosedRange<Edge>
     let parallel: RangeConfiguration
     let makeWorker: @Sendable () throws -> Worker
 
     struct AsyncIterator: AsyncIteratorProtocol {
-        let edges: ClosedRange<Int>
+        let edges: ClosedRange<Edge>
         let parallel: RangeConfiguration
         let makeWorker: @Sendable () throws -> Worker
         var worker: Worker?
-        var nextEdge: Int?
+        var nextEdge: Edge?
         var pending: [RangeResult] = []
         var pendingIndex = 0
 
@@ -71,7 +71,7 @@ struct RangeResults: AsyncSequence, Sendable {
                 try Task.checkCancellation()
                 return result
             }
-            var ranges: [ClosedRange<Int>] = []
+            var ranges: [ClosedRange<Edge>] = []
             while ranges.count < parallel.maximumConcurrentTasks {
                 let end = start + Swift.min(parallel.rangeSize - 1, upper - start)
                 ranges.append(start...end)

@@ -6,8 +6,8 @@ struct CLIOptions {
 	let profile: RunProfile
 	let showAll: Bool
 
-	var start: Int { profile.start }
-	var end: Int { profile.end }
+	var start: Edge { profile.start }
+	var end: Edge { profile.end }
     var strategyName: String {
         let detail = profile.filters.rawValue
         return "\(profile.algorithm.rawValue)/\(profile.mode.rawValue)/\(detail)"

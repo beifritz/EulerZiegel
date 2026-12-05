@@ -192,6 +192,13 @@ geteilten `scanC`. Es gibt keine vier zusätzlichen Wrapper-Typen.
 Die Vorbereitung erfolgt verzögert bei erster Bereichsnachfrage; die vier Wege
 werden nicht vorab ausgeführt. `RangeResults` bleibt eine `AsyncSequence`.
 
+`Edge` bezeichnet Kantenwerte und ist ein öffentlicher Alias für `Int`;
+`SquareSum` bezeichnet intern Flächenquadrate und ist ein Alias für `UInt64`.
+Die Aliase prüfen keine Werte; Indizes und Zähler bleiben `Int`. Der aktuelle
+Suchbereich und die Konvertierung von `maximumEdge` setzen ein mindestens 64 Bit
+breites `Int` voraus. Bei einem Wechsel des Grundtyps müssen insbesondere
+Bereichsgrößen, Indizes, Umrechnungen und Überlaufgrenzen erneut geprüft werden.
+
 ## Asynchrone Core-Schnittstelle
 
 Ein primärer Einstieg nimmt eine unveränderliche, validierte Konfiguration an:
@@ -212,7 +219,7 @@ Tripelcount; mehrere Worker müssen nicht aufeinander warten. Die Folge beginnt
 ihre Arbeit beim Erstellen und unterstützt kooperativen Task-Abbruch.
 
 Der Bereich gilt für alle drei Kanten. Die maximale Kante ist
-`EulerCore.maximumEdge` (2.147.483.647). Ungültige Einstellungen werfen
+`EulerCore.maximumEdge` (3.037.000.499). Ungültige Einstellungen werfen
 `BrickSearchError` bereits bei Erstellung der Konfiguration; Abbruch wirft
 `CancellationError`. Das Ergebnis umfasst Skalierungen, ist nach a/b/c sortiert
 und wird vollständig im Speicher gesammelt. `tripletCount` zählt erzeugte

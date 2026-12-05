@@ -27,8 +27,8 @@ frühere Planungsstände bleiben über Git nachvollziehbar.
   tatsächlich helfen.
 - Vor einer weiteren Nutzung von `Brick.volume: Int` dessen Überlaufverhalten
   klären; die GUI verwendet bereits `Decimal` für den zulässigen Suchbereich.
-- Ganzzahligkeit der Raumdiagonale bei Bedarf exakt prüfen. Die angezeigten
-  Näherungswerte erlauben keine solche Klassifikation.
+- Die interne exakte Raumdiagonalenprüfung bei Bedarf für die Darstellung nutzen.
+  Die angezeigten Näherungswerte erlauben keine solche Klassifikation.
 - Zählreihen primitiver Ziegel bis zur größten Kante X aufbauen; daraus
   Formvergleiche, Zählkurven und überprüfbare Vermutungen entwickeln.
 - Für größere Ergebnismengen bereichsweise Ausgabe oder Export prüfen.
@@ -42,4 +42,6 @@ frühere Planungsstände bleiben über Git nachvollziehbar.
   MN-Seitenpaaren sind die aktuellen Paritäts-/Residuenprüfungen redundant;
   sie bleiben auf Wunsch von [VI] vorerst trotzdem wählbar.
 
-GPU-/NPU-Ansätze und Rechenzentrumsbetrieb bleiben zurückgestellt.
+GPU-Ansätze und Rechenzentrumsbetrieb bleiben zurückgestellt.
+
+## Nächstes

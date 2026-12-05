@@ -31,7 +31,7 @@ public struct BrickSearchConfiguration: Sendable {
     public static let defaultRangeSize = 100_000
 
     /// Globale Grenzen für alle drei Kanten.
-    public let edges: ClosedRange<Int>
+    public let edges: ClosedRange<Edge>
     public let algorithm: BrickSearchAlgorithm
     public let mode: BrickSearchMode
     public let filters: BrickSearchFilters
@@ -52,7 +52,7 @@ public struct BrickSearchConfiguration: Sendable {
     ///   - rangeSize: Positive Anzahl größter Kanten pro Bereich.
     /// - Throws: BrickSearchError bei ungültigen Werten oder Kombinationen.
     public init(
-        from start: Int, to end: Int,
+        from start: Edge, to end: Edge,
         algorithm: BrickSearchAlgorithm = Self.defaultAlgorithm,
         mode: BrickSearchMode = Self.defaultMode,
         filters: BrickSearchFilters = [],

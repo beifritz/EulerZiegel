@@ -16,12 +16,12 @@ import Foundation
 
 struct EuclidDirectSearch {
     /// Synchrone Kathetenpaarerzeugung ohne Task-Abbruch.
-    static func generateLegPairs(aStart: Int, aEnd: Int, bothLegsInRange: Bool = false) -> [LegPair] {
+    static func generateLegPairs(aStart: Edge, aEnd: Edge, bothLegsInRange: Bool = false) -> [LegPair] {
         generateLegPairs(aStart: aStart, aEnd: aEnd, bothLegsInRange: bothLegsInRange, checkCancellation: {})
     }
 
     /// Synchrone Referenz ohne Task-Abbruch.
-    static func buildBricks(aStart: Int, aEnd: Int) -> BrickSearchResult {
+    static func buildBricks(aStart: Edge, aEnd: Edge) -> BrickSearchResult {
         buildBricks(aStart: aStart, aEnd: aEnd, checkCancellation: {})
     }
 
@@ -34,8 +34,8 @@ struct EuclidDirectSearch {
     /// - Returns: Liste der generierten Kathetenpaare.
     /// - Throws: Den Fehler der Abbruchprüfung.
     static func generateLegPairs(
-        aStart: Int,
-        aEnd: Int,
+        aStart: Edge,
+        aEnd: Edge,
         bothLegsInRange: Bool = false,
         checkCancellation: () throws -> Void
     ) rethrows -> [LegPair] {
@@ -78,7 +78,7 @@ struct EuclidDirectSearch {
     ///   - checkCancellation: Kooperative Prüfung während Erzeugung und Kombination.
     /// - Throws: Den Fehler der Abbruchprüfung.
     /// - Returns: Kanonische Euler-Bricks und Anzahl der für diesen Lauf erzeugten Tripel.
-    static func buildBricks(aStart: Int, aEnd: Int, checkCancellation: () throws -> Void) rethrows -> BrickSearchResult {
+    static func buildBricks(aStart: Edge, aEnd: Edge, checkCancellation: () throws -> Void) rethrows -> BrickSearchResult {
         guard aStart > 0, aStart <= aEnd else {
             return BrickSearchResult(bricks: [], tripletCount: 0)
         }
@@ -90,8 +90,8 @@ struct EuclidDirectSearch {
 
     /// Unveränderlicher Tripelgraph; wird einmal pro Lauf erzeugt und von Workern geteilt.
     struct Prepared: Sendable {
-        let connectedLegs: [Int: Set<Int>]
-        let countsByLargestLeg: [Int: Int]
+        let connectedLegs: [Edge: Set<Edge>]
+        let countsByLargestLeg: [Edge: Int]
     }
 
     /// Erzeugt den global begrenzten Tripelgraphen mit eindeutig zuordenbaren Counts.
@@ -102,19 +102,19 @@ struct EuclidDirectSearch {
     ///   - checkCancellation: Kooperative Abbruchprüfung.
     /// - Returns: Graph und Tripelanzahl pro größter Kathete.
     /// - Throws: Den Fehler der Abbruchprüfung.
-    static func prepare(aStart: Int, aEnd: Int, filters: BrickSearchFilters = [], checkCancellation: () throws -> Void) rethrows -> Prepared {
+    static func prepare(aStart: Edge, aEnd: Edge, filters: BrickSearchFilters = [], checkCancellation: () throws -> Void) rethrows -> Prepared {
         let pairs = try generateLegPairs(
             aStart: aStart, aEnd: aEnd, bothLegsInRange: true, checkCancellation: checkCancellation
         )
-        var connectedLegs: [Int: Set<Int>] = [:]
-        var counts: [Int: Int] = [:]
+        var connectedLegs: [Edge: Set<Edge>] = [:]
+        var counts: [Edge: Int] = [:]
         for pair in pairs {
             try checkCancellation()
             // Für korrekt erzeugte Tripel redundant; einheitlich mit MN/SidePairs.
             if !filters.isEmpty {
                 guard filters.allowsParity(pair.high, pair.low) else { continue }
                 if filters.contains(.residues),
-                   !filters.allowsSquareCandidate(pair.high * pair.high + pair.low * pair.low) { continue }
+				   !filters.allowsSquareCandidate(pair.sumOfSquares) { continue }
             }
             // Die Suche fragt Paare nur von der größeren zur kleineren Kathete ab.
             connectedLegs[pair.high, default: []].insert(pair.low)
@@ -130,7 +130,7 @@ struct EuclidDirectSearch {
     ///   - checkCancellation: Kooperative Abbruchprüfung.
     /// - Returns: Eindeutige Ziegel und Tripelcount, zugeordnet nach größter Kathete.
     /// - Throws: Den Fehler der Abbruchprüfung.
-    static func scan(_ prepared: Prepared, largestEdges: ClosedRange<Int>,
+    static func scan(_ prepared: Prepared, largestEdges: ClosedRange<Edge>,
                      checkCancellation: () throws -> Void,
                      progress: ((Double) -> Void)? = nil) rethrows -> RangeResult {
         var bricks: [Brick] = []

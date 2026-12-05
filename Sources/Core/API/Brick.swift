@@ -17,18 +17,18 @@
 /// Die Initialisierung sortiert die Kanten, prüft ihre Flächendiagonalen jedoch nicht.
 public struct Brick: Comparable, Hashable, Sendable, CustomStringConvertible {
 		/// Die größte Kante.
-		public private(set) var a: Int
+		public private(set) var a: Edge
 		/// Die mittlere Kante.
-		public private(set) var b: Int
+		public private(set) var b: Edge
 		/// Die kleinste Kante.
-		public private(set) var c: Int
+		public private(set) var c: Edge
 
 	/// Normalisiert die drei Kanten ohne Array-Allokation in absteigende Reihenfolge.
 	/// - Parameters:
 	///   - a: Erste Kante.
 	///   - b: Zweite Kante.
 	///   - c: Dritte Kante.
-	public init(a: Int, b: Int, c: Int) {
+	public init(a: Edge, b: Edge, c: Edge) {
 		var x = a
 		var y = b
 		var z = c

@@ -6,11 +6,11 @@ import Observation
 struct BrickRow: Identifiable, Equatable, Sendable {
     let brick: Brick
     var id: Brick { brick }
-    var a: Int { brick.a }
-    var b: Int { brick.b }
-    var c: Int { brick.c }
+    var a: Edge { brick.a }
+    var b: Edge { brick.b }
+    var c: Edge { brick.c }
 
-    /// Exaktes Volumen für Suchergebnisse bis maximumEdge (höchstens 28 Dezimalstellen).
+    /// Exaktes Volumen für Suchergebnisse bis maximumEdge (höchstens 29 Dezimalstellen).
     var volume: Decimal { Decimal(a) * Decimal(b) * Decimal(c) }
     /// Form, normiert auf die größte Kante; nur für positive Suchergebnisse.
     var relativeB: Double { Double(b) / Double(a) }
@@ -48,8 +48,8 @@ struct ResultPage {
 @Observable
 final class ScanViewModel {
     var profileName = "Standard"
-    var start = 1
-    var end = 1_000
+    var start: Edge = 1
+    var end: Edge = 1_000
     var algorithm = BrickSearchConfiguration.defaultAlgorithm
     var mode = BrickSearchConfiguration.defaultMode
     var filters: RunProfile.Filters = .none
@@ -142,7 +142,7 @@ final class ScanViewModel {
     @ObservationIgnored private var timerTask: Task<Void, Never>?
 
     /// Austauschbare Suche für deterministische Tests.
-    typealias BatchHandler = @Sendable (ClosedRange<Int>, [Brick]) async -> Void
+    typealias BatchHandler = @Sendable (ClosedRange<Edge>, [Brick]) async -> Void
     typealias Search = @Sendable (RunProfile, BrickSearchProgress?, @escaping BatchHandler) async throws -> Void
 
     @ObservationIgnored private let search: Search

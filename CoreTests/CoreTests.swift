@@ -4,6 +4,30 @@
 //
 
 import Testing
+
+@Test func exactDiagonalsAtArithmeticBoundaries() throws {
+    let maximum = EulerCore.maximumEdge
+    #expect(diagonal(3, 4) == 5)
+    #expect(diagonal(1, 1) == nil)
+    #expect(diagonal(0, 0) == 0)
+    #expect(diagonal(1, 2, 2) == 3)
+    #expect(diagonal(1, 1, 1) == nil)
+    #expect(diagonal(0, 0, 0) == 0)
+    let spaceScale = maximum / 2
+    #expect(diagonal(spaceScale, 2 * spaceScale, 2 * spaceScale) == 3 * spaceScale)
+    let scale = maximum / 4
+    #expect(diagonal(3 * scale, 4 * scale) == 5 * scale)
+    #expect(diagonal(maximum, maximum, 0) == nil)
+    #expect(integerSquareRoot(UInt64.max) == 4_294_967_295)
+    let root: UInt64 = 4_000_000_000
+    #expect(integralDiagonal(squareSum: root * root) == Int(root))
+    #expect(integralDiagonal(squareSum: root * root - 1) == nil)
+    #expect(integralDiagonal(squareSum: root * root + 1) == nil)
+    #expect(throws: BrickSearchError.invalidEdgeRange) {
+        try BrickSearchConfiguration(from: 1, to: maximum + 1)
+    }
+}
+
 @testable import EulerZiegelCore
 
 @Suite("Core-Suche")
@@ -11,7 +35,7 @@ struct CoreIntegrationTests {
 
     @Test("Ungültige Grenzen werden geworfen statt einen Range-Trap auszulösen",
           arguments: [(0, 10), (10, 1), (1, Int.max)])
-    func invalidBounds(bounds: (Int, Int)) {
+    func invalidBounds(bounds: (Edge, Edge)) {
         #expect(throws: BrickSearchError.invalidEdgeRange) {
             try BrickSearchConfiguration(from: bounds.0, to: bounds.1)
         }
@@ -95,14 +119,14 @@ struct MathHelpersTests {
     @Test("Residuenfilter akzeptiert Quadrate")
     func residueFilterAcceptsSquares() {
         for value in [0, 1, 4, 9, 16, 25, 49, 64, 81] {
-            #expect(BrickSearchFilters.residues.allowsSquareCandidate(value))
+            #expect(BrickSearchFilters.residues.allowsSquareCandidate(SquareSum(value)))
         }
     }
 
     @Test("Residuenfilter verwirft sichere Nichtquadrate")
     func residueFilterRejectsNonSquares() {
         for value in [2, 3, 6, 7, 10, 15] {
-            #expect(!BrickSearchFilters.residues.allowsSquareCandidate(value))
+            #expect(!BrickSearchFilters.residues.allowsSquareCandidate(SquareSum(value)))
         }
     }
 
@@ -185,7 +209,7 @@ func legPairsMatchIndependentEnumeration() {
 struct TripletScaleTests {
     @Test("Begrenzte Skalierung entspricht nachträglichem Kathetenfilter",
           arguments: [(1, 4), (6, 8), (7, 8), (44, 240), (45, 240), (88, 480)])
-    func boundedTriplets(bounds: (Int, Int)) {
+    func boundedTriplets(bounds: (Edge, Edge)) {
         let expected = EuclidDirectSearch.generateLegPairs(aStart: bounds.0, aEnd: bounds.1)
             .filter { $0.low >= bounds.0 && $0.high <= bounds.1 }
         let actual = EuclidDirectSearch.generateLegPairs(
@@ -204,7 +228,7 @@ struct TripletScaleTests {
 
     @Test("Ziegelsuche stimmt auch bei Untergrenzen mit Brute Force überein",
           arguments: [(44, 240), (45, 240), (88, 480)])
-    func boundedBricks(bounds: (Int, Int)) {
+    func boundedBricks(bounds: (Edge, Edge)) {
         #expect(
             EuclidDirectSearch.buildBricks(aStart: bounds.0, aEnd: bounds.1).bricks
                 == BruteForceDirectSearch.scan(from: bounds.0, to: bounds.1, filters: [])
@@ -225,7 +249,7 @@ struct BrickSearchResultTests {
 
     @Test("Leere und ungültige Euclid-Bereiche liefern null Tripel",
           arguments: [(1, 2), (0, 10), (10, 1)])
-    func emptyCounts(bounds: (Int, Int)) {
+    func emptyCounts(bounds: (Edge, Edge)) {
         let result = EuclidDirectSearch.buildBricks(aStart: bounds.0, aEnd: bounds.1)
         #expect(result.bricks.isEmpty)
         #expect(result.tripletCount == 0)

@@ -21,8 +21,8 @@ struct RunProfile: Codable, Equatable, Sendable {
     }
 
     var name = "Standard"
-    var start = 1
-    var end = 1_000
+    var start: Edge = 1
+    var end: Edge = 1_000
     var algorithm = BrickSearchConfiguration.defaultAlgorithm
     var mode = BrickSearchConfiguration.defaultMode
     var workers = BrickSearchConfiguration.defaultWorkers
@@ -60,8 +60,8 @@ extension RunProfile {
     init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         name = try values.decode(String.self, forKey: .name)
-        start = try values.decode(Int.self, forKey: .start)
-        end = try values.decode(Int.self, forKey: .end)
+        start = try values.decode(Edge.self, forKey: .start)
+        end = try values.decode(Edge.self, forKey: .end)
         algorithm = try values.decode(BrickSearchAlgorithm.self, forKey: .algorithm)
         mode = try values.decode(BrickSearchMode.self, forKey: .mode)
         workers = try values.contains(.workers)

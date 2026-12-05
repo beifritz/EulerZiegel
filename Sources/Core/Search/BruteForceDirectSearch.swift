@@ -11,7 +11,7 @@
 /// `a > b > c`. Dadurch entstehen keine Duplikate.
 struct BruteForceDirectSearch {
     /// Nichtwerfende Referenz ohne Task-Abbruch; trennt den Callback-Fehlervertrag.
-    static func scan(from lowerBound: Int, to upperBound: Int, filters: BrickSearchFilters) -> [Brick] {
+    static func scan(from lowerBound: Edge, to upperBound: Edge, filters: BrickSearchFilters) -> [Brick] {
         scan(from: lowerBound, to: upperBound, filters: filters, checkCancellation: {})
     }
 
@@ -25,10 +25,10 @@ struct BruteForceDirectSearch {
     /// - Returns: Kanonisch sortierte Ziegel.
     /// - Throws: Den Fehler der Abbruchprüfung.
 	static func scan(
-		from lowerBound: Int,
-		to upperBound: Int,
+		from lowerBound: Edge,
+		to upperBound: Edge,
 		filters: BrickSearchFilters,
-        largestEdges: ClosedRange<Int>? = nil,
+        largestEdges: ClosedRange<Edge>? = nil,
         checkCancellation: () throws -> Void,
         progress: ((Double) -> Void)? = nil
 	) rethrows -> [Brick] {
@@ -90,23 +90,24 @@ struct BruteForceDirectSearch {
 		return bricks
 	}
 
-	private static func firstEven(in range: Range<Int>) -> Int? {
+	private static func firstEven(in range: Range<Edge>) -> Edge? {
 		guard !range.isEmpty else { return nil }
 		let first =
 			range.lowerBound.isOdd ? range.lowerBound + 1 : range.lowerBound
 		return first < range.upperBound ? first : nil
 	}
 
-	private static func square(of value: Int) -> Int? {
-		let (square, overflow) = value.multipliedReportingOverflow(by: value)
-		return overflow ? nil : square
-	}
+	private static func square(of value: Edge) -> SquareSum? {
+        guard value >= 0, value <= EulerCore.maximumEdge else { return nil }
+        let edge = SquareSum(value)
+        return edge * edge
+    }
 
-	private static func hasIntegralDiagonal(_ lhsSquare: Int, _ rhsSquare: Int, filters: BrickSearchFilters)
+	private static func hasIntegralDiagonal(_ lhsSquare: SquareSum, _ rhsSquare: SquareSum, filters: BrickSearchFilters)
 		-> Bool
 	{
 		let (sum, sumOverflow) = lhsSquare.addingReportingOverflow(rhsSquare)
-		return !sumOverflow && filters.allowsSquareCandidate(sum) && isSquare(sum)
+		return !sumOverflow && filters.allowsSquareCandidate(sum) && integralDiagonal(squareSum: sum) != nil
 	}
 }
 

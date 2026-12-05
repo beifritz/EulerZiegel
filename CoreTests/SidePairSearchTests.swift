@@ -29,7 +29,7 @@ func scanCPartnerOrder() throws {
     }
 }
 
-private func reference(_ range: ClosedRange<Int>) -> [Brick] {
+private func reference(_ range: ClosedRange<Edge>) -> [Brick] {
     var result: [Brick] = []
     let squares = Set((0...(range.upperBound * 2)).map { $0 * $0 })
     for a in range {
@@ -47,7 +47,7 @@ private func reference(_ range: ClosedRange<Int>) -> [Brick] {
 @Test func inputValidation() throws {
     #expect(throws: BrickSearchError.invalidEdgeRange) { try BrickSearchConfiguration(from: 0, to: 10) }
     #expect(throws: Never.self) { try BrickSearchConfiguration(from: 1, to: Int(Int32.max)) }
-    #expect(throws: BrickSearchError.invalidEdgeRange) { try BrickSearchConfiguration(from: 1, to: (Int(Int32.max) + 1)) }
+    #expect(throws: BrickSearchError.invalidEdgeRange) { try BrickSearchConfiguration(from: 1, to: EulerCore.maximumEdge + 1) }
     #expect(throws: BrickSearchError.invalidParallelConfiguration) { try RangeConfiguration(rangeSize: 0, maximumConcurrentTasks: 1) }
     #expect(throws: BrickSearchError.invalidParallelConfiguration) { try RangeConfiguration(rangeSize: 1, maximumConcurrentTasks: 0) }
 }
@@ -73,7 +73,7 @@ private func reference(_ range: ClosedRange<Int>) -> [Brick] {
             for size in [1, 71, 1000] {
                 let parallel = try RangeConfiguration(rangeSize: size, maximumConcurrentTasks: 3)
                 #expect(try await SearchDispatcher.search(config, parallel: parallel).bricks == serial)
-                var ranges: [ClosedRange<Int>] = []
+                var ranges: [ClosedRange<Edge>] = []
                 for try await result in SearchDispatcher.ranges(config, parallel: parallel) { ranges.append(result.largestEdgeRange) }
                 let covered = ranges.flatMap { Array($0) }.sorted()
                 #expect(covered == Array(range))
@@ -199,8 +199,8 @@ private actor WorkerProbe {
 
 @Test func upperEdgeArithmeticAndSmallBoundaryRange() async throws {
     let maximum = EulerCore.maximumEdge
-    #expect(maximum * maximum <= Int.max / 2)
-    #expect((maximum + 1) * (maximum + 1) > Int.max / 2)
+    #expect(UInt64(maximum) * UInt64(maximum) <= UInt64.max / 2)
+    #expect(UInt64(maximum + 1) * UInt64(maximum + 1) > UInt64.max / 2)
 
     // Skaliertes (3, 4, 5)-Paar mit größter Kante knapp unter der Grenze.
     let scale = maximum / 4
@@ -210,7 +210,7 @@ private actor WorkerProbe {
     let pairs = try sidePairs(configuration: config, largestEdges: high...high,
                               primitives: [LegPair(high: 4, low: 3)])
     #expect(pairs[high] == [low])
-    #expect(isSquare(high * high + low * low))
+    #expect(diagonal(high, low) == 5 * scale)
 
     // Nur wenige Kandidaten am oberen Ende ausführen, keinen großen Suchlauf.
     let narrow = try BrickSearchConfiguration(from: (maximum - 4), to: maximum, algorithm: .bruteForce)
@@ -219,12 +219,28 @@ private actor WorkerProbe {
     #expect(try await SearchDispatcher.search(narrow, parallel: parallel).bricks == expected)
 }
 
+@Test("Euklid-Parameter an der direkten oberen m-Grenze bleiben darstellbar")
+func directEuclidParameterUpperBound() {
+    let maximum = EulerCore.maximumEdge
+    let m = (maximum + 1) / 2
+    let n = m - 1
+    let parameters = EuclidParameters(m: m, n: n)
+    let pair = parameters.legPair()
+    let wideM = UInt128(m)
+    let wideN = UInt128(n)
+    #expect(UInt128(pair.high) == 2 * wideM * wideN)
+    #expect(UInt128(pair.low) == wideM * wideM - wideN * wideN)
+    #expect(pair.low == maximum)
+    #expect(pair.high > maximum)
+    #expect(UInt128(pair.high) <= UInt128(Int.max))
+}
+
 @Test func exactPrimitiveGeneratorBound() {
     for edge in Array(1...2000) + [99_999_999, 100_000_000, EulerCore.maximumEdge] {
         let m = primitiveMaxM(maxEdge: edge)
-        let limit = 2 * edge * edge
-        let square = m * m
-        let nextSquare = (m + 1) * (m + 1)
+        let limit = 2 * UInt64(edge) * UInt64(edge)
+        let square = UInt64(m * m)
+        let nextSquare = UInt64((m + 1) * (m + 1))
         #expect(square * square <= limit)
         #expect(nextSquare > limit / nextSquare)
     }
@@ -257,7 +273,7 @@ private actor WorkerProbe {
             return RangeResult(largestEdgeRange: range, bricks: [])
         }
     }
-    var seen: [ClosedRange<Int>] = []
+    var seen: [ClosedRange<Edge>] = []
     for try await result in sequence {
         seen.append(result.largestEdgeRange)
         if seen.count == 2 { break }
@@ -298,7 +314,7 @@ private actor WorkerProbe {
 @Test func primitivePairsMatchIndependentEnumeration() throws {
     for maximum in [1, 3, 4, 40, 240] {
         let squares = Set((0...(2 * maximum)).map { $0 * $0 })
-        var expected: Set<[Int]> = []
+        var expected: Set<[Edge]> = []
         for high in 1...maximum {
             for low in 1..<high where gcd(high, low) == 1 {
                 if squares.contains(high * high + low * low) { expected.insert([high, low]) }

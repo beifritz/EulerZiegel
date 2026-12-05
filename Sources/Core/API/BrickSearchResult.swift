@@ -22,8 +22,8 @@ public final class BrickSearchProgress: @unchecked Sendable {
     private var pairsTotal = 0.0
     private var scanTotal = 0.0
     private var completed = 0
-    private var pairsByRange: [Int: Double] = [:]
-    private var scanByRange: [Int: Double] = [:]
+    private var pairsByRange: [Edge: Double] = [:]
+    private var scanByRange: [Edge: Double] = [:]
 
     /// Erstellt einen Fortschrittsstand für eine geprüfte Konfiguration.
     /// - Parameter configuration: Suchbereich und Bereichsgröße.
@@ -47,7 +47,7 @@ public final class BrickSearchProgress: @unchecked Sendable {
         lock.unlock()
     }
 
-    func update(range: ClosedRange<Int>, pairs: Bool, fraction: Double) {
+    func update(range: ClosedRange<Edge>, pairs: Bool, fraction: Double) {
         lock.lock()
         defer { lock.unlock() }
         let value = min(1, max(0, fraction))
@@ -67,7 +67,7 @@ public final class BrickSearchProgress: @unchecked Sendable {
         }
     }
 
-    func finished(range: ClosedRange<Int>) {
+    func finished(range: ClosedRange<Edge>) {
         lock.lock()
         completed += 1
         pairsByRange.removeValue(forKey: range.lowerBound)
@@ -79,7 +79,7 @@ public final class BrickSearchProgress: @unchecked Sendable {
 /// Ergebnis eines abgeschlossenen, disjunkten Suchbereichs.
 public struct BrickSearchBatch: Sendable {
     /// Bereich der bearbeiteten größten Kanten.
-    public let edges: ClosedRange<Int>
+    public let edges: ClosedRange<Edge>
     /// In diesem Bereich gefundene Ziegel.
     public let bricks: [Brick]
     /// Zugeordnete Tripelanzahl; bei direkter Brute Force nil.

@@ -33,8 +33,8 @@ public enum BrickSearchError: LocalizedError, Equatable, Sendable {
 ///
 /// Implementierungsdetails bleiben im internen Bereich `Search` und `Math` verborgen.
 public enum EulerCore {
-    /// Maximale Kante der asynchronen Core-Suche (Flächendiagonalen in Int64).
-    public static let maximumEdge = Int(Int32.max)
+    /// Größte Kante, deren doppelte Quadratzahl in UInt64 darstellbar ist.
+    public static let maximumEdge: Edge = Edge(integerSquareRoot(SquareSum.max / 2))
 
     /// Liefert abgeschlossene Bereiche in Abschlussreihenfolge.
     /// - Parameter configuration: Unveränderliche globale Suchkonfiguration.

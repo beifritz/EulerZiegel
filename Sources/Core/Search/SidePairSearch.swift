@@ -1,21 +1,21 @@
 // Ursprung: Experiment EulerZiegel-MN-Array, Stand ac80aa4.
 // Integrierter Suchkern; öffentliche Aufrufe erfolgen über EulerCore.
 
-typealias SidePairs = [Int: [Int]]
+typealias SidePairs = [Edge: [Edge]]
 
 /// Notwendige obere m-Grenze, wenn beide Katheten höchstens maxEdge sind.
 /// m² + n² ist die Hypotenuse; m⁴ ≤ 2 * maxEdge² ist deshalb notwendig.
 /// - Parameter maxEdge: Positive Kante innerhalb EulerCore.maximumEdge.
 /// - Returns: Exakt abgerundete vierte Wurzel von 2 * maxEdge².
-func primitiveMaxM(maxEdge: Int) -> Int {
-    integerSquareRoot(integerSquareRoot(2 * maxEdge * maxEdge))
+func primitiveMaxM(maxEdge: Edge) -> Int {
+    Int(integerSquareRoot(integerSquareRoot(2 * SquareSum(maxEdge) * SquareSum(maxEdge))))
 }
 
 /// Sammelt primitive Kathetenpaare über den gemeinsamen Tripelgenerator.
 /// - Parameter maxEdge: Größte erlaubte Kathete.
 /// - Returns: Primitive Paare ohne Skalierungen; beide Katheten liegen innerhalb der Grenze.
 /// - Throws: CancellationError bei Task-Abbruch während der Parametersuche.
-func primitivePairs(maxEdge: Int) throws -> [LegPair] {
+func primitivePairs(maxEdge: Edge) throws -> [LegPair] {
     let maxM = primitiveMaxM(maxEdge: maxEdge)
     var pairs: [LegPair] = []
     // Die Messversion reservierte maxEdge / 5; die Kappe begrenzt Vorabbelegung.
@@ -30,7 +30,7 @@ func primitivePairs(maxEdge: Int) throws -> [LegPair] {
     return pairs
 }
 
-func sidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Int>, primitives: [LegPair], progress: ((Double) -> Void)? = nil) throws -> SidePairs {
+func sidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, primitives: [LegPair], progress: ((Double) -> Void)? = nil) throws -> SidePairs {
     var result: SidePairs = [:]
     let minimum = configuration.edges.lowerBound
     switch configuration.algorithm {
@@ -50,7 +50,7 @@ func sidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRang
                 // Bei gültigen MN-Paaren redundant; dieselben Filter sind bewusst wählbar.
                 guard configuration.filters.allowsParity(high, low) else { continue }
                 if configuration.filters.contains(.residues),
-                   !configuration.filters.allowsSquareCandidate(high * high + low * low) { continue }
+				   !configuration.filters.allowsSquareCandidate(pair.sumOfSquares) { continue }
                 result[high, default: []].append(low)
             }
         }
@@ -61,12 +61,12 @@ func sidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRang
                 progress?(Double(a - largestEdges.lowerBound) / Double(largestEdges.count))
             }
             guard minimum < a else { continue }
-            let square = a * a
+            let square = SquareSum(a) * SquareSum(a)
             for b in minimum..<a {
                 guard configuration.filters.allowsParity(a, b) else { continue }
-                let sum = square + b * b
+                let sum = square + SquareSum(b) * SquareSum(b)
                 guard configuration.filters.allowsSquareCandidate(sum) else { continue }
-                if isSquare(sum) { result[a, default: []].append(b) }
+                if integralDiagonal(squareSum: sum) != nil { result[a, default: []].append(b) }
             }
         }
     }
@@ -87,7 +87,7 @@ func scanC(_ pairs: SidePairs, progress: ((Double) -> Void)? = nil) throws -> [B
 			let b = partners[i]
 			for j in (i + 1)..<partners.count {
 				let c = partners[j]
-				if isSquare(b * b + c * c) {
+				if diagonal(b, c) != nil {
 					bricks.append(Brick(a: a, b: b, c: c))
 				}
 			}
@@ -114,7 +114,7 @@ func searchWithCounts(_ configuration: BrickSearchConfiguration) async throws ->
     return try searchRange(configuration, range: configuration.edges, primitives: primitives)
 }
 
-private func searchRange(_ configuration: BrickSearchConfiguration, range: ClosedRange<Int>, primitives: [LegPair], progress: BrickSearchProgress? = nil) throws -> RangeResult {
+private func searchRange(_ configuration: BrickSearchConfiguration, range: ClosedRange<Edge>, primitives: [LegPair], progress: BrickSearchProgress? = nil) throws -> RangeResult {
     let pairs = try sidePairs(configuration: configuration, largestEdges: range, primitives: primitives,
                               progress: { progress?.update(range: range, pairs: true, fraction: $0) })
     var count = 0

@@ -52,7 +52,7 @@ func phaseProgressCompletes() async throws {
 @Suite("Algorithmus und Ausführungsmodus")
 struct AlgorithmSelectionTests {
     @Test(arguments: [(1, 3), (1, 240), (44, 240), (45, 240), (88, 480), (100, 300), (240, 240), (239, 240), (1, 1000)])
-    func algorithmsAgree(bounds: (Int, Int)) async throws {
+    func algorithmsAgree(bounds: (Edge, Edge)) async throws {
         let reference = BruteForceDirectSearch.scan(from: bounds.0, to: bounds.1, filters: [])
         let expectedCount = EuclidDirectSearch.generateLegPairs(
             aStart: bounds.0, aEnd: bounds.1, bothLegsInRange: true
@@ -119,12 +119,12 @@ struct AlgorithmSelectionTests {
 
 extension AlgorithmSelectionTests {
     @Test func residueFilterAndUpperBoundary() async throws {
-        #expect(EulerCore.maximumEdge == Int(Int32.max))
+        #expect(EulerCore.maximumEdge == 3_037_000_499)
         let off: BrickSearchFilters = []
         let on: BrickSearchFilters = .residues
         #expect(off.allowsSquareCandidate(3))
         #expect(!on.allowsSquareCandidate(3))
-        for residue in [0, 1, 4, 9] { #expect(on.allowsSquareCandidate(residue)) }
+        for residue: SquareSum in [0, 1, 4, 9] { #expect(on.allowsSquareCandidate(residue)) }
         for mode in [BrickSearchMode.direct, .sidePairs] {
             for filters: BrickSearchFilters in [[], .parity, .residues, [.parity, .residues]] {
                 let config = try BrickSearchConfiguration(
@@ -161,7 +161,7 @@ func directRangeCoverage(algorithm: BrickSearchAlgorithm) async throws {
             let config = try BrickSearchConfiguration(from: bounds.lowerBound, to: bounds.upperBound,
                 algorithm: algorithm, mode: .direct, workers: 3, rangeSize: size)
             var bricks: [Brick] = []
-            var ranges: [Int] = []
+            var ranges: [Edge] = []
             var counts = 0
             for try await result in SearchDispatcher.ranges(config, parallel: config.parallel) {
                 #expect(result.bricks.allSatisfy { result.largestEdgeRange.contains($0.a) })

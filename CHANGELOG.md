@@ -4,6 +4,30 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- MathCore-Zwischenrechnungen und Diagonalenbereiche für die gültige 64-Bit-Suche
+  untersucht und einen Grenztest für große Euklid-Parameter ergänzt. Mikromessung
+  und vollständige Release-Suchläufe mit dem früheren Stand dokumentiert;
+  vollständige Ziegellisten und Counts waren identisch.
+
+- Kanten in CLI, GUI, Profil und Tests gezielt als `Edge` bezeichnet; Indizes und
+  Zähler bleiben `Int`. Die 64-Bit-Voraussetzung des aktuellen Suchbereichs ist dokumentiert.
+
+- Erledigte MathCore-Vorgaben aus den Projektnotizen entfernt; offene Überlauf-
+  und Performanceprüfungen bleiben als nächste Aufgaben erhalten.
+
+- Core-Schnittstellen und Suchbereiche benennen Kanten mit dem öffentlichen Alias
+  `Edge`; Flächenquadrate verwenden intern `SquareSum`. Zähler bleiben `Int`.
+
+- Interne Typaliases `Edge` und `SquareSum` in `MathTypes.swift` versuchsweise an
+  Kathetenpaaren und Diagonalenhelfern eingeführt; sie ändern weder Wertebereiche
+  noch Validierung.
+
+- `LegPair` prüft positive Katheten bei der Erzeugung statt beim Zugriff auf die Quadratsumme.
+
+- Flächenquadratsummen auf UInt64 umgestellt und die validierte Kantengrenze
+  auf 3.037.000.499 erweitert; exakte interne Raumdiagonalenprüfung mit UInt128.
+  Grenztests und bestehende Suchvergleiche angepasst; GUI-Diagonalen bleiben Näherungen.
+
 - Filtervalidierung nennt die zulässigen Optionen `parity` und `residues` direkt.
 
 - Euklid/Direkt speichert Kathetenpaare im Tripelgraphen nur von der größeren
