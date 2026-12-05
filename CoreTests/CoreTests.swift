@@ -7,17 +7,8 @@ import Testing
 
 @Test func exactDiagonalsAtArithmeticBoundaries() throws {
     let maximum = EulerCore.maximumEdge
-    #expect(diagonal(3, 4) == 5)
-    #expect(diagonal(1, 1) == nil)
-    #expect(diagonal(0, 0) == 0)
-    #expect(diagonal(1, 2, 2) == 3)
-    #expect(diagonal(1, 1, 1) == nil)
-    #expect(diagonal(0, 0, 0) == 0)
-    let spaceScale = maximum / 2
-    #expect(diagonal(spaceScale, 2 * spaceScale, 2 * spaceScale) == 3 * spaceScale)
     let scale = maximum / 4
-    #expect(diagonal(3 * scale, 4 * scale) == 5 * scale)
-    #expect(diagonal(maximum, maximum, 0) == nil)
+    #expect(Side(3 * scale).diagonal(to: Side(4 * scale)) == 5 * scale)
     #expect(integerSquareRoot(UInt64.max) == 4_294_967_295)
     let root: UInt64 = 4_000_000_000
     #expect(integralDiagonal(squareSum: root * root) == Int(root))
@@ -29,6 +20,30 @@ import Testing
 }
 
 @testable import EulerZiegelCore
+
+// Testaufrufe der Produktionsschritte ohne Task-Abbruch.
+extension EuclidDirectSearch {
+    static func generateLegPairs(aStart: Edge, aEnd: Edge) -> [LegPair] {
+        generateLegPairs(aStart: aStart, aEnd: aEnd, checkCancellation: {})
+    }
+
+    static func buildBricks(aStart: Edge, aEnd: Edge) -> BrickSearchResult {
+        buildBricks(aStart: aStart, aEnd: aEnd, checkCancellation: {})
+    }
+
+    static func buildBricks(aStart: Edge, aEnd: Edge, checkCancellation: () throws -> Void) rethrows -> BrickSearchResult {
+        guard aStart > 0, aStart <= aEnd else { return BrickSearchResult(bricks: [], tripletCount: 0) }
+        let prepared = try prepare(aStart: aStart, aEnd: aEnd, checkCancellation: checkCancellation)
+        let result = try scan(prepared, largestEdges: aStart...aEnd, checkCancellation: checkCancellation)
+        return BrickSearchResult(bricks: result.bricks, tripletCount: result.sidePairCount)
+    }
+}
+
+extension BruteForceDirectSearch {
+    static func scan(from lowerBound: Edge, to upperBound: Edge, filters: BrickSearchFilters) -> [Brick] {
+        scan(from: lowerBound, to: upperBound, filters: filters, checkCancellation: {})
+    }
+}
 
 @Suite("Core-Suche")
 struct CoreIntegrationTests {
@@ -130,20 +145,7 @@ struct MathHelpersTests {
         }
     }
 
-    @Test(
-        "Quadratzahlprüfung",
-        arguments: [
-            (-1, false),
-            (0, true),
-            (1, true),
-            (2, false),
-            (81, true),
-            (82, false)
-        ]
-    )
-    func squareDetection(input: (Int, Bool)) {
-        #expect(isSquare(input.0) == input.1)
-    }
+
 }
 
 @Test("Kathetenpaar ist unabhängig von der Eingabereihenfolge kanonisch")
@@ -151,19 +153,19 @@ func legPairCanonicalIdentity() {
     let first = LegPair(high: 3, low: 4)
     let second = LegPair(high: 4, low: 3)
     #expect(first == second)
-    #expect(first.high == 4)
-    #expect(first.low == 3)
+    #expect(first.high.value == 4)
+    #expect(first.low.value == 3)
     #expect(Set([first, second]).count == 1)
 }
 
 @Suite("Euklidische Kathetenpaare")
 struct EuclidTripletTests {
-    @Test("Parameter erzeugen ein skaliertes Tripel")
+    @Test("Parameter erzeugen ein primitives Tripel")
     func scaledTriplet() {
         let parameters = EuclidParameters(m: 2, n: 1)
 
         #expect(parameters.isPrimitiveCondition)
-        #expect(parameters.legPair(scale: 3) == LegPair(high: 12, low: 9))
+        #expect(parameters.legPair() == LegPair(high: 4, low: 3))
     }
 
     @Test("Generator liefert die ersten primitiven Tripel")
@@ -180,48 +182,28 @@ struct EuclidTripletTests {
     }
 }
 
-@Test("Kathetenbereichsverträge entsprechen unabhängiger Paaraufzählung")
+@Test("Kathetenpaare entsprechen unabhängiger Paaraufzählung")
 func legPairsMatchIndependentEnumeration() {
     let squares = Set((1...300).map { $0 * $0 })
     for bounds in [1...4, 6...8, 10...20] {
-        for both in [false, true] {
-            var expected: Set<LegPair> = []
-            for high in 1...200 {
-                for low in 1..<high {
-                    let inRange = both
-                        ? bounds.contains(high) && bounds.contains(low)
-                        : bounds.contains(high) || bounds.contains(low)
-                    if inRange && squares.contains(high * high + low * low) {
-                        expected.insert(LegPair(high: high, low: low))
-                    }
-                }
+        var expected: Set<LegPair> = []
+        for high in bounds {
+            for low in bounds where low < high && squares.contains(high * high + low * low) {
+                expected.insert(LegPair(high: high, low: low))
             }
-            let actual = EuclidDirectSearch.generateLegPairs(
-                aStart: bounds.lowerBound, aEnd: bounds.upperBound, bothLegsInRange: both
-            )
-            #expect(Set(actual) == expected)
-            #expect(actual.count == expected.count)
         }
+        let actual = EuclidDirectSearch.generateLegPairs(aStart: bounds.lowerBound, aEnd: bounds.upperBound)
+        #expect(Set(actual) == expected)
+        #expect(actual.count == expected.count)
     }
 }
 
 @Suite("Skalierungsgrenzen")
 struct TripletScaleTests {
-    @Test("Begrenzte Skalierung entspricht nachträglichem Kathetenfilter",
-          arguments: [(1, 4), (6, 8), (7, 8), (44, 240), (45, 240), (88, 480)])
-    func boundedTriplets(bounds: (Edge, Edge)) {
-        let expected = EuclidDirectSearch.generateLegPairs(aStart: bounds.0, aEnd: bounds.1)
-            .filter { $0.low >= bounds.0 && $0.high <= bounds.1 }
-        let actual = EuclidDirectSearch.generateLegPairs(
-            aStart: bounds.0, aEnd: bounds.1, bothLegsInRange: true
-        )
-        #expect(actual == expected)
-    }
-
     @Test("Hypotenuse darf oberhalb der Kantengrenze liegen")
     func hypotenuseIsUnbounded() {
         let triplets = EuclidDirectSearch.generateLegPairs(
-            aStart: 6, aEnd: 8, bothLegsInRange: true
+            aStart: 6, aEnd: 8
         )
         #expect(triplets == [LegPair(high: 8, low: 6)])
     }
@@ -243,7 +225,7 @@ struct BrickSearchResultTests {
         let result = EuclidDirectSearch.buildBricks(aStart: 1, aEnd: 240)
         #expect(result.bricks == [Brick(a: 44, b: 117, c: 240)])
         let usableTriplets = EuclidDirectSearch.generateLegPairs(aStart: 1, aEnd: 240)
-            .filter { $0.low >= 1 && $0.high <= 240 }
+            .filter { $0.low.value >= 1 && $0.high.value <= 240 }
         #expect(result.tripletCount == usableTriplets.count)
     }
 
@@ -291,39 +273,22 @@ struct BrickTests {
 }
 
 extension MathHelpersTests {
-    @Test func squares() {
-        #expect(!isSquare(-1))
-        #expect(isSquare(0))
-        for root in [1, 2, 100_000_000, 141_421_356, 2_479_000_000, 3_037_000_499] {
-            let square = root * root
-            #expect(isSquare(square))
-            #expect(!isSquare(square + 1))
-            if root > 1 { #expect(!isSquare(square - 1)) }
-        }
-    }
-
-    @Test("Integer-Wurzel bleibt an großen Quadraten und Int.max exakt")
+    @Test("Integer-Wurzel und Quadratprüfung bleiben an Grenzen exakt")
     func squareRootBoundaries() {
-        for root in [1, 2, 94_906_265, 100_000_000, 2_479_000_000, 3_037_000_499] {
+        for root: UInt64 in [1, 2, 94_906_265, 100_000_000, 2_479_000_000, 3_037_000_499, 4_294_967_295] {
             let square = root * root
             #expect(integerSquareRoot(square) == root)
             #expect(integerSquareRoot(square - 1) == root - 1)
             #expect(integerSquareRoot(square + 1) == root)
+            #expect(integralDiagonal(squareSum: square) == Int(root))
+            if root > 1 { #expect(integralDiagonal(squareSum: square - 1) == nil) }
+            #expect(integralDiagonal(squareSum: square + 1) == nil)
         }
-        #expect(integerSquareRoot(0) == 0)
-        #expect(integerSquareRoot(Int.max) == 3_037_000_499)
-        #expect(!isSquare(Int.max))
-        #expect(!isSquare(Int.min))
-        for value in (Int.max - 256)...Int.max {
-            let root = integerSquareRoot(value)
-            #expect(root <= value / root)
-            #expect(root + 1 > value / (root + 1))
-            #expect(!isSquare(value))
-        }
-        // Unabhängige Kontrolle über eine kleine, vorab gebildete Quadratmenge.
+        #expect(integerSquareRoot(UInt64(0)) == 0)
+        #expect(integerSquareRoot(UInt64.max) == 4_294_967_295)
         let squares = Set((0...100).map { $0 * $0 })
         for value in 0...10_000 {
-            #expect(isSquare(value) == squares.contains(value))
+            #expect((integralDiagonal(squareSum: SquareSum(value)) != nil) == squares.contains(value))
         }
     }
 }

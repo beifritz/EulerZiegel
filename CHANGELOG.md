@@ -4,6 +4,25 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Aktuelle Mermaid-Diagramme für Core-Struktur und Bereichsausführung ergänzt;
+  sie unterscheiden Gesamtsuche und laufende Bereichsergebnisse.
+
+- Ausschließlich für Tests verwendete Mathematik- und Suchhelfer sowie den
+  ungenutzten Euklid-Bereichsmodus entfernt; Grenz- und Suchtests prüfen die
+  tatsächlich verwendeten Berechnungen. Eine exakte Raumdiagonalenprüfung kann
+  bei Bedarf erneut ergänzt werden.
+
+- `Side` beschreibt auch ungeprüfte Euklid-Zwischenwerte; `scanC` verwendet
+  für zwei Suchkanten die gemeinsame Flächendiagonalenprüfung auf `Side`.
+
+- `Side.square` wird bei Zugriff berechnet statt als zusätzlicher Wert gespeichert.
+
+- Interner Typ `Side` wurde zunächst mit gespeichertem Quadrat erprobt; alle Suchwege
+  verwenden ihn, einschließlich Seitentabellen und Euklid-Graph. 142 Tests und
+  Ergebnisvergleiche aller vier Suchwege bestanden. Release-Vergleich: bei
+  Euklid/SidePairs bis 1.000.000 Median 0,381 s → 0,474 s und maximaler
+  Prozessspeicher 22,69 → 27,88 MiB; die Messung ist lokal archiviert.
+
 - MathCore-Zwischenrechnungen und Diagonalenbereiche für die gültige 64-Bit-Suche
   untersucht und einen Grenztest für große Euklid-Parameter ergänzt. Mikromessung
   und vollständige Release-Suchläufe mit dem früheren Stand dokumentiert;

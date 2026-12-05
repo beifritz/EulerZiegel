@@ -1,0 +1,28 @@
+%% Bereichsausführung der öffentlichen Core-Einstiege
+flowchart TD
+    C["BrickSearchConfiguration"] --> S["EulerCore.search"]
+    C --> B["EulerCore.batches"]
+    S --> D1["SearchDispatcher.ranges<br/>Bereichsfunktion wählen"]
+    B --> D2["SearchDispatcher.ranges<br/>Bereichsfunktion wählen"]
+
+    D1 --> R["RangeResults<br/>Vorbereitung bei erster Nachfrage"]
+    R --> W{"Workerzahl"}
+    W -->|"1"| SERIAL["Einen Bereich direkt ausführen"]
+    W -->|"mehr als 1"| GROUP["Begrenzte Gruppe ausführen<br/>auf gesamte Gruppe warten"]
+    SERIAL --> RESULT1["RangeResult"]
+    GROUP --> RESULT1
+    RESULT1 --> COLLECT["SearchDispatcher.search<br/>Ergebnisse sammeln und sortieren"]
+    COLLECT --> TOTAL["BrickSearchResult"]
+
+    D2 --> PREP["Bereichsfunktion vorbereiten<br/>beim Start des Streams"]
+    PREP --> TASKS["Begrenzte Task-Gruppe<br/>bis zur Workerzahl"]
+    TASKS --> RESULT2["Ein Bereich abgeschlossen<br/>RangeResult"]
+    RESULT2 --> YIELD["BrickSearchBatch ausgeben"]
+    YIELD --> MORE{"Weitere Bereiche?"}
+    MORE -->|"ja"| TASKS
+    MORE -->|"nein"| END["Stream abschließen"]
+
+    WORK["Gewählter Suchweg<br/>Vorbereitung und Rechenschleifen"]
+    WORK -.-> SERIAL
+    WORK -.-> GROUP
+    WORK -.-> TASKS

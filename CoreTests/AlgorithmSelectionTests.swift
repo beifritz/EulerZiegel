@@ -55,7 +55,7 @@ struct AlgorithmSelectionTests {
     func algorithmsAgree(bounds: (Edge, Edge)) async throws {
         let reference = BruteForceDirectSearch.scan(from: bounds.0, to: bounds.1, filters: [])
         let expectedCount = EuclidDirectSearch.generateLegPairs(
-            aStart: bounds.0, aEnd: bounds.1, bothLegsInRange: true
+            aStart: bounds.0, aEnd: bounds.1
         ).count
         for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
             for mode in [BrickSearchMode.direct, .sidePairs] {
@@ -146,7 +146,7 @@ extension AlgorithmSelectionTests {
         )
         let pairs = try sidePairs(configuration: config, largestEdges: (4 * scale)...(4 * scale),
                                   primitives: [LegPair(high: 4, low: 3)])
-        #expect(pairs[4 * scale] == [3 * scale])
+        #expect(pairs[Side(4 * scale)] == [Side(3 * scale)])
     }
 }
 
@@ -155,8 +155,7 @@ extension AlgorithmSelectionTests {
 func directRangeCoverage(algorithm: BrickSearchAlgorithm) async throws {
     for bounds in [1...480, 44...240, 45...240, 88...480, 240...240] {
         let expected = BruteForceDirectSearch.scan(from: bounds.lowerBound, to: bounds.upperBound, filters: [])
-        let count = EuclidDirectSearch.generateLegPairs(aStart: bounds.lowerBound, aEnd: bounds.upperBound,
-                                                       bothLegsInRange: true).count
+        let count = EuclidDirectSearch.generateLegPairs(aStart: bounds.lowerBound, aEnd: bounds.upperBound).count
         for size in [1, 71, 1000] {
             let config = try BrickSearchConfiguration(from: bounds.lowerBound, to: bounds.upperBound,
                 algorithm: algorithm, mode: .direct, workers: 3, rangeSize: size)

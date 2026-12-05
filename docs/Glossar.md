@@ -3,7 +3,7 @@
 Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolgen ausschließlich hier. Kurz, präzise, deutsch.
 
 - Hotpath: Kritischer Codepfad mit größtem Zeitanteil. Mit Instruments finden, zuerst optimieren.
-- Integer-Sqrt / isSquare: `integerSquareRoot` korrigiert eine Gleitkommaschätzung per Integer-Division in beide Richtungen; `isSquare` prüft exakt ohne implizite Residuenfilter.
+- Integer-Sqrt: `integerSquareRoot` korrigiert eine Gleitkommaschätzung per Integer-Division in beide Richtungen; `integralDiagonal` prüft anschließend exakt auf ein Quadrat.
 - Kanonische Form: Eindeutige Ordnung, z. B. `A > B > C` für `Brick`. Verhindert Duplikate, vereinfacht Hashing.
 - Deterministische Reduktion: Parallele Teilergebnisse in fester Reihenfolge zusammenführen → reproduzierbare Läufe.
 - Overflow-Sicherheit: Zwischenwerte (z. B. `b*b + c*c`) dürfen Typ nicht überlaufen; bei Bedarf lokal `UInt128`.
@@ -13,7 +13,7 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - ns/op: Nanosekunden pro Operation. Mikrometrik für Hotpath-Optimierungen.
 - mn: Euclid-Parametrisierung (m>n≥1, gcd=1, (m−n) ungerade); optional Skalierung `k`.
 - ij: Generischer 2D-Indexraum (i>j, j≥0; TriangularIndex); explorativ/didaktisch, nicht im Core-Hotpath.
-- Filter-Vertrag: Reihenfolge und Kriterien der Filter (Residuen → `isSquare` → Normalisierung) sind stabil und getestet.
+- Filter-Vertrag: Optionale Paritäts- und Residuenfilter prüfen notwendige Bedingungen; die anschließende Quadratprüfung ist exakt.
 - LegPair: Internes kanonisches Kathetenpaar (`high`, `low`); eine Hypotenuse wird nicht gespeichert.
 - EuclidLegPairGenerator: Interner gemeinsamer Generator primitiver Kathetenpaare für beide Euklid-Wege; Skalierung erfolgt in den Suchverfahren.
 - EuclidParameters: Interner Werttyp für Euclid-Parameter (`m>n≥1`).

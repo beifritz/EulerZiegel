@@ -194,6 +194,10 @@ werden nicht vorab ausgeführt. `RangeResults` bleibt eine `AsyncSequence`.
 
 `Edge` bezeichnet Kantenwerte und ist ein öffentlicher Alias für `Int`;
 `SquareSum` bezeichnet intern Flächenquadrate und ist ein Alias für `UInt64`.
+Der interne Typ `Side` hält einen positiven Kantenwert und berechnet bei Bedarf
+sein Quadrat. Auch Euklid-Zwischenwerte oberhalb der Suchgrenze sind möglich;
+die Aufrufer müssen vor Quadrat- und Diagonalenberechnungen deren Wertebereich
+sicherstellen. Seitentabellen und der direkte Euklid-Graph nutzen `Side`.
 Die Aliase prüfen keine Werte; Indizes und Zähler bleiben `Int`. Der aktuelle
 Suchbereich und die Konvertierung von `maximumEdge` setzen ein mindestens 64 Bit
 breites `Int` voraus. Bei einem Wechsel des Grundtyps müssen insbesondere
@@ -252,8 +256,9 @@ sind entfernt. Direkte Referenzläufe erfolgen über dieselbe Suche mit `.direct
 intern unter `Sources/Core/Math`. Beide Euklid-Wege nutzen dieselbe primitive Erzeugung;
 SidePair behält seine enge m-Grenze. Die Ziegelbildung bleibt unterschiedlich,
 und direkte Brute Force dient weiter als unabhängige Referenz. Die interne
-Tripelerzeugung unterscheidet weiterhin zwischen mindestens einer und beiden
-Katheten im Suchbereich. Der Core benötigt weder CLI/GUI noch das Experiment.
+Tripelerzeugung begrenzt beide Katheten auf den Suchbereich. Der Core benötigt
+weder CLI/GUI noch das Experiment. Die Diagramme [EulerCore](docs/EulerCore.mmd)
+und [Bereichsausführung](docs/Hotpath.mmd) zeigen die aktuelle Struktur.
 
 ## Projektziele
 

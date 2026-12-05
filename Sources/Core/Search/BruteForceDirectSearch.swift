@@ -10,11 +10,6 @@
 /// Die Schleifen erzeugen ausschließlich kanonische Kombinationen
 /// `a > b > c`. Dadurch entstehen keine Duplikate.
 struct BruteForceDirectSearch {
-    /// Nichtwerfende Referenz ohne Task-Abbruch; trennt den Callback-Fehlervertrag.
-    static func scan(from lowerBound: Edge, to upperBound: Edge, filters: BrickSearchFilters) -> [Brick] {
-        scan(from: lowerBound, to: upperBound, filters: filters, checkCancellation: {})
-    }
-
     /// Prüft Kantenkombinationen direkt; ohne Callback erfolgt keine Abbruchprüfung.
     /// - Parameters:
     ///   - lowerBound: Kleinste positive Kante.
@@ -32,7 +27,8 @@ struct BruteForceDirectSearch {
         checkCancellation: () throws -> Void,
         progress: ((Double) -> Void)? = nil
 	) rethrows -> [Brick] {
-		guard lowerBound > 0, lowerBound < upperBound, upperBound - lowerBound >= 2 else { return [] }
+		guard lowerBound > 0, lowerBound < upperBound, upperBound <= EulerCore.maximumEdge,
+              upperBound - lowerBound >= 2 else { return [] }
 
 		var bricks: [Brick] = []
 
@@ -44,7 +40,8 @@ struct BruteForceDirectSearch {
             if (a - first) & 255 == 0 {
                 progress?(Double(a - first) / Double(last - first + 1))
             }
-			guard let aSquare = square(of: a) else { continue }
+			let aSide = Side(a)
+            let aSquare = aSide.square
 			let bRange = lowerBound..<a
 			let bStep = filters.contains(.parity) && a.isOdd ? 2 : 1
 			let bStart =
@@ -55,7 +52,8 @@ struct BruteForceDirectSearch {
 			guard let bStart else { continue }
 
 			for b in stride(from: bStart, to: bRange.upperBound, by: bStep) {
-				guard let bSquare = square(of: b) else { continue }
+				let bSide = Side(b)
+                let bSquare = bSide.square
 				guard hasIntegralDiagonal(aSquare, bSquare, filters: filters) else { continue }
 
 				let cRange = lowerBound..<b
@@ -74,7 +72,8 @@ struct BruteForceDirectSearch {
 					to: cRange.upperBound,
 					by: cStep
 				) {
-                    guard let cSquare = square(of: c) else { continue }
+                    let cSide = Side(c)
+                    let cSquare = cSide.square
 					guard hasIntegralDiagonal(aSquare, cSquare, filters: filters) else {
 						continue
 					}
@@ -82,7 +81,7 @@ struct BruteForceDirectSearch {
 						continue
 					}
 
-					bricks.append(Brick(a: a, b: b, c: c))
+					bricks.append(Brick(a: aSide.value, b: bSide.value, c: cSide.value))
 				}
 			}
 		}
@@ -96,12 +95,6 @@ struct BruteForceDirectSearch {
 			range.lowerBound.isOdd ? range.lowerBound + 1 : range.lowerBound
 		return first < range.upperBound ? first : nil
 	}
-
-	private static func square(of value: Edge) -> SquareSum? {
-        guard value >= 0, value <= EulerCore.maximumEdge else { return nil }
-        let edge = SquareSum(value)
-        return edge * edge
-    }
 
 	private static func hasIntegralDiagonal(_ lhsSquare: SquareSum, _ rhsSquare: SquareSum, filters: BrickSearchFilters)
 		-> Bool

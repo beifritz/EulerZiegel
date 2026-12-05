@@ -15,82 +15,48 @@
 import Foundation
 
 struct EuclidDirectSearch {
-    /// Synchrone Kathetenpaarerzeugung ohne Task-Abbruch.
-    static func generateLegPairs(aStart: Edge, aEnd: Edge, bothLegsInRange: Bool = false) -> [LegPair] {
-        generateLegPairs(aStart: aStart, aEnd: aEnd, bothLegsInRange: bothLegsInRange, checkCancellation: {})
-    }
-
-    /// Synchrone Referenz ohne Task-Abbruch.
-    static func buildBricks(aStart: Edge, aEnd: Edge) -> BrickSearchResult {
-        buildBricks(aStart: aStart, aEnd: aEnd, checkCancellation: {})
-    }
-
-	/// Erzeugt primitive und skalierte Kathetenpaare mit mindestens einer Kathete im A-Bereich.
+	/// Erzeugt primitive und skalierte Kathetenpaare mit beiden Katheten im A-Bereich.
 	/// - Parameters:
 	///   - aStart: Kleinster eingeschlossener Kathetenwert.
 	///   - aEnd: Endwert für a
-    ///   - bothLegsInRange: Begrenzt für die Ziegelsuche beide Katheten auf den Bereich.
     ///   - checkCancellation: Prüfung während der Parametersuche und Skalierung.
     /// - Returns: Liste der generierten Kathetenpaare.
     /// - Throws: Den Fehler der Abbruchprüfung.
     static func generateLegPairs(
         aStart: Edge,
         aEnd: Edge,
-        bothLegsInRange: Bool = false,
         checkCancellation: () throws -> Void
     ) rethrows -> [LegPair] {
 		guard aStart > 0, aStart <= aEnd else { return [] }
 
-		let range = aStart...aEnd
 		let maximumM = max(2, (aEnd + 1) / 2)
 		var generator = EuclidLegPairGenerator(mStart: 2, mEnd: maximumM)
 		var result: Set<LegPair> = []
 
 		while let primitive = try generator.next(checkCancellation: checkCancellation) {
             try checkCancellation()
-            let maximumScale = aEnd / (bothLegsInRange ? primitive.high : primitive.low)
+			let maximumScale = aEnd / primitive.high.value
             guard maximumScale > 0 else { continue }
             // Aufrunden ohne Addition zu aStart: vermeidet einen möglichen Überlauf.
-            let minimumScale = bothLegsInRange
-                ? max(1, aStart / primitive.low + (aStart % primitive.low == 0 ? 0 : 1))
-                : 1
+            let minimumScale = max(1, aStart / primitive.low.value + (aStart % primitive.low.value == 0 ? 0 : 1))
             guard minimumScale <= maximumScale else { continue }
 
             for scale in minimumScale...maximumScale {
 				let pair = LegPair(
-					high: primitive.high * scale,
-					low: primitive.low * scale
+					high: primitive.high.value * scale,
+					low: primitive.low.value * scale
 
 				)
-				if bothLegsInRange || range.contains(pair.high) || range.contains(pair.low) {
-					result.insert(pair)
-				}
+				result.insert(pair)
 			}
 		}
 
 		return result.sorted { ($0.high, $0.low) < ($1.high, $1.low) }
 	}
 
-	/// Erzeugt Euler-Bricks aus drei paarweise pythagoräischen Kanten.
-	/// - Parameters:
-	///   - aStart: Kleinster eingeschlossener Kantenwert.
-	///   - aEnd: Größter eingeschlossener Kantenwert.
-    ///   - checkCancellation: Kooperative Prüfung während Erzeugung und Kombination.
-    /// - Throws: Den Fehler der Abbruchprüfung.
-    /// - Returns: Kanonische Euler-Bricks und Anzahl der für diesen Lauf erzeugten Tripel.
-    static func buildBricks(aStart: Edge, aEnd: Edge, checkCancellation: () throws -> Void) rethrows -> BrickSearchResult {
-        guard aStart > 0, aStart <= aEnd else {
-            return BrickSearchResult(bricks: [], tripletCount: 0)
-        }
-
-        let prepared = try prepare(aStart: aStart, aEnd: aEnd, checkCancellation: checkCancellation)
-        let result = try scan(prepared, largestEdges: aStart...aEnd, checkCancellation: checkCancellation)
-        return BrickSearchResult(bricks: result.bricks, tripletCount: result.sidePairCount)
-    }
-
     /// Unveränderlicher Tripelgraph; wird einmal pro Lauf erzeugt und von Workern geteilt.
     struct Prepared: Sendable {
-        let connectedLegs: [Edge: Set<Edge>]
+        let connectedLegs: [Side: Set<Side>]
         let countsByLargestLeg: [Edge: Int]
     }
 
@@ -104,21 +70,21 @@ struct EuclidDirectSearch {
     /// - Throws: Den Fehler der Abbruchprüfung.
     static func prepare(aStart: Edge, aEnd: Edge, filters: BrickSearchFilters = [], checkCancellation: () throws -> Void) rethrows -> Prepared {
         let pairs = try generateLegPairs(
-            aStart: aStart, aEnd: aEnd, bothLegsInRange: true, checkCancellation: checkCancellation
+            aStart: aStart, aEnd: aEnd, checkCancellation: checkCancellation
         )
-        var connectedLegs: [Edge: Set<Edge>] = [:]
+        var connectedLegs: [Side: Set<Side>] = [:]
         var counts: [Edge: Int] = [:]
         for pair in pairs {
             try checkCancellation()
             // Für korrekt erzeugte Tripel redundant; einheitlich mit MN/SidePairs.
             if !filters.isEmpty {
-                guard filters.allowsParity(pair.high, pair.low) else { continue }
+				guard filters.allowsParity(pair.high.value, pair.low.value) else { continue }
                 if filters.contains(.residues),
 				   !filters.allowsSquareCandidate(pair.sumOfSquares) { continue }
             }
             // Die Suche fragt Paare nur von der größeren zur kleineren Kathete ab.
-            connectedLegs[pair.high, default: []].insert(pair.low)
-            counts[pair.high, default: 0] += 1
+			connectedLegs[pair.high, default: []].insert(pair.low)
+			counts[pair.high.value, default: 0] += 1
         }
         return Prepared(connectedLegs: connectedLegs, countsByLargestLeg: counts)
     }
@@ -139,8 +105,8 @@ struct EuclidDirectSearch {
             let (a, connected) = entry
             try checkCancellation()
             if index & 255 == 0 { progress?(Double(index) / Double(prepared.connectedLegs.count)) }
-            guard largestEdges.contains(a) else { continue }
-            count += prepared.countsByLargestLeg[a, default: 0]
+            guard largestEdges.contains(a.value) else { continue }
+            count += prepared.countsByLargestLeg[a.value, default: 0]
             let partners = connected.filter { $0 < a }.sorted(by: >)
             guard partners.count >= 2 else { continue }
             for i in 0..<(partners.count - 1) {
@@ -149,7 +115,7 @@ struct EuclidDirectSearch {
                 for j in (i + 1)..<partners.count {
                     let c = partners[j]
                     if prepared.connectedLegs[b]?.contains(c) == true {
-                        bricks.append(Brick(a: a, b: b, c: c))
+                        bricks.append(Brick(a: a.value, b: b.value, c: c.value))
                     }
                 }
             }

@@ -36,16 +36,14 @@ struct EuclidParameters: Hashable, Sendable {
 	}
 
 	/// Erzeugt das zugehörige Kathetenpaar nach Euklids Formel.
-	/// - Parameter scale: Positiver Skalierungsfaktor für beide Katheten.
-	/// - Returns: Das aus `m`, `n` und `scale` berechnete Paar.
-	/// - Precondition: `scale` ist größer als null und die Berechnung läuft nicht über.
-	func legPair(scale: Int = 1) -> LegPair {
-		precondition(scale > 0, "Der Skalierungsfaktor muss positiv sein")
+	/// - Returns: Das aus `m` und `n` berechnete Paar.
+	/// - Precondition: Die Berechnung läuft nicht über.
+	func legPair() -> LegPair {
 		let m2 = m * m
 		let n2 = n * n
 		return LegPair(
-			high: (m2 - n2) * scale,
-			low: (2 * m * n) * scale
+			high: m2 - n2,
+			low: 2 * m * n
 		)
 	}
 }

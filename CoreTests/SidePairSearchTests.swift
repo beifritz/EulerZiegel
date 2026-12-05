@@ -1,11 +1,32 @@
 import Testing
 @testable import EulerZiegelCore
 
+@Test("Side speichert gültige Kanten und ihre Quadrate")
+func sideValues() {
+    let one = Side(1)
+    let maximum = Side(EulerCore.maximumEdge)
+    let maxValue = UInt64(EulerCore.maximumEdge)
+    #expect(one.value == 1 && one.square == 1)
+    #expect(maximum.square == maxValue * maxValue)
+    #expect(Side(3) == Side(3))
+    #expect(Set([Side(3), Side(3), Side(4)]).count == 2)
+    #expect([Side(4), Side(1), Side(3)].sorted().map(\.value) == [1, 3, 4])
+}
+
+@Test("Side erlaubt Zwischenwerte und berechnet Flächendiagonalen")
+func sideIntermediateValuesAndDiagonals() {
+    let intermediate = Side(EulerCore.maximumEdge + 1)
+    #expect(intermediate.value == EulerCore.maximumEdge + 1)
+    #expect(Side(3).diagonal(to: Side(4)) == 5)
+    #expect(Side(1).diagonal(to: Side(1)) == nil)
+    #expect(Side(EulerCore.maximumEdge).diagonal(to: Side(EulerCore.maximumEdge)) == nil)
+}
+
 @Test("Seitenpaarprüfung ist unabhängig von der Partnerreihenfolge")
 func scanCPartnerOrder() throws {
     let expected = [Brick(a: 240, b: 117, c: 44)]
     for partners in [[44, 117, 50], [117, 50, 44], [50, 44, 117]] {
-        #expect(try scanC([240: partners]) == expected)
+        #expect(try scanC([Side(240): partners.map(Side.init)]) == expected)
     }
 }
 
@@ -16,8 +37,8 @@ func scanCPartnerOrder() throws {
         let expected = pairs.values.reduce(0) { $0 + $1.count }
         for method in [BrickSearchAlgorithm.euclid, .bruteForce] {
             let config = try BrickSearchConfiguration(from: range.lowerBound, to: range.upperBound, algorithm: method)
-            let serial = try await searchWithCounts(config)
-            #expect(serial.sidePairCount == expected)
+            let serial = try await EulerCore.search(config)
+            #expect(serial.tripletCount == expected)
             #expect(serial.bricks == reference(range))
             for workers in [1, 3] {
                 let options = try RangeConfiguration(rangeSize: 71, maximumConcurrentTasks: workers)
@@ -59,8 +80,8 @@ private func reference(_ range: ClosedRange<Edge>) -> [Brick] {
         let mnPairs = try sidePairs(configuration: mn, largestEdges: range, primitives: primitivePairs(maxEdge: range.upperBound))
         let brutePairs = try sidePairs(configuration: brute, largestEdges: range, primitives: [])
         #expect(mnPairs.mapValues { $0.sorted() } == brutePairs.mapValues { $0.sorted() })
-        #expect(try await searchWithCounts(mn).bricks == reference(range))
-        #expect(try await searchWithCounts(brute).bricks == reference(range))
+        #expect(try await EulerCore.search(mn).bricks == reference(range))
+        #expect(try await EulerCore.search(brute).bricks == reference(range))
     }
 }
 
@@ -68,7 +89,7 @@ private func reference(_ range: ClosedRange<Edge>) -> [Brick] {
     for method in [BrickSearchAlgorithm.euclid, .bruteForce] {
         for range in [1...1000, 100...300, 240...240] {
             let config = try BrickSearchConfiguration(from: range.lowerBound, to: range.upperBound, algorithm: method)
-            let serial = try await searchWithCounts(config).bricks
+            let serial = try await EulerCore.search(config).bricks
             if range == 1...1000 { #expect(serial.count == 10) }
             for size in [1, 71, 1000] {
                 let parallel = try RangeConfiguration(rangeSize: size, maximumConcurrentTasks: 3)
@@ -85,8 +106,8 @@ private func reference(_ range: ClosedRange<Edge>) -> [Brick] {
 @Test func globalLowerBoundAndEarlyExit() async throws {
     let full = try BrickSearchConfiguration(from: 1, to: 240)
     let clipped = try BrickSearchConfiguration(from: 45, to: 240)
-    #expect(try await searchWithCounts(full).bricks.contains(Brick(a: 240, b: 117, c: 44)))
-    #expect(!(try await searchWithCounts(clipped).bricks).contains(Brick(a: 240, b: 117, c: 44)))
+    #expect(try await EulerCore.search(full).bricks.contains(Brick(a: 240, b: 117, c: 44)))
+    #expect(!(try await EulerCore.search(clipped).bricks).contains(Brick(a: 240, b: 117, c: 44)))
     let options = try RangeConfiguration(rangeSize: 50, maximumConcurrentTasks: 2)
     var count = 0
     for try await _ in SearchDispatcher.ranges(full, parallel: options) {
@@ -183,18 +204,18 @@ private actor WorkerProbe {
         let referenceConfig = try BrickSearchConfiguration(from: range.lowerBound, to: range.upperBound, algorithm: .bruteForce)
         let referencePairs = try sidePairs(configuration: referenceConfig, largestEdges: range, primitives: [])
             .mapValues { $0.sorted() }
-        let expected = try await searchWithCounts(referenceConfig).bricks
+        let expected = try await EulerCore.search(referenceConfig).bricks
         let parallel = try RangeConfiguration(rangeSize: 47, maximumConcurrentTasks: 2)
         for filters in combinations {
             let config = try BrickSearchConfiguration(from: range.lowerBound, to: range.upperBound, algorithm: .bruteForce, filters: filters)
             let pairs = try sidePairs(configuration: config, largestEdges: range, primitives: [])
             #expect(pairs.mapValues { $0.sorted() } == referencePairs)
-            #expect(try await searchWithCounts(config).bricks == expected)
+            #expect(try await EulerCore.search(config).bricks == expected)
             #expect(try await SearchDispatcher.search(config, parallel: parallel).bricks == expected)
         }
     }
     let config = try BrickSearchConfiguration(from: 1, to: 1000, algorithm: .bruteForce, filters: [.parity, .residues])
-    #expect(try await searchWithCounts(config).bricks.count == 10)
+    #expect(try await EulerCore.search(config).bricks.count == 10)
 }
 
 @Test func upperEdgeArithmeticAndSmallBoundaryRange() async throws {
@@ -209,12 +230,12 @@ private actor WorkerProbe {
     let config = try BrickSearchConfiguration(from: low, to: maximum, algorithm: .euclid)
     let pairs = try sidePairs(configuration: config, largestEdges: high...high,
                               primitives: [LegPair(high: 4, low: 3)])
-    #expect(pairs[high] == [low])
-    #expect(diagonal(high, low) == 5 * scale)
+    #expect(pairs[Side(high)] == [Side(low)])
+    #expect(Side(high).diagonal(to: Side(low)) == 5 * scale)
 
     // Nur wenige Kandidaten am oberen Ende ausführen, keinen großen Suchlauf.
     let narrow = try BrickSearchConfiguration(from: (maximum - 4), to: maximum, algorithm: .bruteForce)
-    let expected = try await searchWithCounts(narrow).bricks
+    let expected = try await EulerCore.search(narrow).bricks
     let parallel = try RangeConfiguration(rangeSize: 2, maximumConcurrentTasks: 2)
     #expect(try await SearchDispatcher.search(narrow, parallel: parallel).bricks == expected)
 }
@@ -228,11 +249,11 @@ func directEuclidParameterUpperBound() {
     let pair = parameters.legPair()
     let wideM = UInt128(m)
     let wideN = UInt128(n)
-    #expect(UInt128(pair.high) == 2 * wideM * wideN)
-    #expect(UInt128(pair.low) == wideM * wideM - wideN * wideN)
-    #expect(pair.low == maximum)
-    #expect(pair.high > maximum)
-    #expect(UInt128(pair.high) <= UInt128(Int.max))
+    #expect(UInt128(pair.high.value) == 2 * wideM * wideN)
+    #expect(UInt128(pair.low.value) == wideM * wideM - wideN * wideN)
+    #expect(pair.low.value == maximum)
+    #expect(pair.high.value > maximum)
+    #expect(UInt128(pair.high.value) <= UInt128(Int.max))
 }
 
 @Test func exactPrimitiveGeneratorBound() {
@@ -321,7 +342,7 @@ func directEuclidParameterUpperBound() {
             }
         }
         let actual = try primitivePairs(maxEdge: maximum)
-        #expect(Set(actual.map { [$0.high, $0.low] }) == expected)
+        #expect(Set(actual.map { [$0.high.value, $0.low.value] }) == expected)
         #expect(actual.count == expected.count)
     }
 }
