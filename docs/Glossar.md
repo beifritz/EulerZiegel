@@ -29,7 +29,7 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 
 - MN-Filter: `parity` und `residues` prüfen skalierte MN-Seitenpaare vor dem Eintrag in den Graphen (Direkt) oder die Seitentabelle (SidePairs). Bei korrekter Erzeugung bestehen alle Paare diese zusätzlichen Prüfungen.
 
-- SearchDispatcher: Interne Auswahl der Bereichsfunktion und Sammlung der Suchergebnisse; Vorbereitung bei erster Nachfrage.
-- RangeResults: Interne AsyncSequence für begrenzte serielle/parallele Bereichsverarbeitung, ohne Kenntnis des Suchverfahrens.
+- SearchDispatcher: Interne Auswahl und Vorbereitung der Bereichsfunktion.
+- Bereichsausführung: `RangeExecutor` startet für `EulerCore.batches` begrenzt viele Worker und liefert fertige Bereiche.
 - EuclidDirectSearch / BruteForceDirectSearch: Interne direkte Suchverfahren; gemeinsame Bereichsverwaltung außerhalb der Berechnung.
-- BrickSearchResult: Öffentliches Suchergebnis mit sortierten Ziegeln und optionaler Tripel-/Seitenpaaranzahl.
+- BrickSearchBatch: Öffentliches Bereichsergebnis mit Ziegeln und optionaler Tripel-/Seitenpaaranzahl.

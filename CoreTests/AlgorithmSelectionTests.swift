@@ -61,7 +61,7 @@ struct AlgorithmSelectionTests {
                             from: bounds.0, to: bounds.1, algorithm: algorithm, mode: mode,
                             filters: filter, workers: workerCount, rangeSize: 71
                         )
-                        let result = try await EulerCore.search(config)
+                        let result = try await searchAll(config)
                         #expect(result.bricks == reference)
                         #expect(result.tripletCount == (algorithm == .bruteForce && mode == .direct
                             ? nil : expectedCount))
@@ -102,7 +102,7 @@ struct AlgorithmSelectionTests {
                 let config = try BrickSearchConfiguration(from: 1, to: 240, algorithm: algorithm, mode: mode, workers: workers)
                 let task = Task {
                     withUnsafeCurrentTask { $0?.cancel() }
-                    return try await EulerCore.search(config)
+                    return try await searchAll(config)
                 }
                 await #expect(throws: CancellationError.self) { try await task.value }
             }
@@ -125,7 +125,7 @@ extension AlgorithmSelectionTests {
                     from: EulerCore.maximumEdge - 4, to: EulerCore.maximumEdge,
                     algorithm: .bruteForce, mode: mode, filters: filters
                 )
-                #expect(try await EulerCore.search(config).bricks.isEmpty)
+                #expect(try await searchAll(config).bricks.isEmpty)
             }
         }
     }
@@ -156,11 +156,11 @@ func directRangeCoverage(algorithm: BrickSearchAlgorithm) async throws {
             var bricks: [Brick] = []
             var ranges: [Edge] = []
             var counts = 0
-            for try await result in SearchDispatcher.ranges(config, parallel: config.parallel) {
-                #expect(result.bricks.allSatisfy { result.largestEdgeRange.contains($0.a) })
+            for try await result in EulerCore.batches(config) {
+                #expect(result.bricks.allSatisfy { result.edges.contains($0.a) })
                 bricks += result.bricks
-                ranges += Array(result.largestEdgeRange)
-                counts += result.sidePairCount
+                ranges += Array(result.edges)
+                counts += result.tripletCount ?? 0
             }
             #expect(ranges.sorted() == Array(bounds))
             #expect(bricks.sorted() == expected)

@@ -4,6 +4,22 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Bereichsdatei `RangeResults.swift` entsprechend ihrer Aufgabe in
+  `RangeExecutor.swift` umbenannt; die Target-Zugehörigkeit bleibt erhalten.
+
+- Ungenutzten öffentlichen Gesamtsucheinstieg `EulerCore.search` und sein
+  Ergebnis `BrickSearchResult` entfernt; `batches` ist der gemeinsame Sucheinstieg.
+
+- Bereichs- und Workersteuerung aus `EulerCore` in den internen
+  `RangeExecutor` ausgelagert; die Batch-Schnittstelle bleibt unverändert.
+
+- `EulerCore.search` sammelt die Ergebnisse von `batches`; die separate
+  gruppenweise Bereichsausführung entfällt. Fertige Bereiche werden laufend
+  ausgegeben und neue Arbeit wird bis zur Workergrenze nachgeschoben.
+
+- Seitenpaarsuche in Skalierung, direkte Paarerzeugung und gemeinsame
+  Ziegelprüfung gegliedert; Suchverhalten und Fortschritt bleiben erhalten.
+
 - Interne Kantengrenze und Suchvertrag in `CoreGlobal` zusammengeführt;
   nachgewiesene Voraussetzungen von Generator und Kathetenpaar werden im
   Debug-Build mit `assert` geprüft. Die öffentliche Validierung bleibt erhalten.

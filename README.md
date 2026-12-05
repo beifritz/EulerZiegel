@@ -178,8 +178,8 @@ von CLI, GUI und Tests geteilt; diese Quellen gehören nicht zum Core-Framework.
 ```text
 Sources/
 ├── Core/
-│   ├── API/     Öffentliche Konfiguration, Brick, BrickSearchResult und EulerCore
-│   ├── Search/  SearchDispatcher, RangeResults und Suchverfahren
+│   ├── API/     Öffentliche Konfiguration, Brick, BrickSearchBatch und EulerCore
+│   ├── Search/  SearchDispatcher, Bereichstypen und Suchverfahren
 │   └── Math/    Euclid-Parameter, Kathetenpaargenerator, LegPair und MathHelpers
 ├── CLI/        Kommandozeilenbedienung
 ├── GUI/        SwiftUI-Oberfläche und Ansichtsmodell
@@ -187,10 +187,11 @@ Sources/
 ```
 
 `EuclidDirectSearch` und `BruteForceDirectSearch` implementieren die direkten
-Verfahren. `SidePairSearch.swift` enthält beide Seitenpaarerzeuger und die gemeinsame
-Ziegelprüfung beim Eintragen der Paare. Es gibt keine vier zusätzlichen Wrapper-Typen.
-Die Vorbereitung erfolgt verzögert bei erster Bereichsnachfrage; die vier Wege
-werden nicht vorab ausgeführt. `RangeResults` bleibt eine `AsyncSequence`.
+Verfahren. `SidePairSearch.swift` trennt das Skalieren primitiver Paare von der
+direkten Paarprüfung; beide Wege verwenden dieselbe Ziegelprüfung beim Eintragen.
+Es gibt keine vier zusätzlichen Wrapper-Typen.
+Die Vorbereitung erfolgt beim Start der Batch-Folge; die vier Wege werden nicht
+vorab ausgeführt. `batches` liefert die Ergebnisse bereichsweise.
 
 `Edge` bezeichnet Kantenwerte und ist ein öffentlicher Alias für `Int`;
 `SquareSum` bezeichnet intern Flächenquadrate und ist ein Alias für `UInt64`.
@@ -209,18 +210,19 @@ validiert Eingaben einmal. Interne Aufrufer gewährleisten ihre Voraussetzungen;
 
 ## Asynchrone Core-Schnittstelle
 
-Ein primärer Einstieg nimmt eine unveränderliche, validierte Konfiguration an:
+Der Sucheinstieg nimmt eine unveränderliche, validierte Konfiguration an:
 
 ```swift
 let configuration = try BrickSearchConfiguration(
     from: 1, to: 1000, algorithm: .euclid, mode: .sidePairs,
     workers: 3, rangeSize: 250
 )
-let result = try await EulerCore.search(configuration)
-let bricks = result.bricks
+for try await batch in EulerCore.batches(configuration) {
+    print(batch.edges, batch.bricks, batch.tripletCount as Any)
+}
 ```
 
-Für laufende Ergebnisse liefert `EulerCore.batches(configuration)` eine
+Für laufende Ergebnisse liefert `EulerCore.batches(configuration)` einen
 `AsyncThrowingStream` abgeschlossener, disjunkter Bereiche in Abschlussreihenfolge.
 Jedes Element enthält Bereichsgrenzen, Ziegel und den zugehörigen optionalen
 Tripelcount; mehrere Worker müssen nicht aufeinander warten. Die Folge beginnt
@@ -229,14 +231,13 @@ ihre Arbeit beim Erstellen und unterstützt kooperativen Task-Abbruch.
 Der Bereich gilt für alle drei Kanten. Die maximale Kante ist
 `EulerCore.maximumEdge` (3.037.000.499). Ungültige Einstellungen werfen
 `BrickSearchError` bereits bei Erstellung der Konfiguration; Abbruch wirft
-`CancellationError`. Das Ergebnis umfasst Skalierungen, ist nach a/b/c sortiert
-und wird vollständig im Speicher gesammelt. `tripletCount` zählt erzeugte
+`CancellationError`. Die Batches umfassen Skalierungen; ihre Reihenfolge hängt
+vom Abschluss der Bereiche ab. `tripletCount` zählt erzeugte
 Tripel/Seitenpaare einschließlich Skalierungen; bei direkter Brute Force ist es `nil`.
 
-`SearchDispatcher` wählt die Bereichsfunktion und sammelt ihre Ergebnisse.
-`RangeResults` verwaltet intern Bereiche, begrenzte Parallelität und Abbruch.
-Ein Worker ruft dieselbe Bereichsfunktion direkt auf, mehrere verwenden Tasks.
-Die Vorbereitung erfolgt einmal pro Iterator bei erster Nachfrage. Teilbereiche
+`SearchDispatcher` wählt die Bereichsfunktion und bereitet sie einmal pro Lauf vor.
+`RangeExecutor` verwaltet Bereiche, begrenzte Parallelität und Abbruch für `EulerCore.batches`;
+auch ein einzelner Worker läuft in der Task-Gruppe. Teilbereiche
 begrenzen nur die größte Kante; kleinere Partner beachten die globalen Grenzen.
 Euklid/Direkt bereitet einmal den global begrenzten Tripelgraphen seriell vor;
 Worker kombinieren daraus Ziegel nach größter Kante. Tripelcounts werden nach
@@ -247,7 +248,7 @@ verwenden denselben Bereichsablauf; direkte Brute Force bleibt eine unabhängige
 Referenz. Zusätzliche Wrapper oder öffentliche Typen werden nur für konkrete
 Aufrufer eingeführt; unterschiedliche Suchverträge bleiben getrennt.
 
-Die öffentliche Suche besteht aus `EulerCore.search(configuration)` und
+Die öffentliche Suche besteht aus `EulerCore.batches(configuration)` und
 `EulerCore.maximumEdge`. Dazu kommen die Typen für Konfiguration, Algorithmus,
 Modus, Filter, Fehler, Suchergebnis und `Brick`.
 Workerzahl und Bereichsgröße sind über `configuration.workers` und

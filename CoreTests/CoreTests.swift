@@ -21,21 +21,40 @@ import Testing
 
 @testable import EulerZiegelCore
 
+/// Sammelt Batches für Ergebnisvergleiche in den Tests.
+struct TestSearchResult {
+    let bricks: [Brick]
+    let tripletCount: Int?
+}
+
+func searchAll(_ configuration: BrickSearchConfiguration) async throws -> TestSearchResult {
+    try Task.checkCancellation()
+    var bricks: [Brick] = []
+    var count = 0
+    for try await batch in EulerCore.batches(configuration) {
+        bricks.append(contentsOf: batch.bricks)
+        count += batch.tripletCount ?? 0
+    }
+    try Task.checkCancellation()
+    let total = configuration.mode == .direct && configuration.algorithm == .bruteForce ? nil : count
+    return TestSearchResult(bricks: bricks.sorted(), tripletCount: total)
+}
+
 // Testaufrufe der Produktionsschritte ohne Task-Abbruch.
 extension EuclidDirectSearch {
     static func generateLegPairs(aStart: Edge, aEnd: Edge) -> [LegPair] {
         generateLegPairs(aStart: aStart, aEnd: aEnd, checkCancellation: {})
     }
 
-    static func buildBricks(aStart: Edge, aEnd: Edge) -> BrickSearchResult {
+    static func buildBricks(aStart: Edge, aEnd: Edge) -> TestSearchResult {
         buildBricks(aStart: aStart, aEnd: aEnd, checkCancellation: {})
     }
 
-    static func buildBricks(aStart: Edge, aEnd: Edge, checkCancellation: () throws -> Void) rethrows -> BrickSearchResult {
-        guard aStart > 0, aStart <= aEnd else { return BrickSearchResult(bricks: [], tripletCount: 0) }
+    static func buildBricks(aStart: Edge, aEnd: Edge, checkCancellation: () throws -> Void) rethrows -> TestSearchResult {
+        guard aStart > 0, aStart <= aEnd else { return TestSearchResult(bricks: [], tripletCount: 0) }
         let prepared = try prepare(aStart: aStart, aEnd: aEnd, checkCancellation: checkCancellation)
         let result = try scan(prepared, largestEdges: aStart...aEnd, checkCancellation: checkCancellation)
-        return BrickSearchResult(bricks: result.bricks, tripletCount: result.sidePairCount)
+        return TestSearchResult(bricks: result.bricks, tripletCount: result.sidePairCount)
     }
 }
 
@@ -77,43 +96,18 @@ private actor StreamTestGate {
 func streamingDoesNotWaitForGroup() async throws {
     let gate = StreamTestGate()
     let config = try BrickSearchConfiguration(from: 1, to: 2, workers: 2, rangeSize: 1)
-    let ranges = RangeResults(edges: config.edges, parallel: config.parallel) {
+    let makeWorker: @Sendable () throws -> RangeWorker = {
         { range in
             if range.lowerBound == 1 { await gate.wait() }
             return RangeResult(largestEdgeRange: range, bricks: [])
         }
     }
-    var iterator = EulerCore.batches(config, ranges: ranges).makeAsyncIterator()
+    var iterator = EulerCore.batches(config, makeWorker: makeWorker).makeAsyncIterator()
     let first = try await iterator.next()
     #expect(first?.edges == 2...2)
     await gate.release()
     let second = try await iterator.next()
     #expect(second?.edges == 1...1)
-}
-
-@Test("Öffentliche Bereichsfolge entspricht der Gesamtsuche")
-func streamedSearchMatches() async throws {
-    for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
-        for mode in [BrickSearchMode.direct, .sidePairs] {
-            for workers in [1, 3] {
-                let config = try BrickSearchConfiguration(from: 1, to: 300, algorithm: algorithm, mode: mode,
-                                                          workers: workers, rangeSize: 71)
-                let expected = try await EulerCore.search(config)
-                var bricks: [Brick] = []
-                var count = 0
-                var covered = 0
-                for try await batch in EulerCore.batches(config) {
-                    bricks.append(contentsOf: batch.bricks)
-                    count += batch.tripletCount ?? 0
-                    covered += batch.edges.count
-                    #expect((batch.tripletCount == nil) == (algorithm == .bruteForce && mode == .direct))
-                }
-                #expect(bricks.sorted() == expected.bricks)
-                #expect(covered == 300)
-                if let expectedCount = expected.tripletCount { #expect(count == expectedCount) }
-            }
-        }
-    }
 }
 
 @Suite("Mathematische Hilfsfunktionen")
@@ -219,7 +213,7 @@ struct TripletScaleTests {
 }
 
 @Suite("Suchergebnis mit Anzahlen")
-struct BrickSearchResultTests {
+struct SearchCountTests {
     @Test("Euclid zählt die verwendbaren Tripel und liefert bekannte Ziegel")
     func euclidCounts() {
         let result = EuclidDirectSearch.buildBricks(aStart: 1, aEnd: 240)

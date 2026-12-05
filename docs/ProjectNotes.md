@@ -32,7 +32,7 @@ frühere Planungsstände bleiben über Git nachvollziehbar.
 - Zählreihen primitiver Ziegel bis zur größten Kante X aufbauen; daraus
   Formvergleiche, Zählkurven und überprüfbare Vermutungen entwickeln.
 - Für größere Ergebnismengen bereichsweise Ausgabe oder Export prüfen.
-  Die GUI und die Gesamtsuche sammeln derzeit sämtliche Ziegel im Speicher;
+  Die GUI und die CLI sammeln derzeit sämtliche Ziegel im Speicher;
   die öffentliche Bereichsfolge allein beseitigt diese Speichergrenze nicht.
 - Performance ausschließlich in optimierten Builds mit reproduzierbaren Eingaben
   vergleichen. Experimentmessungen dienen als Vergleichsbasis, nicht automatisch

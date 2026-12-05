@@ -104,7 +104,7 @@
 				Core/Math/MathTypes.swift,
 				Core/Search/BruteForceDirectSearch.swift,
 				Core/Search/EuclidDirectSearch.swift,
-				Core/Search/RangeResults.swift,
+				Core/Search/RangeExecutor.swift,
 				Core/Search/SearchDispatcher.swift,
 				Core/Search/SidePairSearch.swift,
 			);
@@ -136,7 +136,7 @@
 				Core/Math/MathTypes.swift,
 				Core/Search/BruteForceDirectSearch.swift,
 				Core/Search/EuclidDirectSearch.swift,
-				Core/Search/RangeResults.swift,
+				Core/Search/RangeExecutor.swift,
 				Core/Search/SearchDispatcher.swift,
 				Core/Search/SidePairSearch.swift,
 				GUI/EulerZiegelApp/EulerZiegelApp.swift,

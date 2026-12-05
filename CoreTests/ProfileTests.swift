@@ -94,7 +94,7 @@ struct ProfileTests {
         let options = try CLIOptions.parse(["--profile", url.path, "--all"])
         #expect(options.profile == profile)
         #expect(options.showAll)
-        #expect(try await EulerCore.search(options.profile.configuration()).bricks
+        #expect(try await searchAll(options.profile.configuration()).bricks
             == [Brick(a: 44, b: 117, c: 240)])
     }
 
