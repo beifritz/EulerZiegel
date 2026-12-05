@@ -3,6 +3,7 @@
 //  EulerZiegelCoreTests
 //
 
+import Foundation
 import Testing
 
 @Test func exactDiagonalsAtArithmeticBoundaries() throws {
@@ -164,7 +165,8 @@ struct EuclidTripletTests {
 
     @Test("Generator liefert die ersten primitiven Tripel")
     func firstPrimitiveTriplets() {
-        let triplets = Array(EuclidLegPairGenerator(mStart: 2, mEnd: 4).prefix(3))
+        var generator = EuclidLegPairGenerator(mStart: 2, mEnd: 4)
+        let triplets = (0..<3).compactMap { _ in generator.next(checkCancellation: {}) }
 
         #expect(
             triplets == [
@@ -234,6 +236,51 @@ struct SearchCountTests {
 
 @Suite("Euler-Ziegel")
 struct BrickTests {
+    @Test("Brick berechnet das Volumen auch an der Suchgrenze exakt")
+    func volume() {
+        #expect(Brick(a: 240, b: 117, c: 44).volume == 1_235_520)
+        let maximum = EulerCore.maximumEdge
+        let expected = Decimal(maximum) * Decimal(maximum) * Decimal(maximum)
+        #expect(Brick(a: maximum, b: maximum, c: maximum).volume == expected)
+        #expect(Brick(a: 4, b: 3, c: 0).volume == 0)
+    }
+
+    @Test("Flächentripel eines bekannten Ziegels")
+    func faceTriplets() throws {
+        let brick = Brick(a: 44, b: 240, c: 117)
+        let ab = try #require(brick.tripletAB)
+        let ac = try #require(brick.tripletAC)
+        let bc = try #require(brick.tripletBC)
+        #expect(ab.high == 240 && ab.low == 117 && ab.hypotenuse == 267)
+        #expect(ac.high == 240 && ac.low == 44 && ac.hypotenuse == 244)
+        #expect(bc.high == 117 && bc.low == 44 && bc.hypotenuse == 125)
+        #expect(brick.triplets == [ab, ac, bc])
+    }
+
+    @Test("Tripel prüfen Eingaben und ordnen Katheten")
+    func tripletValidation() throws {
+        let triple = try #require(Triplet(3, 4))
+        #expect(triple == Triplet(4, 3))
+        #expect(triple.high == 4 && triple.low == 3 && triple.hypotenuse == 5)
+        #expect(Triplet(1, 1) == nil)
+        #expect(Triplet(0, 4) == nil)
+        #expect(Triplet(-3, 4) == nil)
+        #expect(Triplet(Int.min, Int.max) == nil)
+        #expect(Triplet(EulerCore.maximumEdge + 1, 1) == nil)
+        #expect(Triplet(EulerCore.maximumEdge, EulerCore.maximumEdge) == nil)
+        let scale = EulerCore.maximumEdge / 4
+        #expect(Triplet(3 * scale, 4 * scale)?.hypotenuse == 5 * scale)
+    }
+
+    @Test("Ungültiger Ziegel kann einzelne gültige Flächen besitzen")
+    func incompleteFaceTriplets() {
+        let brick = Brick(a: 4, b: 3, c: 1)
+        #expect(brick.tripletAB == Triplet(3, 4))
+        #expect(brick.tripletAC == nil)
+        #expect(brick.tripletBC == nil)
+        #expect(brick.triplets == nil)
+    }
+
     @Test("Kanten werden kanonisch sortiert")
     func canonicalOrdering() {
         let brick = Brick(a: 3, b: 10, c: 7)

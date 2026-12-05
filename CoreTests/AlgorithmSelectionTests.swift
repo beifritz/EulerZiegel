@@ -138,9 +138,9 @@ extension AlgorithmSelectionTests {
         let config = try BrickSearchConfiguration(
             from: 3 * scale, to: maximum, filters: [.parity, .residues]
         )
-        let pairs = try sidePairs(configuration: config, largestEdges: (4 * scale)...(4 * scale),
+        let result = try EuclidSidePairSearch.searchSidePairs(configuration: config, largestEdges: (4 * scale)...(4 * scale),
                                   primitives: [LegPair(high: 4, low: 3)])
-        #expect(pairs[Side(4 * scale)] == [Side(3 * scale)])
+        #expect(result.sidePairCount == 1)
     }
 }
 

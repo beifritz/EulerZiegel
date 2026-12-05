@@ -8,7 +8,10 @@ enum SearchDispatcher {
     /// - Throws: CancellationError bei Task-Abbruch.
     static func prepare(_ configuration: BrickSearchConfiguration, progress: BrickSearchProgress? = nil) throws -> RangeWorker {
         if configuration.mode == .sidePairs {
-            return try prepareSidePairSearch(configuration, progress: progress)
+            switch configuration.algorithm {
+            case .euclid: return try EuclidSidePairSearch.prepare(configuration, progress: progress)
+            case .bruteForce: return try BruteForceSidePairSearch.prepare(configuration, progress: progress)
+            }
         }
         try Task.checkCancellation()
         switch configuration.algorithm {

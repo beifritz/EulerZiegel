@@ -9,7 +9,7 @@
 ///
 /// Die Schleifen erzeugen ausschließlich kanonische Kombinationen
 /// `a > b > c`. Dadurch entstehen keine Duplikate.
-struct BruteForceDirectSearch {
+enum BruteForceDirectSearch {
     /// Prüft Kantenkombinationen direkt; ohne Callback erfolgt keine Abbruchprüfung.
     /// - Parameters:
     ///   - lowerBound: Kleinste positive Kante.

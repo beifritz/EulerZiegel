@@ -10,7 +10,7 @@
 //
 
 /// Ein gültiges Parameterpaar für Euklids Tripel-Formel mit `m > n ≥ 1`.
-struct EuclidParameters: Hashable, Sendable {
+struct EuclidParameters: Sendable {
 	/// Der größere Parameter.
 	let m: Int
 	/// Der kleinere, positive Parameter.

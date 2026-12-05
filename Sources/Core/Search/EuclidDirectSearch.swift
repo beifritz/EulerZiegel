@@ -14,7 +14,7 @@
 
 import Foundation
 
-struct EuclidDirectSearch {
+enum EuclidDirectSearch {
 	/// Erzeugt primitive und skalierte Kathetenpaare mit beiden Katheten im A-Bereich.
 	/// - Parameters:
 	///   - aStart: Kleinster eingeschlossener Kathetenwert.

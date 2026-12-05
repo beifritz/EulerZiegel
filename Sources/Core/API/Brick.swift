@@ -12,6 +12,8 @@
 //  Wertetyp für Eulersche Backsteine (kanonisch A > B > C, ohne Precondition).
 //  Hotpath-Init: branch-optimierte Sortierung ohne Array-Allokation.
 
+import Foundation
+
 /// Ein Euler-Ziegel in kanonischer, absteigender Kantenreihenfolge.
 ///
 /// Die Initialisierung sortiert die Kanten, prüft ihre Flächendiagonalen jedoch nicht.
@@ -47,6 +49,23 @@ public struct Brick: Comparable, Hashable, Sendable, CustomStringConvertible {
         return gcd(gcd(a, b), c) == 1
     }
 
+    /// Kantenprodukt; für Suchergebnisse bis `EulerCore.maximumEdge` exakt.
+    /// Bei beliebigen durch den Initializer erlaubten Werten kann `Decimal` runden.
+    public var volume: Decimal { Decimal(a) * Decimal(b) * Decimal(c) }
+
+    /// Flächentripel der Kanten a und b, sofern gültig.
+    public var tripletAB: Triplet? { Triplet(a, b) }
+    /// Flächentripel der Kanten a und c, sofern gültig.
+    public var tripletAC: Triplet? { Triplet(a, c) }
+    /// Flächentripel der Kanten b und c, sofern gültig.
+    public var tripletBC: Triplet? { Triplet(b, c) }
+
+    /// Die drei Flächentripel in der Reihenfolge AB, AC, BC; nil bei ungültiger Fläche.
+    public var triplets: [Triplet]? {
+        guard let ab = tripletAB, let ac = tripletAC, let bc = tripletBC else { return nil }
+        return [ab, ac, bc]
+    }
+
     /// Vergleicht kanonische Ziegel lexikographisch nach a, dann b und c.
     /// - Parameters:
     ///   - lhs: Linker Ziegel.
@@ -59,8 +78,4 @@ public struct Brick: Comparable, Hashable, Sendable, CustomStringConvertible {
 		/// Eine lesbare Darstellung der drei kanonisch sortierten Kanten.
 		public var description: String { "Brick(a: \(a), b: \(b), c: \(c))" }
 
-		/// Das Produkt der drei Kanten.
-		///
-		/// Bei einem Überlauf von `Int` bricht die Berechnung im geprüften Build ab.
-		public var volume: Int { a * b * c }
 }

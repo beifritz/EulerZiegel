@@ -9,8 +9,8 @@
 //  Math
 //
 
-/// Eine Sequenz primitiver pythagoräischer Kathetenpaare nach Euklids Formel.
-struct EuclidLegPairGenerator: Sequence, IteratorProtocol {
+/// Generator primitiver pythagoräischer Kathetenpaare nach Euklids Formel.
+struct EuclidLegPairGenerator {
 	private var m: Int
 	private var n: Int
 	private let endM: Int
@@ -28,12 +28,6 @@ struct EuclidLegPairGenerator: Sequence, IteratorProtocol {
 		self.n = 1
 		self.endM = mEnd
 	}
-
-	/// Liefert das nächste primitive Kathetenpaar der Sequenz.
-	/// - Returns: Das nächste Kathetenpaar oder `nil`, wenn der Parameterbereich erschöpft ist.
-	mutating func next() -> LegPair? {
-        next(checkCancellation: {})
-    }
 
     /// Interner Generatorzugriff mit kooperativer Abbruchprüfung.
     /// - Parameter checkCancellation: Prüfung während der Parametersuche.

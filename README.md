@@ -178,7 +178,7 @@ von CLI, GUI und Tests geteilt; diese Quellen gehören nicht zum Core-Framework.
 ```text
 Sources/
 ├── Core/
-│   ├── API/     Öffentliche Konfiguration, Brick, BrickSearchBatch und EulerCore
+│   ├── API/     Öffentliche Konfiguration, Filter, Brick, Batch und EulerCore
 │   ├── Search/  SearchDispatcher, Bereichstypen und Suchverfahren
 │   └── Math/    Euclid-Parameter, Kathetenpaargenerator, LegPair und MathHelpers
 ├── CLI/        Kommandozeilenbedienung
@@ -186,12 +186,16 @@ Sources/
 └── Configuration/  Gemeinsame JSON-Profile für CLI und GUI
 ```
 
-`EuclidDirectSearch` und `BruteForceDirectSearch` implementieren die direkten
-Verfahren. `SidePairSearch.swift` trennt das Skalieren primitiver Paare von der
-direkten Paarprüfung; beide Wege verwenden dieselbe Ziegelprüfung beim Eintragen.
-Es gibt keine vier zusätzlichen Wrapper-Typen.
+Die vier Suchwege sind nach Algorithmus und Modus benannt: `EuclidDirectSearch`,
+`BruteForceDirectSearch`, `EuclidSidePairSearch` und `BruteForceSidePairSearch`.
+Die Seitenpaarsuchen verwenden `SidePairCollector` für die gemeinsame
+Paarverwaltung und Ziegelprüfung beim Eintragen.
 Die Vorbereitung erfolgt beim Start der Batch-Folge; die vier Wege werden nicht
 vorab ausgeführt. `batches` liefert die Ergebnisse bereichsweise.
+
+`Triplet` beschreibt zwei geprüfte Katheten und ihre ganzzahlige Hypotenuse.
+Ein `Brick` stellt seine Flächentripel einzeln und als optionale Liste bereit;
+der Brick-Initializer prüft die Flächen selbst weiterhin nicht.
 
 `Edge` bezeichnet Kantenwerte und ist ein öffentlicher Alias für `Int`;
 `SquareSum` bezeichnet intern Flächenquadrate und ist ein Alias für `UInt64`.
@@ -203,7 +207,7 @@ Die Aliase prüfen keine Werte; Indizes und Zähler bleiben `Int`. Der aktuelle
 Suchbereich und die Konvertierung von `maximumEdge` setzen ein mindestens 64 Bit
 breites `Int` voraus. Bei einem Wechsel des Grundtyps müssen insbesondere
 Bereichsgrößen, Indizes, Umrechnungen und Überlaufgrenzen erneut geprüft werden.
-`CoreGlobal` bündelt die interne Kantengrenze und den gemeinsamen Vertrag;
+`CoreGlobal.swift` bündelt die interne Kantengrenze und den gemeinsamen Vertrag;
 `EulerCore.maximumEdge` stellt dieselbe Grenze öffentlich bereit. Die Konfiguration
 validiert Eingaben einmal. Interne Aufrufer gewährleisten ihre Voraussetzungen;
 `assert` prüft ausgewählte Voraussetzungen nur in Debug-Builds.

@@ -12,17 +12,6 @@ public enum BrickSearchMode: String, Codable, Sendable {
     case sidePairs = "side-pairs"
 }
 
-/// Optionale Vorfilter für alle Suchwege.
-public struct BrickSearchFilters: OptionSet, Sendable {
-    public let rawValue: UInt8
-    /// Erstellt eine Filtermenge; die Suchkonfiguration prüft unbekannte Bits.
-    public init(rawValue: UInt8) { self.rawValue = rawValue }
-    /// Überspringt zwei ungerade Katheten.
-    public static let parity = Self(rawValue: 1)
-    /// Verwirft unmögliche Quadratreste modulo 16.
-    public static let residues = Self(rawValue: 2)
-}
-
 /// Unveränderliche, geprüfte Einstellungen für einen vollständigen Suchlauf.
 public struct BrickSearchConfiguration: Sendable {
     public static let defaultAlgorithm: BrickSearchAlgorithm = .euclid

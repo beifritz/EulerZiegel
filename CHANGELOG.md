@@ -4,6 +4,31 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- `Brick` stellt das im Suchbereich exakte Decimal-Volumen bereit; die GUI nutzt es.
+
+- Öffentliches geprüftes `Triplet` und berechnete Flächentripel an `Brick` ergänzt.
+
+- Gemeinsame Paarverwaltung passend zu ihrer Aufgabe `SidePairCollector` genannt.
+
+- Seitenpaarsuche nach Euklid und Brute Force aufgeteilt; alle vier Suchwege
+  sind nach Algorithmus und Modus benannt und nutzen gemeinsame Paarverwaltung.
+
+- Suchverfahren einheitlich in nicht instanziierbaren Enum-Namensräumen
+  zusammengefasst; Suchverhalten und öffentliche Schnittstelle bleiben gleich.
+
+- Ungenutzte öffentliche Eigenschaft `Brick.volume` und den nur in Tests
+  verwendeten Sequence-Zugriff des Euklid-Generators entfernt; die GUI zeigt
+  das Volumen weiterhin über ihre `Decimal`-Berechnung.
+
+- Seitenpaarsuche gibt die benötigte Anzahl statt ihrer internen Tabelle zurück;
+  die Zählung und ihre Abbruchprüfung bleiben erhalten.
+
+- Filteroptionen und ihre internen Prüfungen in `BrickSearchFilters.swift`
+  zusammengeführt; Filterverhalten und öffentliche Schnittstelle bleiben gleich.
+
+- API-Datei für Batch und Fortschritt passend benannt und `CoreGlobal` in eine
+  eigene Datei verschoben; Schnittstellen und Suchverhalten bleiben gleich.
+
 - Bereichsdatei `RangeResults.swift` entsprechend ihrer Aufgabe in
   `RangeExecutor.swift` umbenannt; die Target-Zugehörigkeit bleibt erhalten.
 

@@ -10,8 +10,8 @@ struct BrickRow: Identifiable, Equatable, Sendable {
     var b: Edge { brick.b }
     var c: Edge { brick.c }
 
-    /// Exaktes Volumen für Suchergebnisse bis maximumEdge (höchstens 29 Dezimalstellen).
-    var volume: Decimal { Decimal(a) * Decimal(b) * Decimal(c) }
+    /// Volumen des Suchergebnisses.
+    var volume: Decimal { brick.volume }
     /// Form, normiert auf die größte Kante; nur für positive Suchergebnisse.
     var relativeB: Double { Double(b) / Double(a) }
     var relativeC: Double { Double(c) / Double(a) }
