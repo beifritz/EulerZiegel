@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Core- und Hotpath-Diagramme an die aktuelle Suchstruktur angepasst.
+
 - GUI und CLI verwenden ein gemeinsames Profil und eine geprüfte Konfiguration
   pro Lauf; Profile unterstützen eine optionale mehrzeilige Notiz.
 

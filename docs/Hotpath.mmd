@@ -1,11 +1,23 @@
-%% Gemeinsame Bereichsausführung der öffentlichen Core-Einstiege
+%% Euklid-Side-Pair-Suchpfad: Vorbereitung, parallele Bereiche und innere Prüfung
 flowchart TD
-    C["BrickSearchConfiguration"] --> B["EulerCore.batches"]
-    B --> EXEC["RangeExecutor<br/>Bereichsausführung"]
-    EXEC --> PREP["SearchDispatcher.prepare<br/>Bereichsfunktion vorbereiten"]
-    PREP --> TASKS["Begrenzte Task-Gruppe<br/>bis zur Workerzahl"]
-    TASKS --> RESULT["Ein Bereich abgeschlossen<br/>RangeResult"]
-    RESULT --> YIELD["BrickSearchBatch ausgeben"]
-    YIELD --> MORE{"Weitere Bereiche?"}
-    MORE -->|"ja"| TASKS
-    MORE -->|"nein"| END["Stream abschließen"]
+    CONFIG["BrickSearchConfiguration"] --> BATCHES["EulerCore.batches"]
+    BATCHES --> EXEC["RangeExecutor"]
+    EXEC --> PREP["SearchDispatcher.prepare<br/>EuclidSidePairSearch auswählen"]
+    PREP --> PRIMITIVES["Einmalige Vorbereitung<br/>primitive Kathetenpaare erzeugen"]
+    PRIMITIVES --> WORKERS["Task-Gruppe<br/>Bereiche begrenzt parallel ausführen"]
+    WORKERS --> SCALE["scalePairs<br/>primitive Paare im Bereich skalieren"]
+    SCALE --> FILTER["Untergrenze und gewählte Filter prüfen"]
+    FILTER --> ADD["SidePairCollector.addPair<br/>bisherige Partner derselben großen Kante"]
+    ADD --> DIAG["Side.perfectFaceDiagonal<br/>Quadratsumme beider Partner"]
+    DIAG --> SQUARE["perfectSquareRoot<br/>auf exaktes Quadrat prüfen"]
+    SQUARE --> ROOT["integerSquareRoot<br/>Wurzel schätzen und korrigieren"]
+    ROOT --> MATCH{"Ganzzahlige<br/>Flächendiagonale?"}
+    MATCH -->|ja| BRICK["Brick aus bereits geprüften Kanten"]
+    MATCH -->|nein| NEXT{"Weitere Partner?"}
+    BRICK --> NEXT
+    NEXT -->|ja| DIAG
+    NEXT -->|nein| STORE["Neues Paar eintragen"]
+    STORE --> MORE{"Weitere skalierte Paare?"}
+    MORE -->|ja| SCALE
+    MORE -->|nein| FINISH["Bereich abschließen<br/>Paare zählen, Ziegel sortieren"]
+    FINISH --> RESULT["RangeResult → BrickSearchBatch"]
