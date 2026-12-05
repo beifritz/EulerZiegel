@@ -6,7 +6,7 @@ public enum BrickSearchAlgorithm: String, Codable, Sendable {
     case bruteForce = "brute-force"
 }
 
-/// Direkte Referenz oder Seitentabelle mit anschließendem scanC.
+/// Direkte Referenz oder Suche über Seitenpaare.
 public enum BrickSearchMode: String, Codable, Sendable {
     case direct
     case sidePairs = "side-pairs"

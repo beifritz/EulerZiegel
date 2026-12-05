@@ -4,6 +4,13 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Interne Kantengrenze und Suchvertrag in `CoreGlobal` zusammengeführt;
+  nachgewiesene Voraussetzungen von Generator und Kathetenpaar werden im
+  Debug-Build mit `assert` geprüft. Die öffentliche Validierung bleibt erhalten.
+
+- SidePairs prüft die dritte Fläche beim Eintragen jedes Seitenpaars; die separate
+  `scanC`-Phase entfällt. GUI und CLI zeigen einen gemeinsamen Suchfortschritt.
+
 - Aktuelle Mermaid-Diagramme für Core-Struktur und Bereichsausführung ergänzt;
   sie unterscheiden Gesamtsuche und laufende Bereichsergebnisse.
 

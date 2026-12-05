@@ -22,11 +22,18 @@ func sideIntermediateValuesAndDiagonals() {
     #expect(Side(EulerCore.maximumEdge).diagonal(to: Side(EulerCore.maximumEdge)) == nil)
 }
 
-@Test("Seitenpaarprüfung ist unabhängig von der Partnerreihenfolge")
-func scanCPartnerOrder() throws {
+func sidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, primitives: [LegPair]) throws -> SidePairs {
+    try searchSidePairs(configuration: configuration, largestEdges: largestEdges, primitives: primitives).pairs
+}
+
+@Test("Ziegelprüfung ist unabhängig von der Partnerreihenfolge")
+func sidePairPartnerOrder() throws {
     let expected = [Brick(a: 240, b: 117, c: 44)]
+    let config = try BrickSearchConfiguration(from: 1, to: 240)
     for partners in [[44, 117, 50], [117, 50, 44], [50, 44, 117]] {
-        #expect(try scanC([Side(240): partners.map(Side.init)]) == expected)
+        let primitives = partners.map { LegPair(high: 240, low: $0) }
+        let result = try searchSidePairs(configuration: config, largestEdges: 240...240, primitives: primitives)
+        #expect(result.bricks == expected)
     }
 }
 
@@ -71,6 +78,16 @@ private func reference(_ range: ClosedRange<Edge>) -> [Brick] {
     #expect(throws: BrickSearchError.invalidEdgeRange) { try BrickSearchConfiguration(from: 1, to: EulerCore.maximumEdge + 1) }
     #expect(throws: BrickSearchError.invalidParallelConfiguration) { try RangeConfiguration(rangeSize: 0, maximumConcurrentTasks: 1) }
     #expect(throws: BrickSearchError.invalidParallelConfiguration) { try RangeConfiguration(rangeSize: 1, maximumConcurrentTasks: 0) }
+}
+
+@Test("Öffentliche und interne Kantengrenze stimmen überein")
+func sharedEdgeLimit() throws {
+    let maximum = CoreGlobal.maximumEdge
+    #expect(EulerCore.maximumEdge == maximum)
+    #expect(try BrickSearchConfiguration(from: maximum, to: maximum).edges == maximum...maximum)
+    #expect(throws: BrickSearchError.invalidEdgeRange) {
+        try BrickSearchConfiguration(from: maximum, to: maximum + 1)
+    }
 }
 
 @Test func compareMethodsAndReference() async throws {
@@ -178,8 +195,7 @@ private actor WorkerProbe {
         { range in
             await probe.enter()
             do {
-                let generated = try sidePairs(configuration: config, largestEdges: range, primitives: [])
-                let bricks = try scanC(generated)
+                let bricks = try searchSidePairs(configuration: config, largestEdges: range, primitives: []).bricks
                 await probe.leave()
                 return RangeResult(largestEdgeRange: range, bricks: bricks)
             } catch {
@@ -254,6 +270,12 @@ func directEuclidParameterUpperBound() {
     #expect(pair.low.value == maximum)
     #expect(pair.high.value > maximum)
     #expect(UInt128(pair.high.value) <= UInt128(Int.max))
+
+    var generator = EuclidLegPairGenerator(mStart: m, mEnd: m)
+    let first = generator.next()
+    #expect(first != nil)
+    #expect(first.map { UInt128($0.high.value) } == wideM * wideM - 1)
+    #expect(first.map { UInt128($0.low.value) } == 2 * wideM)
 }
 
 @Test func exactPrimitiveGeneratorBound() {
@@ -312,8 +334,7 @@ func directEuclidParameterUpperBound() {
         { range in
             await probe.enter()
             do {
-                let sides = try sidePairs(configuration: config, largestEdges: range, primitives: [])
-                let bricks = try scanC(sides)
+                let bricks = try searchSidePairs(configuration: config, largestEdges: range, primitives: []).bricks
                 await probe.leave()
                 return RangeResult(largestEdgeRange: range, bricks: bricks)
             } catch {

@@ -22,7 +22,7 @@ struct EuclidParameters: Hashable, Sendable {
 	///   - n: Der kleinere, positive Parameter.
 	/// - Precondition: `m > n` und `n >= 1`.
 	init(m: Int, n: Int) {
-		precondition(
+		assert(
 			m > n && n >= 1,
 			"Ungültige Euclid-Parameter: m>n>=1 erforderlich"
 		)

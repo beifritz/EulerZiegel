@@ -9,7 +9,7 @@ flowchart TD
     DISPATCH --> DIRECT_B["Brute Force / Direct<br/>Kantenkombinationen prüfen"]
     DISPATCH --> PAIRS_E["Euklid / SidePairs<br/>primitive Kathetenpaare skalieren"]
     DISPATCH --> PAIRS_B["Brute Force / SidePairs<br/>Kathetenpaare prüfen"]
-    PAIRS_E --> SCAN["scanC<br/>dritte Fläche prüfen"]
+    PAIRS_E --> SCAN["Beim Eintragen<br/>dritte Fläche prüfen"]
     PAIRS_B --> SCAN
     DIRECT_E --> RANGE["RangeResult<br/>internes Bereichsergebnis"]
     DIRECT_B --> RANGE

@@ -34,14 +34,11 @@ private actor CLIProgress {
         let phase = phaseProgress?.snapshot()
         var phaseText: String
         if let phase, !phase.isPreparing {
-            let scan = phase.scanFraction.formatted(.percent.precision(.fractionLength(0)))
-            if options.profile.mode == .sidePairs {
-                let pairs = phase.pairsFraction.formatted(.percent.precision(.fractionLength(0)))
-                let label = options.profile.algorithm == .euclid ? "Skalieren" : "Seitenpaare"
-                phaseText = "\(label): \(pairs) | scanC: \(scan)"
-            } else {
-                phaseText = "Suche: \(scan)"
-            }
+            let fraction = phase.searchFraction.formatted(.percent.precision(.fractionLength(0)))
+            let label = options.profile.mode == .sidePairs
+                ? (options.profile.algorithm == .euclid ? "Skalieren und Suchen" : "Seitenpaare und Suche")
+                : "Suche"
+            phaseText = "\(label): \(fraction)"
             phaseText += " | Bereiche: \(phase.completedRanges)/\(phase.totalRanges)"
         } else {
             phaseText = "Vorbereitung"

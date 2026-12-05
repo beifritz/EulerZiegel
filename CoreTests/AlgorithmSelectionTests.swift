@@ -7,18 +7,15 @@ func phaseProgressAggregation() throws {
     let config = try BrickSearchConfiguration(from: 1, to: 10, workers: 2, rangeSize: 5)
     let progress = BrickSearchProgress(configuration: config)
     progress.prepared()
-    progress.update(range: 6...10, pairs: true, fraction: 0.5)
-    progress.update(range: 1...5, pairs: true, fraction: 1)
-    progress.update(range: 1...5, pairs: false, fraction: 0.4)
+    progress.update(range: 6...10, fraction: 0.5)
+    progress.update(range: 1...5, fraction: 0.4)
     var snapshot = progress.snapshot()
-    #expect(snapshot.pairsFraction == 0.75)
-    #expect(snapshot.scanFraction == 0.2)
-    progress.update(range: 1...5, pairs: false, fraction: 1)
+    #expect(snapshot.searchFraction == 0.45)
+    progress.update(range: 1...5, fraction: 1)
     progress.finished(range: 1...5)
     snapshot = progress.snapshot()
     #expect(snapshot.completedRanges == 1)
-    #expect(snapshot.scanFraction == 0.5)
-    #expect(snapshot.pairsFraction == 0.75)
+    #expect(snapshot.searchFraction == 0.75)
 }
 
 @Test("Fortschritt erfasst alle Bereiche und Suchwege")
@@ -35,16 +32,13 @@ func phaseProgressCompletes() async throws {
             var previous = 0.0
             for try await _ in EulerCore.batches(config, progress: progress) {
                 let snapshot = progress.snapshot()
-                #expect(snapshot.scanFraction >= previous)
-                previous = snapshot.scanFraction
+                #expect(snapshot.searchFraction >= previous)
+                previous = snapshot.searchFraction
             }
             let final = progress.snapshot()
             #expect(!final.isPreparing)
             #expect(final.completedRanges == final.totalRanges)
-            #expect(abs(final.scanFraction - 1) < 0.000001)
-            if mode == .sidePairs {
-                #expect(abs(final.pairsFraction - 1) < 0.000001)
-            }
+            #expect(abs(final.searchFraction - 1) < 0.000001)
         }
     }
 }

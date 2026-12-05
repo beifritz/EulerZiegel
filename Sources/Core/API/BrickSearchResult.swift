@@ -6,10 +6,8 @@ public final class BrickSearchProgress: @unchecked Sendable {
     public struct Snapshot: Sendable {
         /// Die globale Vorbereitung ist noch nicht abgeschlossen.
         public let isPreparing: Bool
-        /// Gleichgewichteter Arbeitsstand der Seitenpaarerzeugung über alle Bereiche.
-        public let pairsFraction: Double
-        /// Gleichgewichteter Arbeitsstand der Ziegelsuche über alle Bereiche.
-        public let scanFraction: Double
+        /// Gleichgewichteter Arbeitsstand der Suche über alle Bereiche.
+        public let searchFraction: Double
         /// Anzahl vollständig abgeschlossener Bereiche.
         public let completedRanges: Int
         /// Gesamtzahl der Bereiche einschließlich des letzten Teilbereichs.
@@ -19,11 +17,9 @@ public final class BrickSearchProgress: @unchecked Sendable {
     private let lock = NSLock()
     private let totalRanges: Int
     private var preparing = true
-    private var pairsTotal = 0.0
-    private var scanTotal = 0.0
+    private var searchTotal = 0.0
     private var completed = 0
-    private var pairsByRange: [Edge: Double] = [:]
-    private var scanByRange: [Edge: Double] = [:]
+    private var searchByRange: [Edge: Double] = [:]
 
     /// Erstellt einen Fortschrittsstand für eine geprüfte Konfiguration.
     /// - Parameter configuration: Suchbereich und Bereichsgröße.
@@ -36,8 +32,7 @@ public final class BrickSearchProgress: @unchecked Sendable {
     public func snapshot() -> Snapshot {
         lock.lock()
         defer { lock.unlock() }
-        return Snapshot(isPreparing: preparing, pairsFraction: min(1, pairsTotal / Double(totalRanges)),
-                        scanFraction: min(1, scanTotal / Double(totalRanges)),
+        return Snapshot(isPreparing: preparing, searchFraction: min(1, searchTotal / Double(totalRanges)),
                         completedRanges: completed, totalRanges: totalRanges)
     }
 
@@ -47,31 +42,22 @@ public final class BrickSearchProgress: @unchecked Sendable {
         lock.unlock()
     }
 
-    func update(range: ClosedRange<Edge>, pairs: Bool, fraction: Double) {
+    func update(range: ClosedRange<Edge>, fraction: Double) {
         lock.lock()
         defer { lock.unlock() }
         let value = min(1, max(0, fraction))
         let key = range.lowerBound
-        if pairs {
-            let previous = pairsByRange[key, default: 0]
-            if value > previous {
-                pairsTotal += value - previous
-                pairsByRange[key] = value
-            }
-        } else {
-            let previous = scanByRange[key, default: 0]
-            if value > previous {
-                scanTotal += value - previous
-                scanByRange[key] = value
-            }
+        let previous = searchByRange[key, default: 0]
+        if value > previous {
+            searchTotal += value - previous
+            searchByRange[key] = value
         }
     }
 
     func finished(range: ClosedRange<Edge>) {
         lock.lock()
         completed += 1
-        pairsByRange.removeValue(forKey: range.lowerBound)
-        scanByRange.removeValue(forKey: range.lowerBound)
+        searchByRange.removeValue(forKey: range.lowerBound)
         lock.unlock()
     }
 }

@@ -64,16 +64,16 @@ Bereichsgröße 100.000 und CLI-Suchbereich `1...100`.
 
 | Algorithmus | `direct` | `side-pairs` |
 | --- | --- | --- |
-| `euclid` | Ursprüngliche Tripelreferenz | MN-Seitenpaare mit scanC |
-| `brute-force` | Direkte Kantenkombinationen | Brute-Force-Seitenpaare mit scanC |
+| `euclid` | Ursprüngliche Tripelreferenz | MN-Seitenpaare mit gemeinsamer Ziegelsuche |
+| `brute-force` | Direkte Kantenkombinationen | Brute-Force-Seitenpaare mit gemeinsamer Ziegelsuche |
 
 `--filters none|parity|residues|parity,residues` gilt für alle vier Suchwege.
 `parity` vermeidet zwei ungerade Kanten (bei direkter Brute Force über
 Paritätsschritte), `residues` prüft mögliche Quadratreste modulo 16.
 Euklid prüft skalierte Kathetenpaare vor dem Graphen- beziehungsweise
 Seitentabelleneintrag; korrekt erzeugte Paare bestehen diese Prüfungen ohnehin.
-Ohne Angabe sind alle Filter ausgeschaltet. `scanC` prüft die dritte Fläche
-weiterhin exakt ohne optionale Vorfilter. `--parity`, `--strategy` und
+Ohne Angabe sind alle Filter ausgeschaltet. Die dritte Fläche wird beim Eintragen
+eines Seitenpaars exakt und ohne optionale Vorfilter geprüft. `--parity`, `--strategy` und
 `--generator` entfallen.
 
 Alle vier Suchwege unterstützen mehrere Worker und Teilbereiche. Die CLI gibt
@@ -112,8 +112,8 @@ Laden/Speichern erhalten. Ladefehler erhalten die bisherigen Werte.
 
 **Scan** startet die Suche; abgeschlossene Bereiche erscheinen gebündelt und
 laufend in der Tabelle. Bei Stop oder Abschluss werden ausstehende Ziegel übernommen. Während der Vorbereitung zeigt die GUI einen unbestimmten Fortschritt. Danach zeigen
-GUI und CLI getrennte Arbeitsstände für Seitenpaarerzeugung beziehungsweise Skalierung
-und `scanC`; bei direkter Suche zeigen sie den Suchfortschritt. Die Phasenwerte
+GUI und CLI den gemeinsamen Arbeitsstand für Seitenpaarerzeugung beziehungsweise
+Skalierung und Ziegelsuche; bei direkter Suche zeigen sie den Suchfortschritt. Die Phasenwerte
 mitteln die Anteile aller Bereiche gleichgewichtet, auch noch nicht gestartete Bereiche
 zählen als null. Die Rückmeldungen erfolgen gebündelt aus äußeren Schleifen; die Werte
 sind keine Zeitprognose. Ein vollständig abgeschlossener Bereich zählt separat.
@@ -187,8 +187,8 @@ Sources/
 ```
 
 `EuclidDirectSearch` und `BruteForceDirectSearch` implementieren die direkten
-Verfahren. `SidePairSearch.swift` enthält beide Seitenpaarerzeuger und den
-geteilten `scanC`. Es gibt keine vier zusätzlichen Wrapper-Typen.
+Verfahren. `SidePairSearch.swift` enthält beide Seitenpaarerzeuger und die gemeinsame
+Ziegelprüfung beim Eintragen der Paare. Es gibt keine vier zusätzlichen Wrapper-Typen.
 Die Vorbereitung erfolgt verzögert bei erster Bereichsnachfrage; die vier Wege
 werden nicht vorab ausgeführt. `RangeResults` bleibt eine `AsyncSequence`.
 
@@ -202,6 +202,10 @@ Die Aliase prüfen keine Werte; Indizes und Zähler bleiben `Int`. Der aktuelle
 Suchbereich und die Konvertierung von `maximumEdge` setzen ein mindestens 64 Bit
 breites `Int` voraus. Bei einem Wechsel des Grundtyps müssen insbesondere
 Bereichsgrößen, Indizes, Umrechnungen und Überlaufgrenzen erneut geprüft werden.
+`CoreGlobal` bündelt die interne Kantengrenze und den gemeinsamen Vertrag;
+`EulerCore.maximumEdge` stellt dieselbe Grenze öffentlich bereit. Die Konfiguration
+validiert Eingaben einmal. Interne Aufrufer gewährleisten ihre Voraussetzungen;
+`assert` prüft ausgewählte Voraussetzungen nur in Debug-Builds.
 
 ## Asynchrone Core-Schnittstelle
 

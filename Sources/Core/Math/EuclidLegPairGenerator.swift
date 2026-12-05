@@ -21,7 +21,7 @@ struct EuclidLegPairGenerator: Sequence, IteratorProtocol {
 	///   - mEnd: Letzter eingeschlossener Wert für `m`.
 	/// - Precondition: `mStart >= 2` und `mEnd >= mStart`.
 	init(mStart: Int, mEnd: Int) {
-		precondition(
+		assert(
 			mStart >= 2 && mEnd >= mStart
 		)
 		self.m = mStart

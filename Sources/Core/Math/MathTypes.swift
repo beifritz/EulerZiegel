@@ -4,6 +4,16 @@ public typealias Edge = Int
 /// Quadrat oder Quadratsumme für Flächendiagonalen, sofern in UInt64 darstellbar.
 typealias SquareSum = UInt64
 
+/// Gemeinsame numerische Grenzen und Verträge für die interne Suche.
+///
+/// Die Suchkonfiguration prüft positive Kanten bis `maximumEdge`.
+/// Euklid-Zwischenwerte dürfen größer sein; vor Quadrat- und Summenbildung
+/// müssen die jeweiligen Aufrufer deren Darstellbarkeit gewährleisten.
+enum CoreGlobal {
+    /// Größte Kante, deren doppelte Quadratzahl in `SquareSum` darstellbar ist.
+    static let maximumEdge: Edge = Edge(integerSquareRoot(SquareSum.max / 2))
+}
+
 /// Positive Kante oder Kathete; auch Euklid-Zwischenwerte sind möglich.
 /// Die Aufrufer halten den Wertebereich ein; der Initializer prüft ihn nicht.
 struct Side: Hashable, Comparable, Sendable {

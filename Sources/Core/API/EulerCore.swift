@@ -34,7 +34,7 @@ public enum BrickSearchError: LocalizedError, Equatable, Sendable {
 /// Implementierungsdetails bleiben im internen Bereich `Search` und `Math` verborgen.
 public enum EulerCore {
     /// Größte Kante, deren doppelte Quadratzahl in UInt64 darstellbar ist.
-    public static let maximumEdge: Edge = Edge(integerSquareRoot(SquareSum.max / 2))
+    public static let maximumEdge: Edge = CoreGlobal.maximumEdge
 
     /// Liefert abgeschlossene Bereiche in Abschlussreihenfolge.
     /// - Parameter configuration: Unveränderliche globale Suchkonfiguration.
@@ -62,7 +62,7 @@ public enum EulerCore {
                             if end == upper { hasMore = false } else { next = end + 1 }
                             group.addTask {
                                 let result = try await worker(range)
-                                progress?.update(range: range, pairs: false, fraction: 1)
+                                progress?.update(range: range, fraction: 1)
                                 return result
                             }
                         }

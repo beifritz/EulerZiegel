@@ -20,7 +20,7 @@ enum SearchDispatcher {
                 return { range in
                     try EuclidDirectSearch.scan(prepared, largestEdges: range,
                                                checkCancellation: { try Task.checkCancellation() },
-                                               progress: { progress?.update(range: range, pairs: false, fraction: $0) })
+                                               progress: { progress?.update(range: range, fraction: $0) })
                 }
             case .bruteForce:
                 return { range in
@@ -28,7 +28,7 @@ enum SearchDispatcher {
                         from: configuration.edges.lowerBound, to: configuration.edges.upperBound,
                         filters: configuration.filters, largestEdges: range,
                         checkCancellation: { try Task.checkCancellation() },
-                        progress: { progress?.update(range: range, pairs: false, fraction: $0) }
+                        progress: { progress?.update(range: range, fraction: $0) }
                     )
                     return RangeResult(largestEdgeRange: range, bricks: bricks)
                 }

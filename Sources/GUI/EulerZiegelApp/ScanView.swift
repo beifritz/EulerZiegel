@@ -102,12 +102,10 @@ private struct ScanStatus: View {
                     Text(viewModel.isScanning ? "Vorbereitung läuft…" : "Vorbereitung nicht abgeschlossen")
                 } else {
                     Text("Vorbereitung abgeschlossen")
-                    if viewModel.progressMode == .sidePairs {
-                        let label = viewModel.progressAlgorithm == .euclid ? "Skalieren" : "Seitenpaare"
-                        Text("\(label): \(phase.pairsFraction, format: .percent.precision(.fractionLength(0))) | scanC: \(phase.scanFraction, format: .percent.precision(.fractionLength(0)))")
-                    } else {
-                        Text("Suche: \(phase.scanFraction, format: .percent.precision(.fractionLength(0)))")
-                    }
+                    let label = viewModel.progressMode == .sidePairs
+                        ? (viewModel.progressAlgorithm == .euclid ? "Skalieren und Suchen" : "Seitenpaare und Suche")
+                        : "Suche"
+                    Text("\(label): \(phase.searchFraction, format: .percent.precision(.fractionLength(0)))")
                     Text("Bereiche: \(phase.completedRanges) von \(phase.totalRanges) abgeschlossen")
                 }
             }

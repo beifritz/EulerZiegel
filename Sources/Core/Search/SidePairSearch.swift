@@ -30,9 +30,19 @@ func primitivePairs(maxEdge: Edge) throws -> [LegPair] {
     return pairs
 }
 
-func sidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, primitives: [LegPair], progress: ((Double) -> Void)? = nil) throws -> SidePairs {
+func searchSidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, primitives: [LegPair], progress: ((Double) -> Void)? = nil) throws -> (pairs: SidePairs, bricks: [Brick]) {
     var result: SidePairs = [:]
+    var bricks: [Brick] = []
+    func addPair(high: Side, low: Side) {
+        for partner in result[high, default: []] {
+            if low.diagonal(to: partner) != nil {
+                bricks.append(Brick(a: high.value, b: low.value, c: partner.value))
+            }
+        }
+        result[high, default: []].append(low)
+    }
     let minimum = configuration.edges.lowerBound
+    let checkResidues = configuration.filters.contains(.residues)
     switch configuration.algorithm {
     case .euclid:
         for (index, pair) in primitives.enumerated() {
@@ -49,9 +59,9 @@ func sidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRang
 				let high = pair.high.value * scale
                 // Bei gültigen MN-Paaren redundant; dieselben Filter sind bewusst wählbar.
                 guard configuration.filters.allowsParity(high, low) else { continue }
-                if configuration.filters.contains(.residues),
+                if checkResidues,
 				   !configuration.filters.allowsSquareCandidate(pair.sumOfSquares) { continue }
-                result[Side(high), default: []].append(Side(low))
+                addPair(high: Side(high), low: Side(low))
             }
         }
     case .bruteForce:
@@ -68,35 +78,14 @@ func sidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRang
                 let low = Side(b)
                 let sum = square + low.square
                 guard configuration.filters.allowsSquareCandidate(sum) else { continue }
-                if integralDiagonal(squareSum: sum) != nil { result[high, default: []].append(low) }
+                if integralDiagonal(squareSum: sum) != nil {
+                    addPair(high: high, low: low)
+				}
             }
         }
     }
     progress?(1)
-    return result
-}
-
-func scanC(_ pairs: SidePairs, progress: ((Double) -> Void)? = nil) throws -> [Brick] {
-    var bricks: [Brick] = []
-    for (index, entry) in pairs.enumerated() {
-        let (a, partners) = entry
-        try Task.checkCancellation()
-        if index & 255 == 0 { progress?(Double(index) / Double(pairs.count)) }
-
-        // Jedes Paar von Positionen wird einmal geprüft; die Reihenfolge ist unerheblich.
-		guard partners.count >= 2 else { continue }
-		for i in 0..<(partners.count - 1) {
-			let b = partners[i]
-			for j in (i + 1)..<partners.count {
-				let c = partners[j]
-				if b.diagonal(to: c) != nil {
-					bricks.append(Brick(a: a.value, b: b.value, c: c.value))
-				}
-			}
-		}
-    }
-    progress?(1)
-    return bricks.sorted()
+    return (result, bricks.sorted())
 }
 
 private func prepare(_ configuration: BrickSearchConfiguration) throws -> [LegPair] {
@@ -108,14 +97,14 @@ private func prepare(_ configuration: BrickSearchConfiguration) throws -> [LegPa
 }
 
 private func searchRange(_ configuration: BrickSearchConfiguration, range: ClosedRange<Edge>, primitives: [LegPair], progress: BrickSearchProgress? = nil) throws -> RangeResult {
-    let pairs = try sidePairs(configuration: configuration, largestEdges: range, primitives: primitives,
-                              progress: { progress?.update(range: range, pairs: true, fraction: $0) })
+    let result = try searchSidePairs(configuration: configuration, largestEdges: range, primitives: primitives,
+                                     progress: { progress?.update(range: range, fraction: $0) })
     var count = 0
-    for partners in pairs.values {
+    for partners in result.pairs.values {
         try Task.checkCancellation()
         count += partners.count
     }
-    return try RangeResult(largestEdgeRange: range, bricks: scanC(pairs, progress: { progress?.update(range: range, pairs: false, fraction: $0) }), sidePairCount: count)
+    return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: count)
 }
 
 /// Erstellt eine nachfragegesteuerte Folge; die Bereichsreihenfolge ist nicht garantiert.
