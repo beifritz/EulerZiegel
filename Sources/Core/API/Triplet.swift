@@ -15,7 +15,7 @@ public struct Triplet: Hashable, Sendable {
     public init?(_ first: Edge, _ second: Edge) {
         guard first > 0, second > 0,
               first <= EulerCore.maximumEdge, second <= EulerCore.maximumEdge,
-              let hypotenuse = Side(first).diagonal(to: Side(second)) else { return nil }
+              let hypotenuse = Side(first).perfectFaceDiagonal(with: Side(second)) else { return nil }
         self.high = max(first, second)
         self.low = min(first, second)
         self.hypotenuse = hypotenuse

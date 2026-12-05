@@ -21,6 +21,7 @@ struct RunProfile: Codable, Equatable, Sendable {
     }
 
     var name = "Standard"
+    var note = ""
     var start: Edge = 1
     var end: Edge = 1_000
     var algorithm = BrickSearchConfiguration.defaultAlgorithm
@@ -33,6 +34,9 @@ struct RunProfile: Codable, Equatable, Sendable {
     /// - Returns: Suchkonfiguration für CLI und GUI.
     /// - Throws: ProfileError mit einer verständlichen Konfigurationsmeldung.
     func configuration() throws -> BrickSearchConfiguration {
+        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw ProfileError(message: "Bitte einen Profilnamen angeben.")
+        }
         do {
             return try BrickSearchConfiguration(
                 from: start, to: end, algorithm: algorithm, mode: mode,
@@ -46,9 +50,6 @@ struct RunProfile: Codable, Equatable, Sendable {
     /// Prüft Dateimetadaten und lässt den Core die Suchwerte prüfen.
     /// - Throws: ProfileError bei ungültigem Profil.
     func validate() throws {
-        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw ProfileError(message: "Bitte einen Profilnamen angeben.")
-        }
         _ = try configuration()
     }
 }
@@ -60,6 +61,7 @@ extension RunProfile {
     init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         name = try values.decode(String.self, forKey: .name)
+        note = try values.decodeIfPresent(String.self, forKey: .note) ?? ""
         start = try values.decode(Edge.self, forKey: .start)
         end = try values.decode(Edge.self, forKey: .end)
         algorithm = try values.decode(BrickSearchAlgorithm.self, forKey: .algorithm)

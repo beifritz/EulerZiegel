@@ -16,8 +16,8 @@ func groupedIntegerInput() throws {
 @Test @MainActor func groupedGuiAndCLIInput() throws {
     let value = 1_000.formatted(.number)
     let model = ScanViewModel()
-    model.end = 1_000
-    model.rangeSize = 1_000
+    model.profile.end = 1_000
+    model.profile.rangeSize = 1_000
     #expect(try model.makeProfile().end == 1_000)
     #expect(try model.makeProfile().rangeSize == 1_000)
     let cli = try CLIOptions.parse(["--end", value, "--range-size", value])
@@ -32,6 +32,7 @@ func groupedIntegerInput() throws {
 @Test func profileDefaults() throws {
     let minimal = #"{"name":"Minimal","start":1,"end":240,"algorithm":"euclid","mode":"side-pairs"}"#
     let profile = try RunProfileStore.decode(Data(minimal.utf8))
+    #expect(profile.note.isEmpty)
     #expect(profile.workers == 1)
     #expect(profile.rangeSize == 100_000)
     for field in ["workers", "rangeSize"] {
@@ -58,21 +59,21 @@ func groupedIntegerInput() throws {
         return []
     }
     model.loadProfile(from: url)
-    #expect(model.workers == 3)
-    #expect(model.rangeSize == 71)
+    #expect(model.profile.workers == 3)
+    #expect(model.profile.rangeSize == 71)
     #expect(try model.makeProfile() == profile)
-    model.workers = 4
-    model.rangeSize = 23
+    model.profile.workers = 4
+    model.profile.rangeSize = 23
     #expect(try model.makeProfile().workers == 4)
     #expect(try RunProfileStore.decode(RunProfileStore.encode(model.makeProfile())).rangeSize == 23)
     for invalid in [0, -1] {
-        model.workers = invalid
+        model.profile.workers = invalid
         #expect(throws: (any Error).self) { try model.makeProfile() }
-        model.workers = 3
-        model.rangeSize = invalid
+        model.profile.workers = 3
+        model.profile.rangeSize = invalid
         #expect(throws: (any Error).self) { try model.makeProfile() }
     }
-    model.rangeSize = 71
+    model.profile.rangeSize = 71
     model.scan()
     await model.scanTask?.value
     #expect(model.errorMessage == nil)
@@ -86,7 +87,7 @@ struct ProfileTests {
 
     @Test("Speichern, Laden und CLI verwenden dasselbe Profil")
     func roundTrip() async throws {
-        let profile = RunProfile(name: "Vergleich", start: 1, end: 240, algorithm: .bruteForce)
+        let profile = RunProfile(name: "Vergleich", note: "Erste Zeile\nZweite Zeile", start: 1, end: 240, algorithm: .bruteForce)
         let url = temporaryURL()
         defer { try? FileManager.default.removeItem(at: url) }
         try RunProfileStore.save(profile, to: url)
@@ -95,7 +96,7 @@ struct ProfileTests {
         #expect(options.profile == profile)
         #expect(options.showAll)
         #expect(try await searchAll(options.profile.configuration()).bricks
-            == [Brick(a: 44, b: 117, c: 240)])
+            == [Brick(a: 44, b: 117, c: 240)].compactMap { $0 })
     }
 
     @Test("Hinterlegtes Vergleichsprofil ist gültig")
@@ -177,7 +178,7 @@ struct ProfileTests {
     func guiProfile() throws {
         let url = temporaryURL()
         defer { try? FileManager.default.removeItem(at: url) }
-        let profile = RunProfile(name: "GUI", start: 5, end: 240, algorithm: .bruteForce)
+        let profile = RunProfile(name: "GUI", note: "Notiz\nmit zweiter Zeile", start: 5, end: 240, algorithm: .bruteForce)
         try RunProfileStore.save(profile, to: url)
         let model = ScanViewModel()
         model.loadProfile(from: url)
@@ -186,7 +187,7 @@ struct ProfileTests {
         model.loadProfile(from: url)
         #expect(model.errorMessage != nil)
         #expect(try model.makeProfile() == profile)
-        model.start = 0
+        model.profile.start = 0
         model.scan()
         #expect(!model.isScanning)
         #expect(model.errorMessage != nil)
@@ -204,7 +205,7 @@ func storedProfiles(path: String) throws {
     let url = root.appendingPathComponent("Profiles/\(path)")
     let data = try Data(contentsOf: url)
     let profile = try RunProfileStore.decode(data)
-    let expectedKeys: Set<String> = ["name", "start", "end", "algorithm", "mode", "filters", "workers", "rangeSize"]
+    let expectedKeys: Set<String> = ["name", "note", "start", "end", "algorithm", "mode", "filters", "workers", "rangeSize"]
     let requiredKeys: Set<String> = ["name", "start", "end", "algorithm", "mode"]
     let input = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
     #expect(requiredKeys.isSubset(of: Set(input.keys)))

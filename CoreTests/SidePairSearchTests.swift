@@ -17,14 +17,14 @@ func sideValues() {
 func sideIntermediateValuesAndDiagonals() {
     let intermediate = Side(EulerCore.maximumEdge + 1)
     #expect(intermediate.value == EulerCore.maximumEdge + 1)
-    #expect(Side(3).diagonal(to: Side(4)) == 5)
-    #expect(Side(1).diagonal(to: Side(1)) == nil)
-    #expect(Side(EulerCore.maximumEdge).diagonal(to: Side(EulerCore.maximumEdge)) == nil)
+    #expect(Side(3).perfectFaceDiagonal(with: Side(4)) == 5)
+    #expect(Side(1).perfectFaceDiagonal(with: Side(1)) == nil)
+    #expect(Side(EulerCore.maximumEdge).perfectFaceDiagonal(with: Side(EulerCore.maximumEdge)) == nil)
 }
 
 @Test("Ziegelprüfung ist unabhängig von der Partnerreihenfolge")
 func sidePairPartnerOrder() throws {
-    let expected = [Brick(a: 240, b: 117, c: 44)]
+    let expected = [Brick(uncheckedA: 240, b: 117, c: 44)]
     let config = try BrickSearchConfiguration(from: 1, to: 240)
     for partners in [[44, 117, 50], [117, 50, 44], [50, 44, 117]] {
         let primitives = partners.map { LegPair(high: 240, low: $0) }
@@ -76,7 +76,7 @@ private func reference(_ range: ClosedRange<Edge>) -> [Brick] {
         for b in range.lowerBound..<a {
             for c in range.lowerBound..<b {
                 if squares.contains(a * a + b * b), squares.contains(a * a + c * c), squares.contains(b * b + c * c) {
-                    result.append(Brick(a: a, b: b, c: c))
+                    result.append(Brick(uncheckedA: a, b: b, c: c))
                 }
             }
         }
@@ -135,8 +135,8 @@ func sharedEdgeLimit() throws {
 @Test func globalLowerBoundAndEarlyExit() async throws {
     let full = try BrickSearchConfiguration(from: 1, to: 240)
     let clipped = try BrickSearchConfiguration(from: 45, to: 240)
-    #expect(try await searchAll(full).bricks.contains(Brick(a: 240, b: 117, c: 44)))
-    #expect(!(try await searchAll(clipped).bricks).contains(Brick(a: 240, b: 117, c: 44)))
+    #expect(try await searchAll(full).bricks.contains(Brick(uncheckedA: 240, b: 117, c: 44)))
+    #expect(!(try await searchAll(clipped).bricks).contains(Brick(uncheckedA: 240, b: 117, c: 44)))
     let options = try RangeConfiguration(rangeSize: 50, maximumConcurrentTasks: 2)
     var count = 0
     for try await _ in EulerCore.batches(try configured(full, parallel: options)) {
@@ -281,7 +281,7 @@ func batchWorkerError() async throws {
     let result = try EuclidSidePairSearch.searchSidePairs(configuration: config, largestEdges: high...high,
                               primitives: [LegPair(high: 4, low: 3)])
     #expect(result.sidePairCount == 1)
-    #expect(Side(high).diagonal(to: Side(low)) == 5 * scale)
+    #expect(Side(high).perfectFaceDiagonal(with: Side(low)) == 5 * scale)
 
     // Nur wenige Kandidaten am oberen Ende ausführen, keinen großen Suchlauf.
     let narrow = try BrickSearchConfiguration(from: (maximum - 4), to: maximum, algorithm: .bruteForce)

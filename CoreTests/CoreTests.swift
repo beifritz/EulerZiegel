@@ -9,12 +9,12 @@ import Testing
 @Test func exactDiagonalsAtArithmeticBoundaries() throws {
     let maximum = EulerCore.maximumEdge
     let scale = maximum / 4
-    #expect(Side(3 * scale).diagonal(to: Side(4 * scale)) == 5 * scale)
+    #expect(Side(3 * scale).perfectFaceDiagonal(with: Side(4 * scale)) == 5 * scale)
     #expect(integerSquareRoot(UInt64.max) == 4_294_967_295)
     let root: UInt64 = 4_000_000_000
-    #expect(integralDiagonal(squareSum: root * root) == Int(root))
-    #expect(integralDiagonal(squareSum: root * root - 1) == nil)
-    #expect(integralDiagonal(squareSum: root * root + 1) == nil)
+    #expect(perfectSquareRoot(root * root) == Int(root))
+    #expect(perfectSquareRoot(root * root - 1) == nil)
+    #expect(perfectSquareRoot(root * root + 1) == nil)
     #expect(throws: BrickSearchError.invalidEdgeRange) {
         try BrickSearchConfiguration(from: 1, to: maximum + 1)
     }
@@ -219,7 +219,7 @@ struct SearchCountTests {
     @Test("Euclid zählt die verwendbaren Tripel und liefert bekannte Ziegel")
     func euclidCounts() {
         let result = EuclidDirectSearch.buildBricks(aStart: 1, aEnd: 240)
-        #expect(result.bricks == [Brick(a: 44, b: 117, c: 240)])
+        #expect(result.bricks == [Brick(uncheckedA: 44, b: 117, c: 240)])
         let usableTriplets = EuclidDirectSearch.generateLegPairs(aStart: 1, aEnd: 240)
             .filter { $0.low.value >= 1 && $0.high.value <= 240 }
         #expect(result.tripletCount == usableTriplets.count)
@@ -238,23 +238,21 @@ struct SearchCountTests {
 struct BrickTests {
     @Test("Brick berechnet das Volumen auch an der Suchgrenze exakt")
     func volume() {
-        #expect(Brick(a: 240, b: 117, c: 44).volume == 1_235_520)
+        #expect(Brick(uncheckedA: 240, b: 117, c: 44).volume == 1_235_520)
         let maximum = EulerCore.maximumEdge
         let expected = Decimal(maximum) * Decimal(maximum) * Decimal(maximum)
-        #expect(Brick(a: maximum, b: maximum, c: maximum).volume == expected)
-        #expect(Brick(a: 4, b: 3, c: 0).volume == 0)
+        #expect(Brick(uncheckedA: maximum, b: maximum, c: maximum).volume == expected)
+        #expect(Brick(uncheckedA: 4, b: 3, c: 0).volume == 0)
     }
 
     @Test("Flächentripel eines bekannten Ziegels")
     func faceTriplets() throws {
-        let brick = Brick(a: 44, b: 240, c: 117)
-        let ab = try #require(brick.tripletAB)
-        let ac = try #require(brick.tripletAC)
-        let bc = try #require(brick.tripletBC)
-        #expect(ab.high == 240 && ab.low == 117 && ab.hypotenuse == 267)
-        #expect(ac.high == 240 && ac.low == 44 && ac.hypotenuse == 244)
-        #expect(bc.high == 117 && bc.low == 44 && bc.hypotenuse == 125)
-        #expect(brick.triplets == [ab, ac, bc])
+        let brick = try #require(Brick(a: 44, b: 240, c: 117))
+        let triplets = brick.triplets
+        #expect(triplets.count == 3)
+        #expect(triplets[0].high == 240 && triplets[0].low == 117 && triplets[0].hypotenuse == 267)
+        #expect(triplets[1].high == 240 && triplets[1].low == 44 && triplets[1].hypotenuse == 244)
+        #expect(triplets[2].high == 117 && triplets[2].low == 44 && triplets[2].hypotenuse == 125)
     }
 
     @Test("Tripel prüfen Eingaben und ordnen Katheten")
@@ -272,18 +270,18 @@ struct BrickTests {
         #expect(Triplet(3 * scale, 4 * scale)?.hypotenuse == 5 * scale)
     }
 
-    @Test("Ungültiger Ziegel kann einzelne gültige Flächen besitzen")
-    func incompleteFaceTriplets() {
-        let brick = Brick(a: 4, b: 3, c: 1)
-        #expect(brick.tripletAB == Triplet(3, 4))
-        #expect(brick.tripletAC == nil)
-        #expect(brick.tripletBC == nil)
-        #expect(brick.triplets == nil)
+    @Test("Öffentlicher Initializer lehnt ungültige Ziegel ab")
+    func invalidBrick() {
+        #expect(Brick(a: 4, b: 3, c: 1) == nil)
+        #expect(Brick(a: 240, b: 117, c: 0) == nil)
+        #expect(Brick(a: 240, b: 117, c: -44) == nil)
+        #expect(Brick(a: Int.min, b: 1, c: Int.max) == nil)
+        #expect(Brick(a: EulerCore.maximumEdge + 1, b: 117, c: 44) == nil)
     }
 
     @Test("Kanten werden kanonisch sortiert")
     func canonicalOrdering() {
-        let brick = Brick(a: 3, b: 10, c: 7)
+        let brick = Brick(uncheckedA: 3, b: 10, c: 7)
 
         #expect(brick.a == 10)
         #expect(brick.b == 7)
@@ -294,14 +292,14 @@ struct BrickTests {
     func findsKnownEulerBrick() {
         let bricks = EuclidDirectSearch.buildBricks(aStart: 1, aEnd: 300).bricks
 
-        #expect(bricks.contains(Brick(a: 44, b: 117, c: 240)))
+        #expect(bricks.contains(Brick(uncheckedA: 44, b: 117, c: 240)))
     }
 
     @Test("Brute Force findet den kleinsten bekannten Euler-Ziegel")
     func bruteForceFindsKnownEulerBrick() {
         let bricks = BruteForceDirectSearch.scan(from: 1, to: 240, filters: [])
 
-        #expect(bricks == [Brick(a: 44, b: 117, c: 240)])
+        #expect(bricks == [Brick(uncheckedA: 44, b: 117, c: 240)])
     }
 
     @Test("Brute Force findet exakt zehn Euler-Ziegel bis 1000")
@@ -321,24 +319,24 @@ extension MathHelpersTests {
             #expect(integerSquareRoot(square) == root)
             #expect(integerSquareRoot(square - 1) == root - 1)
             #expect(integerSquareRoot(square + 1) == root)
-            #expect(integralDiagonal(squareSum: square) == Int(root))
-            if root > 1 { #expect(integralDiagonal(squareSum: square - 1) == nil) }
-            #expect(integralDiagonal(squareSum: square + 1) == nil)
+            #expect(perfectSquareRoot(square) == Int(root))
+            if root > 1 { #expect(perfectSquareRoot(square - 1) == nil) }
+            #expect(perfectSquareRoot(square + 1) == nil)
         }
         #expect(integerSquareRoot(UInt64(0)) == 0)
         #expect(integerSquareRoot(UInt64.max) == 4_294_967_295)
         let squares = Set((0...100).map { $0 * $0 })
         for value in 0...10_000 {
-            #expect((integralDiagonal(squareSum: SquareSum(value)) != nil) == squares.contains(value))
+            #expect((perfectSquareRoot(SquareSum(value)) != nil) == squares.contains(value))
         }
     }
 }
 
 @Test("Primitivität prüft den gemeinsamen ggT aller drei positiven Kanten")
 func brickPrimitivity() {
-    #expect(Brick(a: 240, b: 117, c: 44).isPrimitive)
-    #expect(!Brick(a: 480, b: 234, c: 88).isPrimitive)
-    #expect(Brick(a: 6, b: 10, c: 15).isPrimitive)
-    #expect(!Brick(a: 1, b: 1, c: 0).isPrimitive)
-    #expect(!Brick(a: 1, b: 1, c: Int.min).isPrimitive)
+    #expect(Brick(uncheckedA: 240, b: 117, c: 44).isPrimitive)
+    #expect(!Brick(uncheckedA: 480, b: 234, c: 88).isPrimitive)
+    #expect(Brick(uncheckedA: 6, b: 10, c: 15).isPrimitive)
+    #expect(!Brick(uncheckedA: 1, b: 1, c: 0).isPrimitive)
+    #expect(!Brick(uncheckedA: 1, b: 1, c: Int.min).isPrimitive)
 }

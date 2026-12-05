@@ -4,6 +4,15 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- GUI und CLI verwenden ein gemeinsames Profil und eine geprüfte Konfiguration
+  pro Lauf; Profile unterstützen eine optionale mehrzeilige Notiz.
+
+- Namen für Flächendiagonalen und exakte Quadratwurzeln im Core und in der
+  Darstellung vereinheitlicht; Tripel behalten den Begriff Hypotenuse.
+
+- Öffentliche Brick-Initialisierung prüft alle Flächen; `triplets` liefert
+  die drei Flächentripel, die Suche übernimmt bereits geprüfte Kanten intern.
+
 - `Brick` stellt das im Suchbereich exakte Decimal-Volumen bereit; die GUI nutzt es.
 
 - Öffentliches geprüftes `Triplet` und berechnete Flächentripel an `Brick` ergänzt.

@@ -146,6 +146,7 @@ Profile verwenden ein gemeinsames JSON-Format ohne Versionsfeld, zum Beispiel:
 ```json
 {
   "name": "Vergleich",
+  "note": "Vergleichslauf",
   "start": 1,
   "end": 1000,
   "algorithm": "brute-force",
@@ -157,6 +158,7 @@ Profile verwenden ein gemeinsames JSON-Format ohne Versionsfeld, zum Beispiel:
 ```
 
 Pflichtfelder: `name`, `start`, `end`, `algorithm`, `mode`.
+Eine fehlende `note` ist leer; sie lässt sich in der GUI mehrzeilig bearbeiten.
 Fehlende `filters`, `workers` und `rangeSize` erhalten `none`, 1 und 100.000.
 Der Core prüft Grenzen und erlaubte
 Kombinationen; die Profilschicht prüft zusätzlich Format und Namen.
@@ -194,8 +196,8 @@ Die Vorbereitung erfolgt beim Start der Batch-Folge; die vier Wege werden nicht
 vorab ausgeführt. `batches` liefert die Ergebnisse bereichsweise.
 
 `Triplet` beschreibt zwei geprüfte Katheten und ihre ganzzahlige Hypotenuse.
-Ein `Brick` stellt seine Flächentripel einzeln und als optionale Liste bereit;
-der Brick-Initializer prüft die Flächen selbst weiterhin nicht.
+Ein `Brick` prüft bei öffentlicher Initialisierung seine Flächen und stellt ihre
+Tripel in der Reihenfolge AB, AC, BC als Liste bereit.
 
 `Edge` bezeichnet Kantenwerte und ist ein öffentlicher Alias für `Int`;
 `SquareSum` bezeichnet intern Flächenquadrate und ist ein Alias für `UInt64`.

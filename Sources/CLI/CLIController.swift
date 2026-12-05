@@ -106,7 +106,7 @@ struct CLIController {
         let previousHandler = signal(SIGINT, SIG_IGN)
         let interrupt = DispatchSource.makeSignalSource(signal: SIGINT, queue: .global())
         let search = Task {
-            let configuration = try options.profile.configuration()
+            let configuration = options.configuration
             let phaseProgress = BrickSearchProgress(configuration: configuration)
             await progress.setProgress(phaseProgress)
             for try await batch in EulerCore.batches(configuration, progress: phaseProgress) {

@@ -115,7 +115,7 @@ enum EuclidDirectSearch {
                 for j in (i + 1)..<partners.count {
                     let c = partners[j]
                     if prepared.connectedLegs[b]?.contains(c) == true {
-                        bricks.append(Brick(a: a.value, b: b.value, c: c.value))
+                        bricks.append(Brick(uncheckedA: a.value, b: b.value, c: c.value))
                     }
                 }
             }

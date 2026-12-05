@@ -5,8 +5,8 @@ enum SidePairCollector {
     /// Ergänzt ein Seitenpaar und prüft es mit allen bisherigen Partnern auf Ziegel.
     static func addPair(high: Side, low: Side, pairs: inout SidePairs, bricks: inout [Brick]) {
         for partner in pairs[high, default: []] {
-            if low.diagonal(to: partner) != nil {
-                bricks.append(Brick(a: high.value, b: low.value, c: partner.value))
+            if low.perfectFaceDiagonal(with: partner) != nil {
+                bricks.append(Brick(uncheckedA: high.value, b: low.value, c: partner.value))
             }
         }
         pairs[high, default: []].append(low)

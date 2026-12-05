@@ -33,8 +33,8 @@ func integerSquareRoot(_ value: UInt64) -> UInt64 {
     return root
 }
 
-/// Prüft eine Quadratsumme exakt und liefert ihre ganzzahlige Wurzel.
-func integralDiagonal(squareSum: SquareSum) -> Int? {
-    let root = integerSquareRoot(squareSum)
-    return root * root == squareSum ? Int(root) : nil
+/// Liefert die ganzzahlige Wurzel eines Quadrats, sonst nil.
+func perfectSquareRoot(_ value: SquareSum) -> Int? {
+    let root = integerSquareRoot(value)
+    return root * root == value ? Int(root) : nil
 }

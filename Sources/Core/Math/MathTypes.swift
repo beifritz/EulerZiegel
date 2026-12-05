@@ -24,8 +24,8 @@ struct Side: Hashable, Comparable, Sendable {
     /// - Parameter other: Zweite Kante.
     /// - Returns: Die ganzzahlige Diagonale oder nil.
     /// - Precondition: Beide Werte liegen zwischen 1 und EulerCore.maximumEdge.
-    func diagonal(to other: Side) -> Int? {
-        integralDiagonal(squareSum: square + other.square)
+    func perfectFaceDiagonal(with other: Side) -> Int? {
+        perfectSquareRoot(square + other.square)
     }
 
     static func < (lhs: Side, rhs: Side) -> Bool { lhs.value < rhs.value }

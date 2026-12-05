@@ -16,10 +16,10 @@ struct BrickRow: Identifiable, Equatable, Sendable {
     var relativeB: Double { Double(b) / Double(a) }
     var relativeC: Double { Double(c) / Double(a) }
     /// Näherungen zur Anzeige; keine Ganzzahligkeitsprüfung der Diagonalen.
-    var diagonalAB: Double { hypot(Double(a), Double(b)) }
-    var diagonalAC: Double { hypot(Double(a), Double(c)) }
-    var diagonalBC: Double { hypot(Double(b), Double(c)) }
-    var spaceDiagonal: Double { hypot(diagonalAB, Double(c)) }
+    var faceDiagonalAB: Double { hypot(Double(a), Double(b)) }
+    var faceDiagonalAC: Double { hypot(Double(a), Double(c)) }
+    var faceDiagonalBC: Double { hypot(Double(b), Double(c)) }
+    var spaceDiagonal: Double { hypot(faceDiagonalAB, Double(c)) }
 }
 
 /// Begrenzter Ausschnitt der insgesamt gefilterten und sortierten Ergebnisse.
@@ -47,14 +47,7 @@ struct ResultPage {
 @MainActor
 @Observable
 final class ScanViewModel {
-    var profileName = "Standard"
-    var start: Edge = 1
-    var end: Edge = 1_000
-    var algorithm = BrickSearchConfiguration.defaultAlgorithm
-    var mode = BrickSearchConfiguration.defaultMode
-    var filters: RunProfile.Filters = .none
-    var workers = BrickSearchConfiguration.defaultWorkers
-    var rangeSize = BrickSearchConfiguration.defaultRangeSize
+    var profile = RunProfile()
 
     var errorMessage: String?
     private var allRows: [BrickRow] = []
@@ -143,7 +136,7 @@ final class ScanViewModel {
 
     /// Austauschbare Suche für deterministische Tests.
     typealias BatchHandler = @Sendable (ClosedRange<Edge>, [Brick]) async -> Void
-    typealias Search = @Sendable (RunProfile, BrickSearchProgress?, @escaping BatchHandler) async throws -> Void
+    typealias Search = @Sendable (RunProfile, BrickSearchConfiguration, BrickSearchProgress?, @escaping BatchHandler) async throws -> Void
 
     @ObservationIgnored private let search: Search
     @ObservationIgnored private(set) var scanTask: Task<Void, Never>?
@@ -151,8 +144,8 @@ final class ScanViewModel {
 
     /// Erstellt das Modell mit der asynchronen Core-Bereichsfolge.
     init() {
-        self.search = { profile, progress, deliver in
-            for try await batch in EulerCore.batches(try profile.configuration(), progress: progress) {
+        self.search = { _, configuration, progress, deliver in
+            for try await batch in EulerCore.batches(configuration, progress: progress) {
                 try Task.checkCancellation()
                 await deliver(batch.edges, batch.bricks)
             }
@@ -162,7 +155,7 @@ final class ScanViewModel {
     /// Erstellt das Modell mit einer austauschbaren Suche für Tests.
     /// - Parameter search: Suche mit unveränderlichem Profil.
     init(search: @escaping @Sendable (RunProfile) async throws -> [Brick]) {
-        self.search = { profile, _, deliver in
+        self.search = { profile, _, _, deliver in
             let bricks = try await search(profile)
             await deliver(profile.start...profile.end, bricks)
         }
@@ -171,17 +164,13 @@ final class ScanViewModel {
     /// Erstellt das Modell mit einer austauschbaren Bereichssuche für Tests.
     /// - Parameter batchSearch: Suche mit Rückmeldung abgeschlossener Bereiche.
     init(batchSearch: @escaping @Sendable (RunProfile, @escaping BatchHandler) async throws -> Void) {
-        self.search = { profile, _, deliver in try await batchSearch(profile, deliver) }
+        self.search = { profile, _, _, deliver in try await batchSearch(profile, deliver) }
     }
 
     /// Erstellt aus den Eingabefeldern ein geprüftes Profil.
     /// - Returns: Ein gültiges Profil.
     /// - Throws: Ein Fehler bei ungültigen Zahlen oder Profileinstellungen.
     func makeProfile() throws -> RunProfile {
-        let profile = RunProfile(
-            name: profileName, start: start, end: end, algorithm: algorithm, mode: mode,
-            workers: workers, rangeSize: rangeSize, filters: filters
-        )
         try profile.validate()
         return profile
     }
@@ -194,14 +183,7 @@ final class ScanViewModel {
         defer { if hasAccess { url.stopAccessingSecurityScopedResource() } }
         do {
             let profile = try RunProfileStore.load(from: url)
-            profileName = profile.name
-            start = profile.start
-            end = profile.end
-            algorithm = profile.algorithm
-            mode = profile.mode
-            workers = profile.workers
-            rangeSize = profile.rangeSize
-            filters = profile.filters
+            self.profile = profile
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
@@ -211,9 +193,10 @@ final class ScanViewModel {
     /// Startet die Suche mit einem unveränderlichen Abbild der aktuellen Einstellungen.
     func scan() {
         guard !isScanning else { return }
-        let profile: RunProfile
+        let profile = self.profile
+        let configuration: BrickSearchConfiguration
         do {
-            profile = try makeProfile()
+            configuration = try profile.configuration()
 
         } catch {
             errorMessage = error.localizedDescription
@@ -232,7 +215,7 @@ final class ScanViewModel {
         selectedBrick = nil
         resultDescription = "\(profile.name): \(profile.start.formatted(.number))…\(profile.end.formatted(.number))"
         progress = nil
-        searchProgress = try? BrickSearchProgress(configuration: profile.configuration())
+        searchProgress = BrickSearchProgress(configuration: configuration)
         progressAlgorithm = profile.algorithm
         progressMode = profile.mode
         phaseProgress = searchProgress?.snapshot()
@@ -262,7 +245,7 @@ final class ScanViewModel {
             // Explizit außerhalb des MainActor rechnen und Abbruch weiterreichen.
             let worker = Task.detached(priority: .userInitiated) {
                 try Task.checkCancellation()
-                try await search(profile, searchProgress) { [weak self] range, bricks in
+                try await search(profile, configuration, searchProgress) { [weak self] range, bricks in
                     await MainActor.run {
                         guard let self, self.activeRunID == runID else { return }
                         self.pendingRows.append(contentsOf: bricks.map { BrickRow(brick: $0) })

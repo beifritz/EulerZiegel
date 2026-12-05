@@ -4,6 +4,7 @@ import Foundation
 /// Verarbeitet entweder einzelne Suchargumente oder ein gespeichertes Profil.
 struct CLIOptions {
 	let profile: RunProfile
+    let configuration: BrickSearchConfiguration
 	let showAll: Bool
 
 	var start: Edge { profile.start }
@@ -93,7 +94,7 @@ struct CLIOptions {
 				from: URL(fileURLWithPath: profilePath)
 			)
 		}
-		try profile.validate()
-		return CLIOptions(profile: profile, showAll: showAll)
+		let configuration = try profile.configuration()
+		return CLIOptions(profile: profile, configuration: configuration, showAll: showAll)
 	}
 }

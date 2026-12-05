@@ -206,9 +206,9 @@ private struct BrickDetails: View {
                     Text("Volumen: \(row.volume.formatted(.number.precision(.fractionLength(0))))")
                     DisclosureGroup("Diagonalen (Näherungswerte)") {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("ab ≈ \(row.diagonalAB.formatted(.number.precision(.fractionLength(6))))")
-                            Text("ac ≈ \(row.diagonalAC.formatted(.number.precision(.fractionLength(6))))")
-                            Text("bc ≈ \(row.diagonalBC.formatted(.number.precision(.fractionLength(6))))")
+                            Text("ab ≈ \(row.faceDiagonalAB.formatted(.number.precision(.fractionLength(6))))")
+                            Text("ac ≈ \(row.faceDiagonalAC.formatted(.number.precision(.fractionLength(6))))")
+                            Text("bc ≈ \(row.faceDiagonalBC.formatted(.number.precision(.fractionLength(6))))")
                             Text("Raumdiagonale ≈ \(row.spaceDiagonal.formatted(.number.precision(.fractionLength(6))))")
                             Text("Gerundete Werte belegen keine Ganzzahligkeit.")
                                 .font(.caption)
@@ -229,21 +229,23 @@ private struct ProfileEditor: View {
 
     var body: some View {
         Form {
-            TextField("Profilname", text: $viewModel.profileName)
-            TextField("Start", value: $viewModel.start, format: .number)
-            TextField("Ende", value: $viewModel.end, format: .number)
-            TextField("Workerzahl", value: $viewModel.workers, format: .number)
-            TextField("Bereichsgröße", value: $viewModel.rangeSize, format: .number)
-            Picker("Algorithmus", selection: $viewModel.algorithm) {
+            TextField("Profilname", text: $viewModel.profile.name)
+            TextField("Notiz", text: $viewModel.profile.note, axis: .vertical)
+                .lineLimit(2...5)
+            TextField("Start", value: $viewModel.profile.start, format: .number)
+            TextField("Ende", value: $viewModel.profile.end, format: .number)
+            TextField("Workerzahl", value: $viewModel.profile.workers, format: .number)
+            TextField("Bereichsgröße", value: $viewModel.profile.rangeSize, format: .number)
+            Picker("Algorithmus", selection: $viewModel.profile.algorithm) {
                 Text("Euklid").tag(BrickSearchAlgorithm.euclid)
                 Text("Brute Force").tag(BrickSearchAlgorithm.bruteForce)
             }
-            Picker("Ausführung", selection: $viewModel.mode) {
+            Picker("Ausführung", selection: $viewModel.profile.mode) {
                 Text("Direkt").tag(BrickSearchMode.direct)
                 Text("SidePairs").tag(BrickSearchMode.sidePairs)
             }
             .pickerStyle(.segmented)
-            Picker("Filter", selection: $viewModel.filters) {
+            Picker("Filter", selection: $viewModel.profile.filters) {
                 Text("Keine").tag(RunProfile.Filters.none)
                 Text("Parität").tag(RunProfile.Filters.parity)
                 Text("Residuen").tag(RunProfile.Filters.residues)
@@ -270,7 +272,7 @@ private struct ProfileExport: Transferable {
 
 #Preview("Ergebnisse und Details") {
     let model = ScanViewModel { _ in
-        [Brick(a: 240, b: 117, c: 44), Brick(a: 480, b: 234, c: 88)]
+        [Brick(a: 240, b: 117, c: 44), Brick(a: 480, b: 234, c: 88)].compactMap { $0 }
     }
     ScanView(viewModel: model)
         .task {

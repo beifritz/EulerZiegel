@@ -54,7 +54,7 @@ enum BruteForceDirectSearch {
 			for b in stride(from: bStart, to: bRange.upperBound, by: bStep) {
 				let bSide = Side(b)
                 let bSquare = bSide.square
-				guard hasIntegralDiagonal(aSquare, bSquare, filters: filters) else { continue }
+				guard hasPerfectFaceDiagonal(aSquare, bSquare, filters: filters) else { continue }
 
 				let cRange = lowerBound..<b
 				let requiresEvenC =
@@ -74,14 +74,14 @@ enum BruteForceDirectSearch {
 				) {
                     let cSide = Side(c)
                     let cSquare = cSide.square
-					guard hasIntegralDiagonal(aSquare, cSquare, filters: filters) else {
+					guard hasPerfectFaceDiagonal(aSquare, cSquare, filters: filters) else {
 						continue
 					}
-					guard hasIntegralDiagonal(bSquare, cSquare, filters: filters) else {
+					guard hasPerfectFaceDiagonal(bSquare, cSquare, filters: filters) else {
 						continue
 					}
 
-					bricks.append(Brick(a: aSide.value, b: bSide.value, c: cSide.value))
+					bricks.append(Brick(uncheckedA: aSide.value, b: bSide.value, c: cSide.value))
 				}
 			}
 		}
@@ -96,11 +96,11 @@ enum BruteForceDirectSearch {
 		return first < range.upperBound ? first : nil
 	}
 
-	private static func hasIntegralDiagonal(_ lhsSquare: SquareSum, _ rhsSquare: SquareSum, filters: BrickSearchFilters)
+	private static func hasPerfectFaceDiagonal(_ lhsSquare: SquareSum, _ rhsSquare: SquareSum, filters: BrickSearchFilters)
 		-> Bool
 	{
 		let (sum, sumOverflow) = lhsSquare.addingReportingOverflow(rhsSquare)
-		return !sumOverflow && filters.allowsSquareCandidate(sum) && integralDiagonal(squareSum: sum) != nil
+		return !sumOverflow && filters.allowsSquareCandidate(sum) && perfectSquareRoot(sum) != nil
 	}
 }
 

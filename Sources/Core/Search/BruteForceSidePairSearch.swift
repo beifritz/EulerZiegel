@@ -27,7 +27,7 @@ enum BruteForceSidePairSearch {
                 let low = Side(b)
                 let sum = square + low.square
                 guard configuration.filters.allowsSquareCandidate(sum) else { continue }
-                if integralDiagonal(squareSum: sum) != nil {
+                if perfectSquareRoot(sum) != nil {
                     SidePairCollector.addPair(high: high, low: low, pairs: &pairs, bricks: &bricks)
                 }
             }
