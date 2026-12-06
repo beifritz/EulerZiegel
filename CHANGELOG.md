@@ -4,6 +4,23 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Time-Profiler-Bestandsaufnahme des Array-Stands mit dem Ein-Worker-Profil:
+  Quadratwurzel und Double-Konvertierung gehören zu den häufigen CPU-Stellen;
+  der Logging-Datenstrom meldete einen Fehler, der CPU-Aufrufbaum war lesbar.
+
+- Belegte Seitenpaarzeilen reservieren zunächst Platz für vier Partner.
+  Release-Mediane aus je drei Läufen: 10 Mio./1 Worker 5,99 → 5,70 s;
+  100 Mio./100 Worker 16,10 → 15,90 s. Ergebnislisten blieben identisch.
+
+- Seitenpaare bereichslokal als Array statt Dictionary verwaltet. Release-Vergleich
+  (je drei Läufe): 10 Mio./1 Worker Median 8,52 → 5,99 s; 100 Mio./100 Worker
+  19,65 → 16,10 s. Vollständige Ziegellisten und Tripelzahlen stimmen überein;
+  der maximale Prozessspeicher lag bei 100 Mio. zwischen 1,42 und 1,69 GB.
+
+- Hotpath-Experiment: Wiederverwendung des Kantenquadrats im SidePairCollector
+  zeigte beim 100-Millionen-Releaseprofil keinen Vorteil (Median 19,38 s vorher,
+  19,82 s danach); die Änderung wurde zurückgenommen. Ergebniszahlen stimmten.
+
 ## [0.2.2] - 2026-12-06
 
 - Version aller Targets auf `0.2.2` und Buildnummer auf `5` gesetzt.

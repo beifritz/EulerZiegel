@@ -1,22 +1,27 @@
 /// Gemeinsame Verwaltung der Seitenpaare eines Suchbereichs.
 enum SidePairCollector {
-    typealias SidePairs = [Side: [Side]]
+    typealias SidePairs = [[Side]]
 
     /// Ergänzt ein Seitenpaar und prüft es mit allen bisherigen Partnern auf Ziegel.
-    static func addPair(high: Side, low: Side, pairs: inout SidePairs, bricks: inout [Brick]) {
-        for partner in pairs[high, default: []] {
+    static func addPair(high: Side, low: Side, firstEdge: Edge, pairs: inout SidePairs, bricks: inout [Brick]) {
+        let index = high.value - firstEdge
+        if pairs[index].isEmpty {
+            // Nur belegte Zeilen erhalten Platz für mehrere Partner.
+            pairs[index].reserveCapacity(4)
+        }
+        for partner in pairs[index] {
             if low.perfectFaceDiagonal(with: partner) != nil {
                 bricks.append(Brick(uncheckedA: high.value, b: low.value, c: partner.value))
             }
         }
-        pairs[high, default: []].append(low)
+        pairs[index].append(low)
     }
 
     /// Zählt Seitenpaare und sortiert die gefundenen Ziegel.
     static func finish(pairs: SidePairs, bricks: [Brick], progress: ((Double) -> Void)?) throws -> (sidePairCount: Int, bricks: [Brick]) {
         progress?(1)
         var count = 0
-        for partners in pairs.values {
+        for partners in pairs {
             try Task.checkCancellation()
             count += partners.count
         }

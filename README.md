@@ -202,6 +202,8 @@ Die vier Suchwege sind nach Algorithmus und Modus benannt: `EuclidDirectSearch`,
 `BruteForceDirectSearch`, `EuclidSidePairSearch` und `BruteForceSidePairSearch`.
 Die Seitenpaarsuchen verwenden `SidePairCollector` für die gemeinsame
 Paarverwaltung und Ziegelprüfung beim Eintragen.
+Dabei legt jeder aktive Bereich für jede mögliche größte Kante eine Array-Zeile
+an; große Bereichsgrößen und viele Worker können entsprechend viel Speicher belegen.
 Die Vorbereitung erfolgt beim Start der Batch-Folge; die vier Wege werden nicht
 vorab ausgeführt. `batches` liefert die Ergebnisse bereichsweise.
 

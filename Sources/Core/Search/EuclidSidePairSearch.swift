@@ -31,7 +31,7 @@ enum EuclidSidePairSearch {
     /// - Returns: Anzahl der Seitenpaare und sortierte Ziegel.
     /// - Throws: CancellationError bei Task-Abbruch.
     static func searchSidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, primitives: [LegPair], progress: ((Double) -> Void)? = nil) throws -> (sidePairCount: Int, bricks: [Brick]) {
-        var pairs: SidePairCollector.SidePairs = [:]
+        var pairs = SidePairCollector.SidePairs(repeating: [], count: largestEdges.count)
         var bricks: [Brick] = []
         try scalePairs(configuration: configuration, largestEdges: largestEdges, primitives: primitives,
                        pairs: &pairs, bricks: &bricks, progress: progress)
@@ -58,7 +58,7 @@ enum EuclidSidePairSearch {
                 guard configuration.filters.allowsParity(high, low) else { continue }
                 if checkResidues,
                    !configuration.filters.allowsSquareCandidate(pair.sumOfSquares) { continue }
-                SidePairCollector.addPair(high: Side(high), low: Side(low), pairs: &pairs, bricks: &bricks)
+                SidePairCollector.addPair(high: Side(high), low: Side(low), firstEdge: largestEdges.lowerBound, pairs: &pairs, bricks: &bricks)
             }
         }
     }

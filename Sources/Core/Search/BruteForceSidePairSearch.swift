@@ -4,7 +4,7 @@ enum BruteForceSidePairSearch {
     /// - Returns: Anzahl der Seitenpaare und sortierte Ziegel.
     /// - Throws: CancellationError bei Task-Abbruch.
     static func searchSidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, progress: ((Double) -> Void)? = nil) throws -> (sidePairCount: Int, bricks: [Brick]) {
-        var pairs: SidePairCollector.SidePairs = [:]
+        var pairs = SidePairCollector.SidePairs(repeating: [], count: largestEdges.count)
         var bricks: [Brick] = []
         try findPairs(configuration: configuration, largestEdges: largestEdges,
                       pairs: &pairs, bricks: &bricks, progress: progress)
@@ -28,7 +28,7 @@ enum BruteForceSidePairSearch {
                 let sum = square + low.square
                 guard configuration.filters.allowsSquareCandidate(sum) else { continue }
                 if perfectSquareRoot(sum) != nil {
-                    SidePairCollector.addPair(high: high, low: low, pairs: &pairs, bricks: &bricks)
+                    SidePairCollector.addPair(high: high, low: low, firstEdge: largestEdges.lowerBound, pairs: &pairs, bricks: &bricks)
                 }
             }
         }
