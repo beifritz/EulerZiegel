@@ -48,8 +48,8 @@ enum EuclidSidePairSearch {
     private static func scalePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, primitives: [LegPair], pairs: inout SidePairCollector.SidePairs, bricks: inout [Brick], progress: ((Double) -> Void)?) throws {
         let minimum = configuration.edges.lowerBound
         for (index, pair) in primitives.enumerated() {
+            if index & 1023 == 0 { try Task.checkCancellation() }
             if index & 255 == 0 {
-                try Task.checkCancellation()
                 progress?(Double(index) / Double(primitives.count))
             }
             // Oberhalb des Bereichs gibt es keinen positiven Skalierungsfaktor.

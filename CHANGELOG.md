@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Abbruchprüfungen beim Euklid-Skalieren auf jedes 1.024. Paar und bei der
+  Seitenpaarzählung auf jede 4.096. Zeile reduziert; Fortschrittsmeldungen bleiben
+  bei jedem 256. Paar. Release-Vergleich bis 100 Mio., 100 Worker, Fortschritt
+  und Tripelzahl an: Median aus drei Läufen 13,74 s vorher und 14,24 s danach;
+  vollständige Ziegellisten und Tripelzahlen stimmen. Kein Vorteil nachgewiesen.
+
 - Abbruchprüfungen in Seitenpaarzählung und direkter Euklid-Suche gebündelt.
   Release-Vergleich bis 100 Mio., 100 Worker, Fortschritt und Tripelzählung an:
   Mediane aus drei Läufen 14,06 s vorher und 13,74 s danach; vollständige
