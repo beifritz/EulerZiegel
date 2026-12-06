@@ -139,6 +139,16 @@ Suchbereich). Aufklappbare Diagonalen sind Näherungswerte, keine Prüfung auf
 ganzzahlige Raumdiagonalen.
 Die GUI startet mit Euklid/SidePairs und dem Bereich `1...1000`.
 
+### Coverage des CLI-Debug-Profils
+
+Das Schema `EulerZiegelCLI` enthält die Core-Tests und aktiviert Code Coverage
+für die Testaktion. Im Testnavigator `CLI-Debug-Coverage` einzeln ausführen:
+Der Test lädt `Profiles/CLI-Debug/Coverage.json` über die CLI-Argumentverarbeitung
+und führt die konfigurierte Core-Suche aus. Im Reportnavigator den Testbericht
+und dort **Coverage** wählen; beim Öffnen einer Core-Datei zeigen die Markierungen
+im Editor die Ausführungszahlen. Der Test läuft im Testprozess und startet kein
+separates CLI-Binary. Für Laufzeitvergleiche Coverage nicht verwenden.
+
 ### Profilformat und Aufbau
 
 Profile verwenden ein gemeinsames JSON-Format ohne Versionsfeld, zum Beispiel:

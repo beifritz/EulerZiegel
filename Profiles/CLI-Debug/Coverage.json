@@ -1,0 +1,11 @@
+{
+  "name": "CLI Coverage",
+  "note": "Kleiner Euklid-Side-Pair-Lauf für Coverage und Ausführungszahlen im Debug-Build.",
+  "start": 1,
+  "end": 1000,
+  "algorithm": "euclid",
+  "mode": "side-pairs",
+  "filters": "none",
+  "workers": 1,
+  "rangeSize": 250
+}

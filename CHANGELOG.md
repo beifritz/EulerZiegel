@@ -4,6 +4,15 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-06
+
+- Version aller Targets auf `0.2.2` und Buildnummer auf `5` gesetzt.
+
+- Core-Coverage in Debug wieder über das Testschema steuerbar; Release bleibt
+  für unverfälschte Laufzeitmessungen ohne Coverage-Instrumentierung.
+
+- CLI-Debug-Schema um Coverage-Tests und ein eigenes Suchprofil ergänzt.
+
 - Core- und Hotpath-Diagramme an die aktuelle Suchstruktur angepasst.
 
 - GUI und CLI verwenden ein gemeinsames Profil und eine geprüfte Konfiguration

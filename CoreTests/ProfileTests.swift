@@ -196,7 +196,7 @@ struct ProfileTests {
 }
 
 @Test("Alle hinterlegten Profile verwenden das aktuelle Format", arguments: [
-    "CLI-Debug/Golden.json", "CLI-Debug/Parallel.json",
+    "CLI-Debug/Golden.json", "CLI-Debug/Parallel.json", "CLI-Debug/Coverage.json",
     "CLI-Release/Benchmark.json", "CLI-Release/Compare.json",
     "CoreTests/vergleich.json"
 ])
