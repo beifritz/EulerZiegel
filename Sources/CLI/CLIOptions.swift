@@ -23,6 +23,7 @@ struct CLIOptions {
 		var profilePath: String?
 		var hasSearchArguments = false
 		var showAll = false
+        var progressOverride: Bool?
 		var index = 0
 
 		while index < arguments.count {
@@ -75,6 +76,12 @@ struct CLIOptions {
                 }
                 profile.filters = filters
                 hasSearchArguments = true
+            case "--progress":
+                switch value {
+                case "on": progressOverride = true
+                case "off": progressOverride = false
+                default: throw ProfileError(message: "Fortschritt muss on oder off sein.")
+                }
 			default:
 				throw ProfileError(
 					message: "Unbekanntes Argument: \(argument)."
@@ -87,13 +94,14 @@ struct CLIOptions {
 			guard !hasSearchArguments else {
 				throw ProfileError(
 					message:
-						"--profile kann nicht mit Suchargumenten kombiniert werden (nur --all ist zusätzlich erlaubt)."
+						"--profile kann nicht mit Suchargumenten kombiniert werden (nur --all und --progress sind zusätzlich erlaubt)."
 				)
 			}
 			profile = try RunProfileStore.load(
 				from: URL(fileURLWithPath: profilePath)
 			)
 		}
+        if let progressOverride { profile.progress = progressOverride }
 		let configuration = try profile.configuration()
 		return CLIOptions(profile: profile, configuration: configuration, showAll: showAll)
 	}

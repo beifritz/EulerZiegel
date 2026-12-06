@@ -4,6 +4,17 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Fortschrittserfassung im Profil und in der GUI einstellbar; CLI-Option
+  `--progress on|off` kann auch die Einstellung eines Profils überschreiben.
+- GUI fasst Fortschritt und Zeit der Suchphase in einer Zeile zusammen; die CLI
+  gibt für jeden Statusstand die aktive Phase in einer eigenen Zeile aus.
+- GUI aktualisiert ihren Status über den Main-Runloop und liest Fortschrittsstände
+  ohne Wartezeit auf die Core-Sperre, auch bei vielen rechenintensiven Workern.
+- Vorbereitung und Bereichssuche zeigen ihre Dauer und ihren Anteil an der
+  globalen Core-Laufzeit in CLI und GUI; die Vorbereitung wird näher benannt.
+- Core-Suchwege erzeugen ohne Fortschrittsobjekt keine Fortschritts-Callbacks;
+  CLI und GUI erfassen den Fortschritt weiterhin wie bisher.
+
 - Swift-DocC-Kommentare an Filtervertrag, Abbruch, Fortschritt und aktuelle
   Suchwege angepasst; mathematische Voraussetzungen ergänzt.
 

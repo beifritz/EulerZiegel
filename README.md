@@ -87,19 +87,22 @@ enthalten weiterhin unformatierte Zahlen. `--workers` und `--range-size` erwarte
 nur direkte Brute Force liefert keinen Count. Seitenpaare entstehen pro Lauf,
 es gibt keinen dauerhaften Cache.
 
-`--profile` darf nur mit `--all` kombiniert werden. Nach der Suche zeigt die CLI
+`--profile` darf mit `--all` und `--progress on|off` kombiniert werden. Die
+Fortschrittsoption überschreibt für diesen Lauf die Profileinstellung. Nach der Suche zeigt die CLI
 eine sortierte Abschlussliste: ohne `--all` die ersten drei Ziegel, mit `--all`
 alle. Fortschritt, Ziegelzahl und Laufzeit stehen auf stderr und werden etwa
-sekündlich als einzelne Zeilen ausgegeben. Prozentwerte zählen abgeschlossene
+sekündlich ausgegeben; jede Zeile zeigt die gerade aktive Phase. Prozentwerte zählen abgeschlossene
 Kantenbereiche, nicht die verbleibende Zeit. Ctrl-C bricht kooperativ ab, gibt empfangene Ergebnisse
 als unvollständig aus und liefert Exitcode 130. Ungültige Argumente oder Profile
 liefern Exitcode 2.
+Mit `--progress off` entfallen die laufenden Fortschrittszeilen; die Abschlussdauer bleibt sichtbar.
 
 ### GUI
 
 Im Scheme `EulerZiegelApp` die App starten; `EulerZiegelApp (Release)` startet
 sie mit der optimierten Release-Konfiguration. Profilname, Start, Ende, Workerzahl,
 Bereichsgröße, Algorithmus und Ausführung (Direkt/SidePairs) sind editierbar.
+Die Fortschrittserfassung lässt sich im Profil ein- und ausschalten; die Laufzeit bleibt sichtbar.
 Zahlenfelder verwenden die regionale Formatierung von SwiftUI und übernehmen gültige
 Eingaben bei Abschluss der Bearbeitung. Ungültiger Text übernimmt keinen neuen Zahlenwert.
 Alle
@@ -123,6 +126,9 @@ Der erreichte Fortschritt bleibt nach Abschluss oder Abbruch sichtbar. Um Zwisch
 zu sehen, muss der Suchbereich in mehrere Bereiche aufgeteilt sein. Bei großer
 Bereichsgröße können Aktualisierungen entsprechend spät erscheinen. Die Laufzeit
 wird während der Suche angezeigt und danach festgehalten.
+Vorbereitung und Bereichssuche zeigen zusätzlich ihre verstrichene Zeit und deren
+Anteil an der gesamten Core-Suchlaufzeit. Die Tabellenaufbereitung zählt nicht dazu;
+der Prozentwert beschreibt den Zeitanteil und keine Restzeitprognose.
 **Stop** bricht kooperativ ab; bereits angezeigte Ziegel bleiben als unvollständiges
 Ergebnis erhalten. Ein sofortiger Neustart bleibt gegen verspätete Abschlüsse geschützt.
 Während der Suche sind Bearbeitung und Dateiaktionen gesperrt. Die Tabelle zeigt Kanten a/b/c,
@@ -163,13 +169,15 @@ Profile verwenden ein gemeinsames JSON-Format ohne Versionsfeld, zum Beispiel:
   "mode": "side-pairs",
   "filters": "parity,residues",
   "workers": 3,
-  "rangeSize": 250
+  "rangeSize": 250,
+  "progress": true
 }
 ```
 
 Pflichtfelder: `name`, `start`, `end`, `algorithm`, `mode`.
 Eine fehlende `note` ist leer; sie lässt sich in der GUI mehrzeilig bearbeiten.
 Fehlende `filters`, `workers` und `rangeSize` erhalten `none`, 1 und 100.000.
+Fehlendes `progress` bedeutet `true`.
 Der Core prüft Grenzen und erlaubte
 Kombinationen; die Profilschicht prüft zusätzlich Format und Namen.
 

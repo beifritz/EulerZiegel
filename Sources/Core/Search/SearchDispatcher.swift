@@ -21,17 +21,23 @@ enum SearchDispatcher {
                     checkCancellation: { try Task.checkCancellation() }
                 )
                 return { range in
-                    try EuclidDirectSearch.scan(prepared, largestEdges: range,
+                    let report: ((Double) -> Void)? = progress.map { progress in
+                        { progress.update(range: range, fraction: $0) }
+                    }
+                    return try EuclidDirectSearch.scan(prepared, largestEdges: range,
                                                checkCancellation: { try Task.checkCancellation() },
-                                               progress: { progress?.update(range: range, fraction: $0) })
+                                               progress: report)
                 }
             case .bruteForce:
                 return { range in
+                    let report: ((Double) -> Void)? = progress.map { progress in
+                        { progress.update(range: range, fraction: $0) }
+                    }
                     let bricks = try BruteForceDirectSearch.scan(
                         from: configuration.edges.lowerBound, to: configuration.edges.upperBound,
                         filters: configuration.filters, largestEdges: range,
                         checkCancellation: { try Task.checkCancellation() },
-                        progress: { progress?.update(range: range, fraction: $0) }
+                        progress: report
                     )
                     return RangeResult(largestEdgeRange: range, bricks: bricks)
                 }

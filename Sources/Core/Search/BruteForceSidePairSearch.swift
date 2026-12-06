@@ -47,8 +47,11 @@ enum BruteForceSidePairSearch {
     static func prepare(_ configuration: BrickSearchConfiguration, progress: BrickSearchProgress? = nil) throws -> RangeWorker {
         try Task.checkCancellation()
         return { range in
+            let report: ((Double) -> Void)? = progress.map { progress in
+                { progress.update(range: range, fraction: $0) }
+            }
             let result = try searchSidePairs(configuration: configuration, largestEdges: range,
-                                             progress: { progress?.update(range: range, fraction: $0) })
+                                             progress: report)
             return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount)
         }
     }

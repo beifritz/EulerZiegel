@@ -46,6 +46,7 @@ enum RangeExecutor {
     static func batches(_ configuration: BrickSearchConfiguration, makeWorker: @escaping @Sendable () throws -> RangeWorker, progress: BrickSearchProgress? = nil) -> AsyncThrowingStream<BrickSearchBatch, any Error> {
         AsyncThrowingStream { continuation in
             let task = Task.detached(priority: .userInitiated) {
+                progress?.started()
                 do {
                     try Task.checkCancellation()
                     let worker = try makeWorker()
@@ -79,8 +80,10 @@ enum RangeExecutor {
                         }
                     }
                     try Task.checkCancellation()
+                    progress?.ended()
                     continuation.finish()
                 } catch {
+                    progress?.ended()
                     continuation.finish(throwing: error)
                 }
             }

@@ -44,9 +44,9 @@ GPU-Ansätze und Rechenzentrumsbetrieb bleiben zurückgestellt.
 
 ## Nächstes
 
-- Kosten der Core-Fortschrittserfassung bei vielen Workern untersuchen und
-  Möglichkeiten zur Verringerung prüfen. Fortschritt bleibt bei weiteren
-  Hotpath-Vergleichen standardmäßig eingeschaltet; Messungen ohne Fortschritt
-  dienen zur Einordnung seines Anteils.
-- Einen dauerhaften Schalter zum Abschalten des Fortschritts für Messungen später
-  prüfen; Platzierung und Bedienung (Profil, CLI oder Messwerkzeug) sind offen.
+- Kosten der Core-Fortschrittserfassung bei vielen Workern mit dem vorhandenen
+  Schalter erneut vergleichen und Möglichkeiten zur Verringerung prüfen.
+  Fortschritt bleibt bei weiteren Hotpath-Vergleichen standardmäßig eingeschaltet;
+  Messungen ohne Fortschritt dienen zur Einordnung seines Anteils.
+- Fortschrittsauswertung und Anzeige für CLI und GUI weiterentwickeln; benötigte
+  zusätzliche Core-Daten sind offen.

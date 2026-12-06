@@ -98,18 +98,26 @@ private struct ScanStatus: View {
     var body: some View {
         VStack(spacing: 16) {
             if let phase = viewModel.phaseProgress {
+                let preparation = viewModel.progressAlgorithm == .euclid
+                    ? (viewModel.progressMode == .sidePairs ? "Primitive Seitenpaare erzeugen" : "Tripelgraph erzeugen")
+                    : "Suche vorbereiten"
                 if phase.isPreparing {
-                    Text(viewModel.isScanning ? "Vorbereitung läuft…" : "Vorbereitung nicht abgeschlossen")
+                    Text(viewModel.isScanning ? "Vorbereitung: \(preparation)…" : "Vorbereitung nicht abgeschlossen: \(preparation)")
                 } else {
-                    Text("Vorbereitung abgeschlossen")
+                    Text("Vorbereitung abgeschlossen: \(preparation)")
+                }
+                Text("Vorbereitung: \(timeText(phase.preparationDuration, total: phase.elapsed))")
+                if !phase.isPreparing {
                     let label = viewModel.progressMode == .sidePairs
                         ? (viewModel.progressAlgorithm == .euclid ? "Skalieren und Suchen" : "Seitenpaare und Suche")
                         : "Suche"
-                    Text("\(label): \(phase.searchFraction, format: .percent.precision(.fractionLength(0)))")
+                    if let duration = phase.searchDuration {
+                        Text("\(label): \(phase.searchFraction, format: .percent.precision(.fractionLength(0))) | \(timeText(duration, total: phase.elapsed))")
+                    }
                     Text("Bereiche: \(phase.completedRanges) von \(phase.totalRanges) abgeschlossen")
                 }
             }
-            if let progress = viewModel.progress {
+            if viewModel.profile.progress, let progress = viewModel.progress {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Fortschritt: \(progress, format: .percent.precision(.fractionLength(0))) | Ziegel: \(viewModel.receivedBrickCount, format: .number)")
                         .monospacedDigit()
@@ -117,7 +125,7 @@ private struct ScanStatus: View {
                         .progressViewStyle(.linear)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-            } else if viewModel.isScanning && viewModel.phaseProgress?.isPreparing != true {
+            } else if viewModel.profile.progress && viewModel.isScanning && viewModel.phaseProgress?.isPreparing != true {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Erster Bereich läuft…")
                     ProgressView()
@@ -138,6 +146,17 @@ private struct ScanStatus: View {
                     .foregroundStyle(.secondary)
             }
         }
+    }
+
+    private func timeText(_ duration: Duration, total: Duration) -> String {
+        func seconds(_ value: Duration) -> Double {
+            let parts = value.components
+            return Double(parts.seconds) + Double(parts.attoseconds) / 1e18
+        }
+        let value = seconds(duration)
+        let overall = seconds(total)
+        let fraction = overall > 0 ? value / overall : 0
+        return "\(value.formatted(.number.precision(.fractionLength(1)))) s (\(fraction.formatted(.percent.precision(.fractionLength(0)))))"
     }
 }
 
@@ -236,6 +255,7 @@ private struct ProfileEditor: View {
             TextField("Ende", value: $viewModel.profile.end, format: .number)
             TextField("Workerzahl", value: $viewModel.profile.workers, format: .number)
             TextField("Bereichsgröße", value: $viewModel.profile.rangeSize, format: .number)
+            Toggle("Fortschritt erfassen", isOn: $viewModel.profile.progress)
             Picker("Algorithmus", selection: $viewModel.profile.algorithm) {
                 Text("Euklid").tag(BrickSearchAlgorithm.euclid)
                 Text("Brute Force").tag(BrickSearchAlgorithm.bruteForce)

@@ -75,8 +75,11 @@ enum EuclidSidePairSearch {
         try Task.checkCancellation()
         let primitives = try primitivePairs(maxEdge: configuration.edges.upperBound)
         return { range in
+            let report: ((Double) -> Void)? = progress.map { progress in
+                { progress.update(range: range, fraction: $0) }
+            }
             let result = try searchSidePairs(configuration: configuration, largestEdges: range, primitives: primitives,
-                                             progress: { progress?.update(range: range, fraction: $0) })
+                                             progress: report)
             return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount)
         }
     }

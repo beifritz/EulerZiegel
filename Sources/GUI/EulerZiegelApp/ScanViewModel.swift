@@ -132,7 +132,7 @@ final class ScanViewModel {
     private var completedEdges = 0
     private(set) var elapsed: Duration = .zero
     @ObservationIgnored private var startedAt: ContinuousClock.Instant?
-    @ObservationIgnored private var timerTask: Task<Void, Never>?
+    @ObservationIgnored private var timer: Timer?
 
     /// Austauschbare Suche für deterministische Tests.
     typealias BatchHandler = @Sendable (ClosedRange<Edge>, [Brick]) async -> Void
@@ -215,25 +215,29 @@ final class ScanViewModel {
         selectedBrick = nil
         resultDescription = "\(profile.name): \(profile.start.formatted(.number))…\(profile.end.formatted(.number))"
         progress = nil
-        searchProgress = BrickSearchProgress(configuration: configuration)
+        searchProgress = profile.progress ? BrickSearchProgress(configuration: configuration) : nil
         progressAlgorithm = profile.algorithm
         progressMode = profile.mode
-        phaseProgress = searchProgress?.snapshot()
+        phaseProgress = nil
+        if let snapshot = searchProgress?.snapshotIfAvailable() {
+            phaseProgress = snapshot
+        }
         completedEdges = 0
         elapsed = .zero
         let clock = ContinuousClock()
         startedAt = clock.now
-        timerTask?.cancel()
-        timerTask = Task { [weak self] in
-            while !Task.isCancelled {
+        timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
                 guard let self, let start = self.startedAt else { return }
+                if let snapshot = self.searchProgress?.snapshotIfAvailable() {
+                    self.phaseProgress = snapshot
+                }
                 self.elapsed = start.duration(to: clock.now)
-                self.phaseProgress = self.searchProgress?.snapshot()
                 if let lastUpdate = self.lastRowsUpdate,
                    lastUpdate.duration(to: clock.now) >= .milliseconds(300) {
                     self.flushPendingRowsInBackground()
                 }
-                do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
             }
         }
 
@@ -252,7 +256,7 @@ final class ScanViewModel {
                         if !self.receivedFirstBatch {
                             self.receivedFirstBatch = true
                             self.lastRowsUpdate = ContinuousClock.now
-                            self.flushPendingRows()
+                            self.flushPendingRowsInBackground()
                         }
                         self.completedEdges += range.upperBound - range.lowerBound + 1
                         self.progress = Double(self.completedEdges) / Double(profile.end - profile.start + 1)
@@ -279,6 +283,15 @@ final class ScanViewModel {
                 }
             }
             guard let self, self.activeRunID == runID else { return }
+            self.phaseProgress = self.searchProgress?.snapshot()
+            if let phase = self.phaseProgress {
+                self.elapsed = phase.elapsed
+            } else if let start = self.startedAt {
+                self.elapsed = start.duration(to: .now)
+            }
+            self.startedAt = nil
+            self.timer?.invalidate()
+            self.timer = nil
             await self.rowsUpdateTask?.value
             guard self.activeRunID == runID else { return }
             self.flushPendingRowsInBackground()
@@ -295,8 +308,8 @@ final class ScanViewModel {
     private func finishTiming() {
         if let startedAt { elapsed = startedAt.duration(to: ContinuousClock().now) }
         startedAt = nil
-        timerTask?.cancel()
-        timerTask = nil
+        timer?.invalidate()
+        timer = nil
     }
 
     /// Bricht die Berechnung kooperativ ab und behält bisherige Teilergebnisse.
@@ -304,7 +317,11 @@ final class ScanViewModel {
         guard activeRunID != nil else { return }
         activeRunID = nil
         if pendingRows.isEmpty { updateVisibleRows() } else { flushPendingRows() }
-        phaseProgress = searchProgress?.snapshot()
+        if let snapshot = searchProgress?.snapshotIfAvailable() {
+            phaseProgress = snapshot
+            elapsed = snapshot.elapsed
+            startedAt = nil
+        }
         finishTiming()
         scanTask?.cancel()
         scanTask = nil

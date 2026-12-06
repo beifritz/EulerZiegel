@@ -12,6 +12,12 @@ public final class BrickSearchProgress: @unchecked Sendable {
         public let completedRanges: Int
         /// Gesamtzahl der Bereiche einschließlich des letzten Teilbereichs.
         public let totalRanges: Int
+        /// Verstrichene Zeit der Core-Suche und ihrer beiden Phasen.
+        public let elapsed: Duration
+        /// Dauer der Vorbereitung bis jetzt oder bis zum Phasenwechsel.
+        public let preparationDuration: Duration
+        /// Dauer der Bereichssuche; nil, solange sie nicht begonnen hat.
+        public let searchDuration: Duration?
     }
 
     private let lock = NSLock()
@@ -20,6 +26,9 @@ public final class BrickSearchProgress: @unchecked Sendable {
     private var searchTotal = 0.0
     private var completed = 0
     private var searchByRange: [Edge: Double] = [:]
+    private var startedAt: ContinuousClock.Instant?
+    private var preparedAt: ContinuousClock.Instant?
+    private var endedAt: ContinuousClock.Instant?
 
     /// Erstellt einen Fortschrittsstand für eine geprüfte Konfiguration.
     /// - Parameter configuration: Suchbereich und Bereichsgröße.
@@ -32,13 +41,43 @@ public final class BrickSearchProgress: @unchecked Sendable {
     public func snapshot() -> Snapshot {
         lock.lock()
         defer { lock.unlock() }
+        return makeSnapshot()
+    }
+
+    /// Liest den Arbeitsstand ohne auf gleichzeitige Fortschrittsmeldungen zu warten.
+    /// - Returns: Momentaufnahme oder nil, falls der Arbeitsstand gerade verwendet wird.
+    public func snapshotIfAvailable() -> Snapshot? {
+        guard lock.try() else { return nil }
+        defer { lock.unlock() }
+        return makeSnapshot()
+    }
+
+    private func makeSnapshot() -> Snapshot {
+        let end = endedAt ?? .now
+        let start = startedAt ?? preparedAt ?? end
+        let preparationEnd = preparedAt ?? end
         return Snapshot(isPreparing: preparing, searchFraction: min(1, searchTotal / Double(totalRanges)),
-                        completedRanges: completed, totalRanges: totalRanges)
+                        completedRanges: completed, totalRanges: totalRanges,
+                        elapsed: start.duration(to: end), preparationDuration: start.duration(to: preparationEnd),
+                        searchDuration: preparedAt.map { $0.duration(to: end) })
+    }
+
+    func started() {
+        lock.lock()
+        startedAt = .now
+        lock.unlock()
     }
 
     func prepared() {
         lock.lock()
         preparing = false
+        preparedAt = .now
+        lock.unlock()
+    }
+
+    func ended() {
+        lock.lock()
+        if endedAt == nil { endedAt = .now }
         lock.unlock()
     }
 

@@ -26,7 +26,10 @@ func phaseProgressCompletes() async throws {
                                                       mode: mode, workers: 3, rangeSize: 71)
             let progress = BrickSearchProgress(configuration: config)
             let initial = progress.snapshot()
+            #expect(progress.snapshotIfAvailable()?.totalRanges == initial.totalRanges)
             #expect(initial.isPreparing)
+            #expect(initial.elapsed == .zero)
+            #expect(initial.searchDuration == nil)
             #expect(initial.totalRanges == 4)
             #expect(initial.completedRanges == 0)
             var previous = 0.0
@@ -39,6 +42,10 @@ func phaseProgressCompletes() async throws {
             #expect(!final.isPreparing)
             #expect(final.completedRanges == final.totalRanges)
             #expect(abs(final.searchFraction - 1) < 0.000001)
+            let searchDuration = try #require(final.searchDuration)
+            #expect(final.preparationDuration + searchDuration == final.elapsed)
+            try await Task.sleep(for: .milliseconds(2))
+            #expect(progress.snapshot().elapsed == final.elapsed)
         }
     }
 }

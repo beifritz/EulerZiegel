@@ -68,6 +68,30 @@ extension BruteForceDirectSearch {
 @Suite("Core-Suche")
 struct CoreIntegrationTests {
 
+    @Test("Suchergebnisse mit und ohne Fortschritt stimmen überein",
+          arguments: [BrickSearchAlgorithm.euclid, .bruteForce], [BrickSearchMode.direct, .sidePairs])
+    func optionalProgress(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode) async throws {
+        let configuration = try BrickSearchConfiguration(from: 1, to: 300, algorithm: algorithm, mode: mode,
+                                                          workers: 3, rangeSize: 100)
+        let progress = BrickSearchProgress(configuration: configuration)
+        func batches(_ progress: BrickSearchProgress?) async throws -> [BrickSearchBatch] {
+            var result: [BrickSearchBatch] = []
+            for try await batch in EulerCore.batches(configuration, progress: progress) {
+                result.append(batch)
+            }
+            return result.sorted { $0.edges.lowerBound < $1.edges.lowerBound }
+        }
+        let without = try await batches(nil)
+        let with = try await batches(progress)
+        #expect(without.map(\.edges) == with.map(\.edges))
+        #expect(without.map { $0.bricks.sorted() } == with.map { $0.bricks.sorted() })
+        #expect(without.map(\.tripletCount) == with.map(\.tripletCount))
+        let snapshot = progress.snapshot()
+        #expect(!snapshot.isPreparing)
+        #expect(snapshot.completedRanges == snapshot.totalRanges)
+        #expect(snapshot.searchFraction == 1)
+    }
+
     @Test("Ungültige Grenzen werden geworfen statt einen Range-Trap auszulösen",
           arguments: [(0, 10), (10, 1), (1, Int.max)])
     func invalidBounds(bounds: (Edge, Edge)) {

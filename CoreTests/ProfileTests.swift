@@ -33,6 +33,7 @@ func groupedIntegerInput() throws {
     let minimal = #"{"name":"Minimal","start":1,"end":240,"algorithm":"euclid","mode":"side-pairs"}"#
     let profile = try RunProfileStore.decode(Data(minimal.utf8))
     #expect(profile.note.isEmpty)
+    #expect(profile.progress)
     #expect(profile.workers == 1)
     #expect(profile.rangeSize == 100_000)
     for field in ["workers", "rangeSize"] {
@@ -46,6 +47,21 @@ func groupedIntegerInput() throws {
     let options = try configured.configuration()
     #expect(options.rangeSize == 71)
     #expect(options.workers == 3)
+}
+
+@Test("Fortschrittseinstellung im Profil und in der CLI")
+func progressSetting() throws {
+    var profile = RunProfile()
+    profile.progress = false
+    #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)).progress == false)
+    #expect(try CLIOptions.parse(["--progress", "off"]).profile.progress == false)
+    #expect(try CLIOptions.parse(["--progress", "on"]).profile.progress)
+    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--progress", "invalid"]) }
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+    defer { try? FileManager.default.removeItem(at: url) }
+    try RunProfileStore.save(profile, to: url)
+    #expect(!(try CLIOptions.parse(["--profile", url.path]).profile.progress))
+    #expect(try CLIOptions.parse(["--profile", url.path, "--progress", "on"]).profile.progress)
 }
 
 @Test @MainActor func guiPreservesParallelProfile() async throws {
@@ -205,7 +221,7 @@ func storedProfiles(path: String) throws {
     let url = root.appendingPathComponent("Profiles/\(path)")
     let data = try Data(contentsOf: url)
     let profile = try RunProfileStore.decode(data)
-    let expectedKeys: Set<String> = ["name", "note", "start", "end", "algorithm", "mode", "filters", "workers", "rangeSize"]
+    let expectedKeys: Set<String> = ["name", "note", "start", "end", "algorithm", "mode", "filters", "workers", "rangeSize", "progress"]
     let requiredKeys: Set<String> = ["name", "start", "end", "algorithm", "mode"]
     let input = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
     #expect(requiredKeys.isSubset(of: Set(input.keys)))
