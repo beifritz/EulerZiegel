@@ -54,8 +54,8 @@ func phaseProgressCompletes() async throws {
 struct AlgorithmSelectionTests {
     @Test(arguments: [(1, 3), (1, 240), (44, 240), (45, 240), (88, 480), (100, 300), (240, 240), (239, 240), (1, 1000)])
     func algorithmsAgree(bounds: (Edge, Edge)) async throws {
-        let reference = BruteForceDirectSearch.scan(from: bounds.0, to: bounds.1, filters: [])
-        let expectedCount = EuclidDirectSearch.generateLegPairs(
+        let reference = try BruteForceDirectSearch.scan(from: bounds.0, to: bounds.1, filters: [])
+        let expectedCount = try EuclidDirectSearch.generateLegPairs(
             aStart: bounds.0, aEnd: bounds.1
         ).count
         for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
@@ -93,25 +93,6 @@ struct AlgorithmSelectionTests {
         #expect(throws: BrickSearchError.invalidFilters) {
             try BrickSearchConfiguration(from: 1, to: 240, algorithm: .bruteForce, filters: .init(rawValue: 4))
         }
-    }
-
-    @Test func referenceCancellationHooks() throws {
-        var calls = 0
-        #expect(throws: CancellationError.self) {
-            try EuclidDirectSearch.buildBricks(aStart: 1, aEnd: 1000) {
-                calls += 1
-                throw CancellationError()
-            }
-        }
-        #expect(calls > 0)
-        calls = 0
-        #expect(throws: CancellationError.self) {
-            try BruteForceDirectSearch.scan(from: 1, to: 1000, filters: .parity) {
-                calls += 1
-                throw CancellationError()
-            }
-        }
-        #expect(calls > 0)
     }
 
     @Test(arguments: [1, 3]) func explicitAlgorithmCancellation(workers: Int) async throws {
@@ -166,8 +147,8 @@ extension AlgorithmSelectionTests {
       arguments: [BrickSearchAlgorithm.euclid, .bruteForce])
 func directRangeCoverage(algorithm: BrickSearchAlgorithm) async throws {
     for bounds in [1...480, 44...240, 45...240, 88...480, 240...240] {
-        let expected = BruteForceDirectSearch.scan(from: bounds.lowerBound, to: bounds.upperBound, filters: [])
-        let count = EuclidDirectSearch.generateLegPairs(aStart: bounds.lowerBound, aEnd: bounds.upperBound).count
+        let expected = try BruteForceDirectSearch.scan(from: bounds.lowerBound, to: bounds.upperBound, filters: [])
+        let count = try EuclidDirectSearch.generateLegPairs(aStart: bounds.lowerBound, aEnd: bounds.upperBound).count
         for size in [1, 71, 1000] {
             let config = try BrickSearchConfiguration(from: bounds.lowerBound, to: bounds.upperBound,
                 algorithm: algorithm, mode: .direct, workers: 3, rangeSize: size)
@@ -191,19 +172,14 @@ func directRangeCoverage(algorithm: BrickSearchAlgorithm) async throws {
 @Test("Direkte Bereichsfunktion prüft Task-Abbruch während der Berechnung",
       arguments: [BrickSearchAlgorithm.euclid, .bruteForce])
 func directRangeCancellation(algorithm: BrickSearchAlgorithm) async throws {
+    let prepared = try EuclidDirectSearch.prepare(aStart: 1, aEnd: 1000)
     let task = Task {
-        func checkCancellation() throws {
-            withUnsafeCurrentTask { $0?.cancel() }
-            try Task.checkCancellation()
-        }
+        withUnsafeCurrentTask { $0?.cancel() }
         switch algorithm {
         case .euclid:
-            let prepared = EuclidDirectSearch.prepare(aStart: 1, aEnd: 1000, checkCancellation: {})
-            _ = try EuclidDirectSearch.scan(prepared, largestEdges: 1...1000,
-                                           checkCancellation: checkCancellation)
+            _ = try EuclidDirectSearch.scan(prepared, largestEdges: 1...1000)
         case .bruteForce:
-            _ = try BruteForceDirectSearch.scan(from: 1, to: 1000, filters: [], largestEdges: 1...1000,
-                                                checkCancellation: checkCancellation)
+            _ = try BruteForceDirectSearch.scan(from: 1, to: 1000, filters: [], largestEdges: 1...1000)
         }
     }
     await #expect(throws: CancellationError.self) { try await task.value }

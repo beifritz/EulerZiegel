@@ -291,7 +291,7 @@ func batchWorkerError() async throws {
 }
 
 @Test("Euklid-Parameter an der direkten oberen m-Grenze bleiben darstellbar")
-func directEuclidParameterUpperBound() {
+func directEuclidParameterUpperBound() throws {
     let maximum = EulerCore.maximumEdge
     let m = (maximum + 1) / 2
     let n = m - 1
@@ -306,7 +306,7 @@ func directEuclidParameterUpperBound() {
     #expect(UInt128(pair.high.value) <= UInt128(Int.max))
 
     var generator = EuclidLegPairGenerator(mStart: m, mEnd: m)
-    let first = generator.next(checkCancellation: {})
+    let first = try generator.next()
     #expect(first != nil)
     #expect(first.map { UInt128($0.high.value) } == wideM * wideM - 1)
     #expect(first.map { UInt128($0.low.value) } == 2 * wideM)

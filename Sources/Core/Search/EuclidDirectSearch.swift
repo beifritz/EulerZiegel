@@ -19,22 +19,20 @@ enum EuclidDirectSearch {
 	/// - Parameters:
 	///   - aStart: Kleinster eingeschlossener Kathetenwert.
 	///   - aEnd: Endwert für a
-    ///   - checkCancellation: Prüfung während der Parametersuche und Skalierung.
     /// - Returns: Liste der generierten Kathetenpaare.
-    /// - Throws: Den Fehler der Abbruchprüfung.
+    /// - Throws: `CancellationError` bei Task-Abbruch.
     static func generateLegPairs(
         aStart: Edge,
-        aEnd: Edge,
-        checkCancellation: () throws -> Void
-    ) rethrows -> [LegPair] {
+        aEnd: Edge
+    ) throws -> [LegPair] {
 		guard aStart > 0, aStart <= aEnd else { return [] }
 
 		let maximumM = max(2, (aEnd + 1) / 2)
 		var generator = EuclidLegPairGenerator(mStart: 2, mEnd: maximumM)
 		var result: Set<LegPair> = []
 
-		while let primitive = try generator.next(checkCancellation: checkCancellation) {
-            try checkCancellation()
+		while let primitive = try generator.next() {
+            try Task.checkCancellation()
 			let maximumScale = aEnd / primitive.high.value
             guard maximumScale > 0 else { continue }
             // Aufrunden ohne Addition zu aStart: vermeidet einen möglichen Überlauf.
@@ -63,16 +61,15 @@ enum EuclidDirectSearch {
     /// - Parameters:
     ///   - aStart: Kleinste Kante für beide Katheten.
     ///   - aEnd: Größte Kante für beide Katheten.
-    ///   - checkCancellation: Kooperative Abbruchprüfung.
     /// - Returns: Graph mit Partnern pro größter Kathete.
-    /// - Throws: Den Fehler der Abbruchprüfung.
-    static func prepare(aStart: Edge, aEnd: Edge, checkCancellation: () throws -> Void) rethrows -> Prepared {
+    /// - Throws: `CancellationError` bei Task-Abbruch.
+    static func prepare(aStart: Edge, aEnd: Edge) throws -> Prepared {
         let pairs = try generateLegPairs(
-            aStart: aStart, aEnd: aEnd, checkCancellation: checkCancellation
+            aStart: aStart, aEnd: aEnd
         )
         var connectedLegs: [Side: Set<Side>] = [:]
         for (index, pair) in pairs.enumerated() {
-            if index & 1023 == 0 { try checkCancellation() }
+            if index & 1023 == 0 { try Task.checkCancellation() }
             // Die Suche fragt Paare nur von der größeren zur kleineren Kathete ab.
 			connectedLegs[pair.high, default: []].insert(pair.low)
         }
@@ -83,26 +80,24 @@ enum EuclidDirectSearch {
     /// - Parameters:
     ///   - prepared: Einmal vorbereiteter globaler Tripelgraph.
     ///   - largestEdges: Disjunkter Teilbereich für die größte Ziegelkante.
-    ///   - checkCancellation: Kooperative Abbruchprüfung.
     ///   - progress: Optionale Rückmeldung des Arbeitsstands im Bereich.
     ///   - countTriplets: Ob die Tripelzahl erfasst werden soll.
     /// - Returns: Eindeutige Ziegel und Tripelcount, zugeordnet nach größter Kathete.
-    /// - Throws: Den Fehler der Abbruchprüfung.
+    /// - Throws: `CancellationError` bei Task-Abbruch.
     static func scan(_ prepared: Prepared, largestEdges: ClosedRange<Edge>,
-                     checkCancellation: () throws -> Void,
-                     progress: ((Double) -> Void)? = nil, countTriplets: Bool = true) rethrows -> RangeResult {
+                     progress: ((Double) -> Void)? = nil, countTriplets: Bool = true) throws -> RangeResult {
         var bricks: [Brick] = []
         var count = 0
         for (index, entry) in prepared.connectedLegs.enumerated() {
             let (a, connected) = entry
-            if index & 1023 == 0 { try checkCancellation() }
+            if index & 1023 == 0 { try Task.checkCancellation() }
             if index & 255 == 0 { progress?(Double(index) / Double(prepared.connectedLegs.count)) }
             guard largestEdges.contains(a.value) else { continue }
             if countTriplets { count += connected.count }
             let partners = connected.filter { $0 < a }.sorted(by: >)
             guard partners.count >= 2 else { continue }
             for i in 0..<(partners.count - 1) {
-                if i & 255 == 0 { try checkCancellation() }
+                if i & 255 == 0 { try Task.checkCancellation() }
                 let b = partners[i]
                 for j in (i + 1)..<partners.count {
                     let c = partners[j]

@@ -80,12 +80,12 @@ struct ScanLifecycleTests {
     }
 
     @Test("Tabelle entspricht der Referenz und sortiert jede Kante numerisch")
-    func tableSorting() async {
+    func tableSorting() async throws {
         let model = ScanViewModel()
         model.profile.end = 1000
         model.scan()
         await model.scanTask?.value
-        let expected = BruteForceDirectSearch.scan(from: 1, to: 1000, filters: [])
+        let expected = try BruteForceDirectSearch.scan(from: 1, to: 1000, filters: [])
         #expect(model.rows.map(\.brick) == expected)
         #expect(model.brickCount == 10)
         let ids = Set(model.rows.map(\.id))

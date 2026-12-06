@@ -21,32 +21,27 @@ frühere Planungsstände bleiben über Git nachvollziehbar.
   exakte Zählwerte, vermutetes Wachstum sowie obere und untere Schranken.
   Beobachtung, Vermutung und Beweis ausdrücklich unterscheiden.
 
-## Später, bei konkretem Bedarf
+## Nächstes
 
-- Entscheiden, welche zusätzlichen Eigenschaften oder Sortierungen beim Erkunden
-  tatsächlich helfen.
-- Eine exakte Raumdiagonalenprüfung bei Bedarf für die Darstellung ergänzen.
-  Die angezeigten Näherungswerte erlauben keine solche Klassifikation.
+- Fortschrittskosten bei vielen Workern mit dem vorhandenen Schalter erneut
+  vergleichen und Möglichkeiten zur Verringerung prüfen. Bei Hotpath-Vergleichen
+  bleibt Fortschritt standardmäßig eingeschaltet; Messungen ohne Fortschritt
+  dienen zur Einordnung seines Anteils.
+- Fortschrittsauswertung und Anzeige für CLI und GUI bei konkretem Bedarf
+  weiterentwickeln; zusätzliche Core-Daten sind noch nicht festgelegt.
+- Kosten und Nutzen der optionalen Brute-Force-Filter messen. Für Euklid sind
+  derzeit keine optionalen Filter vorgesehen; andere geeignete Filter können
+  später untersucht werden.
+- Zusätzliche Eigenschaften oder Sortierungen zum Erkunden der Ziegel bei
+  konkretem Bedarf auswählen.
+- Eine exakte Raumdiagonalenprüfung für die Darstellung bei Bedarf ergänzen;
+  die angezeigten Näherungswerte erlauben keine solche Klassifikation.
 - Zählreihen primitiver Ziegel bis zur größten Kante X aufbauen; daraus
   Formvergleiche, Zählkurven und überprüfbare Vermutungen entwickeln.
 - Für größere Ergebnismengen bereichsweise Ausgabe oder Export prüfen.
   Die GUI und die CLI sammeln derzeit sämtliche Ziegel im Speicher;
   die öffentliche Bereichsfolge allein beseitigt diese Speichergrenze nicht.
-- Performance ausschließlich in optimierten Builds mit reproduzierbaren Eingaben
-  vergleichen. Experimentmessungen dienen als Vergleichsbasis, nicht automatisch
-  als Messwerte des jetzigen Core. Bei nachgewiesenem Engpass mit Instruments
-  prüfen; Inlining, Bitmasken oder andere Hotpath-Änderungen erst daraus ableiten.
-- Kosten und Nutzen der optionalen Filter für Brute Force später messen.
-  Für Euklid sind derzeit keine optionalen Filter vorgesehen; andere geeignete
-  Filter können später untersucht werden.
 
-GPU-Ansätze und Rechenzentrumsbetrieb bleiben zurückgestellt.
-
-## Nächstes
-
-- Kosten der Core-Fortschrittserfassung bei vielen Workern mit dem vorhandenen
-  Schalter erneut vergleichen und Möglichkeiten zur Verringerung prüfen.
-  Fortschritt bleibt bei weiteren Hotpath-Vergleichen standardmäßig eingeschaltet;
-  Messungen ohne Fortschritt dienen zur Einordnung seines Anteils.
-- Fortschrittsauswertung und Anzeige für CLI und GUI weiterentwickeln; benötigte
-  zusätzliche Core-Daten sind offen.
+GPU-Ansätze und Rechenzentrumsbetrieb bleiben zurückgestellt. Performance wird
+in optimierten Builds mit reproduzierbaren Eingaben verglichen; ältere
+Experimentmessungen sind nicht automatisch Messwerte des aktuellen Core.

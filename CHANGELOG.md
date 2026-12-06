@@ -4,6 +4,17 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Abbruchprüfungen im Core direkt auf `Task.checkCancellation()` umgestellt;
+  die bisherigen Prüfintervalle bleiben erhalten. Ein Add-on wurde verworfen:
+  Bei 100 Mio., 100 Workern,
+  Fortschritt und Tripelzahl an lagen die Mediane aus je drei Release-Läufen
+  bei 14,51 s mit und 15,05 s ohne Abbruchprüfung; vollständige Ziegellisten
+  und Tripelzahlen stimmen. Kein Laufzeitvorteil nachgewiesen.
+  Die vereinfachte direkte Prüfung erreichte im Anschluss einen Median von
+  14,59 s; die vollständigen Ergebnislisten blieben gleich.
+- Offene Vorhaben in ProjectNotes unter „Nächstes“ zusammengeführt und an den
+  aktuellen Stand von Fortschritt, Filtern und Ergebnisdarstellung angepasst.
+
 - Abbruchprüfungen beim Euklid-Skalieren auf jedes 1.024. Paar und bei der
   Seitenpaarzählung auf jede 4.096. Zeile reduziert; Fortschrittsmeldungen bleiben
   bei jedem 256. Paar. Release-Vergleich bis 100 Mio., 100 Worker, Fortschritt

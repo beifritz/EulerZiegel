@@ -19,7 +19,7 @@ enum EuclidSidePairSearch {
         pairs.reserveCapacity(min(maxEdge / 5, 1_000_000))
         guard maxM >= 2 else { return pairs }
         var generator = EuclidLegPairGenerator(mStart: 2, mEnd: maxM)
-        while let pair = try generator.next(checkCancellation: { try Task.checkCancellation() }) {
+        while let pair = try generator.next() {
             if pair.high.value <= maxEdge {
                 pairs.append(pair)
             }

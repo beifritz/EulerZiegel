@@ -18,15 +18,13 @@ enum SearchDispatcher {
         switch configuration.algorithm {
             case .euclid:
                 let prepared = try EuclidDirectSearch.prepare(
-                    aStart: configuration.edges.lowerBound, aEnd: configuration.edges.upperBound,
-                    checkCancellation: { try Task.checkCancellation() }
+                    aStart: configuration.edges.lowerBound, aEnd: configuration.edges.upperBound
                 )
                 return { range in
                     let report: ((Double) -> Void)? = progress.map { progress in
                         { progress.update(range: range, fraction: $0) }
                     }
                     return try EuclidDirectSearch.scan(prepared, largestEdges: range,
-                                               checkCancellation: { try Task.checkCancellation() },
                                                progress: report, countTriplets: countTriplets)
                 }
             case .bruteForce:
@@ -37,7 +35,6 @@ enum SearchDispatcher {
                     let bricks = try BruteForceDirectSearch.scan(
                         from: configuration.edges.lowerBound, to: configuration.edges.upperBound,
                         filters: configuration.filters, largestEdges: range,
-                        checkCancellation: { try Task.checkCancellation() },
                         progress: report
                     )
                     return RangeResult(largestEdgeRange: range, bricks: bricks)

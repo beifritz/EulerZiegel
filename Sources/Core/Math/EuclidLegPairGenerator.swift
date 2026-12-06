@@ -30,12 +30,11 @@ struct EuclidLegPairGenerator {
 	}
 
     /// Interner Generatorzugriff mit kooperativer Abbruchprüfung.
-    /// - Parameter checkCancellation: Prüfung während der Parametersuche.
     /// - Returns: Nächstes primitives Kathetenpaar oder nil.
-    /// - Throws: Den Fehler der Abbruchprüfung.
-    mutating func next(checkCancellation: () throws -> Void) rethrows -> LegPair? {
+    /// - Throws: `CancellationError` bei Task-Abbruch.
+    mutating func next() throws -> LegPair? {
 		while m <= endM {
-            if n == 1 { try checkCancellation() }
+            if n == 1 { try Task.checkCancellation() }
 			let currentM = m
 			let currentN = n
 

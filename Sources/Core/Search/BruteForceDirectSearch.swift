@@ -16,18 +16,16 @@ enum BruteForceDirectSearch {
     ///   - upperBound: Größte Kante.
     ///   - filters: Optionale Paritäts- und Residuenfilter.
     ///   - largestEdges: Optionaler Teilbereich für a; b und c behalten die globalen Grenzen.
-    ///   - checkCancellation: Kooperative Abbruchprüfung.
     ///   - progress: Optionaler Arbeitsstand des Teilbereichs.
     /// - Returns: Kanonisch sortierte Ziegel.
-    /// - Throws: Den Fehler der Abbruchprüfung.
+    /// - Throws: `CancellationError` bei Task-Abbruch.
 	static func scan(
 		from lowerBound: Edge,
 		to upperBound: Edge,
 		filters: BrickSearchFilters,
         largestEdges: ClosedRange<Edge>? = nil,
-        checkCancellation: () throws -> Void,
         progress: ((Double) -> Void)? = nil
-	) rethrows -> [Brick] {
+	) throws -> [Brick] {
 		guard lowerBound > 0, lowerBound < upperBound, upperBound <= EulerCore.maximumEdge,
               upperBound - lowerBound >= 2 else { return [] }
 
@@ -37,7 +35,7 @@ enum BruteForceDirectSearch {
         let last = min(upperBound, largestEdges?.upperBound ?? upperBound)
         guard first <= last else { return [] }
         for a in first...last {
-            try checkCancellation()
+            try Task.checkCancellation()
             if (a - first) & 255 == 0 {
                 progress?(Double(a - first) / Double(last - first + 1))
             }
