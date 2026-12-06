@@ -4,6 +4,60 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Redundante Euklid-Filter entfernt; Euklid akzeptiert derzeit nur `none`.
+  Paritäts- und Residuenfilter bleiben für Brute Force verfügbar.
+
+- Paritätsvorfilter für die dritte Fläche untersucht: Bis 100 Mio. sind
+  743.277.713 von 5.512.440.813 Partnerpaaren beidseitig ungerade (13,48 %).
+  Vorfilter verworfen: Release-Mediane 10 Mio./1 Worker 5,14 → 5,26 s,
+  100 Mio./100 Worker 13,86 → 14,14 s; je drei Läufe mit gleichen Ergebnissen.
+
+- 100-Millionen-Profil: 5.512.440.813 Prüfungen der dritten Fläche, davon
+  1.815.841 Treffer und 5.510.624.972 Nichttreffer; aus Partnerlisten gezählt.
+  Die temporäre Messausgabe wurde entfernt.
+
+- Zwei statt vier reservierte Partnerplätze erprobt und zurückgenommen:
+  Release-Mediane aus je drei Läufen 10 Mio./1 Worker 5,14 → 5,46 s und
+  100 Mio./100 Worker 13,86 → 14,16 s; Ergebniszahlen blieben gleich.
+
+- Partnerlisten-Verteilung für Euklid/SidePairs bis 100 Mio. untersucht:
+  54.319.675 belegte Zeilen, davon 39.836.892 mit höchstens vier Partnern;
+  Maximum 1.032 Partner bei a = 98.017.920. Temporäre Messausgabe entfernt.
+
+- Core-Fortschrittserfassung mit und ohne Progress-Objekt verglichen: Mediane
+  aus je drei Release-Läufen bei 10 Mio./1 Worker 5,13 s zu 5,10 s und bei
+  100 Mio./100 Worker 13,91 s zu 12,53 s. Ausgabe und Ergebnisse unverändert;
+  Fortschritts-Callbacks bleiben auch ohne Objekt teilweise bestehen.
+
+- Laufendes Mitzählen der Seitenpaare erprobt und zurückgenommen: Median bei
+  10 Mio./1 Worker 5,14 → 4,76 s, bei 100 Mio./100 Worker 13,86 → 14,26 s;
+  je drei Release-Läufe, identische Ergebnislisten und Tripelzahlen.
+
+- Euklid-Skalierung überspringt primitive Paare oberhalb des Bereichs vor den
+  Faktorgrenzen. Release-Mediane aus je drei Läufen: 10 Mio./1 Worker
+  5,18 → 5,14 s und 100 Mio./100 Worker 14,40 → 13,86 s; vollständige
+  Ergebnislisten und Tripelzahlen stimmen überein.
+
+- Nach erneuter Profilaufnahme Wiederverwendung des Kantenquadrats erprobt und
+  wegen kleinem, schwankendem Vorteil zurückgenommen: Release-Mediane aus je
+  drei Läufen 10 Mio./1 Worker 5,18 → 5,13 s, 100 Mio./100 Worker 14,40 →
+  14,09 s. Ergebnislisten und Tripelzahlen waren identisch.
+
+- Exakte Quadratprüfung verwendet eine gerundete Wurzelschätzung und prüft
+  deren Quadrat mit Überlauferkennung; die allgemeine Integer-Wurzel bleibt.
+  Release-Mediane aus je drei Läufen: 10 Mio./1 Worker 5,70 → 5,18 s;
+  100 Mio./100 Worker 15,90 → 14,40 s. Ergebnislisten und Tripelzahlen stimmen.
+
+- Archivierte Brute-Force-Releaseprofile mit aktuellem Stand wiederholt:
+  SidePairs bis 2.000 etwa 0,0236 s und 8,96 MiB, direkt bis 1.000 etwa
+  0,0161 s und 8,88 MiB (je zwei Reihen à sechs Messläufe nach Aufwärmen).
+  Vollständige Ergebnislisten und Counts waren innerhalb der Wiederholung gleich.
+
+- Experiment eines modulo-16-Vorfilters vor der Quadratwurzel verworfen:
+  Release-Mediane aus je drei Läufen 10 Mio./1 Worker 5,70 → 5,98 s und
+  100 Mio./100 Worker 15,90 → 15,73 s; kein belastbarer Gesamtvorteil.
+  Vollständige Ergebnislisten und Tripelzahlen stimmten überein.
+
 - Time-Profiler-Bestandsaufnahme des Array-Stands mit dem Ein-Worker-Profil:
   Quadratwurzel und Double-Konvertierung gehören zu den häufigen CPU-Stellen;
   der Logging-Datenstrom meldete einen Fehler, der CPU-Aufrufbaum war lesbar.

@@ -54,7 +54,7 @@ struct AlgorithmSelectionTests {
         for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
             for mode in [BrickSearchMode.direct, .sidePairs] {
                 let workers = [1, 3]
-                let filters: [BrickSearchFilters] = [[], .parity, .residues, [.parity, .residues]]
+                let filters: [BrickSearchFilters] = algorithm == .euclid ? [[]] : [[], .parity, .residues, [.parity, .residues]]
                 for workerCount in workers {
                     for filter in filters {
                         let config = try BrickSearchConfiguration(
@@ -66,6 +66,17 @@ struct AlgorithmSelectionTests {
                         #expect(result.tripletCount == (algorithm == .bruteForce && mode == .direct
                             ? nil : expectedCount))
                     }
+                }
+            }
+        }
+    }
+
+    @Test("Euklid akzeptiert derzeit keine optionalen Filter")
+    func euclidFiltersAreRejected() {
+        for mode in [BrickSearchMode.direct, .sidePairs] {
+            for filter: BrickSearchFilters in [.parity, .residues, [.parity, .residues]] {
+                #expect(throws: BrickSearchError.unsupportedEuclidFilters) {
+                    try BrickSearchConfiguration(from: 1, to: 240, algorithm: .euclid, mode: mode, filters: filter)
                 }
             }
         }
@@ -132,11 +143,11 @@ extension AlgorithmSelectionTests {
 }
 
 extension AlgorithmSelectionTests {
-    @Test func mnFiltersAtUpperBoundary() throws {
+    @Test func mnUpperBoundary() throws {
         let maximum = EulerCore.maximumEdge
         let scale = maximum / 4
         let config = try BrickSearchConfiguration(
-            from: 3 * scale, to: maximum, filters: [.parity, .residues]
+            from: 3 * scale, to: maximum
         )
         let result = try EuclidSidePairSearch.searchSidePairs(configuration: config, largestEdges: (4 * scale)...(4 * scale),
                                   primitives: [LegPair(high: 4, low: 3)])

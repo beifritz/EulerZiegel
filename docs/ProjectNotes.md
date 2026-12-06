@@ -36,10 +36,17 @@ frühere Planungsstände bleiben über Git nachvollziehbar.
   vergleichen. Experimentmessungen dienen als Vergleichsbasis, nicht automatisch
   als Messwerte des jetzigen Core. Bei nachgewiesenem Engpass mit Instruments
   prüfen; Inlining, Bitmasken oder andere Hotpath-Änderungen erst daraus ableiten.
-- Kosten und Nutzen der optionalen Filter später messen. Bei korrekt erzeugten
-  MN-Seitenpaaren sind die aktuellen Paritäts-/Residuenprüfungen redundant;
-  sie bleiben auf Wunsch von [VI] vorerst trotzdem wählbar.
+- Kosten und Nutzen der optionalen Filter für Brute Force später messen.
+  Für Euklid sind derzeit keine optionalen Filter vorgesehen; andere geeignete
+  Filter können später untersucht werden.
 
 GPU-Ansätze und Rechenzentrumsbetrieb bleiben zurückgestellt.
 
 ## Nächstes
+
+- Kosten der Core-Fortschrittserfassung bei vielen Workern untersuchen und
+  Möglichkeiten zur Verringerung prüfen. Fortschritt bleibt bei weiteren
+  Hotpath-Vergleichen standardmäßig eingeschaltet; Messungen ohne Fortschritt
+  dienen zur Einordnung seines Anteils.
+- Einen dauerhaften Schalter zum Abschalten des Fortschritts für Messungen später
+  prüfen; Platzierung und Bedienung (Profil, CLI oder Messwerkzeug) sind offen.

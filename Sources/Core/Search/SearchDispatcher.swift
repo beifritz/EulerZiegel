@@ -18,7 +18,7 @@ enum SearchDispatcher {
             case .euclid:
                 let prepared = try EuclidDirectSearch.prepare(
                     aStart: configuration.edges.lowerBound, aEnd: configuration.edges.upperBound,
-                    filters: configuration.filters, checkCancellation: { try Task.checkCancellation() }
+                    checkCancellation: { try Task.checkCancellation() }
                 )
                 return { range in
                     try EuclidDirectSearch.scan(prepared, largestEdges: range,

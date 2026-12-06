@@ -248,8 +248,11 @@ private struct ProfileEditor: View {
             Picker("Filter", selection: $viewModel.profile.filters) {
                 Text("Keine").tag(RunProfile.Filters.none)
                 Text("Parität").tag(RunProfile.Filters.parity)
+                    .disabled(viewModel.profile.algorithm == .euclid)
                 Text("Residuen").tag(RunProfile.Filters.residues)
+                    .disabled(viewModel.profile.algorithm == .euclid)
                 Text("Parität + Residuen").tag(RunProfile.Filters.parityAndResidues)
+                    .disabled(viewModel.profile.algorithm == .euclid)
             }
 
         }

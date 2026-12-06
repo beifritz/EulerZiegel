@@ -325,6 +325,16 @@ extension MathHelpersTests {
         }
         #expect(integerSquareRoot(UInt64(0)) == 0)
         #expect(integerSquareRoot(UInt64.max) == 4_294_967_295)
+        #expect(perfectSquareRoot(UInt64.max) == nil)
+        var state: UInt64 = 0x1234_5678_9abc_def0
+        for _ in 0..<20_000 {
+            state = state &* 6_364_136_223_846_793_005 &+ 1
+            let root = state >> 32
+            let square = root * root
+            #expect(perfectSquareRoot(square) == Int(root))
+            if root > 1 { #expect(perfectSquareRoot(square - 1) == nil) }
+            if square < UInt64.max { #expect(perfectSquareRoot(square + 1) == (root == 0 ? 1 : nil)) }
+        }
         let squares = Set((0...100).map { $0 * $0 })
         for value in 0...10_000 {
             #expect((perfectSquareRoot(SquareSum(value)) != nil) == squares.contains(value))

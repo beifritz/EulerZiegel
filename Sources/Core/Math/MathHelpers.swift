@@ -35,6 +35,9 @@ func integerSquareRoot(_ value: UInt64) -> UInt64 {
 
 /// Liefert die ganzzahlige Wurzel eines Quadrats, sonst nil.
 func perfectSquareRoot(_ value: SquareSum) -> Int? {
-    let root = integerSquareRoot(value)
-    return root * root == value ? Int(root) : nil
+    // Für UInt64 liegt die Double-Wurzelschätzung weniger als 0,5 von der
+    // ganzzahligen Wurzel eines Quadrats entfernt. Quadrieren prüft exakt.
+    let root = UInt64(Double(value).squareRoot().rounded())
+    let (square, overflow) = root.multipliedReportingOverflow(by: root)
+    return !overflow && square == value ? Int(root) : nil
 }

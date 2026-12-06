@@ -27,7 +27,7 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - Paritätsfilter (`parity`): Vermeidet zwei ungerade Kanten. Direkte Brute Force verwendet dafür Paritätsschritte (früher `odd-stride`), SidePairs und Euklid/Direkt überspringen solche Kathetenpaare.
 - Residuenfilter (`residues`): Optionaler Modulo-16-Vorfilter in allen vier Suchwegen. Unabhängig von `parity` kombinierbar; bei Brute Force folgt die exakte Quadratprüfung.
 
-- MN-Filter: `parity` und `residues` prüfen skalierte MN-Seitenpaare vor dem Eintrag in den Graphen (Direkt) oder die Seitentabelle (SidePairs). Bei korrekter Erzeugung bestehen alle Paare diese zusätzlichen Prüfungen.
+- MN-Filter: Für Euklid/MN sind derzeit keine optionalen Filter verfügbar; die Paritäts- und Residuenfilter sind für Brute Force wählbar.
 
 - SearchDispatcher: Interne Auswahl und Vorbereitung der Bereichsfunktion.
 - Bereichsausführung: `RangeExecutor` startet für `EulerCore.batches` begrenzt viele Worker und liefert fertige Bereiche.

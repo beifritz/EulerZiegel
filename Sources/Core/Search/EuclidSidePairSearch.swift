@@ -41,12 +41,13 @@ enum EuclidSidePairSearch {
     /// Skaliert primitive Kathetenpaare in den Bereich der größten Kante.
     private static func scalePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, primitives: [LegPair], pairs: inout SidePairCollector.SidePairs, bricks: inout [Brick], progress: ((Double) -> Void)?) throws {
         let minimum = configuration.edges.lowerBound
-        let checkResidues = configuration.filters.contains(.residues)
         for (index, pair) in primitives.enumerated() {
             if index & 255 == 0 {
                 try Task.checkCancellation()
                 progress?(Double(index) / Double(primitives.count))
             }
+            // Oberhalb des Bereichs gibt es keinen positiven Skalierungsfaktor.
+            guard pair.high.value <= largestEdges.upperBound else { continue }
             let first = (largestEdges.lowerBound - 1) / pair.high.value + 1
             let last = largestEdges.upperBound / pair.high.value
             guard first <= last else { continue }
@@ -54,10 +55,6 @@ enum EuclidSidePairSearch {
                 let low = pair.low.value * scale
                 guard low >= minimum else { continue }
                 let high = pair.high.value * scale
-                // Bei gültigen MN-Paaren redundant; dieselben Filter sind bewusst wählbar.
-                guard configuration.filters.allowsParity(high, low) else { continue }
-                if checkResidues,
-                   !configuration.filters.allowsSquareCandidate(pair.sumOfSquares) { continue }
                 SidePairCollector.addPair(high: Side(high), low: Side(low), firstEdge: largestEdges.lowerBound, pairs: &pairs, bricks: &bricks)
             }
         }

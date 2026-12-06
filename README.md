@@ -67,7 +67,8 @@ Bereichsgröße 100.000 und CLI-Suchbereich `1...100`.
 | `euclid` | Ursprüngliche Tripelreferenz | MN-Seitenpaare mit gemeinsamer Ziegelsuche |
 | `brute-force` | Direkte Kantenkombinationen | Brute-Force-Seitenpaare mit gemeinsamer Ziegelsuche |
 
-`--filters none|parity|residues|parity,residues` gilt für alle vier Suchwege.
+`--filters none|parity|residues|parity,residues` gilt für Brute Force;
+bei Euklid ist derzeit ausschließlich `none` zulässig.
 `parity` vermeidet zwei ungerade Kanten (bei direkter Brute Force über
 Paritätsschritte), `residues` prüft mögliche Quadratreste modulo 16.
 Euklid prüft skalierte Kathetenpaare vor dem Graphen- beziehungsweise
@@ -103,7 +104,7 @@ Bereichsgröße, Algorithmus und Ausführung (Direkt/SidePairs) sind editierbar.
 Zahlenfelder verwenden die regionale Formatierung von SwiftUI und übernehmen gültige
 Eingaben bei Abschluss der Bearbeitung. Ungültiger Text übernimmt keinen neuen Zahlenwert.
 Alle
-Filteroptionen sind immer verfügbar. Filter, Workerzahl und Bereichsgröße
+Bei Euklid ist derzeit nur der Filter „Keine“ verfügbar. Filter, Workerzahl und Bereichsgröße
 bleiben beim Algorithmus- und Moduswechsel erhalten.
 
 **Profil laden…** und **Profil speichern…** verwenden dasselbe JSON-Format wie

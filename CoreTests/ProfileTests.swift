@@ -226,7 +226,7 @@ extension ProfileTests {
         #expect(defaults.profile.rangeSize == 100_000)
         for algorithm in ["euclid", "brute-force"] {
             for mode in ["direct", "side-pairs"] {
-                for filter in ["none", "parity", "residues", "parity,residues"] {
+                for filter in (algorithm == "euclid" ? ["none"] : ["none", "parity", "residues", "parity,residues"]) {
                     let options = try CLIOptions.parse([
                         "--algo", algorithm, "--mode", mode, "--filters", filter,
                         "--workers", "3", "--range-size", "71"
@@ -239,6 +239,9 @@ extension ProfileTests {
                     #expect(try RunProfileStore.decode(RunProfileStore.encode(options.profile)) == options.profile)
                 }
             }
+        }
+        #expect(throws: ProfileError.self) {
+            try CLIOptions.parse(["--algo", "euclid", "--filters", "parity"])
         }
     }
 

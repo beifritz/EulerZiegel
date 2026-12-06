@@ -36,7 +36,7 @@ public struct BrickSearchConfiguration: Sendable {
     ///   - end: Größte Kante, mindestens start und höchstens EulerCore.maximumEdge.
     ///   - algorithm: Euklid oder Brute Force.
     ///   - mode: Direkte Referenz oder Seitenpaare.
-    ///   - filters: Optionale Paritäts- und Residuenfilter für alle Suchwege.
+    ///   - filters: Optionale Paritäts- und Residuenfilter für Brute Force; bei Euklid leer.
     ///   - workers: Positive maximale Anzahl gleichzeitig berechneter Bereiche.
     ///   - rangeSize: Positive Anzahl größter Kanten pro Bereich.
     /// - Throws: BrickSearchError bei ungültigen Werten oder Kombinationen.
@@ -53,6 +53,9 @@ public struct BrickSearchConfiguration: Sendable {
         let parallel = try RangeConfiguration(rangeSize: rangeSize, maximumConcurrentTasks: workers)
         guard filters.isSubset(of: [.parity, .residues]) else {
             throw BrickSearchError.invalidFilters
+        }
+        guard algorithm != .euclid || filters.isEmpty else {
+            throw BrickSearchError.unsupportedEuclidFilters
         }
         self.edges = start...end
         self.algorithm = algorithm

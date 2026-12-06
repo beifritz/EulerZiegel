@@ -323,6 +323,8 @@ extension ScanLifecycleTests {
         #expect(reference.rangeSize == 71)
         #expect(reference.filters == .parityAndResidues)
         model.profile.algorithm = .euclid
+        #expect(throws: (any Error).self) { try model.makeProfile() }
+        model.profile.filters = .none
         model.scan()
         await model.scanTask?.value
         #expect(model.brickCount == 1)

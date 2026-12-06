@@ -19,8 +19,4 @@ struct LegPair: Hashable, Sendable {
         self.low = Side(min(high, low))
     }
 
-    /// Summe der Kathetenquadrate; nur aufrufen, wenn die Summe in UInt64 passt.
-    var sumOfSquares: SquareSum {
-		high.square + low.square
-	}
 }

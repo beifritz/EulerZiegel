@@ -18,6 +18,7 @@ public enum BrickSearchError: LocalizedError, Equatable, Sendable {
     case invalidEdgeRange
     case invalidParallelConfiguration
     case invalidFilters
+    case unsupportedEuclidFilters
 
     /// Verständliche Erklärung einer ungültigen Suchkonfiguration.
     public var errorDescription: String? {
@@ -25,6 +26,7 @@ public enum BrickSearchError: LocalizedError, Equatable, Sendable {
         case .invalidEdgeRange: "Kanten müssen zwischen 1 und \(EulerCore.maximumEdge) liegen; Ende muss mindestens Start sein."
         case .invalidParallelConfiguration: "Workerzahl und Bereichsgröße müssen größer als null sein."
         case .invalidFilters: "Gültige Filter sind parity und residues."
+        case .unsupportedEuclidFilters: "Euklid unterstützt derzeit nur Filter none."
         }
     }
 }
