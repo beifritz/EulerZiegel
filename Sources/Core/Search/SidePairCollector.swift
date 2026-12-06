@@ -36,8 +36,8 @@ enum SidePairCollector {
         progress?(1)
         guard countTriplets else { return (nil, bricks) }
         var count = 0
-        for partners in pairs {
-            try Task.checkCancellation()
+        for (index, partners) in pairs.enumerated() {
+            if index & 1023 == 0 { try Task.checkCancellation() }
             count += partners.count
         }
         return (count, bricks)

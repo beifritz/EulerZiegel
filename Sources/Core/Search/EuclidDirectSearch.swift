@@ -71,8 +71,8 @@ enum EuclidDirectSearch {
             aStart: aStart, aEnd: aEnd, checkCancellation: checkCancellation
         )
         var connectedLegs: [Side: Set<Side>] = [:]
-        for pair in pairs {
-            try checkCancellation()
+        for (index, pair) in pairs.enumerated() {
+            if index & 1023 == 0 { try checkCancellation() }
             // Die Suche fragt Paare nur von der größeren zur kleineren Kathete ab.
 			connectedLegs[pair.high, default: []].insert(pair.low)
         }
@@ -95,14 +95,14 @@ enum EuclidDirectSearch {
         var count = 0
         for (index, entry) in prepared.connectedLegs.enumerated() {
             let (a, connected) = entry
-            try checkCancellation()
+            if index & 1023 == 0 { try checkCancellation() }
             if index & 255 == 0 { progress?(Double(index) / Double(prepared.connectedLegs.count)) }
             guard largestEdges.contains(a.value) else { continue }
             if countTriplets { count += connected.count }
             let partners = connected.filter { $0 < a }.sorted(by: >)
             guard partners.count >= 2 else { continue }
             for i in 0..<(partners.count - 1) {
-                try checkCancellation()
+                if i & 255 == 0 { try checkCancellation() }
                 let b = partners[i]
                 for j in (i + 1)..<partners.count {
                     let c = partners[j]

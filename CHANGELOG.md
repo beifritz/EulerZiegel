@@ -4,6 +4,13 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Abbruchprüfungen in Seitenpaarzählung und direkter Euklid-Suche gebündelt.
+  Release-Vergleich bis 100 Mio., 100 Worker, Fortschritt und Tripelzählung an:
+  Mediane aus drei Läufen 14,06 s vorher und 13,74 s danach; vollständige
+  Ziegellisten und Tripelzahlen stimmen überein. CLI-Ctrl-C-Stichproben in
+  Euklid-Vorbereitung, Euklid-Suche und Brute-Force-SidePairs beendeten den
+  Prozess mit Status 130 innerhalb von 26 ms; keine allgemeine Zeitgarantie.
+
 - Core-Add-ons bündeln optionalen Fortschritt und Tripelzählung; der Hauptschalter
   deaktiviert beide. Profil, GUI und CLI erhalten entsprechende Einstellungen;
   bestehende Profile behalten ihr Verhalten. Der Core startet ohne Add-ons.

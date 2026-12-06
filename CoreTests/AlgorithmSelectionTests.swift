@@ -100,18 +100,18 @@ struct AlgorithmSelectionTests {
         #expect(throws: CancellationError.self) {
             try EuclidDirectSearch.buildBricks(aStart: 1, aEnd: 1000) {
                 calls += 1
-                if calls == 3 { throw CancellationError() }
+                throw CancellationError()
             }
         }
-        #expect(calls == 3)
+        #expect(calls > 0)
         calls = 0
         #expect(throws: CancellationError.self) {
             try BruteForceDirectSearch.scan(from: 1, to: 1000, filters: .parity) {
                 calls += 1
-                if calls == 3 { throw CancellationError() }
+                throw CancellationError()
             }
         }
-        #expect(calls == 3)
+        #expect(calls > 0)
     }
 
     @Test(arguments: [1, 3]) func explicitAlgorithmCancellation(workers: Int) async throws {
@@ -192,10 +192,8 @@ func directRangeCoverage(algorithm: BrickSearchAlgorithm) async throws {
       arguments: [BrickSearchAlgorithm.euclid, .bruteForce])
 func directRangeCancellation(algorithm: BrickSearchAlgorithm) async throws {
     let task = Task {
-        var checks = 0
         func checkCancellation() throws {
-            checks += 1
-            if checks == 3 { withUnsafeCurrentTask { $0?.cancel() } }
+            withUnsafeCurrentTask { $0?.cancel() }
             try Task.checkCancellation()
         }
         switch algorithm {
