@@ -3,6 +3,13 @@ enum SidePairCollector {
     typealias SidePairs = [[Side]]
 
     /// Ergänzt ein Seitenpaar und prüft es mit allen bisherigen Partnern auf Ziegel.
+    /// - Parameters:
+    ///   - high: Größere Kathete im Bereich.
+    ///   - low: Kleinere Kathete des gültigen Seitenpaars.
+    ///   - firstEdge: Untergrenze des Bereichs für die Array-Indizierung.
+    ///   - pairs: Partnerlisten für die Kanten des Bereichs.
+    ///   - bricks: Bisher gefundene Ziegel.
+    /// - Precondition: Das Paar ist gültig und `high` liegt im Array-Bereich.
     static func addPair(high: Side, low: Side, firstEdge: Edge, pairs: inout SidePairs, bricks: inout [Brick]) {
         let index = high.value - firstEdge
         if pairs[index].isEmpty {
@@ -18,6 +25,12 @@ enum SidePairCollector {
     }
 
     /// Zählt Seitenpaare und sortiert die gefundenen Ziegel.
+    /// - Parameters:
+    ///   - pairs: Partnerlisten für den Bereich.
+    ///   - bricks: Gefundene Ziegel.
+    ///   - progress: Optionale Rückmeldung des Arbeitsstands.
+    /// - Returns: Anzahl der Seitenpaare und sortierte Ziegel.
+    /// - Throws: `CancellationError` bei Task-Abbruch während der Zählung.
     static func finish(pairs: SidePairs, bricks: [Brick], progress: ((Double) -> Void)?) throws -> (sidePairCount: Int, bricks: [Brick]) {
         progress?(1)
         var count = 0

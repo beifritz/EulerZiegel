@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Swift-DocC-Kommentare an Filtervertrag, Abbruch, Fortschritt und aktuelle
+  Suchwege angepasst; mathematische Voraussetzungen ergänzt.
+
+- Hotpath-Diagramm, Glossar und README an aktuelle Quadratprüfung und Filter
+  angepasst; Brick-Tests verwenden gültige Ziegel statt ungültiger Testwerte.
+
 - Redundante Euklid-Filter entfernt; Euklid akzeptiert derzeit nur `none`.
   Paritäts- und Residuenfilter bleiben für Brute Force verfügbar.
 

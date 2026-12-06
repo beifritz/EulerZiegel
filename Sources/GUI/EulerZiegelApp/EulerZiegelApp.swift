@@ -1,4 +1,4 @@
-// Zweck: Minimalstes SwiftUI-Control-Panel (kein Core-Code im GUI).
+// Einstiegspunkt der SwiftUI-Oberfläche.
 import SwiftUI
 
 #if EULER_GUI

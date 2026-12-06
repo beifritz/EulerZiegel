@@ -6,11 +6,11 @@ flowchart TD
     PREP --> PRIMITIVES["Einmalige Vorbereitung<br/>primitive Kathetenpaare erzeugen"]
     PRIMITIVES --> WORKERS["Task-Gruppe<br/>Bereiche begrenzt parallel ausführen"]
     WORKERS --> SCALE["scalePairs<br/>primitive Paare im Bereich skalieren"]
-    SCALE --> FILTER["Untergrenze und gewählte Filter prüfen"]
+    SCALE --> FILTER["Bereichs- und Untergrenze prüfen"]
     FILTER --> ADD["SidePairCollector.addPair<br/>bisherige Partner derselben großen Kante"]
     ADD --> DIAG["Side.perfectFaceDiagonal<br/>Quadratsumme beider Partner"]
     DIAG --> SQUARE["perfectSquareRoot<br/>auf exaktes Quadrat prüfen"]
-    SQUARE --> ROOT["integerSquareRoot<br/>Wurzel schätzen und korrigieren"]
+    SQUARE --> ROOT["Double-Wurzel runden<br/>Quadrat auf Überlauf und Gleichheit prüfen"]
     ROOT --> MATCH{"Ganzzahlige<br/>Flächendiagonale?"}
     MATCH -->|ja| BRICK["Brick aus bereits geprüften Kanten"]
     MATCH -->|nein| NEXT{"Weitere Partner?"}

@@ -1,6 +1,10 @@
 /// Seitenpaarsuche durch direkte Prüfung der Flächendiagonalen.
 enum BruteForceSidePairSearch {
     /// Sucht in einem Bereich größter Kanten.
+    /// - Parameters:
+    ///   - configuration: Globale Suchgrenzen und Einstellungen.
+    ///   - largestEdges: Bereich der größten Kante.
+    ///   - progress: Optionale Rückmeldung des Arbeitsstands im Bereich.
     /// - Returns: Anzahl der Seitenpaare und sortierte Ziegel.
     /// - Throws: CancellationError bei Task-Abbruch.
     static func searchSidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, progress: ((Double) -> Void)? = nil) throws -> (sidePairCount: Int, bricks: [Brick]) {
@@ -35,6 +39,11 @@ enum BruteForceSidePairSearch {
     }
 
     /// Bereitet die Bereichsfunktion für den Suchlauf vor.
+    /// - Parameters:
+    ///   - configuration: Globale Suchkonfiguration.
+    ///   - progress: Optionaler gemeinsam genutzter Fortschritt.
+    /// - Returns: Bereichsfunktion für die direkte Paarprüfung.
+    /// - Throws: `CancellationError` bei Task-Abbruch.
     static func prepare(_ configuration: BrickSearchConfiguration, progress: BrickSearchProgress? = nil) throws -> RangeWorker {
         try Task.checkCancellation()
         return { range in

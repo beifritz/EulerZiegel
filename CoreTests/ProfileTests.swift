@@ -217,7 +217,7 @@ func storedProfiles(path: String) throws {
 }
 
 extension ProfileTests {
-    @Test("CLI und Profil erhalten alle Algorithmus-, Modus- und Filterkombinationen")
+    @Test("CLI und Profil erhalten alle zulässigen Algorithmus-, Modus- und Filterkombinationen")
     func cliAlgorithms() throws {
         let defaults = try CLIOptions.parse([])
         #expect(defaults.profile.algorithm == .euclid)

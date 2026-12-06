@@ -236,13 +236,13 @@ struct SearchCountTests {
 
 @Suite("Euler-Ziegel")
 struct BrickTests {
-    @Test("Brick berechnet das Volumen auch an der Suchgrenze exakt")
-    func volume() {
-        #expect(Brick(uncheckedA: 240, b: 117, c: 44).volume == 1_235_520)
-        let maximum = EulerCore.maximumEdge
-        let expected = Decimal(maximum) * Decimal(maximum) * Decimal(maximum)
-        #expect(Brick(uncheckedA: maximum, b: maximum, c: maximum).volume == expected)
-        #expect(Brick(uncheckedA: 4, b: 3, c: 0).volume == 0)
+    @Test("Brick berechnet das Volumen auch nahe der Suchgrenze exakt")
+    func volume() throws {
+        let small = try #require(Brick(a: 240, b: 117, c: 44))
+        #expect(small.volume == 1_235_520)
+        let scale = EulerCore.maximumEdge / 240
+        let large = try #require(Brick(a: 240 * scale, b: 117 * scale, c: 44 * scale))
+        #expect(large.volume == Decimal(1_235_520) * Decimal(scale) * Decimal(scale) * Decimal(scale))
     }
 
     @Test("Flächentripel eines bekannten Ziegels")
@@ -280,12 +280,12 @@ struct BrickTests {
     }
 
     @Test("Kanten werden kanonisch sortiert")
-    func canonicalOrdering() {
-        let brick = Brick(uncheckedA: 3, b: 10, c: 7)
+    func canonicalOrdering() throws {
+        let brick = try #require(Brick(a: 44, b: 240, c: 117))
 
-        #expect(brick.a == 10)
-        #expect(brick.b == 7)
-        #expect(brick.c == 3)
+        #expect(brick.a == 240)
+        #expect(brick.b == 117)
+        #expect(brick.c == 44)
     }
 
     @Test("Scan findet den kleinsten bekannten Euler-Ziegel")
@@ -343,10 +343,7 @@ extension MathHelpersTests {
 }
 
 @Test("Primitivität prüft den gemeinsamen ggT aller drei positiven Kanten")
-func brickPrimitivity() {
-    #expect(Brick(uncheckedA: 240, b: 117, c: 44).isPrimitive)
-    #expect(!Brick(uncheckedA: 480, b: 234, c: 88).isPrimitive)
-    #expect(Brick(uncheckedA: 6, b: 10, c: 15).isPrimitive)
-    #expect(!Brick(uncheckedA: 1, b: 1, c: 0).isPrimitive)
-    #expect(!Brick(uncheckedA: 1, b: 1, c: Int.min).isPrimitive)
+func brickPrimitivity() throws {
+    #expect(try #require(Brick(a: 240, b: 117, c: 44)).isPrimitive)
+    #expect(!(try #require(Brick(a: 480, b: 234, c: 88))).isPrimitive)
 }

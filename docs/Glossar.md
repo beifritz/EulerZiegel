@@ -3,7 +3,7 @@
 Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolgen ausschließlich hier. Kurz, präzise, deutsch.
 
 - Hotpath: Kritischer Codepfad mit größtem Zeitanteil. Mit Instruments finden, zuerst optimieren.
-- Integer-Sqrt: `integerSquareRoot` korrigiert eine Gleitkommaschätzung per Integer-Division in beide Richtungen; `perfectSquareRoot` prüft anschließend exakt auf ein Quadrat.
+- Integer-Sqrt: `integerSquareRoot` korrigiert eine Gleitkommaschätzung per Integer-Division; `perfectSquareRoot` prüft das gerundete Wurzelquadrat mit Überlauferkennung.
 - Kanonische Form: Eindeutige Ordnung, z. B. `A > B > C` für `Brick`. Verhindert Duplikate, vereinfacht Hashing.
 - Deterministische Reduktion: Parallele Teilergebnisse in fester Reihenfolge zusammenführen → reproduzierbare Läufe.
 - Overflow-Sicherheit: Zwischenwerte (z. B. `b*b + c*c`) dürfen Typ nicht überlaufen; bei Bedarf lokal `UInt128`.
@@ -12,20 +12,17 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - Golden-Run: Referenzlauf (z. B. `a ≤ 10_000`) mit bekannter Trefferzahl/Beispielen für Regressionstests.
 - ns/op: Nanosekunden pro Operation. Mikrometrik für Hotpath-Optimierungen.
 - mn: Euclid-Parametrisierung (m>n≥1, gcd=1, (m−n) ungerade); optional Skalierung `k`.
-- ij: Generischer 2D-Indexraum (i>j, j≥0; TriangularIndex); explorativ/didaktisch, nicht im Core-Hotpath.
 - Filter-Vertrag: Optionale Paritäts- und Residuenfilter prüfen notwendige Bedingungen; die anschließende Quadratprüfung ist exakt.
 - LegPair: Internes kanonisches Kathetenpaar (`high`, `low`); eine Hypotenuse wird nicht gespeichert.
 - EuclidLegPairGenerator: Interner gemeinsamer Generator primitiver Kathetenpaare für beide Euklid-Wege; Skalierung erfolgt in den Suchverfahren.
 - EuclidParameters: Interner Werttyp für Euclid-Parameter (`m>n≥1`).
-- MNIndexIterator: Iterator, der einen linearen Index deterministisch auf `(m,n)` im Dreiecksbereich abbildet.
-- TriangularIndexExperimental: Exploratives Traversal im oberen Dreieck (i>j); nicht im Core/Hotpath.
 
 - Algorithmus: `euclid` oder `brute-force`; unabhängig vom Ausführungsmodus.
 - Ausführungsmodus: `direct` verwendet die ursprüngliche Referenz, `side-pairs` eine Seitentabelle mit integrierter Ziegelprüfung. Standard ist Euklid/SidePairs.
 - SidePair-Erzeugung: Euklid erzeugt Paare über m/n, Brute Force prüft Kathetenpaare direkt. Beide prüfen beim Eintragen eines Paars die dritte Fläche.
 - Bereichsverarbeitung: Gemeinsamer Ablauf für disjunkte Bereiche größter Kanten. Kleinere Partner beachten die globalen Grenzen; alle vier Suchwege unterstützen mehrere Worker und Bereichsgrößen.
-- Paritätsfilter (`parity`): Vermeidet zwei ungerade Kanten. Direkte Brute Force verwendet dafür Paritätsschritte (früher `odd-stride`), SidePairs und Euklid/Direkt überspringen solche Kathetenpaare.
-- Residuenfilter (`residues`): Optionaler Modulo-16-Vorfilter in allen vier Suchwegen. Unabhängig von `parity` kombinierbar; bei Brute Force folgt die exakte Quadratprüfung.
+- Paritätsfilter (`parity`): Vermeidet bei Brute Force zwei ungerade Kanten; der direkte Weg verwendet Paritätsschritte.
+- Residuenfilter (`residues`): Optionaler Modulo-16-Vorfilter für Brute Force, unabhängig von `parity` kombinierbar; anschließend folgt die exakte Quadratprüfung.
 
 - MN-Filter: Für Euklid/MN sind derzeit keine optionalen Filter verfügbar; die Paritäts- und Residuenfilter sind für Brute Force wählbar.
 

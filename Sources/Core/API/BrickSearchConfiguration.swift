@@ -21,8 +21,11 @@ public struct BrickSearchConfiguration: Sendable {
 
     /// Globale Grenzen für alle drei Kanten.
     public let edges: ClosedRange<Edge>
+    /// Gewähltes mathematisches Verfahren.
     public let algorithm: BrickSearchAlgorithm
+    /// Gewählte Ausführungsart.
     public let mode: BrickSearchMode
+    /// Gewählte optionale Filter.
     public let filters: BrickSearchFilters
     /// Maximale Anzahl gleichzeitig berechneter Bereiche.
     public var workers: Int { parallel.maximumConcurrentTasks }

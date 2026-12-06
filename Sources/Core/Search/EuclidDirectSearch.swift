@@ -87,6 +87,7 @@ enum EuclidDirectSearch {
     ///   - prepared: Einmal vorbereiteter globaler Tripelgraph.
     ///   - largestEdges: Disjunkter Teilbereich für die größte Ziegelkante.
     ///   - checkCancellation: Kooperative Abbruchprüfung.
+    ///   - progress: Optionale Rückmeldung des Arbeitsstands im Bereich.
     /// - Returns: Eindeutige Ziegel und Tripelcount, zugeordnet nach größter Kathete.
     /// - Throws: Den Fehler der Abbruchprüfung.
     static func scan(_ prepared: Prepared, largestEdges: ClosedRange<Edge>,

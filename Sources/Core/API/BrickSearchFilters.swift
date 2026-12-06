@@ -1,4 +1,4 @@
-/// Optionale Vorfilter für alle Suchwege.
+/// Optionale Vorfilter für Brute-Force-Suchwege; Euklid verwendet derzeit keine.
 public struct BrickSearchFilters: OptionSet, Sendable {
     public let rawValue: UInt8
     /// Erstellt eine Filtermenge; die Suchkonfiguration prüft unbekannte Bits.
@@ -9,7 +9,7 @@ public struct BrickSearchFilters: OptionSet, Sendable {
     public static let residues = Self(rawValue: 2)
 }
 
-/// Gemeinsamer optionaler Residuenfilter vor der exakten Quadratprüfung.
+/// Interne Prüfungen der optionalen Filter vor der exakten Quadratprüfung.
 extension BrickSearchFilters {
     /// Prüft die notwendige Parität zweier Katheten.
     /// - Parameters:

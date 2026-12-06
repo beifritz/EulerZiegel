@@ -10,13 +10,14 @@
 /// Die Schleifen erzeugen ausschließlich kanonische Kombinationen
 /// `a > b > c`. Dadurch entstehen keine Duplikate.
 enum BruteForceDirectSearch {
-    /// Prüft Kantenkombinationen direkt; ohne Callback erfolgt keine Abbruchprüfung.
+    /// Prüft Kantenkombinationen direkt und ruft die Abbruchprüfung auf.
     /// - Parameters:
     ///   - lowerBound: Kleinste positive Kante.
     ///   - upperBound: Größte Kante.
     ///   - filters: Optionale Paritäts- und Residuenfilter.
     ///   - largestEdges: Optionaler Teilbereich für a; b und c behalten die globalen Grenzen.
     ///   - checkCancellation: Kooperative Abbruchprüfung.
+    ///   - progress: Optionaler Arbeitsstand des Teilbereichs.
     /// - Returns: Kanonisch sortierte Ziegel.
     /// - Throws: Den Fehler der Abbruchprüfung.
 	static func scan(

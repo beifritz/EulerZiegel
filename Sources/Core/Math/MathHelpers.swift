@@ -16,6 +16,7 @@ import Foundation
 ///   - x: Erster Wert.
 ///   - y: Zweiter Wert.
 /// - Returns: Der nichtnegative größte gemeinsame Teiler beider Werte.
+/// - Precondition: Keiner der Werte ist `Int.min`.
 @inline(__always)
 func gcd(_ x: Int, _ y: Int) -> Int {
 	var a = abs(x)
@@ -24,7 +25,9 @@ func gcd(_ x: Int, _ y: Int) -> Int {
 	return a
 }
 
-/// Ganzzahlige Quadratwurzel für 64-Bit-Quadratsummen.
+/// Rundet die Quadratwurzel eines 64-Bit-Werts nach unten ab.
+/// - Parameter value: Nichtnegativer Radikand.
+/// - Returns: Die größte ganze Zahl, deren Quadrat höchstens `value` ist.
 func integerSquareRoot(_ value: UInt64) -> UInt64 {
     if value < 2 { return value }
     var root = UInt64(Double(value).squareRoot())
@@ -33,7 +36,9 @@ func integerSquareRoot(_ value: UInt64) -> UInt64 {
     return root
 }
 
-/// Liefert die ganzzahlige Wurzel eines Quadrats, sonst nil.
+/// Prüft, ob ein 64-Bit-Wert ein Quadrat ist.
+/// - Parameter value: Nichtnegativer Radikand.
+/// - Returns: Die ganzzahlige Wurzel bei einem Quadrat, sonst `nil`.
 func perfectSquareRoot(_ value: SquareSum) -> Int? {
     // Für UInt64 liegt die Double-Wurzelschätzung weniger als 0,5 von der
     // ganzzahligen Wurzel eines Quadrats entfernt. Quadrieren prüft exakt.

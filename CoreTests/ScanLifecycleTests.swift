@@ -296,11 +296,12 @@ func brickDetailsArithmetic() throws {
     #expect(row.faceDiagonalAC == 244)
     #expect(row.faceDiagonalBC == 125)
     #expect(abs(row.spaceDiagonal - 270.601182554851) < 0.000001)
-    let large = BrickRow(brick: Brick(uncheckedA: EulerCore.maximumEdge, b: EulerCore.maximumEdge, c: EulerCore.maximumEdge))
-    #expect(large.volume == Decimal(string: "28011385460385661648235251499"))
+    let scale = EulerCore.maximumEdge / 240
+    let large = BrickRow(brick: try #require(Brick(a: 240 * scale, b: 117 * scale, c: 44 * scale)))
+    #expect(large.volume == Decimal(1_235_520) * Decimal(scale) * Decimal(scale) * Decimal(scale))
     #expect(large.spaceDiagonal.isFinite)
-    #expect(large.relativeB == 1)
-    #expect(large.relativeC == 1)
+    #expect(large.relativeB == 117.0 / 240.0)
+    #expect(large.relativeC == 44.0 / 240.0)
 }
 
 extension ScanLifecycleTests {

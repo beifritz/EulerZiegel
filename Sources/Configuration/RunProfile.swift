@@ -3,7 +3,7 @@ import Foundation
 
 /// Gemeinsames Laufprofil; fachliche Suchregeln gehören dem Core.
 struct RunProfile: Codable, Equatable, Sendable {
-    /// Dateidarstellung der unabhängig kombinierbaren Seitenpaarfilter.
+    /// Dateidarstellung der unabhängig kombinierbaren Brute-Force-Filter.
     enum Filters: String, Codable, Sendable {
         case none
         case parity

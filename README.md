@@ -71,8 +71,7 @@ Bereichsgröße 100.000 und CLI-Suchbereich `1...100`.
 bei Euklid ist derzeit ausschließlich `none` zulässig.
 `parity` vermeidet zwei ungerade Kanten (bei direkter Brute Force über
 Paritätsschritte), `residues` prüft mögliche Quadratreste modulo 16.
-Euklid prüft skalierte Kathetenpaare vor dem Graphen- beziehungsweise
-Seitentabelleneintrag; korrekt erzeugte Paare bestehen diese Prüfungen ohnehin.
+Euklid erzeugt gültige Kathetenpaare und benötigt diese Filter nicht.
 Ohne Angabe sind alle Filter ausgeschaltet. Die dritte Fläche wird beim Eintragen
 eines Seitenpaars exakt und ohne optionale Vorfilter geprüft. `--parity`, `--strategy` und
 `--generator` entfallen.

@@ -28,6 +28,11 @@ enum EuclidSidePairSearch {
     }
 
     /// Sucht in einem Bereich größter Kanten.
+    /// - Parameters:
+    ///   - configuration: Globale Suchgrenzen und Einstellungen.
+    ///   - largestEdges: Bereich der größten Kante.
+    ///   - primitives: Einmalig vorbereitete primitive Kathetenpaare.
+    ///   - progress: Optionale Rückmeldung des Arbeitsstands im Bereich.
     /// - Returns: Anzahl der Seitenpaare und sortierte Ziegel.
     /// - Throws: CancellationError bei Task-Abbruch.
     static func searchSidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, primitives: [LegPair], progress: ((Double) -> Void)? = nil) throws -> (sidePairCount: Int, bricks: [Brick]) {
@@ -61,6 +66,11 @@ enum EuclidSidePairSearch {
     }
 
     /// Bereitet die Bereichsfunktion für den Suchlauf vor.
+    /// - Parameters:
+    ///   - configuration: Globale Suchkonfiguration.
+    ///   - progress: Optionaler gemeinsam genutzter Fortschritt.
+    /// - Returns: Bereichsfunktion mit vorbereiteten primitiven Paaren.
+    /// - Throws: `CancellationError` bei Task-Abbruch.
     static func prepare(_ configuration: BrickSearchConfiguration, progress: BrickSearchProgress? = nil) throws -> RangeWorker {
         try Task.checkCancellation()
         let primitives = try primitivePairs(maxEdge: configuration.edges.upperBound)
