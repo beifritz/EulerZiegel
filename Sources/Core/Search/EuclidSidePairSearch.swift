@@ -33,7 +33,7 @@ enum EuclidSidePairSearch {
     ///   - largestEdges: Bereich der größten Kante.
     ///   - primitives: Einmalig vorbereitete primitive Kathetenpaare.
     ///   - progress: Optionale Rückmeldung des Arbeitsstands im Bereich.
-    /// - Returns: Anzahl der Seitenpaare und sortierte Ziegel.
+    /// - Returns: Anzahl der Seitenpaare und Ziegel ohne festgelegte Reihenfolge.
     /// - Throws: CancellationError bei Task-Abbruch.
     static func searchSidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, primitives: [LegPair], progress: ((Double) -> Void)? = nil) throws -> (sidePairCount: Int, bricks: [Brick]) {
         var pairs = SidePairCollector.SidePairs(repeating: [], count: largestEdges.count)

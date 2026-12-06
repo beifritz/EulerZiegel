@@ -114,6 +114,6 @@ enum EuclidDirectSearch {
                 }
             }
         }
-        return RangeResult(largestEdgeRange: largestEdges, bricks: bricks.sorted(), sidePairCount: count)
+        return RangeResult(largestEdgeRange: largestEdges, bricks: bricks, sidePairCount: count)
     }
 }

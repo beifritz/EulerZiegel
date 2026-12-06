@@ -24,12 +24,12 @@ enum SidePairCollector {
         pairs[index].append(low)
     }
 
-    /// Zählt Seitenpaare und sortiert die gefundenen Ziegel.
+    /// Zählt Seitenpaare und gibt die gefundenen Ziegel zurück.
     /// - Parameters:
     ///   - pairs: Partnerlisten für den Bereich.
-    ///   - bricks: Gefundene Ziegel.
+    ///   - bricks: Gefundene Ziegel ohne festgelegte Reihenfolge.
     ///   - progress: Optionale Rückmeldung des Arbeitsstands.
-    /// - Returns: Anzahl der Seitenpaare und sortierte Ziegel.
+    /// - Returns: Anzahl der Seitenpaare und gefundene Ziegel.
     /// - Throws: `CancellationError` bei Task-Abbruch während der Zählung.
     static func finish(pairs: SidePairs, bricks: [Brick], progress: ((Double) -> Void)?) throws -> (sidePairCount: Int, bricks: [Brick]) {
         progress?(1)
@@ -38,6 +38,6 @@ enum SidePairCollector {
             try Task.checkCancellation()
             count += partners.count
         }
-        return (count, bricks.sorted())
+        return (count, bricks)
     }
 }

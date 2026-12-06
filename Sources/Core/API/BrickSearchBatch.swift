@@ -105,7 +105,7 @@ public final class BrickSearchProgress: @unchecked Sendable {
 public struct BrickSearchBatch: Sendable {
     /// Bereich der bearbeiteten größten Kanten.
     public let edges: ClosedRange<Edge>
-    /// In diesem Bereich gefundene Ziegel.
+    /// In diesem Bereich gefundene Ziegel ohne garantierte Reihenfolge.
     public let bricks: [Brick]
     /// Zugeordnete Tripelanzahl; bei direkter Brute Force nil.
     public let tripletCount: Int?

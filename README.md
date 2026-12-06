@@ -251,7 +251,8 @@ for try await batch in EulerCore.batches(configuration) {
 Für laufende Ergebnisse liefert `EulerCore.batches(configuration)` einen
 `AsyncThrowingStream` abgeschlossener, disjunkter Bereiche in Abschlussreihenfolge.
 Jedes Element enthält Bereichsgrenzen, Ziegel und den zugehörigen optionalen
-Tripelcount; mehrere Worker müssen nicht aufeinander warten. Die Folge beginnt
+Tripelcount; die Ziegel innerhalb eines Batches haben keine garantierte Reihenfolge.
+Mehrere Worker müssen nicht aufeinander warten. Die Folge beginnt
 ihre Arbeit beim Erstellen und unterstützt kooperativen Task-Abbruch.
 
 Der Bereich gilt für alle drei Kanten. Die maximale Kante ist

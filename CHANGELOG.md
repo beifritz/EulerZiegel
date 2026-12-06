@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Core gibt Ziegel pro Bereich ohne Sortiergarantie zurück; CLI und GUI sortieren
+  ihre Ansichten. Release-Vergleich bis 100 Mio. mit Fortschritt und 100 Workern:
+  Mediane aus drei Läufen 13,55 s vorher und 13,99 s danach; vollständige
+  Ergebnislisten und Tripelzahlen stimmen überein. Kein Laufzeitvorteil nachgewiesen.
+
 - Fortschrittserfassung im Profil und in der GUI einstellbar; CLI-Option
   `--progress on|off` kann auch die Einstellung eines Profils überschreiben.
 - GUI fasst Fortschritt und Zeit der Suchphase in einer Zeile zusammen; die CLI

@@ -232,8 +232,8 @@ struct TripletScaleTests {
           arguments: [(44, 240), (45, 240), (88, 480)])
     func boundedBricks(bounds: (Edge, Edge)) {
         #expect(
-            EuclidDirectSearch.buildBricks(aStart: bounds.0, aEnd: bounds.1).bricks
-                == BruteForceDirectSearch.scan(from: bounds.0, to: bounds.1, filters: [])
+            EuclidDirectSearch.buildBricks(aStart: bounds.0, aEnd: bounds.1).bricks.sorted()
+                == BruteForceDirectSearch.scan(from: bounds.0, to: bounds.1, filters: []).sorted()
         )
     }
 }

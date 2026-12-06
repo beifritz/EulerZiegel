@@ -19,5 +19,5 @@ flowchart TD
     NEXT -->|nein| STORE["Neues Paar eintragen"]
     STORE --> MORE{"Weitere skalierte Paare?"}
     MORE -->|ja| SCALE
-    MORE -->|nein| FINISH["Bereich abschließen<br/>Paare zählen, Ziegel sortieren"]
+    MORE -->|nein| FINISH["Bereich abschließen<br/>Paare zählen"]
     FINISH --> RESULT["RangeResult → BrickSearchBatch"]
