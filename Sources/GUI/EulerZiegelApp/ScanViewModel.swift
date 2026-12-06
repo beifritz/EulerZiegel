@@ -144,8 +144,9 @@ final class ScanViewModel {
 
     /// Erstellt das Modell mit der asynchronen Core-Bereichsfolge.
     init() {
-        self.search = { _, configuration, progress, deliver in
-            for try await batch in EulerCore.batches(configuration, progress: progress) {
+        self.search = { profile, configuration, progress, deliver in
+            let addOns = BrickSearchAddOns(enabled: profile.addOns, progress: progress, tripletCount: profile.tripletCount)
+            for try await batch in EulerCore.batches(configuration, addOns: addOns) {
                 try Task.checkCancellation()
                 await deliver(batch.edges, batch.bricks)
             }
@@ -215,7 +216,7 @@ final class ScanViewModel {
         selectedBrick = nil
         resultDescription = "\(profile.name): \(profile.start.formatted(.number))…\(profile.end.formatted(.number))"
         progress = nil
-        searchProgress = profile.progress ? BrickSearchProgress(configuration: configuration) : nil
+        searchProgress = profile.addOns && profile.progress ? BrickSearchProgress(configuration: configuration) : nil
         progressAlgorithm = profile.algorithm
         progressMode = profile.mode
         phaseProgress = nil

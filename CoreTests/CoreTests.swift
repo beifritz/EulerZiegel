@@ -32,7 +32,7 @@ func searchAll(_ configuration: BrickSearchConfiguration) async throws -> TestSe
     try Task.checkCancellation()
     var bricks: [Brick] = []
     var count = 0
-    for try await batch in EulerCore.batches(configuration) {
+    for try await batch in EulerCore.batches(configuration, addOns: .init(enabled: true, tripletCount: true)) {
         bricks.append(contentsOf: batch.bricks)
         count += batch.tripletCount ?? 0
     }
@@ -68,6 +68,30 @@ extension BruteForceDirectSearch {
 @Suite("Core-Suche")
 struct CoreIntegrationTests {
 
+    @Test("Add-ons steuern Fortschritt und Tripelzahl unabhängig",
+          arguments: [BrickSearchAlgorithm.euclid, .bruteForce], [BrickSearchMode.direct, .sidePairs])
+    func addOns(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode) async throws {
+        let config = try BrickSearchConfiguration(from: 1, to: 300, algorithm: algorithm, mode: mode, workers: 3, rangeSize: 100)
+        let reference = try await searchAll(config)
+        for enabled in [false, true] {
+            for count in [false, true] {
+                let progress = BrickSearchProgress(configuration: config)
+                var bricks: [Brick] = []
+                var counts: [Int?] = []
+                for try await batch in EulerCore.batches(config, addOns: .init(enabled: enabled, progress: progress, tripletCount: count)) {
+                    bricks += batch.bricks
+                    counts.append(batch.tripletCount)
+                }
+                #expect(bricks.sorted() == reference.bricks)
+                let available = enabled && count && !(algorithm == .bruteForce && mode == .direct)
+                #expect(counts.allSatisfy { ($0 != nil) == available })
+                if available { #expect(counts.compactMap { $0 }.reduce(0, +) == reference.tripletCount) }
+                #expect(progress.snapshot().isPreparing == !enabled)
+            }
+        }
+        for try await batch in EulerCore.batches(config) { #expect(batch.tripletCount == nil) }
+    }
+
     @Test("Suchergebnisse mit und ohne Fortschritt stimmen überein",
           arguments: [BrickSearchAlgorithm.euclid, .bruteForce], [BrickSearchMode.direct, .sidePairs])
     func optionalProgress(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode) async throws {
@@ -76,7 +100,7 @@ struct CoreIntegrationTests {
         let progress = BrickSearchProgress(configuration: configuration)
         func batches(_ progress: BrickSearchProgress?) async throws -> [BrickSearchBatch] {
             var result: [BrickSearchBatch] = []
-            for try await batch in EulerCore.batches(configuration, progress: progress) {
+            for try await batch in EulerCore.batches(configuration, addOns: .init(enabled: true, progress: progress, tripletCount: true)) {
                 result.append(batch)
             }
             return result.sorted { $0.edges.lowerBound < $1.edges.lowerBound }

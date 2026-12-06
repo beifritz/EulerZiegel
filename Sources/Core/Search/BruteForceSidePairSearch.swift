@@ -5,14 +5,15 @@ enum BruteForceSidePairSearch {
     ///   - configuration: Globale Suchgrenzen und Einstellungen.
     ///   - largestEdges: Bereich der größten Kante.
     ///   - progress: Optionale Rückmeldung des Arbeitsstands im Bereich.
+    ///   - countTriplets: Ob die Tripelzahl erfasst werden soll.
     /// - Returns: Anzahl der Seitenpaare und Ziegel ohne festgelegte Reihenfolge.
     /// - Throws: CancellationError bei Task-Abbruch.
-    static func searchSidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, progress: ((Double) -> Void)? = nil) throws -> (sidePairCount: Int, bricks: [Brick]) {
+    static func searchSidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, progress: ((Double) -> Void)? = nil, countTriplets: Bool = true) throws -> (sidePairCount: Int?, bricks: [Brick]) {
         var pairs = SidePairCollector.SidePairs(repeating: [], count: largestEdges.count)
         var bricks: [Brick] = []
         try findPairs(configuration: configuration, largestEdges: largestEdges,
                       pairs: &pairs, bricks: &bricks, progress: progress)
-        return try SidePairCollector.finish(pairs: pairs, bricks: bricks, progress: progress)
+        return try SidePairCollector.finish(pairs: pairs, bricks: bricks, progress: progress, countTriplets: countTriplets)
     }
 
     /// Findet Seitenpaare durch direkte Prüfung ihrer Flächendiagonale.
@@ -42,16 +43,17 @@ enum BruteForceSidePairSearch {
     /// - Parameters:
     ///   - configuration: Globale Suchkonfiguration.
     ///   - progress: Optionaler gemeinsam genutzter Fortschritt.
+    ///   - countTriplets: Ob die Tripelzahl erfasst werden soll.
     /// - Returns: Bereichsfunktion für die direkte Paarprüfung.
     /// - Throws: `CancellationError` bei Task-Abbruch.
-    static func prepare(_ configuration: BrickSearchConfiguration, progress: BrickSearchProgress? = nil) throws -> RangeWorker {
+    static func prepare(_ configuration: BrickSearchConfiguration, progress: BrickSearchProgress? = nil, countTriplets: Bool = true) throws -> RangeWorker {
         try Task.checkCancellation()
         return { range in
             let report: ((Double) -> Void)? = progress.map { progress in
                 { progress.update(range: range, fraction: $0) }
             }
             let result = try searchSidePairs(configuration: configuration, largestEdges: range,
-                                             progress: report)
+                                             progress: report, countTriplets: countTriplets)
             return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount)
         }
     }

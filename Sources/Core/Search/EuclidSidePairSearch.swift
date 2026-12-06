@@ -33,14 +33,15 @@ enum EuclidSidePairSearch {
     ///   - largestEdges: Bereich der größten Kante.
     ///   - primitives: Einmalig vorbereitete primitive Kathetenpaare.
     ///   - progress: Optionale Rückmeldung des Arbeitsstands im Bereich.
+    ///   - countTriplets: Ob die Tripelzahl erfasst werden soll.
     /// - Returns: Anzahl der Seitenpaare und Ziegel ohne festgelegte Reihenfolge.
     /// - Throws: CancellationError bei Task-Abbruch.
-    static func searchSidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, primitives: [LegPair], progress: ((Double) -> Void)? = nil) throws -> (sidePairCount: Int, bricks: [Brick]) {
+    static func searchSidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, primitives: [LegPair], progress: ((Double) -> Void)? = nil, countTriplets: Bool = true) throws -> (sidePairCount: Int?, bricks: [Brick]) {
         var pairs = SidePairCollector.SidePairs(repeating: [], count: largestEdges.count)
         var bricks: [Brick] = []
         try scalePairs(configuration: configuration, largestEdges: largestEdges, primitives: primitives,
                        pairs: &pairs, bricks: &bricks, progress: progress)
-        return try SidePairCollector.finish(pairs: pairs, bricks: bricks, progress: progress)
+        return try SidePairCollector.finish(pairs: pairs, bricks: bricks, progress: progress, countTriplets: countTriplets)
     }
 
     /// Skaliert primitive Kathetenpaare in den Bereich der größten Kante.
@@ -69,9 +70,10 @@ enum EuclidSidePairSearch {
     /// - Parameters:
     ///   - configuration: Globale Suchkonfiguration.
     ///   - progress: Optionaler gemeinsam genutzter Fortschritt.
+    ///   - countTriplets: Ob die Tripelzahl erfasst werden soll.
     /// - Returns: Bereichsfunktion mit vorbereiteten primitiven Paaren.
     /// - Throws: `CancellationError` bei Task-Abbruch.
-    static func prepare(_ configuration: BrickSearchConfiguration, progress: BrickSearchProgress? = nil) throws -> RangeWorker {
+    static func prepare(_ configuration: BrickSearchConfiguration, progress: BrickSearchProgress? = nil, countTriplets: Bool = true) throws -> RangeWorker {
         try Task.checkCancellation()
         let primitives = try primitivePairs(maxEdge: configuration.edges.upperBound)
         return { range in
@@ -79,7 +81,7 @@ enum EuclidSidePairSearch {
                 { progress.update(range: range, fraction: $0) }
             }
             let result = try searchSidePairs(configuration: configuration, largestEdges: range, primitives: primitives,
-                                             progress: report)
+                                             progress: report, countTriplets: countTriplets)
             return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount)
         }
     }

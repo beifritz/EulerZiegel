@@ -30,6 +30,8 @@ struct RunProfile: Codable, Equatable, Sendable {
     var rangeSize = BrickSearchConfiguration.defaultRangeSize
     var filters: Filters = .none
     var progress = true
+    var addOns = true
+    var tripletCount = true
 
     /// Übersetzt das Profil in einen unveränderlichen, geprüften Suchauftrag.
     /// - Returns: Suchkonfiguration für CLI und GUI.
@@ -73,6 +75,8 @@ extension RunProfile {
             ? values.decode(Int.self, forKey: .rangeSize) : BrickSearchConfiguration.defaultRangeSize
         filters = try values.contains(.filters) ? values.decode(Filters.self, forKey: .filters) : .none
         progress = try values.contains(.progress) ? values.decode(Bool.self, forKey: .progress) : true
+        addOns = try values.contains(.addOns) ? values.decode(Bool.self, forKey: .addOns) : true
+        tripletCount = try values.contains(.tripletCount) ? values.decode(Bool.self, forKey: .tripletCount) : true
     }
 }
 

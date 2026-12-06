@@ -57,29 +57,26 @@ enum EuclidDirectSearch {
     /// Unveränderlicher Tripelgraph; wird einmal pro Lauf erzeugt und von Workern geteilt.
     struct Prepared: Sendable {
         let connectedLegs: [Side: Set<Side>]
-        let countsByLargestLeg: [Edge: Int]
     }
 
-    /// Erzeugt den global begrenzten Tripelgraphen mit eindeutig zuordenbaren Counts.
+    /// Erzeugt den global begrenzten Tripelgraphen.
     /// - Parameters:
     ///   - aStart: Kleinste Kante für beide Katheten.
     ///   - aEnd: Größte Kante für beide Katheten.
     ///   - checkCancellation: Kooperative Abbruchprüfung.
-    /// - Returns: Graph und Tripelanzahl pro größter Kathete.
+    /// - Returns: Graph mit Partnern pro größter Kathete.
     /// - Throws: Den Fehler der Abbruchprüfung.
     static func prepare(aStart: Edge, aEnd: Edge, checkCancellation: () throws -> Void) rethrows -> Prepared {
         let pairs = try generateLegPairs(
             aStart: aStart, aEnd: aEnd, checkCancellation: checkCancellation
         )
         var connectedLegs: [Side: Set<Side>] = [:]
-        var counts: [Edge: Int] = [:]
         for pair in pairs {
             try checkCancellation()
             // Die Suche fragt Paare nur von der größeren zur kleineren Kathete ab.
 			connectedLegs[pair.high, default: []].insert(pair.low)
-			counts[pair.high.value, default: 0] += 1
         }
-        return Prepared(connectedLegs: connectedLegs, countsByLargestLeg: counts)
+        return Prepared(connectedLegs: connectedLegs)
     }
 
     /// Kombiniert nur Ziegel mit größter Kante im Teilbereich; kleinere Partner bleiben global.
@@ -88,11 +85,12 @@ enum EuclidDirectSearch {
     ///   - largestEdges: Disjunkter Teilbereich für die größte Ziegelkante.
     ///   - checkCancellation: Kooperative Abbruchprüfung.
     ///   - progress: Optionale Rückmeldung des Arbeitsstands im Bereich.
+    ///   - countTriplets: Ob die Tripelzahl erfasst werden soll.
     /// - Returns: Eindeutige Ziegel und Tripelcount, zugeordnet nach größter Kathete.
     /// - Throws: Den Fehler der Abbruchprüfung.
     static func scan(_ prepared: Prepared, largestEdges: ClosedRange<Edge>,
                      checkCancellation: () throws -> Void,
-                     progress: ((Double) -> Void)? = nil) rethrows -> RangeResult {
+                     progress: ((Double) -> Void)? = nil, countTriplets: Bool = true) rethrows -> RangeResult {
         var bricks: [Brick] = []
         var count = 0
         for (index, entry) in prepared.connectedLegs.enumerated() {
@@ -100,7 +98,7 @@ enum EuclidDirectSearch {
             try checkCancellation()
             if index & 255 == 0 { progress?(Double(index) / Double(prepared.connectedLegs.count)) }
             guard largestEdges.contains(a.value) else { continue }
-            count += prepared.countsByLargestLeg[a.value, default: 0]
+            if countTriplets { count += connected.count }
             let partners = connected.filter { $0 < a }.sorted(by: >)
             guard partners.count >= 2 else { continue }
             for i in 0..<(partners.count - 1) {
@@ -114,6 +112,6 @@ enum EuclidDirectSearch {
                 }
             }
         }
-        return RangeResult(largestEdgeRange: largestEdges, bricks: bricks, sidePairCount: count)
+        return RangeResult(largestEdgeRange: largestEdges, bricks: bricks, sidePairCount: countTriplets ? count : nil)
     }
 }

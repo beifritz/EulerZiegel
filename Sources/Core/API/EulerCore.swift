@@ -13,6 +13,27 @@
 
 import Foundation
 
+/// Optionale Zusatzleistungen eines Suchlaufs; standardmäßig ausgeschaltet.
+public struct BrickSearchAddOns: Sendable {
+    /// Übergeordneter Schalter für alle Zusatzleistungen.
+    public let enabled: Bool
+    /// Arbeitsstand, sofern Fortschritt gewünscht ist.
+    public let progress: BrickSearchProgress?
+    /// Ob die Tripelzahl erfasst wird, sofern der Suchweg sie unterstützt.
+    public let tripletCount: Bool
+
+    /// Erstellt die Einstellungen für Fortschritt und Tripelzählung.
+    /// - Parameters:
+    ///   - enabled: Aktiviert die ausgewählten Zusatzleistungen.
+    ///   - progress: Optionaler Arbeitsstand für diesen Suchlauf.
+    ///   - tripletCount: Erfasst die Tripelzahl, sofern der Suchweg sie unterstützt.
+    public init(enabled: Bool = false, progress: BrickSearchProgress? = nil, tripletCount: Bool = false) {
+        self.enabled = enabled
+        self.progress = progress
+        self.tripletCount = tripletCount
+    }
+}
+
 /// Konfigurationsfehler der asynchronen Suche; Abbruch wirft separat CancellationError.
 public enum BrickSearchError: LocalizedError, Equatable, Sendable {
     /// Die globalen Kantengrenzen sind ungültig.
@@ -45,11 +66,13 @@ public enum EulerCore {
     /// Liefert abgeschlossene Bereiche in Abschlussreihenfolge.
     /// - Parameters:
     ///   - configuration: Unveränderliche globale Suchkonfiguration.
-    ///   - progress: Optionaler Arbeitsstand für diesen Suchlauf.
+    ///   - addOns: Optionale Zusatzleistungen; standardmäßig ausgeschaltet.
     /// - Returns: Asynchrone Folge disjunkter Bereichsergebnisse; sie meldet
     ///   Fehler und `CancellationError` bei Abbruch während der Iteration.
-    public static func batches(_ configuration: BrickSearchConfiguration, progress: BrickSearchProgress? = nil) -> AsyncThrowingStream<BrickSearchBatch, any Error> {
-        batches(configuration, makeWorker: { try SearchDispatcher.prepare(configuration, progress: progress) }, progress: progress)
+    public static func batches(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) -> AsyncThrowingStream<BrickSearchBatch, any Error> {
+        let progress = addOns.enabled ? addOns.progress : nil
+        let count = addOns.enabled && addOns.tripletCount
+        return batches(configuration, makeWorker: { try SearchDispatcher.prepare(configuration, progress: progress, countTriplets: count) }, progress: progress)
     }
 
     static func batches(_ configuration: BrickSearchConfiguration, makeWorker: @escaping @Sendable () throws -> RangeWorker, progress: BrickSearchProgress? = nil) -> AsyncThrowingStream<BrickSearchBatch, any Error> {

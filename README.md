@@ -87,8 +87,9 @@ enthalten weiterhin unformatierte Zahlen. `--workers` und `--range-size` erwarte
 nur direkte Brute Force liefert keinen Count. Seitenpaare entstehen pro Lauf,
 es gibt keinen dauerhaften Cache.
 
-`--profile` darf mit `--all` und `--progress on|off` kombiniert werden. Die
-Fortschrittsoption überschreibt für diesen Lauf die Profileinstellung. Nach der Suche zeigt die CLI
+`--profile` darf mit `--all`, `--add-ons on|off`, `--progress on|off` und
+`--triplet-count on|off` kombiniert werden. Die Optionen überschreiben für diesen
+Lauf die Profileinstellungen. Nach der Suche zeigt die CLI
 eine sortierte Abschlussliste: ohne `--all` die ersten drei Ziegel, mit `--all`
 alle. Fortschritt, Ziegelzahl und Laufzeit stehen auf stderr und werden etwa
 sekündlich ausgegeben; jede Zeile zeigt die gerade aktive Phase. Prozentwerte zählen abgeschlossene
@@ -96,13 +97,17 @@ Kantenbereiche, nicht die verbleibende Zeit. Ctrl-C bricht kooperativ ab, gibt e
 als unvollständig aus und liefert Exitcode 130. Ungültige Argumente oder Profile
 liefern Exitcode 2.
 Mit `--progress off` entfallen die laufenden Fortschrittszeilen; die Abschlussdauer bleibt sichtbar.
+`--add-ons off` schaltet Fortschritt und Tripelzählung gemeinsam ab; die gespeicherten
+Einzeleinstellungen bleiben erhalten.
 
 ### GUI
 
 Im Scheme `EulerZiegelApp` die App starten; `EulerZiegelApp (Release)` startet
 sie mit der optimierten Release-Konfiguration. Profilname, Start, Ende, Workerzahl,
 Bereichsgröße, Algorithmus und Ausführung (Direkt/SidePairs) sind editierbar.
-Die Fortschrittserfassung lässt sich im Profil ein- und ausschalten; die Laufzeit bleibt sichtbar.
+Add-ons, Fortschrittserfassung und Tripelzählung lassen sich im Profil ein- und
+ausschalten; bei ausgeschalteten Add-ons bleiben die Einzeleinstellungen erhalten.
+Die Laufzeit bleibt sichtbar.
 Zahlenfelder verwenden die regionale Formatierung von SwiftUI und übernehmen gültige
 Eingaben bei Abschluss der Bearbeitung. Ungültiger Text übernimmt keinen neuen Zahlenwert.
 Alle
@@ -170,14 +175,16 @@ Profile verwenden ein gemeinsames JSON-Format ohne Versionsfeld, zum Beispiel:
   "filters": "parity,residues",
   "workers": 3,
   "rangeSize": 250,
-  "progress": true
+  "progress": true,
+  "addOns": true,
+  "tripletCount": true
 }
 ```
 
 Pflichtfelder: `name`, `start`, `end`, `algorithm`, `mode`.
 Eine fehlende `note` ist leer; sie lässt sich in der GUI mehrzeilig bearbeiten.
 Fehlende `filters`, `workers` und `rangeSize` erhalten `none`, 1 und 100.000.
-Fehlendes `progress` bedeutet `true`.
+Fehlende Felder `progress`, `addOns` und `tripletCount` bedeuten `true`.
 Der Core prüft Grenzen und erlaubte
 Kombinationen; die Profilschicht prüft zusätzlich Format und Namen.
 
@@ -243,7 +250,8 @@ let configuration = try BrickSearchConfiguration(
     from: 1, to: 1000, algorithm: .euclid, mode: .sidePairs,
     workers: 3, rangeSize: 250
 )
-for try await batch in EulerCore.batches(configuration) {
+let addOns = BrickSearchAddOns(enabled: true, tripletCount: true)
+for try await batch in EulerCore.batches(configuration, addOns: addOns) {
     print(batch.edges, batch.bricks, batch.tripletCount as Any)
 }
 ```
@@ -252,6 +260,9 @@ Für laufende Ergebnisse liefert `EulerCore.batches(configuration)` einen
 `AsyncThrowingStream` abgeschlossener, disjunkter Bereiche in Abschlussreihenfolge.
 Jedes Element enthält Bereichsgrenzen, Ziegel und den zugehörigen optionalen
 Tripelcount; die Ziegel innerhalb eines Batches haben keine garantierte Reihenfolge.
+Ohne Add-on-Einstellungen werden weder Fortschritt noch Tripelzahl erfasst;
+`tripletCount` ist dann `nil`. Ein optionales Fortschrittsobjekt wird über
+`BrickSearchAddOns` übergeben. Der Hauptschalter deaktiviert alle Zusatzleistungen.
 Mehrere Worker müssen nicht aufeinander warten. Die Folge beginnt
 ihre Arbeit beim Erstellen und unterstützt kooperativen Task-Abbruch.
 
@@ -260,7 +271,8 @@ Der Bereich gilt für alle drei Kanten. Die maximale Kante ist
 `BrickSearchError` bereits bei Erstellung der Konfiguration; Abbruch wirft
 `CancellationError`. Die Batches umfassen Skalierungen; ihre Reihenfolge hängt
 vom Abschluss der Bereiche ab. `tripletCount` zählt erzeugte
-Tripel/Seitenpaare einschließlich Skalierungen; bei direkter Brute Force ist es `nil`.
+Tripel/Seitenpaare einschließlich Skalierungen; bei abgeschalteter Zählung und
+bei direkter Brute Force ist es `nil`.
 
 `SearchDispatcher` wählt die Bereichsfunktion und bereitet sie einmal pro Lauf vor.
 `RangeExecutor` verwaltet Bereiche, begrenzte Parallelität und Abbruch für `EulerCore.batches`;

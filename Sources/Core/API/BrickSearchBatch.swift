@@ -107,6 +107,6 @@ public struct BrickSearchBatch: Sendable {
     public let edges: ClosedRange<Edge>
     /// In diesem Bereich gefundene Ziegel ohne garantierte Reihenfolge.
     public let bricks: [Brick]
-    /// Zugeordnete Tripelanzahl; bei direkter Brute Force nil.
+    /// Zugeordnete Tripelanzahl; nil bei abgeschalteter oder nicht verfügbarer Zählung.
     public let tripletCount: Int?
 }

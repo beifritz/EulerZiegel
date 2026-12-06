@@ -29,10 +29,12 @@ enum SidePairCollector {
     ///   - pairs: Partnerlisten für den Bereich.
     ///   - bricks: Gefundene Ziegel ohne festgelegte Reihenfolge.
     ///   - progress: Optionale Rückmeldung des Arbeitsstands.
-    /// - Returns: Anzahl der Seitenpaare und gefundene Ziegel.
+    ///   - countTriplets: Zählt Seitenpaare, wenn eingeschaltet.
+    /// - Returns: Optionale Anzahl der Seitenpaare und gefundene Ziegel.
     /// - Throws: `CancellationError` bei Task-Abbruch während der Zählung.
-    static func finish(pairs: SidePairs, bricks: [Brick], progress: ((Double) -> Void)?) throws -> (sidePairCount: Int, bricks: [Brick]) {
+    static func finish(pairs: SidePairs, bricks: [Brick], progress: ((Double) -> Void)?, countTriplets: Bool) throws -> (sidePairCount: Int?, bricks: [Brick]) {
         progress?(1)
+        guard countTriplets else { return (nil, bricks) }
         var count = 0
         for partners in pairs {
             try Task.checkCancellation()

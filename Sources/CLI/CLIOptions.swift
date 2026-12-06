@@ -24,6 +24,8 @@ struct CLIOptions {
 		var hasSearchArguments = false
 		var showAll = false
         var progressOverride: Bool?
+        var addOnsOverride: Bool?
+        var tripletCountOverride: Bool?
 		var index = 0
 
 		while index < arguments.count {
@@ -76,11 +78,14 @@ struct CLIOptions {
                 }
                 profile.filters = filters
                 hasSearchArguments = true
-            case "--progress":
-                switch value {
-                case "on": progressOverride = true
-                case "off": progressOverride = false
-                default: throw ProfileError(message: "Fortschritt muss on oder off sein.")
+            case "--progress", "--add-ons", "--triplet-count":
+                guard value == "on" || value == "off" else {
+                    throw ProfileError(message: "'\(argument)' erwartet on oder off.")
+                }
+                switch argument {
+                case "--progress": progressOverride = value == "on"
+                case "--add-ons": addOnsOverride = value == "on"
+                default: tripletCountOverride = value == "on"
                 }
 			default:
 				throw ProfileError(
@@ -94,7 +99,7 @@ struct CLIOptions {
 			guard !hasSearchArguments else {
 				throw ProfileError(
 					message:
-						"--profile kann nicht mit Suchargumenten kombiniert werden (nur --all und --progress sind zusätzlich erlaubt)."
+						"--profile kann nicht mit Suchargumenten kombiniert werden (Ausgabe- und Add-on-Optionen sind erlaubt)."
 				)
 			}
 			profile = try RunProfileStore.load(
@@ -102,6 +107,8 @@ struct CLIOptions {
 			)
 		}
         if let progressOverride { profile.progress = progressOverride }
+        if let addOnsOverride { profile.addOns = addOnsOverride }
+        if let tripletCountOverride { profile.tripletCount = tripletCountOverride }
 		let configuration = try profile.configuration()
 		return CLIOptions(profile: profile, configuration: configuration, showAll: showAll)
 	}

@@ -33,7 +33,7 @@ func phaseProgressCompletes() async throws {
             #expect(initial.totalRanges == 4)
             #expect(initial.completedRanges == 0)
             var previous = 0.0
-            for try await _ in EulerCore.batches(config, progress: progress) {
+            for try await _ in EulerCore.batches(config, addOns: .init(enabled: true, progress: progress)) {
                 let snapshot = progress.snapshot()
                 #expect(snapshot.searchFraction >= previous)
                 previous = snapshot.searchFraction
@@ -174,7 +174,7 @@ func directRangeCoverage(algorithm: BrickSearchAlgorithm) async throws {
             var bricks: [Brick] = []
             var ranges: [Edge] = []
             var counts = 0
-            for try await result in EulerCore.batches(config) {
+            for try await result in EulerCore.batches(config, addOns: .init(enabled: true, tripletCount: true)) {
                 #expect(result.bricks.allSatisfy { result.edges.contains($0.a) })
                 bricks += result.bricks
                 ranges += Array(result.edges)

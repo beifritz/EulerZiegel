@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Core-Add-ons bündeln optionalen Fortschritt und Tripelzählung; der Hauptschalter
+  deaktiviert beide. Profil, GUI und CLI erhalten entsprechende Einstellungen;
+  bestehende Profile behalten ihr Verhalten. Der Core startet ohne Add-ons.
+- Tripelzählung bei 100 Mio., 100 Workern und eingeschaltetem Fortschritt im
+  Release verglichen: Median aus je drei Läufen 13,94 s mit und 14,06 s ohne
+  Zählung; vollständige Ziegellisten stimmen überein. Kein Vorteil nachgewiesen.
 - Core gibt Ziegel pro Bereich ohne Sortiergarantie zurück; CLI und GUI sortieren
   ihre Ansichten. Release-Vergleich bis 100 Mio. mit Fortschritt und 100 Workern:
   Mediane aus drei Läufen 13,55 s vorher und 13,99 s danach; vollständige

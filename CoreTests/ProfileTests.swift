@@ -34,6 +34,7 @@ func groupedIntegerInput() throws {
     let profile = try RunProfileStore.decode(Data(minimal.utf8))
     #expect(profile.note.isEmpty)
     #expect(profile.progress)
+    #expect(profile.addOns && profile.tripletCount)
     #expect(profile.workers == 1)
     #expect(profile.rangeSize == 100_000)
     for field in ["workers", "rangeSize"] {
@@ -62,6 +63,25 @@ func progressSetting() throws {
     try RunProfileStore.save(profile, to: url)
     #expect(!(try CLIOptions.parse(["--profile", url.path]).profile.progress))
     #expect(try CLIOptions.parse(["--profile", url.path, "--progress", "on"]).profile.progress)
+    let overridden = try CLIOptions.parse(["--profile", url.path, "--add-ons", "off", "--triplet-count", "off", "--progress", "on"])
+    #expect(!overridden.profile.addOns && !overridden.profile.tripletCount && overridden.profile.progress)
+}
+
+@Test("GUI behält Einzeleinstellungen bei ausgeschalteten Add-ons")
+@MainActor func guiAddOnSettings() async throws {
+    let model = ScanViewModel()
+    model.profile.end = 240
+    model.profile.addOns = false
+    model.profile.progress = true
+    model.profile.tripletCount = true
+    let decoded = try RunProfileStore.decode(RunProfileStore.encode(model.makeProfile()))
+    #expect(!decoded.addOns && decoded.progress && decoded.tripletCount)
+    model.scan()
+    await model.scanTask?.value
+    #expect(model.phaseProgress == nil)
+    #expect(model.totalBrickCount == 1)
+    model.profile.addOns = true
+    #expect(model.profile.progress && model.profile.tripletCount)
 }
 
 @Test @MainActor func guiPreservesParallelProfile() async throws {
@@ -221,7 +241,7 @@ func storedProfiles(path: String) throws {
     let url = root.appendingPathComponent("Profiles/\(path)")
     let data = try Data(contentsOf: url)
     let profile = try RunProfileStore.decode(data)
-    let expectedKeys: Set<String> = ["name", "note", "start", "end", "algorithm", "mode", "filters", "workers", "rangeSize", "progress"]
+    let expectedKeys: Set<String> = ["name", "note", "start", "end", "algorithm", "mode", "filters", "workers", "rangeSize", "progress", "addOns", "tripletCount"]
     let requiredKeys: Set<String> = ["name", "start", "end", "algorithm", "mode"]
     let input = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
     #expect(requiredKeys.isSubset(of: Set(input.keys)))

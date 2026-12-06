@@ -23,9 +23,9 @@ struct RangeConfiguration: Sendable {
 struct RangeResult: Sendable {
     let largestEdgeRange: ClosedRange<Edge>
     let bricks: [Brick]
-    let sidePairCount: Int
+    let sidePairCount: Int?
 
-    init(largestEdgeRange: ClosedRange<Edge>, bricks: [Brick], sidePairCount: Int = 0) {
+    init(largestEdgeRange: ClosedRange<Edge>, bricks: [Brick], sidePairCount: Int? = nil) {
         self.largestEdgeRange = largestEdgeRange
         self.bricks = bricks
         self.sidePairCount = sidePairCount
@@ -72,10 +72,8 @@ enum RangeExecutor {
                         }
                         while let result = try await group.next() {
                             try Task.checkCancellation()
-                            let count = configuration.mode == .direct && configuration.algorithm == .bruteForce
-                                ? nil : result.sidePairCount
                             progress?.finished(range: result.largestEdgeRange)
-                            continuation.yield(BrickSearchBatch(edges: result.largestEdgeRange, bricks: result.bricks, tripletCount: count))
+                            continuation.yield(BrickSearchBatch(edges: result.largestEdgeRange, bricks: result.bricks, tripletCount: result.sidePairCount))
                             addRange()
                         }
                     }
