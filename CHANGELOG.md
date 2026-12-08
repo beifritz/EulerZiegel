@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-08
+
+- Version 0.2.3 (Build 6) für den geprüften Meilenstein vorbereitet.
+
 - Projektdokumentation, Diagramme und Codekommentare auf Aktualität geprüft;
   historische Performance-Messstände gekennzeichnet, Wurzelvorfilter im
   Hotpath ergänzt und CLI-/Profilhinweise zu Add-ons berichtigt.
