@@ -1,53 +1,46 @@
-/// Wählt den Suchweg, bereitet die Bereichsfunktion vor und sammelt Ergebnisse.
+/// Wählt den Suchweg und bereitet die Bereichsfunktion vor.
 enum SearchDispatcher {
-    /// Wählt die Bereichsfunktion; Vorbereitungen erfolgen einmal bei erster Nachfrage.
+    /// Bereitet die Bereichsfunktion einmal pro Suchlauf vor.
     /// - Parameters:
     ///   - configuration: Globale Suchgrenzen, Verfahren, Modus und Filter.
-    ///   - parallel: Bereichsgröße und Workerlimit.
-    /// - Returns: Nachfragegesteuerte Teilbereiche mit gemeinsamem Abbruchverhalten.
-    static func ranges(_ configuration: BrickSearchConfiguration, parallel: RangeConfiguration) -> RangeResults {
+    ///   - progress: Optionaler gemeinsam genutzter Fortschritt.
+    ///   - countTriplets: Ob die Tripelzahl erfasst werden soll.
+    ///   - sidePairCapacity: Reservierte Plätze pro belegter Seitenpaarzeile.
+    /// - Returns: Bereichsfunktion für den gewählten Suchweg.
+    /// - Throws: CancellationError bei Task-Abbruch.
+    static func prepare(_ configuration: BrickSearchConfiguration, progress: BrickSearchProgress? = nil, countTriplets: Bool = false, sidePairCapacity: Int = 0) throws -> RangeWorker {
         if configuration.mode == .sidePairs {
-            return sidePairRanges(configuration, parallel: parallel)
-        }
-        return RangeResults(edges: configuration.edges, parallel: parallel) {
-            try Task.checkCancellation()
             switch configuration.algorithm {
+            case .euclid: return try EuclidSidePairSearch.prepare(configuration, progress: progress, countTriplets: countTriplets, sidePairCapacity: sidePairCapacity)
+            case .bruteForce: return try BruteForceSidePairSearch.prepare(configuration, progress: progress, countTriplets: countTriplets, sidePairCapacity: sidePairCapacity)
+            }
+        }
+        try Task.checkCancellation()
+        switch configuration.algorithm {
             case .euclid:
                 let prepared = try EuclidDirectSearch.prepare(
-                    aStart: configuration.edges.lowerBound, aEnd: configuration.edges.upperBound,
-                    filters: configuration.filters, checkCancellation: { try Task.checkCancellation() }
+                    aStart: configuration.edges.lowerBound, aEnd: configuration.edges.upperBound
                 )
                 return { range in
-                    try EuclidDirectSearch.scan(prepared, largestEdges: range,
-                                               checkCancellation: { try Task.checkCancellation() })
+                    let report: ((Double) -> Void)? = progress.map { progress in
+                        { progress.update(range: range, fraction: $0) }
+                    }
+                    return try EuclidDirectSearch.scan(prepared, largestEdges: range,
+                                               progress: report, countTriplets: countTriplets)
                 }
             case .bruteForce:
                 return { range in
+                    let report: ((Double) -> Void)? = progress.map { progress in
+                        { progress.update(range: range, fraction: $0) }
+                    }
                     let bricks = try BruteForceDirectSearch.scan(
                         from: configuration.edges.lowerBound, to: configuration.edges.upperBound,
                         filters: configuration.filters, largestEdges: range,
-                        checkCancellation: { try Task.checkCancellation() }
+                        progress: report
                     )
                     return RangeResult(largestEdgeRange: range, bricks: bricks)
                 }
             }
-        }
     }
 
-    /// Sammelt Ergebnisse und Counts disjunkter Bereiche.
-    /// - Parameters:
-    ///   - configuration: Globaler Suchbereich und Verfahren.
-    ///   - parallel: Bereichsgröße und maximale Workerzahl.
-    /// - Returns: Sortierte Ziegel und Seitenpaaranzahl einschließlich Skalierungen.
-    /// - Throws: CancellationError bei Task-Abbruch.
-    static func search(_ configuration: BrickSearchConfiguration, parallel: RangeConfiguration) async throws -> BrickSearchResult {
-        var bricks: [Brick] = []
-        var count = 0
-        for try await result in SearchDispatcher.ranges(configuration, parallel: parallel) {
-            bricks.append(contentsOf: result.bricks)
-            count += result.sidePairCount
-        }
-        try Task.checkCancellation()
-        return BrickSearchResult(bricks: bricks.sorted(), tripletCount: configuration.mode == .direct && configuration.algorithm == .bruteForce ? nil : count)
-    }
 }

@@ -64,42 +64,53 @@ Bereichsgröße 100.000 und CLI-Suchbereich `1...100`.
 
 | Algorithmus | `direct` | `side-pairs` |
 | --- | --- | --- |
-| `euclid` | Ursprüngliche Tripelreferenz | MN-Seitenpaare mit scanC |
-| `brute-force` | Direkte Kantenkombinationen | Brute-Force-Seitenpaare mit scanC |
+| `euclid` | Ursprüngliche Tripelreferenz | MN-Seitenpaare mit gemeinsamer Ziegelsuche |
+| `brute-force` | Direkte Kantenkombinationen | Brute-Force-Seitenpaare mit gemeinsamer Ziegelsuche |
 
-`--filters none|parity|residues|parity,residues` gilt für alle vier Suchwege.
+`--filters none|parity|residues|parity,residues` gilt für Brute Force;
+bei Euklid ist derzeit ausschließlich `none` zulässig.
 `parity` vermeidet zwei ungerade Kanten (bei direkter Brute Force über
 Paritätsschritte), `residues` prüft mögliche Quadratreste modulo 16.
-Euklid prüft skalierte Kathetenpaare vor dem Graphen- beziehungsweise
-Seitentabelleneintrag; korrekt erzeugte Paare bestehen diese Prüfungen ohnehin.
-Ohne Angabe sind alle Filter ausgeschaltet. `scanC` prüft die dritte Fläche
-weiterhin exakt ohne optionale Vorfilter. `--parity`, `--strategy` und
+Euklid erzeugt gültige Kathetenpaare und benötigt diese Filter nicht.
+Ohne Angabe sind alle Filter ausgeschaltet. Die dritte Fläche wird beim Eintragen
+eines Seitenpaars exakt und ohne optionale Vorfilter geprüft. `--parity`, `--strategy` und
 `--generator` entfallen.
 
 Alle vier Suchwege unterstützen mehrere Worker und Teilbereiche. Die CLI gibt
 die Sucheinstellungen vor dem Start und in der Abschlussübersicht aus.
-Zahleneingaben akzeptieren ungruppierte und korrekt nach der Region gruppierte
-Ganzzahlen (beispielsweise `1000` oder `1.000` bei deutscher Region). Zahlen in
+CLI-Zahleneingaben werden mit dem regionalen Zahlenformat von Foundation gelesen
+(beispielsweise `1000` oder `1.000` bei deutscher Region). Der Parser kann
+einen gültigen Zahlenanfang übernehmen: `1x` wird beispielsweise als `1`
+gelesen. Zahlen in
 GUI und CLI werden entsprechend dem Regionsformat ausgegeben. JSON-Profile
 enthalten weiterhin unformatierte Zahlen. `--workers` und `--range-size` erwarten positive ganze Zahlen. Die Ausgabe nennt die Einstellungen und die Tripel-/Seitenpaaranzahl;
 nur direkte Brute Force liefert keinen Count. Seitenpaare entstehen pro Lauf,
 es gibt keinen dauerhaften Cache.
 
-`--profile` darf nur mit `--all` kombiniert werden. Nach der Suche zeigt die CLI
+`--profile` darf mit `--all`, `--add-ons on|off`, `--progress on|off`,
+`--triplet-count on|off` und `--side-pair-capacity <zahl>` kombiniert werden. Die Optionen überschreiben für diesen
+Lauf die Profileinstellungen. Nach der Suche zeigt die CLI
 eine sortierte Abschlussliste: ohne `--all` die ersten drei Ziegel, mit `--all`
 alle. Fortschritt, Ziegelzahl und Laufzeit stehen auf stderr und werden etwa
-sekündlich als einzelne Zeilen ausgegeben. Prozentwerte zählen abgeschlossene
+sekündlich ausgegeben; jede Zeile zeigt die gerade aktive Phase. Prozentwerte zählen abgeschlossene
 Kantenbereiche, nicht die verbleibende Zeit. Ctrl-C bricht kooperativ ab, gibt empfangene Ergebnisse
 als unvollständig aus und liefert Exitcode 130. Ungültige Argumente oder Profile
 liefern Exitcode 2.
+Mit `--progress off` entfallen die laufenden Fortschrittszeilen; die Abschlussdauer bleibt sichtbar.
+`--add-ons off` schaltet Fortschritt, Tripelzählung und Seitenpaar-Reservierung
+ab; die gespeicherten Einzeleinstellungen bleiben erhalten.
 
 ### GUI
 
 Im Scheme `EulerZiegelApp` die App starten; `EulerZiegelApp (Release)` startet
 sie mit der optimierten Release-Konfiguration. Profilname, Start, Ende, Workerzahl,
 Bereichsgröße, Algorithmus und Ausführung (Direkt/SidePairs) sind editierbar.
-Gültige Zahleneingaben erhalten beim Verlassen des Feldes Tausendertrennzeichen. Alle
-Filteroptionen sind immer verfügbar. Filter, Workerzahl und Bereichsgröße
+Add-ons, Fortschrittserfassung und Tripelzählung lassen sich im Profil ein- und
+ausschalten; bei ausgeschalteten Add-ons bleiben die Einzeleinstellungen erhalten.
+Die Laufzeit bleibt sichtbar.
+Zahlenfelder verwenden die regionale Formatierung von SwiftUI und übernehmen gültige
+Eingaben bei Abschluss der Bearbeitung. Ungültiger Text übernimmt keinen neuen Zahlenwert.
+Bei Euklid ist derzeit nur der Filter „Keine“ verfügbar. Filter, Workerzahl und Bereichsgröße
 bleiben beim Algorithmus- und Moduswechsel erhalten.
 
 **Profil laden…** und **Profil speichern…** verwenden dasselbe JSON-Format wie
@@ -107,10 +118,21 @@ die CLI. Workerzahl und Bereichsgröße müssen positive ganze Zahlen sein und b
 Laden/Speichern erhalten. Ladefehler erhalten die bisherigen Werte.
 
 **Scan** startet die Suche; abgeschlossene Bereiche erscheinen gebündelt und
-laufend in der Tabelle. Bei Stop oder Abschluss werden ausstehende Ziegel übernommen. Während der Vorbereitung ist der Fortschritt unbestimmt; anschließend
-zeigt er den Anteil abgeschlossener Kantenbereiche, keine Zeitprognose. Bei großer
+laufend in der Tabelle. Bei Stop oder Abschluss werden ausstehende Ziegel übernommen. Während der Vorbereitung zeigt die GUI einen unbestimmten Fortschritt. Danach zeigen
+GUI und CLI den gemeinsamen Arbeitsstand für Seitenpaarerzeugung beziehungsweise
+Skalierung und Ziegelsuche; bei direkter Suche zeigen sie den Suchfortschritt. Die Phasenwerte
+mitteln die Anteile aller Bereiche gleichgewichtet, auch noch nicht gestartete Bereiche
+zählen als null. Die Rückmeldungen erfolgen gebündelt aus äußeren Schleifen; die Werte
+sind keine Zeitprognose. Ein vollständig abgeschlossener Bereich zählt separat.
+Nach dem ersten abgeschlossenen Bereich zeigt die GUI den Anteil abgeschlossener Kantenbereiche
+und die Anzahl aller bereits empfangenen Ziegel; der Prozentwert ist keine Zeitprognose.
+Der erreichte Fortschritt bleibt nach Abschluss oder Abbruch sichtbar. Um Zwischenstände
+zu sehen, muss der Suchbereich in mehrere Bereiche aufgeteilt sein. Bei großer
 Bereichsgröße können Aktualisierungen entsprechend spät erscheinen. Die Laufzeit
 wird während der Suche angezeigt und danach festgehalten.
+Vorbereitung und Bereichssuche zeigen zusätzlich ihre verstrichene Zeit und deren
+Anteil an der gesamten Core-Suchlaufzeit. Die Tabellenaufbereitung zählt nicht dazu;
+der Prozentwert beschreibt den Zeitanteil und keine Restzeitprognose.
 **Stop** bricht kooperativ ab; bereits angezeigte Ziegel bleiben als unvollständiges
 Ergebnis erhalten. Ein sofortiger Neustart bleibt gegen verspätete Abschlüsse geschützt.
 Während der Suche sind Bearbeitung und Dateiaktionen gesperrt. Die Tabelle zeigt Kanten a/b/c,
@@ -127,6 +149,27 @@ Suchbereich). Aufklappbare Diagonalen sind Näherungswerte, keine Prüfung auf
 ganzzahlige Raumdiagonalen.
 Die GUI startet mit Euklid/SidePairs und dem Bereich `1...1000`.
 
+### Performance-Messungen
+
+Für Laufzeitvergleiche das Schema `EulerZiegelPerformance` auswählen und die
+Tests ausführen. Die vier XCTest-Messungen laufen in Release ohne Code Coverage
+und Add-ons mit einem Worker: Euklid/Direkt über `1...300.000`,
+Euklid/SidePairs über `1...600.000` und beide Brute-Force-Wege über `1...20.000`.
+Nur die Brute-Force-Wege verwenden denselben Bereich und sind direkt vergleichbar.
+XCTest zeichnet nach einem Aufwärmlauf je zehn Messungen auf; eine Baseline lässt
+sich im Testbericht in Xcode setzen. Messungen möglichst ohne andere
+rechenintensive Last vergleichen.
+
+### Coverage des CLI-Debug-Profils
+
+Das Schema `EulerZiegelCLI` enthält die Core-Tests und aktiviert Code Coverage
+für die Testaktion. Im Testnavigator `CLI-Debug-Coverage` einzeln ausführen:
+Der Test lädt `Profiles/CLI-Debug/Coverage.json` über die CLI-Argumentverarbeitung
+und führt die konfigurierte Core-Suche aus. Im Reportnavigator den Testbericht
+und dort **Coverage** wählen; beim Öffnen einer Core-Datei zeigen die Markierungen
+im Editor die Ausführungszahlen. Der Test läuft im Testprozess und startet kein
+separates CLI-Binary. Für Laufzeitvergleiche Coverage nicht verwenden.
+
 ### Profilformat und Aufbau
 
 Profile verwenden ein gemeinsames JSON-Format ohne Versionsfeld, zum Beispiel:
@@ -134,18 +177,28 @@ Profile verwenden ein gemeinsames JSON-Format ohne Versionsfeld, zum Beispiel:
 ```json
 {
   "name": "Vergleich",
+  "note": "Vergleichslauf",
   "start": 1,
   "end": 1000,
   "algorithm": "brute-force",
   "mode": "side-pairs",
   "filters": "parity,residues",
   "workers": 3,
-  "rangeSize": 250
+  "rangeSize": 250,
+  "progress": true,
+  "addOns": true,
+  "tripletCount": true,
+  "sidePairCapacity": 4
 }
 ```
 
 Pflichtfelder: `name`, `start`, `end`, `algorithm`, `mode`.
+Eine fehlende `note` ist leer; sie lässt sich in der GUI mehrzeilig bearbeiten.
 Fehlende `filters`, `workers` und `rangeSize` erhalten `none`, 1 und 100.000.
+Fehlende Felder `progress`, `addOns` und `tripletCount` bedeuten `true`;
+`sidePairCapacity` erhält 4. Der Wert legt die reservierten Plätze pro belegter
+Seitenpaarzeile fest; 0 deaktiviert die Reservierung. Negative Werte sind ungültig.
+Die CLI-Option `--side-pair-capacity <zahl>` überschreibt den Profilwert.
 Der Core prüft Grenzen und erlaubte
 Kombinationen; die Profilschicht prüft zusätzlich Format und Namen.
 
@@ -166,50 +219,80 @@ von CLI, GUI und Tests geteilt; diese Quellen gehören nicht zum Core-Framework.
 ```text
 Sources/
 ├── Core/
-│   ├── API/     Öffentliche Konfiguration, Brick, BrickSearchResult und EulerCore
-│   ├── Search/  SearchDispatcher, RangeResults und Suchverfahren
+│   ├── API/     Öffentliche Konfiguration, Filter, Brick, Batch und EulerCore
+│   ├── Search/  SearchDispatcher, Bereichstypen und Suchverfahren
 │   └── Math/    Euclid-Parameter, Kathetenpaargenerator, LegPair und MathHelpers
 ├── CLI/        Kommandozeilenbedienung
 ├── GUI/        SwiftUI-Oberfläche und Ansichtsmodell
 └── Configuration/  Gemeinsame JSON-Profile für CLI und GUI
 ```
 
-`EuclidDirectSearch` und `BruteForceDirectSearch` implementieren die direkten
-Verfahren. `SidePairSearch.swift` enthält beide Seitenpaarerzeuger und den
-geteilten `scanC`. Es gibt keine vier zusätzlichen Wrapper-Typen.
-Die Vorbereitung erfolgt verzögert bei erster Bereichsnachfrage; die vier Wege
-werden nicht vorab ausgeführt. `RangeResults` bleibt eine `AsyncSequence`.
+Die vier Suchwege sind nach Algorithmus und Modus benannt: `EuclidDirectSearch`,
+`BruteForceDirectSearch`, `EuclidSidePairSearch` und `BruteForceSidePairSearch`.
+Die Seitenpaarsuchen verwenden `SidePairCollector` für die gemeinsame
+Paarverwaltung und Ziegelprüfung beim Eintragen.
+Dabei legt jeder aktive Bereich für jede mögliche größte Kante eine Array-Zeile
+an; große Bereichsgrößen und viele Worker können entsprechend viel Speicher belegen.
+Die Vorbereitung erfolgt beim Start der Batch-Folge; die vier Wege werden nicht
+vorab ausgeführt. `batches` liefert die Ergebnisse bereichsweise.
+
+`Triplet` beschreibt zwei geprüfte Katheten und ihre ganzzahlige Hypotenuse.
+Ein `Brick` prüft bei öffentlicher Initialisierung seine Flächen und stellt ihre
+Tripel in der Reihenfolge AB, AC, BC als Liste bereit.
+
+`Edge` bezeichnet Kantenwerte und ist ein öffentlicher Alias für `Int`;
+`SquareSum` bezeichnet intern Flächenquadrate und ist ein Alias für `UInt64`.
+Der interne Typ `Side` hält einen positiven Kantenwert und berechnet bei Bedarf
+sein Quadrat. Auch Euklid-Zwischenwerte oberhalb der Suchgrenze sind möglich;
+die Aufrufer müssen vor Quadrat- und Diagonalenberechnungen deren Wertebereich
+sicherstellen. Seitentabellen und der direkte Euklid-Graph nutzen `Side`.
+Die Aliase prüfen keine Werte; Indizes und Zähler bleiben `Int`. Der aktuelle
+Suchbereich und die Konvertierung von `maximumEdge` setzen ein mindestens 64 Bit
+breites `Int` voraus. Bei einem Wechsel des Grundtyps müssen insbesondere
+Bereichsgrößen, Indizes, Umrechnungen und Überlaufgrenzen erneut geprüft werden.
+`CoreGlobal.swift` bündelt die interne Kantengrenze und den gemeinsamen Vertrag;
+`EulerCore.maximumEdge` stellt dieselbe Grenze öffentlich bereit. Die Konfiguration
+validiert Eingaben einmal. Interne Aufrufer gewährleisten ihre Voraussetzungen;
+`assert` prüft ausgewählte Voraussetzungen nur in Debug-Builds.
 
 ## Asynchrone Core-Schnittstelle
 
-Ein primärer Einstieg nimmt eine unveränderliche, validierte Konfiguration an:
+Der Sucheinstieg nimmt eine unveränderliche, validierte Konfiguration an:
 
 ```swift
 let configuration = try BrickSearchConfiguration(
     from: 1, to: 1000, algorithm: .euclid, mode: .sidePairs,
     workers: 3, rangeSize: 250
 )
-let result = try await EulerCore.search(configuration)
-let bricks = result.bricks
+let addOns = BrickSearchAddOns(enabled: true, tripletCount: true)
+for try await batch in EulerCore.batches(configuration, addOns: addOns) {
+    print(batch.edges, batch.bricks, batch.tripletCount as Any)
+}
 ```
 
-Für laufende Ergebnisse liefert `EulerCore.batches(configuration)` eine
+Für laufende Ergebnisse liefert `EulerCore.batches(configuration)` einen
 `AsyncThrowingStream` abgeschlossener, disjunkter Bereiche in Abschlussreihenfolge.
 Jedes Element enthält Bereichsgrenzen, Ziegel und den zugehörigen optionalen
-Tripelcount; mehrere Worker müssen nicht aufeinander warten. Die Folge beginnt
+Tripelcount; die Ziegel innerhalb eines Batches haben keine garantierte Reihenfolge.
+Ohne Add-on-Einstellungen werden weder Fortschritt noch Tripelzahl erfasst;
+`tripletCount` ist dann `nil`. Ein optionales Fortschrittsobjekt wird über
+`BrickSearchAddOns` übergeben. `sidePairCapacity` reserviert bei SidePairs Plätze
+pro belegter Zeile; standardmäßig ist der Wert 0. Der Hauptschalter deaktiviert
+alle Zusatzleistungen.
+Mehrere Worker müssen nicht aufeinander warten. Die Folge beginnt
 ihre Arbeit beim Erstellen und unterstützt kooperativen Task-Abbruch.
 
 Der Bereich gilt für alle drei Kanten. Die maximale Kante ist
-`EulerCore.maximumEdge` (2.147.483.647). Ungültige Einstellungen werfen
+`EulerCore.maximumEdge` (3.037.000.499). Ungültige Einstellungen werfen
 `BrickSearchError` bereits bei Erstellung der Konfiguration; Abbruch wirft
-`CancellationError`. Das Ergebnis umfasst Skalierungen, ist nach a/b/c sortiert
-und wird vollständig im Speicher gesammelt. `tripletCount` zählt erzeugte
-Tripel/Seitenpaare einschließlich Skalierungen; bei direkter Brute Force ist es `nil`.
+`CancellationError`. Die Batches umfassen Skalierungen; ihre Reihenfolge hängt
+vom Abschluss der Bereiche ab. `tripletCount` zählt erzeugte
+Tripel/Seitenpaare einschließlich Skalierungen; bei abgeschalteter Zählung und
+bei direkter Brute Force ist es `nil`.
 
-`SearchDispatcher` wählt die Bereichsfunktion und sammelt ihre Ergebnisse.
-`RangeResults` verwaltet intern Bereiche, begrenzte Parallelität und Abbruch.
-Ein Worker ruft dieselbe Bereichsfunktion direkt auf, mehrere verwenden Tasks.
-Die Vorbereitung erfolgt einmal pro Iterator bei erster Nachfrage. Teilbereiche
+`SearchDispatcher` wählt die Bereichsfunktion und bereitet sie einmal pro Lauf vor.
+`RangeExecutor` verwaltet Bereiche, begrenzte Parallelität und Abbruch für `EulerCore.batches`;
+auch ein einzelner Worker läuft in der Task-Gruppe. Teilbereiche
 begrenzen nur die größte Kante; kleinere Partner beachten die globalen Grenzen.
 Euklid/Direkt bereitet einmal den global begrenzten Tripelgraphen seriell vor;
 Worker kombinieren daraus Ziegel nach größter Kante. Tripelcounts werden nach
@@ -220,7 +303,7 @@ verwenden denselben Bereichsablauf; direkte Brute Force bleibt eine unabhängige
 Referenz. Zusätzliche Wrapper oder öffentliche Typen werden nur für konkrete
 Aufrufer eingeführt; unterschiedliche Suchverträge bleiben getrennt.
 
-Die öffentliche Suche besteht aus `EulerCore.search(configuration)` und
+Die öffentliche Suche besteht aus `EulerCore.batches(configuration)` und
 `EulerCore.maximumEdge`. Dazu kommen die Typen für Konfiguration, Algorithmus,
 Modus, Filter, Fehler, Suchergebnis und `Brick`.
 Workerzahl und Bereichsgröße sind über `configuration.workers` und
@@ -230,11 +313,12 @@ Die früheren synchronen Fassaden (`runScan`, `runScanWithCounts`,
 sind entfernt. Direkte Referenzläufe erfolgen über dieselbe Suche mit `.direct`.
 
 `EuclidParameters`, `EuclidLegPairGenerator`, `LegPair` und `MathHelpers` liegen
-intern unter `Sources/Core/Math`. Beide Euklid-Wege nutzen dieselbe primitive Erzeugung;
-SidePair behält seine enge m-Grenze. Die Ziegelbildung bleibt unterschiedlich,
+intern unter `Sources/Core/Math`. Beide Euklid-Wege nutzen dieselbe primitive Erzeugung
+und die gemeinsame enge m-Grenze. Die Ziegelbildung bleibt unterschiedlich,
 und direkte Brute Force dient weiter als unabhängige Referenz. Die interne
-Tripelerzeugung unterscheidet weiterhin zwischen mindestens einer und beiden
-Katheten im Suchbereich. Der Core benötigt weder CLI/GUI noch das Experiment.
+Tripelerzeugung begrenzt beide Katheten auf den Suchbereich. Der Core benötigt
+weder CLI/GUI noch das Experiment. Die Diagramme [EulerCore](docs/EulerCore.mmd)
+und [Bereichsausführung](docs/Hotpath.mmd) zeigen die aktuelle Struktur.
 
 ## Projektziele
 

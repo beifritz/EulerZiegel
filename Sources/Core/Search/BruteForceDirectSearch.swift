@@ -9,29 +9,25 @@
 ///
 /// Die Schleifen erzeugen ausschließlich kanonische Kombinationen
 /// `a > b > c`. Dadurch entstehen keine Duplikate.
-struct BruteForceDirectSearch {
-    /// Nichtwerfende Referenz ohne Task-Abbruch; trennt den Callback-Fehlervertrag.
-    static func scan(from lowerBound: Int, to upperBound: Int, filters: BrickSearchFilters) -> [Brick] {
-        scan(from: lowerBound, to: upperBound, filters: filters, checkCancellation: {})
-    }
-
-    /// Prüft Kantenkombinationen direkt; ohne Callback erfolgt keine Abbruchprüfung.
+enum BruteForceDirectSearch {
+    /// Prüft Kantenkombinationen direkt und ruft die Abbruchprüfung auf.
     /// - Parameters:
     ///   - lowerBound: Kleinste positive Kante.
     ///   - upperBound: Größte Kante.
     ///   - filters: Optionale Paritäts- und Residuenfilter.
     ///   - largestEdges: Optionaler Teilbereich für a; b und c behalten die globalen Grenzen.
-    ///   - checkCancellation: Kooperative Abbruchprüfung.
+    ///   - progress: Optionaler Arbeitsstand des Teilbereichs.
     /// - Returns: Kanonisch sortierte Ziegel.
-    /// - Throws: Den Fehler der Abbruchprüfung.
+    /// - Throws: `CancellationError` bei Task-Abbruch.
 	static func scan(
-		from lowerBound: Int,
-		to upperBound: Int,
+		from lowerBound: Edge,
+		to upperBound: Edge,
 		filters: BrickSearchFilters,
-        largestEdges: ClosedRange<Int>? = nil,
-        checkCancellation: () throws -> Void
-	) rethrows -> [Brick] {
-		guard lowerBound > 0, lowerBound < upperBound, upperBound - lowerBound >= 2 else { return [] }
+        largestEdges: ClosedRange<Edge>? = nil,
+        progress: ((Double) -> Void)? = nil
+	) throws -> [Brick] {
+		guard lowerBound > 0, lowerBound < upperBound, upperBound <= EulerCore.maximumEdge,
+              upperBound - lowerBound >= 2 else { return [] }
 
 		var bricks: [Brick] = []
 
@@ -39,8 +35,12 @@ struct BruteForceDirectSearch {
         let last = min(upperBound, largestEdges?.upperBound ?? upperBound)
         guard first <= last else { return [] }
         for a in first...last {
-            try checkCancellation()
-			guard let aSquare = square(of: a) else { continue }
+            try Task.checkCancellation()
+            if (a - first) & 255 == 0 {
+                progress?(Double(a - first) / Double(last - first + 1))
+            }
+			let aSide = Side(a)
+            let aSquare = aSide.square
 			let bRange = lowerBound..<a
 			let bStep = filters.contains(.parity) && a.isOdd ? 2 : 1
 			let bStart =
@@ -51,9 +51,9 @@ struct BruteForceDirectSearch {
 			guard let bStart else { continue }
 
 			for b in stride(from: bStart, to: bRange.upperBound, by: bStep) {
-                if b & 255 == 0 { try checkCancellation() }
-				guard let bSquare = square(of: b) else { continue }
-				guard hasIntegralDiagonal(aSquare, bSquare, filters: filters) else { continue }
+				let bSide = Side(b)
+                let bSquare = bSide.square
+				guard hasPerfectFaceDiagonal(aSquare, bSquare, filters: filters) else { continue }
 
 				let cRange = lowerBound..<b
 				let requiresEvenC =
@@ -71,16 +71,16 @@ struct BruteForceDirectSearch {
 					to: cRange.upperBound,
 					by: cStep
 				) {
-					if c & 255 == 0 { try checkCancellation() }
-                    guard let cSquare = square(of: c) else { continue }
-					guard hasIntegralDiagonal(aSquare, cSquare, filters: filters) else {
+                    let cSide = Side(c)
+                    let cSquare = cSide.square
+					guard hasPerfectFaceDiagonal(aSquare, cSquare, filters: filters) else {
 						continue
 					}
-					guard hasIntegralDiagonal(bSquare, cSquare, filters: filters) else {
+					guard hasPerfectFaceDiagonal(bSquare, cSquare, filters: filters) else {
 						continue
 					}
 
-					bricks.append(Brick(a: a, b: b, c: c))
+					bricks.append(Brick(uncheckedA: aSide.value, b: bSide.value, c: cSide.value))
 				}
 			}
 		}
@@ -88,23 +88,18 @@ struct BruteForceDirectSearch {
 		return bricks
 	}
 
-	private static func firstEven(in range: Range<Int>) -> Int? {
+	private static func firstEven(in range: Range<Edge>) -> Edge? {
 		guard !range.isEmpty else { return nil }
 		let first =
 			range.lowerBound.isOdd ? range.lowerBound + 1 : range.lowerBound
 		return first < range.upperBound ? first : nil
 	}
 
-	private static func square(of value: Int) -> Int? {
-		let (square, overflow) = value.multipliedReportingOverflow(by: value)
-		return overflow ? nil : square
-	}
-
-	private static func hasIntegralDiagonal(_ lhsSquare: Int, _ rhsSquare: Int, filters: BrickSearchFilters)
+	private static func hasPerfectFaceDiagonal(_ lhsSquare: SquareSum, _ rhsSquare: SquareSum, filters: BrickSearchFilters)
 		-> Bool
 	{
 		let (sum, sumOverflow) = lhsSquare.addingReportingOverflow(rhsSquare)
-		return !sumOverflow && filters.allowsSquareCandidate(sum) && isSquare(sum)
+		return !sumOverflow && filters.allowsSquareCandidate(sum) && perfectSquareRoot(sum) != nil
 	}
 }
 

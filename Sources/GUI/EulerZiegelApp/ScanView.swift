@@ -97,16 +97,41 @@ private struct ScanStatus: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            if viewModel.isScanning {
-                if let progress = viewModel.progress {
-                    ProgressView(value: progress) {
-                        Text("Bereiche abgeschlossen: \(progress, format: .percent.precision(.fractionLength(0)))")
-                    }
-                    .progressViewStyle(.linear)
+            if let phase = viewModel.phaseProgress {
+                let preparation = viewModel.progressAlgorithm == .euclid
+                    ? (viewModel.progressMode == .sidePairs ? "Primitive Seitenpaare erzeugen" : "Tripelgraph erzeugen")
+                    : "Suche vorbereiten"
+                if phase.isPreparing {
+                    Text(viewModel.isScanning ? "Vorbereitung: \(preparation)…" : "Vorbereitung nicht abgeschlossen: \(preparation)")
                 } else {
-                    ProgressView("Vorbereitung / erster Bereich läuft…")
+                    Text("Vorbereitung abgeschlossen: \(preparation)")
+                }
+                Text("Vorbereitung: \(timeText(phase.preparationDuration, total: phase.elapsed))")
+                if !phase.isPreparing {
+                    let label = viewModel.progressMode == .sidePairs
+                        ? (viewModel.progressAlgorithm == .euclid ? "Skalieren und Suchen" : "Seitenpaare und Suche")
+                        : "Suche"
+                    if let duration = phase.searchDuration {
+                        Text("\(label): \(phase.searchFraction, format: .percent.precision(.fractionLength(0))) | \(timeText(duration, total: phase.elapsed))")
+                    }
+                    Text("Bereiche: \(phase.completedRanges) von \(phase.totalRanges) abgeschlossen")
+                }
+            }
+            if viewModel.profile.addOns, viewModel.profile.progress, let progress = viewModel.progress {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Fortschritt: \(progress, format: .percent.precision(.fractionLength(0))) | Ziegel: \(viewModel.receivedBrickCount, format: .number)")
+                        .monospacedDigit()
+                    ProgressView(value: progress)
                         .progressViewStyle(.linear)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else if viewModel.profile.addOns && viewModel.profile.progress && viewModel.isScanning && viewModel.phaseProgress?.isPreparing != true {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Erster Bereich läuft…")
+                    ProgressView()
+                        .progressViewStyle(.linear)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             if viewModel.isScanning || !viewModel.resultDescription.isEmpty {
                 Text("Laufzeit: \(viewModel.elapsed.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated)))")
@@ -121,6 +146,17 @@ private struct ScanStatus: View {
                     .foregroundStyle(.secondary)
             }
         }
+    }
+
+    private func timeText(_ duration: Duration, total: Duration) -> String {
+        func seconds(_ value: Duration) -> Double {
+            let parts = value.components
+            return Double(parts.seconds) + Double(parts.attoseconds) / 1e18
+        }
+        let value = seconds(duration)
+        let overall = seconds(total)
+        let fraction = overall > 0 ? value / overall : 0
+        return "\(value.formatted(.number.precision(.fractionLength(1)))) s (\(fraction.formatted(.percent.precision(.fractionLength(0)))))"
     }
 }
 
@@ -189,9 +225,9 @@ private struct BrickDetails: View {
                     Text("Volumen: \(row.volume.formatted(.number.precision(.fractionLength(0))))")
                     DisclosureGroup("Diagonalen (Näherungswerte)") {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("ab ≈ \(row.diagonalAB.formatted(.number.precision(.fractionLength(6))))")
-                            Text("ac ≈ \(row.diagonalAC.formatted(.number.precision(.fractionLength(6))))")
-                            Text("bc ≈ \(row.diagonalBC.formatted(.number.precision(.fractionLength(6))))")
+                            Text("ab ≈ \(row.faceDiagonalAB.formatted(.number.precision(.fractionLength(6))))")
+                            Text("ac ≈ \(row.faceDiagonalAC.formatted(.number.precision(.fractionLength(6))))")
+                            Text("bc ≈ \(row.faceDiagonalBC.formatted(.number.precision(.fractionLength(6))))")
                             Text("Raumdiagonale ≈ \(row.spaceDiagonal.formatted(.number.precision(.fractionLength(6))))")
                             Text("Gerundete Werte belegen keine Ganzzahligkeit.")
                                 .font(.caption)
@@ -212,56 +248,41 @@ private struct ProfileEditor: View {
 
     var body: some View {
         Form {
-            TextField("Profilname", text: $viewModel.profileName)
-            NumberInput("Start", text: $viewModel.startText)
-            NumberInput("Ende", text: $viewModel.endText)
-            NumberInput("Workerzahl", text: $viewModel.workersText)
-            NumberInput("Bereichsgröße", text: $viewModel.rangeSizeText)
-            Picker("Algorithmus", selection: $viewModel.algorithm) {
+            TextField("Profilname", text: $viewModel.profile.name)
+            TextField("Notiz", text: $viewModel.profile.note, axis: .vertical)
+                .lineLimit(2...5)
+            TextField("Start", value: $viewModel.profile.start, format: .number)
+            TextField("Ende", value: $viewModel.profile.end, format: .number)
+            TextField("Workerzahl", value: $viewModel.profile.workers, format: .number)
+            TextField("Bereichsgröße", value: $viewModel.profile.rangeSize, format: .number)
+            Toggle("Add-ons", isOn: $viewModel.profile.addOns)
+            Toggle("Fortschritt erfassen", isOn: $viewModel.profile.progress)
+                .disabled(!viewModel.profile.addOns)
+            Toggle("Tripelzahl erfassen", isOn: $viewModel.profile.tripletCount)
+                .disabled(!viewModel.profile.addOns)
+            TextField("Seitenpaar-Reservierung", value: $viewModel.profile.sidePairCapacity, format: .number)
+                .disabled(!viewModel.profile.addOns)
+            Picker("Algorithmus", selection: $viewModel.profile.algorithm) {
                 Text("Euklid").tag(BrickSearchAlgorithm.euclid)
                 Text("Brute Force").tag(BrickSearchAlgorithm.bruteForce)
             }
-            Picker("Ausführung", selection: $viewModel.mode) {
+            Picker("Ausführung", selection: $viewModel.profile.mode) {
                 Text("Direkt").tag(BrickSearchMode.direct)
                 Text("SidePairs").tag(BrickSearchMode.sidePairs)
             }
             .pickerStyle(.segmented)
-            Picker("Filter", selection: $viewModel.filters) {
+            Picker("Filter", selection: $viewModel.profile.filters) {
                 Text("Keine").tag(RunProfile.Filters.none)
                 Text("Parität").tag(RunProfile.Filters.parity)
+                    .disabled(viewModel.profile.algorithm == .euclid)
                 Text("Residuen").tag(RunProfile.Filters.residues)
+                    .disabled(viewModel.profile.algorithm == .euclid)
                 Text("Parität + Residuen").tag(RunProfile.Filters.parityAndResidues)
+                    .disabled(viewModel.profile.algorithm == .euclid)
             }
 
         }
         .textFieldStyle(.roundedBorder)
-    }
-}
-
-/// Formatiert gültige Zahlen nach Abschluss der Bearbeitung.
-private struct NumberInput: View {
-    let title: LocalizedStringKey
-    @Binding var text: String
-    @FocusState private var isFocused: Bool
-
-    init(_ title: LocalizedStringKey, text: Binding<String>) {
-        self.title = title
-        self._text = text
-    }
-
-    var body: some View {
-        TextField(title, text: $text)
-            .focused($isFocused)
-            .onSubmit { format() }
-            .onChange(of: isFocused) { _, focused in
-                if !focused { format() }
-            }
-    }
-
-    private func format() {
-        if let value = InputNumber.parse(text) {
-            text = InputNumber.format(value)
-        }
     }
 }
 
@@ -280,7 +301,7 @@ private struct ProfileExport: Transferable {
 
 #Preview("Ergebnisse und Details") {
     let model = ScanViewModel { _ in
-        [Brick(a: 240, b: 117, c: 44), Brick(a: 480, b: 234, c: 88)]
+        [Brick(a: 240, b: 117, c: 44), Brick(a: 480, b: 234, c: 88)].compactMap { $0 }
     }
     ScanView(viewModel: model)
         .task {

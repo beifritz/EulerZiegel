@@ -6,21 +6,10 @@ public enum BrickSearchAlgorithm: String, Codable, Sendable {
     case bruteForce = "brute-force"
 }
 
-/// Direkte Referenz oder Seitentabelle mit anschließendem scanC.
+/// Direkte Referenz oder Suche über Seitenpaare.
 public enum BrickSearchMode: String, Codable, Sendable {
     case direct
     case sidePairs = "side-pairs"
-}
-
-/// Optionale Vorfilter für alle Suchwege.
-public struct BrickSearchFilters: OptionSet, Sendable {
-    public let rawValue: UInt8
-    /// Erstellt eine Filtermenge; die Suchkonfiguration prüft unbekannte Bits.
-    public init(rawValue: UInt8) { self.rawValue = rawValue }
-    /// Überspringt zwei ungerade Katheten.
-    public static let parity = Self(rawValue: 1)
-    /// Verwirft unmögliche Quadratreste modulo 16.
-    public static let residues = Self(rawValue: 2)
 }
 
 /// Unveränderliche, geprüfte Einstellungen für einen vollständigen Suchlauf.
@@ -31,9 +20,12 @@ public struct BrickSearchConfiguration: Sendable {
     public static let defaultRangeSize = 100_000
 
     /// Globale Grenzen für alle drei Kanten.
-    public let edges: ClosedRange<Int>
+    public let edges: ClosedRange<Edge>
+    /// Gewähltes mathematisches Verfahren.
     public let algorithm: BrickSearchAlgorithm
+    /// Gewählte Ausführungsart.
     public let mode: BrickSearchMode
+    /// Gewählte optionale Filter.
     public let filters: BrickSearchFilters
     /// Maximale Anzahl gleichzeitig berechneter Bereiche.
     public var workers: Int { parallel.maximumConcurrentTasks }
@@ -47,12 +39,12 @@ public struct BrickSearchConfiguration: Sendable {
     ///   - end: Größte Kante, mindestens start und höchstens EulerCore.maximumEdge.
     ///   - algorithm: Euklid oder Brute Force.
     ///   - mode: Direkte Referenz oder Seitenpaare.
-    ///   - filters: Optionale Paritäts- und Residuenfilter für alle Suchwege.
+    ///   - filters: Optionale Paritäts- und Residuenfilter für Brute Force; bei Euklid leer.
     ///   - workers: Positive maximale Anzahl gleichzeitig berechneter Bereiche.
     ///   - rangeSize: Positive Anzahl größter Kanten pro Bereich.
     /// - Throws: BrickSearchError bei ungültigen Werten oder Kombinationen.
     public init(
-        from start: Int, to end: Int,
+        from start: Edge, to end: Edge,
         algorithm: BrickSearchAlgorithm = Self.defaultAlgorithm,
         mode: BrickSearchMode = Self.defaultMode,
         filters: BrickSearchFilters = [],
@@ -62,8 +54,11 @@ public struct BrickSearchConfiguration: Sendable {
             throw BrickSearchError.invalidEdgeRange
         }
         let parallel = try RangeConfiguration(rangeSize: rangeSize, maximumConcurrentTasks: workers)
-        guard filters.rawValue & ~UInt8(3) == 0 else {
+        guard filters.isSubset(of: [.parity, .residues]) else {
             throw BrickSearchError.invalidFilters
+        }
+        guard algorithm != .euclid || filters.isEmpty else {
+            throw BrickSearchError.unsupportedEuclidFilters
         }
         self.edges = start...end
         self.algorithm = algorithm

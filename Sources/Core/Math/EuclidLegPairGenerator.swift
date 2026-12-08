@@ -9,8 +9,8 @@
 //  Math
 //
 
-/// Eine Sequenz primitiver pythagoräischer Kathetenpaare nach Euklids Formel.
-struct EuclidLegPairGenerator: Sequence, IteratorProtocol {
+/// Generator primitiver pythagoräischer Kathetenpaare nach Euklids Formel.
+struct EuclidLegPairGenerator {
 	private var m: Int
 	private var n: Int
 	private let endM: Int
@@ -21,7 +21,7 @@ struct EuclidLegPairGenerator: Sequence, IteratorProtocol {
 	///   - mEnd: Letzter eingeschlossener Wert für `m`.
 	/// - Precondition: `mStart >= 2` und `mEnd >= mStart`.
 	init(mStart: Int, mEnd: Int) {
-		precondition(
+		assert(
 			mStart >= 2 && mEnd >= mStart
 		)
 		self.m = mStart
@@ -29,19 +29,12 @@ struct EuclidLegPairGenerator: Sequence, IteratorProtocol {
 		self.endM = mEnd
 	}
 
-	/// Liefert das nächste primitive Kathetenpaar der Sequenz.
-	/// - Returns: Das nächste Kathetenpaar oder `nil`, wenn der Parameterbereich erschöpft ist.
-	mutating func next() -> LegPair? {
-        next(checkCancellation: {})
-    }
-
     /// Interner Generatorzugriff mit kooperativer Abbruchprüfung.
-    /// - Parameter checkCancellation: Prüfung während der Parametersuche.
     /// - Returns: Nächstes primitives Kathetenpaar oder nil.
-    /// - Throws: Den Fehler der Abbruchprüfung.
-    mutating func next(checkCancellation: () throws -> Void) rethrows -> LegPair? {
+    /// - Throws: `CancellationError` bei Task-Abbruch.
+    mutating func next() throws -> LegPair? {
 		while m <= endM {
-            if n & 255 == 0 || n == 1 { try checkCancellation() }
+            if n == 1 { try Task.checkCancellation() }
 			let currentM = m
 			let currentN = n
 

@@ -1,37 +1,9 @@
 import EulerZiegelCore
 import Foundation
 
-/// Liest und formatiert ganzzahlige Benutzereingaben mit regionaler Gruppierung.
-enum InputNumber {
-    /// Liest ungegruppierte oder korrekt regional gruppierte ganze Zahlen.
-    /// - Parameters:
-    ///   - text: Eingabe einschließlich optionaler äußerer Leerzeichen.
-    ///   - locale: Region für das Gruppierungszeichen.
-    /// - Returns: Die Zahl oder nil bei ungültiger Eingabe.
-    static func parse(_ text: String, locale: Locale = .current) -> Int? {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let value = Int(trimmed) { return value }
-        guard let separator = locale.groupingSeparator, !separator.isEmpty,
-              trimmed.contains(separator) else { return nil }
-        let ungrouped = trimmed.replacingOccurrences(of: separator, with: "")
-        guard let value = Int(ungrouped),
-              value.formatted(.number.locale(locale)) == trimmed else { return nil }
-        return value
-    }
-
-    /// Formatiert eine ganze Zahl mit regionalem Gruppierungszeichen.
-    /// - Parameters:
-    ///   - value: Darzustellende Zahl.
-    ///   - locale: Region für die Darstellung.
-    /// - Returns: Formatierte Zahl.
-    static func format(_ value: Int, locale: Locale = .current) -> String {
-        value.formatted(.number.locale(locale))
-    }
-}
-
 /// Gemeinsames Laufprofil; fachliche Suchregeln gehören dem Core.
 struct RunProfile: Codable, Equatable, Sendable {
-    /// Dateidarstellung der unabhängig kombinierbaren Seitenpaarfilter.
+    /// Dateidarstellung der unabhängig kombinierbaren Brute-Force-Filter.
     enum Filters: String, Codable, Sendable {
         case none
         case parity
@@ -49,18 +21,29 @@ struct RunProfile: Codable, Equatable, Sendable {
     }
 
     var name = "Standard"
-    var start = 1
-    var end = 1_000
+    var note = ""
+    var start: Edge = 1
+    var end: Edge = 1_000
     var algorithm = BrickSearchConfiguration.defaultAlgorithm
     var mode = BrickSearchConfiguration.defaultMode
     var workers = BrickSearchConfiguration.defaultWorkers
     var rangeSize = BrickSearchConfiguration.defaultRangeSize
     var filters: Filters = .none
+    var progress = true
+    var addOns = true
+    var tripletCount = true
+    var sidePairCapacity = 4
 
     /// Übersetzt das Profil in einen unveränderlichen, geprüften Suchauftrag.
     /// - Returns: Suchkonfiguration für CLI und GUI.
     /// - Throws: ProfileError mit einer verständlichen Konfigurationsmeldung.
     func configuration() throws -> BrickSearchConfiguration {
+        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw ProfileError(message: "Bitte einen Profilnamen angeben.")
+        }
+        guard sidePairCapacity >= 0 else {
+            throw ProfileError(message: "Die Seitenpaar-Reservierung darf nicht negativ sein.")
+        }
         do {
             return try BrickSearchConfiguration(
                 from: start, to: end, algorithm: algorithm, mode: mode,
@@ -74,9 +57,6 @@ struct RunProfile: Codable, Equatable, Sendable {
     /// Prüft Dateimetadaten und lässt den Core die Suchwerte prüfen.
     /// - Throws: ProfileError bei ungültigem Profil.
     func validate() throws {
-        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw ProfileError(message: "Bitte einen Profilnamen angeben.")
-        }
         _ = try configuration()
     }
 }
@@ -88,8 +68,9 @@ extension RunProfile {
     init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         name = try values.decode(String.self, forKey: .name)
-        start = try values.decode(Int.self, forKey: .start)
-        end = try values.decode(Int.self, forKey: .end)
+        note = try values.decodeIfPresent(String.self, forKey: .note) ?? ""
+        start = try values.decode(Edge.self, forKey: .start)
+        end = try values.decode(Edge.self, forKey: .end)
         algorithm = try values.decode(BrickSearchAlgorithm.self, forKey: .algorithm)
         mode = try values.decode(BrickSearchMode.self, forKey: .mode)
         workers = try values.contains(.workers)
@@ -97,6 +78,10 @@ extension RunProfile {
         rangeSize = try values.contains(.rangeSize)
             ? values.decode(Int.self, forKey: .rangeSize) : BrickSearchConfiguration.defaultRangeSize
         filters = try values.contains(.filters) ? values.decode(Filters.self, forKey: .filters) : .none
+        progress = try values.contains(.progress) ? values.decode(Bool.self, forKey: .progress) : true
+        addOns = try values.contains(.addOns) ? values.decode(Bool.self, forKey: .addOns) : true
+        tripletCount = try values.contains(.tripletCount) ? values.decode(Bool.self, forKey: .tripletCount) : true
+        sidePairCapacity = try values.contains(.sidePairCapacity) ? values.decode(Int.self, forKey: .sidePairCapacity) : 4
     }
 }
 

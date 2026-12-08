@@ -4,10 +4,11 @@ import Foundation
 /// Verarbeitet entweder einzelne Suchargumente oder ein gespeichertes Profil.
 struct CLIOptions {
 	let profile: RunProfile
+    let configuration: BrickSearchConfiguration
 	let showAll: Bool
 
-	var start: Int { profile.start }
-	var end: Int { profile.end }
+	var start: Edge { profile.start }
+	var end: Edge { profile.end }
     var strategyName: String {
         let detail = profile.filters.rawValue
         return "\(profile.algorithm.rawValue)/\(profile.mode.rawValue)/\(detail)"
@@ -22,6 +23,10 @@ struct CLIOptions {
 		var profilePath: String?
 		var hasSearchArguments = false
 		var showAll = false
+        var progressOverride: Bool?
+        var addOnsOverride: Bool?
+        var tripletCountOverride: Bool?
+        var sidePairCapacityOverride: Int?
 		var index = 0
 
 		while index < arguments.count {
@@ -44,7 +49,7 @@ struct CLIOptions {
 				}
 				profilePath = value
 			case "--start", "--end", "--workers", "--range-size":
-				guard let number = InputNumber.parse(value) else {
+				guard let number = try? Int(value, format: .number) else {
 					throw ProfileError(
 						message: "'\(argument)' erwartet eine ganze Zahl."
 					)
@@ -56,6 +61,11 @@ struct CLIOptions {
                 default: profile.rangeSize = number
                 }
 				hasSearchArguments = true
+            case "--side-pair-capacity":
+                guard let number = try? Int(value, format: .number), number >= 0 else {
+                    throw ProfileError(message: "Seitenpaar-Reservierung erwartet eine nichtnegative ganze Zahl.")
+                }
+                sidePairCapacityOverride = number
             case "--algo":
                 guard let algorithm = BrickSearchAlgorithm(rawValue: value) else {
                     throw ProfileError(message: "Algorithmus muss euclid oder brute-force sein.")
@@ -74,6 +84,15 @@ struct CLIOptions {
                 }
                 profile.filters = filters
                 hasSearchArguments = true
+            case "--progress", "--add-ons", "--triplet-count":
+                guard value == "on" || value == "off" else {
+                    throw ProfileError(message: "'\(argument)' erwartet on oder off.")
+                }
+                switch argument {
+                case "--progress": progressOverride = value == "on"
+                case "--add-ons": addOnsOverride = value == "on"
+                default: tripletCountOverride = value == "on"
+                }
 			default:
 				throw ProfileError(
 					message: "Unbekanntes Argument: \(argument)."
@@ -86,14 +105,18 @@ struct CLIOptions {
 			guard !hasSearchArguments else {
 				throw ProfileError(
 					message:
-						"--profile kann nicht mit Suchargumenten kombiniert werden (nur --all ist zusätzlich erlaubt)."
+						"--profile kann nicht mit Suchargumenten kombiniert werden (Ausgabe- und Add-on-Optionen sind erlaubt)."
 				)
 			}
 			profile = try RunProfileStore.load(
 				from: URL(fileURLWithPath: profilePath)
 			)
 		}
-		try profile.validate()
-		return CLIOptions(profile: profile, showAll: showAll)
+        if let progressOverride { profile.progress = progressOverride }
+        if let addOnsOverride { profile.addOns = addOnsOverride }
+        if let tripletCountOverride { profile.tripletCount = tripletCountOverride }
+        if let sidePairCapacityOverride { profile.sidePairCapacity = sidePairCapacityOverride }
+		let configuration = try profile.configuration()
+		return CLIOptions(profile: profile, configuration: configuration, showAll: showAll)
 	}
 }

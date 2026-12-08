@@ -4,6 +4,357 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-08
+
+- Version 0.2.3 (Build 6) für den geprüften Meilenstein vorbereitet.
+
+- Projektdokumentation, Diagramme und Codekommentare auf Aktualität geprüft;
+  historische Performance-Messstände gekennzeichnet, Wurzelvorfilter im
+  Hotpath ergänzt und CLI-/Profilhinweise zu Add-ons berichtigt.
+
+- Euklid/SidePairs misst über `1...600.000` (10.655 Ziegel); Euklid/Direkt
+  bestätigte die Ergebniszahl. Drei Release-Messreihen: 145,10–151,21 ms,
+  relative Standardabweichung 2,1–6,5 %. Die Baseline wurde auf den Mittelwert
+  der zweiten Reihe (149,197 ms) gesetzt; die übrigen Bereiche und Baselines
+  bleiben erhalten. Bei 1...1.000.000 lagen die Mittelwerte bei 323–352 ms und
+  die Streuung bei 2,4–6,7 %. Die kleinere Konfiguration hält den Gesamtlauf
+  näher an 20 Sekunden; Schwankungen über 5 % bleiben möglich.
+
+- Vorheriger Messstand: Euklid `1...300.000` und Brute Force
+  `1...20.000`; damals verwendeten die Modi eines Algorithmus denselben Bereich.
+  Drei Release-Messreihen mit je zehn Wiederholungen: Euklid/Direkt
+  530,81–532,65 ms, Euklid/SidePairs 49,27–49,89 ms, Brute Force/Direkt
+  549,86–551,52 ms und Brute Force/SidePairs 319,36–319,70 ms. Euklid/SidePairs
+  streute innerhalb der Reihen um 5,5–9,9 %; die übrigen um höchstens 1,7 %.
+  Alle Baselines aus der zweiten Messreihe aktualisiert. Die Bereiche ergaben
+  jeweils 5.268 beziehungsweise 320 Ziegel; ein Testlauf dauerte unter 20 s.
+
+- Früherer Messstand: beide Euklid-Wege über `1...100.000` und beide
+  Brute-Force-Wege über `1...10.000`, jeweils mit einem Worker und
+  einem Bereich. Drei Release-Messreihen mit je zehn Wiederholungen: Euklid
+  direkt 128,69–130,44 ms, SidePairs 11,06–11,51 ms; jeweils 1.714 Ziegel.
+  Euklid-Baselines aus der dritten Messreihe aktualisiert (129,796 / 11,487 ms);
+  Brute-Force-Baselines unverändert. SidePairs streute innerhalb der drei
+  Messreihen um 6,5–7,4 % (relative Standardabweichung).
+
+- Performance-Baseline untersucht: lokale Baseline-Datei vom 07.12.2026,
+  ohne zugeordneten Quellstand. Ein Release-Testlauf am 08.12. über 1...10.000
+  zeigte gegenüber der Baseline Euklid/Direkt 7,50 statt 7,41 ms,
+  Euklid/SidePairs 0,970 statt 0,923 ms, Brute Force/Direkt 133,15 statt
+  145,62 ms und Brute Force/SidePairs 79,84 statt 104,05 ms (Mittelwerte aus
+  je zehn Messungen). Ursache der Euklid-Abweichung nicht nachgewiesen;
+  insbesondere bei kurzen Läufen sind Messschwankungen relevant.
+
+- Performance-Tests besitzen je einen eigenen Messaufruf, damit Xcode die
+  Ergebnisse den vier Suchwegen direkt im Editor zuordnen kann.
+
+- `Side` in eine eigene Datei verschoben; die mathematischen Typaliasnamen
+  bleiben gemeinsam in `MathTypes.swift`.
+
+- Zahlenvertrag für Suchkanten, Quadratsummen und Euklid-Zwischenwerte in
+  CoreGlobal dokumentiert; der Core setzt mindestens 64 Bit breite Ints voraus.
+
+- Ganzzahlige Double-Wurzel bis einschließlich 2^53 als Vorfilter vor der
+  exakten Quadratprüfung. Release-Vergleich bis 10 Mio. mit einem Worker:
+  Median aus je drei Läufen 4,79 s vorher und 4,49 s danach; alle 180.953
+  Ziegel stimmen überein. Kurze XCTest-Messungen für Brute Force/SidePairs
+  zeigten 96,5 ms vorher und 79,9 ms danach (je Median aus drei Messreihen).
+
+- Binären ggT experimentell mit dem euklidischen Algorithmus verglichen und
+  verworfen: Profil bis 10 Mio. mit einem Worker, je drei Release-Läufe,
+  Median der Core-Laufzeit 4,73 s vorher und 4,80 s mit binärem ggT. Alle
+  180.953 Ziegel stimmen überein; kein Laufzeitvorteil nachgewiesen.
+
+- Exakte Bool-Quadratprüfung ohne abschließende Int-Umwandlung experimentell
+  mit der bisherigen Wurzelprüfung verglichen und verworfen: je drei Release-
+  Messungen mit zehn Wiederholungen über 1...10.000 zeigten keinen eindeutigen
+  Laufzeitvorteil; die vier Suchwege lieferten jeweils 151 Ziegel.
+
+- Reservierungsgröße pro SidePair-Zeile als ganzzahliges Add-on für Core,
+  Profil, GUI und CLI einstellbar; ältere Profile verwenden 4.
+
+- Performance-Messungen warten über eine XCTest-Expectation auf den Suchlauf;
+  der ausführende Task erhält explizit die Priorität `userInitiated`.
+
+- Separates Release-Schema für XCTest-Laufzeitmessungen aller vier Suchwege;
+  je zehn Messungen ohne Add-ons und Code Coverage.
+
+- Alle vier Suchwege für begrenzte und schmale Bereiche bis 100.002 verglichen;
+  für `100...1000` sind die sieben Ziegel zusätzlich fest vorgegeben.
+- Euklid/Direkt verwendet dieselbe mathematisch begrenzte m-Grenze wie SidePairs.
+  Release-Vergleich bis 100.000 mit 100 Workern, Bereichsgröße 10.000 und
+  Fortschritt: Median aus drei Läufen 28,10 s vorher und 0,072 s danach.
+  Alle 1.714 Ziegel stimmen mit dem bisherigen Stand und einer unabhängigen
+  Brute-Force-Direktsuche überein; deren einzelner Vergleichslauf dauerte 3,81 s.
+
+- Abbruchprüfungen im Core direkt auf `Task.checkCancellation()` umgestellt;
+  die bisherigen Prüfintervalle bleiben erhalten. Ein Add-on wurde verworfen:
+  Bei 100 Mio., 100 Workern,
+  Fortschritt und Tripelzahl an lagen die Mediane aus je drei Release-Läufen
+  bei 14,51 s mit und 15,05 s ohne Abbruchprüfung; vollständige Ziegellisten
+  und Tripelzahlen stimmen. Kein Laufzeitvorteil nachgewiesen.
+  Die vereinfachte direkte Prüfung erreichte im Anschluss einen Median von
+  14,59 s; die vollständigen Ergebnislisten blieben gleich.
+- Offene Vorhaben in ProjectNotes unter „Nächstes“ zusammengeführt und an den
+  aktuellen Stand von Fortschritt, Filtern und Ergebnisdarstellung angepasst.
+
+- Abbruchprüfungen beim Euklid-Skalieren auf jedes 1.024. Paar und bei der
+  Seitenpaarzählung auf jede 4.096. Zeile reduziert; Fortschrittsmeldungen bleiben
+  bei jedem 256. Paar. Release-Vergleich bis 100 Mio., 100 Worker, Fortschritt
+  und Tripelzahl an: Median aus drei Läufen 13,74 s vorher und 14,24 s danach;
+  vollständige Ziegellisten und Tripelzahlen stimmen. Kein Vorteil nachgewiesen.
+
+- Abbruchprüfungen in Seitenpaarzählung und direkter Euklid-Suche gebündelt.
+  Release-Vergleich bis 100 Mio., 100 Worker, Fortschritt und Tripelzählung an:
+  Mediane aus drei Läufen 14,06 s vorher und 13,74 s danach; vollständige
+  Ziegellisten und Tripelzahlen stimmen überein. CLI-Ctrl-C-Stichproben in
+  Euklid-Vorbereitung, Euklid-Suche und Brute-Force-SidePairs beendeten den
+  Prozess mit Status 130 innerhalb von 26 ms; keine allgemeine Zeitgarantie.
+
+- Core-Add-ons bündeln optionalen Fortschritt und Tripelzählung; der Hauptschalter
+  deaktiviert beide. Profil, GUI und CLI erhalten entsprechende Einstellungen;
+  bestehende Profile behalten ihr Verhalten. Der Core startet ohne Add-ons.
+- Tripelzählung bei 100 Mio., 100 Workern und eingeschaltetem Fortschritt im
+  Release verglichen: Median aus je drei Läufen 13,94 s mit und 14,06 s ohne
+  Zählung; vollständige Ziegellisten stimmen überein. Kein Vorteil nachgewiesen.
+- Core gibt Ziegel pro Bereich ohne Sortiergarantie zurück; CLI und GUI sortieren
+  ihre Ansichten. Release-Vergleich bis 100 Mio. mit Fortschritt und 100 Workern:
+  Mediane aus drei Läufen 13,55 s vorher und 13,99 s danach; vollständige
+  Ergebnislisten und Tripelzahlen stimmen überein. Kein Laufzeitvorteil nachgewiesen.
+
+- Fortschrittserfassung im Profil und in der GUI einstellbar; CLI-Option
+  `--progress on|off` kann auch die Einstellung eines Profils überschreiben.
+- GUI fasst Fortschritt und Zeit der Suchphase in einer Zeile zusammen; die CLI
+  gibt für jeden Statusstand die aktive Phase in einer eigenen Zeile aus.
+- GUI aktualisiert ihren Status über den Main-Runloop und liest Fortschrittsstände
+  ohne Wartezeit auf die Core-Sperre, auch bei vielen rechenintensiven Workern.
+- Vorbereitung und Bereichssuche zeigen ihre Dauer und ihren Anteil an der
+  globalen Core-Laufzeit in CLI und GUI; die Vorbereitung wird näher benannt.
+- Core-Suchwege erzeugen ohne Fortschrittsobjekt keine Fortschritts-Callbacks;
+  CLI und GUI erfassen den Fortschritt weiterhin wie bisher.
+
+- Swift-DocC-Kommentare an Filtervertrag, Abbruch, Fortschritt und aktuelle
+  Suchwege angepasst; mathematische Voraussetzungen ergänzt.
+
+- Hotpath-Diagramm, Glossar und README an aktuelle Quadratprüfung und Filter
+  angepasst; Brick-Tests verwenden gültige Ziegel statt ungültiger Testwerte.
+
+- Redundante Euklid-Filter entfernt; Euklid akzeptiert derzeit nur `none`.
+  Paritäts- und Residuenfilter bleiben für Brute Force verfügbar.
+
+- Paritätsvorfilter für die dritte Fläche untersucht: Bis 100 Mio. sind
+  743.277.713 von 5.512.440.813 Partnerpaaren beidseitig ungerade (13,48 %).
+  Vorfilter verworfen: Release-Mediane 10 Mio./1 Worker 5,14 → 5,26 s,
+  100 Mio./100 Worker 13,86 → 14,14 s; je drei Läufe mit gleichen Ergebnissen.
+
+- 100-Millionen-Profil: 5.512.440.813 Prüfungen der dritten Fläche, davon
+  1.815.841 Treffer und 5.510.624.972 Nichttreffer; aus Partnerlisten gezählt.
+  Die temporäre Messausgabe wurde entfernt.
+
+- Zwei statt vier reservierte Partnerplätze erprobt und zurückgenommen:
+  Release-Mediane aus je drei Läufen 10 Mio./1 Worker 5,14 → 5,46 s und
+  100 Mio./100 Worker 13,86 → 14,16 s; Ergebniszahlen blieben gleich.
+
+- Partnerlisten-Verteilung für Euklid/SidePairs bis 100 Mio. untersucht:
+  54.319.675 belegte Zeilen, davon 39.836.892 mit höchstens vier Partnern;
+  Maximum 1.032 Partner bei a = 98.017.920. Temporäre Messausgabe entfernt.
+
+- Core-Fortschrittserfassung mit und ohne Progress-Objekt verglichen: Mediane
+  aus je drei Release-Läufen bei 10 Mio./1 Worker 5,13 s zu 5,10 s und bei
+  100 Mio./100 Worker 13,91 s zu 12,53 s. Ausgabe und Ergebnisse unverändert;
+  Fortschritts-Callbacks bleiben auch ohne Objekt teilweise bestehen.
+
+- Laufendes Mitzählen der Seitenpaare erprobt und zurückgenommen: Median bei
+  10 Mio./1 Worker 5,14 → 4,76 s, bei 100 Mio./100 Worker 13,86 → 14,26 s;
+  je drei Release-Läufe, identische Ergebnislisten und Tripelzahlen.
+
+- Euklid-Skalierung überspringt primitive Paare oberhalb des Bereichs vor den
+  Faktorgrenzen. Release-Mediane aus je drei Läufen: 10 Mio./1 Worker
+  5,18 → 5,14 s und 100 Mio./100 Worker 14,40 → 13,86 s; vollständige
+  Ergebnislisten und Tripelzahlen stimmen überein.
+
+- Nach erneuter Profilaufnahme Wiederverwendung des Kantenquadrats erprobt und
+  wegen kleinem, schwankendem Vorteil zurückgenommen: Release-Mediane aus je
+  drei Läufen 10 Mio./1 Worker 5,18 → 5,13 s, 100 Mio./100 Worker 14,40 →
+  14,09 s. Ergebnislisten und Tripelzahlen waren identisch.
+
+- Exakte Quadratprüfung verwendet eine gerundete Wurzelschätzung und prüft
+  deren Quadrat mit Überlauferkennung; die allgemeine Integer-Wurzel bleibt.
+  Release-Mediane aus je drei Läufen: 10 Mio./1 Worker 5,70 → 5,18 s;
+  100 Mio./100 Worker 15,90 → 14,40 s. Ergebnislisten und Tripelzahlen stimmen.
+
+- Archivierte Brute-Force-Releaseprofile mit aktuellem Stand wiederholt:
+  SidePairs bis 2.000 etwa 0,0236 s und 8,96 MiB, direkt bis 1.000 etwa
+  0,0161 s und 8,88 MiB (je zwei Reihen à sechs Messläufe nach Aufwärmen).
+  Vollständige Ergebnislisten und Counts waren innerhalb der Wiederholung gleich.
+
+- Experiment eines modulo-16-Vorfilters vor der Quadratwurzel verworfen:
+  Release-Mediane aus je drei Läufen 10 Mio./1 Worker 5,70 → 5,98 s und
+  100 Mio./100 Worker 15,90 → 15,73 s; kein belastbarer Gesamtvorteil.
+  Vollständige Ergebnislisten und Tripelzahlen stimmten überein.
+
+- Time-Profiler-Bestandsaufnahme des Array-Stands mit dem Ein-Worker-Profil:
+  Quadratwurzel und Double-Konvertierung gehören zu den häufigen CPU-Stellen;
+  der Logging-Datenstrom meldete einen Fehler, der CPU-Aufrufbaum war lesbar.
+
+- Belegte Seitenpaarzeilen reservieren zunächst Platz für vier Partner.
+  Release-Mediane aus je drei Läufen: 10 Mio./1 Worker 5,99 → 5,70 s;
+  100 Mio./100 Worker 16,10 → 15,90 s. Ergebnislisten blieben identisch.
+
+- Seitenpaare bereichslokal als Array statt Dictionary verwaltet. Release-Vergleich
+  (je drei Läufe): 10 Mio./1 Worker Median 8,52 → 5,99 s; 100 Mio./100 Worker
+  19,65 → 16,10 s. Vollständige Ziegellisten und Tripelzahlen stimmen überein;
+  der maximale Prozessspeicher lag bei 100 Mio. zwischen 1,42 und 1,69 GB.
+
+- Hotpath-Experiment: Wiederverwendung des Kantenquadrats im SidePairCollector
+  zeigte beim 100-Millionen-Releaseprofil keinen Vorteil (Median 19,38 s vorher,
+  19,82 s danach); die Änderung wurde zurückgenommen. Ergebniszahlen stimmten.
+
+## [0.2.2] - 2026-12-06
+
+- Version aller Targets auf `0.2.2` und Buildnummer auf `5` gesetzt.
+
+- Core-Coverage in Debug wieder über das Testschema steuerbar; Release bleibt
+  für unverfälschte Laufzeitmessungen ohne Coverage-Instrumentierung.
+
+- CLI-Debug-Schema um Coverage-Tests und ein eigenes Suchprofil ergänzt.
+
+- Core- und Hotpath-Diagramme an die aktuelle Suchstruktur angepasst.
+
+- GUI und CLI verwenden ein gemeinsames Profil und eine geprüfte Konfiguration
+  pro Lauf; Profile unterstützen eine optionale mehrzeilige Notiz.
+
+- Namen für Flächendiagonalen und exakte Quadratwurzeln im Core und in der
+  Darstellung vereinheitlicht; Tripel behalten den Begriff Hypotenuse.
+
+- Öffentliche Brick-Initialisierung prüft alle Flächen; `triplets` liefert
+  die drei Flächentripel, die Suche übernimmt bereits geprüfte Kanten intern.
+
+- `Brick` stellt das im Suchbereich exakte Decimal-Volumen bereit; die GUI nutzt es.
+
+- Öffentliches geprüftes `Triplet` und berechnete Flächentripel an `Brick` ergänzt.
+
+- Gemeinsame Paarverwaltung passend zu ihrer Aufgabe `SidePairCollector` genannt.
+
+- Seitenpaarsuche nach Euklid und Brute Force aufgeteilt; alle vier Suchwege
+  sind nach Algorithmus und Modus benannt und nutzen gemeinsame Paarverwaltung.
+
+- Suchverfahren einheitlich in nicht instanziierbaren Enum-Namensräumen
+  zusammengefasst; Suchverhalten und öffentliche Schnittstelle bleiben gleich.
+
+- Ungenutzte öffentliche Eigenschaft `Brick.volume` und den nur in Tests
+  verwendeten Sequence-Zugriff des Euklid-Generators entfernt; die GUI zeigt
+  das Volumen weiterhin über ihre `Decimal`-Berechnung.
+
+- Seitenpaarsuche gibt die benötigte Anzahl statt ihrer internen Tabelle zurück;
+  die Zählung und ihre Abbruchprüfung bleiben erhalten.
+
+- Filteroptionen und ihre internen Prüfungen in `BrickSearchFilters.swift`
+  zusammengeführt; Filterverhalten und öffentliche Schnittstelle bleiben gleich.
+
+- API-Datei für Batch und Fortschritt passend benannt und `CoreGlobal` in eine
+  eigene Datei verschoben; Schnittstellen und Suchverhalten bleiben gleich.
+
+- Bereichsdatei `RangeResults.swift` entsprechend ihrer Aufgabe in
+  `RangeExecutor.swift` umbenannt; die Target-Zugehörigkeit bleibt erhalten.
+
+- Ungenutzten öffentlichen Gesamtsucheinstieg `EulerCore.search` und sein
+  Ergebnis `BrickSearchResult` entfernt; `batches` ist der gemeinsame Sucheinstieg.
+
+- Bereichs- und Workersteuerung aus `EulerCore` in den internen
+  `RangeExecutor` ausgelagert; die Batch-Schnittstelle bleibt unverändert.
+
+- `EulerCore.search` sammelt die Ergebnisse von `batches`; die separate
+  gruppenweise Bereichsausführung entfällt. Fertige Bereiche werden laufend
+  ausgegeben und neue Arbeit wird bis zur Workergrenze nachgeschoben.
+
+- Seitenpaarsuche in Skalierung, direkte Paarerzeugung und gemeinsame
+  Ziegelprüfung gegliedert; Suchverhalten und Fortschritt bleiben erhalten.
+
+- Interne Kantengrenze und Suchvertrag in `CoreGlobal` zusammengeführt;
+  nachgewiesene Voraussetzungen von Generator und Kathetenpaar werden im
+  Debug-Build mit `assert` geprüft. Die öffentliche Validierung bleibt erhalten.
+
+- SidePairs prüft die dritte Fläche beim Eintragen jedes Seitenpaars; die separate
+  `scanC`-Phase entfällt. GUI und CLI zeigen einen gemeinsamen Suchfortschritt.
+
+- Aktuelle Mermaid-Diagramme für Core-Struktur und Bereichsausführung ergänzt;
+  sie unterscheiden Gesamtsuche und laufende Bereichsergebnisse.
+
+- Ausschließlich für Tests verwendete Mathematik- und Suchhelfer sowie den
+  ungenutzten Euklid-Bereichsmodus entfernt; Grenz- und Suchtests prüfen die
+  tatsächlich verwendeten Berechnungen. Eine exakte Raumdiagonalenprüfung kann
+  bei Bedarf erneut ergänzt werden.
+
+- `Side` beschreibt auch ungeprüfte Euklid-Zwischenwerte; `scanC` verwendet
+  für zwei Suchkanten die gemeinsame Flächendiagonalenprüfung auf `Side`.
+
+- `Side.square` wird bei Zugriff berechnet statt als zusätzlicher Wert gespeichert.
+
+- Interner Typ `Side` wurde zunächst mit gespeichertem Quadrat erprobt; alle Suchwege
+  verwenden ihn, einschließlich Seitentabellen und Euklid-Graph. 142 Tests und
+  Ergebnisvergleiche aller vier Suchwege bestanden. Release-Vergleich: bei
+  Euklid/SidePairs bis 1.000.000 Median 0,381 s → 0,474 s und maximaler
+  Prozessspeicher 22,69 → 27,88 MiB; die Messung ist lokal archiviert.
+
+- MathCore-Zwischenrechnungen und Diagonalenbereiche für die gültige 64-Bit-Suche
+  untersucht und einen Grenztest für große Euklid-Parameter ergänzt. Mikromessung
+  und vollständige Release-Suchläufe mit dem früheren Stand dokumentiert;
+  vollständige Ziegellisten und Counts waren identisch.
+
+- Kanten in CLI, GUI, Profil und Tests gezielt als `Edge` bezeichnet; Indizes und
+  Zähler bleiben `Int`. Die 64-Bit-Voraussetzung des aktuellen Suchbereichs ist dokumentiert.
+
+- Erledigte MathCore-Vorgaben aus den Projektnotizen entfernt; offene Überlauf-
+  und Performanceprüfungen bleiben als nächste Aufgaben erhalten.
+
+- Core-Schnittstellen und Suchbereiche benennen Kanten mit dem öffentlichen Alias
+  `Edge`; Flächenquadrate verwenden intern `SquareSum`. Zähler bleiben `Int`.
+
+- Interne Typaliases `Edge` und `SquareSum` in `MathTypes.swift` versuchsweise an
+  Kathetenpaaren und Diagonalenhelfern eingeführt; sie ändern weder Wertebereiche
+  noch Validierung.
+
+- `LegPair` prüft positive Katheten bei der Erzeugung statt beim Zugriff auf die Quadratsumme.
+
+- Flächenquadratsummen auf UInt64 umgestellt und die validierte Kantengrenze
+  auf 3.037.000.499 erweitert; exakte interne Raumdiagonalenprüfung mit UInt128.
+  Grenztests und bestehende Suchvergleiche angepasst; GUI-Diagonalen bleiben Näherungen.
+
+- Filtervalidierung nennt die zulässigen Optionen `parity` und `residues` direkt.
+
+- Euklid/Direkt speichert Kathetenpaare im Tripelgraphen nur von der größeren
+  zur kleineren Kathete; die Suche benötigt keine Rückwärtseinträge.
+
+- GUI behält die Vorbereitung und den letzten Phasenstand auch nach Abschluss
+  oder Abbruch sichtbar; die Bezeichnungen gehören zum ausgeführten Suchlauf.
+
+- GUI und CLI zeigen gemeinsame Arbeitsstände für Vorbereitung, Seitenpaarerzeugung
+  beziehungsweise Skalierung, `scanC` und direkte Suche sowie abgeschlossene Bereiche.
+  Die Phasenprozente gewichten Bereiche gleich und sind keine Zeitprognose.
+
+- Abbruchprüfungen in inneren Suchschleifen vereinfacht; die äußeren Schleifen
+  prüfen weiterhin kooperativ auf Abbruch.
+
+- `scanC` prüft den Task-Abbruch einmal je größter Kante; die inneren
+  Kombinationsschleifen bleiben dadurch einfacher.
+
+- CLI liest Zahleneingaben mit `Int(_:format:)` und dem regionalen
+  Foundation-Zahlenformat; der eigene Zahlenparser entfällt. Foundation kann
+  dabei einen gültigen Zahlenanfang übernehmen (beispielsweise `1x` als 1).
+
+- `InputNumber` entfernt; die CLI formatiert Zahlen direkt mit Foundation und
+  prüft ihre regional gruppierten Eingaben in der Argumentverarbeitung.
+
+- GUI-Zahlenfelder direkt an `Int`-Werte gebunden; SwiftUI übernimmt die regionale
+  Formatierung und Umwandlung. Die fachliche Profilvalidierung bleibt erhalten.
+
+- GUI-Fortschritt bleibt nach Abschluss oder Abbruch sichtbar; ein Suchlauf mit
+  nur einem Bereich zeigt seinen ersten Prozentwert erst bei dessen Abschluss.
+
+- GUI zeigt Vorbereitung beziehungsweise ersten laufenden Bereich ausdrücklich und
+  wechselt nach dem ersten abgeschlossenen Bereich zu Prozent und empfangener Ziegelzahl.
+
 ## [0.2.1] - 2026-11-29
 
 ### Changed

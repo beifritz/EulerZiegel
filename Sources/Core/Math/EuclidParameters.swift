@@ -10,7 +10,15 @@
 //
 
 /// Ein gültiges Parameterpaar für Euklids Tripel-Formel mit `m > n ≥ 1`.
-struct EuclidParameters: Hashable, Sendable {
+struct EuclidParameters: Sendable {
+	/// Obere m-Grenze für Tripel, deren Katheten höchstens `maxEdge` sind.
+	/// Aus Hypotenuse `m² + n²` und beiden Kathetengrenzen folgt `m⁴ ≤ 2 * maxEdge²`.
+	/// - Parameter maxEdge: Positive Kante innerhalb `EulerCore.maximumEdge`.
+	/// - Returns: Abgerundete vierte Wurzel von `2 * maxEdge²`.
+	static func maximumM(maxEdge: Edge) -> Int {
+		Int(integerSquareRoot(integerSquareRoot(2 * SquareSum(maxEdge) * SquareSum(maxEdge))))
+	}
+
 	/// Der größere Parameter.
 	let m: Int
 	/// Der kleinere, positive Parameter.
@@ -22,7 +30,7 @@ struct EuclidParameters: Hashable, Sendable {
 	///   - n: Der kleinere, positive Parameter.
 	/// - Precondition: `m > n` und `n >= 1`.
 	init(m: Int, n: Int) {
-		precondition(
+		assert(
 			m > n && n >= 1,
 			"Ungültige Euclid-Parameter: m>n>=1 erforderlich"
 		)
@@ -36,16 +44,14 @@ struct EuclidParameters: Hashable, Sendable {
 	}
 
 	/// Erzeugt das zugehörige Kathetenpaar nach Euklids Formel.
-	/// - Parameter scale: Positiver Skalierungsfaktor für beide Katheten.
-	/// - Returns: Das aus `m`, `n` und `scale` berechnete Paar.
-	/// - Precondition: `scale` ist größer als null und die Berechnung läuft nicht über.
-	func legPair(scale: Int = 1) -> LegPair {
-		precondition(scale > 0, "Der Skalierungsfaktor muss positiv sein")
+	/// - Returns: Das aus `m` und `n` berechnete Paar.
+	/// - Precondition: Die Berechnung läuft nicht über.
+	func legPair() -> LegPair {
 		let m2 = m * m
 		let n2 = n * n
 		return LegPair(
-			high: (m2 - n2) * scale,
-			low: (2 * m * n) * scale
+			high: m2 - n2,
+			low: 2 * m * n
 		)
 	}
 }

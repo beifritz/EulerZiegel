@@ -2,29 +2,125 @@ import Foundation
 import Testing
 @testable import EulerZiegelCore
 
+@Test("Fortschrittsphasen aggregieren unabhängige Bereiche")
+func phaseProgressAggregation() throws {
+    let config = try BrickSearchConfiguration(from: 1, to: 10, workers: 2, rangeSize: 5)
+    let progress = BrickSearchProgress(configuration: config)
+    progress.prepared()
+    progress.update(range: 6...10, fraction: 0.5)
+    progress.update(range: 1...5, fraction: 0.4)
+    var snapshot = progress.snapshot()
+    #expect(snapshot.searchFraction == 0.45)
+    progress.update(range: 1...5, fraction: 1)
+    progress.finished(range: 1...5)
+    snapshot = progress.snapshot()
+    #expect(snapshot.completedRanges == 1)
+    #expect(snapshot.searchFraction == 0.75)
+}
+
+@Test("Fortschritt erfasst alle Bereiche und Suchwege")
+func phaseProgressCompletes() async throws {
+    for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
+        for mode in [BrickSearchMode.direct, .sidePairs] {
+            let config = try BrickSearchConfiguration(from: 1, to: 240, algorithm: algorithm,
+                                                      mode: mode, workers: 3, rangeSize: 71)
+            let progress = BrickSearchProgress(configuration: config)
+            let initial = progress.snapshot()
+            #expect(progress.snapshotIfAvailable()?.totalRanges == initial.totalRanges)
+            #expect(initial.isPreparing)
+            #expect(initial.elapsed == .zero)
+            #expect(initial.searchDuration == nil)
+            #expect(initial.totalRanges == 4)
+            #expect(initial.completedRanges == 0)
+            var previous = 0.0
+            for try await _ in EulerCore.batches(config, addOns: .init(enabled: true, progress: progress)) {
+                let snapshot = progress.snapshot()
+                #expect(snapshot.searchFraction >= previous)
+                previous = snapshot.searchFraction
+            }
+            let final = progress.snapshot()
+            #expect(!final.isPreparing)
+            #expect(final.completedRanges == final.totalRanges)
+            #expect(abs(final.searchFraction - 1) < 0.000001)
+            let searchDuration = try #require(final.searchDuration)
+            #expect(final.preparationDuration + searchDuration == final.elapsed)
+            try await Task.sleep(for: .milliseconds(2))
+            #expect(progress.snapshot().elapsed == final.elapsed)
+        }
+    }
+}
+
 @Suite("Algorithmus und Ausführungsmodus")
 struct AlgorithmSelectionTests {
+    @Test("Alle Suchwege liefern für begrenzte und schmale Bereiche dieselben Ergebnisse",
+          arguments: [1...1, 3...4, 100...1000, 34_567...45_987, 100_000...100_000, 100_000...100_002])
+    func boundedAndNarrowRanges(bounds: ClosedRange<Edge>) async throws {
+        let expected = try BruteForceDirectSearch.scan(from: bounds.lowerBound, to: bounds.upperBound, filters: []).sorted()
+        if bounds == 100...1000 {
+            let known = [(275, 252, 240), (550, 504, 480), (693, 480, 140),
+                         (720, 351, 132), (792, 231, 160), (825, 756, 720), (960, 468, 176)]
+            #expect(expected == known.compactMap { Brick(a: $0.0, b: $0.1, c: $0.2) }.sorted())
+        }
+        var referenceCount: Int?
+        for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
+            for mode in [BrickSearchMode.direct, .sidePairs] {
+                let config = try BrickSearchConfiguration(from: bounds.lowerBound, to: bounds.upperBound,
+                    algorithm: algorithm, mode: mode, workers: 3, rangeSize: max(1, (bounds.count + 2) / 3))
+                var bricks: [Brick] = []
+                var ranges: [ClosedRange<Edge>] = []
+                var counts: [Int?] = []
+                for try await batch in EulerCore.batches(config, addOns: .init(enabled: true, tripletCount: true)) {
+                    bricks += batch.bricks
+                    ranges.append(batch.edges)
+                    counts.append(batch.tripletCount)
+                }
+                #expect(bricks.sorted() == expected)
+                #expect(Set(bricks).count == bricks.count)
+                #expect(ranges.flatMap { Array($0) }.sorted() == Array(bounds))
+                if algorithm == .bruteForce && mode == .direct {
+                    #expect(counts.allSatisfy { $0 == nil })
+                } else {
+                    #expect(counts.allSatisfy { $0 != nil })
+                    let total = counts.compactMap { $0 }.reduce(0, +)
+                    if let referenceCount { #expect(total == referenceCount) }
+                    else { referenceCount = total }
+                }
+            }
+        }
+    }
+
     @Test(arguments: [(1, 3), (1, 240), (44, 240), (45, 240), (88, 480), (100, 300), (240, 240), (239, 240), (1, 1000)])
-    func algorithmsAgree(bounds: (Int, Int)) async throws {
-        let reference = BruteForceDirectSearch.scan(from: bounds.0, to: bounds.1, filters: [])
-        let expectedCount = EuclidDirectSearch.generateLegPairs(
-            aStart: bounds.0, aEnd: bounds.1, bothLegsInRange: true
+    func algorithmsAgree(bounds: (Edge, Edge)) async throws {
+        let reference = try BruteForceDirectSearch.scan(from: bounds.0, to: bounds.1, filters: [])
+        let expectedCount = try EuclidDirectSearch.generateLegPairs(
+            aStart: bounds.0, aEnd: bounds.1
         ).count
         for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
             for mode in [BrickSearchMode.direct, .sidePairs] {
                 let workers = [1, 3]
-                let filters: [BrickSearchFilters] = [[], .parity, .residues, [.parity, .residues]]
+                let filters: [BrickSearchFilters] = algorithm == .euclid ? [[]] : [[], .parity, .residues, [.parity, .residues]]
                 for workerCount in workers {
                     for filter in filters {
                         let config = try BrickSearchConfiguration(
                             from: bounds.0, to: bounds.1, algorithm: algorithm, mode: mode,
                             filters: filter, workers: workerCount, rangeSize: 71
                         )
-                        let result = try await EulerCore.search(config)
+                        let result = try await searchAll(config)
                         #expect(result.bricks == reference)
                         #expect(result.tripletCount == (algorithm == .bruteForce && mode == .direct
                             ? nil : expectedCount))
                     }
+                }
+            }
+        }
+    }
+
+    @Test("Euklid akzeptiert derzeit keine optionalen Filter")
+    func euclidFiltersAreRejected() {
+        for mode in [BrickSearchMode.direct, .sidePairs] {
+            for filter: BrickSearchFilters in [.parity, .residues, [.parity, .residues]] {
+                #expect(throws: BrickSearchError.unsupportedEuclidFilters) {
+                    try BrickSearchConfiguration(from: 1, to: 240, algorithm: .euclid, mode: mode, filters: filter)
                 }
             }
         }
@@ -36,32 +132,13 @@ struct AlgorithmSelectionTests {
         }
     }
 
-    @Test func referenceCancellationHooks() throws {
-        var calls = 0
-        #expect(throws: CancellationError.self) {
-            try EuclidDirectSearch.buildBricks(aStart: 1, aEnd: 1000) {
-                calls += 1
-                if calls == 3 { throw CancellationError() }
-            }
-        }
-        #expect(calls == 3)
-        calls = 0
-        #expect(throws: CancellationError.self) {
-            try BruteForceDirectSearch.scan(from: 1, to: 1000, filters: .parity) {
-                calls += 1
-                if calls == 3 { throw CancellationError() }
-            }
-        }
-        #expect(calls == 3)
-    }
-
     @Test(arguments: [1, 3]) func explicitAlgorithmCancellation(workers: Int) async throws {
         for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
             for mode in [BrickSearchMode.direct, .sidePairs] {
                 let config = try BrickSearchConfiguration(from: 1, to: 240, algorithm: algorithm, mode: mode, workers: workers)
                 let task = Task {
                     withUnsafeCurrentTask { $0?.cancel() }
-                    return try await EulerCore.search(config)
+                    return try await searchAll(config)
                 }
                 await #expect(throws: CancellationError.self) { try await task.value }
             }
@@ -72,34 +149,34 @@ struct AlgorithmSelectionTests {
 
 extension AlgorithmSelectionTests {
     @Test func residueFilterAndUpperBoundary() async throws {
-        #expect(EulerCore.maximumEdge == Int(Int32.max))
+        #expect(EulerCore.maximumEdge == 3_037_000_499)
         let off: BrickSearchFilters = []
         let on: BrickSearchFilters = .residues
         #expect(off.allowsSquareCandidate(3))
         #expect(!on.allowsSquareCandidate(3))
-        for residue in [0, 1, 4, 9] { #expect(on.allowsSquareCandidate(residue)) }
+        for residue: SquareSum in [0, 1, 4, 9] { #expect(on.allowsSquareCandidate(residue)) }
         for mode in [BrickSearchMode.direct, .sidePairs] {
             for filters: BrickSearchFilters in [[], .parity, .residues, [.parity, .residues]] {
                 let config = try BrickSearchConfiguration(
                     from: EulerCore.maximumEdge - 4, to: EulerCore.maximumEdge,
                     algorithm: .bruteForce, mode: mode, filters: filters
                 )
-                #expect(try await EulerCore.search(config).bricks.isEmpty)
+                #expect(try await searchAll(config).bricks.isEmpty)
             }
         }
     }
 }
 
 extension AlgorithmSelectionTests {
-    @Test func mnFiltersAtUpperBoundary() throws {
+    @Test func mnUpperBoundary() throws {
         let maximum = EulerCore.maximumEdge
         let scale = maximum / 4
         let config = try BrickSearchConfiguration(
-            from: 3 * scale, to: maximum, filters: [.parity, .residues]
+            from: 3 * scale, to: maximum
         )
-        let pairs = try sidePairs(configuration: config, largestEdges: (4 * scale)...(4 * scale),
+        let result = try EuclidSidePairSearch.searchSidePairs(configuration: config, largestEdges: (4 * scale)...(4 * scale),
                                   primitives: [LegPair(high: 4, low: 3)])
-        #expect(pairs[4 * scale] == [3 * scale])
+        #expect(result.sidePairCount == 1)
     }
 }
 
@@ -107,20 +184,19 @@ extension AlgorithmSelectionTests {
       arguments: [BrickSearchAlgorithm.euclid, .bruteForce])
 func directRangeCoverage(algorithm: BrickSearchAlgorithm) async throws {
     for bounds in [1...480, 44...240, 45...240, 88...480, 240...240] {
-        let expected = BruteForceDirectSearch.scan(from: bounds.lowerBound, to: bounds.upperBound, filters: [])
-        let count = EuclidDirectSearch.generateLegPairs(aStart: bounds.lowerBound, aEnd: bounds.upperBound,
-                                                       bothLegsInRange: true).count
+        let expected = try BruteForceDirectSearch.scan(from: bounds.lowerBound, to: bounds.upperBound, filters: [])
+        let count = try EuclidDirectSearch.generateLegPairs(aStart: bounds.lowerBound, aEnd: bounds.upperBound).count
         for size in [1, 71, 1000] {
             let config = try BrickSearchConfiguration(from: bounds.lowerBound, to: bounds.upperBound,
                 algorithm: algorithm, mode: .direct, workers: 3, rangeSize: size)
             var bricks: [Brick] = []
-            var ranges: [Int] = []
+            var ranges: [Edge] = []
             var counts = 0
-            for try await result in SearchDispatcher.ranges(config, parallel: config.parallel) {
-                #expect(result.bricks.allSatisfy { result.largestEdgeRange.contains($0.a) })
+            for try await result in EulerCore.batches(config, addOns: .init(enabled: true, tripletCount: true)) {
+                #expect(result.bricks.allSatisfy { result.edges.contains($0.a) })
                 bricks += result.bricks
-                ranges += Array(result.largestEdgeRange)
-                counts += result.sidePairCount
+                ranges += Array(result.edges)
+                counts += result.tripletCount ?? 0
             }
             #expect(ranges.sorted() == Array(bounds))
             #expect(bricks.sorted() == expected)
@@ -133,21 +209,14 @@ func directRangeCoverage(algorithm: BrickSearchAlgorithm) async throws {
 @Test("Direkte Bereichsfunktion prüft Task-Abbruch während der Berechnung",
       arguments: [BrickSearchAlgorithm.euclid, .bruteForce])
 func directRangeCancellation(algorithm: BrickSearchAlgorithm) async throws {
+    let prepared = try EuclidDirectSearch.prepare(aStart: 1, aEnd: 1000)
     let task = Task {
-        var checks = 0
-        func checkCancellation() throws {
-            checks += 1
-            if checks == 3 { withUnsafeCurrentTask { $0?.cancel() } }
-            try Task.checkCancellation()
-        }
+        withUnsafeCurrentTask { $0?.cancel() }
         switch algorithm {
         case .euclid:
-            let prepared = EuclidDirectSearch.prepare(aStart: 1, aEnd: 1000, checkCancellation: {})
-            _ = try EuclidDirectSearch.scan(prepared, largestEdges: 1...1000,
-                                           checkCancellation: checkCancellation)
+            _ = try EuclidDirectSearch.scan(prepared, largestEdges: 1...1000)
         case .bruteForce:
-            _ = try BruteForceDirectSearch.scan(from: 1, to: 1000, filters: [], largestEdges: 1...1000,
-                                                checkCancellation: checkCancellation)
+            _ = try BruteForceDirectSearch.scan(from: 1, to: 1000, filters: [], largestEdges: 1...1000)
         }
     }
     await #expect(throws: CancellationError.self) { try await task.value }

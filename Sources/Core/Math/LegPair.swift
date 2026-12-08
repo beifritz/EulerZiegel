@@ -1,18 +1,22 @@
 /// Kanonisches Kathetenpaar eines pythagoräischen Tripels.
 ///
-/// Die Werte werden nicht auf Positivität oder die pythagoräische Gleichung geprüft.
+/// Die Katheten müssen positiv sein und dürfen oberhalb der Suchgrenze liegen.
+/// Die pythagoräische Gleichung wird nicht geprüft.
 struct LegPair: Hashable, Sendable {
     /// Größere Kathete.
-    let high: Int
+    let high: Side
     /// Kleinere Kathete.
-    let low: Int
+    let low: Side
 
     /// Ordnet zwei Katheten unabhängig von ihrer Eingabereihenfolge.
     /// - Parameters:
     ///   - high: Eine Kathete.
     ///   - low: Die andere Kathete.
-    init(high: Int, low: Int) {
-        self.high = max(high, low)
-        self.low = min(high, low)
+    /// - Precondition: Beide Katheten sind positiv.
+    init(high: Edge, low: Edge) {
+		assert(high > 0 && low > 0)
+        self.high = Side(max(high, low))
+        self.low = Side(min(high, low))
     }
+
 }

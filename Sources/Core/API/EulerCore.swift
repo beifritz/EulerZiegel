@@ -13,11 +13,44 @@
 
 import Foundation
 
+/// Optionale Zusatzleistungen eines Suchlaufs; standardmäßig ausgeschaltet.
+public struct BrickSearchAddOns: Sendable {
+    /// Übergeordneter Schalter für alle Zusatzleistungen.
+    public let enabled: Bool
+    /// Arbeitsstand, sofern Fortschritt gewünscht ist.
+    public let progress: BrickSearchProgress?
+    /// Ob die Tripelzahl erfasst wird, sofern der Suchweg sie unterstützt.
+    public let tripletCount: Bool
+
+    /// Reservierte Plätze pro belegter Seitenpaarzeile; 0 deaktiviert die Reservierung.
+    public let sidePairCapacity: Int
+
+    /// Erstellt die Einstellungen für die Zusatzleistungen.
+    /// - Parameters:
+    ///   - enabled: Aktiviert die ausgewählten Zusatzleistungen.
+    ///   - progress: Optionaler Arbeitsstand für diesen Suchlauf.
+    ///   - tripletCount: Erfasst die Tripelzahl, sofern der Suchweg sie unterstützt.
+    ///   - sidePairCapacity: Nichtnegative Anzahl reservierter Plätze je Seitenpaarzeile.
+    public init(enabled: Bool = false, progress: BrickSearchProgress? = nil, tripletCount: Bool = false, sidePairCapacity: Int = 0) {
+        self.enabled = enabled
+        self.progress = progress
+        self.tripletCount = tripletCount
+        self.sidePairCapacity = sidePairCapacity
+    }
+}
+
 /// Konfigurationsfehler der asynchronen Suche; Abbruch wirft separat CancellationError.
 public enum BrickSearchError: LocalizedError, Equatable, Sendable {
+    /// Die globalen Kantengrenzen sind ungültig.
     case invalidEdgeRange
+    /// Workerzahl oder Bereichsgröße ist nicht positiv.
     case invalidParallelConfiguration
+    /// Die Filtermenge enthält unbekannte Optionen.
     case invalidFilters
+    /// Für Euklid wurde ein derzeit nicht unterstützter Filter gewählt.
+    case unsupportedEuclidFilters
+    /// Die Reservierungsgröße ist negativ.
+    case invalidSidePairCapacity
 
     /// Verständliche Erklärung einer ungültigen Suchkonfiguration.
     public var errorDescription: String? {
@@ -25,6 +58,8 @@ public enum BrickSearchError: LocalizedError, Equatable, Sendable {
         case .invalidEdgeRange: "Kanten müssen zwischen 1 und \(EulerCore.maximumEdge) liegen; Ende muss mindestens Start sein."
         case .invalidParallelConfiguration: "Workerzahl und Bereichsgröße müssen größer als null sein."
         case .invalidFilters: "Gültige Filter sind parity und residues."
+        case .unsupportedEuclidFilters: "Euklid unterstützt derzeit nur Filter none."
+        case .invalidSidePairCapacity: "Die Seitenpaar-Reservierung darf nicht negativ sein."
         }
     }
 }
@@ -33,64 +68,27 @@ public enum BrickSearchError: LocalizedError, Equatable, Sendable {
 ///
 /// Implementierungsdetails bleiben im internen Bereich `Search` und `Math` verborgen.
 public enum EulerCore {
-    /// Maximale Kante der asynchronen Core-Suche (Flächendiagonalen in Int64).
-    public static let maximumEdge = Int(Int32.max)
+    /// Größte Suchkante; begrenzt Quadratsummen und Int-Zwischenwerte.
+    public static let maximumEdge: Edge = CoreGlobal.maximumEdge
 
     /// Liefert abgeschlossene Bereiche in Abschlussreihenfolge.
-    /// - Parameter configuration: Unveränderliche globale Suchkonfiguration.
-    /// - Returns: Asynchrone Folge disjunkter Bereichsergebnisse.
-    /// - Throws: Die Folge meldet Fehler und CancellationError bei Abbruch.
-    public static func batches(_ configuration: BrickSearchConfiguration) -> AsyncThrowingStream<BrickSearchBatch, any Error> {
-        batches(configuration, ranges: SearchDispatcher.ranges(configuration, parallel: configuration.parallel))
-    }
-
-    static func batches(_ configuration: BrickSearchConfiguration, ranges: RangeResults) -> AsyncThrowingStream<BrickSearchBatch, any Error> {
-        AsyncThrowingStream { continuation in
-            let task = Task.detached(priority: .userInitiated) {
-                do {
-                    try Task.checkCancellation()
-                    let worker = try ranges.makeWorker()
-                    try await withThrowingTaskGroup(of: RangeResult.self) { group in
-                        var next = configuration.edges.lowerBound
-                        let upper = configuration.edges.upperBound
-                        var hasMore = true
-                        func addRange() {
-                            guard hasMore else { return }
-                            let end = next + min(configuration.rangeSize - 1, upper - next)
-                            let range = next...end
-                            if end == upper { hasMore = false } else { next = end + 1 }
-                            group.addTask { try await worker(range) }
-                        }
-                        for _ in 0..<min(configuration.workers, upper - next + 1) {
-                            guard hasMore else { break }
-                            addRange()
-                        }
-                        while let result = try await group.next() {
-                            try Task.checkCancellation()
-                            let count = configuration.mode == .direct && configuration.algorithm == .bruteForce
-                                ? nil : result.sidePairCount
-                            continuation.yield(BrickSearchBatch(edges: result.largestEdgeRange, bricks: result.bricks, tripletCount: count))
-                            addRange()
-                        }
-                    }
-                    try Task.checkCancellation()
-                    continuation.finish()
-                } catch {
-                    continuation.finish(throwing: error)
-                }
-            }
-            continuation.onTermination = { _ in task.cancel() }
+    /// - Parameters:
+    ///   - configuration: Unveränderliche globale Suchkonfiguration.
+    ///   - addOns: Optionale Zusatzleistungen; standardmäßig ausgeschaltet.
+    /// - Returns: Asynchrone Folge disjunkter Bereichsergebnisse; sie meldet
+    ///   Fehler und `CancellationError` bei Abbruch während der Iteration.
+    public static func batches(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) -> AsyncThrowingStream<BrickSearchBatch, any Error> {
+        guard addOns.sidePairCapacity >= 0 else {
+            return AsyncThrowingStream { $0.finish(throwing: BrickSearchError.invalidSidePairCapacity) }
         }
+        let capacity = addOns.enabled ? addOns.sidePairCapacity : 0
+        let progress = addOns.enabled ? addOns.progress : nil
+        let count = addOns.enabled && addOns.tripletCount
+        return batches(configuration, makeWorker: { try SearchDispatcher.prepare(configuration, progress: progress, countTriplets: count, sidePairCapacity: capacity) }, progress: progress)
     }
 
-    /// Führt einen geprüften Suchauftrag aus und zählt Tripel im selben Lauf.
-    /// - Parameter configuration: Unveränderliche globale Suchkonfiguration.
-    /// - Returns: Nach a/b/c sortierte Ziegel einschließlich Skalierungen; direkte Brute Force hat keinen Tripelcount.
-    /// - Throws: CancellationError bei Task-Abbruch.
-    public static func search(_ configuration: BrickSearchConfiguration) async throws -> BrickSearchResult {
-        try Task.checkCancellation()
-        let result = try await SearchDispatcher.search(configuration, parallel: configuration.parallel)
-        try Task.checkCancellation()
-        return result
+    static func batches(_ configuration: BrickSearchConfiguration, makeWorker: @escaping @Sendable () throws -> RangeWorker, progress: BrickSearchProgress? = nil) -> AsyncThrowingStream<BrickSearchBatch, any Error> {
+        RangeExecutor.batches(configuration, makeWorker: makeWorker, progress: progress)
     }
+
 }

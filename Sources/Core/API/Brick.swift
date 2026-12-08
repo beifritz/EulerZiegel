@@ -9,26 +9,35 @@
 //
 //  API
 //
-//  Wertetyp für Eulersche Backsteine (kanonisch A > B > C, ohne Precondition).
-//  Hotpath-Init: branch-optimierte Sortierung ohne Array-Allokation.
+//  Wertetyp für Eulersche Backsteine mit kanonischer Kantenordnung.
+
+import Foundation
 
 /// Ein Euler-Ziegel in kanonischer, absteigender Kantenreihenfolge.
 ///
-/// Die Initialisierung sortiert die Kanten, prüft ihre Flächendiagonalen jedoch nicht.
+/// Der öffentliche Initializer prüft Kanten und Flächendiagonalen.
 public struct Brick: Comparable, Hashable, Sendable, CustomStringConvertible {
 		/// Die größte Kante.
-		public private(set) var a: Int
+		public private(set) var a: Edge
 		/// Die mittlere Kante.
-		public private(set) var b: Int
+		public private(set) var b: Edge
 		/// Die kleinste Kante.
-		public private(set) var c: Int
+		public private(set) var c: Edge
 
-	/// Normalisiert die drei Kanten ohne Array-Allokation in absteigende Reihenfolge.
+	/// Prüft die Flächen und ordnet die Kanten absteigend.
 	/// - Parameters:
 	///   - a: Erste Kante.
 	///   - b: Zweite Kante.
 	///   - c: Dritte Kante.
-	public init(a: Int, b: Int, c: Int) {
+    /// - Returns: Ein gültiger Euler-Ziegel oder `nil`.
+	public init?(a: Edge, b: Edge, c: Edge) {
+        guard Triplet(a, b) != nil, Triplet(a, c) != nil, Triplet(b, c) != nil else { return nil }
+        self.init(uncheckedA: a, b: b, c: c)
+    }
+
+    /// Übernimmt Kanten, deren drei Flächendiagonalen bereits geprüft wurden.
+    /// - Precondition: Positive Kanten bis `EulerCore.maximumEdge` mit ganzzahligen Flächendiagonalen.
+    init(uncheckedA a: Edge, b: Edge, c: Edge) {
 		var x = a
 		var y = b
 		var z = c
@@ -41,10 +50,20 @@ public struct Brick: Comparable, Hashable, Sendable, CustomStringConvertible {
 	}
 
     /// Ob positive Kanten keinen gemeinsamen Skalierungsfaktor größer als 1 haben.
-    /// Prüft keine Flächendiagonalen; die Initialisierung erlaubt auch Nicht-Ziegel.
     public var isPrimitive: Bool {
         guard c > 0 else { return false }
         return gcd(gcd(a, b), c) == 1
+    }
+
+    /// Exaktes Kantenprodukt für gültige Ziegel innerhalb der Suchgrenze.
+    public var volume: Decimal { Decimal(a) * Decimal(b) * Decimal(c) }
+
+    /// Die drei Flächentripel in der Reihenfolge AB, AC, BC.
+    public var triplets: [Triplet] {
+        guard let ab = Triplet(a, b), let ac = Triplet(a, c), let bc = Triplet(b, c) else {
+            preconditionFailure("Brick enthält ungültige Flächen")
+        }
+        return [ab, ac, bc]
     }
 
     /// Vergleicht kanonische Ziegel lexikographisch nach a, dann b und c.
@@ -59,8 +78,4 @@ public struct Brick: Comparable, Hashable, Sendable, CustomStringConvertible {
 		/// Eine lesbare Darstellung der drei kanonisch sortierten Kanten.
 		public var description: String { "Brick(a: \(a), b: \(b), c: \(c))" }
 
-		/// Das Produkt der drei Kanten.
-		///
-		/// Bei einem Überlauf von `Int` bricht die Berechnung im geprüften Build ab.
-		public var volume: Int { a * b * c }
 }

@@ -16,6 +16,7 @@ import Foundation
 ///   - x: Erster Wert.
 ///   - y: Zweiter Wert.
 /// - Returns: Der nichtnegative größte gemeinsame Teiler beider Werte.
+/// - Precondition: Keiner der Werte ist `Int.min`.
 @inline(__always)
 func gcd(_ x: Int, _ y: Int) -> Int {
 	var a = abs(x)
@@ -24,47 +25,28 @@ func gcd(_ x: Int, _ y: Int) -> Int {
 	return a
 }
 
-/// Berechnet die abgerundete Quadratwurzel exakt im Integer-Zahlenbereich.
-/// Die Gleitkommaschätzung wird durch Divisionen in beide Richtungen korrigiert.
-/// - Parameter value: Nichtnegative ganze Zahl.
-/// - Returns: Größtes r mit r² ≤ value.
-/// - Precondition: value ist nicht negativ.
-func integerSquareRoot(_ value: Int) -> Int {
-    precondition(value >= 0)
+/// Rundet die Quadratwurzel eines 64-Bit-Werts nach unten ab.
+/// - Parameter value: Nichtnegativer Radikand.
+/// - Returns: Die größte ganze Zahl, deren Quadrat höchstens `value` ist.
+func integerSquareRoot(_ value: UInt64) -> UInt64 {
     if value < 2 { return value }
-    var root = Int(Double(value).squareRoot())
+    var root = UInt64(Double(value).squareRoot())
     while root > value / root { root -= 1 }
     while root + 1 <= value / (root + 1) { root += 1 }
     return root
 }
 
-/// Prüft exakt, ob ein Int ein Quadrat ist; ohne implizite Vorfilter.
-/// - Parameter x: Zu prüfender Wert, einschließlich negativer Zahlen.
-/// - Returns: true für nichtnegative Quadratzahlen, sonst false.
-func isSquare(_ x: Int) -> Bool {
-    guard x >= 0 else { return false }
-    let root = integerSquareRoot(x)
-    // Die korrigierte Wurzel garantiert root² ≤ x; die Multiplikation läuft nicht über.
-    return root * root == x
-}
-
-/// Gemeinsamer optionaler Residuenfilter vor der exakten Quadratprüfung.
-extension BrickSearchFilters {
-    /// Prüft die notwendige Parität zweier Katheten.
-    /// - Parameters:
-    ///   - a: Erste Kathete.
-    ///   - b: Zweite Kathete.
-    /// - Returns: false bei aktivem Paritätsfilter und zwei ungeraden Kanten.
-    func allowsParity(_ a: Int, _ b: Int) -> Bool {
-        !contains(.parity) || a & 1 == 0 || b & 1 == 0
-    }
-
-    /// Prüft nur notwendige Quadratreste, nicht die Quadrateigenschaft selbst.
-    /// - Parameter value: Nichtnegative Summe zweier Kantenquadrate.
-    /// - Returns: false bei aktivem Residuenfilter und unmöglichem Rest modulo 16.
-    func allowsSquareCandidate(_ value: Int) -> Bool {
-        guard contains(.residues) else { return true }
-        let residue = value & 15
-        return residue == 0 || residue == 1 || residue == 4 || residue == 9
-    }
+/// Prüft, ob ein 64-Bit-Wert ein Quadrat ist.
+/// - Parameter value: Nichtnegativer Radikand.
+/// - Returns: Die ganzzahlige Wurzel bei einem Quadrat, sonst `nil`.
+func perfectSquareRoot(_ value: SquareSum) -> Int? {
+    // Für UInt64 liegt die Double-Wurzelschätzung weniger als 0,5 von der
+    // ganzzahligen Wurzel eines Quadrats entfernt. Quadrieren prüft exakt.
+    let estimate = Double(value).squareRoot()
+    // Bis 2^53 ist der Radikand exakt in Double darstellbar.
+    // Eine ganzzahlige Wurzel wird dann ohne Rundungsfehler berechnet.
+    if value <= 9_007_199_254_740_992 && estimate.rounded(.down) != estimate { return nil }
+    let root = UInt64(estimate.rounded())
+    let (square, overflow) = root.multipliedReportingOverflow(by: root)
+    return !overflow && square == value ? Int(root) : nil
 }
