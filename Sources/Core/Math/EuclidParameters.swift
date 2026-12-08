@@ -11,6 +11,14 @@
 
 /// Ein gültiges Parameterpaar für Euklids Tripel-Formel mit `m > n ≥ 1`.
 struct EuclidParameters: Sendable {
+	/// Obere m-Grenze für Tripel, deren Katheten höchstens `maxEdge` sind.
+	/// Aus Hypotenuse `m² + n²` und beiden Kathetengrenzen folgt `m⁴ ≤ 2 * maxEdge²`.
+	/// - Parameter maxEdge: Positive Kante innerhalb `EulerCore.maximumEdge`.
+	/// - Returns: Abgerundete vierte Wurzel von `2 * maxEdge²`.
+	static func maximumM(maxEdge: Edge) -> Int {
+		Int(integerSquareRoot(integerSquareRoot(2 * SquareSum(maxEdge) * SquareSum(maxEdge))))
+	}
+
 	/// Der größere Parameter.
 	let m: Int
 	/// Der kleinere, positive Parameter.

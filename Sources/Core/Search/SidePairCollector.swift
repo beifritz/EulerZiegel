@@ -9,12 +9,13 @@ enum SidePairCollector {
     ///   - firstEdge: Untergrenze des Bereichs für die Array-Indizierung.
     ///   - pairs: Partnerlisten für die Kanten des Bereichs.
     ///   - bricks: Bisher gefundene Ziegel.
+    ///   - capacity: Reservierte Plätze je neu belegter Zeile; 0 deaktiviert die Reservierung.
     /// - Precondition: Das Paar ist gültig und `high` liegt im Array-Bereich.
-    static func addPair(high: Side, low: Side, firstEdge: Edge, pairs: inout SidePairs, bricks: inout [Brick]) {
+    static func addPair(high: Side, low: Side, firstEdge: Edge, pairs: inout SidePairs, bricks: inout [Brick], capacity: Int) {
         let index = high.value - firstEdge
-        if pairs[index].isEmpty {
+        if capacity > 0 && pairs[index].isEmpty {
             // Nur belegte Zeilen erhalten Platz für mehrere Partner.
-            pairs[index].reserveCapacity(4)
+            pairs[index].reserveCapacity(capacity)
         }
         for partner in pairs[index] {
             if low.perfectFaceDiagonal(with: partner) != nil {

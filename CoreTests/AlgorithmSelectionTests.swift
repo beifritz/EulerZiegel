@@ -52,6 +52,43 @@ func phaseProgressCompletes() async throws {
 
 @Suite("Algorithmus und Ausführungsmodus")
 struct AlgorithmSelectionTests {
+    @Test("Alle Suchwege liefern für begrenzte und schmale Bereiche dieselben Ergebnisse",
+          arguments: [1...1, 3...4, 100...1000, 34_567...45_987, 100_000...100_000, 100_000...100_002])
+    func boundedAndNarrowRanges(bounds: ClosedRange<Edge>) async throws {
+        let expected = try BruteForceDirectSearch.scan(from: bounds.lowerBound, to: bounds.upperBound, filters: []).sorted()
+        if bounds == 100...1000 {
+            let known = [(275, 252, 240), (550, 504, 480), (693, 480, 140),
+                         (720, 351, 132), (792, 231, 160), (825, 756, 720), (960, 468, 176)]
+            #expect(expected == known.compactMap { Brick(a: $0.0, b: $0.1, c: $0.2) }.sorted())
+        }
+        var referenceCount: Int?
+        for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
+            for mode in [BrickSearchMode.direct, .sidePairs] {
+                let config = try BrickSearchConfiguration(from: bounds.lowerBound, to: bounds.upperBound,
+                    algorithm: algorithm, mode: mode, workers: 3, rangeSize: max(1, (bounds.count + 2) / 3))
+                var bricks: [Brick] = []
+                var ranges: [ClosedRange<Edge>] = []
+                var counts: [Int?] = []
+                for try await batch in EulerCore.batches(config, addOns: .init(enabled: true, tripletCount: true)) {
+                    bricks += batch.bricks
+                    ranges.append(batch.edges)
+                    counts.append(batch.tripletCount)
+                }
+                #expect(bricks.sorted() == expected)
+                #expect(Set(bricks).count == bricks.count)
+                #expect(ranges.flatMap { Array($0) }.sorted() == Array(bounds))
+                if algorithm == .bruteForce && mode == .direct {
+                    #expect(counts.allSatisfy { $0 == nil })
+                } else {
+                    #expect(counts.allSatisfy { $0 != nil })
+                    let total = counts.compactMap { $0 }.reduce(0, +)
+                    if let referenceCount { #expect(total == referenceCount) }
+                    else { referenceCount = total }
+                }
+            }
+        }
+    }
+
     @Test(arguments: [(1, 3), (1, 240), (44, 240), (45, 240), (88, 480), (100, 300), (240, 240), (239, 240), (1, 1000)])
     func algorithmsAgree(bounds: (Edge, Edge)) async throws {
         let reference = try BruteForceDirectSearch.scan(from: bounds.0, to: bounds.1, filters: [])

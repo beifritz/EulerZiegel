@@ -32,6 +32,7 @@ struct RunProfile: Codable, Equatable, Sendable {
     var progress = true
     var addOns = true
     var tripletCount = true
+    var sidePairCapacity = 4
 
     /// Übersetzt das Profil in einen unveränderlichen, geprüften Suchauftrag.
     /// - Returns: Suchkonfiguration für CLI und GUI.
@@ -39,6 +40,9 @@ struct RunProfile: Codable, Equatable, Sendable {
     func configuration() throws -> BrickSearchConfiguration {
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw ProfileError(message: "Bitte einen Profilnamen angeben.")
+        }
+        guard sidePairCapacity >= 0 else {
+            throw ProfileError(message: "Die Seitenpaar-Reservierung darf nicht negativ sein.")
         }
         do {
             return try BrickSearchConfiguration(
@@ -77,6 +81,7 @@ extension RunProfile {
         progress = try values.contains(.progress) ? values.decode(Bool.self, forKey: .progress) : true
         addOns = try values.contains(.addOns) ? values.decode(Bool.self, forKey: .addOns) : true
         tripletCount = try values.contains(.tripletCount) ? values.decode(Bool.self, forKey: .tripletCount) : true
+        sidePairCapacity = try values.contains(.sidePairCapacity) ? values.decode(Int.self, forKey: .sidePairCapacity) : 4
     }
 }
 

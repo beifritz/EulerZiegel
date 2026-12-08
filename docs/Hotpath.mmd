@@ -10,7 +10,9 @@ flowchart TD
     FILTER --> ADD["SidePairCollector.addPair<br/>bisherige Partner derselben großen Kante"]
     ADD --> DIAG["Side.perfectFaceDiagonal<br/>Quadratsumme beider Partner"]
     DIAG --> SQUARE["perfectSquareRoot<br/>auf exaktes Quadrat prüfen"]
-    SQUARE --> ROOT["Double-Wurzel runden<br/>Quadrat auf Überlauf und Gleichheit prüfen"]
+    SQUARE --> PREFILTER["Bis 2^53: nicht ganzzahlige<br/>Double-Wurzeln verwerfen"]
+    PREFILTER --> ROOT["Übrige Double-Wurzeln runden<br/>Quadrat auf Überlauf und Gleichheit prüfen"]
+    PREFILTER -->|verworfen| NEXT
     ROOT --> MATCH{"Ganzzahlige<br/>Flächendiagonale?"}
     MATCH -->|ja| BRICK["Brick aus bereits geprüften Kanten"]
     MATCH -->|nein| NEXT{"Weitere Partner?"}
@@ -19,5 +21,5 @@ flowchart TD
     NEXT -->|nein| STORE["Neues Paar eintragen"]
     STORE --> MORE{"Weitere skalierte Paare?"}
     MORE -->|ja| SCALE
-    MORE -->|nein| FINISH["Bereich abschließen<br/>Paare zählen"]
+    MORE -->|nein| FINISH["Bereich abschließen<br/>Paare optional zählen"]
     FINISH --> RESULT["RangeResult → BrickSearchBatch"]

@@ -6,18 +6,19 @@ enum BruteForceSidePairSearch {
     ///   - largestEdges: Bereich der größten Kante.
     ///   - progress: Optionale Rückmeldung des Arbeitsstands im Bereich.
     ///   - countTriplets: Ob die Tripelzahl erfasst werden soll.
+    ///   - sidePairCapacity: Reservierte Plätze pro belegter Seitenpaarzeile.
     /// - Returns: Anzahl der Seitenpaare und Ziegel ohne festgelegte Reihenfolge.
     /// - Throws: CancellationError bei Task-Abbruch.
-    static func searchSidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, progress: ((Double) -> Void)? = nil, countTriplets: Bool = true) throws -> (sidePairCount: Int?, bricks: [Brick]) {
+    static func searchSidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, progress: ((Double) -> Void)? = nil, countTriplets: Bool = true, sidePairCapacity: Int = 0) throws -> (sidePairCount: Int?, bricks: [Brick]) {
         var pairs = SidePairCollector.SidePairs(repeating: [], count: largestEdges.count)
         var bricks: [Brick] = []
         try findPairs(configuration: configuration, largestEdges: largestEdges,
-                      pairs: &pairs, bricks: &bricks, progress: progress)
+                      pairs: &pairs, bricks: &bricks, progress: progress, sidePairCapacity: sidePairCapacity)
         return try SidePairCollector.finish(pairs: pairs, bricks: bricks, progress: progress, countTriplets: countTriplets)
     }
 
     /// Findet Seitenpaare durch direkte Prüfung ihrer Flächendiagonale.
-    private static func findPairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, pairs: inout SidePairCollector.SidePairs, bricks: inout [Brick], progress: ((Double) -> Void)?) throws {
+    private static func findPairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, pairs: inout SidePairCollector.SidePairs, bricks: inout [Brick], progress: ((Double) -> Void)?, sidePairCapacity: Int) throws {
         let minimum = configuration.edges.lowerBound
         for a in largestEdges {
             try Task.checkCancellation()
@@ -33,7 +34,7 @@ enum BruteForceSidePairSearch {
                 let sum = square + low.square
                 guard configuration.filters.allowsSquareCandidate(sum) else { continue }
                 if perfectSquareRoot(sum) != nil {
-                    SidePairCollector.addPair(high: high, low: low, firstEdge: largestEdges.lowerBound, pairs: &pairs, bricks: &bricks)
+                    SidePairCollector.addPair(high: high, low: low, firstEdge: largestEdges.lowerBound, pairs: &pairs, bricks: &bricks, capacity: sidePairCapacity)
                 }
             }
         }
@@ -44,16 +45,17 @@ enum BruteForceSidePairSearch {
     ///   - configuration: Globale Suchkonfiguration.
     ///   - progress: Optionaler gemeinsam genutzter Fortschritt.
     ///   - countTriplets: Ob die Tripelzahl erfasst werden soll.
+    ///   - sidePairCapacity: Reservierte Plätze pro belegter Seitenpaarzeile.
     /// - Returns: Bereichsfunktion für die direkte Paarprüfung.
     /// - Throws: `CancellationError` bei Task-Abbruch.
-    static func prepare(_ configuration: BrickSearchConfiguration, progress: BrickSearchProgress? = nil, countTriplets: Bool = true) throws -> RangeWorker {
+    static func prepare(_ configuration: BrickSearchConfiguration, progress: BrickSearchProgress? = nil, countTriplets: Bool = true, sidePairCapacity: Int = 0) throws -> RangeWorker {
         try Task.checkCancellation()
         return { range in
             let report: ((Double) -> Void)? = progress.map { progress in
                 { progress.update(range: range, fraction: $0) }
             }
             let result = try searchSidePairs(configuration: configuration, largestEdges: range,
-                                             progress: report, countTriplets: countTriplets)
+                                             progress: report, countTriplets: countTriplets, sidePairCapacity: sidePairCapacity)
             return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount)
         }
     }

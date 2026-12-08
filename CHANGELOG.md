@@ -4,6 +4,85 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Projektdokumentation, Diagramme und Codekommentare auf Aktualität geprüft;
+  historische Performance-Messstände gekennzeichnet, Wurzelvorfilter im
+  Hotpath ergänzt und CLI-/Profilhinweise zu Add-ons berichtigt.
+
+- Euklid/SidePairs misst über `1...600.000` (10.655 Ziegel); Euklid/Direkt
+  bestätigte die Ergebniszahl. Drei Release-Messreihen: 145,10–151,21 ms,
+  relative Standardabweichung 2,1–6,5 %. Die Baseline wurde auf den Mittelwert
+  der zweiten Reihe (149,197 ms) gesetzt; die übrigen Bereiche und Baselines
+  bleiben erhalten. Bei 1...1.000.000 lagen die Mittelwerte bei 323–352 ms und
+  die Streuung bei 2,4–6,7 %. Die kleinere Konfiguration hält den Gesamtlauf
+  näher an 20 Sekunden; Schwankungen über 5 % bleiben möglich.
+
+- Vorheriger Messstand: Euklid `1...300.000` und Brute Force
+  `1...20.000`; damals verwendeten die Modi eines Algorithmus denselben Bereich.
+  Drei Release-Messreihen mit je zehn Wiederholungen: Euklid/Direkt
+  530,81–532,65 ms, Euklid/SidePairs 49,27–49,89 ms, Brute Force/Direkt
+  549,86–551,52 ms und Brute Force/SidePairs 319,36–319,70 ms. Euklid/SidePairs
+  streute innerhalb der Reihen um 5,5–9,9 %; die übrigen um höchstens 1,7 %.
+  Alle Baselines aus der zweiten Messreihe aktualisiert. Die Bereiche ergaben
+  jeweils 5.268 beziehungsweise 320 Ziegel; ein Testlauf dauerte unter 20 s.
+
+- Früherer Messstand: beide Euklid-Wege über `1...100.000` und beide
+  Brute-Force-Wege über `1...10.000`, jeweils mit einem Worker und
+  einem Bereich. Drei Release-Messreihen mit je zehn Wiederholungen: Euklid
+  direkt 128,69–130,44 ms, SidePairs 11,06–11,51 ms; jeweils 1.714 Ziegel.
+  Euklid-Baselines aus der dritten Messreihe aktualisiert (129,796 / 11,487 ms);
+  Brute-Force-Baselines unverändert. SidePairs streute innerhalb der drei
+  Messreihen um 6,5–7,4 % (relative Standardabweichung).
+
+- Performance-Baseline untersucht: lokale Baseline-Datei vom 07.12.2026,
+  ohne zugeordneten Quellstand. Ein Release-Testlauf am 08.12. über 1...10.000
+  zeigte gegenüber der Baseline Euklid/Direkt 7,50 statt 7,41 ms,
+  Euklid/SidePairs 0,970 statt 0,923 ms, Brute Force/Direkt 133,15 statt
+  145,62 ms und Brute Force/SidePairs 79,84 statt 104,05 ms (Mittelwerte aus
+  je zehn Messungen). Ursache der Euklid-Abweichung nicht nachgewiesen;
+  insbesondere bei kurzen Läufen sind Messschwankungen relevant.
+
+- Performance-Tests besitzen je einen eigenen Messaufruf, damit Xcode die
+  Ergebnisse den vier Suchwegen direkt im Editor zuordnen kann.
+
+- `Side` in eine eigene Datei verschoben; die mathematischen Typaliasnamen
+  bleiben gemeinsam in `MathTypes.swift`.
+
+- Zahlenvertrag für Suchkanten, Quadratsummen und Euklid-Zwischenwerte in
+  CoreGlobal dokumentiert; der Core setzt mindestens 64 Bit breite Ints voraus.
+
+- Ganzzahlige Double-Wurzel bis einschließlich 2^53 als Vorfilter vor der
+  exakten Quadratprüfung. Release-Vergleich bis 10 Mio. mit einem Worker:
+  Median aus je drei Läufen 4,79 s vorher und 4,49 s danach; alle 180.953
+  Ziegel stimmen überein. Kurze XCTest-Messungen für Brute Force/SidePairs
+  zeigten 96,5 ms vorher und 79,9 ms danach (je Median aus drei Messreihen).
+
+- Binären ggT experimentell mit dem euklidischen Algorithmus verglichen und
+  verworfen: Profil bis 10 Mio. mit einem Worker, je drei Release-Läufe,
+  Median der Core-Laufzeit 4,73 s vorher und 4,80 s mit binärem ggT. Alle
+  180.953 Ziegel stimmen überein; kein Laufzeitvorteil nachgewiesen.
+
+- Exakte Bool-Quadratprüfung ohne abschließende Int-Umwandlung experimentell
+  mit der bisherigen Wurzelprüfung verglichen und verworfen: je drei Release-
+  Messungen mit zehn Wiederholungen über 1...10.000 zeigten keinen eindeutigen
+  Laufzeitvorteil; die vier Suchwege lieferten jeweils 151 Ziegel.
+
+- Reservierungsgröße pro SidePair-Zeile als ganzzahliges Add-on für Core,
+  Profil, GUI und CLI einstellbar; ältere Profile verwenden 4.
+
+- Performance-Messungen warten über eine XCTest-Expectation auf den Suchlauf;
+  der ausführende Task erhält explizit die Priorität `userInitiated`.
+
+- Separates Release-Schema für XCTest-Laufzeitmessungen aller vier Suchwege;
+  je zehn Messungen ohne Add-ons und Code Coverage.
+
+- Alle vier Suchwege für begrenzte und schmale Bereiche bis 100.002 verglichen;
+  für `100...1000` sind die sieben Ziegel zusätzlich fest vorgegeben.
+- Euklid/Direkt verwendet dieselbe mathematisch begrenzte m-Grenze wie SidePairs.
+  Release-Vergleich bis 100.000 mit 100 Workern, Bereichsgröße 10.000 und
+  Fortschritt: Median aus drei Läufen 28,10 s vorher und 0,072 s danach.
+  Alle 1.714 Ziegel stimmen mit dem bisherigen Stand und einer unabhängigen
+  Brute-Force-Direktsuche überein; deren einzelner Vergleichslauf dauerte 3,81 s.
+
 - Abbruchprüfungen im Core direkt auf `Task.checkCancellation()` umgestellt;
   die bisherigen Prüfintervalle bleiben erhalten. Ein Add-on wurde verworfen:
   Bei 100 Mio., 100 Workern,

@@ -5,13 +5,14 @@ enum SearchDispatcher {
     ///   - configuration: Globale Suchgrenzen, Verfahren, Modus und Filter.
     ///   - progress: Optionaler gemeinsam genutzter Fortschritt.
     ///   - countTriplets: Ob die Tripelzahl erfasst werden soll.
+    ///   - sidePairCapacity: Reservierte Plätze pro belegter Seitenpaarzeile.
     /// - Returns: Bereichsfunktion für den gewählten Suchweg.
     /// - Throws: CancellationError bei Task-Abbruch.
-    static func prepare(_ configuration: BrickSearchConfiguration, progress: BrickSearchProgress? = nil, countTriplets: Bool = false) throws -> RangeWorker {
+    static func prepare(_ configuration: BrickSearchConfiguration, progress: BrickSearchProgress? = nil, countTriplets: Bool = false, sidePairCapacity: Int = 0) throws -> RangeWorker {
         if configuration.mode == .sidePairs {
             switch configuration.algorithm {
-            case .euclid: return try EuclidSidePairSearch.prepare(configuration, progress: progress, countTriplets: countTriplets)
-            case .bruteForce: return try BruteForceSidePairSearch.prepare(configuration, progress: progress, countTriplets: countTriplets)
+            case .euclid: return try EuclidSidePairSearch.prepare(configuration, progress: progress, countTriplets: countTriplets, sidePairCapacity: sidePairCapacity)
+            case .bruteForce: return try BruteForceSidePairSearch.prepare(configuration, progress: progress, countTriplets: countTriplets, sidePairCapacity: sidePairCapacity)
             }
         }
         try Task.checkCancellation()

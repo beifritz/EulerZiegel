@@ -27,7 +27,8 @@ enum EuclidDirectSearch {
     ) throws -> [LegPair] {
 		guard aStart > 0, aStart <= aEnd else { return [] }
 
-		let maximumM = max(2, (aEnd + 1) / 2)
+		let maximumM = EuclidParameters.maximumM(maxEdge: aEnd)
+		guard maximumM >= 2 else { return [] }
 		var generator = EuclidLegPairGenerator(mStart: 2, mEnd: maximumM)
 		var result: Set<LegPair> = []
 

@@ -42,7 +42,11 @@ func integerSquareRoot(_ value: UInt64) -> UInt64 {
 func perfectSquareRoot(_ value: SquareSum) -> Int? {
     // Für UInt64 liegt die Double-Wurzelschätzung weniger als 0,5 von der
     // ganzzahligen Wurzel eines Quadrats entfernt. Quadrieren prüft exakt.
-    let root = UInt64(Double(value).squareRoot().rounded())
+    let estimate = Double(value).squareRoot()
+    // Bis 2^53 ist der Radikand exakt in Double darstellbar.
+    // Eine ganzzahlige Wurzel wird dann ohne Rundungsfehler berechnet.
+    if value <= 9_007_199_254_740_992 && estimate.rounded(.down) != estimate { return nil }
+    let root = UInt64(estimate.rounded())
     let (square, overflow) = root.multipliedReportingOverflow(by: root)
     return !overflow && square == value ? Int(root) : nil
 }

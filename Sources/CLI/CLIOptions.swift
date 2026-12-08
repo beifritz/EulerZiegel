@@ -26,6 +26,7 @@ struct CLIOptions {
         var progressOverride: Bool?
         var addOnsOverride: Bool?
         var tripletCountOverride: Bool?
+        var sidePairCapacityOverride: Int?
 		var index = 0
 
 		while index < arguments.count {
@@ -60,6 +61,11 @@ struct CLIOptions {
                 default: profile.rangeSize = number
                 }
 				hasSearchArguments = true
+            case "--side-pair-capacity":
+                guard let number = try? Int(value, format: .number), number >= 0 else {
+                    throw ProfileError(message: "Seitenpaar-Reservierung erwartet eine nichtnegative ganze Zahl.")
+                }
+                sidePairCapacityOverride = number
             case "--algo":
                 guard let algorithm = BrickSearchAlgorithm(rawValue: value) else {
                     throw ProfileError(message: "Algorithmus muss euclid oder brute-force sein.")
@@ -109,6 +115,7 @@ struct CLIOptions {
         if let progressOverride { profile.progress = progressOverride }
         if let addOnsOverride { profile.addOns = addOnsOverride }
         if let tripletCountOverride { profile.tripletCount = tripletCountOverride }
+        if let sidePairCapacityOverride { profile.sidePairCapacity = sidePairCapacityOverride }
 		let configuration = try profile.configuration()
 		return CLIOptions(profile: profile, configuration: configuration, showAll: showAll)
 	}

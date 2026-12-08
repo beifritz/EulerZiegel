@@ -87,8 +87,8 @@ enthalten weiterhin unformatierte Zahlen. `--workers` und `--range-size` erwarte
 nur direkte Brute Force liefert keinen Count. Seitenpaare entstehen pro Lauf,
 es gibt keinen dauerhaften Cache.
 
-`--profile` darf mit `--all`, `--add-ons on|off`, `--progress on|off` und
-`--triplet-count on|off` kombiniert werden. Die Optionen überschreiben für diesen
+`--profile` darf mit `--all`, `--add-ons on|off`, `--progress on|off`,
+`--triplet-count on|off` und `--side-pair-capacity <zahl>` kombiniert werden. Die Optionen überschreiben für diesen
 Lauf die Profileinstellungen. Nach der Suche zeigt die CLI
 eine sortierte Abschlussliste: ohne `--all` die ersten drei Ziegel, mit `--all`
 alle. Fortschritt, Ziegelzahl und Laufzeit stehen auf stderr und werden etwa
@@ -97,8 +97,8 @@ Kantenbereiche, nicht die verbleibende Zeit. Ctrl-C bricht kooperativ ab, gibt e
 als unvollständig aus und liefert Exitcode 130. Ungültige Argumente oder Profile
 liefern Exitcode 2.
 Mit `--progress off` entfallen die laufenden Fortschrittszeilen; die Abschlussdauer bleibt sichtbar.
-`--add-ons off` schaltet Fortschritt und Tripelzählung gemeinsam ab; die gespeicherten
-Einzeleinstellungen bleiben erhalten.
+`--add-ons off` schaltet Fortschritt, Tripelzählung und Seitenpaar-Reservierung
+ab; die gespeicherten Einzeleinstellungen bleiben erhalten.
 
 ### GUI
 
@@ -110,7 +110,6 @@ ausschalten; bei ausgeschalteten Add-ons bleiben die Einzeleinstellungen erhalte
 Die Laufzeit bleibt sichtbar.
 Zahlenfelder verwenden die regionale Formatierung von SwiftUI und übernehmen gültige
 Eingaben bei Abschluss der Bearbeitung. Ungültiger Text übernimmt keinen neuen Zahlenwert.
-Alle
 Bei Euklid ist derzeit nur der Filter „Keine“ verfügbar. Filter, Workerzahl und Bereichsgröße
 bleiben beim Algorithmus- und Moduswechsel erhalten.
 
@@ -150,6 +149,17 @@ Suchbereich). Aufklappbare Diagonalen sind Näherungswerte, keine Prüfung auf
 ganzzahlige Raumdiagonalen.
 Die GUI startet mit Euklid/SidePairs und dem Bereich `1...1000`.
 
+### Performance-Messungen
+
+Für Laufzeitvergleiche das Schema `EulerZiegelPerformance` auswählen und die
+Tests ausführen. Die vier XCTest-Messungen laufen in Release ohne Code Coverage
+und Add-ons mit einem Worker: Euklid/Direkt über `1...300.000`,
+Euklid/SidePairs über `1...600.000` und beide Brute-Force-Wege über `1...20.000`.
+Nur die Brute-Force-Wege verwenden denselben Bereich und sind direkt vergleichbar.
+XCTest zeichnet nach einem Aufwärmlauf je zehn Messungen auf; eine Baseline lässt
+sich im Testbericht in Xcode setzen. Messungen möglichst ohne andere
+rechenintensive Last vergleichen.
+
 ### Coverage des CLI-Debug-Profils
 
 Das Schema `EulerZiegelCLI` enthält die Core-Tests und aktiviert Code Coverage
@@ -177,14 +187,18 @@ Profile verwenden ein gemeinsames JSON-Format ohne Versionsfeld, zum Beispiel:
   "rangeSize": 250,
   "progress": true,
   "addOns": true,
-  "tripletCount": true
+  "tripletCount": true,
+  "sidePairCapacity": 4
 }
 ```
 
 Pflichtfelder: `name`, `start`, `end`, `algorithm`, `mode`.
 Eine fehlende `note` ist leer; sie lässt sich in der GUI mehrzeilig bearbeiten.
 Fehlende `filters`, `workers` und `rangeSize` erhalten `none`, 1 und 100.000.
-Fehlende Felder `progress`, `addOns` und `tripletCount` bedeuten `true`.
+Fehlende Felder `progress`, `addOns` und `tripletCount` bedeuten `true`;
+`sidePairCapacity` erhält 4. Der Wert legt die reservierten Plätze pro belegter
+Seitenpaarzeile fest; 0 deaktiviert die Reservierung. Negative Werte sind ungültig.
+Die CLI-Option `--side-pair-capacity <zahl>` überschreibt den Profilwert.
 Der Core prüft Grenzen und erlaubte
 Kombinationen; die Profilschicht prüft zusätzlich Format und Namen.
 
@@ -262,7 +276,9 @@ Jedes Element enthält Bereichsgrenzen, Ziegel und den zugehörigen optionalen
 Tripelcount; die Ziegel innerhalb eines Batches haben keine garantierte Reihenfolge.
 Ohne Add-on-Einstellungen werden weder Fortschritt noch Tripelzahl erfasst;
 `tripletCount` ist dann `nil`. Ein optionales Fortschrittsobjekt wird über
-`BrickSearchAddOns` übergeben. Der Hauptschalter deaktiviert alle Zusatzleistungen.
+`BrickSearchAddOns` übergeben. `sidePairCapacity` reserviert bei SidePairs Plätze
+pro belegter Zeile; standardmäßig ist der Wert 0. Der Hauptschalter deaktiviert
+alle Zusatzleistungen.
 Mehrere Worker müssen nicht aufeinander warten. Die Folge beginnt
 ihre Arbeit beim Erstellen und unterstützt kooperativen Task-Abbruch.
 
@@ -297,8 +313,8 @@ Die früheren synchronen Fassaden (`runScan`, `runScanWithCounts`,
 sind entfernt. Direkte Referenzläufe erfolgen über dieselbe Suche mit `.direct`.
 
 `EuclidParameters`, `EuclidLegPairGenerator`, `LegPair` und `MathHelpers` liegen
-intern unter `Sources/Core/Math`. Beide Euklid-Wege nutzen dieselbe primitive Erzeugung;
-SidePair behält seine enge m-Grenze. Die Ziegelbildung bleibt unterschiedlich,
+intern unter `Sources/Core/Math`. Beide Euklid-Wege nutzen dieselbe primitive Erzeugung
+und die gemeinsame enge m-Grenze. Die Ziegelbildung bleibt unterschiedlich,
 und direkte Brute Force dient weiter als unabhängige Referenz. Die interne
 Tripelerzeugung begrenzt beide Katheten auf den Suchbereich. Der Core benötigt
 weder CLI/GUI noch das Experiment. Die Diagramme [EulerCore](docs/EulerCore.mmd)

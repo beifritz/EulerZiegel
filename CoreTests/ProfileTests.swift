@@ -74,8 +74,9 @@ func progressSetting() throws {
     model.profile.addOns = false
     model.profile.progress = true
     model.profile.tripletCount = true
+    model.profile.sidePairCapacity = 7
     let decoded = try RunProfileStore.decode(RunProfileStore.encode(model.makeProfile()))
-    #expect(!decoded.addOns && decoded.progress && decoded.tripletCount)
+    #expect(!decoded.addOns && decoded.progress && decoded.tripletCount && decoded.sidePairCapacity == 7)
     model.scan()
     await model.scanTask?.value
     #expect(model.phaseProgress == nil)
@@ -241,7 +242,7 @@ func storedProfiles(path: String) throws {
     let url = root.appendingPathComponent("Profiles/\(path)")
     let data = try Data(contentsOf: url)
     let profile = try RunProfileStore.decode(data)
-    let expectedKeys: Set<String> = ["name", "note", "start", "end", "algorithm", "mode", "filters", "workers", "rangeSize", "progress", "addOns", "tripletCount"]
+    let expectedKeys: Set<String> = ["name", "note", "start", "end", "algorithm", "mode", "filters", "workers", "rangeSize", "progress", "addOns", "tripletCount", "sidePairCapacity"]
     let requiredKeys: Set<String> = ["name", "start", "end", "algorithm", "mode"]
     let input = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
     #expect(requiredKeys.isSubset(of: Set(input.keys)))
@@ -294,4 +295,20 @@ extension ProfileTests {
     func invalidCLI(arguments: [String]) {
         #expect(throws: ProfileError.self) { try CLIOptions.parse(arguments) }
     }
+}
+
+@Test("Seitenpaar-Reservierung in Profil und CLI")
+func sidePairCapacitySetting() throws {
+    var profile = RunProfile()
+    #expect(profile.sidePairCapacity == 4)
+    profile.sidePairCapacity = 12
+    #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)).sidePairCapacity == 12)
+    #expect(try CLIOptions.parse(["--side-pair-capacity", "0"]).profile.sidePairCapacity == 0)
+    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--side-pair-capacity", "-1"]) }
+    profile.sidePairCapacity = -1
+    #expect(throws: ProfileError.self) { try profile.validate() }
+    let old = """
+    {"name":"Alt","start":1,"end":100,"algorithm":"euclid","mode":"side-pairs"}
+    """
+    #expect(try RunProfileStore.decode(Data(old.utf8)).sidePairCapacity == 4)
 }

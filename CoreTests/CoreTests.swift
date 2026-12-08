@@ -78,6 +78,30 @@ struct CoreIntegrationTests {
         for try await batch in EulerCore.batches(config) { #expect(batch.tripletCount == nil) }
     }
 
+    @Test("Seitenpaar-Reservierung verändert die Ergebnisse nicht", arguments: [BrickSearchAlgorithm.euclid, .bruteForce])
+    func sidePairCapacity(algorithm: BrickSearchAlgorithm) async throws {
+        let config = try BrickSearchConfiguration(from: 1, to: 1000, algorithm: algorithm, mode: .sidePairs, workers: 2, rangeSize: 250)
+        let reference = try await searchAll(config)
+        for enabled in [false, true] {
+            for capacity in [0, 4, 12] {
+                var bricks: [Brick] = []
+                var count = 0
+                for try await batch in EulerCore.batches(config, addOns: .init(enabled: enabled, tripletCount: true, sidePairCapacity: capacity)) {
+                    bricks += batch.bricks
+                    count += batch.tripletCount ?? 0
+                }
+                #expect(bricks.sorted() == reference.bricks)
+                if enabled { #expect(count == reference.tripletCount) }
+            }
+        }
+        do {
+            for try await _ in EulerCore.batches(config, addOns: .init(sidePairCapacity: -1)) {}
+            Issue.record("Negative Kapazität wurde angenommen")
+        } catch {
+            #expect(error as? BrickSearchError == .invalidSidePairCapacity)
+        }
+    }
+
     @Test("Suchergebnisse mit und ohne Fortschritt stimmen überein",
           arguments: [BrickSearchAlgorithm.euclid, .bruteForce], [BrickSearchMode.direct, .sidePairs])
     func optionalProgress(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode) async throws {
@@ -225,6 +249,24 @@ func legPairsMatchIndependentEnumeration() throws {
         let actual = try EuclidDirectSearch.generateLegPairs(aStart: bounds.lowerBound, aEnd: bounds.upperBound)
         #expect(Set(actual) == expected)
         #expect(actual.count == expected.count)
+    }
+}
+
+@Test("Euklid-Tripel stimmen an Parametergrenzen mit unabhängiger Aufzählung überein")
+func legPairsAtParameterBoundaries() throws {
+    for maximum in [3, 4, 5, 6, 8, 12, 15, 20, 40, 100, 240, 400] {
+        let squares = Set((0...(2 * maximum)).map { $0 * $0 })
+        for minimum in Set([1, max(1, maximum / 4), max(1, maximum / 2), maximum]) {
+            var expected: Set<LegPair> = []
+            for high in minimum...maximum {
+                for low in minimum..<high where squares.contains(high * high + low * low) {
+                    expected.insert(LegPair(high: high, low: low))
+                }
+            }
+            let actual = try EuclidDirectSearch.generateLegPairs(aStart: minimum, aEnd: maximum)
+            #expect(Set(actual) == expected)
+            #expect(actual.count == expected.count)
+        }
     }
 }
 
@@ -380,4 +422,20 @@ extension MathHelpersTests {
 func brickPrimitivity() throws {
     #expect(try #require(Brick(a: 240, b: 117, c: 44)).isPrimitive)
     #expect(!(try #require(Brick(a: 480, b: 234, c: 88))).isPrimitive)
+}
+
+@Test("Quadratprüfung an der Double-Grenze")
+func squareRootDoubleBoundary() {
+    let limit: UInt64 = 1 << 53
+    for value in (limit - 1000)...(limit + 1000) {
+        let root = integerSquareRoot(value)
+        let expected = root * root == value ? Int(root) : nil
+        #expect(perfectSquareRoot(value) == expected)
+    }
+    for root: UInt64 in [94_906_264, 94_906_265, 94_906_266, 4_294_967_295] {
+        let square = root * root
+        #expect(perfectSquareRoot(square) == Int(root))
+        #expect(perfectSquareRoot(square - 1) == nil)
+        if square < UInt64.max { #expect(perfectSquareRoot(square + 1) == nil) }
+    }
 }

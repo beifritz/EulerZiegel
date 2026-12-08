@@ -86,7 +86,7 @@ private func writeSettings(_ options: CLIOptions) {
     writeOutput("Worker: \(options.profile.workers.formatted(.number))\n")
     writeOutput("Bereichsgröße: \(options.profile.rangeSize.formatted(.number))\n")
     writeOutput("Fortschritt: \(options.profile.progress ? "an" : "aus")\n")
-    writeOutput("Add-ons: \(options.profile.addOns ? "an" : "aus") | Tripelzahl: \(options.profile.tripletCount ? "an" : "aus")\n")
+    writeOutput("Add-ons: \(options.profile.addOns ? "an" : "aus") | Tripelzahl: \(options.profile.tripletCount ? "an" : "aus") | Seitenpaar-Reservierung: \(options.profile.sidePairCapacity)\n")
 }
 
 private func writeOutput(_ message: String) {
@@ -109,8 +109,8 @@ struct CLIController {
                 "Verwendung: eulerziegel [--start <Int>] [--end <Int>] "
                     + "[--algo euclid|brute-force] [--mode direct|side-pairs] [--all]\n"
                     + "[--filters none|parity|residues|parity,residues]\n"
-                    + "[--workers <Int>] [--range-size <Int>] [--add-ons on|off] [--progress on|off] [--triplet-count on|off]\n"
-                    + "oder: eulerziegel --profile <Datei.json> [--all] [--add-ons on|off] [--progress on|off] [--triplet-count on|off]\n"
+                    + "[--workers <Int>] [--range-size <Int>] [--add-ons on|off] [--progress on|off] [--triplet-count on|off] [--side-pair-capacity <Int>]\n"
+                    + "oder: eulerziegel --profile <Datei.json> [--all] [--add-ons on|off] [--progress on|off] [--triplet-count on|off] [--side-pair-capacity <Int>]\n"
             )
             return 2
         }
@@ -126,7 +126,7 @@ struct CLIController {
             let configuration = options.configuration
             let phaseProgress = options.profile.addOns && options.profile.progress ? BrickSearchProgress(configuration: configuration) : nil
             if let phaseProgress { await progress.setProgress(phaseProgress) }
-            let addOns = BrickSearchAddOns(enabled: options.profile.addOns, progress: phaseProgress, tripletCount: options.profile.tripletCount)
+            let addOns = BrickSearchAddOns(enabled: options.profile.addOns, progress: phaseProgress, tripletCount: options.profile.tripletCount, sidePairCapacity: options.profile.sidePairCapacity)
             for try await batch in EulerCore.batches(configuration, addOns: addOns) {
                 try Task.checkCancellation()
                 await progress.accept(batch)

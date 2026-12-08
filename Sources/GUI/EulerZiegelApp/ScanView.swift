@@ -260,6 +260,8 @@ private struct ProfileEditor: View {
                 .disabled(!viewModel.profile.addOns)
             Toggle("Tripelzahl erfassen", isOn: $viewModel.profile.tripletCount)
                 .disabled(!viewModel.profile.addOns)
+            TextField("Seitenpaar-Reservierung", value: $viewModel.profile.sidePairCapacity, format: .number)
+                .disabled(!viewModel.profile.addOns)
             Picker("Algorithmus", selection: $viewModel.profile.algorithm) {
                 Text("Euklid").tag(BrickSearchAlgorithm.euclid)
                 Text("Brute Force").tag(BrickSearchAlgorithm.bruteForce)

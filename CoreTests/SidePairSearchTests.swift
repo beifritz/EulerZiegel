@@ -290,7 +290,7 @@ func batchWorkerError() async throws {
     #expect(try await searchAll(try configured(narrow, parallel: parallel)).bricks == expected)
 }
 
-@Test("Euklid-Parameter an der direkten oberen m-Grenze bleiben darstellbar")
+@Test("Euklid-Parameter mit großen Zwischenwerten bleiben darstellbar")
 func directEuclidParameterUpperBound() throws {
     let maximum = EulerCore.maximumEdge
     let m = (maximum + 1) / 2
@@ -314,7 +314,7 @@ func directEuclidParameterUpperBound() throws {
 
 @Test func exactPrimitiveGeneratorBound() {
     for edge in Array(1...2000) + [99_999_999, 100_000_000, EulerCore.maximumEdge] {
-        let m = EuclidSidePairSearch.primitiveMaxM(maxEdge: edge)
+        let m = EuclidParameters.maximumM(maxEdge: edge)
         let limit = 2 * UInt64(edge) * UInt64(edge)
         let square = UInt64(m * m)
         let nextSquare = UInt64((m + 1) * (m + 1))
@@ -335,5 +335,23 @@ func directEuclidParameterUpperBound() throws {
         let actual = try EuclidSidePairSearch.primitivePairs(maxEdge: maximum)
         #expect(Set(actual.map { [$0.high.value, $0.low.value] }) == expected)
         #expect(actual.count == expected.count)
+    }
+}
+
+@Test("Zahlenvertrag begrenzt Quadrate und Euklid-Zwischenwerte")
+func coreNumericBounds() throws {
+    let edge = CoreGlobal.maximumEdge
+    let square = SquareSum(edge) * SquareSum(edge)
+    #expect(!square.addingReportingOverflow(square).overflow)
+    let m = EuclidParameters.maximumM(maxEdge: edge)
+    let mSquared = m.multipliedReportingOverflow(by: m)
+    #expect(!mSquared.overflow)
+    let twiceSquared = mSquared.partialValue.multipliedReportingOverflow(by: 2)
+    #expect(!twiceSquared.overflow)
+    let configuration = try BrickSearchConfiguration(from: edge, to: edge, workers: Int.max, rangeSize: Int.max)
+    #expect(configuration.edges == edge...edge)
+    #expect(BrickSearchProgress(configuration: configuration).snapshot().totalRanges == 1)
+    #expect(throws: BrickSearchError.invalidEdgeRange) {
+        try BrickSearchConfiguration(from: 1, to: edge + 1)
     }
 }
