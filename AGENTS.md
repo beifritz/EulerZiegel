@@ -24,13 +24,15 @@
 
 ## Git und Versionierung
 - Regulär auf `develop` arbeiten.
+- Für Experimente Ausgangsstand auf `develop` committen und `experiment/...` erstellen.
+- Erfolgreiche Experimente geprüft nach `develop` übernehmen und den Branch löschen.
+- Verworfene Experimente löschen oder bei weiterem Nutzen unter `archive/...` erhalten.
 - Nur geprüfte Meilensteine nach `main` übernehmen.
 - Beim Merge nach `main`:
   1. `MARKETING_VERSION` und `CURRENT_PROJECT_VERSION` prüfen.
   2. `CHANGELOG.md` aktualisieren.
   3. Den Stand bauen und die relevanten Tests ausführen.
   4. Einen annotierten Git-Tag im Format `vMAJOR.MINOR.PATCH` setzen.
-- Alte Entwicklungsstände unter `archive/...` aufbewahren.
 - Während der Aufbau- und Forschungsphase Versionen unter `1.0.0` verwenden.
 
 ## Kommentare (Swift‑DocC)

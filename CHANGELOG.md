@@ -4,6 +4,21 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Zielbild für eine nachvollziehbare Sammlung primitiver Tripel und Ziegel mit
+  Herkunft, Prüfungen, Bereichsabdeckung und späterer Wiederaufnahme festgehalten.
+  Speichertechnik und Umgang mit skalierten Daten bleiben offen.
+
+- Brute-Force-Filter im Release-Build über `1...20.000` mit einem Worker,
+  Bereichsgröße 20.000 und ausgeschalteten Add-ons verglichen: je ein Aufwärmlauf
+  und drei Messungen, Median der CLI-Dauer. Direct: keine Filter 573,9 ms,
+  Parität 426,7 ms, Residuen 635,3 ms, beide 486,7 ms. SidePairs: keine
+  Filter 340,8 ms, Parität 317,0 ms, Residuen 361,8 ms, beide 340,4 ms.
+  Alle acht vollständigen Ergebnislisten enthielten dieselben 320 Ziegel.
+  Ergebnisse gelten für diese Eingabe und Messbedingungen; kein allgemeiner
+  Leistungsvorteil für andere Suchbereiche abgeleitet.
+
+- Git-Ablauf für Experimente und deren Übernahme oder Archivierung in AGENTS ergänzt.
+
 ## [0.2.3] - 2026-12-08
 
 - Version 0.2.3 (Build 6) für den geprüften Meilenstein vorbereitet.

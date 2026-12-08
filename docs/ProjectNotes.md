@@ -21,7 +21,31 @@ frühere Planungsstände bleiben über Git nachvollziehbar.
   exakte Zählwerte, vermutetes Wachstum sowie obere und untere Schranken.
   Beobachtung, Vermutung und Beweis ausdrücklich unterscheiden.
 
+## Zielbild: nachvollziehbare Datensammlung
+
+- Primitive pythagoräische Tripel und Euler-Ziegel lokal und schrittweise
+  sammeln. Ob skalierte Daten dauerhaft gespeichert oder bei Bedarf abgeleitet
+  werden, bleibt zu untersuchen.
+- Datensätze anhand ihrer kanonischen mathematischen Werte eindeutig erkennen.
+  Jeder Datensatz verweist auf seinen Erzeugungslauf und dokumentierte Prüfungen;
+  verfügbare Erzeugungsparameter können diese Herkunft ergänzen.
+- Vollständigkeit gesondert vom einzelnen Fund festhalten: abgeschlossene
+  Suchbereiche mit Grenzen, Suchvertrag, Verfahren und Laufkennung dokumentieren.
+  Eine Sortierreihenfolge allein belegt keine lückenlose Abdeckung.
+- Einen späteren Dauerlauf so gestalten, dass abgeschlossene Bereiche dauerhaft
+  gesichert und nach Unterbrechungen fortgesetzt werden können. Der Bestand soll
+  sich schrittweise der jeweils gültigen maximalen Suchkante nähern.
+- Einstellungen, Versionsstände und Laufzeiten für nachvollziehbare Vergleiche
+  erfassen; Hotpath-Untersuchungen bleiben eigenständige Messungen. Unabhängige
+  Ergebnisvergleiche und Prüfungen sollen Vertrauen in eine spätere Testreferenz
+  schaffen. Beobachtungen und nachgewiesene Vollständigkeit unterscheiden.
+- Speicherformat, Sortierreihenfolge und konkrete Speichertechnik sind offen.
+  Der vorhandene Core bleibt unabhängig von der Speicherung.
+
 ## Nächstes
+
+- Identität, Bereichsabdeckung und Wiederaufnahme zunächst an einem kleinen,
+  überprüfbaren Beispiel untersuchen; danach einen ersten Umsetzungsschritt wählen.
 
 - Fortschrittskosten bei vielen Workern mit dem vorhandenen Schalter erneut
   vergleichen und Möglichkeiten zur Verringerung prüfen. Bei Hotpath-Vergleichen
@@ -29,9 +53,6 @@ frühere Planungsstände bleiben über Git nachvollziehbar.
   dienen zur Einordnung seines Anteils.
 - Fortschrittsauswertung und Anzeige für CLI und GUI bei konkretem Bedarf
   weiterentwickeln; zusätzliche Core-Daten sind noch nicht festgelegt.
-- Kosten und Nutzen der optionalen Brute-Force-Filter messen. Für Euklid sind
-  derzeit keine optionalen Filter vorgesehen; andere geeignete Filter können
-  später untersucht werden.
 - Zusätzliche Eigenschaften oder Sortierungen zum Erkunden der Ziegel bei
   konkretem Bedarf auswählen.
 - Eine exakte Raumdiagonalenprüfung für die Darstellung bei Bedarf ergänzen;
