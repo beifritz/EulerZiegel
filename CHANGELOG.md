@@ -4,6 +4,15 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Experiment Seitenpaarzeilen nach Teilbarkeit durch 11 getrennt verworfen und
+  unter `archive/seitenpaare-zwei-listen` aufbewahrt. Grundlage: Jeder
+  Euler-Ziegel hat eine durch 11 teilbare Kante (Quadratreste mod 11); nicht
+  teilbare Partner werden nur bei durch 11 teilbarem `high` oder `low` geprüft.
+  Bis 200.000 entfielen 47,8 % der Partnerprüfungen. Release-Mediane aus je drei
+  abwechselnden Läufen: 10 Mio./1 Worker 5,02 → 5,89 s, 100 Mio./100 Worker
+  12,38 → 13,04 s, bei höherem Speicherbedarf. Ergebnislisten und Tripelzahlen
+  identisch; die zweite Liste je Zeile kostet mehr als die eingesparten Prüfungen.
+
 - Zielbild für eine nachvollziehbare Sammlung primitiver Tripel und Ziegel mit
   Herkunft, Prüfungen, Bereichsabdeckung und späterer Wiederaufnahme festgehalten.
   Speichertechnik und Umgang mit skalierten Daten bleiben offen.
