@@ -134,3 +134,68 @@ struct GaussianSidePairSearchTests {
         #expect(result.largestEdgeRange == 1...300)
     }
 }
+
+@Suite("Erzeuger je Fläche")
+struct FaceGeneratorTests {
+    /// Setzt `u · Π π^e` wieder zusammen.
+    private func product(_ unit: GaussInt, _ factors: [GaussianPrimePower]) -> GaussInt {
+        factors.reduce(unit) { value, power in
+            (0..<power.exponent).reduce(value) { partial, _ in partial * power.prime }
+        }
+    }
+
+    @Test("Bekannter Ziegel (240, 117, 44)")
+    func knownBrick() throws {
+        let generators = try #require(Brick(a: 240, b: 117, c: 44)).faceGenerators
+        #expect(generators.map(\.scale) == [3, 4, 1])
+        #expect(generators.map(\.generator) == [GaussInt(re: 8, im: 5), GaussInt(re: 6, im: 5), GaussInt(re: 11, im: 2)])
+        let last = generators[2]
+        #expect(last.unit == GaussInt(re: -1, im: 0))
+        #expect(last.primeFactors == [GaussianPrimePower(prime: GaussInt(re: 1, im: 2), exponent: 3)])
+    }
+
+    @Test("Ziegel bis 1000: Erzeuger und Zerlegung rekonstruieren jede Fläche")
+    func bricksUpToThousand() throws {
+        let configuration = try BrickSearchConfiguration(from: 1, to: 1_000)
+        let bricks = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 1...1_000).bricks
+        #expect(bricks.count == 10)
+        for brick in bricks {
+            for face in brick.faceGenerators {
+                #expect(face.generator.isPrimitiveGenerator)
+                #expect(face.generator.legPair(scale: face.scale) == face.legs)
+                #expect(face.unit.norm == 1)
+                #expect(product(face.unit, face.primeFactors) == face.generator)
+                for power in face.primeFactors {
+                    let norm = Int(power.prime.norm)
+                    #expect(norm % 4 == 1 && FactorSieve.trialFactors(of: norm) == [PrimePower(prime: norm, exponent: 1)])
+                }
+            }
+        }
+    }
+
+    @Test("Zerlegung rekonstruiert primitive Erzeuger und beliebige Zahlen")
+    func factorizationReconstructs() {
+        for m in 2...60 {
+            for n in 1..<m {
+                let w = GaussInt(re: m, im: n)
+                let (unit, factors) = w.primeFactors()
+                #expect(unit.norm == 1)
+                #expect(product(unit, factors) == w)
+                if w.isPrimitiveGenerator { #expect(factors.allSatisfy { $0.prime.norm % 4 == 1 }) }
+            }
+        }
+        for value in [GaussInt(re: 2, im: 0), GaussInt(re: 3, im: 0), GaussInt(re: 0, im: 6), GaussInt(re: -7, im: 21)] {
+            let (unit, factors) = value.primeFactors()
+            #expect(product(unit, factors) == value)
+        }
+    }
+
+    @Test("Exakte Division erkennt Reste")
+    func exactDivision() {
+        let w = GaussInt(re: 11, im: 2)
+        #expect(w.dividedExactly(by: GaussInt(re: 1, im: 2)) == GaussInt(re: 3, im: -4))
+        #expect(w.dividedExactly(by: GaussInt(re: 2, im: 1)) == nil)
+        #expect(GaussInt(re: 5, im: 0).dividedExactly(by: GaussInt(re: 2, im: 1)) == GaussInt(re: 2, im: -1))
+        #expect(GaussInt.generator(of: LegPair(high: 5, low: 3)) == nil)
+    }
+}
