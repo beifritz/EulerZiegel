@@ -8,6 +8,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   180 Tests grün) und der Branch gelöscht; die folgenden Gauß-Einträge stammen daraus.
   Diagramme `docs/EulerCore.mmd` und `docs/Hotpath.mmd` um den Gauß-Suchweg ergänzt.
 
+- Gauß bis maxA = 1.753.413.056 (Profil `Profiles/Misc/maxA-Release-Gauss.json`,
+  CLI Release, 100 Worker, Bereiche zu 2.000.000): 31.869.489 Ziegel, identisch mit dem
+  vollständigen MN-Array-Referenzlauf (`misc/Archiv/docs/MN-Array/MESSUNGEN.md`).
+  Damit stimmen zwei unabhängige Verfahren über den gesamten Bereich überein.
+  Einzelner Lauf; keine Laufzeitmessung und kein Vergleich mit der Referenz (dort 4 Worker).
+
 - Experiment `experiment/gauss`: interne Seitenpaarsuche auf Grundlage Gaußscher
   Zahlen. `GaussInt` bildet Kathetenpaare als `k·w²` ab; `GaussianSidePairSearch`
   bestimmt die Partner jeder größten Kante aus ihren Teilern und liefert den
