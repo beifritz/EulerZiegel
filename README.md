@@ -57,6 +57,7 @@ eulerziegel --end 1000 --algo euclid
 eulerziegel --end 1000 --algo brute-force --filters parity,residues --workers 4 --range-size 250
 eulerziegel --end 1000 --algo euclid --mode direct
 eulerziegel --end 1000 --algo brute-force --mode direct --filters parity,residues
+eulerziegel --end 1000 --algo gaussian
 ```
 
 Standard: `--algo euclid --mode side-pairs`, keine Seitenpaarfilter, ein Worker,
@@ -66,9 +67,12 @@ Bereichsgröße 100.000 und CLI-Suchbereich `1...100`.
 | --- | --- | --- |
 | `euclid` | Ursprüngliche Tripelreferenz | MN-Seitenpaare mit gemeinsamer Ziegelsuche |
 | `brute-force` | Direkte Kantenkombinationen | Brute-Force-Seitenpaare mit gemeinsamer Ziegelsuche |
+| `gaussian` | – (nicht unterstützt) | Partner je Kante aus Gaußschen Zahlen mit gemeinsamer Ziegelsuche |
 
 `--filters none|parity|residues|parity,residues` gilt für Brute Force;
-bei Euklid ist derzeit ausschließlich `none` zulässig.
+bei Euklid und Gauß ist derzeit ausschließlich `none` zulässig.
+Gauß läuft nur mit `--mode side-pairs`; `direct` oder Filter führen zu einem
+Konfigurationsfehler.
 `parity` vermeidet zwei ungerade Kanten (bei direkter Brute Force über
 Paritätsschritte), `residues` prüft mögliche Quadratreste modulo 16.
 Euklid erzeugt gültige Kathetenpaare und benötigt diese Filter nicht.
@@ -76,7 +80,7 @@ Ohne Angabe sind alle Filter ausgeschaltet. Die dritte Fläche wird beim Eintrag
 eines Seitenpaars exakt und ohne optionale Vorfilter geprüft. `--parity`, `--strategy` und
 `--generator` entfallen.
 
-Alle vier Suchwege unterstützen mehrere Worker und Teilbereiche. Die CLI gibt
+Alle fünf Suchwege unterstützen mehrere Worker und Teilbereiche. Die CLI gibt
 die Sucheinstellungen vor dem Start und in der Abschlussübersicht aus.
 CLI-Zahleneingaben werden mit dem regionalen Zahlenformat von Foundation gelesen
 (beispielsweise `1000` oder `1.000` bei deutscher Region). Der Parser kann

@@ -13,6 +13,7 @@ enum SearchDispatcher {
             switch configuration.algorithm {
             case .euclid: return try EuclidSidePairSearch.prepare(configuration, progress: progress, countTriplets: countTriplets, sidePairCapacity: sidePairCapacity)
             case .bruteForce: return try BruteForceSidePairSearch.prepare(configuration, progress: progress, countTriplets: countTriplets, sidePairCapacity: sidePairCapacity)
+            case .gaussian: return try GaussianSidePairSearch.prepare(configuration, progress: progress, countTriplets: countTriplets, sidePairCapacity: sidePairCapacity)
             }
         }
         try Task.checkCancellation()
@@ -40,6 +41,9 @@ enum SearchDispatcher {
                     )
                     return RangeResult(largestEdgeRange: range, bricks: bricks)
                 }
+            case .gaussian:
+                // Die Konfiguration lässt Gauß nur mit Seitenpaaren zu.
+                preconditionFailure("Gauß unterstützt keinen direkten Modus")
             }
     }
 

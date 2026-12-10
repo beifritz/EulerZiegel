@@ -68,7 +68,7 @@ struct CLIOptions {
                 sidePairCapacityOverride = number
             case "--algo":
                 guard let algorithm = BrickSearchAlgorithm(rawValue: value) else {
-                    throw ProfileError(message: "Algorithmus muss euclid oder brute-force sein.")
+                    throw ProfileError(message: "Algorithmus muss euclid, brute-force oder gaussian sein.")
                 }
                 profile.algorithm = algorithm
                 hasSearchArguments = true

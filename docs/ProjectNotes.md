@@ -42,6 +42,26 @@ frühere Planungsstände bleiben über Git nachvollziehbar.
 - Speicherformat, Sortierreihenfolge und konkrete Speichertechnik sind offen.
   Der vorhandene Core bleibt unabhängig von der Speicherung.
 
+## Gauß-Strategie
+
+- Das Experiment `experiment/gauss` ist nach `develop` übernommen. `gaussian` ist
+  die dritte wählbare Strategie (nur `side-pairs`, keine Filter; Euklid bleibt
+  Standard): Partner je größter Kante aus ihrer per Sieb bestimmten Primfaktorzerlegung
+  (unitäre Zerlegung), mit Erzeuger `(k, w)`. Ergebnisse stimmen in Tests mit
+  Euklid und Brute Force überein. Die Laufzeit ist zweitrangig; eine Einordnung
+  (`swiftc -O`, ein Worker) ergab bis 1 Mio. 0,69 s gegenüber 0,38 s für Euklid,
+  bei identischen Ziegellisten (siehe Changelog).
+- Das Speicherexperiment ist auf `experiment/datenspeicherung` pausiert.
+
+Offen für die Fortsetzung:
+
+- `Brick.gaussianFaceGenerators` liefert Erzeuger und Gaußsche Primzerlegung je Fläche;
+  erste Beobachtungen in `docs/Experimente/GaussAuswertung.md`. Offen: faire,
+  nach Erzeugernorm gewichtete Grundlinie, gehäufte Erzeuger wie `22+17i` mit
+  bekannten Ziegelfamilien abgleichen, Nutzung für GUI und Speicherung.
+- Ausblick: Die Raumdiagonale ist eine Summe dreier Quadrate; dafür wären
+  Quaternionen statt Gaußscher Zahlen der passende Rahmen.
+
 ## Nächstes
 
 - Identität, Bereichsabdeckung und Wiederaufnahme zunächst an einem kleinen,

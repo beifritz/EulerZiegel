@@ -38,9 +38,12 @@ private actor CLIProgress {
                 line = "Vorbereitung (\(preparation)): \(timeText(phase.preparationDuration, total: phase.elapsed)) | \(areas) | \(counts)"
             } else if let duration = phase.searchDuration {
                 let fraction = phase.searchFraction.formatted(.percent.precision(.fractionLength(0)))
-                let label = options.profile.mode == .sidePairs
-                    ? (options.profile.algorithm == .euclid ? "Skalieren und Suchen" : "Seitenpaare und Suche")
-                    : "Suche"
+                let label: String = switch (options.profile.mode, options.profile.algorithm) {
+                case (.sidePairs, .euclid): "Skalieren und Suchen"
+                case (.sidePairs, .bruteForce): "Seitenpaare und Suche"
+                case (.sidePairs, .gaussian): "Zerlegen und Suchen"
+                default: "Suche"
+                }
                 line = "\(label): \(fraction) | \(timeText(duration, total: phase.elapsed)) | \(areas) | \(counts)"
             } else {
                 line = "Vorbereitung | \(areas) | \(counts)"
@@ -107,7 +110,7 @@ struct CLIController {
             writeError("Fehler: \(error.localizedDescription)\n")
             writeOutput(
                 "Verwendung: eulerziegel [--start <Int>] [--end <Int>] "
-                    + "[--algo euclid|brute-force] [--mode direct|side-pairs] [--all]\n"
+                    + "[--algo euclid|brute-force|gaussian] [--mode direct|side-pairs] [--all]\n"
                     + "[--filters none|parity|residues|parity,residues]\n"
                     + "[--workers <Int>] [--range-size <Int>] [--add-ons on|off] [--progress on|off] [--triplet-count on|off] [--side-pair-capacity <Int>]\n"
                     + "oder: eulerziegel --profile <Datei.json> [--all] [--add-ons on|off] [--progress on|off] [--triplet-count on|off] [--side-pair-capacity <Int>]\n"

@@ -4,6 +4,69 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Experiment `experiment/gauss` geprüft nach `develop` übernommen (Build und alle
+  180 Tests grün) und der Branch gelöscht; die folgenden Gauß-Einträge stammen daraus.
+
+- Experiment `experiment/gauss`: interne Seitenpaarsuche auf Grundlage Gaußscher
+  Zahlen. `GaussInt` bildet Kathetenpaare als `k·w²` ab; `GaussianSidePairSearch`
+  bestimmt die Partner jeder größten Kante aus ihren Teilern und liefert den
+  Erzeuger `(k, w)` mit. Keine globale Vorbereitung, jeder Bereich ist für sich
+  vollständig. Ziegel und Seitenpaarzahlen stimmen in Tests mit Euklid und Brute
+  Force überein (u. a. `1...1000`, `44...500`, mehrere Bereichsgrößen).
+  Entscheidung [VI]: neue Strategie im bestehenden Core statt eigener Gauss-Core;
+  öffentliche Auswahl (`BrickSearchAlgorithm`, CLI, GUI) noch nicht angebunden.
+  Das Speicherexperiment ist dafür auf `experiment/datenspeicherung` pausiert.
+
+- Gauß-Suche einmalig gegen Euklid/SidePairs eingeordnet
+  (`docs/Experimente/GaussMessung.swift.txt`, Core-Quellen mit `swiftc -O`, nicht
+  der Xcode-Release-Build; Stand `71631a2`, Swift 6.4.2, M1 Pro, 16 GB). Ein Worker,
+  ein Bereich, Tripelzählung aus, Median aus drei Messungen nach Aufwärmlauf;
+  Euklid einschließlich Vorbereitung der primitiven Paare.
+  `1...100.000`: Euklid 12,7 ms, Gauß 254,8 ms, je 1714 Ziegel.
+  `1...1.000.000`: Euklid 364,0 ms, Gauß 4410,6 ms, je 17.873 Ziegel.
+  Ziegellisten jeweils identisch. Gauß ist hier 20- bzw. 12-mal langsamer; der
+  Abstand sinkt mit der Grenze (Faktor 17 statt 29 bei zehnfacher Grenze). Ursache
+  vermutlich die Probedivision je Kante. Keine allgemeine Leistungsaussage.
+
+- Gauß-Suche auf segmentiertes Sieb (`FactorSieve`, Blöcke zu 65.536 Kanten) und
+  unitäre Zerlegung umgestellt: Erzeuger entstehen direkt aus der Primfaktor-
+  zerlegung, ohne Probedivision und ohne gcd-Ausschuss; je primitiver Kathete
+  `a'` genau `2^(ω(a')−1)` Erzeuger (Test gegen Brute-Force-Zählung bis 200).
+  Gleiche Messbedingungen wie oben: `1...100.000` 228,8 ms (vorher 254,8 ms),
+  `1...1.000.000` 2.859,5 ms (vorher 4.410,6 ms); Ziegellisten identisch.
+  Aufteilung bis 1 Mio.: Sieb 0,02 s, Partnererzeugung 2,9 s, Eintragen kaum
+  messbar. Die Probedivision war damit nicht die Hauptursache; vermutet werden
+  die Arrays, die je Kante und Teiler neu angelegt werden.
+
+- Gauß-Partner ohne neue Arrays je Kante und Teiler: wiederverwendbarer
+  `PartnerWorkspace`, Übergabe der Partner per Closure direkt an
+  `SidePairCollector`, Teiler mit `a/k ≡ 2 mod 4` werden sofort übersprungen.
+  Gleiche Messbedingungen (Stand `6edb456` plus diese Änderung):
+  `1...100.000` Gauß 50,5 ms (vorher 228,8 ms), Euklid 11,8 ms;
+  `1...1.000.000` Gauß 693,3 ms (vorher 2.859,5 ms), Euklid 381,3 ms.
+  Ziegellisten identisch. Die Vermutung zu den Arrays ist damit bestätigt;
+  Gauß liegt bis 1 Mio. noch beim Faktor 1,8 hinter Euklid.
+
+- Erzeuger je Ziegelfläche: `GaussInt.generator(of:)` bestimmt `(k, w)` direkt aus
+  der Hypotenuse, `primeFactors()` zerlegt `w` in Gaußsche Primzahlen bis auf eine
+  Einheit; `Brick.faceGenerators` (intern, `FaceGenerator`) liefert alle drei
+  Flächen. Tests rekonstruieren Flächen und Erzeuger für alle Ziegel bis 1000.
+  Erste Auswertung (`docs/Experimente/GaussAuswertung.md`, Beobachtungen):
+  bis 1 Mio. 242 primitive Ziegel mit 726 Flächen, aber nur 459 verschiedenen
+  Erzeugern (`22+17i` 14×); nur 76 Flächen primitiv. Abweichungen gegenüber allen
+  primitiven Paaren beim Primzahlanteil sind wegen deutlich kleinerer Erzeuger-
+  normen noch nicht fair verglichen.
+
+- Gauß-Hilfstypen eindeutig benannt: `FactorSieve` → `GaussianFactorSieve`,
+  `FaceGenerator` → `GaussianFaceGenerator`, `Brick.faceGenerators` →
+  `Brick.gaussianFaceGenerators` (Dateien entsprechend). `PrimePower` bleibt.
+
+- Entscheidung [VI]: Gauß als dritte öffentliche Strategie `BrickSearchAlgorithm.gaussian`
+  (`--algo gaussian`, GUI „Gauß“, Profilwert `"gaussian"`). Nur `side-pairs` ohne Filter;
+  sonst `BrickSearchError.unsupportedGaussianConfiguration`, in der GUI sind „Direkt“
+  und Filter deaktiviert. Euklid bleibt Standard. Vergleichstests über alle
+  Seitenpaar-Suchwege um Gauß erweitert; CLI bis 1000: 10 Ziegel, 1.034 Tripel wie Euklid.
+
 - Experiment Seitenpaarzeilen nach Teilbarkeit durch 11 getrennt verworfen und
   unter `archive/seitenpaare-zwei-listen` aufbewahrt. Grundlage: Jeder
   Euler-Ziegel hat eine durch 11 teilbare Kante (Quadratreste mod 11); nicht

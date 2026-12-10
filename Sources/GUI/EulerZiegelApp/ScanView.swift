@@ -108,9 +108,12 @@ private struct ScanStatus: View {
                 }
                 Text("Vorbereitung: \(timeText(phase.preparationDuration, total: phase.elapsed))")
                 if !phase.isPreparing {
-                    let label = viewModel.progressMode == .sidePairs
-                        ? (viewModel.progressAlgorithm == .euclid ? "Skalieren und Suchen" : "Seitenpaare und Suche")
-                        : "Suche"
+                    let label: String = switch (viewModel.progressMode, viewModel.progressAlgorithm) {
+                    case (.sidePairs, .euclid): "Skalieren und Suchen"
+                    case (.sidePairs, .bruteForce): "Seitenpaare und Suche"
+                    case (.sidePairs, .gaussian): "Zerlegen und Suchen"
+                    default: "Suche"
+                    }
                     if let duration = phase.searchDuration {
                         Text("\(label): \(phase.searchFraction, format: .percent.precision(.fractionLength(0))) | \(timeText(duration, total: phase.elapsed))")
                     }
@@ -265,20 +268,22 @@ private struct ProfileEditor: View {
             Picker("Algorithmus", selection: $viewModel.profile.algorithm) {
                 Text("Euklid").tag(BrickSearchAlgorithm.euclid)
                 Text("Brute Force").tag(BrickSearchAlgorithm.bruteForce)
+                Text("Gauß").tag(BrickSearchAlgorithm.gaussian)
             }
             Picker("Ausführung", selection: $viewModel.profile.mode) {
                 Text("Direkt").tag(BrickSearchMode.direct)
+                    .disabled(viewModel.profile.algorithm == .gaussian)
                 Text("SidePairs").tag(BrickSearchMode.sidePairs)
             }
             .pickerStyle(.segmented)
             Picker("Filter", selection: $viewModel.profile.filters) {
                 Text("Keine").tag(RunProfile.Filters.none)
                 Text("Parität").tag(RunProfile.Filters.parity)
-                    .disabled(viewModel.profile.algorithm == .euclid)
+                    .disabled(viewModel.profile.algorithm != .bruteForce)
                 Text("Residuen").tag(RunProfile.Filters.residues)
-                    .disabled(viewModel.profile.algorithm == .euclid)
+                    .disabled(viewModel.profile.algorithm != .bruteForce)
                 Text("Parität + Residuen").tag(RunProfile.Filters.parityAndResidues)
-                    .disabled(viewModel.profile.algorithm == .euclid)
+                    .disabled(viewModel.profile.algorithm != .bruteForce)
             }
 
         }

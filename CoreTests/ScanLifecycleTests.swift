@@ -134,8 +134,8 @@ struct ScanLifecycleTests {
         #expect(model.errorMessage == "Testfehler")
     }
 
-    @Test("Beide Verfahren verwenden den asynchronen Core",
-          arguments: [BrickSearchAlgorithm.euclid, .bruteForce])
+    @Test("Alle Verfahren verwenden den asynchronen Core",
+          arguments: [BrickSearchAlgorithm.euclid, .bruteForce, .gaussian])
     func knownBrick(strategy: BrickSearchAlgorithm) async {
         let model = ScanViewModel()
         model.profile.algorithm = strategy

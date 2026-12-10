@@ -155,6 +155,8 @@ struct ProfileTests {
         #"{"name":"Test","start":1,"end":100,"algorithm":"unknown","mode":"side-pairs"}"#,
         #"{"name":"Test","start":1,"end":100,"algorithm":"euclid","mode":"unknown"}"#,
         #"{"name":"Test","start":1,"end":100,"algorithm":"euclid","mode":"side-pairs","filters":"unknown"}"#,
+        #"{"name":"Test","start":1,"end":100,"algorithm":"gaussian","mode":"direct"}"#,
+        #"{"name":"Test","start":1,"end":100,"algorithm":"gaussian","mode":"side-pairs","filters":"parity"}"#,
         #"{"name":"Test","start":"1","end":100,"algorithm":"euclid","mode":"side-pairs"}"#,
         #"{"name":"Test"}"#,
         "not json"
@@ -261,9 +263,9 @@ extension ProfileTests {
         #expect(defaults.profile.mode == .sidePairs)
         #expect(defaults.profile.workers == 1)
         #expect(defaults.profile.rangeSize == 100_000)
-        for algorithm in ["euclid", "brute-force"] {
-            for mode in ["direct", "side-pairs"] {
-                for filter in (algorithm == "euclid" ? ["none"] : ["none", "parity", "residues", "parity,residues"]) {
+        for algorithm in ["euclid", "brute-force", "gaussian"] {
+            for mode in ["direct", "side-pairs"] where algorithm != "gaussian" || mode == "side-pairs" {
+                for filter in (algorithm == "brute-force" ? ["none", "parity", "residues", "parity,residues"] : ["none"]) {
                     let options = try CLIOptions.parse([
                         "--algo", algorithm, "--mode", mode, "--filters", filter,
                         "--workers", "3", "--range-size", "71"
@@ -279,6 +281,12 @@ extension ProfileTests {
         }
         #expect(throws: ProfileError.self) {
             try CLIOptions.parse(["--algo", "euclid", "--filters", "parity"])
+        }
+        #expect(throws: ProfileError.self) {
+            try CLIOptions.parse(["--algo", "gaussian", "--mode", "direct"])
+        }
+        #expect(throws: ProfileError.self) {
+            try CLIOptions.parse(["--algo", "gaussian", "--filters", "parity"])
         }
     }
 
