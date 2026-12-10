@@ -116,7 +116,7 @@ struct GaussInt: Hashable, Sendable {
             }
             if exponent > 0 { factors.append(GaussianPrimePower(prime: prime, exponent: exponent)) }
         }
-        for power in FactorSieve.trialFactors(of: Int(norm)) {
+        for power in GaussianFactorSieve.trialFactors(of: Int(norm)) {
             let p = power.prime
             if p == 2 {
                 divideOut(GaussInt(re: 1, im: 1))

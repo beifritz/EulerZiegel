@@ -40,19 +40,19 @@ struct GaussIntTests {
 struct GaussianSidePairSearchTests {
     @Test("Probedivision zerlegt bekannte Werte")
     func trialFactors() {
-        #expect(FactorSieve.trialFactors(of: 1).isEmpty)
-        #expect(FactorSieve.trialFactors(of: 360) == [PrimePower(prime: 2, exponent: 3), PrimePower(prime: 3, exponent: 2), PrimePower(prime: 5, exponent: 1)])
-        #expect(FactorSieve.trialFactors(of: 97) == [PrimePower(prime: 97, exponent: 1)])
-        #expect(FactorSieve.primes(upTo: 30) == [2, 3, 5, 7, 11, 13, 17, 19, 23, 29])
+        #expect(GaussianFactorSieve.trialFactors(of: 1).isEmpty)
+        #expect(GaussianFactorSieve.trialFactors(of: 360) == [PrimePower(prime: 2, exponent: 3), PrimePower(prime: 3, exponent: 2), PrimePower(prime: 5, exponent: 1)])
+        #expect(GaussianFactorSieve.trialFactors(of: 97) == [PrimePower(prime: 97, exponent: 1)])
+        #expect(GaussianFactorSieve.primes(upTo: 30) == [2, 3, 5, 7, 11, 13, 17, 19, 23, 29])
     }
 
     @Test("Sieb stimmt mit Probedivision überein",
           arguments: [1...5_000, 999_000...1_001_000, (EulerCore.maximumEdge - 2_000)...EulerCore.maximumEdge])
     func sieveMatchesTrialDivision(range: ClosedRange<Edge>) {
-        let primes = FactorSieve.primes(upTo: Int(integerSquareRoot(UInt64(range.upperBound))))
-        let sieve = FactorSieve(range: range, primes: primes)
+        let primes = GaussianFactorSieve.primes(upTo: Int(integerSquareRoot(UInt64(range.upperBound))))
+        let sieve = GaussianFactorSieve(range: range, primes: primes)
         for value in range {
-            #expect(Array(sieve.factors(of: value)) == FactorSieve.trialFactors(of: value))
+            #expect(Array(sieve.factors(of: value)) == GaussianFactorSieve.trialFactors(of: value))
         }
     }
 
@@ -64,7 +64,7 @@ struct GaussianSidePairSearchTests {
             for b in 1...max(1, (a * a - 1) / 2) where gcd(a, b) == 1 {
                 if perfectSquareRoot(SquareSum(a * a + b * b)) != nil { count += 1 }
             }
-            let omega = FactorSieve.trialFactors(of: a).count
+            let omega = GaussianFactorSieve.trialFactors(of: a).count
             let expected = (a % 2 == 1 && a > 1) || a % 4 == 0 ? 1 << (omega - 1) : 0
             #expect(count == expected, "a = \(a)")
         }
@@ -136,7 +136,7 @@ struct GaussianSidePairSearchTests {
 }
 
 @Suite("Erzeuger je Fläche")
-struct FaceGeneratorTests {
+struct GaussianFaceGeneratorTests {
     /// Setzt `u · Π π^e` wieder zusammen.
     private func product(_ unit: GaussInt, _ factors: [GaussianPrimePower]) -> GaussInt {
         factors.reduce(unit) { value, power in
@@ -146,7 +146,7 @@ struct FaceGeneratorTests {
 
     @Test("Bekannter Ziegel (240, 117, 44)")
     func knownBrick() throws {
-        let generators = try #require(Brick(a: 240, b: 117, c: 44)).faceGenerators
+        let generators = try #require(Brick(a: 240, b: 117, c: 44)).gaussianFaceGenerators
         #expect(generators.map(\.scale) == [3, 4, 1])
         #expect(generators.map(\.generator) == [GaussInt(re: 8, im: 5), GaussInt(re: 6, im: 5), GaussInt(re: 11, im: 2)])
         let last = generators[2]
@@ -160,14 +160,14 @@ struct FaceGeneratorTests {
         let bricks = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 1...1_000).bricks
         #expect(bricks.count == 10)
         for brick in bricks {
-            for face in brick.faceGenerators {
+            for face in brick.gaussianFaceGenerators {
                 #expect(face.generator.isPrimitiveGenerator)
                 #expect(face.generator.legPair(scale: face.scale) == face.legs)
                 #expect(face.unit.norm == 1)
                 #expect(product(face.unit, face.primeFactors) == face.generator)
                 for power in face.primeFactors {
                     let norm = Int(power.prime.norm)
-                    #expect(norm % 4 == 1 && FactorSieve.trialFactors(of: norm) == [PrimePower(prime: norm, exponent: 1)])
+                    #expect(norm % 4 == 1 && GaussianFactorSieve.trialFactors(of: norm) == [PrimePower(prime: norm, exponent: 1)])
                 }
             }
         }

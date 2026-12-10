@@ -62,7 +62,7 @@ var scales: [Int: Int] = [:]
 var sharedNorms = 0
 print("Primitive Ziegel bis \(upper): \(bricks.count)")
 for (index, brick) in bricks.enumerated() {
-    let faces = brick.faceGenerators
+    let faces = brick.gaussianFaceGenerators
     precondition(faces.count == 3)
     var normSets: [Set<Int>] = []
     for face in faces {
@@ -88,7 +88,7 @@ for (index, brick) in bricks.enumerated() {
 // Grundlinie: alle primitiven Kathetenpaare mit größerer Kathete bis zur Grenze.
 var baseline = Statistics()
 for pair in try EuclidSidePairSearch.primitivePairs(maxEdge: upper) {
-    guard let face = FaceGenerator(legs: pair) else { preconditionFailure() }
+    guard let face = GaussianFaceGenerator(legs: pair) else { preconditionFailure() }
     precondition(face.scale == 1)
     baseline.add(face.generator, face.primeFactors)
 }

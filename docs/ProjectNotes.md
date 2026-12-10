@@ -56,7 +56,7 @@ Offen für die Fortsetzung:
 
 - Öffentlichen Fall `BrickSearchAlgorithm.gaussian` mit Dispatcher, CLI und GUI
   erst nach Auswertung entscheiden.
-- `Brick.faceGenerators` liefert Erzeuger und Gaußsche Primzerlegung je Fläche;
+- `Brick.gaussianFaceGenerators` liefert Erzeuger und Gaußsche Primzerlegung je Fläche;
   erste Beobachtungen in `docs/Experimente/GaussAuswertung.md`. Offen: faire,
   nach Erzeugernorm gewichtete Grundlinie, gehäufte Erzeuger wie `22+17i` mit
   bekannten Ziegelfamilien abgleichen, Nutzung für GUI und Speicherung.

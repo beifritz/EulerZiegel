@@ -3,7 +3,7 @@
 //
 
 /// Herkunft einer Ziegelfläche als `k · w²` mit Zerlegung des Erzeugers.
-struct FaceGenerator: Hashable, Sendable {
+struct GaussianFaceGenerator: Hashable, Sendable {
     /// Kathetenpaar der Fläche.
     let legs: LegPair
     /// Skalierung `k = gcd` der beiden Kanten.
@@ -31,9 +31,9 @@ struct FaceGenerator: Hashable, Sendable {
 
 extension Brick {
     /// Erzeuger der drei Flächen `(a, b)`, `(a, c)` und `(b, c)`.
-    var faceGenerators: [FaceGenerator] {
+    var gaussianFaceGenerators: [GaussianFaceGenerator] {
         let faces = [LegPair(high: a, low: b), LegPair(high: a, low: c), LegPair(high: b, low: c)]
-        let generators = faces.compactMap(FaceGenerator.init(legs:))
+        let generators = faces.compactMap(GaussianFaceGenerator.init(legs:))
         assert(generators.count == 3)
         return generators
     }

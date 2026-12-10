@@ -54,6 +54,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   primitiven Paaren beim Primzahlanteil sind wegen deutlich kleinerer Erzeuger-
   normen noch nicht fair verglichen.
 
+- Gauß-Hilfstypen eindeutig benannt: `FactorSieve` → `GaussianFactorSieve`,
+  `FaceGenerator` → `GaussianFaceGenerator`, `Brick.faceGenerators` →
+  `Brick.gaussianFaceGenerators` (Dateien entsprechend). `PrimePower` bleibt.
+
 - Experiment Seitenpaarzeilen nach Teilbarkeit durch 11 getrennt verworfen und
   unter `archive/seitenpaare-zwei-listen` aufbewahrt. Grundlage: Jeder
   Euler-Ziegel hat eine durch 11 teilbare Kante (Quadratreste mod 11); nicht
