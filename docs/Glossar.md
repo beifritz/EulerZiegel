@@ -16,6 +16,9 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - LegPair: Internes kanonisches Kathetenpaar (`high`, `low`); eine Hypotenuse wird nicht gespeichert.
 - EuclidLegPairGenerator: Interner gemeinsamer Generator primitiver Kathetenpaare für beide Euklid-Wege; Skalierung erfolgt in den Suchverfahren.
 - EuclidParameters: Interner Werttyp für Euclid-Parameter (`m>n≥1`).
+- Gaußsche Zahl (`GaussInt`): Interne komplexe ganze Zahl `re + im·i`. `w²` liefert Euklids Paar: `(m²−n²) + 2mn·i`; die Norm `m²+n²` ist die primitive Hypotenuse.
+- Erzeuger `(k, w)`: Eindeutige Herkunft eines Kathetenpaars als `k·w²` mit Skalierung `k = gcd(a, b)` und primitivem `w = m + n·i`.
+- GaussianSidePairSearch: Experimentelle interne Seitenpaarsuche; bestimmt die Partner jeder größten Kante aus ihren Teilern ohne globale Vorbereitung.
 
 - Algorithmus: `euclid` oder `brute-force`; unabhängig vom Ausführungsmodus.
 - Ausführungsmodus: `direct` verwendet die ursprüngliche Referenz, `side-pairs` eine Seitentabelle mit integrierter Ziegelprüfung. Standard ist Euklid/SidePairs.

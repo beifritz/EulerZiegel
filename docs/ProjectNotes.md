@@ -42,6 +42,24 @@ frühere Planungsstände bleiben über Git nachvollziehbar.
 - Speicherformat, Sortierreihenfolge und konkrete Speichertechnik sind offen.
   Der vorhandene Core bleibt unabhängig von der Speicherung.
 
+## Gauß-Experiment
+
+- Auf `experiment/gauss` liegt eine interne Seitenpaarsuche über Gaußsche Zahlen:
+  Partner je größter Kante aus deren Teilern, mit Erzeuger `(k, w)`. Ergebnisse
+  stimmen in Tests mit Euklid und Brute Force überein; die Laufzeit ist zweitrangig
+  und noch nicht gemessen.
+- Das Speicherexperiment ist auf `experiment/datenspeicherung` pausiert.
+
+Offen für die Fortsetzung:
+
+- Öffentlichen Fall `BrickSearchAlgorithm.gaussian` mit Dispatcher, CLI und GUI
+  erst nach Auswertung entscheiden.
+- Erzeuger `(k, w)` und Zerlegung in Gaußsche Primzahlen für Auswertungen und
+  eine spätere Speicherung nutzen.
+- Teilerbestimmung per Sieb statt Probedivision prüfen.
+- Ausblick: Die Raumdiagonale ist eine Summe dreier Quadrate; dafür wären
+  Quaternionen statt Gaußscher Zahlen der passende Rahmen.
+
 ## Nächstes
 
 - Identität, Bereichsabdeckung und Wiederaufnahme zunächst an einem kleinen,

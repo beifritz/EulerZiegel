@@ -4,6 +4,16 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Experiment `experiment/gauss`: interne Seitenpaarsuche auf Grundlage Gaußscher
+  Zahlen. `GaussInt` bildet Kathetenpaare als `k·w²` ab; `GaussianSidePairSearch`
+  bestimmt die Partner jeder größten Kante aus ihren Teilern und liefert den
+  Erzeuger `(k, w)` mit. Keine globale Vorbereitung, jeder Bereich ist für sich
+  vollständig. Ziegel und Seitenpaarzahlen stimmen in Tests mit Euklid und Brute
+  Force überein (u. a. `1...1000`, `44...500`, mehrere Bereichsgrößen).
+  Entscheidung [VI]: neue Strategie im bestehenden Core statt eigener Gauss-Core;
+  öffentliche Auswahl (`BrickSearchAlgorithm`, CLI, GUI) noch nicht angebunden.
+  Das Speicherexperiment ist dafür auf `experiment/datenspeicherung` pausiert.
+
 - Experiment Seitenpaarzeilen nach Teilbarkeit durch 11 getrennt verworfen und
   unter `archive/seitenpaare-zwei-listen` aufbewahrt. Grundlage: Jeder
   Euler-Ziegel hat eine durch 11 teilbare Kante (Quadratreste mod 11); nicht
