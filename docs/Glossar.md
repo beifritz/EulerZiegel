@@ -25,10 +25,10 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - Einheit: Gaußsche Zahl der Norm 1 (`1, i, −1, −i`); Zerlegungen gelten bis auf eine Einheit `u`.
 - GaussianFaceGenerator: Interne Herkunft einer Ziegelfläche: Kathetenpaar, `k`, Erzeuger `w`, Einheit und Gaußsche Primzerlegung von `w`; `Brick.gaussianFaceGenerators` liefert sie für alle drei Flächen.
 
-- Algorithmus: `euclid` oder `brute-force`; unabhängig vom Ausführungsmodus.
+- Algorithmus: `euclid`, `brute-force` oder `gaussian`; unabhängig vom Ausführungsmodus, außer `gaussian` (nur `side-pairs`, keine Filter).
 - Ausführungsmodus: `direct` verwendet die ursprüngliche Referenz, `side-pairs` eine Seitentabelle mit integrierter Ziegelprüfung. Standard ist Euklid/SidePairs.
 - SidePair-Erzeugung: Euklid erzeugt Paare über m/n, Brute Force prüft Kathetenpaare direkt. Beide prüfen beim Eintragen eines Paars die dritte Fläche.
-- Bereichsverarbeitung: Gemeinsamer Ablauf für disjunkte Bereiche größter Kanten. Kleinere Partner beachten die globalen Grenzen; alle vier Suchwege unterstützen mehrere Worker und Bereichsgrößen.
+- Bereichsverarbeitung: Gemeinsamer Ablauf für disjunkte Bereiche größter Kanten. Kleinere Partner beachten die globalen Grenzen; alle fünf Suchwege unterstützen mehrere Worker und Bereichsgrößen.
 - Paritätsfilter (`parity`): Vermeidet bei Brute Force zwei ungerade Kanten; der direkte Weg verwendet Paritätsschritte.
 - Residuenfilter (`residues`): Optionaler Modulo-16-Vorfilter für Brute Force, unabhängig von `parity` kombinierbar; anschließend folgt die exakte Quadratprüfung.
 

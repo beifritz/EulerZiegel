@@ -58,6 +58,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   `FaceGenerator` → `GaussianFaceGenerator`, `Brick.faceGenerators` →
   `Brick.gaussianFaceGenerators` (Dateien entsprechend). `PrimePower` bleibt.
 
+- Entscheidung [VI]: Gauß als dritte öffentliche Strategie `BrickSearchAlgorithm.gaussian`
+  (`--algo gaussian`, GUI „Gauß“, Profilwert `"gaussian"`). Nur `side-pairs` ohne Filter;
+  sonst `BrickSearchError.unsupportedGaussianConfiguration`, in der GUI sind „Direkt“
+  und Filter deaktiviert. Euklid bleibt Standard. Vergleichstests über alle
+  Seitenpaar-Suchwege um Gauß erweitert; CLI bis 1000: 10 Ziegel, 1.034 Tripel wie Euklid.
+
 - Experiment Seitenpaarzeilen nach Teilbarkeit durch 11 getrennt verworfen und
   unter `archive/seitenpaare-zwei-listen` aufbewahrt. Grundlage: Jeder
   Euler-Ziegel hat eine durch 11 teilbare Kante (Quadratreste mod 11); nicht
