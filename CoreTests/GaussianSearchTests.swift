@@ -38,17 +38,42 @@ struct GaussIntTests {
 
 @Suite("Gauß-Seitenpaarsuche")
 struct GaussianSidePairSearchTests {
-    @Test("Teiler durch Probedivision")
-    func divisors() {
-        #expect(GaussianSidePairSearch.divisors(of: 1) == [1])
-        #expect(GaussianSidePairSearch.divisors(of: 36).sorted() == [1, 2, 3, 4, 6, 9, 12, 18, 36])
-        #expect(GaussianSidePairSearch.divisors(of: 13).sorted() == [1, 13])
+    @Test("Probedivision zerlegt bekannte Werte")
+    func trialFactors() {
+        #expect(FactorSieve.trialFactors(of: 1).isEmpty)
+        #expect(FactorSieve.trialFactors(of: 360) == [PrimePower(prime: 2, exponent: 3), PrimePower(prime: 3, exponent: 2), PrimePower(prime: 5, exponent: 1)])
+        #expect(FactorSieve.trialFactors(of: 97) == [PrimePower(prime: 97, exponent: 1)])
+        #expect(FactorSieve.primes(upTo: 30) == [2, 3, 5, 7, 11, 13, 17, 19, 23, 29])
+    }
+
+    @Test("Sieb stimmt mit Probedivision überein",
+          arguments: [1...5_000, 999_000...1_001_000, (EulerCore.maximumEdge - 2_000)...EulerCore.maximumEdge])
+    func sieveMatchesTrialDivision(range: ClosedRange<Edge>) {
+        let primes = FactorSieve.primes(upTo: Int(integerSquareRoot(UInt64(range.upperBound))))
+        let sieve = FactorSieve(range: range, primes: primes)
+        for value in range {
+            #expect(Array(sieve.factors(of: value)) == FactorSieve.trialFactors(of: value))
+        }
+    }
+
+    @Test("Anzahl primitiver Partner jeder Größe ist 2^(ω−1)")
+    func primitiveGeneratorCount() {
+        for a in 1...200 {
+            // Unabhängig: alle teilerfremden b mit a² + b² = □; b ≤ (a² − 1) / 2.
+            var count = 0
+            for b in 1...max(1, (a * a - 1) / 2) where gcd(a, b) == 1 {
+                if perfectSquareRoot(SquareSum(a * a + b * b)) != nil { count += 1 }
+            }
+            let omega = FactorSieve.trialFactors(of: a).count
+            let expected = (a % 2 == 1 && a > 1) || a % 4 == 0 ? 1 << (omega - 1) : 0
+            #expect(count == expected, "a = \(a)")
+        }
     }
 
     @Test("Partner stimmen mit unabhängiger Aufzählung überein, Erzeuger rekonstruieren das Paar")
     func partnersMatchEnumeration() {
-        let squares = Set((0...1_000).map { $0 * $0 })
-        for a in 1...500 {
+        let squares = Set((0...4_000).map { $0 * $0 })
+        for a in 1...2_000 {
             for minimum in [1, a / 3 + 1] {
                 let partners = GaussianSidePairSearch.partners(of: a, minimum: minimum)
                 let expected = (minimum..<max(minimum, a)).filter { squares.contains(a * a + $0 * $0) }
@@ -85,6 +110,18 @@ struct GaussianSidePairSearchTests {
         }
         if range == 1...1_000 { #expect(euclid.bricks.count == 10) }
         if range == 44...500 { #expect(euclid.bricks.contains(Brick(uncheckedA: 240, b: 117, c: 44))) }
+    }
+
+    @Test("Bereiche über der Blockgröße stimmen mit Euklid überein")
+    func multipleBlocks() async throws {
+        let range = 50_000...(50_000 + 2 * GaussianSidePairSearch.blockSize + 17)
+        let configuration = try BrickSearchConfiguration(from: 1, to: range.upperBound)
+        let primitives = try EuclidSidePairSearch.primitivePairs(maxEdge: range.upperBound)
+        let euclid = try EuclidSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: range, primitives: primitives)
+        let gauss = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: range)
+        #expect(gauss.bricks.sorted() == euclid.bricks.sorted())
+        #expect(gauss.sidePairCount == euclid.sidePairCount)
+        #expect(!gauss.bricks.isEmpty)
     }
 
     @Test("Bereichsfunktion liefert dieselben Ziegel wie die direkte Suche")
