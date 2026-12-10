@@ -35,6 +35,15 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   messbar. Die Probedivision war damit nicht die Hauptursache; vermutet werden
   die Arrays, die je Kante und Teiler neu angelegt werden.
 
+- Gauß-Partner ohne neue Arrays je Kante und Teiler: wiederverwendbarer
+  `PartnerWorkspace`, Übergabe der Partner per Closure direkt an
+  `SidePairCollector`, Teiler mit `a/k ≡ 2 mod 4` werden sofort übersprungen.
+  Gleiche Messbedingungen (Stand `6edb456` plus diese Änderung):
+  `1...100.000` Gauß 50,5 ms (vorher 228,8 ms), Euklid 11,8 ms;
+  `1...1.000.000` Gauß 693,3 ms (vorher 2.859,5 ms), Euklid 381,3 ms.
+  Ziegellisten identisch. Die Vermutung zu den Arrays ist damit bestätigt;
+  Gauß liegt bis 1 Mio. noch beim Faktor 1,8 hinter Euklid.
+
 - Experiment Seitenpaarzeilen nach Teilbarkeit durch 11 getrennt verworfen und
   unter `archive/seitenpaare-zwei-listen` aufbewahrt. Grundlage: Jeder
   Euler-Ziegel hat eine durch 11 teilbare Kante (Quadratreste mod 11); nicht

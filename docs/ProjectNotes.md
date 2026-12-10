@@ -48,7 +48,7 @@ frühere Planungsstände bleiben über Git nachvollziehbar.
   Partner je größter Kante aus ihrer per Sieb bestimmten Primfaktorzerlegung
   (unitäre Zerlegung), mit Erzeuger `(k, w)`. Ergebnisse stimmen in Tests mit
   Euklid und Brute Force überein. Die Laufzeit ist zweitrangig; eine Einordnung
-  (`swiftc -O`, ein Worker) ergab bis 1 Mio. 2,9 s gegenüber 0,37 s für Euklid,
+  (`swiftc -O`, ein Worker) ergab bis 1 Mio. 0,69 s gegenüber 0,38 s für Euklid,
   bei identischen Ziegellisten (siehe Changelog).
 - Das Speicherexperiment ist auf `experiment/datenspeicherung` pausiert.
 
@@ -58,8 +58,6 @@ Offen für die Fortsetzung:
   erst nach Auswertung entscheiden.
 - Erzeuger `(k, w)` und Zerlegung in Gaußsche Primzahlen für Auswertungen und
   eine spätere Speicherung nutzen.
-- Partnererzeugung ohne neu angelegte Arrays je Kante und Teiler; sie gilt nach
-  der Laufzeitaufteilung als wahrscheinlichste Ursache des Abstands zu Euklid.
 - Ausblick: Die Raumdiagonale ist eine Summe dreier Quadrate; dafür wären
   Quaternionen statt Gaußscher Zahlen der passende Rahmen.
 

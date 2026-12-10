@@ -37,67 +37,101 @@ enum GaussianSidePairSearch {
     ///   - minimum: Kleinster erlaubter Partner.
     /// - Returns: Partner `minimum ≤ b < a` ohne festgelegte Reihenfolge, jeder genau einmal.
     static func partners(of a: Edge, factors: some Collection<PrimePower>, minimum: Edge) -> [Partner] {
-        let powers = Array(factors)
+        var workspace = PartnerWorkspace()
         var result: [Partner] = []
-        // Zähler über alle Exponentenvektoren f ≤ e; k = Π p^f durchläuft alle Teiler von a.
-        var used = [Int](repeating: 0, count: powers.count)
-        while true {
-            var scale = 1
-            var rest: [PrimePower] = []
-            for (index, power) in powers.enumerated() {
-                for _ in 0..<used[index] { scale *= power.prime }
-                let remaining = power.exponent - used[index]
-                if remaining > 0 { rest.append(PrimePower(prime: power.prime, exponent: remaining)) }
-            }
-            appendGenerators(a: a, scale: scale, primitive: rest, minimum: minimum, to: &result)
-
-            var index = 0
-            while index < powers.count && used[index] == powers[index].exponent {
-                used[index] = 0
-                index += 1
-            }
-            guard index < powers.count else { break }
-            used[index] += 1
-        }
+        forEachPartner(of: a, factors: factors, minimum: minimum, workspace: &workspace) { result.append($0) }
         return result
     }
 
-    /// Erzeugt alle primitiven Erzeuger zur primitiven Kathete `a / scale`.
-    private static func appendGenerators(a: Edge, scale: Int, primitive: [PrimePower], minimum: Edge, to result: inout [Partner]) {
-        let legIsReal: Bool
-        var parts = primitive
-        if let first = parts.first, first.prime == 2 {
-            // Gerade: a' = 2mn erfordert 4 | a'; zerlegt wird mn = a' / 2.
-            guard first.exponent >= 2 else { return }
-            parts[0] = PrimePower(prime: 2, exponent: first.exponent - 1)
-            legIsReal = false
-        } else {
-            // Ungerade: a' = (m − n)(m + n) erfordert a' > 1.
-            guard !parts.isEmpty else { return }
-            legIsReal = true
+    /// Wiederverwendbare Puffer, damit die Partnererzeugung keinen Speicher anfordert.
+    struct PartnerWorkspace {
+        fileprivate var primes: [Int]
+        fileprivate var exponents: [Int]
+        fileprivate var used: [Int]
+        fileprivate var values: [Int]
+
+        /// Legt Puffer für die größtmögliche Zahl verschiedener Primfaktoren an.
+        init() {
+            let size = FactorSieve.maximumDistinctPrimes
+            primes = Array(repeating: 0, count: size)
+            exponents = Array(repeating: 0, count: size)
+            used = Array(repeating: 0, count: size)
+            values = Array(repeating: 0, count: size)
         }
-        let values = parts.map { power in (0..<power.exponent).reduce(1) { value, _ in value * power.prime } }
-        let product = values.reduce(1, *)
-        for mask in 0..<(1 << values.count) {
+    }
+
+    /// Übergibt alle kleineren Partner einer Kante, ohne Speicher anzufordern.
+    /// - Parameters:
+    ///   - a: Positive größte Kante.
+    ///   - factors: Vollständige, aufsteigende Primfaktorzerlegung von `a`.
+    ///   - minimum: Kleinster erlaubter Partner.
+    ///   - workspace: Wiederverwendbare Puffer.
+    ///   - body: Erhält jeden Partner `minimum ≤ b < a` genau einmal.
+    static func forEachPartner(of a: Edge, factors: some Collection<PrimePower>, minimum: Edge, workspace: inout PartnerWorkspace, _ body: (Partner) -> Void) {
+        var count = 0
+        for power in factors {
+            workspace.primes[count] = power.prime
+            workspace.exponents[count] = power.exponent
+            workspace.used[count] = 0
+            count += 1
+        }
+        // Zähler über alle Exponentenvektoren f ≤ e; k = Π p^f durchläuft alle Teiler von a.
+        while true {
+            var scale = 1
+            var parts = 0
+            var legIsReal = true
+            var usable = true
+            for index in 0..<count {
+                let prime = workspace.primes[index]
+                let used = workspace.used[index]
+                for _ in 0..<used { scale *= prime }
+                var remaining = workspace.exponents[index] - used
+                guard remaining > 0 else { continue }
+                if prime == 2 {
+                    // Gerade: a' = 2mn erfordert 4 | a'; zerlegt wird mn = a' / 2.
+                    guard remaining >= 2 else { usable = false; break }
+                    remaining -= 1
+                    legIsReal = false
+                }
+                var value = 1
+                for _ in 0..<remaining { value *= prime }
+                workspace.values[parts] = value
+                parts += 1
+            }
+            // Ungerade: a' = (m − n)(m + n) erfordert a' > 1.
+            if usable && parts > 0 {
+                emitGenerators(a: a, scale: scale, parts: parts, legIsReal: legIsReal, minimum: minimum, values: workspace.values, body)
+            }
+
+            var index = 0
+            while index < count && workspace.used[index] == workspace.exponents[index] {
+                workspace.used[index] = 0
+                index += 1
+            }
+            guard index < count else { break }
+            workspace.used[index] += 1
+        }
+    }
+
+    /// Erzeugt alle primitiven Erzeuger aus den unitären Teilen der primitiven Kathete.
+    private static func emitGenerators(a: Edge, scale: Int, parts: Int, legIsReal: Bool, minimum: Edge, values: [Int], _ body: (Partner) -> Void) {
+        var product = 1
+        for index in 0..<parts { product *= values[index] }
+        for mask in 0..<(1 << parts) {
             var smaller = 1
-            for (index, value) in values.enumerated() where mask & (1 << index) != 0 { smaller *= value }
+            for index in 0..<parts where mask & (1 << index) != 0 { smaller *= values[index] }
             let larger = product / smaller
             guard smaller < larger else { continue }
             let generator = legIsReal
                 ? GaussInt(re: (larger + smaller) / 2, im: (larger - smaller) / 2)
                 : GaussInt(re: larger, im: smaller)
-            append(generator, scale: scale, legIsReal: legIsReal, a: a, minimum: minimum, to: &result)
+            assert(generator.isPrimitiveGenerator)
+            let square = generator.squared()
+            assert(scale * (legIsReal ? square.re : square.im) == a)
+            let low = scale * (legIsReal ? square.im : square.re)
+            guard low >= minimum && low < a else { continue }
+            body(Partner(low: Side(low), scale: scale, generator: generator))
         }
-    }
-
-    /// Übernimmt den Partner, wenn er im erlaubten Bereich liegt.
-    private static func append(_ generator: GaussInt, scale: Int, legIsReal: Bool, a: Edge, minimum: Edge, to result: inout [Partner]) {
-        assert(generator.isPrimitiveGenerator)
-        let square = generator.squared()
-        assert(scale * (legIsReal ? square.re : square.im) == a)
-        let low = scale * (legIsReal ? square.im : square.re)
-        guard low >= minimum && low < a else { return }
-        result.append(Partner(low: Side(low), scale: scale, generator: generator))
     }
 
     /// Sucht in einem Bereich größter Kanten.
@@ -114,6 +148,7 @@ enum GaussianSidePairSearch {
         var bricks: [Brick] = []
         let minimum = configuration.edges.lowerBound
         let primes = FactorSieve.primes(upTo: Int(integerSquareRoot(UInt64(largestEdges.upperBound))))
+        var workspace = PartnerWorkspace()
         var blockStart = largestEdges.lowerBound
         while blockStart <= largestEdges.upperBound {
             let blockEnd = blockStart + min(blockSize - 1, largestEdges.upperBound - blockStart)
@@ -125,7 +160,7 @@ enum GaussianSidePairSearch {
                     progress?(Double(offset) / Double(largestEdges.count))
                 }
                 let high = Side(a)
-                for partner in partners(of: a, factors: sieve.factors(of: a), minimum: minimum) {
+                forEachPartner(of: a, factors: sieve.factors(of: a), minimum: minimum, workspace: &workspace) { partner in
                     SidePairCollector.addPair(high: high, low: partner.low, firstEdge: largestEdges.lowerBound, pairs: &pairs, bricks: &bricks, capacity: sidePairCapacity)
                 }
             }
