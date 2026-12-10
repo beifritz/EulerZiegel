@@ -56,8 +56,10 @@ Offen für die Fortsetzung:
 
 - Öffentlichen Fall `BrickSearchAlgorithm.gaussian` mit Dispatcher, CLI und GUI
   erst nach Auswertung entscheiden.
-- Erzeuger `(k, w)` und Zerlegung in Gaußsche Primzahlen für Auswertungen und
-  eine spätere Speicherung nutzen.
+- `Brick.faceGenerators` liefert Erzeuger und Gaußsche Primzerlegung je Fläche;
+  erste Beobachtungen in `docs/Experimente/GaussAuswertung.md`. Offen: faire,
+  nach Erzeugernorm gewichtete Grundlinie, gehäufte Erzeuger wie `22+17i` mit
+  bekannten Ziegelfamilien abgleichen, Nutzung für GUI und Speicherung.
 - Ausblick: Die Raumdiagonale ist eine Summe dreier Quadrate; dafür wären
   Quaternionen statt Gaußscher Zahlen der passende Rahmen.
 

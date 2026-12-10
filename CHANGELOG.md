@@ -44,6 +44,16 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   Ziegellisten identisch. Die Vermutung zu den Arrays ist damit bestätigt;
   Gauß liegt bis 1 Mio. noch beim Faktor 1,8 hinter Euklid.
 
+- Erzeuger je Ziegelfläche: `GaussInt.generator(of:)` bestimmt `(k, w)` direkt aus
+  der Hypotenuse, `primeFactors()` zerlegt `w` in Gaußsche Primzahlen bis auf eine
+  Einheit; `Brick.faceGenerators` (intern, `FaceGenerator`) liefert alle drei
+  Flächen. Tests rekonstruieren Flächen und Erzeuger für alle Ziegel bis 1000.
+  Erste Auswertung (`docs/Experimente/GaussAuswertung.md`, Beobachtungen):
+  bis 1 Mio. 242 primitive Ziegel mit 726 Flächen, aber nur 459 verschiedenen
+  Erzeugern (`22+17i` 14×); nur 76 Flächen primitiv. Abweichungen gegenüber allen
+  primitiven Paaren beim Primzahlanteil sind wegen deutlich kleinerer Erzeuger-
+  normen noch nicht fair verglichen.
+
 - Experiment Seitenpaarzeilen nach Teilbarkeit durch 11 getrennt verworfen und
   unter `archive/seitenpaare-zwei-listen` aufbewahrt. Grundlage: Jeder
   Euler-Ziegel hat eine durch 11 teilbare Kante (Quadratreste mod 11); nicht

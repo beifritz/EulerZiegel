@@ -21,6 +21,9 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - GaussianSidePairSearch: Experimentelle interne Seitenpaarsuche; bestimmt die Partner jeder größten Kante aus ihrer Primfaktorzerlegung ohne globale Vorbereitung.
 - Unitäre Zerlegung: Aufteilung `x = s·t` mit `gcd(s, t) = 1`; jede Primzahlpotenz geht ganz an `s` oder `t`. Liefert die primitiven Erzeuger einer Kathete ohne Probieren.
 - FactorSieve: Internes segmentiertes Sieb mit vollständiger Primfaktorzerlegung je Wert eines Bereichs.
+- Gaußsche Primzahl: Unzerlegbare Gaußsche Zahl; über 2 liegt `1 + i`, `p ≡ 3 mod 4` bleibt prim, `p ≡ 1 mod 4` zerfällt in `x + y·i` und `y + x·i` mit `x² + y² = p`.
+- Einheit: Gaußsche Zahl der Norm 1 (`1, i, −1, −i`); Zerlegungen gelten bis auf eine Einheit `u`.
+- FaceGenerator: Interne Herkunft einer Ziegelfläche: Kathetenpaar, `k`, Erzeuger `w`, Einheit und Gaußsche Primzerlegung von `w`; `Brick.faceGenerators` liefert sie für alle drei Flächen.
 
 - Algorithmus: `euclid` oder `brute-force`; unabhängig vom Ausführungsmodus.
 - Ausführungsmodus: `direct` verwendet die ursprüngliche Referenz, `side-pairs` eine Seitentabelle mit integrierter Ziegelprüfung. Standard ist Euklid/SidePairs.

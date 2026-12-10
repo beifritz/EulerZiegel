@@ -24,9 +24,13 @@ struct Statistics {
     var gaussianPrimes = 0
     var distinctPrimes: [Int: Int] = [:]
     var norms: [Int: Int] = [:]
+    var generators: [GaussInt: Int] = [:]
+    var generatorNorms: [Double] = []
 
-    mutating func add(_ factors: [GaussianPrimePower]) {
+    mutating func add(_ generator: GaussInt, _ factors: [GaussianPrimePower]) {
         faces += 1
+        generators[generator, default: 0] += 1
+        generatorNorms.append(Double(generator.norm))
         if factors.count == 1 && factors[0].exponent == 1 { gaussianPrimes += 1 }
         distinctPrimes[factors.count, default: 0] += 1
         for power in factors { norms[Int(power.prime.norm), default: 0] += 1 }
@@ -42,6 +46,10 @@ struct Statistics {
         let top = norms.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.prefix(10)
         let share = top.map { String(format: "%d (%.1f %%)", $0.key, 100 * Double($0.value) / Double(faces)) }
         print("  Häufigste Primnormen (Anteil der Erzeuger): " + share.joined(separator: ", "))
+        let sortedNorms = generatorNorms.sorted()
+        print(String(format: "  Verschiedene Erzeuger: %d; Median der Norm N(w): %.0f", generators.count, sortedNorms[sortedNorms.count / 2]))
+        let frequent = generators.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key.norm < $1.key.norm }.prefix(10)
+        print("  Häufigste Erzeuger: " + frequent.map { "\($0.key.re)+\($0.key.im)i×\($0.value)" }.joined(separator: ", "))
     }
 }
 
@@ -60,7 +68,7 @@ for (index, brick) in bricks.enumerated() {
     for face in faces {
         precondition(face.generator.legPair(scale: face.scale) == face.legs)
         precondition(product(face.unit, face.primeFactors) == face.generator)
-        brickStatistics.add(face.primeFactors)
+        brickStatistics.add(face.generator, face.primeFactors)
         scales[face.scale, default: 0] += 1
         normSets.append(Set(face.primeFactors.map { Int($0.prime.norm) }))
     }
@@ -82,7 +90,7 @@ var baseline = Statistics()
 for pair in try EuclidSidePairSearch.primitivePairs(maxEdge: upper) {
     guard let face = FaceGenerator(legs: pair) else { preconditionFailure() }
     precondition(face.scale == 1)
-    baseline.add(face.primeFactors)
+    baseline.add(face.generator, face.primeFactors)
 }
 
 print("")
