@@ -14,6 +14,17 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   öffentliche Auswahl (`BrickSearchAlgorithm`, CLI, GUI) noch nicht angebunden.
   Das Speicherexperiment ist dafür auf `experiment/datenspeicherung` pausiert.
 
+- Gauß-Suche einmalig gegen Euklid/SidePairs eingeordnet
+  (`docs/Experimente/GaussMessung.swift.txt`, Core-Quellen mit `swiftc -O`, nicht
+  der Xcode-Release-Build; Stand `71631a2`, Swift 6.4.2, M1 Pro, 16 GB). Ein Worker,
+  ein Bereich, Tripelzählung aus, Median aus drei Messungen nach Aufwärmlauf;
+  Euklid einschließlich Vorbereitung der primitiven Paare.
+  `1...100.000`: Euklid 12,7 ms, Gauß 254,8 ms, je 1714 Ziegel.
+  `1...1.000.000`: Euklid 364,0 ms, Gauß 4410,6 ms, je 17.873 Ziegel.
+  Ziegellisten jeweils identisch. Gauß ist hier 20- bzw. 12-mal langsamer; der
+  Abstand sinkt mit der Grenze (Faktor 17 statt 29 bei zehnfacher Grenze). Ursache
+  vermutlich die Probedivision je Kante. Keine allgemeine Leistungsaussage.
+
 - Experiment Seitenpaarzeilen nach Teilbarkeit durch 11 getrennt verworfen und
   unter `archive/seitenpaare-zwei-listen` aufbewahrt. Grundlage: Jeder
   Euler-Ziegel hat eine durch 11 teilbare Kante (Quadratreste mod 11); nicht

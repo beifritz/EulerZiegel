@@ -46,8 +46,9 @@ frühere Planungsstände bleiben über Git nachvollziehbar.
 
 - Auf `experiment/gauss` liegt eine interne Seitenpaarsuche über Gaußsche Zahlen:
   Partner je größter Kante aus deren Teilern, mit Erzeuger `(k, w)`. Ergebnisse
-  stimmen in Tests mit Euklid und Brute Force überein; die Laufzeit ist zweitrangig
-  und noch nicht gemessen.
+  stimmen in Tests mit Euklid und Brute Force überein. Die Laufzeit ist zweitrangig;
+  eine einmalige Einordnung (`swiftc -O`, ein Worker) ergab bis 1 Mio. 4,4 s
+  gegenüber 0,36 s für Euklid, bei identischen Ziegellisten (siehe Changelog).
 - Das Speicherexperiment ist auf `experiment/datenspeicherung` pausiert.
 
 Offen für die Fortsetzung:
@@ -56,7 +57,8 @@ Offen für die Fortsetzung:
   erst nach Auswertung entscheiden.
 - Erzeuger `(k, w)` und Zerlegung in Gaußsche Primzahlen für Auswertungen und
   eine spätere Speicherung nutzen.
-- Teilerbestimmung per Sieb statt Probedivision prüfen.
+- Teilerbestimmung per Sieb statt Probedivision prüfen; die Probedivision je
+  Kante gilt als wahrscheinlichste Ursache des Abstands zu Euklid.
 - Ausblick: Die Raumdiagonale ist eine Summe dreier Quadrate; dafür wären
   Quaternionen statt Gaußscher Zahlen der passende Rahmen.
 
