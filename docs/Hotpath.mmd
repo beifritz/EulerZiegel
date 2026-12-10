@@ -1,13 +1,17 @@
-%% Euklid-Side-Pair-Suchpfad: Vorbereitung, parallele Bereiche und innere Prüfung
+%% Side-Pair-Suchpfade Euklid (Standard) und Gauß: Vorbereitung, parallele Bereiche und innere Prüfung
 flowchart TD
     CONFIG["BrickSearchConfiguration"] --> BATCHES["EulerCore.batches"]
     BATCHES --> EXEC["RangeExecutor"]
-    EXEC --> PREP["SearchDispatcher.prepare<br/>EuclidSidePairSearch auswählen"]
-    PREP --> PRIMITIVES["Einmalige Vorbereitung<br/>primitive Kathetenpaare erzeugen"]
+    EXEC --> PREP["SearchDispatcher.prepare<br/>Suchweg auswählen"]
+    PREP -->|euclid| PRIMITIVES["Einmalige Vorbereitung<br/>primitive Kathetenpaare erzeugen"]
+    PREP -->|gaussian| WORKERS
     PRIMITIVES --> WORKERS["Task-Gruppe<br/>Bereiche begrenzt parallel ausführen"]
-    WORKERS --> SCALE["scalePairs<br/>primitive Paare im Bereich skalieren"]
+    WORKERS -->|euclid| SCALE["scalePairs<br/>primitive Paare im Bereich skalieren"]
     SCALE --> FILTER["Bereichs- und Untergrenze prüfen"]
     FILTER --> ADD["SidePairCollector.addPair<br/>bisherige Partner derselben großen Kante"]
+    WORKERS -->|gaussian| SIEVE["GaussianFactorSieve<br/>Primfaktoren je Block"]
+    SIEVE --> PARTNERS["forEachPartner<br/>Teiler k und unitäre Zerlegung<br/>ohne neue Arrays"]
+    PARTNERS --> ADD
     ADD --> DIAG["Side.perfectFaceDiagonal<br/>Quadratsumme beider Partner"]
     DIAG --> SQUARE["perfectSquareRoot<br/>auf exaktes Quadrat prüfen"]
     SQUARE --> PREFILTER["Bis 2^53: nicht ganzzahlige<br/>Double-Wurzeln verwerfen"]
@@ -19,7 +23,8 @@ flowchart TD
     BRICK --> NEXT
     NEXT -->|ja| DIAG
     NEXT -->|nein| STORE["Neues Paar eintragen"]
-    STORE --> MORE{"Weitere skalierte Paare?"}
-    MORE -->|ja| SCALE
+    STORE --> MORE{"Weitere Paare im Bereich?"}
+    MORE -->|ja, euclid| SCALE
+    MORE -->|ja, gaussian| PARTNERS
     MORE -->|nein| FINISH["Bereich abschließen<br/>Paare optional zählen"]
     FINISH --> RESULT["RangeResult → BrickSearchBatch"]

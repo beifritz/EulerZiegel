@@ -6,6 +6,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 - Experiment `experiment/gauss` geprüft nach `develop` übernommen (Build und alle
   180 Tests grün) und der Branch gelöscht; die folgenden Gauß-Einträge stammen daraus.
+  Diagramme `docs/EulerCore.mmd` und `docs/Hotpath.mmd` um den Gauß-Suchweg ergänzt.
 
 - Experiment `experiment/gauss`: interne Seitenpaarsuche auf Grundlage Gaußscher
   Zahlen. `GaussInt` bildet Kathetenpaare als `k·w²` ab; `GaussianSidePairSearch`
