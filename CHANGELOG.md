@@ -25,6 +25,16 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   Abstand sinkt mit der Grenze (Faktor 17 statt 29 bei zehnfacher Grenze). Ursache
   vermutlich die Probedivision je Kante. Keine allgemeine Leistungsaussage.
 
+- Gauß-Suche auf segmentiertes Sieb (`FactorSieve`, Blöcke zu 65.536 Kanten) und
+  unitäre Zerlegung umgestellt: Erzeuger entstehen direkt aus der Primfaktor-
+  zerlegung, ohne Probedivision und ohne gcd-Ausschuss; je primitiver Kathete
+  `a'` genau `2^(ω(a')−1)` Erzeuger (Test gegen Brute-Force-Zählung bis 200).
+  Gleiche Messbedingungen wie oben: `1...100.000` 228,8 ms (vorher 254,8 ms),
+  `1...1.000.000` 2.859,5 ms (vorher 4.410,6 ms); Ziegellisten identisch.
+  Aufteilung bis 1 Mio.: Sieb 0,02 s, Partnererzeugung 2,9 s, Eintragen kaum
+  messbar. Die Probedivision war damit nicht die Hauptursache; vermutet werden
+  die Arrays, die je Kante und Teiler neu angelegt werden.
+
 - Experiment Seitenpaarzeilen nach Teilbarkeit durch 11 getrennt verworfen und
   unter `archive/seitenpaare-zwei-listen` aufbewahrt. Grundlage: Jeder
   Euler-Ziegel hat eine durch 11 teilbare Kante (Quadratreste mod 11); nicht
