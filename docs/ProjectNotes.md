@@ -42,10 +42,11 @@ frühere Planungsstände bleiben über Git nachvollziehbar.
 - Speicherformat, Sortierreihenfolge und konkrete Speichertechnik sind offen.
   Der vorhandene Core bleibt unabhängig von der Speicherung.
 
-## Gauß-Experiment
+## Gauß-Strategie
 
-- Auf `experiment/gauss` liegt eine interne Seitenpaarsuche über Gaußsche Zahlen:
-  Partner je größter Kante aus ihrer per Sieb bestimmten Primfaktorzerlegung
+- Das Experiment `experiment/gauss` ist nach `develop` übernommen. `gaussian` ist
+  die dritte wählbare Strategie (nur `side-pairs`, keine Filter; Euklid bleibt
+  Standard): Partner je größter Kante aus ihrer per Sieb bestimmten Primfaktorzerlegung
   (unitäre Zerlegung), mit Erzeuger `(k, w)`. Ergebnisse stimmen in Tests mit
   Euklid und Brute Force überein. Die Laufzeit ist zweitrangig; eine Einordnung
   (`swiftc -O`, ein Worker) ergab bis 1 Mio. 0,69 s gegenüber 0,38 s für Euklid,

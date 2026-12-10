@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Experiment `experiment/gauss` geprüft nach `develop` übernommen (Build und alle
+  180 Tests grün) und der Branch gelöscht; die folgenden Gauß-Einträge stammen daraus.
+
 - Experiment `experiment/gauss`: interne Seitenpaarsuche auf Grundlage Gaußscher
   Zahlen. `GaussInt` bildet Kathetenpaare als `k·w²` ab; `GaussianSidePairSearch`
   bestimmt die Partner jeder größten Kante aus ihren Teilern und liefert den
