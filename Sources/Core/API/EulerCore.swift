@@ -51,6 +51,8 @@ public enum BrickSearchError: LocalizedError, Equatable, Sendable {
     case unsupportedEuclidFilters
     /// Die Reservierungsgröße ist negativ.
     case invalidSidePairCapacity
+    /// Für Gauß wurde ein anderer Modus als Seitenpaare oder ein Filter gewählt.
+    case unsupportedGaussianConfiguration
 
     /// Verständliche Erklärung einer ungültigen Suchkonfiguration.
     public var errorDescription: String? {
@@ -60,6 +62,7 @@ public enum BrickSearchError: LocalizedError, Equatable, Sendable {
         case .invalidFilters: "Gültige Filter sind parity und residues."
         case .unsupportedEuclidFilters: "Euklid unterstützt derzeit nur Filter none."
         case .invalidSidePairCapacity: "Die Seitenpaar-Reservierung darf nicht negativ sein."
+        case .unsupportedGaussianConfiguration: "Gauß unterstützt nur side-pairs ohne Filter."
         }
     }
 }

@@ -43,7 +43,7 @@ private func configured(_ configuration: BrickSearchConfiguration, parallel: Ran
 @Test func searchCounts() async throws {
     for range in [1...3, 1...240, 45...240, 88...480, 240...240] {
         let expected = referencePairCount(range)
-        for method in [BrickSearchAlgorithm.euclid, .bruteForce] {
+        for method in [BrickSearchAlgorithm.euclid, .bruteForce, .gaussian] {
             let config = try BrickSearchConfiguration(from: range.lowerBound, to: range.upperBound, algorithm: method)
             let serial = try await searchAll(config)
             #expect(serial.tripletCount == expected)
@@ -115,7 +115,7 @@ func sharedEdgeLimit() throws {
 }
 
 @Test func parallelAndBoundaries() async throws {
-    for method in [BrickSearchAlgorithm.euclid, .bruteForce] {
+    for method in [BrickSearchAlgorithm.euclid, .bruteForce, .gaussian] {
         for range in [1...1000, 100...300, 240...240] {
             let config = try BrickSearchConfiguration(from: range.lowerBound, to: range.upperBound, algorithm: method)
             let serial = try await searchAll(config).bricks

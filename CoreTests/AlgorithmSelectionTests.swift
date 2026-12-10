@@ -20,8 +20,8 @@ func phaseProgressAggregation() throws {
 
 @Test("Fortschritt erfasst alle Bereiche und Suchwege")
 func phaseProgressCompletes() async throws {
-    for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
-        for mode in [BrickSearchMode.direct, .sidePairs] {
+    for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce, .gaussian] {
+        for mode in [BrickSearchMode.direct, .sidePairs] where algorithm != .gaussian || mode == .sidePairs {
             let config = try BrickSearchConfiguration(from: 1, to: 240, algorithm: algorithm,
                                                       mode: mode, workers: 3, rangeSize: 71)
             let progress = BrickSearchProgress(configuration: config)
@@ -62,8 +62,8 @@ struct AlgorithmSelectionTests {
             #expect(expected == known.compactMap { Brick(a: $0.0, b: $0.1, c: $0.2) }.sorted())
         }
         var referenceCount: Int?
-        for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
-            for mode in [BrickSearchMode.direct, .sidePairs] {
+        for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce, .gaussian] {
+            for mode in [BrickSearchMode.direct, .sidePairs] where algorithm != .gaussian || mode == .sidePairs {
                 let config = try BrickSearchConfiguration(from: bounds.lowerBound, to: bounds.upperBound,
                     algorithm: algorithm, mode: mode, workers: 3, rangeSize: max(1, (bounds.count + 2) / 3))
                 var bricks: [Brick] = []
@@ -95,10 +95,10 @@ struct AlgorithmSelectionTests {
         let expectedCount = try EuclidDirectSearch.generateLegPairs(
             aStart: bounds.0, aEnd: bounds.1
         ).count
-        for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
-            for mode in [BrickSearchMode.direct, .sidePairs] {
+        for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce, .gaussian] {
+            for mode in [BrickSearchMode.direct, .sidePairs] where algorithm != .gaussian || mode == .sidePairs {
                 let workers = [1, 3]
-                let filters: [BrickSearchFilters] = algorithm == .euclid ? [[]] : [[], .parity, .residues, [.parity, .residues]]
+                let filters: [BrickSearchFilters] = algorithm == .bruteForce ? [[], .parity, .residues, [.parity, .residues]] : [[]]
                 for workerCount in workers {
                     for filter in filters {
                         let config = try BrickSearchConfiguration(
@@ -126,6 +126,21 @@ struct AlgorithmSelectionTests {
         }
     }
 
+    @Test("Gauß akzeptiert nur Seitenpaare ohne Filter")
+    func gaussianConfigurationIsRestricted() throws {
+        for filter: BrickSearchFilters in [[], .parity, .residues, [.parity, .residues]] {
+            #expect(throws: BrickSearchError.unsupportedGaussianConfiguration) {
+                try BrickSearchConfiguration(from: 1, to: 240, algorithm: .gaussian, mode: .direct, filters: filter)
+            }
+            if !filter.isEmpty {
+                #expect(throws: BrickSearchError.unsupportedGaussianConfiguration) {
+                    try BrickSearchConfiguration(from: 1, to: 240, algorithm: .gaussian, mode: .sidePairs, filters: filter)
+                }
+            }
+        }
+        #expect(try BrickSearchConfiguration(from: 1, to: 240, algorithm: .gaussian).mode == .sidePairs)
+    }
+
     @Test func unknownFilterBitsAreRejected() {
         #expect(throws: BrickSearchError.invalidFilters) {
             try BrickSearchConfiguration(from: 1, to: 240, algorithm: .bruteForce, filters: .init(rawValue: 4))
@@ -133,8 +148,8 @@ struct AlgorithmSelectionTests {
     }
 
     @Test(arguments: [1, 3]) func explicitAlgorithmCancellation(workers: Int) async throws {
-        for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce] {
-            for mode in [BrickSearchMode.direct, .sidePairs] {
+        for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce, .gaussian] {
+            for mode in [BrickSearchMode.direct, .sidePairs] where algorithm != .gaussian || mode == .sidePairs {
                 let config = try BrickSearchConfiguration(from: 1, to: 240, algorithm: algorithm, mode: mode, workers: workers)
                 let task = Task {
                     withUnsafeCurrentTask { $0?.cancel() }
@@ -217,6 +232,9 @@ func directRangeCancellation(algorithm: BrickSearchAlgorithm) async throws {
             _ = try EuclidDirectSearch.scan(prepared, largestEdges: 1...1000)
         case .bruteForce:
             _ = try BruteForceDirectSearch.scan(from: 1, to: 1000, filters: [], largestEdges: 1...1000)
+        case .gaussian:
+            // Gauß hat keinen Direktmodus; Abbruch prüft explicitAlgorithmCancellation.
+            preconditionFailure("Gauß ist kein Argument dieses Tests")
         }
     }
     await #expect(throws: CancellationError.self) { try await task.value }

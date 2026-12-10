@@ -78,7 +78,7 @@ struct CoreIntegrationTests {
         for try await batch in EulerCore.batches(config) { #expect(batch.tripletCount == nil) }
     }
 
-    @Test("Seitenpaar-Reservierung verändert die Ergebnisse nicht", arguments: [BrickSearchAlgorithm.euclid, .bruteForce])
+    @Test("Seitenpaar-Reservierung verändert die Ergebnisse nicht", arguments: [BrickSearchAlgorithm.euclid, .bruteForce, .gaussian])
     func sidePairCapacity(algorithm: BrickSearchAlgorithm) async throws {
         let config = try BrickSearchConfiguration(from: 1, to: 1000, algorithm: algorithm, mode: .sidePairs, workers: 2, rangeSize: 250)
         let reference = try await searchAll(config)
