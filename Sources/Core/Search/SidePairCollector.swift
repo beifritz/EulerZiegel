@@ -4,25 +4,24 @@ enum SidePairCollector {
 
     /// Ergänzt ein Seitenpaar und prüft es mit allen bisherigen Partnern auf Ziegel.
     /// - Parameters:
-    ///   - high: Größere Kathete im Bereich.
-    ///   - low: Kleinere Kathete des gültigen Seitenpaars.
+    ///   - pair: Gültiges Seitenpaar, dessen größere Kathete im Bereich liegt.
     ///   - firstEdge: Untergrenze des Bereichs für die Array-Indizierung.
     ///   - pairs: Partnerlisten für die Kanten des Bereichs.
     ///   - bricks: Bisher gefundene Ziegel.
     ///   - capacity: Reservierte Plätze je neu belegter Zeile; 0 deaktiviert die Reservierung.
-    /// - Precondition: Das Paar ist gültig und `high` liegt im Array-Bereich.
-    static func addPair(high: Side, low: Side, firstEdge: Edge, pairs: inout SidePairs, bricks: inout [Brick], capacity: Int) {
-        let index = high.value - firstEdge
+    /// - Precondition: Das Paar ist gültig und `pair.high` liegt im Array-Bereich.
+    static func addPair(_ pair: LegPair, firstEdge: Edge, pairs: inout SidePairs, bricks: inout [Brick], capacity: Int) {
+        let index = pair.high.value - firstEdge
         if capacity > 0 && pairs[index].isEmpty {
             // Nur belegte Zeilen erhalten Platz für mehrere Partner.
             pairs[index].reserveCapacity(capacity)
         }
         for partner in pairs[index] {
-            if low.perfectFaceDiagonal(with: partner) != nil {
-                bricks.append(Brick(uncheckedA: high.value, b: low.value, c: partner.value))
+            if pair.low.perfectFaceDiagonal(with: partner) != nil {
+                bricks.append(Brick(uncheckedPair: pair, c: partner))
             }
         }
-        pairs[index].append(low)
+        pairs[index].append(pair.low)
     }
 
     /// Zählt Seitenpaare und gibt die gefundenen Ziegel zurück.

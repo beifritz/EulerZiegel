@@ -4,6 +4,20 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Seitenpaare als `LegPair` weitergeben: `SidePairCollector.addPair(_:)` erhält das
+  Paar statt `high`/`low`, neu ist `Brick(uncheckedPair:c:)`. Euklid-, Gauß- und
+  Brute-Force-Seitenpaarsuche umgestellt; Direktsuchen bleiben bei
+  `Brick(uncheckedA:b:c:)`, da sie keine Paare bilden. Core-Tests grün.
+  Laut [VI] in `EulerZiegelPerformanceTests` vorher/nachher ohne nennenswerten
+  Laufzeitunterschied (keine protokollierten Zahlen).
+- `EulerZiegelPerformanceTests`: `testGaussianSidePairs` ergänzt, gleiche Grenze
+  wie `testEuclidSidePairs` (1...600.000, 10.655 Ziegel) für direkten Vergleich.
+  Erster Lauf (1 Worker, Mittel aus 10): Gauß 0,370 s, Euklid 0,157 s.
+  Gauß-Lauf bis maxA mit diesem Stand (Profil `maxA-Release-Gauss`, 4 Worker,
+  Bereiche zu 2.000.000, Tripelzählung an, Reservierung 4): 31.869.489 Ziegel,
+  weiterhin identisch mit der MN-Array-Referenz. Einzellauf, 766 s; nicht direkt
+  mit der Referenz (593,5 s inkl. CSV-Export, anderes Programm) vergleichbar.
+
 - Experiment `experiment/gauss` geprüft nach `develop` übernommen (Build und alle
   180 Tests grün) und der Branch gelöscht; die folgenden Gauß-Einträge stammen daraus.
   Diagramme `docs/EulerCore.mmd` und `docs/Hotpath.mmd` um den Gauß-Suchweg ergänzt.

@@ -20,6 +20,13 @@ final class EulerZiegelPerformanceTests: XCTestCase {
         }
     }
 
+    func testGaussianSidePairs() throws {
+        let configuration = try makeConfiguration(algorithm: .gaussian, mode: .sidePairs, upperBound: 600_000)
+        measure(metrics: [XCTClockMetric()], options: measureOptions()) {
+            runSearch(configuration, expectedCount: 10_655)
+        }
+    }
+
     func testBruteForceDirect() throws {
         let configuration = try makeConfiguration(algorithm: .bruteForce, mode: .direct, upperBound: bruteForceConfiguration.upper)
         measure(metrics: [XCTClockMetric()], options: measureOptions()) {

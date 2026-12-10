@@ -159,9 +159,8 @@ enum GaussianSidePairSearch {
                     try Task.checkCancellation()
                     progress?(Double(offset) / Double(largestEdges.count))
                 }
-                let high = Side(a)
                 forEachPartner(of: a, factors: sieve.factors(of: a), minimum: minimum, workspace: &workspace) { partner in
-                    SidePairCollector.addPair(high: high, low: partner.low, firstEdge: largestEdges.lowerBound, pairs: &pairs, bricks: &bricks, capacity: sidePairCapacity)
+                    SidePairCollector.addPair(LegPair(high: a, low: partner.low.value), firstEdge: largestEdges.lowerBound, pairs: &pairs, bricks: &bricks, capacity: sidePairCapacity)
                 }
             }
             blockStart = blockEnd + 1

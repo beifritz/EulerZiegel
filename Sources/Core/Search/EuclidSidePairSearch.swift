@@ -54,7 +54,7 @@ enum EuclidSidePairSearch {
                 let low = pair.low.value * scale
                 guard low >= minimum else { continue }
                 let high = pair.high.value * scale
-                SidePairCollector.addPair(high: Side(high), low: Side(low), firstEdge: largestEdges.lowerBound, pairs: &pairs, bricks: &bricks, capacity: sidePairCapacity)
+                SidePairCollector.addPair(LegPair(high: high, low: low), firstEdge: largestEdges.lowerBound, pairs: &pairs, bricks: &bricks, capacity: sidePairCapacity)
             }
         }
     }

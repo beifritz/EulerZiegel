@@ -34,7 +34,7 @@ enum BruteForceSidePairSearch {
                 let sum = square + low.square
                 guard configuration.filters.allowsSquareCandidate(sum) else { continue }
                 if perfectSquareRoot(sum) != nil {
-                    SidePairCollector.addPair(high: high, low: low, firstEdge: largestEdges.lowerBound, pairs: &pairs, bricks: &bricks, capacity: sidePairCapacity)
+                    SidePairCollector.addPair(LegPair(high: a, low: b), firstEdge: largestEdges.lowerBound, pairs: &pairs, bricks: &bricks, capacity: sidePairCapacity)
                 }
             }
         }

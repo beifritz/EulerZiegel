@@ -49,6 +49,15 @@ public struct Brick: Comparable, Hashable, Sendable, CustomStringConvertible {
 		self.c = z
 	}
 
+    /// Übernimmt ein geprüftes Kathetenpaar und eine dritte Kante.
+    /// - Parameters:
+    ///   - pair: Kathetenpaar mit ganzzahliger Flächendiagonale.
+    ///   - c: Dritte Kante, deren Diagonalen mit beiden Katheten geprüft wurden.
+    /// - Precondition: Wie bei `init(uncheckedA:b:c:)`.
+    init(uncheckedPair pair: LegPair, c: Side) {
+        self.init(uncheckedA: pair.high.value, b: pair.low.value, c: c.value)
+    }
+
     /// Ob positive Kanten keinen gemeinsamen Skalierungsfaktor größer als 1 haben.
     public var isPrimitive: Bool {
         guard c > 0 else { return false }
