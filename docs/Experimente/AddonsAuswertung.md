@@ -106,6 +106,25 @@ Brute Force mit dem Stand nach `FilterCountingHooks`.
 - Faustregel: Add-ons in äußeren Schleifen dürfen Laufzeitschalter haben; in der
   innersten Schleife braucht jedes Add-on einen eigenen Typ.
 
+### Performance-Tests (XCTest, Release, 10 Iterationen)
+
+Schema `EulerZiegelPerformance`, ein Worker, ganzer Bereich als ein Bereich.
+develop per Git-Worktree zweimal gemessen; Mittelwert (relative Standardabweichung).
+
+| Test | develop Lauf 1 | develop Lauf 2 | Experiment Grundfunktion | Experiment Add-ons an |
+| --- | --- | --- | --- | --- |
+| Euklid/Direkt 1…300.000 | 0,528 s (1,5 %) | 0,526 s (2,0 %) | 0,519 s (2,0 %) | 0,528 s (1,8 %) |
+| Euklid/SidePairs 1…600.000 | 0,154 s (2,7 %) | 0,158 s (3,1 %) | 0,154 s (2,8 %) | 0,154 s (2,1 %) |
+| Gauß/SidePairs 1…600.000 | 0,372 s (1,0 %) | 0,372 s (0,8 %) | 0,374 s (0,8 %) | 0,372 s (0,3 %) |
+| BF/Direkt 1…20.000 | 0,550 s (0,4 %) | 0,551 s (0,5 %) | 0,549 s (0,5 %) | 0,550 s (0,6 %) |
+| BF/SidePairs 1…20.000 | 0,319 s (0,9 %) | 0,317 s (0,1 %) | 0,318 s (0,6 %) | 0,317 s (0,2 %) |
+| BF/SidePairs + Filterstatistik | – | – | – | 0,760 s (0,4 %) |
+
+- Grundfunktion: Experiment und develop innerhalb der Streuung gleich.
+- Add-ons an (Abbruch, Fortschritt, Tripelzahl, Reservierung 4): ohne messbare
+  Mehrkosten gegenüber der Grundfunktion.
+- Filterstatistik: das 2,4-Fache, wie in der CLI-Messung.
+
 ## c) GUI
 
 - Umgesetzt als Vorstufe: `BrickSearchBatch.filterStatistics` je Bereich; CLI gibt

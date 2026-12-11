@@ -4,6 +4,13 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- `EulerZiegelPerformanceTests` um Add-on-Varianten aller fünf Suchwege und
+  BF/SidePairs mit Filterstatistik ergänzt (`runSearch(..., addOns:)`).
+  Vergleich develop (Worktree, zwei Läufe) gegen `experiment/addons`, Release,
+  10 Iterationen: Grundfunktion und Add-ons an innerhalb der Streuung gleich
+  (z. B. Gauß/SidePairs 0,372 / 0,374 / 0,372 s, BF/SidePairs 0,319 / 0,318 /
+  0,317 s); Filterstatistik 0,760 s. Tabelle in `docs/Experimente/AddonsAuswertung.md`.
+
 - Experiment `experiment/addons`, Schritt 3 [VI]:
   - Euklid/Direkt und Brute Force/Direkt auf `SearchHooks`; `SearchHooks` um
     `checkpoint`, `countsTriplets`, `finish(count:)` ergänzt. Der Dispatcher

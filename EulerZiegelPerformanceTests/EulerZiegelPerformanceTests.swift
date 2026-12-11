@@ -41,6 +41,56 @@ final class EulerZiegelPerformanceTests: XCTestCase {
         }
     }
 
+    // Add-on-Varianten: gleiche Grenzen wie die Grundfunktion, alle Add-ons an.
+
+    func testEuclidDirectAddOns() throws {
+        let configuration = try makeConfiguration(algorithm: .euclid, mode: .direct, upperBound: euclidConfiguration.upper)
+        measure(metrics: [XCTClockMetric()], options: measureOptions()) {
+            runSearch(configuration, expectedCount: euclidConfiguration.count, addOns: fullAddOns(configuration))
+        }
+    }
+
+    func testEuclidSidePairsAddOns() throws {
+        let configuration = try makeConfiguration(algorithm: .euclid, mode: .sidePairs, upperBound: 600_000)
+        measure(metrics: [XCTClockMetric()], options: measureOptions()) {
+            runSearch(configuration, expectedCount: 10_655, addOns: fullAddOns(configuration))
+        }
+    }
+
+    func testGaussianSidePairsAddOns() throws {
+        let configuration = try makeConfiguration(algorithm: .gaussian, mode: .sidePairs, upperBound: 600_000)
+        measure(metrics: [XCTClockMetric()], options: measureOptions()) {
+            runSearch(configuration, expectedCount: 10_655, addOns: fullAddOns(configuration))
+        }
+    }
+
+    func testBruteForceDirectAddOns() throws {
+        let configuration = try makeConfiguration(algorithm: .bruteForce, mode: .direct, upperBound: bruteForceConfiguration.upper)
+        measure(metrics: [XCTClockMetric()], options: measureOptions()) {
+            runSearch(configuration, expectedCount: bruteForceConfiguration.count, addOns: fullAddOns(configuration))
+        }
+    }
+
+    func testBruteForceSidePairsAddOns() throws {
+        let configuration = try makeConfiguration(algorithm: .bruteForce, mode: .sidePairs, upperBound: bruteForceConfiguration.upper)
+        measure(metrics: [XCTClockMetric()], options: measureOptions()) {
+            runSearch(configuration, expectedCount: bruteForceConfiguration.count, addOns: fullAddOns(configuration))
+        }
+    }
+
+    func testBruteForceSidePairsFilterStatistics() throws {
+        let configuration = try makeConfiguration(algorithm: .bruteForce, mode: .sidePairs, upperBound: bruteForceConfiguration.upper)
+        measure(metrics: [XCTClockMetric()], options: measureOptions()) {
+            runSearch(configuration, expectedCount: bruteForceConfiguration.count, addOns: fullAddOns(configuration, filterStatistics: true))
+        }
+    }
+
+    /// Alle Add-ons an, mit eigenem Fortschritt je Iteration.
+    private func fullAddOns(_ configuration: BrickSearchConfiguration, filterStatistics: Bool = false) -> BrickSearchAddOns {
+        BrickSearchAddOns(enabled: true, cancellation: true, progress: BrickSearchProgress(configuration: configuration),
+                          tripletCount: true, sidePairCapacity: 4, filterStatistics: filterStatistics)
+    }
+
     private func makeConfiguration(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode, upperBound: Int) throws -> BrickSearchConfiguration {
         try BrickSearchConfiguration(
             from: 1, to: upperBound, algorithm: algorithm, mode: mode,
@@ -55,14 +105,14 @@ final class EulerZiegelPerformanceTests: XCTestCase {
         return options
     }
 
-    private func runSearch(_ configuration: BrickSearchConfiguration, expectedCount: Int) {
+    private func runSearch(_ configuration: BrickSearchConfiguration, expectedCount: Int, addOns: BrickSearchAddOns = .init()) {
         let completion = XCTestExpectation(description: "Suchlauf abgeschlossen")
         let result = SearchResult()
         startMeasuring()
         let task = Task.detached(priority: .userInitiated) {
             do {
                 var count = 0
-                for try await batch in EulerCore.batches(configuration) {
+                for try await batch in EulerCore.batches(configuration, addOns: addOns) {
                     count += batch.bricks.count
                 }
                 result.store(.success(count))
