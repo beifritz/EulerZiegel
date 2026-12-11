@@ -41,6 +41,14 @@ func searchAll(_ configuration: BrickSearchConfiguration) async throws -> TestSe
     return TestSearchResult(bricks: bricks.sorted(), tripletCount: total)
 }
 
+// Referenzaufruf der direkten Brute Force ohne Add-ons.
+extension BruteForceDirectSearch {
+    static func scan(from lowerBound: Edge, to upperBound: Edge, filters: BrickSearchFilters) throws -> [Brick] {
+        var hooks = NoHooks()
+        return try scan(from: lowerBound, to: upperBound, filters: filters, hooks: &hooks)
+    }
+}
+
 // Testaufruf der Produktionsschritte für Ergebnisvergleiche.
 extension EuclidDirectSearch {
     static func buildBricks(aStart: Edge, aEnd: Edge) throws -> TestSearchResult {
@@ -285,7 +293,7 @@ struct TripletScaleTests {
     func boundedBricks(bounds: (Edge, Edge)) throws {
         #expect(
             try EuclidDirectSearch.buildBricks(aStart: bounds.0, aEnd: bounds.1).bricks.sorted()
-                == (try BruteForceDirectSearch.scan(from: bounds.0, to: bounds.1, filters: [], hooks: NoHooks()).sorted())
+                == (try BruteForceDirectSearch.scan(from: bounds.0, to: bounds.1, filters: []).sorted())
         )
     }
 }
@@ -373,14 +381,14 @@ struct BrickTests {
 
     @Test("Brute Force findet den kleinsten bekannten Euler-Ziegel")
     func bruteForceFindsKnownEulerBrick() throws {
-        let bricks = try BruteForceDirectSearch.scan(from: 1, to: 240, filters: [], hooks: NoHooks())
+        let bricks = try BruteForceDirectSearch.scan(from: 1, to: 240, filters: [])
 
         #expect(bricks == [Brick(uncheckedA: 44, b: 117, c: 240)])
     }
 
     @Test("Brute Force findet exakt zehn Euler-Ziegel bis 1000")
     func bruteForceGoldenCount() throws {
-        let bricks = try BruteForceDirectSearch.scan(from: 1, to: 1_000, filters: [], hooks: NoHooks())
+        let bricks = try BruteForceDirectSearch.scan(from: 1, to: 1_000, filters: [])
 
         #expect(bricks.count == 10)
     }

@@ -26,6 +26,7 @@ struct CLIOptions {
         var progressOverride: Bool?
         var addOnsOverride: Bool?
         var cancellationOverride: Bool?
+        var filterStatisticsOverride: Bool?
         var tripletCountOverride: Bool?
         var sidePairCapacityOverride: Int?
 		var index = 0
@@ -85,7 +86,7 @@ struct CLIOptions {
                 }
                 profile.filters = filters
                 hasSearchArguments = true
-            case "--progress", "--add-ons", "--cancellation", "--triplet-count":
+            case "--progress", "--add-ons", "--cancellation", "--triplet-count", "--filter-stats":
                 guard value == "on" || value == "off" else {
                     throw ProfileError(message: "'\(argument)' erwartet on oder off.")
                 }
@@ -93,6 +94,7 @@ struct CLIOptions {
                 case "--progress": progressOverride = value == "on"
                 case "--add-ons": addOnsOverride = value == "on"
                 case "--cancellation": cancellationOverride = value == "on"
+                case "--filter-stats": filterStatisticsOverride = value == "on"
                 default: tripletCountOverride = value == "on"
                 }
 			default:
@@ -117,6 +119,7 @@ struct CLIOptions {
         if let progressOverride { profile.addOns.progress = progressOverride }
         if let addOnsOverride { profile.addOns.enabled = addOnsOverride }
         if let cancellationOverride { profile.addOns.cancellation = cancellationOverride }
+        if let filterStatisticsOverride { profile.addOns.filterStatistics = filterStatisticsOverride }
         if let tripletCountOverride { profile.addOns.tripletCount = tripletCountOverride }
         if let sidePairCapacityOverride { profile.addOns.sidePairCapacity = sidePairCapacityOverride }
 		let configuration = try profile.configuration()

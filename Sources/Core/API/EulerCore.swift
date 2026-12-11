@@ -27,6 +27,8 @@ public struct BrickSearchAddOns: Sendable {
 
     /// Reservierte Plätze pro belegter Seitenpaarzeile; 0 deaktiviert die Reservierung.
     public let sidePairCapacity: Int
+    /// Ob Brute Force die Arbeit ihrer Filter zählt; beobachtend, ohne Einfluss auf Ergebnisse.
+    public let filterStatistics: Bool
 
     /// Erstellt die Einstellungen für die Zusatzleistungen.
     /// - Parameters:
@@ -35,12 +37,14 @@ public struct BrickSearchAddOns: Sendable {
     ///   - progress: Optionaler Arbeitsstand für diesen Suchlauf.
     ///   - tripletCount: Erfasst die Tripelzahl, sofern der Suchweg sie unterstützt.
     ///   - sidePairCapacity: Nichtnegative Anzahl reservierter Plätze je Seitenpaarzeile.
-    public init(enabled: Bool = false, cancellation: Bool = false, progress: BrickSearchProgress? = nil, tripletCount: Bool = false, sidePairCapacity: Int = 0) {
+    ///   - filterStatistics: Zählt bei Brute Force die Arbeit der Filter.
+    public init(enabled: Bool = false, cancellation: Bool = false, progress: BrickSearchProgress? = nil, tripletCount: Bool = false, sidePairCapacity: Int = 0, filterStatistics: Bool = false) {
         self.enabled = enabled
         self.cancellation = cancellation
         self.progress = progress
         self.tripletCount = tripletCount
         self.sidePairCapacity = sidePairCapacity
+        self.filterStatistics = filterStatistics
     }
 }
 

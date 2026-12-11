@@ -16,7 +16,7 @@ enum BruteForceDirectSearch {
     ///   - upperBound: Größte Kante.
     ///   - filters: Optionale Paritäts- und Residuenfilter.
     ///   - largestEdges: Optionaler Teilbereich für a; b und c behalten die globalen Grenzen.
-    ///   - hooks: Add-ons; `NoHooks` ergibt die Grundfunktion.
+    ///   - hooks: Add-ons; `NoHooks` ergibt die Grundfunktion. Enthält danach die Filterstatistik.
     /// - Returns: Kanonisch sortierte Ziegel.
     /// - Throws: `CancellationError` bei Task-Abbruch, sofern die Hooks ihn prüfen.
 	static func scan<H: SearchHooks>(
@@ -24,7 +24,7 @@ enum BruteForceDirectSearch {
 		to upperBound: Edge,
 		filters: BrickSearchFilters,
         largestEdges: ClosedRange<Edge>? = nil,
-        hooks: H
+        hooks: inout H
 	) throws -> [Brick] {
 		guard lowerBound > 0, lowerBound < upperBound, upperBound <= EulerCore.maximumEdge,
               upperBound - lowerBound >= 2 else { return [] }
@@ -50,7 +50,7 @@ enum BruteForceDirectSearch {
 			for b in stride(from: bStart, to: bRange.upperBound, by: bStep) {
 				let bSide = Side(b)
                 let bSquare = bSide.square
-				guard hasPerfectFaceDiagonal(aSquare, bSquare, filters: filters) else { continue }
+				guard hasPerfectFaceDiagonal(aSquare, bSquare, filters: filters, hooks: &hooks) else { continue }
 
 				let cRange = lowerBound..<b
 				let requiresEvenC =
@@ -70,10 +70,10 @@ enum BruteForceDirectSearch {
 				) {
                     let cSide = Side(c)
                     let cSquare = cSide.square
-					guard hasPerfectFaceDiagonal(aSquare, cSquare, filters: filters) else {
+					guard hasPerfectFaceDiagonal(aSquare, cSquare, filters: filters, hooks: &hooks) else {
 						continue
 					}
-					guard hasPerfectFaceDiagonal(bSquare, cSquare, filters: filters) else {
+					guard hasPerfectFaceDiagonal(bSquare, cSquare, filters: filters, hooks: &hooks) else {
 						continue
 					}
 
@@ -97,11 +97,14 @@ enum BruteForceDirectSearch {
         let lower = configuration.edges.lowerBound, upper = configuration.edges.upperBound
         guard addOns.enabled else {
             return { range in
-                RangeResult(largestEdgeRange: range, bricks: try scan(from: lower, to: upper, filters: configuration.filters, largestEdges: range, hooks: NoHooks()))
+                var hooks = NoHooks()
+                return RangeResult(largestEdgeRange: range, bricks: try scan(from: lower, to: upper, filters: configuration.filters, largestEdges: range, hooks: &hooks))
             }
         }
         return { range in
-            RangeResult(largestEdgeRange: range, bricks: try scan(from: lower, to: upper, filters: configuration.filters, largestEdges: range, hooks: RuntimeHooks(addOns, range: range)))
+            var hooks = RuntimeHooks(addOns, range: range)
+            let bricks = try scan(from: lower, to: upper, filters: configuration.filters, largestEdges: range, hooks: &hooks)
+            return RangeResult(largestEdgeRange: range, bricks: bricks, filterStatistics: hooks.filterStatistics)
         }
     }
 
@@ -112,11 +115,18 @@ enum BruteForceDirectSearch {
 		return first < range.upperBound ? first : nil
 	}
 
-	private static func hasPerfectFaceDiagonal(_ lhsSquare: SquareSum, _ rhsSquare: SquareSum, filters: BrickSearchFilters)
+	/// Prüft eine Flächendiagonale; die Hooks beobachten Residuenfilter und Quadratprüfung.
+	private static func hasPerfectFaceDiagonal<H: SearchHooks>(_ lhsSquare: SquareSum, _ rhsSquare: SquareSum, filters: BrickSearchFilters, hooks: inout H)
 		-> Bool
 	{
 		let (sum, sumOverflow) = lhsSquare.addingReportingOverflow(rhsSquare)
-		return !sumOverflow && filters.allowsSquareCandidate(sum) && perfectSquareRoot(sum) != nil
+		guard !sumOverflow else { return false }
+		hooks.countFilter(.candidate)
+		guard filters.allowsSquareCandidate(sum) else { hooks.countFilter(.residueRejected); return false }
+		hooks.countFilter(.squareCheck)
+		guard perfectSquareRoot(sum) != nil else { return false }
+		hooks.countFilter(.hit)
+		return true
 	}
 }
 

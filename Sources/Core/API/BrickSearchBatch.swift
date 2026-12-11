@@ -109,4 +109,51 @@ public struct BrickSearchBatch: Sendable {
     public let bricks: [Brick]
     /// Zugeordnete Tripelanzahl; nil bei abgeschalteter oder nicht verfügbarer Zählung.
     public let tripletCount: Int?
+    /// Zählwerte der Brute-Force-Filter; nil bei abgeschalteter Statistik oder anderen Suchwegen.
+    public let filterStatistics: BrickSearchFilterStatistics?
+
+    init(edges: ClosedRange<Edge>, bricks: [Brick], tripletCount: Int?, filterStatistics: BrickSearchFilterStatistics? = nil) {
+        self.edges = edges
+        self.bricks = bricks
+        self.tripletCount = tripletCount
+        self.filterStatistics = filterStatistics
+    }
+}
+
+/// Beobachtete Arbeit der Brute-Force-Filter in einem Bereich.
+///
+/// Die Statistik verändert weder Filter noch Ergebnisse. Bei SidePairs gilt
+/// `candidates == parityRejected + residueRejected + squareChecks` und
+/// `hits` entspricht der Tripelzahl. Die Direktsuche überspringt Paritätsfälle
+/// bereits per Schrittweite; sie zählt daher nur geprüfte Flächendiagonalen,
+/// `parityRejected` bleibt dort 0.
+public struct BrickSearchFilterStatistics: Sendable, Equatable {
+    /// Betrachtete Kantenpaare.
+    public var candidates = 0
+    /// Vom Paritätsfilter verworfene Paare.
+    public var parityRejected = 0
+    /// Vom Residuenfilter verworfene Paare.
+    public var residueRejected = 0
+    /// Exakte Quadratprüfungen.
+    public var squareChecks = 0
+    /// Ganzzahlige Flächendiagonalen.
+    public var hits = 0
+
+    /// Erstellt eine leere Statistik.
+    public init() {}
+
+    /// Summiert die Statistiken zweier Bereiche.
+    /// - Parameters:
+    ///   - lhs: Erste Statistik.
+    ///   - rhs: Zweite Statistik.
+    /// - Returns: Feldweise Summe.
+    public static func + (lhs: Self, rhs: Self) -> Self {
+        var sum = lhs
+        sum.candidates += rhs.candidates
+        sum.parityRejected += rhs.parityRejected
+        sum.residueRejected += rhs.residueRejected
+        sum.squareChecks += rhs.squareChecks
+        sum.hits += rhs.hits
+        return sum
+    }
 }
