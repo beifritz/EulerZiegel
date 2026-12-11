@@ -40,7 +40,7 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - SearchHooks: Interne Einhängepunkte (`step`, `checkpoint`, `reserve`, `finish`, `countFilter`) für Add-ons aller fünf Suchwege. `NoHooks` ergibt die Grundfunktion, `RuntimeHooks` bündelt die Add-ons mit Laufzeitschaltern; je Suchweg zwei Spezialisierungen. Experiment `experiment/addons`. Filter bleiben Suchvertrag, keine Hooks.
 - FilterCountingHooks: Dekorator, der beliebige Hooks um die Filterstatistik ergänzt; nur Brute Force, nur bei eingeschalteter Statistik (dritte Spezialisierung), weil schon eine Laufzeitprüfung je Kandidat die innerste Schleife verlangsamt.
 - Filterstatistik (`BrickSearchFilterStatistics`): Beobachtete Arbeit der Brute-Force-Filter je Batch: Kandidaten, Paritäts- und Residuen-Ablehnungen, Quadratprüfungen, Treffer.
-- Signposts: Add-on `signposts`; `RangeExecutor` markiert `prepare` und jeden Bereich als `OSSignposter`-Intervall für Instruments.
+- Signposts: Add-on `signposts`; `RangeExecutor` markiert `prepare` und jeden Bereich als `OSSignposter`-Intervall der Kategorie „Points of Interest“ für Instruments.
 - Bereichsausführung: `RangeExecutor` startet für `EulerCore.batches` begrenzt viele Worker und liefert fertige Bereiche.
 - EuclidDirectSearch / BruteForceDirectSearch: Interne direkte Suchverfahren; gemeinsame Bereichsverwaltung außerhalb der Berechnung.
 - BrickSearchBatch: Öffentliches Bereichsergebnis mit Ziegeln und optionaler Tripel-/Seitenpaaranzahl.

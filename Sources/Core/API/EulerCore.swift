@@ -99,7 +99,8 @@ public enum EulerCore {
             return AsyncThrowingStream { $0.finish(throwing: BrickSearchError.invalidSidePairCapacity) }
         }
         let progress = addOns.enabled ? addOns.progress : nil
-        let signposter = addOns.enabled && addOns.signposts ? OSSignposter(subsystem: "de.beifritz.EulerZiegel", category: "Search") : nil
+        // Kategorie „Points of Interest“: erscheint im Time-Profiler-Template ohne zusätzliches Instrument.
+        let signposter = addOns.enabled && addOns.signposts ? OSSignposter(subsystem: "de.beifritz.EulerZiegel", category: .pointsOfInterest) : nil
         return RangeExecutor.batches(configuration, makeWorker: { try SearchDispatcher.prepare(configuration, addOns: addOns) },
                                      progress: progress, signposter: signposter)
     }

@@ -217,8 +217,8 @@ Seitenpaarzeile fest; 0 deaktiviert die Reservierung. Negative Werte sind ungül
 `filterStatistics` zählt bei Brute Force Kandidaten, Paritäts- und
 Residuen-Ablehnungen, Quadratprüfungen und Treffer (CLI-Zeile „Filter:“); die
 Zählung kostet etwa das 2,5-Fache der Laufzeit. `signposts` markiert Vorbereitung
-und Bereiche als Intervalle (`de.beifritz.EulerZiegel`, Kategorie `Search`) für
-Instruments.
+und Bereiche als Intervalle (`de.beifritz.EulerZiegel`, Kategorie „Points of
+Interest“); sie erscheinen im Time-Profiler-Template in der Spur „Points of Interest“.
 Die CLI-Optionen `--add-ons`, `--cancellation`, `--progress`, `--triplet-count`,
 `--filter-stats`, `--signposts` (je `on|off`) und `--side-pair-capacity <zahl>`
 überschreiben die Profilwerte.

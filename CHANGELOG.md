@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Signposts auf Kategorie „Points of Interest“ umgestellt [VI]: Mit der eigenen
+  Kategorie `Search` erschienen die Intervalle im Time-Profiler-Template nicht.
+
 - `EulerZiegelPerformanceTests` um Add-on-Varianten aller fünf Suchwege und
   BF/SidePairs mit Filterstatistik ergänzt (`runSearch(..., addOns:)`).
   Vergleich develop (Worktree, zwei Läufe) gegen `experiment/addons`, Release,

@@ -156,9 +156,11 @@ kurzen Läufe zu stark schwankten [VI]; develop dafür lokal mit gleicher Grenze
   an, 7.002 Samples) zeigt `FilterCounter.record` und `FilterCountingHooks.*`.
   Im Binary: je Suchweg `NoHooks`/`RuntimeHooks`, für beide BF-Wege zusätzlich
   `FilterCountingHooks<RuntimeHooks>`.
-- Signposts (`--signposts on`): `prepare` und `range` als Intervalle. In dieser
-  Umgebung nicht verifiziert (`Addons-Signposts.trace` ohne Signpost-Zeilen wegen
-  Log-Datenstrom-Fehler); Sichtprüfung in Instruments offen.
+- Signposts (`--signposts on`, Add-ons an): `prepare` und `range` als Intervalle.
+  Zuerst Kategorie `Search`; in Instruments ohne eigenes os_signpost-Instrument
+  nicht sichtbar [VI]. Jetzt Kategorie „Points of Interest“, damit die Intervalle
+  im Time-Profiler-Template direkt erscheinen. In dieser Umgebung nicht per
+  xctrace verifizierbar (Log-Datenstrom-Fehler).
 
 ## e) Profile
 
