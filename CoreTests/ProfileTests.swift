@@ -81,6 +81,8 @@ func addOnsBlock() throws {
     #expect(counting.addOns.filterStatistics)
     #expect(try CLIOptions.parse(["--filter-stats", "on"]).profile.addOns.filterStatistics)
     #expect(throws: ProfileError.self) { try CLIOptions.parse(["--filter-stats", "invalid"]) }
+    #expect(!partial.addOns.signposts)
+    #expect(try CLIOptions.parse(["--signposts", "on"]).profile.addOns.signposts)
     for legacy in [#","addOns":true}"#, #","progress":false}"#, #","tripletCount":true}"#, #","sidePairCapacity":4}"#] {
         #expect(throws: ProfileError.self) { try RunProfileStore.decode(Data((base + legacy).utf8)) }
     }
@@ -273,7 +275,7 @@ func storedProfiles(path: String) throws {
     let encoded = try RunProfileStore.encode(profile)
     let output = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
     #expect(Set(output.keys) == expectedKeys)
-    let addOnKeys: Set<String> = ["enabled", "cancellation", "progress", "tripletCount", "sidePairCapacity", "filterStatistics"]
+    let addOnKeys: Set<String> = ["enabled", "cancellation", "progress", "tripletCount", "sidePairCapacity", "filterStatistics", "signposts"]
     let block = try #require(output["addOns"] as? [String: Any])
     #expect(Set(block.keys) == addOnKeys)
     #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)) == profile)

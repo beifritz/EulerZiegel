@@ -31,6 +31,8 @@ struct RunProfile: Codable, Equatable, Sendable {
         var sidePairCapacity = 4
         /// Zählt bei Brute Force die Arbeit der Filter; standardmäßig aus.
         var filterStatistics = false
+        /// Markiert Vorbereitung und Bereiche für Instruments; standardmäßig aus.
+        var signposts = false
 
         /// Erstellt die Standardeinstellungen; alle Add-ons eingeschaltet.
         init() {}
@@ -46,6 +48,7 @@ struct RunProfile: Codable, Equatable, Sendable {
             tripletCount = try values.decodeIfPresent(Bool.self, forKey: .tripletCount) ?? true
             sidePairCapacity = try values.decodeIfPresent(Int.self, forKey: .sidePairCapacity) ?? 4
             filterStatistics = try values.decodeIfPresent(Bool.self, forKey: .filterStatistics) ?? false
+            signposts = try values.decodeIfPresent(Bool.self, forKey: .signposts) ?? false
         }
     }
 

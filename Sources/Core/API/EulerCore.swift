@@ -12,6 +12,7 @@
 //
 
 import Foundation
+import os
 
 /// Optionale Zusatzleistungen eines Suchlaufs; standardmäßig ausgeschaltet.
 public struct BrickSearchAddOns: Sendable {
@@ -29,6 +30,8 @@ public struct BrickSearchAddOns: Sendable {
     public let sidePairCapacity: Int
     /// Ob Brute Force die Arbeit ihrer Filter zählt; beobachtend, ohne Einfluss auf Ergebnisse.
     public let filterStatistics: Bool
+    /// Ob Vorbereitung und Bereiche als Signpost-Intervalle für Instruments markiert werden.
+    public let signposts: Bool
 
     /// Erstellt die Einstellungen für die Zusatzleistungen.
     /// - Parameters:
@@ -38,13 +41,15 @@ public struct BrickSearchAddOns: Sendable {
     ///   - tripletCount: Erfasst die Tripelzahl, sofern der Suchweg sie unterstützt.
     ///   - sidePairCapacity: Nichtnegative Anzahl reservierter Plätze je Seitenpaarzeile.
     ///   - filterStatistics: Zählt bei Brute Force die Arbeit der Filter.
-    public init(enabled: Bool = false, cancellation: Bool = false, progress: BrickSearchProgress? = nil, tripletCount: Bool = false, sidePairCapacity: Int = 0, filterStatistics: Bool = false) {
+    ///   - signposts: Markiert Vorbereitung und Bereiche für Instruments.
+    public init(enabled: Bool = false, cancellation: Bool = false, progress: BrickSearchProgress? = nil, tripletCount: Bool = false, sidePairCapacity: Int = 0, filterStatistics: Bool = false, signposts: Bool = false) {
         self.enabled = enabled
         self.cancellation = cancellation
         self.progress = progress
         self.tripletCount = tripletCount
         self.sidePairCapacity = sidePairCapacity
         self.filterStatistics = filterStatistics
+        self.signposts = signposts
     }
 }
 
@@ -94,7 +99,9 @@ public enum EulerCore {
             return AsyncThrowingStream { $0.finish(throwing: BrickSearchError.invalidSidePairCapacity) }
         }
         let progress = addOns.enabled ? addOns.progress : nil
-        return batches(configuration, makeWorker: { try SearchDispatcher.prepare(configuration, addOns: addOns) }, progress: progress)
+        let signposter = addOns.enabled && addOns.signposts ? OSSignposter(subsystem: "de.beifritz.EulerZiegel", category: "Search") : nil
+        return RangeExecutor.batches(configuration, makeWorker: { try SearchDispatcher.prepare(configuration, addOns: addOns) },
+                                     progress: progress, signposter: signposter)
     }
 
     static func batches(_ configuration: BrickSearchConfiguration, makeWorker: @escaping @Sendable () throws -> RangeWorker, progress: BrickSearchProgress? = nil) -> AsyncThrowingStream<BrickSearchBatch, any Error> {

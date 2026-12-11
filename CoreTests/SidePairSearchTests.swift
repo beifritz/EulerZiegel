@@ -497,3 +497,21 @@ struct FilterStatisticsTests {
         }
     }
 }
+
+@Test("Signposts ändern keine Ergebnisse", arguments: [BrickSearchAlgorithm.euclid, .bruteForce, .gaussian])
+func signpostsKeepResults(algorithm: BrickSearchAlgorithm) async throws {
+    let configuration = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: algorithm, workers: 2, rangeSize: 250)
+    func collect(_ addOns: BrickSearchAddOns) async throws -> ([Brick], Int) {
+        var bricks: [Brick] = []
+        var count = 0
+        for try await batch in EulerCore.batches(configuration, addOns: addOns) {
+            bricks += batch.bricks
+            count += batch.tripletCount ?? 0
+        }
+        return (bricks.sorted(), count)
+    }
+    let plain = try await collect(.init(enabled: true, tripletCount: true))
+    let marked = try await collect(.init(enabled: true, tripletCount: true, signposts: true))
+    #expect(plain.0 == marked.0 && plain.1 == marked.1)
+    #expect(plain.0.count == 10)
+}

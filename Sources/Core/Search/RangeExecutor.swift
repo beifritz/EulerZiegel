@@ -1,3 +1,5 @@
+import os
+
 /// Bereichsgröße und maximale Workerzahl der asynchronen Core-Suche.
 struct RangeConfiguration: Sendable {
     /// Anzahl größter Kanten pro Arbeitsbereich.
@@ -44,14 +46,18 @@ enum RangeExecutor {
     ///   - configuration: Suchgrenzen und Parallelisierung.
     ///   - makeWorker: Bereitet die Bereichsfunktion für diesen Lauf vor.
     ///   - progress: Optionaler gemeinsam genutzter Fortschritt.
+    ///   - signposter: Markiert Vorbereitung und Bereiche als Intervalle für Instruments.
     /// - Returns: Bereichsergebnisse in Abschlussreihenfolge.
-    static func batches(_ configuration: BrickSearchConfiguration, makeWorker: @escaping @Sendable () throws -> RangeWorker, progress: BrickSearchProgress? = nil) -> AsyncThrowingStream<BrickSearchBatch, any Error> {
+    static func batches(_ configuration: BrickSearchConfiguration, makeWorker: @escaping @Sendable () throws -> RangeWorker, progress: BrickSearchProgress? = nil, signposter: OSSignposter? = nil) -> AsyncThrowingStream<BrickSearchBatch, any Error> {
         AsyncThrowingStream { continuation in
             let task = Task.detached(priority: .userInitiated) {
                 progress?.started()
                 do {
                     try Task.checkCancellation()
+                    let preparation = signposter?.beginInterval("prepare", id: signposter?.makeSignpostID() ?? .exclusive,
+                                                                "\(configuration.algorithm.rawValue)/\(configuration.mode.rawValue)")
                     let worker = try makeWorker()
+                    if let preparation { signposter?.endInterval("prepare", preparation) }
                     progress?.prepared()
                     try await withThrowingTaskGroup(of: RangeResult.self) { group in
                         var next = configuration.edges.lowerBound
@@ -63,6 +69,9 @@ enum RangeExecutor {
                             let range = next...end
                             if end == upper { hasMore = false } else { next = end + 1 }
                             group.addTask {
+                                let interval = signposter?.beginInterval("range", id: signposter?.makeSignpostID() ?? .exclusive,
+                                                                         "\(range.lowerBound)...\(range.upperBound)")
+                                defer { if let interval { signposter?.endInterval("range", interval) } }
                                 let result = try await worker(range)
                                 progress?.update(range: range, fraction: 1)
                                 return result

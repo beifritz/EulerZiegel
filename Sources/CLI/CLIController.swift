@@ -96,7 +96,7 @@ private func writeSettings(_ options: CLIOptions) {
     writeOutput("Worker: \(options.profile.workers.formatted(.number))\n")
     writeOutput("Bereichsgröße: \(options.profile.rangeSize.formatted(.number))\n")
     writeOutput("Fortschritt: \(options.profile.addOns.progress ? "an" : "aus")\n")
-    writeOutput("Add-ons: \(options.profile.addOns.enabled ? "an" : "aus") | Abbruch: \(options.profile.addOns.cancellation ? "an" : "aus") | Tripelzahl: \(options.profile.addOns.tripletCount ? "an" : "aus") | Seitenpaar-Reservierung: \(options.profile.addOns.sidePairCapacity) | Filterstatistik: \(options.profile.addOns.filterStatistics ? "an" : "aus")\n")
+    writeOutput("Add-ons: \(options.profile.addOns.enabled ? "an" : "aus") | Abbruch: \(options.profile.addOns.cancellation ? "an" : "aus") | Tripelzahl: \(options.profile.addOns.tripletCount ? "an" : "aus") | Seitenpaar-Reservierung: \(options.profile.addOns.sidePairCapacity) | Filterstatistik: \(options.profile.addOns.filterStatistics ? "an" : "aus") | Signposts: \(options.profile.addOns.signposts ? "an" : "aus")\n")
 }
 
 private func writeOutput(_ message: String) {
@@ -119,8 +119,8 @@ struct CLIController {
                 "Verwendung: eulerziegel [--start <Int>] [--end <Int>] "
                     + "[--algo euclid|brute-force|gaussian] [--mode direct|side-pairs] [--all]\n"
                     + "[--filters none|parity|residues|parity,residues]\n"
-                    + "[--workers <Int>] [--range-size <Int>] [--add-ons on|off] [--cancellation on|off] [--filter-stats on|off] [--progress on|off] [--triplet-count on|off] [--side-pair-capacity <Int>]\n"
-                    + "oder: eulerziegel --profile <Datei.json> [--all] [--add-ons on|off] [--cancellation on|off] [--filter-stats on|off] [--progress on|off] [--triplet-count on|off] [--side-pair-capacity <Int>]\n"
+                    + "[--workers <Int>] [--range-size <Int>] [--add-ons on|off] [--cancellation on|off] [--filter-stats on|off] [--signposts on|off] [--progress on|off] [--triplet-count on|off] [--side-pair-capacity <Int>]\n"
+                    + "oder: eulerziegel --profile <Datei.json> [--all] [--add-ons on|off] [--cancellation on|off] [--filter-stats on|off] [--signposts on|off] [--progress on|off] [--triplet-count on|off] [--side-pair-capacity <Int>]\n"
             )
             return 2
         }
@@ -136,7 +136,7 @@ struct CLIController {
             let configuration = options.configuration
             let phaseProgress = options.profile.addOns.enabled && options.profile.addOns.progress ? BrickSearchProgress(configuration: configuration) : nil
             if let phaseProgress { await progress.setProgress(phaseProgress) }
-            let addOns = BrickSearchAddOns(enabled: options.profile.addOns.enabled, cancellation: options.profile.addOns.cancellation, progress: phaseProgress, tripletCount: options.profile.addOns.tripletCount, sidePairCapacity: options.profile.addOns.sidePairCapacity, filterStatistics: options.profile.addOns.filterStatistics)
+            let addOns = BrickSearchAddOns(enabled: options.profile.addOns.enabled, cancellation: options.profile.addOns.cancellation, progress: phaseProgress, tripletCount: options.profile.addOns.tripletCount, sidePairCapacity: options.profile.addOns.sidePairCapacity, filterStatistics: options.profile.addOns.filterStatistics, signposts: options.profile.addOns.signposts)
             for try await batch in EulerCore.batches(configuration, addOns: addOns) {
                 try Task.checkCancellation()
                 await progress.accept(batch)
