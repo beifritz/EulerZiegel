@@ -37,7 +37,7 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - SearchDispatcher: Interne Auswahl und Vorbereitung der Bereichsfunktion.
 - Add-on: Optionale, ergebnisneutrale Zusatzleistung eines Suchlaufs (Abbruch innerhalb eines Bereichs, Fortschritt, Tripelzahl, Seitenpaar-Reservierung); Hauptschalter `enabled`.
 - Grundfunktion: Suchweg ohne Add-ons; Abbruch nur noch zwischen Bereichen in `RangeExecutor`.
-- SearchHooks: Interne Einhängepunkte (`step`, `reserve`, `finish`) für Add-ons. `NoHooks` ergibt die Grundfunktion, `RuntimeHooks` bündelt alle Add-ons mit Laufzeitschaltern; je Suchweg zwei Spezialisierungen. Experiment `experiment/addons`, derzeit nur Gauß/SidePairs.
+- SearchHooks: Interne Einhängepunkte (`step`, `reserve`, `finish`) für Add-ons. `NoHooks` ergibt die Grundfunktion, `RuntimeHooks` bündelt alle Add-ons mit Laufzeitschaltern; je Suchweg zwei Spezialisierungen. Experiment `experiment/addons`: alle SidePairs-Suchwege; Direktsuchen noch mit Einzelwerten. Filter bleiben Suchvertrag, keine Hooks.
 - Bereichsausführung: `RangeExecutor` startet für `EulerCore.batches` begrenzt viele Worker und liefert fertige Bereiche.
 - EuclidDirectSearch / BruteForceDirectSearch: Interne direkte Suchverfahren; gemeinsame Bereichsverwaltung außerhalb der Berechnung.
 - BrickSearchBatch: Öffentliches Bereichsergebnis mit Ziegeln und optionaler Tripel-/Seitenpaaranzahl.

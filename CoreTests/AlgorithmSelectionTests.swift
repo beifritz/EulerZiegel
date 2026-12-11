@@ -190,7 +190,7 @@ extension AlgorithmSelectionTests {
             from: 3 * scale, to: maximum
         )
         let result = try EuclidSidePairSearch.searchSidePairs(configuration: config, largestEdges: (4 * scale)...(4 * scale),
-                                  primitives: [LegPair(high: 4, low: 3)])
+                                  primitives: [LegPair(high: 4, low: 3)], hooks: RuntimeHooks())
         #expect(result.sidePairCount == 1)
     }
 }

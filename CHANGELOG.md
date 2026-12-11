@@ -4,6 +4,19 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Experiment `experiment/addons`, Schritt 2 [VI]: Euklid- und Brute-Force-SidePairs
+  auf `SearchHooks` umgestellt; `SidePairCollector` hat nur noch die Hook-Variante
+  von `addPair`, Zählung liegt in `RuntimeHooks`. Filter bleiben Suchvertrag;
+  Abbruch in der Euklid-Vorbereitung bleibt fest. Einheitlicher Takt `& 255`:
+  Euklid prüft Abbruch häufiger (bisher je 1024 Paare), Brute Force seltener
+  (bisher je Kante). Hook-Tests über alle SidePairs-Wege, BF mit allen Filtern.
+- Messung Release, 1 Worker, Median aus 3 abwechselnden Läufen (develop → Experiment):
+  Euklid 1…10 Mio. aus 4,60 → 4,55 s, an 4,60 → 4,69 s (Nachmessung an 4,62 s
+  gegenüber develop 4,63 s; Streuung ±3 %); Brute Force 1…20.000 aus 0,344 → 0,344 s,
+  an 0,347 → 0,343 s; Gauß aus 8,78 → 8,75 s, an 8,72 → 8,71 s. Ziegellisten und
+  Tripelzahlen aller drei Wege identisch mit develop. Messprofile
+  `Misc/Addons-Euclid.json`, `Misc/Addons-BruteForce.json`.
+
 - Experiment `experiment/addons`, Schritt 1 (Gauß/SidePairs) [VI]: Add-ons über
   `SearchHooks` statt einzeln durchgereichter Parameter. `NoHooks` = Grundfunktion,
   `RuntimeHooks` = alle Add-ons mit Laufzeitschaltern; die eigentliche Arbeit liegt

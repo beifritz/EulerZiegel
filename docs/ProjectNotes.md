@@ -64,9 +64,10 @@ Offen für die Fortsetzung:
 
 ## Add-ons über Hooks
 
-- Experiment `experiment/addons`: Schritt 1 (Gauß/SidePairs) umgesetzt und gemessen,
-  siehe `docs/Experimente/AddonsAuswertung.md`. Offen: Euklid und Brute Force
-  umstellen, Filterfrage bei Brute Force, Messung mit vielen Workern, Signposts.
+- Experiment `experiment/addons`: alle SidePairs-Suchwege (Gauß, Euklid, Brute Force)
+  über Hooks umgesetzt und gemessen, siehe `docs/Experimente/AddonsAuswertung.md`.
+  Filter bleiben Suchvertrag [VI]. Offen: Direktsuchen, optionaler Zähl-Hook für
+  Filtertreffer (GUI), Messung mit vielen Workern, Signposts je Bereich.
 
 ## Nächstes
 
