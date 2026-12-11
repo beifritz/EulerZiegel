@@ -55,7 +55,7 @@ struct AlgorithmSelectionTests {
     @Test("Alle Suchwege liefern für begrenzte und schmale Bereiche dieselben Ergebnisse",
           arguments: [1...1, 3...4, 100...1000, 34_567...45_987, 100_000...100_000, 100_000...100_002])
     func boundedAndNarrowRanges(bounds: ClosedRange<Edge>) async throws {
-        let expected = try BruteForceDirectSearch.scan(from: bounds.lowerBound, to: bounds.upperBound, filters: []).sorted()
+        let expected = try BruteForceDirectSearch.scan(from: bounds.lowerBound, to: bounds.upperBound, filters: [], hooks: NoHooks()).sorted()
         if bounds == 100...1000 {
             let known = [(275, 252, 240), (550, 504, 480), (693, 480, 140),
                          (720, 351, 132), (792, 231, 160), (825, 756, 720), (960, 468, 176)]
@@ -91,7 +91,7 @@ struct AlgorithmSelectionTests {
 
     @Test(arguments: [(1, 3), (1, 240), (44, 240), (45, 240), (88, 480), (100, 300), (240, 240), (239, 240), (1, 1000)])
     func algorithmsAgree(bounds: (Edge, Edge)) async throws {
-        let reference = try BruteForceDirectSearch.scan(from: bounds.0, to: bounds.1, filters: [])
+        let reference = try BruteForceDirectSearch.scan(from: bounds.0, to: bounds.1, filters: [], hooks: NoHooks())
         let expectedCount = try EuclidDirectSearch.generateLegPairs(
             aStart: bounds.0, aEnd: bounds.1
         ).count
@@ -199,7 +199,7 @@ extension AlgorithmSelectionTests {
       arguments: [BrickSearchAlgorithm.euclid, .bruteForce])
 func directRangeCoverage(algorithm: BrickSearchAlgorithm) async throws {
     for bounds in [1...480, 44...240, 45...240, 88...480, 240...240] {
-        let expected = try BruteForceDirectSearch.scan(from: bounds.lowerBound, to: bounds.upperBound, filters: [])
+        let expected = try BruteForceDirectSearch.scan(from: bounds.lowerBound, to: bounds.upperBound, filters: [], hooks: NoHooks())
         let count = try EuclidDirectSearch.generateLegPairs(aStart: bounds.lowerBound, aEnd: bounds.upperBound).count
         for size in [1, 71, 1000] {
             let config = try BrickSearchConfiguration(from: bounds.lowerBound, to: bounds.upperBound,
@@ -229,9 +229,9 @@ func directRangeCancellation(algorithm: BrickSearchAlgorithm) async throws {
         withUnsafeCurrentTask { $0?.cancel() }
         switch algorithm {
         case .euclid:
-            _ = try EuclidDirectSearch.scan(prepared, largestEdges: 1...1000)
+            _ = try EuclidDirectSearch.scan(prepared, largestEdges: 1...1000, hooks: RuntimeHooks())
         case .bruteForce:
-            _ = try BruteForceDirectSearch.scan(from: 1, to: 1000, filters: [], largestEdges: 1...1000)
+            _ = try BruteForceDirectSearch.scan(from: 1, to: 1000, filters: [], largestEdges: 1...1000, hooks: RuntimeHooks())
         case .gaussian:
             // Gauß hat keinen Direktmodus; Abbruch prüft explicitAlgorithmCancellation.
             preconditionFailure("Gauß ist kein Argument dieses Tests")

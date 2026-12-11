@@ -85,7 +85,7 @@ struct ScanLifecycleTests {
         model.profile.end = 1000
         model.scan()
         await model.scanTask?.value
-        let expected = try BruteForceDirectSearch.scan(from: 1, to: 1000, filters: [])
+        let expected = try BruteForceDirectSearch.scan(from: 1, to: 1000, filters: [], hooks: NoHooks())
         #expect(model.rows.map(\.brick) == expected)
         #expect(model.brickCount == 10)
         let ids = Set(model.rows.map(\.id))

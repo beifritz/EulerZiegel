@@ -1,4 +1,4 @@
-/// Einhängepunkte für Add-ons eines Seitenpaar-Suchwegs.
+/// Einhängepunkte für Add-ons eines Suchwegs.
 ///
 /// Ein Suchweg ist generisch über seine Hooks und wird je Variante getrennt
 /// spezialisiert: `NoHooks` ergibt die Grundfunktion ohne Zusatzarbeit,
@@ -13,22 +13,38 @@ protocol SearchHooks {
     /// - Throws: `CancellationError` bei Task-Abbruch.
     func step(_ offset: Int, of total: Int) throws
 
+    /// Meldet einen Schritt einer inneren Schleife; nur Abbruch, gleicher Takt.
+    /// - Parameter index: Nullbasierte Position in der inneren Schleife.
+    /// - Throws: `CancellationError` bei Task-Abbruch.
+    func checkpoint(_ index: Int) throws
+
+    /// Ob ein Suchweg mit eigener Zählung Tripel zählen soll.
+    var countsTriplets: Bool { get }
+
     /// Bereitet eine Partnerzeile vor dem Eintragen vor.
     /// - Parameter row: Partnerzeile der größten Kante.
     func reserve(_ row: inout [Side])
 
-    /// Schließt einen Bereich ab.
+    /// Schließt einen SidePairs-Bereich ab.
     /// - Parameter pairs: Partnerlisten des Bereichs.
     /// - Returns: Anzahl der Seitenpaare, sofern gezählt.
     /// - Throws: `CancellationError` bei Task-Abbruch während der Zählung.
     func finish(pairs: SidePairCollector.SidePairs) throws -> Int?
+
+    /// Schließt einen Bereich mit selbst gezählten Tripeln ab.
+    /// - Parameter count: Gezählte Tripel; ohne `countsTriplets` bedeutungslos.
+    /// - Returns: Anzahl der Tripel, sofern gezählt.
+    func finish(count: Int) -> Int?
 }
 
 /// Grundfunktion ohne Add-ons; alle Einhängepunkte entfallen nach dem Einbetten.
 struct NoHooks: SearchHooks {
     @inline(__always) func step(_ offset: Int, of total: Int) throws {}
+    @inline(__always) func checkpoint(_ index: Int) throws {}
+    @inline(__always) var countsTriplets: Bool { false }
     @inline(__always) func reserve(_ row: inout [Side]) {}
     @inline(__always) func finish(pairs: SidePairCollector.SidePairs) throws -> Int? { nil }
+    @inline(__always) func finish(count: Int) -> Int? { nil }
 }
 
 /// Alle Add-ons mit Laufzeitschaltern.
@@ -75,13 +91,23 @@ struct RuntimeHooks: SearchHooks {
         if progress != nil { reportProgress(Double(offset) / Double(total)) }
     }
 
+    @inline(__always) func checkpoint(_ index: Int) throws {
+        if cancellation && index & 255 == 0 { try checkCancellation() }
+    }
+
+    var countsTriplets: Bool { tripletCount }
+
     @inline(__always) func reserve(_ row: inout [Side]) {
         if sidePairCapacity > 0 && row.isEmpty { reserveRow(&row) }
     }
 
     func finish(pairs: SidePairCollector.SidePairs) throws -> Int? {
+        finish(count: tripletCount ? try countTriplets(pairs) : 0)
+    }
+
+    func finish(count: Int) -> Int? {
         if progress != nil { reportProgress(1) }
-        return tripletCount ? try countTriplets(pairs) : nil
+        return tripletCount ? count : nil
     }
 
     @inline(never) private func checkCancellation() throws {

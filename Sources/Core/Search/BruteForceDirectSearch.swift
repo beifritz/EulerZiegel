@@ -16,15 +16,15 @@ enum BruteForceDirectSearch {
     ///   - upperBound: Größte Kante.
     ///   - filters: Optionale Paritäts- und Residuenfilter.
     ///   - largestEdges: Optionaler Teilbereich für a; b und c behalten die globalen Grenzen.
-    ///   - progress: Optionaler Arbeitsstand des Teilbereichs.
+    ///   - hooks: Add-ons; `NoHooks` ergibt die Grundfunktion.
     /// - Returns: Kanonisch sortierte Ziegel.
-    /// - Throws: `CancellationError` bei Task-Abbruch.
-	static func scan(
+    /// - Throws: `CancellationError` bei Task-Abbruch, sofern die Hooks ihn prüfen.
+	static func scan<H: SearchHooks>(
 		from lowerBound: Edge,
 		to upperBound: Edge,
 		filters: BrickSearchFilters,
         largestEdges: ClosedRange<Edge>? = nil,
-        progress: ((Double) -> Void)? = nil
+        hooks: H
 	) throws -> [Brick] {
 		guard lowerBound > 0, lowerBound < upperBound, upperBound <= EulerCore.maximumEdge,
               upperBound - lowerBound >= 2 else { return [] }
@@ -35,10 +35,7 @@ enum BruteForceDirectSearch {
         let last = min(upperBound, largestEdges?.upperBound ?? upperBound)
         guard first <= last else { return [] }
         for a in first...last {
-            try Task.checkCancellation()
-            if (a - first) & 255 == 0 {
-                progress?(Double(a - first) / Double(last - first + 1))
-            }
+            try hooks.step(a - first, of: last - first + 1)
 			let aSide = Side(a)
             let aSquare = aSide.square
 			let bRange = lowerBound..<a
@@ -85,8 +82,28 @@ enum BruteForceDirectSearch {
 			}
 		}
 
+		_ = hooks.finish(count: 0)
 		return bricks
 	}
+
+    /// Bereitet die Bereichsfunktion für den Suchlauf vor; ohne Tripelzählung.
+    /// - Parameters:
+    ///   - configuration: Globale Suchkonfiguration mit Filtern.
+    ///   - addOns: Add-on-Einstellungen; ausgeschaltet läuft die Grundfunktion.
+    /// - Returns: Bereichsfunktion für die direkte Kantenprüfung.
+    /// - Throws: `CancellationError` bei Task-Abbruch.
+    static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
+        try Task.checkCancellation()
+        let lower = configuration.edges.lowerBound, upper = configuration.edges.upperBound
+        guard addOns.enabled else {
+            return { range in
+                RangeResult(largestEdgeRange: range, bricks: try scan(from: lower, to: upper, filters: configuration.filters, largestEdges: range, hooks: NoHooks()))
+            }
+        }
+        return { range in
+            RangeResult(largestEdgeRange: range, bricks: try scan(from: lower, to: upper, filters: configuration.filters, largestEdges: range, hooks: RuntimeHooks(addOns, range: range)))
+        }
+    }
 
 	private static func firstEven(in range: Range<Edge>) -> Edge? {
 		guard !range.isEmpty else { return nil }
