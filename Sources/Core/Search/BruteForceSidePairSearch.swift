@@ -7,16 +7,16 @@ enum BruteForceSidePairSearch {
     ///   - hooks: Add-ons; `NoHooks` ergibt die Grundfunktion. Enthält danach die Filterstatistik.
     /// - Returns: Anzahl der Seitenpaare, sofern gezählt, und Ziegel ohne festgelegte Reihenfolge.
     /// - Throws: CancellationError bei Task-Abbruch, sofern die Hooks ihn prüfen.
-    static func searchSidePairs<H: SearchHooks>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, hooks: inout H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
+    static func searchSidePairs<H: SearchHooks>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
         var pairs = SidePairCollector.SidePairs(repeating: [], count: largestEdges.count)
         var bricks: [Brick] = []
         try findPairs(configuration: configuration, largestEdges: largestEdges,
-                      pairs: &pairs, bricks: &bricks, hooks: &hooks)
+                      pairs: &pairs, bricks: &bricks, hooks: hooks)
         return (try hooks.finish(pairs: pairs), bricks)
     }
 
     /// Findet Seitenpaare durch direkte Prüfung ihrer Flächendiagonale.
-    private static func findPairs<H: SearchHooks>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, pairs: inout SidePairCollector.SidePairs, bricks: inout [Brick], hooks: inout H) throws {
+    private static func findPairs<H: SearchHooks>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, pairs: inout SidePairCollector.SidePairs, bricks: inout [Brick], hooks: H) throws {
         let minimum = configuration.edges.lowerBound
         for a in largestEdges {
             try hooks.step(a - largestEdges.lowerBound, of: largestEdges.count)
@@ -50,14 +50,19 @@ enum BruteForceSidePairSearch {
         try Task.checkCancellation()
         guard addOns.enabled else {
             return { range in
-                var hooks = NoHooks()
-                let result = try searchSidePairs(configuration: configuration, largestEdges: range, hooks: &hooks)
+                let result = try searchSidePairs(configuration: configuration, largestEdges: range, hooks: NoHooks())
+                return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount)
+            }
+        }
+        guard addOns.filterStatistics else {
+            return { range in
+                let result = try searchSidePairs(configuration: configuration, largestEdges: range, hooks: RuntimeHooks(addOns, range: range))
                 return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount)
             }
         }
         return { range in
-            var hooks = RuntimeHooks(addOns, range: range)
-            let result = try searchSidePairs(configuration: configuration, largestEdges: range, hooks: &hooks)
+            let hooks = FilterCountingHooks(RuntimeHooks(addOns, range: range))
+            let result = try searchSidePairs(configuration: configuration, largestEdges: range, hooks: hooks)
             return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount,
                                filterStatistics: hooks.filterStatistics)
         }

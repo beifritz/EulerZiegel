@@ -378,17 +378,15 @@ struct SearchHookTests {
         case (.sidePairs, .euclid):
             return try EuclidSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: range, primitives: prepared.primitives, hooks: hooks)
         case (.sidePairs, .bruteForce):
-            var hooks = hooks
-            return try BruteForceSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: range, hooks: &hooks)
+            return try BruteForceSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: range, hooks: hooks)
         case (.sidePairs, .gaussian):
             return try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: range, hooks: hooks)
         case (.direct, .euclid):
             let result = try EuclidDirectSearch.scan(prepared.euclidGraph, largestEdges: range, hooks: hooks)
             return (result.sidePairCount, result.bricks)
         case (.direct, _):
-            var hooks = hooks
             let bricks = try BruteForceDirectSearch.scan(from: configuration.edges.lowerBound, to: configuration.edges.upperBound,
-                                                         filters: configuration.filters, largestEdges: range, hooks: &hooks)
+                                                         filters: configuration.filters, largestEdges: range, hooks: hooks)
             return (nil, bricks)
         }
     }
@@ -456,11 +454,11 @@ struct FilterStatisticsTests {
     @Test("SidePairs: Zählwerte sind konsistent und ändern keine Ergebnisse", arguments: filters)
     func sidePairs(filters: BrickSearchFilters) throws {
         let configuration = try BrickSearchConfiguration(from: 44, to: 1_200, algorithm: .bruteForce, filters: filters)
-        var plain = RuntimeHooks()
-        let base = try BruteForceSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 300...1_200, hooks: &plain)
+        let plain = RuntimeHooks()
+        let base = try BruteForceSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 300...1_200, hooks: plain)
         #expect(plain.filterStatistics == nil)
-        var counting = RuntimeHooks(filterStatistics: true)
-        let result = try BruteForceSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 300...1_200, hooks: &counting)
+        let counting = FilterCountingHooks(RuntimeHooks())
+        let result = try BruteForceSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 300...1_200, hooks: counting)
         let statistics = try #require(counting.filterStatistics)
         #expect(result.bricks.sorted() == base.bricks.sorted())
         #expect(statistics.candidates == statistics.parityRejected + statistics.residueRejected + statistics.squareChecks)
@@ -472,8 +470,8 @@ struct FilterStatisticsTests {
     @Test("Direkt: Zählwerte sind konsistent und ändern keine Ergebnisse", arguments: filters)
     func direct(filters: BrickSearchFilters) throws {
         let base = try BruteForceDirectSearch.scan(from: 44, to: 700, filters: filters)
-        var counting = RuntimeHooks(filterStatistics: true)
-        let bricks = try BruteForceDirectSearch.scan(from: 44, to: 700, filters: filters, hooks: &counting)
+        let counting = FilterCountingHooks(RuntimeHooks())
+        let bricks = try BruteForceDirectSearch.scan(from: 44, to: 700, filters: filters, hooks: counting)
         let statistics = try #require(counting.filterStatistics)
         #expect(bricks.sorted() == base.sorted())
         #expect(statistics.parityRejected == 0)

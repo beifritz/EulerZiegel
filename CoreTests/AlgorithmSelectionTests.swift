@@ -231,8 +231,7 @@ func directRangeCancellation(algorithm: BrickSearchAlgorithm) async throws {
         case .euclid:
             _ = try EuclidDirectSearch.scan(prepared, largestEdges: 1...1000, hooks: RuntimeHooks())
         case .bruteForce:
-            var hooks = RuntimeHooks()
-            _ = try BruteForceDirectSearch.scan(from: 1, to: 1000, filters: [], largestEdges: 1...1000, hooks: &hooks)
+            _ = try BruteForceDirectSearch.scan(from: 1, to: 1000, filters: [], largestEdges: 1...1000, hooks: RuntimeHooks())
         case .gaussian:
             // Gauß hat keinen Direktmodus; Abbruch prüft explicitAlgorithmCancellation.
             preconditionFailure("Gauß ist kein Argument dieses Tests")

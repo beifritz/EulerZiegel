@@ -44,8 +44,7 @@ func searchAll(_ configuration: BrickSearchConfiguration) async throws -> TestSe
 // Referenzaufruf der direkten Brute Force ohne Add-ons.
 extension BruteForceDirectSearch {
     static func scan(from lowerBound: Edge, to upperBound: Edge, filters: BrickSearchFilters) throws -> [Brick] {
-        var hooks = NoHooks()
-        return try scan(from: lowerBound, to: upperBound, filters: filters, hooks: &hooks)
+        try scan(from: lowerBound, to: upperBound, filters: filters, hooks: NoHooks())
     }
 }
 

@@ -37,8 +37,11 @@ protocol SearchHooks {
     func finish(count: Int) -> Int?
 
     /// Zählt einen Schritt der Brute-Force-Filter; nur beobachtend.
+    ///
+    /// Nicht mutierend, damit der Compiler die Schalterabfrage aus der inneren
+    /// Schleife ziehen kann; gezählt wird in einem Referenzobjekt.
     /// - Parameter event: Art des Schritts.
-    mutating func countFilter(_ event: FilterEvent)
+    func countFilter(_ event: FilterEvent)
 
     /// Gesammelte Filterstatistik, sofern eingeschaltet.
     var filterStatistics: BrickSearchFilterStatistics? { get }
@@ -57,7 +60,7 @@ struct NoHooks: SearchHooks {
     @inline(__always) func reserve(_ row: inout [Side]) {}
     @inline(__always) func finish(pairs: SidePairCollector.SidePairs) throws -> Int? { nil }
     @inline(__always) func finish(count: Int) -> Int? { nil }
-    @inline(__always) mutating func countFilter(_ event: FilterEvent) {}
+    @inline(__always) func countFilter(_ event: FilterEvent) {}
     @inline(__always) var filterStatistics: BrickSearchFilterStatistics? { nil }
 }
 
@@ -74,10 +77,6 @@ struct RuntimeHooks: SearchHooks {
     let tripletCount: Bool
     /// Reservierte Plätze je neu belegter Zeile; 0 deaktiviert die Reservierung.
     let sidePairCapacity: Int
-    /// Zählt die Arbeit der Brute-Force-Filter.
-    let countsFilters: Bool
-    /// Bisher gezählte Filterschritte des Bereichs.
-    private var statistics = BrickSearchFilterStatistics()
 
     /// Erstellt Hooks mit einzelnen Schaltern.
     /// - Parameters:
@@ -85,13 +84,11 @@ struct RuntimeHooks: SearchHooks {
     ///   - progress: Optionale Rückmeldung des Arbeitsstands.
     ///   - tripletCount: Zählt die Seitenpaare.
     ///   - sidePairCapacity: Reservierte Plätze je neu belegter Zeile.
-    ///   - filterStatistics: Zählt die Arbeit der Brute-Force-Filter.
-    init(cancellation: Bool = true, progress: ((Double) -> Void)? = nil, tripletCount: Bool = true, sidePairCapacity: Int = 0, filterStatistics: Bool = false) {
+    init(cancellation: Bool = true, progress: ((Double) -> Void)? = nil, tripletCount: Bool = true, sidePairCapacity: Int = 0) {
         self.cancellation = cancellation
         self.progress = progress
         self.tripletCount = tripletCount
         self.sidePairCapacity = sidePairCapacity
-        self.countsFilters = filterStatistics
     }
 
     /// Erstellt Hooks aus den öffentlichen Add-on-Einstellungen für einen Bereich.
@@ -102,8 +99,7 @@ struct RuntimeHooks: SearchHooks {
         self.init(cancellation: addOns.cancellation,
                   progress: addOns.progress.map { progress in { progress.update(range: range, fraction: $0) } },
                   tripletCount: addOns.tripletCount,
-                  sidePairCapacity: addOns.sidePairCapacity,
-                  filterStatistics: addOns.filterStatistics)
+                  sidePairCapacity: addOns.sidePairCapacity)
     }
 
     @inline(__always) func step(_ offset: Int, of total: Int) throws {
@@ -131,21 +127,9 @@ struct RuntimeHooks: SearchHooks {
         return tripletCount ? count : nil
     }
 
-    @inline(__always) mutating func countFilter(_ event: FilterEvent) {
-        if countsFilters { record(event) }
-    }
-
-    var filterStatistics: BrickSearchFilterStatistics? { countsFilters ? statistics : nil }
-
-    @inline(never) private mutating func record(_ event: FilterEvent) {
-        switch event {
-        case .candidate: statistics.candidates += 1
-        case .parityRejected: statistics.parityRejected += 1
-        case .residueRejected: statistics.residueRejected += 1
-        case .squareCheck: statistics.squareChecks += 1
-        case .hit: statistics.hits += 1
-        }
-    }
+    /// Die Filterstatistik liegt in `FilterCountingHooks`; hier entfällt jede Prüfung.
+    @inline(__always) func countFilter(_ event: FilterEvent) {}
+    @inline(__always) var filterStatistics: BrickSearchFilterStatistics? { nil }
 
     @inline(never) private func checkCancellation() throws {
         try Task.checkCancellation()
@@ -167,5 +151,51 @@ struct RuntimeHooks: SearchHooks {
             count += partners.count
         }
         return count
+    }
+}
+
+/// Ergänzt beliebige Hooks um die Filterstatistik der Brute Force.
+///
+/// Als eigener Typ statt Laufzeitschalter: Schon eine nicht genommene
+/// Verzweigung je Kandidat verlangsamte die innerste Schleife messbar
+/// (BF/SidePairs 1…20.000 um etwa 50 %). Brute Force wählt diese Variante nur
+/// bei eingeschalteter Statistik.
+struct FilterCountingHooks<Base: SearchHooks>: SearchHooks {
+    /// Hooks für alle übrigen Add-ons.
+    let base: Base
+    /// Zähler des Bereichs.
+    private let counter = FilterCounter()
+
+    /// Erstellt die Hooks mit leerer Statistik.
+    /// - Parameter base: Hooks für alle übrigen Add-ons.
+    init(_ base: Base) {
+        self.base = base
+    }
+
+    @inline(__always) func step(_ offset: Int, of total: Int) throws { try base.step(offset, of: total) }
+    @inline(__always) func checkpoint(_ index: Int) throws { try base.checkpoint(index) }
+    @inline(__always) var countsTriplets: Bool { base.countsTriplets }
+    @inline(__always) func reserve(_ row: inout [Side]) { base.reserve(&row) }
+    func finish(pairs: SidePairCollector.SidePairs) throws -> Int? { try base.finish(pairs: pairs) }
+    func finish(count: Int) -> Int? { base.finish(count: count) }
+    @inline(__always) func countFilter(_ event: FilterEvent) { counter.record(event) }
+    var filterStatistics: BrickSearchFilterStatistics? { counter.statistics }
+}
+
+/// Zähler der Brute-Force-Filter eines Bereichs; gehört genau einem Worker.
+final class FilterCounter {
+    /// Bisher gezählte Filterschritte.
+    private(set) var statistics = BrickSearchFilterStatistics()
+
+    /// Zählt einen Schritt; nicht eingebettet, damit er im Profiler sichtbar bleibt.
+    /// - Parameter event: Art des Schritts.
+    @inline(never) func record(_ event: FilterEvent) {
+        switch event {
+        case .candidate: statistics.candidates += 1
+        case .parityRejected: statistics.parityRejected += 1
+        case .residueRejected: statistics.residueRejected += 1
+        case .squareCheck: statistics.squareChecks += 1
+        case .hit: statistics.hits += 1
+        }
     }
 }
