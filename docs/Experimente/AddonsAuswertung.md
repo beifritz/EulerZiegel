@@ -120,10 +120,19 @@ develop per Git-Worktree zweimal gemessen; Mittelwert (relative Standardabweichu
 | BF/SidePairs 1…20.000 | 0,319 s (0,9 %) | 0,317 s (0,1 %) | 0,318 s (0,6 %) | 0,317 s (0,2 %) |
 | BF/SidePairs + Filterstatistik | – | – | – | 0,760 s (0,4 %) |
 
+Brute Force ab 2026-12-11 mit 1…30.000 (492 Ziegel) statt 1…20.000, weil die
+kurzen Läufe zu stark schwankten [VI]; develop dafür lokal mit gleicher Grenze:
+
+| Test (1…30.000) | develop | Experiment Grundfunktion | Experiment Add-ons an |
+| --- | --- | --- | --- |
+| BF/Direkt | 1,259 s (0,4 %) | 1,256 s (0,6 %) | 1,256 s (0,5 %) |
+| BF/SidePairs | 0,714 s (0,2 %) | 0,715 s (0,7 %) | 0,714 s (0,6 %) |
+| BF/SidePairs + Filterstatistik | – | – | 1,708 s (0,4 %) |
+
 - Grundfunktion: Experiment und develop innerhalb der Streuung gleich.
 - Add-ons an (Abbruch, Fortschritt, Tripelzahl, Reservierung 4): ohne messbare
   Mehrkosten gegenüber der Grundfunktion.
-- Filterstatistik: das 2,4-Fache, wie in der CLI-Messung.
+- Filterstatistik: das 2,4-Fache, wie in der CLI-Messung (bei 30.000: 1,708 / 0,714 s).
 
 ## c) GUI
 

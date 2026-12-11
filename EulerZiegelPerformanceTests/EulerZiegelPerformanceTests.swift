@@ -4,7 +4,7 @@ import EulerZiegelCore
 
 final class EulerZiegelPerformanceTests: XCTestCase {
     private let euclidConfiguration: (upper: Int, count: Int) = (300_000, 5_268)
-    private let bruteForceConfiguration: (upper: Int, count: Int) = (20_000, 320)
+    private let bruteForceConfiguration: (upper: Int, count: Int) = (30_000, 492)
 
     func testEuclidDirect() throws {
         let configuration = try makeConfiguration(algorithm: .euclid, mode: .direct, upperBound: euclidConfiguration.upper)

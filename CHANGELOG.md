@@ -10,6 +10,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   10 Iterationen: Grundfunktion und Add-ons an innerhalb der Streuung gleich
   (z. B. Gauß/SidePairs 0,372 / 0,374 / 0,372 s, BF/SidePairs 0,319 / 0,318 /
   0,317 s); Filterstatistik 0,760 s. Tabelle in `docs/Experimente/AddonsAuswertung.md`.
+- Brute-Force-Performance-Tests auf 1…30.000 (492 Ziegel) angehoben, da 1…20.000
+  zu stark schwankte [VI]; Baselines neu gesetzt. develop (lokal gleiche Grenze)
+  gegen Experiment: BF/Direkt 1,259 / 1,256 s, BF/SidePairs 0,714 / 0,715 s,
+  mit Add-ons 1,256 / 0,714 s, Filterstatistik 1,708 s.
 
 - Experiment `experiment/addons`, Schritt 3 [VI]:
   - Euklid/Direkt und Brute Force/Direkt auf `SearchHooks`; `SearchHooks` um
