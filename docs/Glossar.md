@@ -35,9 +35,12 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - MN-Filter: Für Euklid/MN sind derzeit keine optionalen Filter verfügbar; die Paritäts- und Residuenfilter sind für Brute Force wählbar.
 
 - SearchDispatcher: Interne Auswahl und Vorbereitung der Bereichsfunktion.
-- Add-on: Optionale, ergebnisneutrale Zusatzleistung eines Suchlaufs (Abbruch innerhalb eines Bereichs, Fortschritt, Tripelzahl, Seitenpaar-Reservierung); Hauptschalter `enabled`.
-- Grundfunktion: Suchweg ohne Add-ons; Abbruch nur noch zwischen Bereichen in `RangeExecutor`.
-- SearchHooks: Interne Einhängepunkte (`step`, `reserve`, `finish`) für Add-ons. `NoHooks` ergibt die Grundfunktion, `RuntimeHooks` bündelt alle Add-ons mit Laufzeitschaltern; je Suchweg zwei Spezialisierungen. Experiment `experiment/addons`: alle SidePairs-Suchwege; Direktsuchen noch mit Einzelwerten. Filter bleiben Suchvertrag, keine Hooks.
+- Add-on: Optionale, ergebnisneutrale Zusatzleistung eines Suchlaufs (Abbruch innerhalb eines Bereichs, Fortschritt, Tripelzahl, Seitenpaar-Reservierung, Filterstatistik, Signposts); Hauptschalter `enabled`.
+- Grundfunktion: Suchweg ohne Add-ons; Abbruch nur noch zwischen Bereichen in `RangeExecutor` und in den Euklid-Vorbereitungen.
+- SearchHooks: Interne Einhängepunkte (`step`, `checkpoint`, `reserve`, `finish`, `countFilter`) für Add-ons aller fünf Suchwege. `NoHooks` ergibt die Grundfunktion, `RuntimeHooks` bündelt die Add-ons mit Laufzeitschaltern; je Suchweg zwei Spezialisierungen. Experiment `experiment/addons`. Filter bleiben Suchvertrag, keine Hooks.
+- FilterCountingHooks: Dekorator, der beliebige Hooks um die Filterstatistik ergänzt; nur Brute Force, nur bei eingeschalteter Statistik (dritte Spezialisierung), weil schon eine Laufzeitprüfung je Kandidat die innerste Schleife verlangsamt.
+- Filterstatistik (`BrickSearchFilterStatistics`): Beobachtete Arbeit der Brute-Force-Filter je Batch: Kandidaten, Paritäts- und Residuen-Ablehnungen, Quadratprüfungen, Treffer.
+- Signposts: Add-on `signposts`; `RangeExecutor` markiert `prepare` und jeden Bereich als `OSSignposter`-Intervall für Instruments.
 - Bereichsausführung: `RangeExecutor` startet für `EulerCore.batches` begrenzt viele Worker und liefert fertige Bereiche.
 - EuclidDirectSearch / BruteForceDirectSearch: Interne direkte Suchverfahren; gemeinsame Bereichsverwaltung außerhalb der Berechnung.
 - BrickSearchBatch: Öffentliches Bereichsergebnis mit Ziegeln und optionaler Tripel-/Seitenpaaranzahl.

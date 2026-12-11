@@ -4,6 +4,32 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Experiment `experiment/addons`, Schritt 3 [VI]:
+  - Euklid/Direkt und Brute Force/Direkt auf `SearchHooks`; `SearchHooks` um
+    `checkpoint`, `countsTriplets`, `finish(count:)` ergänzt. Der Dispatcher
+    reicht Add-ons an alle fünf Suchwege weiter. Euklid/Direkt prüft Abbruch
+    jetzt alle 256 statt 1024 Einträge.
+  - Filterstatistik (`BrickSearchFilterStatistics`, Profil `addOns.filterStatistics`,
+    CLI `--filter-stats`) als beobachtendes Brute-Force-Add-on. Erster Ansatz mit
+    Laufzeitprüfung je Kandidat in `RuntimeHooks` verlangsamte BF/SidePairs mit
+    Add-ons von 0,34 auf 0,50–0,54 s (auch bei ausgeschalteter Statistik); daher
+    eigener Dekorator `FilterCountingHooks`, danach 0,337 s wie develop.
+    Eingeschaltet: BF/SidePairs 0,80 s, BF/Direkt 1,45 s (1…20.000).
+  - Signposts (`addOns.signposts`, CLI `--signposts`) für `prepare` und je Bereich
+    im `RangeExecutor`. In dieser Umgebung nicht per xctrace verifiziert
+    (Log-Datenstrom-Fehler, `log stream` ohne Adminrechte).
+- Messung Release, Median aus 3, develop → Experiment, Add-ons aus / an:
+  - 1 Worker: Euklid/SidePairs 4,64 → 4,65 / 4,69 → 4,70 s; Gauß 8,76 → 8,81 /
+    8,81 → 8,82 s; BF/SidePairs 0,337 → 0,337 s (an); Euklid/Direkt 1…2 Mio.
+    5,74 → 5,62 / 5,74 → 5,73 s; BF/Direkt 0,572 → 0,577 s (an).
+  - 100 Mio., 100 Worker: Euklid 12,00 → 11,95 / 13,38 → 13,39 s; Gauß
+    16,42 → 16,32 / 16,50 → 16,79 s.
+  - Ziegellisten (Hash) aller fünf Wege identisch mit develop. Messprofile
+    `Misc/Addons-EuclidDirect.json`, `Misc/Addons-BruteForceDirect.json`.
+- Tests: Hook-Tests über alle fünf Suchwege; die direkte Brute Force dort auf
+  1…700 begrenzt, weil die größere Variante parallel laufende MainActor-Tests
+  mit 5-s-Frist verzögerte (`liveResultsAndStop` sporadisch rot).
+
 - Experiment `experiment/addons`, Schritt 2 [VI]: Euklid- und Brute-Force-SidePairs
   auf `SearchHooks` umgestellt; `SidePairCollector` hat nur noch die Hook-Variante
   von `addPair`, Zählung liegt in `RuntimeHooks`. Filter bleiben Suchvertrag;

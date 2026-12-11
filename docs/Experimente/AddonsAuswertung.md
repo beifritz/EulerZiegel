@@ -1,4 +1,4 @@
-# Auswertung: Experiment `experiment/addons` (SidePairs)
+# Auswertung: Experiment `experiment/addons`
 
 Stand 2026-12-11. Fragestellung [VI]: a) Lesbarkeit, b) Laufzeitkosten,
 c) spätere GUI-Visualisierung, d) Profiler/Flammendiagramm, e) Profile für Messungen.
@@ -74,10 +74,42 @@ Euklid-Nachmessung (Einzel-Add-ons):
   Laufzeit bleibt gleich, die Abbruchlatenz steigt mit der Kantengröße.
 - Ziegellisten (sortiert, Hash) und Tripelzahlen aller drei Wege identisch mit develop.
 
+### Schritt 3: alle fünf Suchwege, viele Worker
+
+Release-CLI, Median aus 3 abwechselnden Läufen; develop gegen Experiment.
+Brute Force mit dem Stand nach `FilterCountingHooks`.
+
+| Suchweg (1 Worker) | develop aus | Exp. aus | develop an | Exp. an |
+| --- | --- | --- | --- | --- |
+| Euklid/SidePairs 1…10 Mio. | 4,64 s | 4,65 s | 4,69 s | 4,70 s |
+| Gauß 1…10 Mio. | 8,76 s | 8,81 s | 8,81 s | 8,82 s |
+| BF/SidePairs 1…20.000 | 0,340 s | 0,342 s | 0,337 s | 0,337 s |
+| Euklid/Direkt 1…2 Mio. | 5,74 s | 5,62 s | 5,74 s | 5,73 s |
+| BF/Direkt 1…20.000 | 0,574 s | 0,574 s | 0,572 s | 0,577 s |
+
+| 100 Mio., 100 Worker | develop aus | Exp. aus | develop an | Exp. an |
+| --- | --- | --- | --- | --- |
+| Euklid | 12,00 s | 11,95 s | 13,38 s | 13,39 s |
+| Gauß | 16,42 s | 16,32 s | 16,50 s | 16,79 s |
+
+- Ziegellisten (Hash) aller fünf Wege identisch mit develop.
+- Bei vielen Workern kosten Fortschritt und Tripelzahl bei Euklid ~12 %, in
+  beiden Ständen gleich; Gauß „an“ +1,8 % bei ±0,5 s Streuung.
+- Lehre aus der Filterstatistik: Eine nicht genommene Verzweigung je Kandidat in
+  `RuntimeHooks` (Optional-Prüfung vor einem nicht eingebetteten Aufruf) machte
+  BF/SidePairs mit Add-ons 50 % langsamer, auch mit ausgeschalteter Statistik;
+  `mutating`/`inout` war nicht die Ursache. Abhilfe: eigener Typ
+  `FilterCountingHooks` (Dekorator), dritte Spezialisierung nur für BF.
+  Eingeschaltet kostet die Zählung das 2,4- bis 2,5-Fache
+  (BF/SidePairs 0,80 s, BF/Direkt 1,45 s), weil jedes Ereignis bewusst als
+  sichtbarer Aufruf zählt.
+- Faustregel: Add-ons in äußeren Schleifen dürfen Laufzeitschalter haben; in der
+  innersten Schleife braucht jedes Add-on einen eigenen Typ.
+
 ## c) GUI
 
-- Ein weiterer Hook-Typ kann Statistiken sammeln, ohne die Suchwege zu ändern.
-  Für die GUI wäre ein Ergebnisfeld je Bereich nötig (offen).
+- Umgesetzt als Vorstufe: `BrickSearchBatch.filterStatistics` je Bereich; CLI gibt
+  die Summe aus. Die GUI reicht das Profilfeld durch, stellt es aber noch nicht dar.
 
 ## d) Profiler
 
@@ -92,6 +124,13 @@ Euklid-Nachmessung (Einzel-Add-ons):
   `Addons-BruteForce.trace` hat nur 347 Samples (0,34 s); die seltenen Hook-Aufrufe
   werden dort nicht erfasst. Für BF wäre ein längerer Bereich nötig.
 - Die eingebetteten Taktprüfungen sind nur im A/B-Vergleich sichtbar.
+- Schritt 3: `misc/Profiler/Addons-BruteForce-lang.trace` (BF 1…60.000, Filterstatistik
+  an, 7.002 Samples) zeigt `FilterCounter.record` und `FilterCountingHooks.*`.
+  Im Binary: je Suchweg `NoHooks`/`RuntimeHooks`, für beide BF-Wege zusätzlich
+  `FilterCountingHooks<RuntimeHooks>`.
+- Signposts (`--signposts on`): `prepare` und `range` als Intervalle. In dieser
+  Umgebung nicht verifiziert (`Addons-Signposts.trace` ohne Signpost-Zeilen wegen
+  Log-Datenstrom-Fehler); Sichtprüfung in Instruments offen.
 
 ## e) Profile
 
@@ -101,7 +140,6 @@ Euklid-Nachmessung (Einzel-Add-ons):
 
 ## Offen
 
-- Direktsuchen (Euklid, Brute Force) auf Hooks umstellen; mehrere Schleifen mit
-  eigenen Takten.
-- Filter bleiben Suchvertrag [VI]; optional ein Zähl-Hook für Filtertreffer (GUI).
-- Messung mit vielen Workern; Signposts je Bereich für Instruments.
+- Entscheidung [VI]: Übernahme nach `develop` oder Archivierung.
+- Signposts in Instruments sichtprüfen.
+- Filterstatistik in der GUI darstellen.

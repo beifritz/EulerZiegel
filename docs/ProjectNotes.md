@@ -64,10 +64,12 @@ Offen für die Fortsetzung:
 
 ## Add-ons über Hooks
 
-- Experiment `experiment/addons`: alle SidePairs-Suchwege (Gauß, Euklid, Brute Force)
-  über Hooks umgesetzt und gemessen, siehe `docs/Experimente/AddonsAuswertung.md`.
-  Filter bleiben Suchvertrag [VI]. Offen: Direktsuchen, optionaler Zähl-Hook für
-  Filtertreffer (GUI), Messung mit vielen Workern, Signposts je Bereich.
+- Experiment `experiment/addons`: alle fünf Suchwege über Hooks, Filterstatistik
+  (Brute Force), Signposts je Bereich; gemessen mit einem und 100 Workern, siehe
+  `docs/Experimente/AddonsAuswertung.md`. Filter bleiben Suchvertrag [VI].
+  Offen: Entscheidung über Übernahme nach `develop`; Signposts in Instruments
+  sichtprüfen; Filterstatistik in der GUI darstellen; Fortschrittskosten bei
+  vielen Workern (Euklid ~12 %) unabhängig vom Experiment.
 
 ## Nächstes
 

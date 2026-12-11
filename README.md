@@ -91,8 +91,9 @@ enthalten weiterhin unformatierte Zahlen. `--workers` und `--range-size` erwarte
 nur direkte Brute Force liefert keinen Count. Seitenpaare entstehen pro Lauf,
 es gibt keinen dauerhaften Cache.
 
-`--profile` darf mit `--all`, `--add-ons on|off`, `--progress on|off`,
-`--triplet-count on|off` und `--side-pair-capacity <zahl>` kombiniert werden. Die Optionen überschreiben für diesen
+`--profile` darf mit `--all`, `--add-ons on|off`, `--cancellation on|off`,
+`--progress on|off`, `--triplet-count on|off`, `--filter-stats on|off`,
+`--signposts on|off` und `--side-pair-capacity <zahl>` kombiniert werden. Die Optionen überschreiben für diesen
 Lauf die Profileinstellungen. Nach der Suche zeigt die CLI
 eine sortierte Abschlussliste: ohne `--all` die ersten drei Ziegel, mit `--all`
 alle. Fortschritt, Ziegelzahl und Laufzeit stehen auf stderr und werden etwa
@@ -194,7 +195,9 @@ Profile verwenden ein gemeinsames JSON-Format ohne Versionsfeld, zum Beispiel:
     "cancellation": true,
     "progress": true,
     "tripletCount": true,
-    "sidePairCapacity": 4
+    "sidePairCapacity": 4,
+    "filterStatistics": false,
+    "signposts": false
   }
 }
 ```
@@ -203,16 +206,22 @@ Pflichtfelder: `name`, `start`, `end`, `algorithm`, `mode`.
 Eine fehlende `note` ist leer; sie lässt sich in der GUI mehrzeilig bearbeiten.
 Fehlende `filters`, `workers` und `rangeSize` erhalten `none`, 1 und 100.000.
 Ein fehlender Block `addOns` und fehlende Felder darin bedeuten `true`;
-`sidePairCapacity` erhält 4. `enabled` ist der Hauptschalter; aus läuft jeder
+`sidePairCapacity` erhält 4, `filterStatistics` und `signposts` erhalten `false`. `enabled` ist der Hauptschalter; aus läuft jeder
 Suchweg nur seine Grundfunktion. `cancellation` prüft innerhalb eines Bereichs auf
-Abbruch (alle SidePairs-Suchwege; zwischen Bereichen und in der Euklid-Vorbereitung
+Abbruch (alle Suchwege; zwischen Bereichen und in den Euklid-Vorbereitungen
 wird stets geprüft, die GUI schaltet
 ihn bei eingeschalteten Add-ons immer ein). Das frühere flache Format mit
 `progress`, `tripletCount`, `sidePairCapacity` oder `"addOns": true` auf oberster
 Ebene wird mit einer Fehlermeldung abgelehnt. `sidePairCapacity` legt die reservierten Plätze pro belegter
 Seitenpaarzeile fest; 0 deaktiviert die Reservierung. Negative Werte sind ungültig.
-Die CLI-Optionen `--add-ons`, `--cancellation`, `--progress`, `--triplet-count`
-(je `on|off`) und `--side-pair-capacity <zahl>` überschreiben die Profilwerte.
+`filterStatistics` zählt bei Brute Force Kandidaten, Paritäts- und
+Residuen-Ablehnungen, Quadratprüfungen und Treffer (CLI-Zeile „Filter:“); die
+Zählung kostet etwa das 2,5-Fache der Laufzeit. `signposts` markiert Vorbereitung
+und Bereiche als Intervalle (`de.beifritz.EulerZiegel`, Kategorie `Search`) für
+Instruments.
+Die CLI-Optionen `--add-ons`, `--cancellation`, `--progress`, `--triplet-count`,
+`--filter-stats`, `--signposts` (je `on|off`) und `--side-pair-capacity <zahl>`
+überschreiben die Profilwerte.
 Der Core prüft Grenzen und erlaubte
 Kombinationen; die Profilschicht prüft zusätzlich Format und Namen.
 
@@ -291,9 +300,10 @@ Tripelcount; die Ziegel innerhalb eines Batches haben keine garantierte Reihenfo
 Ohne Add-on-Einstellungen werden weder Fortschritt noch Tripelzahl erfasst;
 `tripletCount` ist dann `nil`. Ein optionales Fortschrittsobjekt wird über
 `BrickSearchAddOns` übergeben. `sidePairCapacity` reserviert bei SidePairs Plätze
-pro belegter Zeile; standardmäßig ist der Wert 0. `cancellation` prüft bei SidePairs
-innerhalb eines Bereichs auf Abbruch; die Direktsuchen prüfen weiterhin fest. Der Hauptschalter deaktiviert
-alle Zusatzleistungen.
+pro belegter Zeile; standardmäßig ist der Wert 0. `cancellation` prüft innerhalb
+eines Bereichs auf Abbruch. `filterStatistics` liefert bei Brute Force je Batch
+`BrickSearchFilterStatistics`; `signposts` markiert Bereiche für Instruments.
+Der Hauptschalter deaktiviert alle Zusatzleistungen.
 Mehrere Worker müssen nicht aufeinander warten. Die Folge beginnt
 ihre Arbeit beim Erstellen und unterstützt kooperativen Task-Abbruch.
 
