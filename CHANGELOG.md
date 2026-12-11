@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Performance-Tests aufgeteilt [VI]: `SearchPathPerformanceTests` (fünf Hauptwege
+  ohne Add-ons) und `AddOnPerformanceTests` (Add-on-Varianten, Filterstatistik),
+  gemeinsame Basis `SearchPerformanceTestCase`. Baselines auf die neuen
+  Klassennamen übertragen; alle 11 Tests grün, Messwerte unverändert
+  (z. B. BF/SidePairs 0,712 s, Gauß/SidePairs 0,368 s).
+
 - Signposts auf Kategorie „Points of Interest“ umgestellt [VI]: Mit der eigenen
   Kategorie `Search` erschienen die Intervalle im Time-Profiler-Template nicht.
 

@@ -109,6 +109,10 @@ Brute Force mit dem Stand nach `FilterCountingHooks`.
 ### Performance-Tests (XCTest, Release, 10 Iterationen)
 
 Schema `EulerZiegelPerformance`, ein Worker, ganzer Bereich als ein Bereich.
+Seit 2026-12-12 getrennt in `SearchPathPerformanceTests` (Grundfunktion, 5 Tests)
+und `AddOnPerformanceTests` (Add-ons, 6 Tests) mit gemeinsamer Basis
+`SearchPerformanceTestCase`; einzeln per
+`-only-testing:EulerZiegelPerformanceTests/<Klasse>` ausführbar.
 develop per Git-Worktree zweimal gemessen; Mittelwert (relative Standardabweichung).
 
 | Test | develop Lauf 1 | develop Lauf 2 | Experiment Grundfunktion | Experiment Add-ons an |
