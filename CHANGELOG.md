@@ -4,6 +4,24 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Experiment `experiment/addons`, Schritt 1 (Gauß/SidePairs) [VI]: Add-ons über
+  `SearchHooks` statt einzeln durchgereichter Parameter. `NoHooks` = Grundfunktion,
+  `RuntimeHooks` = alle Add-ons mit Laufzeitschaltern; die eigentliche Arbeit liegt
+  in nicht eingebetteten Methoden und erscheint im Time Profiler als eigene Frames
+  unter `searchSidePairs`. Abbruch innerhalb eines Bereichs ist neues Add-on
+  `cancellation` (`BrickSearchAddOns`, CLI `--cancellation on|off`, GUI immer an);
+  zwischen Bereichen prüft `RangeExecutor` weiterhin. Euklid und Brute Force
+  unverändert; Filter bleiben vorerst außerhalb der Add-ons.
+- Profilformat: Add-ons als Block `addOns` (`enabled`, `cancellation`, `progress`,
+  `tripletCount`, `sidePairCapacity`); das flache Altformat wird abgelehnt
+  (harter Bruch, alle Profile migriert). Neues Messprofil `Misc/Addons-Gauss.json`.
+- Messung Release, Gauß 1…10 Mio., 1 Worker, Bereiche zu 1 Mio., Median aus 3
+  abwechselnden Läufen: develop aus 8,74 s / an 8,71 s; Experiment `NoHooks` 8,71 s,
+  alle an 8,68 s, `RuntimeHooks` ohne Add-on 8,74 s, nur Abbruch 8,75 s, nur
+  Fortschritt 8,73 s, nur Tripelzahl 8,84 s, nur Reservierung 8,57 s.
+  Unterschiede ≤ ~2 %; keine messbaren Kosten der Hooks. Alle Varianten liefern
+  dieselben 180.953 Ziegel. Auswertung in `docs/Experimente/AddonsAuswertung.md`.
+
 - Seitenpaare als `LegPair` weitergeben: `SidePairCollector.addPair(_:)` erhält das
   Paar statt `high`/`low`, neu ist `Brick(uncheckedPair:c:)`. Euklid-, Gauß- und
   Brute-Force-Seitenpaarsuche umgestellt; Direktsuchen bleiben bei

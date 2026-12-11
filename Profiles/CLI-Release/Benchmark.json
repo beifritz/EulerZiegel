@@ -1,10 +1,17 @@
 {
-  "name": "Benchmark",
-  "start": 1,
-  "end": 10000000,
-  "algorithm": "euclid",
-  "mode": "side-pairs",
-  "filters": "none",
-  "workers": 100,
-  "rangeSize": 100000
+  "addOns" : {
+    "cancellation" : true,
+    "enabled" : true,
+    "progress" : true,
+    "sidePairCapacity" : 4,
+    "tripletCount" : true
+  },
+  "algorithm" : "euclid",
+  "end" : 10000000,
+  "filters" : "none",
+  "mode" : "side-pairs",
+  "name" : "Benchmark",
+  "rangeSize" : 100000,
+  "start" : 1,
+  "workers" : 100
 }

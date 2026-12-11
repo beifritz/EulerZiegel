@@ -99,7 +99,7 @@ struct GaussianSidePairSearchTests {
             var lower = range.lowerBound
             while lower <= range.upperBound {
                 let upper = min(lower + size - 1, range.upperBound)
-                let result = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: lower...upper)
+                let result = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: lower...upper, hooks: RuntimeHooks())
                 bricks += result.bricks
                 count += result.sidePairCount ?? 0
                 lower = upper + 1
@@ -118,7 +118,7 @@ struct GaussianSidePairSearchTests {
         let configuration = try BrickSearchConfiguration(from: 1, to: range.upperBound)
         let primitives = try EuclidSidePairSearch.primitivePairs(maxEdge: range.upperBound)
         let euclid = try EuclidSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: range, primitives: primitives)
-        let gauss = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: range)
+        let gauss = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: range, hooks: RuntimeHooks())
         #expect(gauss.bricks.sorted() == euclid.bricks.sorted())
         #expect(gauss.sidePairCount == euclid.sidePairCount)
         #expect(!gauss.bricks.isEmpty)
@@ -129,9 +129,56 @@ struct GaussianSidePairSearchTests {
         let configuration = try BrickSearchConfiguration(from: 1, to: 300)
         let worker = try GaussianSidePairSearch.prepare(configuration)
         let result = try await worker(1...300)
-        let direct = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 1...300)
+        let direct = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 1...300, hooks: RuntimeHooks())
         #expect(result.bricks.sorted() == direct.bricks.sorted())
         #expect(result.largestEdgeRange == 1...300)
+    }
+}
+
+@Suite("Gauß-Add-ons über Hooks")
+struct GaussianHookTests {
+    /// Sammelt Fortschrittsmeldungen eines synchronen Suchlaufs.
+    private final class Fractions { var values: [Double] = [] }
+
+    @Test("Alle Hook-Varianten liefern dieselben Ziegel")
+    func variantsMatch() throws {
+        let configuration = try BrickSearchConfiguration(from: 1, to: 3_000)
+        let range = 1...3_000
+        let base = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: range, hooks: NoHooks())
+        #expect(base.sidePairCount == nil)
+        let counted = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: range, hooks: RuntimeHooks())
+        #expect(counted.bricks.sorted() == base.bricks.sorted())
+        for cancellation in [false, true] {
+            for tripletCount in [false, true] {
+                for capacity in [0, 4] {
+                    let fractions = Fractions()
+                    let hooks = RuntimeHooks(cancellation: cancellation, progress: { fractions.values.append($0) },
+                                             tripletCount: tripletCount, sidePairCapacity: capacity)
+                    let result = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: range, hooks: hooks)
+                    #expect(result.bricks.sorted() == base.bricks.sorted())
+                    #expect(result.sidePairCount == (tripletCount ? counted.sidePairCount : nil))
+                    #expect(fractions.values.last == 1)
+                    #expect(fractions.values == fractions.values.sorted())
+                }
+            }
+        }
+    }
+
+    @Test("Abbruch-Add-on beendet einen laufenden Bereich, ohne Add-on läuft er durch")
+    func cancellationHook() async throws {
+        let configuration = try BrickSearchConfiguration(from: 1, to: 2_000)
+        let checked = Task { () throws -> Int in
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 1...2_000,
+                                                              hooks: RuntimeHooks(cancellation: true)).bricks.count
+        }
+        await #expect(throws: CancellationError.self) { try await checked.value }
+        let unchecked = Task { () throws -> Int in
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 1...2_000,
+                                                              hooks: RuntimeHooks(cancellation: false)).bricks.count
+        }
+        #expect(try await unchecked.value > 0)
     }
 }
 
@@ -157,7 +204,7 @@ struct GaussianFaceGeneratorTests {
     @Test("Ziegel bis 1000: Erzeuger und Zerlegung rekonstruieren jede Fläche")
     func bricksUpToThousand() throws {
         let configuration = try BrickSearchConfiguration(from: 1, to: 1_000)
-        let bricks = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 1...1_000).bricks
+        let bricks = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 1...1_000, hooks: RuntimeHooks()).bricks
         #expect(bricks.count == 10)
         for brick in bricks {
             for face in brick.gaussianFaceGenerators {

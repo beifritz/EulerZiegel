@@ -17,6 +17,9 @@ import Foundation
 public struct BrickSearchAddOns: Sendable {
     /// Übergeordneter Schalter für alle Zusatzleistungen.
     public let enabled: Bool
+    /// Ob innerhalb eines Bereichs auf Abbruch geprüft wird, sofern der Suchweg
+    /// Hooks verwendet; zwischen Bereichen wird stets geprüft.
+    public let cancellation: Bool
     /// Arbeitsstand, sofern Fortschritt gewünscht ist.
     public let progress: BrickSearchProgress?
     /// Ob die Tripelzahl erfasst wird, sofern der Suchweg sie unterstützt.
@@ -28,11 +31,13 @@ public struct BrickSearchAddOns: Sendable {
     /// Erstellt die Einstellungen für die Zusatzleistungen.
     /// - Parameters:
     ///   - enabled: Aktiviert die ausgewählten Zusatzleistungen.
+    ///   - cancellation: Prüft innerhalb eines Bereichs auf Abbruch, sofern der Suchweg Hooks verwendet.
     ///   - progress: Optionaler Arbeitsstand für diesen Suchlauf.
     ///   - tripletCount: Erfasst die Tripelzahl, sofern der Suchweg sie unterstützt.
     ///   - sidePairCapacity: Nichtnegative Anzahl reservierter Plätze je Seitenpaarzeile.
-    public init(enabled: Bool = false, progress: BrickSearchProgress? = nil, tripletCount: Bool = false, sidePairCapacity: Int = 0) {
+    public init(enabled: Bool = false, cancellation: Bool = false, progress: BrickSearchProgress? = nil, tripletCount: Bool = false, sidePairCapacity: Int = 0) {
         self.enabled = enabled
+        self.cancellation = cancellation
         self.progress = progress
         self.tripletCount = tripletCount
         self.sidePairCapacity = sidePairCapacity
@@ -84,10 +89,8 @@ public enum EulerCore {
         guard addOns.sidePairCapacity >= 0 else {
             return AsyncThrowingStream { $0.finish(throwing: BrickSearchError.invalidSidePairCapacity) }
         }
-        let capacity = addOns.enabled ? addOns.sidePairCapacity : 0
         let progress = addOns.enabled ? addOns.progress : nil
-        let count = addOns.enabled && addOns.tripletCount
-        return batches(configuration, makeWorker: { try SearchDispatcher.prepare(configuration, progress: progress, countTriplets: count, sidePairCapacity: capacity) }, progress: progress)
+        return batches(configuration, makeWorker: { try SearchDispatcher.prepare(configuration, addOns: addOns) }, progress: progress)
     }
 
     static func batches(_ configuration: BrickSearchConfiguration, makeWorker: @escaping @Sendable () throws -> RangeWorker, progress: BrickSearchProgress? = nil) -> AsyncThrowingStream<BrickSearchBatch, any Error> {

@@ -20,6 +20,32 @@ struct RunProfile: Codable, Equatable, Sendable {
         }
     }
 
+    /// Add-on-Einstellungen; Dateiblock `addOns`.
+    struct AddOns: Codable, Equatable, Sendable {
+        /// Übergeordneter Schalter; aus läuft die Grundfunktion.
+        var enabled = true
+        /// Abbruchprüfung innerhalb eines Bereichs, sofern der Suchweg Hooks verwendet.
+        var cancellation = true
+        var progress = true
+        var tripletCount = true
+        var sidePairCapacity = 4
+
+        /// Erstellt die Standardeinstellungen; alle Add-ons eingeschaltet.
+        init() {}
+
+        /// Liest den Block mit Defaults für fehlende Felder.
+        /// - Parameter decoder: Decoder des Blocks `addOns`.
+        /// - Throws: DecodingError bei ungültigen Werten.
+        init(from decoder: any Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            enabled = try values.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
+            cancellation = try values.decodeIfPresent(Bool.self, forKey: .cancellation) ?? true
+            progress = try values.decodeIfPresent(Bool.self, forKey: .progress) ?? true
+            tripletCount = try values.decodeIfPresent(Bool.self, forKey: .tripletCount) ?? true
+            sidePairCapacity = try values.decodeIfPresent(Int.self, forKey: .sidePairCapacity) ?? 4
+        }
+    }
+
     var name = "Standard"
     var note = ""
     var start: Edge = 1
@@ -29,10 +55,7 @@ struct RunProfile: Codable, Equatable, Sendable {
     var workers = BrickSearchConfiguration.defaultWorkers
     var rangeSize = BrickSearchConfiguration.defaultRangeSize
     var filters: Filters = .none
-    var progress = true
-    var addOns = true
-    var tripletCount = true
-    var sidePairCapacity = 4
+    var addOns = AddOns()
 
     /// Übersetzt das Profil in einen unveränderlichen, geprüften Suchauftrag.
     /// - Returns: Suchkonfiguration für CLI und GUI.
@@ -41,7 +64,7 @@ struct RunProfile: Codable, Equatable, Sendable {
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw ProfileError(message: "Bitte einen Profilnamen angeben.")
         }
-        guard sidePairCapacity >= 0 else {
+        guard addOns.sidePairCapacity >= 0 else {
             throw ProfileError(message: "Die Seitenpaar-Reservierung darf nicht negativ sein.")
         }
         do {
@@ -62,10 +85,20 @@ struct RunProfile: Codable, Equatable, Sendable {
 }
 
 extension RunProfile {
+    /// Felder des früheren flachen Add-on-Formats.
+    private enum LegacyKeys: String, CodingKey {
+        case progress, tripletCount, sidePairCapacity
+    }
+
     /// Liest das aktuelle Profilformat mit Defaults für optionale Einstellungen.
     /// - Parameter decoder: Decoder der Profildatei.
-    /// - Throws: DecodingError bei fehlenden Pflichtfeldern oder ungültigen Werten.
+    /// - Throws: DecodingError bei fehlenden Pflichtfeldern oder ungültigen Werten;
+    ///   ProfileError beim früheren flachen Add-on-Format.
     init(from decoder: any Decoder) throws {
+        let legacy = try decoder.container(keyedBy: LegacyKeys.self)
+        guard legacy.allKeys.isEmpty else {
+            throw ProfileError(message: "Veraltetes Profilformat: progress, tripletCount und sidePairCapacity gehören in den Block 'addOns'.")
+        }
         let values = try decoder.container(keyedBy: CodingKeys.self)
         name = try values.decode(String.self, forKey: .name)
         note = try values.decodeIfPresent(String.self, forKey: .note) ?? ""
@@ -78,10 +111,10 @@ extension RunProfile {
         rangeSize = try values.contains(.rangeSize)
             ? values.decode(Int.self, forKey: .rangeSize) : BrickSearchConfiguration.defaultRangeSize
         filters = try values.contains(.filters) ? values.decode(Filters.self, forKey: .filters) : .none
-        progress = try values.contains(.progress) ? values.decode(Bool.self, forKey: .progress) : true
-        addOns = try values.contains(.addOns) ? values.decode(Bool.self, forKey: .addOns) : true
-        tripletCount = try values.contains(.tripletCount) ? values.decode(Bool.self, forKey: .tripletCount) : true
-        sidePairCapacity = try values.contains(.sidePairCapacity) ? values.decode(Int.self, forKey: .sidePairCapacity) : 4
+        if (try? values.decode(Bool.self, forKey: .addOns)) != nil {
+            throw ProfileError(message: "Veraltetes Profilformat: 'addOns' ist ein Block mit enabled, cancellation, progress, tripletCount und sidePairCapacity.")
+        }
+        addOns = try values.decodeIfPresent(AddOns.self, forKey: .addOns) ?? AddOns()
     }
 }
 

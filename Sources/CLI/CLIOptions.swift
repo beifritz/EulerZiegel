@@ -25,6 +25,7 @@ struct CLIOptions {
 		var showAll = false
         var progressOverride: Bool?
         var addOnsOverride: Bool?
+        var cancellationOverride: Bool?
         var tripletCountOverride: Bool?
         var sidePairCapacityOverride: Int?
 		var index = 0
@@ -84,13 +85,14 @@ struct CLIOptions {
                 }
                 profile.filters = filters
                 hasSearchArguments = true
-            case "--progress", "--add-ons", "--triplet-count":
+            case "--progress", "--add-ons", "--cancellation", "--triplet-count":
                 guard value == "on" || value == "off" else {
                     throw ProfileError(message: "'\(argument)' erwartet on oder off.")
                 }
                 switch argument {
                 case "--progress": progressOverride = value == "on"
                 case "--add-ons": addOnsOverride = value == "on"
+                case "--cancellation": cancellationOverride = value == "on"
                 default: tripletCountOverride = value == "on"
                 }
 			default:
@@ -112,10 +114,11 @@ struct CLIOptions {
 				from: URL(fileURLWithPath: profilePath)
 			)
 		}
-        if let progressOverride { profile.progress = progressOverride }
-        if let addOnsOverride { profile.addOns = addOnsOverride }
-        if let tripletCountOverride { profile.tripletCount = tripletCountOverride }
-        if let sidePairCapacityOverride { profile.sidePairCapacity = sidePairCapacityOverride }
+        if let progressOverride { profile.addOns.progress = progressOverride }
+        if let addOnsOverride { profile.addOns.enabled = addOnsOverride }
+        if let cancellationOverride { profile.addOns.cancellation = cancellationOverride }
+        if let tripletCountOverride { profile.addOns.tripletCount = tripletCountOverride }
+        if let sidePairCapacityOverride { profile.addOns.sidePairCapacity = sidePairCapacityOverride }
 		let configuration = try profile.configuration()
 		return CLIOptions(profile: profile, configuration: configuration, showAll: showAll)
 	}

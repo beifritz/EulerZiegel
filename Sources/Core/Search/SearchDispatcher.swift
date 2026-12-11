@@ -3,17 +3,22 @@ enum SearchDispatcher {
     /// Bereitet die Bereichsfunktion einmal pro Suchlauf vor.
     /// - Parameters:
     ///   - configuration: Globale Suchgrenzen, Verfahren, Modus und Filter.
-    ///   - progress: Optionaler gemeinsam genutzter Fortschritt.
-    ///   - countTriplets: Ob die Tripelzahl erfasst werden soll.
-    ///   - sidePairCapacity: Reservierte Plätze pro belegter Seitenpaarzeile.
+    ///   - addOns: Add-on-Einstellungen; Gauß reicht sie an seine Hooks weiter,
+    ///     die übrigen Suchwege erhalten die eingeschalteten Einzelwerte.
     /// - Returns: Bereichsfunktion für den gewählten Suchweg.
     /// - Throws: CancellationError bei Task-Abbruch.
-    static func prepare(_ configuration: BrickSearchConfiguration, progress: BrickSearchProgress? = nil, countTriplets: Bool = false, sidePairCapacity: Int = 0) throws -> RangeWorker {
+    static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
+        if configuration.mode == .sidePairs && configuration.algorithm == .gaussian {
+            return try GaussianSidePairSearch.prepare(configuration, addOns: addOns)
+        }
+        let progress = addOns.enabled ? addOns.progress : nil
+        let countTriplets = addOns.enabled && addOns.tripletCount
+        let sidePairCapacity = addOns.enabled ? addOns.sidePairCapacity : 0
         if configuration.mode == .sidePairs {
             switch configuration.algorithm {
             case .euclid: return try EuclidSidePairSearch.prepare(configuration, progress: progress, countTriplets: countTriplets, sidePairCapacity: sidePairCapacity)
             case .bruteForce: return try BruteForceSidePairSearch.prepare(configuration, progress: progress, countTriplets: countTriplets, sidePairCapacity: sidePairCapacity)
-            case .gaussian: return try GaussianSidePairSearch.prepare(configuration, progress: progress, countTriplets: countTriplets, sidePairCapacity: sidePairCapacity)
+            case .gaussian: preconditionFailure("Gauß wird oben vorbereitet")
             }
         }
         try Task.checkCancellation()

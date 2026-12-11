@@ -1,10 +1,17 @@
 {
-    "algorithm": "brute-force",
-    "end": 1000,
-    "filters": "parity",
-    "mode": "side-pairs",
-    "name": "Vergleich bis 1000",
-    "rangeSize": 100000,
-    "start": 1,
-    "workers": 1
+  "addOns" : {
+    "cancellation" : true,
+    "enabled" : true,
+    "progress" : true,
+    "sidePairCapacity" : 4,
+    "tripletCount" : true
+  },
+  "algorithm" : "brute-force",
+  "end" : 1000,
+  "filters" : "parity",
+  "mode" : "side-pairs",
+  "name" : "Vergleich bis 1000",
+  "rangeSize" : 100000,
+  "start" : 1,
+  "workers" : 1
 }

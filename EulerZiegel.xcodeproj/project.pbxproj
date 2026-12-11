@@ -125,6 +125,7 @@
 				Core/Search/GaussianSidePairSearch.swift,
 				Core/Search/RangeExecutor.swift,
 				Core/Search/SearchDispatcher.swift,
+				Core/Search/SearchHooks.swift,
 				Core/Search/SidePairCollector.swift,
 			);
 			target = 9F0F11B8307D61800086ED38 /* EulerZiegelCore */;
@@ -175,6 +176,7 @@
 				Core/Search/GaussianSidePairSearch.swift,
 				Core/Search/RangeExecutor.swift,
 				Core/Search/SearchDispatcher.swift,
+				Core/Search/SearchHooks.swift,
 				Core/Search/SidePairCollector.swift,
 				GUI/EulerZiegelApp/EulerZiegelApp.swift,
 				GUI/EulerZiegelApp/ScanView.swift,

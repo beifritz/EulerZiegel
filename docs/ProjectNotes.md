@@ -62,6 +62,12 @@ Offen für die Fortsetzung:
 - Ausblick: Die Raumdiagonale ist eine Summe dreier Quadrate; dafür wären
   Quaternionen statt Gaußscher Zahlen der passende Rahmen.
 
+## Add-ons über Hooks
+
+- Experiment `experiment/addons`: Schritt 1 (Gauß/SidePairs) umgesetzt und gemessen,
+  siehe `docs/Experimente/AddonsAuswertung.md`. Offen: Euklid und Brute Force
+  umstellen, Filterfrage bei Brute Force, Messung mit vielen Workern, Signposts.
+
 ## Nächstes
 
 - Identität, Bereichsabdeckung und Wiederaufnahme zunächst an einem kleinen,

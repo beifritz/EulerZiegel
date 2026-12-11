@@ -1,10 +1,17 @@
 {
-  "name": "Compare",
-  "start": 1,
-  "end": 1000,
-  "algorithm": "brute-force",
-  "mode": "direct",
-  "filters": "none",
-  "workers": 1,
-  "rangeSize": 1000
+  "addOns" : {
+    "cancellation" : true,
+    "enabled" : true,
+    "progress" : true,
+    "sidePairCapacity" : 4,
+    "tripletCount" : true
+  },
+  "algorithm" : "brute-force",
+  "end" : 1000,
+  "filters" : "none",
+  "mode" : "direct",
+  "name" : "Compare",
+  "rangeSize" : 1000,
+  "start" : 1,
+  "workers" : 1
 }

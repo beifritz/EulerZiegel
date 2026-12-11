@@ -189,20 +189,29 @@ Profile verwenden ein gemeinsames JSON-Format ohne Versionsfeld, zum Beispiel:
   "filters": "parity,residues",
   "workers": 3,
   "rangeSize": 250,
-  "progress": true,
-  "addOns": true,
-  "tripletCount": true,
-  "sidePairCapacity": 4
+  "addOns": {
+    "enabled": true,
+    "cancellation": true,
+    "progress": true,
+    "tripletCount": true,
+    "sidePairCapacity": 4
+  }
 }
 ```
 
 Pflichtfelder: `name`, `start`, `end`, `algorithm`, `mode`.
 Eine fehlende `note` ist leer; sie lässt sich in der GUI mehrzeilig bearbeiten.
 Fehlende `filters`, `workers` und `rangeSize` erhalten `none`, 1 und 100.000.
-Fehlende Felder `progress`, `addOns` und `tripletCount` bedeuten `true`;
-`sidePairCapacity` erhält 4. Der Wert legt die reservierten Plätze pro belegter
+Ein fehlender Block `addOns` und fehlende Felder darin bedeuten `true`;
+`sidePairCapacity` erhält 4. `enabled` ist der Hauptschalter; aus läuft jeder
+Suchweg nur seine Grundfunktion. `cancellation` prüft innerhalb eines Bereichs auf
+Abbruch (derzeit nur Gauß; zwischen Bereichen wird stets geprüft, die GUI schaltet
+ihn bei eingeschalteten Add-ons immer ein). Das frühere flache Format mit
+`progress`, `tripletCount`, `sidePairCapacity` oder `"addOns": true` auf oberster
+Ebene wird mit einer Fehlermeldung abgelehnt. `sidePairCapacity` legt die reservierten Plätze pro belegter
 Seitenpaarzeile fest; 0 deaktiviert die Reservierung. Negative Werte sind ungültig.
-Die CLI-Option `--side-pair-capacity <zahl>` überschreibt den Profilwert.
+Die CLI-Optionen `--add-ons`, `--cancellation`, `--progress`, `--triplet-count`
+(je `on|off`) und `--side-pair-capacity <zahl>` überschreiben die Profilwerte.
 Der Core prüft Grenzen und erlaubte
 Kombinationen; die Profilschicht prüft zusätzlich Format und Namen.
 
@@ -281,7 +290,8 @@ Tripelcount; die Ziegel innerhalb eines Batches haben keine garantierte Reihenfo
 Ohne Add-on-Einstellungen werden weder Fortschritt noch Tripelzahl erfasst;
 `tripletCount` ist dann `nil`. Ein optionales Fortschrittsobjekt wird über
 `BrickSearchAddOns` übergeben. `sidePairCapacity` reserviert bei SidePairs Plätze
-pro belegter Zeile; standardmäßig ist der Wert 0. Der Hauptschalter deaktiviert
+pro belegter Zeile; standardmäßig ist der Wert 0. `cancellation` prüft bei Gauß
+innerhalb eines Bereichs auf Abbruch. Der Hauptschalter deaktiviert
 alle Zusatzleistungen.
 Mehrere Worker müssen nicht aufeinander warten. Die Folge beginnt
 ihre Arbeit beim Erstellen und unterstützt kooperativen Task-Abbruch.

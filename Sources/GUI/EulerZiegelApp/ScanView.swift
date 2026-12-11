@@ -120,7 +120,7 @@ private struct ScanStatus: View {
                     Text("Bereiche: \(phase.completedRanges) von \(phase.totalRanges) abgeschlossen")
                 }
             }
-            if viewModel.profile.addOns, viewModel.profile.progress, let progress = viewModel.progress {
+            if viewModel.profile.addOns.enabled, viewModel.profile.addOns.progress, let progress = viewModel.progress {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Fortschritt: \(progress, format: .percent.precision(.fractionLength(0))) | Ziegel: \(viewModel.receivedBrickCount, format: .number)")
                         .monospacedDigit()
@@ -128,7 +128,7 @@ private struct ScanStatus: View {
                         .progressViewStyle(.linear)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-            } else if viewModel.profile.addOns && viewModel.profile.progress && viewModel.isScanning && viewModel.phaseProgress?.isPreparing != true {
+            } else if viewModel.profile.addOns.enabled && viewModel.profile.addOns.progress && viewModel.isScanning && viewModel.phaseProgress?.isPreparing != true {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Erster Bereich läuft…")
                     ProgressView()
@@ -258,13 +258,13 @@ private struct ProfileEditor: View {
             TextField("Ende", value: $viewModel.profile.end, format: .number)
             TextField("Workerzahl", value: $viewModel.profile.workers, format: .number)
             TextField("Bereichsgröße", value: $viewModel.profile.rangeSize, format: .number)
-            Toggle("Add-ons", isOn: $viewModel.profile.addOns)
-            Toggle("Fortschritt erfassen", isOn: $viewModel.profile.progress)
-                .disabled(!viewModel.profile.addOns)
-            Toggle("Tripelzahl erfassen", isOn: $viewModel.profile.tripletCount)
-                .disabled(!viewModel.profile.addOns)
-            TextField("Seitenpaar-Reservierung", value: $viewModel.profile.sidePairCapacity, format: .number)
-                .disabled(!viewModel.profile.addOns)
+            Toggle("Add-ons", isOn: $viewModel.profile.addOns.enabled)
+            Toggle("Fortschritt erfassen", isOn: $viewModel.profile.addOns.progress)
+                .disabled(!viewModel.profile.addOns.enabled)
+            Toggle("Tripelzahl erfassen", isOn: $viewModel.profile.addOns.tripletCount)
+                .disabled(!viewModel.profile.addOns.enabled)
+            TextField("Seitenpaar-Reservierung", value: $viewModel.profile.addOns.sidePairCapacity, format: .number)
+                .disabled(!viewModel.profile.addOns.enabled)
             Picker("Algorithmus", selection: $viewModel.profile.algorithm) {
                 Text("Euklid").tag(BrickSearchAlgorithm.euclid)
                 Text("Brute Force").tag(BrickSearchAlgorithm.bruteForce)

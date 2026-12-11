@@ -33,8 +33,8 @@ func groupedIntegerInput() throws {
     let minimal = #"{"name":"Minimal","start":1,"end":240,"algorithm":"euclid","mode":"side-pairs"}"#
     let profile = try RunProfileStore.decode(Data(minimal.utf8))
     #expect(profile.note.isEmpty)
-    #expect(profile.progress)
-    #expect(profile.addOns && profile.tripletCount)
+    #expect(profile.addOns.progress)
+    #expect(profile.addOns.enabled && profile.addOns.tripletCount)
     #expect(profile.workers == 1)
     #expect(profile.rangeSize == 100_000)
     for field in ["workers", "rangeSize"] {
@@ -53,36 +53,50 @@ func groupedIntegerInput() throws {
 @Test("Fortschrittseinstellung im Profil und in der CLI")
 func progressSetting() throws {
     var profile = RunProfile()
-    profile.progress = false
-    #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)).progress == false)
-    #expect(try CLIOptions.parse(["--progress", "off"]).profile.progress == false)
-    #expect(try CLIOptions.parse(["--progress", "on"]).profile.progress)
+    profile.addOns.progress = false
+    #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)).addOns.progress == false)
+    #expect(try CLIOptions.parse(["--progress", "off"]).profile.addOns.progress == false)
+    #expect(try CLIOptions.parse(["--progress", "on"]).profile.addOns.progress)
     #expect(throws: ProfileError.self) { try CLIOptions.parse(["--progress", "invalid"]) }
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
     defer { try? FileManager.default.removeItem(at: url) }
     try RunProfileStore.save(profile, to: url)
-    #expect(!(try CLIOptions.parse(["--profile", url.path]).profile.progress))
-    #expect(try CLIOptions.parse(["--profile", url.path, "--progress", "on"]).profile.progress)
+    #expect(!(try CLIOptions.parse(["--profile", url.path]).profile.addOns.progress))
+    #expect(try CLIOptions.parse(["--profile", url.path, "--progress", "on"]).profile.addOns.progress)
     let overridden = try CLIOptions.parse(["--profile", url.path, "--add-ons", "off", "--triplet-count", "off", "--progress", "on"])
-    #expect(!overridden.profile.addOns && !overridden.profile.tripletCount && overridden.profile.progress)
+    #expect(!overridden.profile.addOns.enabled && !overridden.profile.addOns.tripletCount && overridden.profile.addOns.progress)
+    #expect(try CLIOptions.parse(["--cancellation", "off"]).profile.addOns.cancellation == false)
+    #expect(try CLIOptions.parse(["--profile", url.path, "--cancellation", "off"]).profile.addOns.cancellation == false)
+    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--cancellation", "invalid"]) }
+}
+
+@Test("Add-on-Block: Defaults, Teilangaben und Ablehnung des flachen Altformats")
+func addOnsBlock() throws {
+    let base = #"{"name":"Block","start":1,"end":100,"algorithm":"gaussian","mode":"side-pairs""#
+    let partial = try RunProfileStore.decode(Data((base + #","addOns":{"enabled":false,"progress":false}}"#).utf8))
+    #expect(!partial.addOns.enabled && !partial.addOns.progress)
+    #expect(partial.addOns.cancellation && partial.addOns.tripletCount && partial.addOns.sidePairCapacity == 4)
+    for legacy in [#","addOns":true}"#, #","progress":false}"#, #","tripletCount":true}"#, #","sidePairCapacity":4}"#] {
+        #expect(throws: ProfileError.self) { try RunProfileStore.decode(Data((base + legacy).utf8)) }
+    }
 }
 
 @Test("GUI behält Einzeleinstellungen bei ausgeschalteten Add-ons")
 @MainActor func guiAddOnSettings() async throws {
     let model = ScanViewModel()
     model.profile.end = 240
-    model.profile.addOns = false
-    model.profile.progress = true
-    model.profile.tripletCount = true
-    model.profile.sidePairCapacity = 7
+    model.profile.addOns.enabled = false
+    model.profile.addOns.progress = true
+    model.profile.addOns.tripletCount = true
+    model.profile.addOns.sidePairCapacity = 7
     let decoded = try RunProfileStore.decode(RunProfileStore.encode(model.makeProfile()))
-    #expect(!decoded.addOns && decoded.progress && decoded.tripletCount && decoded.sidePairCapacity == 7)
+    #expect(!decoded.addOns.enabled && decoded.addOns.progress && decoded.addOns.tripletCount && decoded.addOns.sidePairCapacity == 7)
     model.scan()
     await model.scanTask?.value
     #expect(model.phaseProgress == nil)
     #expect(model.totalBrickCount == 1)
-    model.profile.addOns = true
-    #expect(model.profile.progress && model.profile.tripletCount)
+    model.profile.addOns.enabled = true
+    #expect(model.profile.addOns.progress && model.profile.addOns.tripletCount)
 }
 
 @Test @MainActor func guiPreservesParallelProfile() async throws {
@@ -237,14 +251,16 @@ struct ProfileTests {
 @Test("Alle hinterlegten Profile verwenden das aktuelle Format", arguments: [
     "CLI-Debug/Golden.json", "CLI-Debug/Parallel.json", "CLI-Debug/Coverage.json",
     "CLI-Release/Benchmark.json", "CLI-Release/Compare.json",
-    "CoreTests/vergleich.json"
+    "CoreTests/vergleich.json", "Misc/100mil-Release.json", "Misc/maxA-Release.json",
+    "Misc/maxA-Release-Gauss.json", "Misc/Profiling-WorkerOne.json", "Misc/Test-Release.json",
+    "Misc/Addons-Gauss.json"
 ])
 func storedProfiles(path: String) throws {
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     let url = root.appendingPathComponent("Profiles/\(path)")
     let data = try Data(contentsOf: url)
     let profile = try RunProfileStore.decode(data)
-    let expectedKeys: Set<String> = ["name", "note", "start", "end", "algorithm", "mode", "filters", "workers", "rangeSize", "progress", "addOns", "tripletCount", "sidePairCapacity"]
+    let expectedKeys: Set<String> = ["name", "note", "start", "end", "algorithm", "mode", "filters", "workers", "rangeSize", "addOns"]
     let requiredKeys: Set<String> = ["name", "start", "end", "algorithm", "mode"]
     let input = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
     #expect(requiredKeys.isSubset(of: Set(input.keys)))
@@ -252,6 +268,9 @@ func storedProfiles(path: String) throws {
     let encoded = try RunProfileStore.encode(profile)
     let output = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
     #expect(Set(output.keys) == expectedKeys)
+    let addOnKeys: Set<String> = ["enabled", "cancellation", "progress", "tripletCount", "sidePairCapacity"]
+    let block = try #require(output["addOns"] as? [String: Any])
+    #expect(Set(block.keys) == addOnKeys)
     #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)) == profile)
 }
 
@@ -308,15 +327,15 @@ extension ProfileTests {
 @Test("Seitenpaar-Reservierung in Profil und CLI")
 func sidePairCapacitySetting() throws {
     var profile = RunProfile()
-    #expect(profile.sidePairCapacity == 4)
-    profile.sidePairCapacity = 12
-    #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)).sidePairCapacity == 12)
-    #expect(try CLIOptions.parse(["--side-pair-capacity", "0"]).profile.sidePairCapacity == 0)
+    #expect(profile.addOns.sidePairCapacity == 4)
+    profile.addOns.sidePairCapacity = 12
+    #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)).addOns.sidePairCapacity == 12)
+    #expect(try CLIOptions.parse(["--side-pair-capacity", "0"]).profile.addOns.sidePairCapacity == 0)
     #expect(throws: ProfileError.self) { try CLIOptions.parse(["--side-pair-capacity", "-1"]) }
-    profile.sidePairCapacity = -1
+    profile.addOns.sidePairCapacity = -1
     #expect(throws: ProfileError.self) { try profile.validate() }
     let old = """
     {"name":"Alt","start":1,"end":100,"algorithm":"euclid","mode":"side-pairs"}
     """
-    #expect(try RunProfileStore.decode(Data(old.utf8)).sidePairCapacity == 4)
+    #expect(try RunProfileStore.decode(Data(old.utf8)).addOns.sidePairCapacity == 4)
 }

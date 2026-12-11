@@ -1,10 +1,17 @@
 {
-  "name": "Parallel",
-  "start": 1,
-  "end": 10000,
-  "algorithm": "euclid",
-  "mode": "side-pairs",
-  "filters": "none",
-  "workers": 4,
-  "rangeSize": 1000
+  "addOns" : {
+    "cancellation" : true,
+    "enabled" : true,
+    "progress" : true,
+    "sidePairCapacity" : 4,
+    "tripletCount" : true
+  },
+  "algorithm" : "euclid",
+  "end" : 10000,
+  "filters" : "none",
+  "mode" : "side-pairs",
+  "name" : "Parallel",
+  "rangeSize" : 1000,
+  "start" : 1,
+  "workers" : 4
 }
