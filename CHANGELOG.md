@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Diagramme aktualisiert: `docs/EulerCore.mmd` um Fähigkeitstabelle,
+  `BrickSearchAddOns`, `SearchHooks` (NoHooks, RuntimeHooks, FilterCountingHooks),
+  Filter, Signposts und Filterstatistik im Batch; `docs/Hotpath.mmd` um die Wahl
+  der Hook-Variante je Lauf und die Einhängepunkte `step`, `reserve`, `finish`.
+
 - GUI-Lebenszyklustests stabilisiert: gemeinsame Wartefrist 30 s statt 5 s
   (`lifecycleTimeout`); unter Last paralleler Rechentests wurden 5 s
   überschritten. Drei volle Testläufe hintereinander grün.
