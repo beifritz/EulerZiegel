@@ -239,3 +239,41 @@ func directRangeCancellation(algorithm: BrickSearchAlgorithm) async throws {
     }
     await #expect(throws: CancellationError.self) { try await task.value }
 }
+
+@Suite("Fähigkeiten je Suchweg")
+struct CapabilityTests {
+    @Test("Tabelle aller Suchwege")
+    func table() throws {
+        let general: Set<BrickSearchAddOn> = [.cancellation, .progress, .signposts]
+        let expected: [(BrickSearchAlgorithm, BrickSearchMode, BrickSearchFilters, Set<BrickSearchAddOn>)?] = [
+            (.euclid, .direct, [], general.union([.tripletCount])),
+            (.euclid, .sidePairs, [], general.union([.tripletCount, .sidePairCapacity])),
+            (.bruteForce, .direct, [.parity, .residues], general.union([.filterStatistics])),
+            (.bruteForce, .sidePairs, [.parity, .residues], general.union([.tripletCount, .sidePairCapacity, .filterStatistics])),
+            (.gaussian, .sidePairs, [], general.union([.tripletCount, .sidePairCapacity]))
+        ]
+        for case let (algorithm, mode, filters, addOns)? in expected {
+            let capabilities = try #require(BrickSearchCapabilities.of(algorithm: algorithm, mode: mode))
+            #expect(capabilities.filters == filters)
+            #expect(capabilities.addOns == addOns)
+            #expect(try BrickSearchConfiguration(from: 1, to: 100, algorithm: algorithm, mode: mode, filters: filters).capabilities == capabilities)
+        }
+        #expect(BrickSearchCapabilities.of(algorithm: .gaussian, mode: .direct) == nil)
+        #expect(BrickSearchAddOn.allCases.filter(\.isGeneral) == [.cancellation, .progress, .signposts])
+    }
+
+    @Test("Wirkungslose Add-ons je Suchweg")
+    func ineffectiveAddOns() throws {
+        let all = BrickSearchAddOns(enabled: true, cancellation: true, tripletCount: true, sidePairCapacity: 4, filterStatistics: true, signposts: true)
+        let bruteForceDirect = try BrickSearchConfiguration(from: 1, to: 100, algorithm: .bruteForce, mode: .direct)
+        #expect(all.ineffective(for: bruteForceDirect) == [.tripletCount, .sidePairCapacity])
+        let euclidDirect = try BrickSearchConfiguration(from: 1, to: 100, algorithm: .euclid, mode: .direct)
+        #expect(all.ineffective(for: euclidDirect) == [.sidePairCapacity, .filterStatistics])
+        let gauss = try BrickSearchConfiguration(from: 1, to: 100, algorithm: .gaussian)
+        #expect(all.ineffective(for: gauss) == [.filterStatistics])
+        let bruteForceSidePairs = try BrickSearchConfiguration(from: 1, to: 100, algorithm: .bruteForce)
+        #expect(all.ineffective(for: bruteForceSidePairs).isEmpty)
+        let off = BrickSearchAddOns(enabled: false, tripletCount: true, filterStatistics: true)
+        #expect(off.ineffective(for: euclidDirect).isEmpty)
+    }
+}

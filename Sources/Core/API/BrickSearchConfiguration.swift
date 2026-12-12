@@ -59,11 +59,10 @@ public struct BrickSearchConfiguration: Sendable {
         guard filters.isSubset(of: [.parity, .residues]) else {
             throw BrickSearchError.invalidFilters
         }
-        guard algorithm != .euclid || filters.isEmpty else {
-            throw BrickSearchError.unsupportedEuclidFilters
-        }
-        guard algorithm != .gaussian || (mode == .sidePairs && filters.isEmpty) else {
-            throw BrickSearchError.unsupportedGaussianConfiguration
+        // Suchweg und Filter aus der gemeinsamen Fähigkeitstabelle; Fehlerfälle bleiben je Verfahren benannt.
+        guard let capabilities = BrickSearchCapabilities.of(algorithm: algorithm, mode: mode),
+              filters.isSubset(of: capabilities.filters) else {
+            throw algorithm == .euclid ? BrickSearchError.unsupportedEuclidFilters : BrickSearchError.unsupportedGaussianConfiguration
         }
         self.edges = start...end
         self.algorithm = algorithm
