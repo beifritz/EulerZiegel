@@ -175,9 +175,9 @@ func liveResultsAndStop() async throws {
     let gate = SearchGate()
     let brick = Brick(uncheckedA: 240, b: 117, c: 44)
     let model = ScanViewModel(batchSearch: { _, deliver in
-        await deliver(1...100, [brick])
+        await deliver(1...100, [brick], nil)
         _ = try await gate.run(1)
-        await deliver(101...240, [])
+        await deliver(101...240, [], nil)
     })
     model.profile.end = 240
     model.scan()
@@ -206,8 +206,8 @@ func stopFlushesPendingRows() async throws {
     let first = Brick(uncheckedA: 240, b: 117, c: 44)
     let second = Brick(uncheckedA: 480, b: 234, c: 88)
     let model = ScanViewModel(batchSearch: { _, deliver in
-        await deliver(1...100, [first])
-        await deliver(101...200, [second])
+        await deliver(1...100, [first], nil)
+        await deliver(101...200, [second], nil)
         _ = try await gate.run(1)
     })
     model.profile.end = 480
@@ -233,10 +233,10 @@ func bufferedRowsArePublished() async throws {
     let second = Brick(uncheckedA: 480, b: 234, c: 88)
     let third = Brick(uncheckedA: 693, b: 480, c: 140)
     let model = ScanViewModel(batchSearch: { _, deliver in
-        await deliver(1...100, [third])
-        await deliver(101...200, [second])
+        await deliver(1...100, [third], nil)
+        await deliver(101...200, [second], nil)
         try await Task.sleep(for: .milliseconds(450))
-        await deliver(201...300, [first])
+        await deliver(201...300, [first], nil)
     })
     model.profile.end = 1000
     model.scan()
@@ -338,4 +338,48 @@ extension ScanLifecycleTests {
         model.profile.mode = .direct
         #expect(model.profile.filters == .residues)
     }
+}
+
+@Test("GUI summiert die Filterstatistik je Bereich und setzt sie beim Neustart zurück")
+@MainActor
+func guiFilterStatistics() async throws {
+    var first = BrickSearchFilterStatistics()
+    first.candidates = 100; first.parityRejected = 25; first.residueRejected = 30; first.squareChecks = 45; first.hits = 2
+    var second = BrickSearchFilterStatistics()
+    second.candidates = 60; second.squareChecks = 60; second.hits = 1
+    let model = ScanViewModel(batchSearch: { [first, second] _, deliver in
+        await deliver(1...100, [], first)
+        await deliver(101...200, [], second)
+    })
+    model.profile.end = 200
+    model.scan()
+    await model.scanTask?.value
+    let total = try #require(model.filterStatistics)
+    #expect(total == first + second)
+    #expect(FilterStatisticsText.summary(total).contains("Kandidaten 160"))
+    let empty = ScanViewModel(batchSearch: { _, deliver in await deliver(1...200, [], nil) })
+    empty.profile.end = 200
+    empty.scan()
+    await empty.scanTask?.value
+    #expect(empty.filterStatistics == nil)
+}
+
+@Test("Text der Filterstatistik mit Anteilen und Hinweis für andere Suchwege")
+func filterStatisticsText() {
+    var statistics = BrickSearchFilterStatistics()
+    statistics.candidates = 200; statistics.parityRejected = 50; statistics.residueRejected = 62; statistics.squareChecks = 88; statistics.hits = 3
+    let text = FilterStatisticsText.summary(statistics)
+    #expect(text.contains("Kandidaten 200"))
+    #expect(text.contains("Parität 50 (25"))
+    #expect(text.contains("Quadratprüfungen 88 (44"))
+    #expect(text.hasSuffix("Treffer 3"))
+    var profile = RunProfile()
+    profile.addOns.filterStatistics = true
+    profile.algorithm = .euclid
+    #expect(FilterStatisticsText.unavailableHint(for: profile) != nil)
+    profile.algorithm = .bruteForce
+    #expect(FilterStatisticsText.unavailableHint(for: profile) == nil)
+    profile.addOns.filterStatistics = false
+    profile.algorithm = .euclid
+    #expect(FilterStatisticsText.unavailableHint(for: profile) == nil)
 }

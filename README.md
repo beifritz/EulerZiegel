@@ -112,6 +112,10 @@ sie mit der optimierten Release-Konfiguration. Profilname, Start, Ende, Workerza
 Bereichsgröße, Algorithmus und Ausführung (Direkt/SidePairs) sind editierbar.
 Add-ons, Fortschrittserfassung und Tripelzählung lassen sich im Profil ein- und
 ausschalten; bei ausgeschalteten Add-ons bleiben die Einzeleinstellungen erhalten.
+„Filterstatistik erfassen (Brute Force)“ zeigt im Statusbereich eine Zeile
+„Filter:“ mit Kandidaten, Paritäts- und Residuen-Ablehnungen, Quadratprüfungen
+(jeweils mit Anteil) und Treffern, aktualisiert je abgeschlossenem Bereich;
+„Signposts für Instruments“ schaltet die Bereichsmarkierungen ein.
 Die Laufzeit bleibt sichtbar.
 Zahlenfelder verwenden die regionale Formatierung von SwiftUI und übernehmen gültige
 Eingaben bei Abschluss der Bearbeitung. Ungültiger Text übernimmt keinen neuen Zahlenwert.
@@ -215,7 +219,9 @@ ihn bei eingeschalteten Add-ons immer ein). Das frühere flache Format mit
 Ebene wird mit einer Fehlermeldung abgelehnt. `sidePairCapacity` legt die reservierten Plätze pro belegter
 Seitenpaarzeile fest; 0 deaktiviert die Reservierung. Negative Werte sind ungültig.
 `filterStatistics` zählt bei Brute Force Kandidaten, Paritäts- und
-Residuen-Ablehnungen, Quadratprüfungen und Treffer (CLI-Zeile „Filter:“); die
+Residuen-Ablehnungen, Quadratprüfungen und Treffer (CLI: laufend in der
+Statuszeile, am Ende als Zeile „Filter:“ mit Anteilen; bei anderen Algorithmen
+der Hinweis „nur bei Brute Force verfügbar“); die
 Zählung kostet etwa das 2,5-Fache der Laufzeit. `signposts` markiert Vorbereitung
 und Bereiche als Intervalle (`de.beifritz.EulerZiegel`, Kategorie „Points of
 Interest“); sie erscheinen im Time-Profiler-Template in der Spur „Points of Interest“.

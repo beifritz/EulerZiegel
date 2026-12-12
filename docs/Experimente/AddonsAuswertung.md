@@ -140,8 +140,10 @@ kurzen Läufe zu stark schwankten [VI]; develop dafür lokal mit gleicher Grenze
 
 ## c) GUI
 
-- Umgesetzt als Vorstufe: `BrickSearchBatch.filterStatistics` je Bereich; CLI gibt
-  die Summe aus. Die GUI reicht das Profilfeld durch, stellt es aber noch nicht dar.
+- `BrickSearchBatch.filterStatistics` je Bereich. CLI: laufend in der Statuszeile,
+  am Ende mit Anteilen. GUI: Schalter „Filterstatistik erfassen (Brute Force)“
+  und Statuszeile „Filter: …“, je Bereich aufsummiert (`ScanViewModel.filterStatistics`).
+  Gemeinsame Formatierung in `FilterStatisticsText`. Offen: grafische Darstellung.
 
 ## d) Profiler
 

@@ -143,6 +143,14 @@ private struct ScanStatus: View {
             Toggle("Nur primitive Ziegel", isOn: $viewModel.onlyPrimitive)
             Text("Ziegel: \(viewModel.brickCount, format: .number) sichtbar / \(viewModel.totalBrickCount, format: .number) insgesamt")
                 .monospacedDigit()
+            if let statistics = viewModel.filterStatistics {
+                Text("Filter: \(FilterStatisticsText.summary(statistics))")
+                    .monospacedDigit()
+                    .textSelection(.enabled)
+            } else if let hint = FilterStatisticsText.unavailableHint(for: viewModel.profile) {
+                Text("Filter: \(hint)")
+                    .foregroundStyle(.secondary)
+            }
             if !viewModel.resultDescription.isEmpty {
                 Text(viewModel.resultDescription)
                     .font(.caption)
@@ -264,6 +272,10 @@ private struct ProfileEditor: View {
             Toggle("Tripelzahl erfassen", isOn: $viewModel.profile.addOns.tripletCount)
                 .disabled(!viewModel.profile.addOns.enabled)
             TextField("Seitenpaar-Reservierung", value: $viewModel.profile.addOns.sidePairCapacity, format: .number)
+                .disabled(!viewModel.profile.addOns.enabled)
+            Toggle("Filterstatistik erfassen (Brute Force)", isOn: $viewModel.profile.addOns.filterStatistics)
+                .disabled(!viewModel.profile.addOns.enabled || viewModel.profile.algorithm != .bruteForce)
+            Toggle("Signposts für Instruments", isOn: $viewModel.profile.addOns.signposts)
                 .disabled(!viewModel.profile.addOns.enabled)
             Picker("Algorithmus", selection: $viewModel.profile.algorithm) {
                 Text("Euklid").tag(BrickSearchAlgorithm.euclid)

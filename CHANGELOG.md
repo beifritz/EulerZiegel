@@ -4,6 +4,15 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Filterstatistik in CLI und GUI sichtbar [VI]: gemeinsame Formatierung
+  `FilterStatisticsText` (Configuration) mit Anteilen an den Kandidaten. CLI zeigt
+  Kandidaten und Treffer laufend in der Statuszeile, am Ende die volle Zeile; bei
+  anderen Algorithmen den Hinweis „nur bei Brute Force verfügbar“. GUI: Schalter
+  „Filterstatistik erfassen (Brute Force)“ und „Signposts für Instruments“,
+  Statuszeile „Filter: …“ je Bereich aufsummiert; `BatchHandler` reicht die
+  Statistik weiter. Beispiel BF 1…30.000, beide Filter: Parität 25 %,
+  Residuen 31 %, Quadratprüfungen 44 %, 49.309 Treffer.
+
 - Performance-Tests aufgeteilt [VI]: `SearchPathPerformanceTests` (fünf Hauptwege
   ohne Add-ons) und `AddOnPerformanceTests` (Add-on-Varianten, Filterstatistik),
   gemeinsame Basis `SearchPerformanceTestCase`. Baselines auf die neuen

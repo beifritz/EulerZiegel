@@ -31,7 +31,10 @@ private actor CLIProgress {
     func status() {
         let phase = phaseProgress?.snapshot()
         let seconds = phase?.elapsed.components.seconds ?? started.duration(to: .now).components.seconds
-        let counts = "Ziegel: \(bricks.count.formatted(.number)) | Laufzeit: \(seconds) s"
+        var counts = "Ziegel: \(bricks.count.formatted(.number)) | Laufzeit: \(seconds) s"
+        if let filterStatistics {
+            counts += " | Filter: Kandidaten \(filterStatistics.candidates.formatted(.number)) | Treffer \(filterStatistics.hits.formatted(.number))"
+        }
         var line: String
         if let phase {
             let preparation = options.profile.algorithm == .euclid
@@ -67,7 +70,9 @@ private actor CLIProgress {
             writeOutput("Tripel: \(tripletCount.formatted(.number))\n")
         }
         if let filterStatistics {
-            writeOutput("Filter: Kandidaten \(filterStatistics.candidates.formatted(.number)) | Parität verworfen \(filterStatistics.parityRejected.formatted(.number)) | Residuen verworfen \(filterStatistics.residueRejected.formatted(.number)) | Quadratprüfungen \(filterStatistics.squareChecks.formatted(.number)) | Treffer \(filterStatistics.hits.formatted(.number))\n")
+            writeOutput("Filter: \(FilterStatisticsText.summary(filterStatistics))\n")
+        } else if let hint = FilterStatisticsText.unavailableHint(for: options.profile) {
+            writeOutput("Filter: \(hint)\n")
         }
         writeOutput("Euler-Bricks: \(sorted.count.formatted(.number))\n")
         writeOutput("Dauer: \(duration)\n")

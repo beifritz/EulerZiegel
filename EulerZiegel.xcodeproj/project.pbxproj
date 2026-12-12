@@ -142,6 +142,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Configuration/RunProfile.swift,
+				Configuration/FilterStatisticsText.swift,
 				Configuration/RunProfileStore.swift,
 				GUI/Assets.xcassets,
 				GUI/EulerZiegelApp/EulerZiegelApp.swift,
@@ -189,6 +190,7 @@
 			membershipExceptions = (
 				CLI/CLIOptions.swift,
 				Configuration/RunProfile.swift,
+				Configuration/FilterStatisticsText.swift,
 				Configuration/RunProfileStore.swift,
 				GUI/EulerZiegelApp/ScanViewModel.swift,
 			);
