@@ -4,6 +4,22 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Experiment `experiment/addons` nach `develop` übernommen [VI]. Kernpunkte
+  (Details in den folgenden Einträgen und `docs/Experimente/AddonsAuswertung.md`):
+  - Add-ons über `SearchHooks` in allen fünf Suchwegen; `NoHooks` ergibt die
+    Grundfunktion, `RuntimeHooks` die Add-ons mit Laufzeitschaltern,
+    `FilterCountingHooks` die Brute-Force-Filterstatistik.
+  - Fähigkeitstabelle je Suchweg (`BrickSearchCapabilities`); Profilformat mit
+    Blöcken `search`, `run`, `addOns.general`/`path`; CLI `--capabilities`,
+    gruppierte Hilfe; GUI-Formular in Abschnitten.
+  - Neue Add-ons: Abbruch innerhalb eines Bereichs, Filterstatistik, Signposts
+    („Points of Interest“).
+  - Performance-Tests getrennt in Hauptwege und Add-ons; vor der Übernahme alle
+    Schemas grün, Messungen innerhalb der Baselines.
+  - Keine messbaren Kosten der Hooks gegenüber dem vorherigen Stand. Lehre: In
+    der innersten Schleife braucht jedes Add-on einen eigenen Typ, schon eine
+    Laufzeitprüfung je Kandidat kostete bis zu 50 %.
+
 - Lernbeispiel `docs/Experimente/ProtocolLesson.swift` [VI]: Protokolle für Add-ons,
   Filter und Suchwege, vereinfacht nach EulerZiegel; aus dem CLI-Target
   ausgenommen. Messung n = 6.000: generisch ~0,026 s, `any` mit zur Laufzeit

@@ -64,11 +64,12 @@ Offen für die Fortsetzung:
 
 ## Add-ons über Hooks
 
-- Experiment `experiment/addons`: alle fünf Suchwege über Hooks, Filterstatistik
+- Experiment `experiment/addons` am 2026-12-12 nach `develop` übernommen [VI]:
+  alle fünf Suchwege über Hooks, Filterstatistik
   (Brute Force), Signposts je Bereich; gemessen mit einem und 100 Workern, siehe
   `docs/Experimente/AddonsAuswertung.md`. Filter bleiben Suchvertrag [VI].
   Fähigkeiten je Suchweg als Core-Tabelle, Profil in Blöcken search/run/addOns.
-  Offen: Entscheidung über Übernahme nach `develop`; Signposts in Instruments
+  Offen: Signposts in Instruments
   sichtprüfen; Filterstatistik in der GUI grafisch darstellen; Fortschrittskosten bei
   vielen Workern (Euklid ~12 %) unabhängig vom Experiment.
 - Lernbeispiel `docs/Experimente/ProtocolLesson.swift` (kein Target, eigenständig mit
