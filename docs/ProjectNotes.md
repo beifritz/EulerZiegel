@@ -88,6 +88,14 @@ Offen für die Fortsetzung:
   Leitregel aus den Messungen: außen Laufzeitschalter, in der innersten Schleife
   eigene Typen (sonst bis zu 50 % Mehrkosten).
 
+## Gauß direkt
+
+- Experiment `experiment/gauss-direct`: `gaussian/direct` ohne Seitenpaartabelle,
+  schneller und mit deutlich weniger Speicher als `gaussian/side-pairs`, siehe
+  `docs/Experimente/GaussDirektAuswertung.md`. Offen [VI]: Übernahme nach
+  `develop`; ob `direct` Standardmodus für Gauß wird; Baselines der neuen
+  Performance-Tests.
+
 ## Nächstes
 
 - Identität, Bereichsabdeckung und Wiederaufnahme zunächst an einem kleinen,
