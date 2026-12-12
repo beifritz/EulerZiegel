@@ -357,3 +357,17 @@ func sidePairCapacitySetting() throws {
     """
     #expect(try RunProfileStore.decode(Data(old.utf8)).addOns.path.sidePairCapacity == 4)
 }
+
+@Test("Fähigkeitstabelle und Hinweis auf wirkungslose Add-ons")
+func capabilityText() {
+    let table = CapabilityText.table()
+    #expect(table.contains("| brute-force/direct | parity, residues | – | – | ja |"))
+    #expect(table.contains("| gaussian/side-pairs | – | ja | ja | – |"))
+    #expect(!table.contains("gaussian/direct"))
+    var profile = RunProfile(algorithm: .bruteForce, mode: .direct)
+    #expect(CapabilityText.ineffectiveHint(profile) == "wirkungslos bei brute-force/direct: tripletCount, sidePairCapacity")
+    profile.addOns.enabled = false
+    #expect(CapabilityText.ineffectiveHint(profile) == nil)
+    let euclid = RunProfile()
+    #expect(CapabilityText.ineffective(euclid).isEmpty)
+}

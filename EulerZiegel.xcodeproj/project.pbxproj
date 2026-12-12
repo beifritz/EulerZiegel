@@ -144,6 +144,7 @@
 			membershipExceptions = (
 				Configuration/RunProfile.swift,
 				Configuration/FilterStatisticsText.swift,
+				Configuration/CapabilityText.swift,
 				Configuration/RunProfileStore.swift,
 				GUI/Assets.xcassets,
 				GUI/EulerZiegelApp/EulerZiegelApp.swift,
@@ -193,6 +194,7 @@
 				CLI/CLIOptions.swift,
 				Configuration/RunProfile.swift,
 				Configuration/FilterStatisticsText.swift,
+				Configuration/CapabilityText.swift,
 				Configuration/RunProfileStore.swift,
 				GUI/EulerZiegelApp/ScanViewModel.swift,
 			);

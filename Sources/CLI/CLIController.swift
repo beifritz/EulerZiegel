@@ -66,7 +66,7 @@ private actor CLIProgress {
         let sorted = bricks.sorted()
         writeOutput(incomplete ? "\nErgebnis unvollständig (\(reason))\n" : "\nErgebnis vollständig\n")
         writeSettings(options)
-        if options.profile.addOns.enabled && options.profile.addOns.path.tripletCount && (options.profile.search.algorithm != .bruteForce || options.profile.search.mode != .direct) {
+        if options.profile.addOns.enabled && options.profile.addOns.path.tripletCount && options.configuration.capabilities.addOns.contains(.tripletCount) {
             writeOutput("Tripel: \(tripletCount.formatted(.number))\n")
         }
         if let filterStatistics {
@@ -93,16 +93,32 @@ private func timeText(_ duration: Duration, total: Duration) -> String {
     return "\(value.formatted(.number.precision(.fractionLength(1)))) s (\(fraction.formatted(.percent.precision(.fractionLength(0)))))"
 }
 
-/// Gibt die Einstellungen vor und nach der Suche einheitlich aus.
+/// Gibt die Einstellungen vor und nach der Suche gegliedert nach Suchweg, Lauf und Add-ons aus.
 private func writeSettings(_ options: CLIOptions) {
-    writeOutput("Profil: \(options.profile.name)\n")
-    writeOutput("Bereich: \(options.start.formatted(.number))...\(options.end.formatted(.number))\n")
-    writeOutput("Strategie: \(options.strategyName)\n")
-    writeOutput("Worker: \(options.profile.run.workers.formatted(.number))\n")
-    writeOutput("Bereichsgröße: \(options.profile.run.rangeSize.formatted(.number))\n")
-    writeOutput("Fortschritt: \(options.profile.addOns.general.progress ? "an" : "aus")\n")
-    writeOutput("Add-ons: \(options.profile.addOns.enabled ? "an" : "aus") | Abbruch: \(options.profile.addOns.general.cancellation ? "an" : "aus") | Tripelzahl: \(options.profile.addOns.path.tripletCount ? "an" : "aus") | Seitenpaar-Reservierung: \(options.profile.addOns.path.sidePairCapacity) | Filterstatistik: \(options.profile.addOns.path.filterStatistics ? "an" : "aus") | Signposts: \(options.profile.addOns.general.signposts ? "an" : "aus")\n")
+    let profile = options.profile
+    func onOff(_ value: Bool) -> String { value ? "an" : "aus" }
+    writeOutput("Profil: \(profile.name)\n")
+    writeOutput("Suchweg: \(CapabilityText.pathName(profile.search.algorithm, profile.search.mode)) | Filter: \(profile.search.filters.rawValue)\n")
+    writeOutput("Lauf: \(options.start.formatted(.number))...\(options.end.formatted(.number)) | Worker: \(profile.run.workers.formatted(.number)) | Bereichsgröße: \(profile.run.rangeSize.formatted(.number))\n")
+    writeOutput("Add-ons: \(onOff(profile.addOns.enabled))"
+        + " | allgemein: Abbruch \(onOff(profile.addOns.general.cancellation)), Fortschritt \(onOff(profile.addOns.general.progress)), Signposts \(onOff(profile.addOns.general.signposts))"
+        + " | Suchweg: Tripelzahl \(onOff(profile.addOns.path.tripletCount)), Seitenpaar-Reservierung \(profile.addOns.path.sidePairCapacity), Filterstatistik \(onOff(profile.addOns.path.filterStatistics))\n")
+    if let hint = CapabilityText.ineffectiveHint(profile) {
+        writeOutput("Hinweis: \(hint)\n")
+    }
 }
+
+/// Gruppierte Kurzhilfe der Argumente.
+private let usage = """
+    Verwendung: eulerziegel [Optionen] | --profile <Datei.json> [Ausgabe- und Add-on-Optionen]
+      Suchweg:              --algo euclid|brute-force|gaussian  --mode direct|side-pairs
+                            --filters none|parity|residues|parity,residues
+      Lauf:                 --start <Int>  --end <Int>  --workers <Int>  --range-size <Int>
+      Add-ons allgemein:    --add-ons on|off  --cancellation on|off  --progress on|off  --signposts on|off
+      Add-ons des Suchwegs: --triplet-count on|off  --side-pair-capacity <Int>  --filter-stats on|off
+      Ausgabe:              --all  --help  --capabilities (Fähigkeiten je Suchweg)
+
+    """
 
 private func writeOutput(_ message: String) {
     FileHandle.standardOutput.write(Data(message.utf8))
@@ -115,18 +131,21 @@ private func writeError(_ message: String) {
 /// Führt einen CLI-Lauf mit Live-Ausgabe und kooperativem Abbruch aus.
 struct CLIController {
     static func run() async -> Int {
+        let arguments = Array(CommandLine.arguments.dropFirst())
+        if arguments.contains("--help") {
+            writeOutput(usage)
+            return 0
+        }
+        if arguments.contains("--capabilities") {
+            writeOutput(CapabilityText.table() + "\n")
+            return 0
+        }
         let options: CLIOptions
         do {
-            options = try CLIOptions.parse(Array(CommandLine.arguments.dropFirst()))
+            options = try CLIOptions.parse(arguments)
         } catch {
             writeError("Fehler: \(error.localizedDescription)\n")
-            writeOutput(
-                "Verwendung: eulerziegel [--start <Int>] [--end <Int>] "
-                    + "[--algo euclid|brute-force|gaussian] [--mode direct|side-pairs] [--all]\n"
-                    + "[--filters none|parity|residues|parity,residues]\n"
-                    + "[--workers <Int>] [--range-size <Int>] [--add-ons on|off] [--cancellation on|off] [--filter-stats on|off] [--signposts on|off] [--progress on|off] [--triplet-count on|off] [--side-pair-capacity <Int>]\n"
-                    + "oder: eulerziegel --profile <Datei.json> [--all] [--add-ons on|off] [--cancellation on|off] [--filter-stats on|off] [--signposts on|off] [--progress on|off] [--triplet-count on|off] [--side-pair-capacity <Int>]\n"
-            )
+            writeOutput(usage)
             return 2
         }
 

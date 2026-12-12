@@ -23,7 +23,6 @@ enum FilterStatisticsText {
     /// - Parameter profile: Laufprofil.
     /// - Returns: Hinweistext oder nil, wenn keine Einschränkung besteht.
     static func unavailableHint(for profile: RunProfile) -> String? {
-        guard profile.addOns.enabled, profile.addOns.path.filterStatistics, profile.search.algorithm != .bruteForce else { return nil }
-        return "nur bei Brute Force verfügbar"
+        CapabilityText.ineffective(profile).contains(.filterStatistics) ? "nur bei Brute Force verfügbar" : nil
     }
 }
