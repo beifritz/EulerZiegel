@@ -81,24 +81,21 @@ enum EuclidDirectSearch {
     /// - Parameters:
     ///   - prepared: Einmal vorbereiteter globaler Tripelgraph.
     ///   - largestEdges: Disjunkter Teilbereich für die größte Ziegelkante.
-    ///   - progress: Optionale Rückmeldung des Arbeitsstands im Bereich.
-    ///   - countTriplets: Ob die Tripelzahl erfasst werden soll.
-    /// - Returns: Eindeutige Ziegel und Tripelcount, zugeordnet nach größter Kathete.
-    /// - Throws: `CancellationError` bei Task-Abbruch.
-    static func scan(_ prepared: Prepared, largestEdges: ClosedRange<Edge>,
-                     progress: ((Double) -> Void)? = nil, countTriplets: Bool = true) throws -> RangeResult {
+    ///   - hooks: Add-ons; `NoHooks` ergibt die Grundfunktion.
+    /// - Returns: Eindeutige Ziegel und Tripelcount, sofern gezählt, zugeordnet nach größter Kathete.
+    /// - Throws: `CancellationError` bei Task-Abbruch, sofern die Hooks ihn prüfen.
+    static func scan<H: SearchHooks>(_ prepared: Prepared, largestEdges: ClosedRange<Edge>, hooks: H) throws -> RangeResult {
         var bricks: [Brick] = []
         var count = 0
         for (index, entry) in prepared.connectedLegs.enumerated() {
             let (a, connected) = entry
-            if index & 1023 == 0 { try Task.checkCancellation() }
-            if index & 255 == 0 { progress?(Double(index) / Double(prepared.connectedLegs.count)) }
+            try hooks.step(index, of: prepared.connectedLegs.count)
             guard largestEdges.contains(a.value) else { continue }
-            if countTriplets { count += connected.count }
+            if hooks.countsTriplets { count += connected.count }
             let partners = connected.filter { $0 < a }.sorted(by: >)
             guard partners.count >= 2 else { continue }
             for i in 0..<(partners.count - 1) {
-                if i & 255 == 0 { try Task.checkCancellation() }
+                try hooks.checkpoint(i)
                 let b = partners[i]
                 for j in (i + 1)..<partners.count {
                     let c = partners[j]
@@ -108,6 +105,24 @@ enum EuclidDirectSearch {
                 }
             }
         }
-        return RangeResult(largestEdgeRange: largestEdges, bricks: bricks, sidePairCount: countTriplets ? count : nil)
+        return RangeResult(largestEdgeRange: largestEdges, bricks: bricks, sidePairCount: hooks.finish(count: count))
+    }
+
+    /// Bereitet die Bereichsfunktion für den Suchlauf vor.
+    ///
+    /// Der Tripelgraph entsteht einmal je Lauf mit fester Abbruchprüfung;
+    /// die Hook-Variante wird einmal gewählt und getrennt spezialisiert.
+    /// - Parameters:
+    ///   - configuration: Globale Suchkonfiguration.
+    ///   - addOns: Add-on-Einstellungen; ausgeschaltet läuft die Grundfunktion.
+    /// - Returns: Bereichsfunktion mit vorbereitetem Tripelgraphen.
+    /// - Throws: `CancellationError` bei Task-Abbruch.
+    static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
+        try Task.checkCancellation()
+        let prepared = try prepare(aStart: configuration.edges.lowerBound, aEnd: configuration.edges.upperBound)
+        guard addOns.enabled else {
+            return { range in try scan(prepared, largestEdges: range, hooks: NoHooks()) }
+        }
+        return { range in try scan(prepared, largestEdges: range, hooks: RuntimeHooks(addOns, range: range)) }
     }
 }

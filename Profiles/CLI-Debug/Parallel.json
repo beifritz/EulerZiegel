@@ -1,10 +1,28 @@
 {
-  "name": "Parallel",
-  "start": 1,
-  "end": 10000,
-  "algorithm": "euclid",
-  "mode": "side-pairs",
-  "filters": "none",
-  "workers": 4,
-  "rangeSize": 1000
+  "addOns" : {
+    "enabled" : true,
+    "general" : {
+      "cancellation" : true,
+      "progress" : true,
+      "signposts" : false
+    },
+    "path" : {
+      "filterStatistics" : false,
+      "sidePairCapacity" : 4,
+      "tripletCount" : true
+    }
+  },
+  "name" : "Parallel",
+  "note" : "",
+  "run" : {
+    "end" : 10000,
+    "rangeSize" : 1000,
+    "start" : 1,
+    "workers" : 4
+  },
+  "search" : {
+    "algorithm" : "euclid",
+    "filters" : "none",
+    "mode" : "side-pairs"
+  }
 }

@@ -69,6 +69,10 @@
             isEnabled = "YES">
          </CommandLineArgument>
          <CommandLineArgument
+            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/Misc/maxA-Release-Gauss.json&quot;"
+            isEnabled = "NO">
+         </CommandLineArgument>
+         <CommandLineArgument
             argument = "--all"
             isEnabled = "NO">
          </CommandLineArgument>

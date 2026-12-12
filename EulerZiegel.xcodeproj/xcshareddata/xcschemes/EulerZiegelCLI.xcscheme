@@ -126,12 +126,8 @@
       </BuildableProductRunnable>
       <CommandLineArguments>
          <CommandLineArgument
-            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/Misc/Profiling-WorkerOne.json&quot;"
+            argument = "--profile &quot;$HOME/Developer/Projekte/EulerZiegel/EulerZiegel/Profiles/Misc/Profiling-WorkerOne.json&quot;"
             isEnabled = "YES">
-         </CommandLineArgument>
-         <CommandLineArgument
-            argument = "--profile &quot;/Users/<user>/Developer/Projekte/EulerZiegel/EulerZiegel/Profiles/Misc/Profiling-WorkerOne.json&quot;"
-            isEnabled = "NO">
          </CommandLineArgument>
       </CommandLineArguments>
    </ProfileAction>

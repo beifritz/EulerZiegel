@@ -104,6 +104,7 @@
 			membershipExceptions = (
 				Core/API/Brick.swift,
 				Core/API/BrickSearchBatch.swift,
+				Core/API/BrickSearchCapabilities.swift,
 				Core/API/BrickSearchConfiguration.swift,
 				Core/API/BrickSearchFilters.swift,
 				Core/API/EulerCore.swift,
@@ -111,6 +112,9 @@
 				Core/Math/CoreGlobal.swift,
 				Core/Math/EuclidLegPairGenerator.swift,
 				Core/Math/EuclidParameters.swift,
+				Core/Math/GaussianFaceGenerator.swift,
+				Core/Math/GaussianFactorSieve.swift,
+				Core/Math/GaussInt.swift,
 				Core/Math/LegPair.swift,
 				Core/Math/MathHelpers.swift,
 				Core/Math/MathTypes.swift,
@@ -119,8 +123,11 @@
 				Core/Search/BruteForceSidePairSearch.swift,
 				Core/Search/EuclidDirectSearch.swift,
 				Core/Search/EuclidSidePairSearch.swift,
+				Core/Search/GaussianDirectSearch.swift,
+				Core/Search/GaussianSidePairSearch.swift,
 				Core/Search/RangeExecutor.swift,
 				Core/Search/SearchDispatcher.swift,
+				Core/Search/SearchHooks.swift,
 				Core/Search/SidePairCollector.swift,
 			);
 			target = 9F0F11B8307D61800086ED38 /* EulerZiegelCore */;
@@ -136,6 +143,8 @@
 		9F31986E307DCC6700F4A299 /* Exceptions for "Sources" folder in "EulerZiegelApp" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Configuration/CapabilityText.swift,
+				Configuration/FilterStatisticsText.swift,
 				Configuration/RunProfile.swift,
 				Configuration/RunProfileStore.swift,
 				GUI/Assets.xcassets,
@@ -150,6 +159,7 @@
 			membershipExceptions = (
 				Core/API/Brick.swift,
 				Core/API/BrickSearchBatch.swift,
+				Core/API/BrickSearchCapabilities.swift,
 				Core/API/BrickSearchConfiguration.swift,
 				Core/API/BrickSearchFilters.swift,
 				Core/API/EulerCore.swift,
@@ -157,6 +167,9 @@
 				Core/Math/CoreGlobal.swift,
 				Core/Math/EuclidLegPairGenerator.swift,
 				Core/Math/EuclidParameters.swift,
+				Core/Math/GaussianFaceGenerator.swift,
+				Core/Math/GaussianFactorSieve.swift,
+				Core/Math/GaussInt.swift,
 				Core/Math/LegPair.swift,
 				Core/Math/MathHelpers.swift,
 				Core/Math/MathTypes.swift,
@@ -165,8 +178,11 @@
 				Core/Search/BruteForceSidePairSearch.swift,
 				Core/Search/EuclidDirectSearch.swift,
 				Core/Search/EuclidSidePairSearch.swift,
+				Core/Search/GaussianDirectSearch.swift,
+				Core/Search/GaussianSidePairSearch.swift,
 				Core/Search/RangeExecutor.swift,
 				Core/Search/SearchDispatcher.swift,
+				Core/Search/SearchHooks.swift,
 				Core/Search/SidePairCollector.swift,
 				GUI/EulerZiegelApp/EulerZiegelApp.swift,
 				GUI/EulerZiegelApp/ScanView.swift,
@@ -174,10 +190,20 @@
 			);
 			target = 9FF7BCCD2E24129300648410 /* EulerZiegelCLI */;
 		};
+		9F97754B30CD907C001B0BEF /* Exceptions for "docs" folder in "EulerZiegelCLI" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Experimente/CapabilityLesson.swift,
+				Experimente/ProtocolLesson.swift,
+			);
+			target = 9FF7BCCD2E24129300648410 /* EulerZiegelCLI */;
+		};
 		A12420261019000000000001 /* Exceptions for "Sources" folder in "EulerZiegelCoreTests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				CLI/CLIOptions.swift,
+				Configuration/CapabilityText.swift,
+				Configuration/FilterStatisticsText.swift,
 				Configuration/RunProfile.swift,
 				Configuration/RunProfileStore.swift,
 				GUI/EulerZiegelApp/ScanViewModel.swift,
@@ -204,6 +230,9 @@
 		};
 		9F428FED2E89874300095151 /* docs */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				9F97754B30CD907C001B0BEF /* Exceptions for "docs" folder in "EulerZiegelCLI" target */,
+			);
 			path = docs;
 			sourceTree = "<group>";
 		};
@@ -597,7 +626,7 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
@@ -627,7 +656,7 @@
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
-				MARKETING_VERSION = 0.2.3;
+				MARKETING_VERSION = 0.3.0;
 				MODULE_VERIFIER_SUPPORTED_LANGUAGES = "objective-c objective-c++";
 				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu17 gnu++20";
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
@@ -672,7 +701,7 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
@@ -697,7 +726,7 @@
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
-				MARKETING_VERSION = 0.2.3;
+				MARKETING_VERSION = 0.3.0;
 				MODULE_VERIFIER_SUPPORTED_LANGUAGES = "objective-c objective-c++";
 				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu17 gnu++20";
 				MTL_ENABLE_DEBUG_INFO = NO;
@@ -739,7 +768,7 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -755,7 +784,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
-				MARKETING_VERSION = 0.2.3;
+				MARKETING_VERSION = 0.3.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -792,7 +821,7 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -802,7 +831,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
-				MARKETING_VERSION = 0.2.3;
+				MARKETING_VERSION = 0.3.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegelCoreTests;
@@ -851,7 +880,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 27.2;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MACOSX_DEPLOYMENT_TARGET = 27.2;
-				MARKETING_VERSION = 0.2.3;
+				MARKETING_VERSION = 0.3.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegelPerformanceTests;
@@ -895,7 +924,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 27.2;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MACOSX_DEPLOYMENT_TARGET = 27.2;
-				MARKETING_VERSION = 0.2.3;
+				MARKETING_VERSION = 0.3.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegelPerformanceTests;
@@ -920,11 +949,11 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEAD_CODE_STRIPPING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
-				MARKETING_VERSION = 0.2.3;
+				MARKETING_VERSION = 0.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegelApp;
 				PRODUCT_MODULE_NAME = "$(PRODUCT_NAME:c99extidentifier)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -943,11 +972,11 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEAD_CODE_STRIPPING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
-				MARKETING_VERSION = 0.2.3;
+				MARKETING_VERSION = 0.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegelApp;
 				PRODUCT_MODULE_NAME = "$(PRODUCT_NAME:c99extidentifier)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1040,7 +1069,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = YES;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEAD_CODE_STRIPPING = YES;
 				EXCLUDED_SOURCE_FILE_NAMES = (
 					"$(inherited)",
@@ -1051,7 +1080,7 @@
 					"$(inherited)",
 					"@executable_path",
 				);
-				MARKETING_VERSION = 0.2.3;
+				MARKETING_VERSION = 0.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegelCLI;
 				PRODUCT_NAME = eulerziegel;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) EULER_CLI";
@@ -1064,7 +1093,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = YES;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEAD_CODE_STRIPPING = YES;
 				EXCLUDED_SOURCE_FILE_NAMES = (
 					"$(inherited)",
@@ -1075,7 +1104,7 @@
 					"$(inherited)",
 					"@executable_path",
 				);
-				MARKETING_VERSION = 0.2.3;
+				MARKETING_VERSION = 0.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegelCLI;
 				PRODUCT_NAME = eulerziegel;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) EULER_CLI";

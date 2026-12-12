@@ -57,6 +57,7 @@ eulerziegel --end 1000 --algo euclid
 eulerziegel --end 1000 --algo brute-force --filters parity,residues --workers 4 --range-size 250
 eulerziegel --end 1000 --algo euclid --mode direct
 eulerziegel --end 1000 --algo brute-force --mode direct --filters parity,residues
+eulerziegel --end 1000 --algo gaussian
 ```
 
 Standard: `--algo euclid --mode side-pairs`, keine Seitenpaarfilter, ein Worker,
@@ -66,9 +67,13 @@ Bereichsgröße 100.000 und CLI-Suchbereich `1...100`.
 | --- | --- | --- |
 | `euclid` | Ursprüngliche Tripelreferenz | MN-Seitenpaare mit gemeinsamer Ziegelsuche |
 | `brute-force` | Direkte Kantenkombinationen | Brute-Force-Seitenpaare mit gemeinsamer Ziegelsuche |
+| `gaussian` | Partner je Kante paarweise prüfen, ohne Seitenpaartabelle | Partner je Kante aus Gaußschen Zahlen mit gemeinsamer Ziegelsuche |
 
 `--filters none|parity|residues|parity,residues` gilt für Brute Force;
-bei Euklid ist derzeit ausschließlich `none` zulässig.
+bei Euklid und Gauß ist derzeit ausschließlich `none` zulässig.
+Gauß läuft mit beiden Modi; Filter führen zu einem Konfigurationsfehler.
+`gaussian/direct` braucht weniger Speicher und ist schneller als
+`gaussian/side-pairs` (siehe `docs/Experimente/GaussDirektAuswertung.md`).
 `parity` vermeidet zwei ungerade Kanten (bei direkter Brute Force über
 Paritätsschritte), `residues` prüft mögliche Quadratreste modulo 16.
 Euklid erzeugt gültige Kathetenpaare und benötigt diese Filter nicht.
@@ -76,7 +81,7 @@ Ohne Angabe sind alle Filter ausgeschaltet. Die dritte Fläche wird beim Eintrag
 eines Seitenpaars exakt und ohne optionale Vorfilter geprüft. `--parity`, `--strategy` und
 `--generator` entfallen.
 
-Alle vier Suchwege unterstützen mehrere Worker und Teilbereiche. Die CLI gibt
+Alle fünf Suchwege unterstützen mehrere Worker und Teilbereiche. Die CLI gibt
 die Sucheinstellungen vor dem Start und in der Abschlussübersicht aus.
 CLI-Zahleneingaben werden mit dem regionalen Zahlenformat von Foundation gelesen
 (beispielsweise `1000` oder `1.000` bei deutscher Region). Der Parser kann
@@ -87,8 +92,9 @@ enthalten weiterhin unformatierte Zahlen. `--workers` und `--range-size` erwarte
 nur direkte Brute Force liefert keinen Count. Seitenpaare entstehen pro Lauf,
 es gibt keinen dauerhaften Cache.
 
-`--profile` darf mit `--all`, `--add-ons on|off`, `--progress on|off`,
-`--triplet-count on|off` und `--side-pair-capacity <zahl>` kombiniert werden. Die Optionen überschreiben für diesen
+`--profile` darf mit `--all`, `--add-ons on|off`, `--cancellation on|off`,
+`--progress on|off`, `--triplet-count on|off`, `--filter-stats on|off`,
+`--signposts on|off` und `--side-pair-capacity <zahl>` kombiniert werden. Die Optionen überschreiben für diesen
 Lauf die Profileinstellungen. Nach der Suche zeigt die CLI
 eine sortierte Abschlussliste: ohne `--all` die ersten drei Ziegel, mit `--all`
 alle. Fortschritt, Ziegelzahl und Laufzeit stehen auf stderr und werden etwa
@@ -107,6 +113,12 @@ sie mit der optimierten Release-Konfiguration. Profilname, Start, Ende, Workerza
 Bereichsgröße, Algorithmus und Ausführung (Direkt/SidePairs) sind editierbar.
 Add-ons, Fortschrittserfassung und Tripelzählung lassen sich im Profil ein- und
 ausschalten; bei ausgeschalteten Add-ons bleiben die Einzeleinstellungen erhalten.
+Das Formular ist in Profil, Suchweg, Lauf, „Add-ons allgemein“ und „Add-ons des
+Suchwegs“ gegliedert; Modus, Filter und wegabhängige Add-ons sind nur aktiv, wenn
+der Suchweg sie unterstützt. „Filterstatistik erfassen“ zeigt im Statusbereich eine Zeile
+„Filter:“ mit Kandidaten, Paritäts- und Residuen-Ablehnungen, Quadratprüfungen
+(jeweils mit Anteil) und Treffern, aktualisiert je abgeschlossenem Bereich;
+„Signposts für Instruments“ schaltet die Bereichsmarkierungen ein.
 Die Laufzeit bleibt sichtbar.
 Zahlenfelder verwenden die regionale Formatierung von SwiftUI und übernehmen gültige
 Eingaben bei Abschluss der Bearbeitung. Ungültiger Text übernimmt keinen neuen Zahlenwert.
@@ -172,33 +184,66 @@ separates CLI-Binary. Für Laufzeitvergleiche Coverage nicht verwenden.
 
 ### Profilformat und Aufbau
 
-Profile verwenden ein gemeinsames JSON-Format ohne Versionsfeld, zum Beispiel:
+Profile verwenden ein gemeinsames JSON-Format ohne Versionsfeld, gegliedert in
+Suchweg (`search`), Lauf (`run`) und Add-ons (`addOns`), zum Beispiel:
 
 ```json
 {
   "name": "Vergleich",
   "note": "Vergleichslauf",
-  "start": 1,
-  "end": 1000,
-  "algorithm": "brute-force",
-  "mode": "side-pairs",
-  "filters": "parity,residues",
-  "workers": 3,
-  "rangeSize": 250,
-  "progress": true,
-  "addOns": true,
-  "tripletCount": true,
-  "sidePairCapacity": 4
+  "search": { "algorithm": "brute-force", "mode": "side-pairs", "filters": "parity,residues" },
+  "run": { "start": 1, "end": 1000, "workers": 3, "rangeSize": 250 },
+  "addOns": {
+    "enabled": true,
+    "general": { "cancellation": true, "progress": true, "signposts": false },
+    "path": { "tripletCount": true, "sidePairCapacity": 4, "filterStatistics": false }
+  }
 }
 ```
 
-Pflichtfelder: `name`, `start`, `end`, `algorithm`, `mode`.
+Pflichtfelder: `name`, `search.algorithm`, `search.mode`, `run.start`, `run.end`.
 Eine fehlende `note` ist leer; sie lässt sich in der GUI mehrzeilig bearbeiten.
 Fehlende `filters`, `workers` und `rangeSize` erhalten `none`, 1 und 100.000.
-Fehlende Felder `progress`, `addOns` und `tripletCount` bedeuten `true`;
-`sidePairCapacity` erhält 4. Der Wert legt die reservierten Plätze pro belegter
-Seitenpaarzeile fest; 0 deaktiviert die Reservierung. Negative Werte sind ungültig.
-Die CLI-Option `--side-pair-capacity <zahl>` überschreibt den Profilwert.
+Ein fehlender Block `addOns` und fehlende Felder darin bedeuten `true`;
+`sidePairCapacity` erhält 4, `filterStatistics` und `signposts` erhalten `false`.
+Frühere Formate (Felder auf oberster Ebene oder ein flacher `addOns`-Block) werden
+mit einer Fehlermeldung abgelehnt.
+
+Welche Filter und wegabhängigen Add-ons ein Suchweg unterstützt, legt eine
+Tabelle im Core fest (`BrickSearchCapabilities`); `eulerziegel --capabilities`
+gibt sie aus:
+
+| Suchweg | Filter | tripletCount | sidePairCapacity | filterStatistics |
+| --- | --- | --- | --- | --- |
+| euclid/direct | – | ja | – | – |
+| euclid/side-pairs | – | ja | ja | – |
+| brute-force/direct | parity, residues | – | – | ja |
+| brute-force/side-pairs | parity, residues | ja | ja | ja |
+| gaussian/direct | – | ja | – | – |
+| gaussian/side-pairs | – | ja | ja | – |
+
+`addOns.general` gilt für alle Suchwege. Ein nicht unterstützter Filter ist ein
+Fehler (Suchvertrag); ein eingeschaltetes, aber nicht unterstütztes Add-on ist
+wirkungslos: Das Profil bleibt gültig, CLI und GUI zeigen „wirkungslos bei …“.
+
+- `enabled`: Hauptschalter; aus läuft jeder Suchweg nur seine Grundfunktion.
+- `cancellation`: Abbruch innerhalb eines Bereichs; zwischen Bereichen und in den
+  Euklid-Vorbereitungen wird stets geprüft, die GUI schaltet ihn bei
+  eingeschalteten Add-ons immer ein.
+- `sidePairCapacity`: reservierte Plätze pro belegter Seitenpaarzeile; 0
+  deaktiviert die Reservierung, negative Werte sind ungültig.
+- `filterStatistics`: zählt bei Brute Force Kandidaten, Paritäts- und
+  Residuen-Ablehnungen, Quadratprüfungen und Treffer (CLI: laufend in der
+  Statuszeile, am Ende als Zeile „Filter:“ mit Anteilen); kostet etwa das
+  2,5-Fache der Laufzeit.
+- `signposts`: markiert Vorbereitung und Bereiche als Intervalle
+  (`de.beifritz.EulerZiegel`, Kategorie „Points of Interest“) für die gleichnamige
+  Spur im Time-Profiler-Template.
+
+Die CLI-Optionen `--add-ons`, `--cancellation`, `--progress`, `--signposts`,
+`--triplet-count`, `--filter-stats` (je `on|off`) und `--side-pair-capacity <zahl>`
+überschreiben die Profilwerte; `--help` zeigt sie nach Suchweg, Lauf und Add-ons
+gruppiert.
 Der Core prüft Grenzen und erlaubte
 Kombinationen; die Profilschicht prüft zusätzlich Format und Namen.
 
@@ -277,8 +322,10 @@ Tripelcount; die Ziegel innerhalb eines Batches haben keine garantierte Reihenfo
 Ohne Add-on-Einstellungen werden weder Fortschritt noch Tripelzahl erfasst;
 `tripletCount` ist dann `nil`. Ein optionales Fortschrittsobjekt wird über
 `BrickSearchAddOns` übergeben. `sidePairCapacity` reserviert bei SidePairs Plätze
-pro belegter Zeile; standardmäßig ist der Wert 0. Der Hauptschalter deaktiviert
-alle Zusatzleistungen.
+pro belegter Zeile; standardmäßig ist der Wert 0. `cancellation` prüft innerhalb
+eines Bereichs auf Abbruch. `filterStatistics` liefert bei Brute Force je Batch
+`BrickSearchFilterStatistics`; `signposts` markiert Bereiche für Instruments.
+Der Hauptschalter deaktiviert alle Zusatzleistungen.
 Mehrere Worker müssen nicht aufeinander warten. Die Folge beginnt
 ihre Arbeit beim Erstellen und unterstützt kooperativen Task-Abbruch.
 

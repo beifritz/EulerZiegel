@@ -24,27 +24,22 @@ enum EuclidSidePairSearch {
     ///   - configuration: Globale Suchgrenzen und Einstellungen.
     ///   - largestEdges: Bereich der größten Kante.
     ///   - primitives: Einmalig vorbereitete primitive Kathetenpaare.
-    ///   - progress: Optionale Rückmeldung des Arbeitsstands im Bereich.
-    ///   - countTriplets: Ob die Tripelzahl erfasst werden soll.
-    ///   - sidePairCapacity: Reservierte Plätze pro belegter Seitenpaarzeile.
-    /// - Returns: Anzahl der Seitenpaare und Ziegel ohne festgelegte Reihenfolge.
-    /// - Throws: CancellationError bei Task-Abbruch.
-    static func searchSidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, primitives: [LegPair], progress: ((Double) -> Void)? = nil, countTriplets: Bool = true, sidePairCapacity: Int = 0) throws -> (sidePairCount: Int?, bricks: [Brick]) {
+    ///   - hooks: Add-ons; `NoHooks` ergibt die Grundfunktion.
+    /// - Returns: Anzahl der Seitenpaare, sofern gezählt, und Ziegel ohne festgelegte Reihenfolge.
+    /// - Throws: CancellationError bei Task-Abbruch, sofern die Hooks ihn prüfen.
+    static func searchSidePairs<H: SearchHooks>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, primitives: [LegPair], hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
         var pairs = SidePairCollector.SidePairs(repeating: [], count: largestEdges.count)
         var bricks: [Brick] = []
         try scalePairs(configuration: configuration, largestEdges: largestEdges, primitives: primitives,
-                       pairs: &pairs, bricks: &bricks, progress: progress, sidePairCapacity: sidePairCapacity)
-        return try SidePairCollector.finish(pairs: pairs, bricks: bricks, progress: progress, countTriplets: countTriplets)
+                       pairs: &pairs, bricks: &bricks, hooks: hooks)
+        return (try hooks.finish(pairs: pairs), bricks)
     }
 
     /// Skaliert primitive Kathetenpaare in den Bereich der größten Kante.
-    private static func scalePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, primitives: [LegPair], pairs: inout SidePairCollector.SidePairs, bricks: inout [Brick], progress: ((Double) -> Void)?, sidePairCapacity: Int) throws {
+    private static func scalePairs<H: SearchHooks>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, primitives: [LegPair], pairs: inout SidePairCollector.SidePairs, bricks: inout [Brick], hooks: H) throws {
         let minimum = configuration.edges.lowerBound
         for (index, pair) in primitives.enumerated() {
-            if index & 1023 == 0 { try Task.checkCancellation() }
-            if index & 255 == 0 {
-                progress?(Double(index) / Double(primitives.count))
-            }
+            try hooks.step(index, of: primitives.count)
             // Oberhalb des Bereichs gibt es keinen positiven Skalierungsfaktor.
             guard pair.high.value <= largestEdges.upperBound else { continue }
             let first = (largestEdges.lowerBound - 1) / pair.high.value + 1
@@ -54,28 +49,31 @@ enum EuclidSidePairSearch {
                 let low = pair.low.value * scale
                 guard low >= minimum else { continue }
                 let high = pair.high.value * scale
-                SidePairCollector.addPair(high: Side(high), low: Side(low), firstEdge: largestEdges.lowerBound, pairs: &pairs, bricks: &bricks, capacity: sidePairCapacity)
+                SidePairCollector.addPair(LegPair(high: high, low: low), firstEdge: largestEdges.lowerBound, pairs: &pairs, bricks: &bricks, hooks: hooks)
             }
         }
     }
 
     /// Bereitet die Bereichsfunktion für den Suchlauf vor.
+    ///
+    /// Die primitiven Paare entstehen einmal je Lauf mit fester Abbruchprüfung;
+    /// die Hook-Variante wird einmal gewählt und getrennt spezialisiert.
     /// - Parameters:
     ///   - configuration: Globale Suchkonfiguration.
-    ///   - progress: Optionaler gemeinsam genutzter Fortschritt.
-    ///   - countTriplets: Ob die Tripelzahl erfasst werden soll.
-    ///   - sidePairCapacity: Reservierte Plätze pro belegter Seitenpaarzeile.
+    ///   - addOns: Add-on-Einstellungen; ausgeschaltet läuft die Grundfunktion.
     /// - Returns: Bereichsfunktion mit vorbereiteten primitiven Paaren.
     /// - Throws: `CancellationError` bei Task-Abbruch.
-    static func prepare(_ configuration: BrickSearchConfiguration, progress: BrickSearchProgress? = nil, countTriplets: Bool = true, sidePairCapacity: Int = 0) throws -> RangeWorker {
+    static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
         try Task.checkCancellation()
         let primitives = try primitivePairs(maxEdge: configuration.edges.upperBound)
-        return { range in
-            let report: ((Double) -> Void)? = progress.map { progress in
-                { progress.update(range: range, fraction: $0) }
+        guard addOns.enabled else {
+            return { range in
+                let result = try searchSidePairs(configuration: configuration, largestEdges: range, primitives: primitives, hooks: NoHooks())
+                return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount)
             }
-            let result = try searchSidePairs(configuration: configuration, largestEdges: range, primitives: primitives,
-                                             progress: report, countTriplets: countTriplets, sidePairCapacity: sidePairCapacity)
+        }
+        return { range in
+            let result = try searchSidePairs(configuration: configuration, largestEdges: range, primitives: primitives, hooks: RuntimeHooks(addOns, range: range))
             return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount)
         }
     }

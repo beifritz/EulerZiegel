@@ -4,6 +4,279 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-12
+
+- Version 0.3.0 (Build 7) für den geprüften Meilenstein vorbereitet.
+
+- `AGENTS.md`: Diagramme `docs/EulerCore.mmd` und `docs/Hotpath.mmd` in den
+  Doku-Kanon aufgenommen; beim Merge nach `main` mit dem Code abgleichen [VI].
+- `docs/Hotpath.mmd` um den Zweig `gaussian/direct` ergänzt: Partner puffern,
+  paarweise Diagonalprüfung mit `hooks.checkpoint`, Abschluss mit
+  `hooks.finish(count:)`, ohne Seitenpaartabelle und `reserve`.
+
+- Experiment `experiment/gauss-direct` nach `develop` übernommen [VI]; Standard bleibt
+  Euklid/side-pairs, `gaussian/direct` ist explizit wählbar. Vor der Übernahme alle
+  Schemas grün (233 Core-Tests, Performance-Tests: Gauß direkt 0,316 s gegenüber
+  Gauß-Seitenpaaren 0,369 s).
+
+- Lernbeispiel `docs/Experimente/CapabilityLesson.swift` [VI]: Fähigkeiten je
+  Suchweg als Protokolle (`CountsTriplets`, `UsesSidePairTable`, `AcceptsFilters`);
+  Tabelle aus Konformitäten, Compiler-Fehler bei Reservierung für Wege ohne
+  Seitenpaartabelle. Aus dem CLI-Target ausgenommen; in ProjectNotes als Variante
+  für Schritt 4 von `addon-modules` vermerkt.
+
+- Experiment `experiment/gauss-direct` [VI]: neuer Suchweg `gaussian/direct`
+  (`GaussianDirectSearch`) ohne Seitenpaartabelle; die Partner je Kante werden in
+  einem wiederverwendeten Puffer paarweise geprüft. Fähigkeiten: allgemeine
+  Add-ons und Tripelzahl, keine Filter. Gleiche Ziegel und Tripelzahlen wie alle
+  anderen Wege (Tests, Hash bis 100 Mio.). Release, Median aus 3:
+  1…10 Mio./1 Worker 8,83 → 7,79 s, Speicherspitze 98 → 41 MB;
+  100 Mio./100 Worker 16,57 → 14,04 s, 842 → 318 MB. Performance-Test 1…600.000
+  0,369 → 0,316 s; neue Tests `testGaussianDirect`/`…AddOns`, Baselines setzt [VI].
+  Auswertung in `docs/Experimente/GaussDirektAuswertung.md`.
+
+- Experiment `experiment/addons` nach `develop` übernommen [VI]. Kernpunkte
+  (Details in den folgenden Einträgen und `docs/Experimente/AddonsAuswertung.md`):
+  - Add-ons über `SearchHooks` in allen fünf Suchwegen; `NoHooks` ergibt die
+    Grundfunktion, `RuntimeHooks` die Add-ons mit Laufzeitschaltern,
+    `FilterCountingHooks` die Brute-Force-Filterstatistik.
+  - Fähigkeitstabelle je Suchweg (`BrickSearchCapabilities`); Profilformat mit
+    Blöcken `search`, `run`, `addOns.general`/`path`; CLI `--capabilities`,
+    gruppierte Hilfe; GUI-Formular in Abschnitten.
+  - Neue Add-ons: Abbruch innerhalb eines Bereichs, Filterstatistik, Signposts
+    („Points of Interest“).
+  - Performance-Tests getrennt in Hauptwege und Add-ons; vor der Übernahme alle
+    Schemas grün, Messungen innerhalb der Baselines.
+  - Keine messbaren Kosten der Hooks gegenüber dem vorherigen Stand. Lehre: In
+    der innersten Schleife braucht jedes Add-on einen eigenen Typ, schon eine
+    Laufzeitprüfung je Kandidat kostete bis zu 50 %.
+
+- Lernbeispiel `docs/Experimente/ProtocolLesson.swift` [VI]: Protokolle für Add-ons,
+  Filter und Suchwege, vereinfacht nach EulerZiegel; aus dem CLI-Target
+  ausgenommen. Messung n = 6.000: generisch ~0,026 s, `any` mit zur Laufzeit
+  gewähltem Filter ~0,047 s; wird der konkrete Typ direkt übergeben, optimiert
+  der Compiler auch `any` auf gleiche Laufzeit.
+
+- Diagramme aktualisiert: `docs/EulerCore.mmd` um Fähigkeitstabelle,
+  `BrickSearchAddOns`, `SearchHooks` (NoHooks, RuntimeHooks, FilterCountingHooks),
+  Filter, Signposts und Filterstatistik im Batch; `docs/Hotpath.mmd` um die Wahl
+  der Hook-Variante je Lauf und die Einhängepunkte `step`, `reserve`, `finish`.
+
+- GUI-Lebenszyklustests stabilisiert: gemeinsame Wartefrist 30 s statt 5 s
+  (`lifecycleTimeout`); unter Last paralleler Rechentests wurden 5 s
+  überschritten. Drei volle Testläufe hintereinander grün.
+- Modulare Add-ons und Filter als Option in `docs/ProjectNotes.md` vorgemerkt [VI],
+  nicht umgesetzt.
+
+- Fähigkeiten je Suchweg klar organisiert [VI]:
+  - Core: `BrickSearchCapabilities`/`BrickSearchAddOn` als einzige Tabelle für
+    Filter und Add-ons je Suchweg; die Konfigurationsprüfung nutzt sie,
+    `BrickSearchAddOns.ineffective(for:)` meldet wirkungslose Add-ons.
+  - Profilformat mit Blöcken `search`, `run`, `addOns.general`/`addOns.path`;
+    harter Bruch, alle 17 Profile migriert, Altformate abgelehnt.
+    `RunProfile.coreAddOns` übersetzt für CLI und GUI an einer Stelle.
+  - CLI: gruppierte `--help`, `--capabilities`, Einstellungen nach Suchweg/Lauf/
+    Add-ons und „Hinweis: wirkungslos bei …“.
+  - GUI: Formular in Abschnitten Profil, Suchweg, Lauf, Add-ons allgemein und des
+    Suchwegs; Verfügbarkeit aus der Tabelle, wirkungslose Add-ons mit Hinweis.
+  - Ziegellisten (Hash) für Euklid, Gauß, BF/SidePairs und Euklid/Direkt
+    unverändert. In vollen Testläufen scheitern sporadisch zeitkritische
+    GUI-Lebenszyklustests (5-s-Frist), einzeln grün.
+
+- Filterstatistik in CLI und GUI sichtbar [VI]: gemeinsame Formatierung
+  `FilterStatisticsText` (Configuration) mit Anteilen an den Kandidaten. CLI zeigt
+  Kandidaten und Treffer laufend in der Statuszeile, am Ende die volle Zeile; bei
+  anderen Algorithmen den Hinweis „nur bei Brute Force verfügbar“. GUI: Schalter
+  „Filterstatistik erfassen (Brute Force)“ und „Signposts für Instruments“,
+  Statuszeile „Filter: …“ je Bereich aufsummiert; `BatchHandler` reicht die
+  Statistik weiter. Beispiel BF 1…30.000, beide Filter: Parität 25 %,
+  Residuen 31 %, Quadratprüfungen 44 %, 49.309 Treffer.
+
+- Performance-Tests aufgeteilt [VI]: `SearchPathPerformanceTests` (fünf Hauptwege
+  ohne Add-ons) und `AddOnPerformanceTests` (Add-on-Varianten, Filterstatistik),
+  gemeinsame Basis `SearchPerformanceTestCase`. Baselines auf die neuen
+  Klassennamen übertragen; alle 11 Tests grün, Messwerte unverändert
+  (z. B. BF/SidePairs 0,712 s, Gauß/SidePairs 0,368 s).
+
+- Signposts auf Kategorie „Points of Interest“ umgestellt [VI]: Mit der eigenen
+  Kategorie `Search` erschienen die Intervalle im Time-Profiler-Template nicht.
+
+- `EulerZiegelPerformanceTests` um Add-on-Varianten aller fünf Suchwege und
+  BF/SidePairs mit Filterstatistik ergänzt (`runSearch(..., addOns:)`).
+  Vergleich develop (Worktree, zwei Läufe) gegen `experiment/addons`, Release,
+  10 Iterationen: Grundfunktion und Add-ons an innerhalb der Streuung gleich
+  (z. B. Gauß/SidePairs 0,372 / 0,374 / 0,372 s, BF/SidePairs 0,319 / 0,318 /
+  0,317 s); Filterstatistik 0,760 s. Tabelle in `docs/Experimente/AddonsAuswertung.md`.
+- Brute-Force-Performance-Tests auf 1…30.000 (492 Ziegel) angehoben, da 1…20.000
+  zu stark schwankte [VI]; Baselines neu gesetzt. develop (lokal gleiche Grenze)
+  gegen Experiment: BF/Direkt 1,259 / 1,256 s, BF/SidePairs 0,714 / 0,715 s,
+  mit Add-ons 1,256 / 0,714 s, Filterstatistik 1,708 s.
+
+- Experiment `experiment/addons`, Schritt 3 [VI]:
+  - Euklid/Direkt und Brute Force/Direkt auf `SearchHooks`; `SearchHooks` um
+    `checkpoint`, `countsTriplets`, `finish(count:)` ergänzt. Der Dispatcher
+    reicht Add-ons an alle fünf Suchwege weiter. Euklid/Direkt prüft Abbruch
+    jetzt alle 256 statt 1024 Einträge.
+  - Filterstatistik (`BrickSearchFilterStatistics`, Profil `addOns.filterStatistics`,
+    CLI `--filter-stats`) als beobachtendes Brute-Force-Add-on. Erster Ansatz mit
+    Laufzeitprüfung je Kandidat in `RuntimeHooks` verlangsamte BF/SidePairs mit
+    Add-ons von 0,34 auf 0,50–0,54 s (auch bei ausgeschalteter Statistik); daher
+    eigener Dekorator `FilterCountingHooks`, danach 0,337 s wie develop.
+    Eingeschaltet: BF/SidePairs 0,80 s, BF/Direkt 1,45 s (1…20.000).
+  - Signposts (`addOns.signposts`, CLI `--signposts`) für `prepare` und je Bereich
+    im `RangeExecutor`. In dieser Umgebung nicht per xctrace verifiziert
+    (Log-Datenstrom-Fehler, `log stream` ohne Adminrechte).
+- Messung Release, Median aus 3, develop → Experiment, Add-ons aus / an:
+  - 1 Worker: Euklid/SidePairs 4,64 → 4,65 / 4,69 → 4,70 s; Gauß 8,76 → 8,81 /
+    8,81 → 8,82 s; BF/SidePairs 0,337 → 0,337 s (an); Euklid/Direkt 1…2 Mio.
+    5,74 → 5,62 / 5,74 → 5,73 s; BF/Direkt 0,572 → 0,577 s (an).
+  - 100 Mio., 100 Worker: Euklid 12,00 → 11,95 / 13,38 → 13,39 s; Gauß
+    16,42 → 16,32 / 16,50 → 16,79 s.
+  - Ziegellisten (Hash) aller fünf Wege identisch mit develop. Messprofile
+    `Misc/Addons-EuclidDirect.json`, `Misc/Addons-BruteForceDirect.json`.
+- Tests: Hook-Tests über alle fünf Suchwege; die direkte Brute Force dort auf
+  1…700 begrenzt, weil die größere Variante parallel laufende MainActor-Tests
+  mit 5-s-Frist verzögerte (`liveResultsAndStop` sporadisch rot).
+
+- Experiment `experiment/addons`, Schritt 2 [VI]: Euklid- und Brute-Force-SidePairs
+  auf `SearchHooks` umgestellt; `SidePairCollector` hat nur noch die Hook-Variante
+  von `addPair`, Zählung liegt in `RuntimeHooks`. Filter bleiben Suchvertrag;
+  Abbruch in der Euklid-Vorbereitung bleibt fest. Einheitlicher Takt `& 255`:
+  Euklid prüft Abbruch häufiger (bisher je 1024 Paare), Brute Force seltener
+  (bisher je Kante). Hook-Tests über alle SidePairs-Wege, BF mit allen Filtern.
+- Messung Release, 1 Worker, Median aus 3 abwechselnden Läufen (develop → Experiment):
+  Euklid 1…10 Mio. aus 4,60 → 4,55 s, an 4,60 → 4,69 s (Nachmessung an 4,62 s
+  gegenüber develop 4,63 s; Streuung ±3 %); Brute Force 1…20.000 aus 0,344 → 0,344 s,
+  an 0,347 → 0,343 s; Gauß aus 8,78 → 8,75 s, an 8,72 → 8,71 s. Ziegellisten und
+  Tripelzahlen aller drei Wege identisch mit develop. Messprofile
+  `Misc/Addons-Euclid.json`, `Misc/Addons-BruteForce.json`.
+
+- Experiment `experiment/addons`, Schritt 1 (Gauß/SidePairs) [VI]: Add-ons über
+  `SearchHooks` statt einzeln durchgereichter Parameter. `NoHooks` = Grundfunktion,
+  `RuntimeHooks` = alle Add-ons mit Laufzeitschaltern; die eigentliche Arbeit liegt
+  in nicht eingebetteten Methoden und erscheint im Time Profiler als eigene Frames
+  unter `searchSidePairs`. Abbruch innerhalb eines Bereichs ist neues Add-on
+  `cancellation` (`BrickSearchAddOns`, CLI `--cancellation on|off`, GUI immer an);
+  zwischen Bereichen prüft `RangeExecutor` weiterhin. Euklid und Brute Force
+  unverändert; Filter bleiben vorerst außerhalb der Add-ons.
+- Profilformat: Add-ons als Block `addOns` (`enabled`, `cancellation`, `progress`,
+  `tripletCount`, `sidePairCapacity`); das flache Altformat wird abgelehnt
+  (harter Bruch, alle Profile migriert). Neues Messprofil `Misc/Addons-Gauss.json`.
+- Messung Release, Gauß 1…10 Mio., 1 Worker, Bereiche zu 1 Mio., Median aus 3
+  abwechselnden Läufen: develop aus 8,74 s / an 8,71 s; Experiment `NoHooks` 8,71 s,
+  alle an 8,68 s, `RuntimeHooks` ohne Add-on 8,74 s, nur Abbruch 8,75 s, nur
+  Fortschritt 8,73 s, nur Tripelzahl 8,84 s, nur Reservierung 8,57 s.
+  Unterschiede ≤ ~2 %; keine messbaren Kosten der Hooks. Alle Varianten liefern
+  dieselben 180.953 Ziegel. Auswertung in `docs/Experimente/AddonsAuswertung.md`.
+
+- Seitenpaare als `LegPair` weitergeben: `SidePairCollector.addPair(_:)` erhält das
+  Paar statt `high`/`low`, neu ist `Brick(uncheckedPair:c:)`. Euklid-, Gauß- und
+  Brute-Force-Seitenpaarsuche umgestellt; Direktsuchen bleiben bei
+  `Brick(uncheckedA:b:c:)`, da sie keine Paare bilden. Core-Tests grün.
+  Laut [VI] in `EulerZiegelPerformanceTests` vorher/nachher ohne nennenswerten
+  Laufzeitunterschied (keine protokollierten Zahlen).
+- `EulerZiegelPerformanceTests`: `testGaussianSidePairs` ergänzt, gleiche Grenze
+  wie `testEuclidSidePairs` (1...600.000, 10.655 Ziegel) für direkten Vergleich.
+  Erster Lauf (1 Worker, Mittel aus 10): Gauß 0,370 s, Euklid 0,157 s.
+  Gauß-Lauf bis maxA mit diesem Stand (Profil `maxA-Release-Gauss`, 4 Worker,
+  Bereiche zu 2.000.000, Tripelzählung an, Reservierung 4): 31.869.489 Ziegel,
+  weiterhin identisch mit der MN-Array-Referenz. Einzellauf, 766 s; nicht direkt
+  mit der Referenz (593,5 s inkl. CSV-Export, anderes Programm) vergleichbar.
+
+- Experiment `experiment/gauss` geprüft nach `develop` übernommen (Build und alle
+  180 Tests grün) und der Branch gelöscht; die folgenden Gauß-Einträge stammen daraus.
+  Diagramme `docs/EulerCore.mmd` und `docs/Hotpath.mmd` um den Gauß-Suchweg ergänzt.
+
+- Gauß bis maxA = 1.753.413.056 (Profil `Profiles/Misc/maxA-Release-Gauss.json`,
+  CLI Release, 100 Worker, Bereiche zu 2.000.000): 31.869.489 Ziegel, identisch mit dem
+  vollständigen MN-Array-Referenzlauf (`misc/Archiv/docs/MN-Array/MESSUNGEN.md`).
+  Damit stimmen zwei unabhängige Verfahren über den gesamten Bereich überein.
+  Einzelner Lauf; keine Laufzeitmessung und kein Vergleich mit der Referenz (dort 4 Worker).
+
+- Experiment `experiment/gauss`: interne Seitenpaarsuche auf Grundlage Gaußscher
+  Zahlen. `GaussInt` bildet Kathetenpaare als `k·w²` ab; `GaussianSidePairSearch`
+  bestimmt die Partner jeder größten Kante aus ihren Teilern und liefert den
+  Erzeuger `(k, w)` mit. Keine globale Vorbereitung, jeder Bereich ist für sich
+  vollständig. Ziegel und Seitenpaarzahlen stimmen in Tests mit Euklid und Brute
+  Force überein (u. a. `1...1000`, `44...500`, mehrere Bereichsgrößen).
+  Entscheidung [VI]: neue Strategie im bestehenden Core statt eigener Gauss-Core;
+  öffentliche Auswahl (`BrickSearchAlgorithm`, CLI, GUI) noch nicht angebunden.
+  Das Speicherexperiment ist dafür auf `experiment/datenspeicherung` pausiert.
+
+- Gauß-Suche einmalig gegen Euklid/SidePairs eingeordnet
+  (`docs/Experimente/GaussMessung.swift.txt`, Core-Quellen mit `swiftc -O`, nicht
+  der Xcode-Release-Build; Stand `71631a2`, Swift 6.4.2, M1 Pro, 16 GB). Ein Worker,
+  ein Bereich, Tripelzählung aus, Median aus drei Messungen nach Aufwärmlauf;
+  Euklid einschließlich Vorbereitung der primitiven Paare.
+  `1...100.000`: Euklid 12,7 ms, Gauß 254,8 ms, je 1714 Ziegel.
+  `1...1.000.000`: Euklid 364,0 ms, Gauß 4410,6 ms, je 17.873 Ziegel.
+  Ziegellisten jeweils identisch. Gauß ist hier 20- bzw. 12-mal langsamer; der
+  Abstand sinkt mit der Grenze (Faktor 17 statt 29 bei zehnfacher Grenze). Ursache
+  vermutlich die Probedivision je Kante. Keine allgemeine Leistungsaussage.
+
+- Gauß-Suche auf segmentiertes Sieb (`FactorSieve`, Blöcke zu 65.536 Kanten) und
+  unitäre Zerlegung umgestellt: Erzeuger entstehen direkt aus der Primfaktor-
+  zerlegung, ohne Probedivision und ohne gcd-Ausschuss; je primitiver Kathete
+  `a'` genau `2^(ω(a')−1)` Erzeuger (Test gegen Brute-Force-Zählung bis 200).
+  Gleiche Messbedingungen wie oben: `1...100.000` 228,8 ms (vorher 254,8 ms),
+  `1...1.000.000` 2.859,5 ms (vorher 4.410,6 ms); Ziegellisten identisch.
+  Aufteilung bis 1 Mio.: Sieb 0,02 s, Partnererzeugung 2,9 s, Eintragen kaum
+  messbar. Die Probedivision war damit nicht die Hauptursache; vermutet werden
+  die Arrays, die je Kante und Teiler neu angelegt werden.
+
+- Gauß-Partner ohne neue Arrays je Kante und Teiler: wiederverwendbarer
+  `PartnerWorkspace`, Übergabe der Partner per Closure direkt an
+  `SidePairCollector`, Teiler mit `a/k ≡ 2 mod 4` werden sofort übersprungen.
+  Gleiche Messbedingungen (Stand `6edb456` plus diese Änderung):
+  `1...100.000` Gauß 50,5 ms (vorher 228,8 ms), Euklid 11,8 ms;
+  `1...1.000.000` Gauß 693,3 ms (vorher 2.859,5 ms), Euklid 381,3 ms.
+  Ziegellisten identisch. Die Vermutung zu den Arrays ist damit bestätigt;
+  Gauß liegt bis 1 Mio. noch beim Faktor 1,8 hinter Euklid.
+
+- Erzeuger je Ziegelfläche: `GaussInt.generator(of:)` bestimmt `(k, w)` direkt aus
+  der Hypotenuse, `primeFactors()` zerlegt `w` in Gaußsche Primzahlen bis auf eine
+  Einheit; `Brick.faceGenerators` (intern, `FaceGenerator`) liefert alle drei
+  Flächen. Tests rekonstruieren Flächen und Erzeuger für alle Ziegel bis 1000.
+  Erste Auswertung (`docs/Experimente/GaussAuswertung.md`, Beobachtungen):
+  bis 1 Mio. 242 primitive Ziegel mit 726 Flächen, aber nur 459 verschiedenen
+  Erzeugern (`22+17i` 14×); nur 76 Flächen primitiv. Abweichungen gegenüber allen
+  primitiven Paaren beim Primzahlanteil sind wegen deutlich kleinerer Erzeuger-
+  normen noch nicht fair verglichen.
+
+- Gauß-Hilfstypen eindeutig benannt: `FactorSieve` → `GaussianFactorSieve`,
+  `FaceGenerator` → `GaussianFaceGenerator`, `Brick.faceGenerators` →
+  `Brick.gaussianFaceGenerators` (Dateien entsprechend). `PrimePower` bleibt.
+
+- Entscheidung [VI]: Gauß als dritte öffentliche Strategie `BrickSearchAlgorithm.gaussian`
+  (`--algo gaussian`, GUI „Gauß“, Profilwert `"gaussian"`). Nur `side-pairs` ohne Filter;
+  sonst `BrickSearchError.unsupportedGaussianConfiguration`, in der GUI sind „Direkt“
+  und Filter deaktiviert. Euklid bleibt Standard. Vergleichstests über alle
+  Seitenpaar-Suchwege um Gauß erweitert; CLI bis 1000: 10 Ziegel, 1.034 Tripel wie Euklid.
+
+- Experiment Seitenpaarzeilen nach Teilbarkeit durch 11 getrennt verworfen und
+  unter `archive/seitenpaare-zwei-listen` aufbewahrt. Grundlage: Jeder
+  Euler-Ziegel hat eine durch 11 teilbare Kante (Quadratreste mod 11); nicht
+  teilbare Partner werden nur bei durch 11 teilbarem `high` oder `low` geprüft.
+  Bis 200.000 entfielen 47,8 % der Partnerprüfungen. Release-Mediane aus je drei
+  abwechselnden Läufen: 10 Mio./1 Worker 5,02 → 5,89 s, 100 Mio./100 Worker
+  12,38 → 13,04 s, bei höherem Speicherbedarf. Ergebnislisten und Tripelzahlen
+  identisch; die zweite Liste je Zeile kostet mehr als die eingesparten Prüfungen.
+
+- Zielbild für eine nachvollziehbare Sammlung primitiver Tripel und Ziegel mit
+  Herkunft, Prüfungen, Bereichsabdeckung und späterer Wiederaufnahme festgehalten.
+  Speichertechnik und Umgang mit skalierten Daten bleiben offen.
+
+- Brute-Force-Filter im Release-Build über `1...20.000` mit einem Worker,
+  Bereichsgröße 20.000 und ausgeschalteten Add-ons verglichen: je ein Aufwärmlauf
+  und drei Messungen, Median der CLI-Dauer. Direct: keine Filter 573,9 ms,
+  Parität 426,7 ms, Residuen 635,3 ms, beide 486,7 ms. SidePairs: keine
+  Filter 340,8 ms, Parität 317,0 ms, Residuen 361,8 ms, beide 340,4 ms.
+  Alle acht vollständigen Ergebnislisten enthielten dieselben 320 Ziegel.
+  Ergebnisse gelten für diese Eingabe und Messbedingungen; kein allgemeiner
+  Leistungsvorteil für andere Suchbereiche abgeleitet.
+
+- Git-Ablauf für Experimente und deren Übernahme oder Archivierung in AGENTS ergänzt.
+
 ## [0.2.3] - 2026-12-08
 
 - Version 0.2.3 (Build 6) für den geprüften Meilenstein vorbereitet.

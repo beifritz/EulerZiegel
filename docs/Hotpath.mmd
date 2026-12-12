@@ -1,14 +1,25 @@
-%% Euklid-Side-Pair-Suchpfad: Vorbereitung, parallele Bereiche und innere Prüfung
+%% Schnelle Suchpfade Euklid/SidePairs (Standard), Gauß/SidePairs und Gauß/Direkt: Vorbereitung, parallele Bereiche, innere Prüfung und Add-on-Einhängepunkte
 flowchart TD
-    CONFIG["BrickSearchConfiguration"] --> BATCHES["EulerCore.batches"]
-    BATCHES --> EXEC["RangeExecutor"]
-    EXEC --> PREP["SearchDispatcher.prepare<br/>EuclidSidePairSearch auswählen"]
-    PREP --> PRIMITIVES["Einmalige Vorbereitung<br/>primitive Kathetenpaare erzeugen"]
-    PRIMITIVES --> WORKERS["Task-Gruppe<br/>Bereiche begrenzt parallel ausführen"]
-    WORKERS --> SCALE["scalePairs<br/>primitive Paare im Bereich skalieren"]
-    SCALE --> FILTER["Bereichs- und Untergrenze prüfen"]
+    CONFIG["BrickSearchConfiguration<br/>+ BrickSearchAddOns"] --> BATCHES["EulerCore.batches"]
+    BATCHES --> EXEC["RangeExecutor<br/>Signpost prepare, falls eingeschaltet"]
+    EXEC --> PREP["SearchDispatcher.prepare<br/>Suchweg auswählen"]
+    PREP -->|euclid| PRIMITIVES["Einmalige Vorbereitung<br/>primitive Kathetenpaare erzeugen<br/>feste Abbruchprüfung"]
+    PREP -->|gaussian| VARIANT
+    PRIMITIVES --> VARIANT{"Add-ons an?<br/>einmal je Lauf"}
+    VARIANT -->|nein| NOHOOKS["NoHooks<br/>Grundfunktion, Einhängepunkte entfallen"]
+    VARIANT -->|ja| RUNTIME["RuntimeHooks<br/>Abbruch, Fortschritt, Tripelzahl, Reservierung"]
+    NOHOOKS --> WORKERS["Task-Gruppe<br/>Bereiche begrenzt parallel ausführen<br/>Signpost range je Bereich"]
+    RUNTIME --> WORKERS
+    WORKERS -->|euclid| SCALE["scalePairs<br/>primitive Paare im Bereich skalieren"]
+    SCALE --> STEP["hooks.step<br/>alle 256 Schritte: Abbruch und Fortschritt"]
+    STEP -->|euclid| FILTER["Bereichs- und Untergrenze prüfen"]
     FILTER --> ADD["SidePairCollector.addPair<br/>bisherige Partner derselben großen Kante"]
-    ADD --> DIAG["Side.perfectFaceDiagonal<br/>Quadratsumme beider Partner"]
+    WORKERS -->|gaussian| SIEVE["GaussianFactorSieve<br/>Primfaktoren je Block"]
+    SIEVE --> STEP
+    STEP -->|"gaussian side-pairs"| PARTNERS["forEachPartner<br/>Teiler k und unitäre Zerlegung<br/>ohne neue Arrays"]
+    PARTNERS --> ADD
+    ADD --> RESERVE["hooks.reserve<br/>neu belegte Zeile reservieren"]
+    RESERVE --> DIAG["Side.perfectFaceDiagonal<br/>Quadratsumme beider Partner"]
     DIAG --> SQUARE["perfectSquareRoot<br/>auf exaktes Quadrat prüfen"]
     SQUARE --> PREFILTER["Bis 2^53: nicht ganzzahlige<br/>Double-Wurzeln verwerfen"]
     PREFILTER --> ROOT["Übrige Double-Wurzeln runden<br/>Quadrat auf Überlauf und Gleichheit prüfen"]
@@ -19,7 +30,20 @@ flowchart TD
     BRICK --> NEXT
     NEXT -->|ja| DIAG
     NEXT -->|nein| STORE["Neues Paar eintragen"]
-    STORE --> MORE{"Weitere skalierte Paare?"}
-    MORE -->|ja| SCALE
-    MORE -->|nein| FINISH["Bereich abschließen<br/>Paare optional zählen"]
+    STORE --> MORE{"Weitere Paare im Bereich?"}
+    MORE -->|ja, euclid| SCALE
+    MORE -->|ja, gaussian| PARTNERS
+    MORE -->|nein| FINISH["hooks.finish<br/>Fortschritt 1, Paare optional zählen"]
     FINISH --> RESULT["RangeResult → BrickSearchBatch"]
+
+    STEP -->|"gaussian direct"| BUFFER["forEachPartner in wiederverwendeten Puffer<br/>Tripelzahl += Partnerzahl<br/>keine Seitenpaartabelle, kein reserve"]
+    BUFFER --> PAIRS["Je Paar b, c der Partner von a<br/>hooks.checkpoint alle 256"]
+    PAIRS --> DIAG_D["Side.perfectFaceDiagonal<br/>gleiche Quadratprüfung wie oben"]
+    DIAG_D --> MATCH_D{"Ganzzahlige<br/>Flächendiagonale?"}
+    MATCH_D -->|ja| BRICK_D["Brick(a, b, c)"]
+    MATCH_D -->|nein| NEXT_D{"Weitere Paare dieser Kante?"}
+    BRICK_D --> NEXT_D
+    NEXT_D -->|ja| PAIRS
+    NEXT_D -->|"nein, weitere Kanten"| STEP
+    NEXT_D -->|"nein, Bereichsende"| FINISH_D["hooks.finish(count:)<br/>Fortschritt 1, Tripelzahl"]
+    FINISH_D --> RESULT
