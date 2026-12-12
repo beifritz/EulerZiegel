@@ -12,11 +12,15 @@
 //
 
 import Foundation
+import os
 
 /// Optionale Zusatzleistungen eines Suchlaufs; standardmäßig ausgeschaltet.
 public struct BrickSearchAddOns: Sendable {
     /// Übergeordneter Schalter für alle Zusatzleistungen.
     public let enabled: Bool
+    /// Ob innerhalb eines Bereichs auf Abbruch geprüft wird, sofern der Suchweg
+    /// Hooks verwendet; zwischen Bereichen wird stets geprüft.
+    public let cancellation: Bool
     /// Arbeitsstand, sofern Fortschritt gewünscht ist.
     public let progress: BrickSearchProgress?
     /// Ob die Tripelzahl erfasst wird, sofern der Suchweg sie unterstützt.
@@ -24,18 +28,28 @@ public struct BrickSearchAddOns: Sendable {
 
     /// Reservierte Plätze pro belegter Seitenpaarzeile; 0 deaktiviert die Reservierung.
     public let sidePairCapacity: Int
+    /// Ob Brute Force die Arbeit ihrer Filter zählt; beobachtend, ohne Einfluss auf Ergebnisse.
+    public let filterStatistics: Bool
+    /// Ob Vorbereitung und Bereiche als Signpost-Intervalle für Instruments markiert werden.
+    public let signposts: Bool
 
     /// Erstellt die Einstellungen für die Zusatzleistungen.
     /// - Parameters:
     ///   - enabled: Aktiviert die ausgewählten Zusatzleistungen.
+    ///   - cancellation: Prüft innerhalb eines Bereichs auf Abbruch, sofern der Suchweg Hooks verwendet.
     ///   - progress: Optionaler Arbeitsstand für diesen Suchlauf.
     ///   - tripletCount: Erfasst die Tripelzahl, sofern der Suchweg sie unterstützt.
     ///   - sidePairCapacity: Nichtnegative Anzahl reservierter Plätze je Seitenpaarzeile.
-    public init(enabled: Bool = false, progress: BrickSearchProgress? = nil, tripletCount: Bool = false, sidePairCapacity: Int = 0) {
+    ///   - filterStatistics: Zählt bei Brute Force die Arbeit der Filter.
+    ///   - signposts: Markiert Vorbereitung und Bereiche für Instruments.
+    public init(enabled: Bool = false, cancellation: Bool = false, progress: BrickSearchProgress? = nil, tripletCount: Bool = false, sidePairCapacity: Int = 0, filterStatistics: Bool = false, signposts: Bool = false) {
         self.enabled = enabled
+        self.cancellation = cancellation
         self.progress = progress
         self.tripletCount = tripletCount
         self.sidePairCapacity = sidePairCapacity
+        self.filterStatistics = filterStatistics
+        self.signposts = signposts
     }
 }
 
@@ -84,10 +98,11 @@ public enum EulerCore {
         guard addOns.sidePairCapacity >= 0 else {
             return AsyncThrowingStream { $0.finish(throwing: BrickSearchError.invalidSidePairCapacity) }
         }
-        let capacity = addOns.enabled ? addOns.sidePairCapacity : 0
         let progress = addOns.enabled ? addOns.progress : nil
-        let count = addOns.enabled && addOns.tripletCount
-        return batches(configuration, makeWorker: { try SearchDispatcher.prepare(configuration, progress: progress, countTriplets: count, sidePairCapacity: capacity) }, progress: progress)
+        // Kategorie „Points of Interest“: erscheint im Time-Profiler-Template ohne zusätzliches Instrument.
+        let signposter = addOns.enabled && addOns.signposts ? OSSignposter(subsystem: "de.beifritz.EulerZiegel", category: .pointsOfInterest) : nil
+        return RangeExecutor.batches(configuration, makeWorker: { try SearchDispatcher.prepare(configuration, addOns: addOns) },
+                                     progress: progress, signposter: signposter)
     }
 
     static func batches(_ configuration: BrickSearchConfiguration, makeWorker: @escaping @Sendable () throws -> RangeWorker, progress: BrickSearchProgress? = nil) -> AsyncThrowingStream<BrickSearchBatch, any Error> {

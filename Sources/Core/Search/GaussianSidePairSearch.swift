@@ -138,12 +138,10 @@ enum GaussianSidePairSearch {
     /// - Parameters:
     ///   - configuration: Globale Suchgrenzen und Einstellungen.
     ///   - largestEdges: Bereich der größten Kante.
-    ///   - progress: Optionale Rückmeldung des Arbeitsstands im Bereich.
-    ///   - countTriplets: Ob die Tripelzahl erfasst werden soll.
-    ///   - sidePairCapacity: Reservierte Plätze pro belegter Seitenpaarzeile.
-    /// - Returns: Anzahl der Seitenpaare und Ziegel ohne festgelegte Reihenfolge.
-    /// - Throws: CancellationError bei Task-Abbruch.
-    static func searchSidePairs(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, progress: ((Double) -> Void)? = nil, countTriplets: Bool = true, sidePairCapacity: Int = 0) throws -> (sidePairCount: Int?, bricks: [Brick]) {
+    ///   - hooks: Add-ons; `NoHooks` ergibt die Grundfunktion.
+    /// - Returns: Anzahl der Seitenpaare, sofern gezählt, und Ziegel ohne festgelegte Reihenfolge.
+    /// - Throws: CancellationError bei Task-Abbruch, sofern die Hooks ihn prüfen.
+    static func searchSidePairs<H: SearchHooks>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
         var pairs = SidePairCollector.SidePairs(repeating: [], count: largestEdges.count)
         var bricks: [Brick] = []
         let minimum = configuration.edges.lowerBound
@@ -154,36 +152,35 @@ enum GaussianSidePairSearch {
             let blockEnd = blockStart + min(blockSize - 1, largestEdges.upperBound - blockStart)
             let sieve = GaussianFactorSieve(range: blockStart...blockEnd, primes: primes)
             for a in blockStart...blockEnd {
-                let offset = a - largestEdges.lowerBound
-                if offset & 255 == 0 {
-                    try Task.checkCancellation()
-                    progress?(Double(offset) / Double(largestEdges.count))
-                }
+                try hooks.step(a - largestEdges.lowerBound, of: largestEdges.count)
                 forEachPartner(of: a, factors: sieve.factors(of: a), minimum: minimum, workspace: &workspace) { partner in
-                    SidePairCollector.addPair(LegPair(high: a, low: partner.low.value), firstEdge: largestEdges.lowerBound, pairs: &pairs, bricks: &bricks, capacity: sidePairCapacity)
+                    SidePairCollector.addPair(LegPair(high: a, low: partner.low.value), firstEdge: largestEdges.lowerBound, pairs: &pairs, bricks: &bricks, hooks: hooks)
                 }
             }
             blockStart = blockEnd + 1
         }
-        return try SidePairCollector.finish(pairs: pairs, bricks: bricks, progress: progress, countTriplets: countTriplets)
+        return (try hooks.finish(pairs: pairs), bricks)
     }
 
     /// Bereitet die Bereichsfunktion für den Suchlauf vor.
+    ///
+    /// Die Hook-Variante wird einmal je Lauf gewählt, damit jede Variante
+    /// getrennt spezialisiert wird.
     /// - Parameters:
     ///   - configuration: Globale Suchkonfiguration.
-    ///   - progress: Optionaler gemeinsam genutzter Fortschritt.
-    ///   - countTriplets: Ob die Tripelzahl erfasst werden soll.
-    ///   - sidePairCapacity: Reservierte Plätze pro belegter Seitenpaarzeile.
+    ///   - addOns: Add-on-Einstellungen; ausgeschaltet läuft die Grundfunktion.
     /// - Returns: Bereichsfunktion ohne globale Vorberechnung.
     /// - Throws: `CancellationError` bei Task-Abbruch.
-    static func prepare(_ configuration: BrickSearchConfiguration, progress: BrickSearchProgress? = nil, countTriplets: Bool = true, sidePairCapacity: Int = 0) throws -> RangeWorker {
+    static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
         try Task.checkCancellation()
-        return { range in
-            let report: ((Double) -> Void)? = progress.map { progress in
-                { progress.update(range: range, fraction: $0) }
+        guard addOns.enabled else {
+            return { range in
+                let result = try searchSidePairs(configuration: configuration, largestEdges: range, hooks: NoHooks())
+                return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount)
             }
-            let result = try searchSidePairs(configuration: configuration, largestEdges: range,
-                                             progress: report, countTriplets: countTriplets, sidePairCapacity: sidePairCapacity)
+        }
+        return { range in
+            let result = try searchSidePairs(configuration: configuration, largestEdges: range, hooks: RuntimeHooks(addOns, range: range))
             return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount)
         }
     }

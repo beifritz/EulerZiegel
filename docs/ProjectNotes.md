@@ -62,6 +62,32 @@ Offen für die Fortsetzung:
 - Ausblick: Die Raumdiagonale ist eine Summe dreier Quadrate; dafür wären
   Quaternionen statt Gaußscher Zahlen der passende Rahmen.
 
+## Add-ons über Hooks
+
+- Experiment `experiment/addons` am 2026-12-12 nach `develop` übernommen [VI]:
+  alle fünf Suchwege über Hooks, Filterstatistik
+  (Brute Force), Signposts je Bereich; gemessen mit einem und 100 Workern, siehe
+  `docs/Experimente/AddonsAuswertung.md`. Filter bleiben Suchvertrag [VI].
+  Fähigkeiten je Suchweg als Core-Tabelle, Profil in Blöcken search/run/addOns.
+  Offen: Signposts in Instruments
+  sichtprüfen; Filterstatistik in der GUI grafisch darstellen; Fortschrittskosten bei
+  vielen Workern (Euklid ~12 %) unabhängig vom Experiment.
+- Lernbeispiel `docs/Experimente/ProtocolLesson.swift` (kein Target, eigenständig mit
+  `swiftc` ausführbar): Pflicht-Eigenschaften und -Funktionen, Standardverhalten per
+  Erweiterung, `associatedtype`, Zusammensetzen, generisch gegenüber `any`
+  (Filter zur Laufzeit gewählt: ~1,8× langsamer).
+- Option [VI, vorgemerkt, Lernübung]: Modulare Add-ons und Filter, später als
+  `experiment/addon-modules` von `experiment/addons`. Schritte, je einzeln messen:
+  1. Beschreibende Daten je Add-on (JSON-Schlüssel, CLI-Option, GUI-Beschriftung,
+     Standard, allgemein/wegabhängig); JSON, CLI und GUI daraus ableiten, ohne
+     Hotpath-Risiko.
+  2. Je Add-on eine Datei; `RuntimeHooks` aus kleinen Typen zusammensetzen
+     (nur äußere Add-ons mit Laufzeitschaltern).
+  3. Filter als Typen für Brute Force, inklusive Schrittweite der Direktsuche.
+  4. Protokoll `SearchPath`, das die Fähigkeiten zu den Suchwegen verlagert.
+  Leitregel aus den Messungen: außen Laufzeitschalter, in der innersten Schleife
+  eigene Typen (sonst bis zu 50 % Mehrkosten).
+
 ## Nächstes
 
 - Identität, Bereichsabdeckung und Wiederaufnahme zunächst an einem kleinen,

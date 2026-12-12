@@ -1,8 +1,13 @@
 %% Core-Struktur und Suchwege
 flowchart TD
     CFG["BrickSearchConfiguration<br/>Algorithmus, Modus, Grenzen, Filter"]
+    CAPS["BrickSearchCapabilities<br/>Filter und Add-ons je Suchweg"]
+    ADDONS["BrickSearchAddOns<br/>Hauptschalter, Abbruch, Fortschritt, Tripelzahl,<br/>Reservierung, Filterstatistik, Signposts"]
+    CAPS -.->|prüft Suchweg und Filter| CFG
+    CAPS -.->|"ineffective(for:)"| ADDONS
     CFG --> BATCHES["EulerCore.batches"]
-    BATCHES --> EXEC["RangeExecutor<br/>Bereiche ausführen"]
+    ADDONS --> BATCHES
+    BATCHES --> EXEC["RangeExecutor<br/>Bereiche ausführen<br/>Signposts prepare und range"]
     EXEC --> DISPATCH["SearchDispatcher<br/>Suchweg vorbereiten"]
     DISPATCH --> DIRECT_E["EuclidDirectSearch<br/>Tripelgraph vorbereiten und kombinieren"]
     DISPATCH --> DIRECT_B["BruteForceDirectSearch<br/>Kantenkombinationen prüfen"]
@@ -15,9 +20,26 @@ flowchart TD
     DIRECT_E --> RANGE["RangeResult<br/>internes Bereichsergebnis"]
     DIRECT_B --> RANGE
     COLLECT --> RANGE
-    RANGE --> BATCH["BrickSearchBatch<br/>Bereichsergebnis und Ziegel"]
+    RANGE --> BATCH["BrickSearchBatch<br/>Ziegel, Tripelzahl, Filterstatistik"]
     BATCH --> BRICK["Brick<br/>Kanten und Volumen"]
     BRICK --> TRIPLET["Triplet<br/>Katheten und Hypotenuse<br/>bei Zugriff berechnet"]
+
+    HOOKS["SearchHooks<br/>step, checkpoint, reserve, finish, countFilter"]
+    NOHOOKS["NoHooks<br/>Grundfunktion ohne Add-ons"]
+    RUNTIME["RuntimeHooks<br/>Add-ons mit Laufzeitschaltern"]
+    COUNTING["FilterCountingHooks<br/>Filterstatistik, nur Brute Force"]
+    NOHOOKS --> HOOKS
+    RUNTIME --> HOOKS
+    COUNTING -->|umhüllt| RUNTIME
+    HOOKS -.->|je Suchweg spezialisiert| DIRECT_E
+    HOOKS -.-> DIRECT_B
+    HOOKS -.-> PAIRS_E
+    HOOKS -.-> PAIRS_B
+    HOOKS -.-> PAIRS_G
+    HOOKS -.->|reserve| COLLECT
+    FILTERS["BrickSearchFilters<br/>parity, residues"]
+    FILTERS -.-> DIRECT_B
+    FILTERS -.-> PAIRS_B
 
     GEN["EuclidLegPairGenerator<br/>EuclidParameters"]
     PAIR["LegPair<br/>zwei Side-Werte"]

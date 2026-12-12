@@ -41,12 +41,19 @@ func searchAll(_ configuration: BrickSearchConfiguration) async throws -> TestSe
     return TestSearchResult(bricks: bricks.sorted(), tripletCount: total)
 }
 
+// Referenzaufruf der direkten Brute Force ohne Add-ons.
+extension BruteForceDirectSearch {
+    static func scan(from lowerBound: Edge, to upperBound: Edge, filters: BrickSearchFilters) throws -> [Brick] {
+        try scan(from: lowerBound, to: upperBound, filters: filters, hooks: NoHooks())
+    }
+}
+
 // Testaufruf der Produktionsschritte für Ergebnisvergleiche.
 extension EuclidDirectSearch {
     static func buildBricks(aStart: Edge, aEnd: Edge) throws -> TestSearchResult {
         guard aStart > 0, aStart <= aEnd else { return TestSearchResult(bricks: [], tripletCount: 0) }
         let prepared = try prepare(aStart: aStart, aEnd: aEnd)
-        let result = try scan(prepared, largestEdges: aStart...aEnd)
+        let result = try scan(prepared, largestEdges: aStart...aEnd, hooks: RuntimeHooks())
         return TestSearchResult(bricks: result.bricks, tripletCount: result.sidePairCount)
     }
 }
