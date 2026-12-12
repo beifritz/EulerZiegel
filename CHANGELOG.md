@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Lernbeispiel `docs/Experimente/CapabilityLesson.swift` [VI]: Fähigkeiten je
+  Suchweg als Protokolle (`CountsTriplets`, `UsesSidePairTable`, `AcceptsFilters`);
+  Tabelle aus Konformitäten, Compiler-Fehler bei Reservierung für Wege ohne
+  Seitenpaartabelle. Aus dem CLI-Target ausgenommen; in ProjectNotes als Variante
+  für Schritt 4 von `addon-modules` vermerkt.
+
 - Experiment `experiment/gauss-direct` [VI]: neuer Suchweg `gaussian/direct`
   (`GaussianDirectSearch`) ohne Seitenpaartabelle; die Partner je Kante werden in
   einem wiederverwendeten Puffer paarweise geprüft. Fähigkeiten: allgemeine

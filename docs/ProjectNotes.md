@@ -85,6 +85,10 @@ Offen für die Fortsetzung:
      (nur äußere Add-ons mit Laufzeitschaltern).
   3. Filter als Typen für Brute Force, inklusive Schrittweite der Direktsuche.
   4. Protokoll `SearchPath`, das die Fähigkeiten zu den Suchwegen verlagert.
+     Variante: Fähigkeitsprotokolle (`CountsTriplets`, `UsesSidePairTable`,
+     `AcceptsFilters`) statt der handgeschriebenen Tabelle; die Tabelle entsteht aus
+     den Konformitäten, und z. B. die Reservierung ist für Wege ohne Tabelle nicht
+     aufrufbar. Lernbeispiel `docs/Experimente/CapabilityLesson.swift`.
   Leitregel aus den Messungen: außen Laufzeitschalter, in der innersten Schleife
   eigene Typen (sonst bis zu 50 % Mehrkosten).
 

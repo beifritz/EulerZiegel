@@ -193,6 +193,7 @@
 		9F97754B30CD907C001B0BEF /* Exceptions for "docs" folder in "EulerZiegelCLI" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Experimente/CapabilityLesson.swift,
 				Experimente/ProtocolLesson.swift,
 			);
 			target = 9FF7BCCD2E24129300648410 /* EulerZiegelCLI */;
