@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Experiment-Skripte `docs/Experimente/GaussAuswertung.swift` und `GaussMessung.swift`
+  von `.swift.txt` nach `.swift` umbenannt [VI] und aus dem CLI-Target ausgenommen;
+  Verweise angepasst.
+
 ## [0.3.0] - 2026-12-12
 
 - Version 0.3.0 (Build 7) für den geprüften Meilenstein vorbereitet.

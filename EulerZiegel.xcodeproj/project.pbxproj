@@ -194,6 +194,8 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Experimente/CapabilityLesson.swift,
+				Experimente/GaussAuswertung.swift,
+				Experimente/GaussMessung.swift,
 				Experimente/ProtocolLesson.swift,
 			);
 			target = 9FF7BCCD2E24129300648410 /* EulerZiegelCLI */;

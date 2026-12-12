@@ -4,7 +4,7 @@
 //
 // Bau und Lauf aus dem Repository-Wurzelverzeichnis:
 //   mkdir -p /tmp/gauss-messung
-//   cp docs/Experimente/GaussMessung.swift.txt /tmp/gauss-messung/main.swift
+//   cp docs/Experimente/GaussMessung.swift /tmp/gauss-messung/main.swift
 //   swiftc -O -module-name EulerZiegelCore $(find Sources/Core -name '*.swift') \
 //       /tmp/gauss-messung/main.swift -o /tmp/gauss-messung/messung
 //   /tmp/gauss-messung/messung
