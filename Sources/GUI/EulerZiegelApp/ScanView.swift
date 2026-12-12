@@ -257,49 +257,89 @@ private struct BrickDetails: View {
 private struct ProfileEditor: View {
     @Bindable var viewModel: ScanViewModel
 
+    /// Fähigkeiten des gewählten Suchwegs; nil bei nicht existierender Kombination.
+    private var capabilities: BrickSearchCapabilities? { viewModel.profile.search.capabilities }
+
+    private var pathName: String {
+        CapabilityText.pathName(viewModel.profile.search.algorithm, viewModel.profile.search.mode)
+    }
+
     var body: some View {
         Form {
-            TextField("Profilname", text: $viewModel.profile.name)
-            TextField("Notiz", text: $viewModel.profile.note, axis: .vertical)
-                .lineLimit(2...5)
-            TextField("Start", value: $viewModel.profile.run.start, format: .number)
-            TextField("Ende", value: $viewModel.profile.run.end, format: .number)
-            TextField("Workerzahl", value: $viewModel.profile.run.workers, format: .number)
-            TextField("Bereichsgröße", value: $viewModel.profile.run.rangeSize, format: .number)
-            Toggle("Add-ons", isOn: $viewModel.profile.addOns.enabled)
-            Toggle("Fortschritt erfassen", isOn: $viewModel.profile.addOns.general.progress)
-                .disabled(!viewModel.profile.addOns.enabled)
-            Toggle("Tripelzahl erfassen", isOn: $viewModel.profile.addOns.path.tripletCount)
-                .disabled(!viewModel.profile.addOns.enabled)
-            TextField("Seitenpaar-Reservierung", value: $viewModel.profile.addOns.path.sidePairCapacity, format: .number)
-                .disabled(!viewModel.profile.addOns.enabled)
-            Toggle("Filterstatistik erfassen (Brute Force)", isOn: $viewModel.profile.addOns.path.filterStatistics)
-                .disabled(!viewModel.profile.addOns.enabled || viewModel.profile.search.algorithm != .bruteForce)
-            Toggle("Signposts für Instruments", isOn: $viewModel.profile.addOns.general.signposts)
-                .disabled(!viewModel.profile.addOns.enabled)
-            Picker("Algorithmus", selection: $viewModel.profile.search.algorithm) {
-                Text("Euklid").tag(BrickSearchAlgorithm.euclid)
-                Text("Brute Force").tag(BrickSearchAlgorithm.bruteForce)
-                Text("Gauß").tag(BrickSearchAlgorithm.gaussian)
+            Section("Profil") {
+                TextField("Profilname", text: $viewModel.profile.name)
+                TextField("Notiz", text: $viewModel.profile.note, axis: .vertical)
+                    .lineLimit(2...5)
             }
-            Picker("Ausführung", selection: $viewModel.profile.search.mode) {
-                Text("Direkt").tag(BrickSearchMode.direct)
-                    .disabled(viewModel.profile.search.algorithm == .gaussian)
-                Text("SidePairs").tag(BrickSearchMode.sidePairs)
+            Section("Suchweg") {
+                Picker("Algorithmus", selection: $viewModel.profile.search.algorithm) {
+                    Text("Euklid").tag(BrickSearchAlgorithm.euclid)
+                    Text("Brute Force").tag(BrickSearchAlgorithm.bruteForce)
+                    Text("Gauß").tag(BrickSearchAlgorithm.gaussian)
+                }
+                Picker("Ausführung", selection: $viewModel.profile.search.mode) {
+                    Text("Direkt").tag(BrickSearchMode.direct)
+                        .disabled(BrickSearchCapabilities.of(algorithm: viewModel.profile.search.algorithm, mode: .direct) == nil)
+                    Text("SidePairs").tag(BrickSearchMode.sidePairs)
+                }
+                .pickerStyle(.segmented)
+                Picker("Filter", selection: $viewModel.profile.search.filters) {
+                    ForEach([RunProfile.Filters.none, .parity, .residues, .parityAndResidues], id: \.self) { filter in
+                        Text(filterLabel(filter)).tag(filter)
+                            .disabled(!(capabilities.map { filter.coreFilters.isSubset(of: $0.filters) } ?? false))
+                    }
+                }
             }
-            .pickerStyle(.segmented)
-            Picker("Filter", selection: $viewModel.profile.search.filters) {
-                Text("Keine").tag(RunProfile.Filters.none)
-                Text("Parität").tag(RunProfile.Filters.parity)
-                    .disabled(viewModel.profile.search.algorithm != .bruteForce)
-                Text("Residuen").tag(RunProfile.Filters.residues)
-                    .disabled(viewModel.profile.search.algorithm != .bruteForce)
-                Text("Parität + Residuen").tag(RunProfile.Filters.parityAndResidues)
-                    .disabled(viewModel.profile.search.algorithm != .bruteForce)
+            Section("Lauf") {
+                TextField("Start", value: $viewModel.profile.run.start, format: .number)
+                TextField("Ende", value: $viewModel.profile.run.end, format: .number)
+                TextField("Workerzahl", value: $viewModel.profile.run.workers, format: .number)
+                TextField("Bereichsgröße", value: $viewModel.profile.run.rangeSize, format: .number)
             }
-
+            Section("Add-ons allgemein") {
+                Toggle("Add-ons", isOn: $viewModel.profile.addOns.enabled)
+                Toggle("Fortschritt erfassen", isOn: $viewModel.profile.addOns.general.progress)
+                    .disabled(!viewModel.profile.addOns.enabled)
+                Toggle("Signposts für Instruments", isOn: $viewModel.profile.addOns.general.signposts)
+                    .disabled(!viewModel.profile.addOns.enabled)
+            }
+            Section("Add-ons des Suchwegs") {
+                pathAddOn(.tripletCount, isOn: viewModel.profile.addOns.path.tripletCount) {
+                    Toggle("Tripelzahl erfassen", isOn: $viewModel.profile.addOns.path.tripletCount)
+                }
+                pathAddOn(.sidePairCapacity, isOn: viewModel.profile.addOns.path.sidePairCapacity > 0) {
+                    TextField("Seitenpaar-Reservierung", value: $viewModel.profile.addOns.path.sidePairCapacity, format: .number)
+                }
+                pathAddOn(.filterStatistics, isOn: viewModel.profile.addOns.path.filterStatistics) {
+                    Toggle("Filterstatistik erfassen", isOn: $viewModel.profile.addOns.path.filterStatistics)
+                }
+            }
         }
         .textFieldStyle(.roundedBorder)
+    }
+
+    /// Wegabhängiges Add-on: nicht unterstützt und aus → deaktiviert; eingeschaltet → Wert bleibt mit Hinweis.
+    @ViewBuilder
+    private func pathAddOn<Content: View>(_ addOn: BrickSearchAddOn, isOn: Bool, @ViewBuilder control: () -> Content) -> some View {
+        let supported = capabilities?.addOns.contains(addOn) ?? false
+        VStack(alignment: .leading, spacing: 2) {
+            control()
+                .disabled(!viewModel.profile.addOns.enabled || (!supported && !isOn))
+            if !supported && isOn && viewModel.profile.addOns.enabled {
+                Text("wirkungslos bei \(pathName)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func filterLabel(_ filter: RunProfile.Filters) -> String {
+        switch filter {
+        case .none: "Keine"
+        case .parity: "Parität"
+        case .residues: "Residuen"
+        case .parityAndResidues: "Parität + Residuen"
+        }
     }
 }
 
