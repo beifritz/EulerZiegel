@@ -68,10 +68,20 @@ Offen für die Fortsetzung:
   (Brute Force), Signposts je Bereich; gemessen mit einem und 100 Workern, siehe
   `docs/Experimente/AddonsAuswertung.md`. Filter bleiben Suchvertrag [VI].
   Fähigkeiten je Suchweg als Core-Tabelle, Profil in Blöcken search/run/addOns.
-  Offen: Entscheidung über Übernahme nach `develop`; zeitkritische
-  GUI-Lebenszyklustests (5-s-Frist) im Volllauf stabilisieren; Signposts in Instruments
-  sichtprüfen; Filterstatistik in der GUI darstellen; Fortschrittskosten bei
+  Offen: Entscheidung über Übernahme nach `develop`; Signposts in Instruments
+  sichtprüfen; Filterstatistik in der GUI grafisch darstellen; Fortschrittskosten bei
   vielen Workern (Euklid ~12 %) unabhängig vom Experiment.
+- Option [VI, vorgemerkt]: Modulare Add-ons und Filter, später als
+  `experiment/addon-modules` von `experiment/addons`. Schritte, je einzeln messen:
+  1. Beschreibende Daten je Add-on (JSON-Schlüssel, CLI-Option, GUI-Beschriftung,
+     Standard, allgemein/wegabhängig); JSON, CLI und GUI daraus ableiten, ohne
+     Hotpath-Risiko.
+  2. Je Add-on eine Datei; `RuntimeHooks` aus kleinen Typen zusammensetzen
+     (nur äußere Add-ons mit Laufzeitschaltern).
+  3. Filter als Typen für Brute Force, inklusive Schrittweite der Direktsuche.
+  4. Protokoll `SearchPath`, das die Fähigkeiten zu den Suchwegen verlagert.
+  Leitregel aus den Messungen: außen Laufzeitschalter, in der innersten Schleife
+  eigene Typen (sonst bis zu 50 % Mehrkosten).
 
 ## Nächstes
 

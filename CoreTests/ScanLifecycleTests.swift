@@ -25,11 +25,15 @@ private actor SearchGate {
     func markCancelled() { cancelled = true }
 }
 
+/// Obergrenze für Warteschleifen; sie enden, sobald die Bedingung erfüllt ist.
+/// Großzügig gewählt, weil parallel laufende Rechentests den MainActor sonst über 5 s verzögern können.
+private let lifecycleTimeout: Duration = .seconds(30)
+
 @Suite("GUI-Suchlebenszyklus")
 @MainActor
 struct ScanLifecycleTests {
     private func waitForStart(_ gate: SearchGate, key: Int) async throws {
-        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        let deadline = ContinuousClock.now.advanced(by: lifecycleTimeout)
         while !(await gate.contains(key)), ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(1))
         }
@@ -67,7 +71,7 @@ struct ScanLifecycleTests {
         #expect(model.errorMessage == nil)
         #expect(model.resultDescription.contains("480"))
 
-        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        let deadline = ContinuousClock.now.advanced(by: lifecycleTimeout)
         while !(await gate.cancelled), ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(1))
         }
@@ -182,7 +186,7 @@ func liveResultsAndStop() async throws {
     model.profile.run.end = 240
     model.scan()
     let task = model.scanTask
-    let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+    let deadline = ContinuousClock.now.advanced(by: lifecycleTimeout)
     while !(await gate.contains(1)), ContinuousClock.now < deadline {
         try await Task.sleep(for: .milliseconds(1))
     }
@@ -213,7 +217,7 @@ func stopFlushesPendingRows() async throws {
     model.profile.run.end = 480
     model.scan()
     let task = model.scanTask
-    let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+    let deadline = ContinuousClock.now.advanced(by: lifecycleTimeout)
     while !(await gate.contains(1)), ContinuousClock.now < deadline {
         try await Task.sleep(for: .milliseconds(1))
     }

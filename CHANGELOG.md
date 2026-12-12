@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- GUI-Lebenszyklustests stabilisiert: gemeinsame Wartefrist 30 s statt 5 s
+  (`lifecycleTimeout`); unter Last paralleler Rechentests wurden 5 s
+  überschritten. Drei volle Testläufe hintereinander grün.
+- Modulare Add-ons und Filter als Option in `docs/ProjectNotes.md` vorgemerkt [VI],
+  nicht umgesetzt.
+
 - Fähigkeiten je Suchweg klar organisiert [VI]:
   - Core: `BrickSearchCapabilities`/`BrickSearchAddOn` als einzige Tabelle für
     Filter und Add-ons je Suchweg; die Konfigurationsprüfung nutzt sie,
