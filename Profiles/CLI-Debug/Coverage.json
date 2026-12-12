@@ -1,18 +1,28 @@
 {
   "addOns" : {
-    "cancellation" : true,
     "enabled" : true,
-    "progress" : true,
-    "sidePairCapacity" : 4,
-    "tripletCount" : true
+    "general" : {
+      "cancellation" : true,
+      "progress" : true,
+      "signposts" : false
+    },
+    "path" : {
+      "filterStatistics" : false,
+      "sidePairCapacity" : 4,
+      "tripletCount" : true
+    }
   },
-  "algorithm" : "euclid",
-  "end" : 1000,
-  "filters" : "none",
-  "mode" : "side-pairs",
   "name" : "CLI Coverage",
   "note" : "Kleiner Euklid-Side-Pair-Lauf für Coverage und Ausführungszahlen im Debug-Build.",
-  "rangeSize" : 250,
-  "start" : 1,
-  "workers" : 1
+  "run" : {
+    "end" : 1000,
+    "rangeSize" : 250,
+    "start" : 1,
+    "workers" : 1
+  },
+  "search" : {
+    "algorithm" : "euclid",
+    "filters" : "none",
+    "mode" : "side-pairs"
+  }
 }

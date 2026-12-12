@@ -37,15 +37,15 @@ private actor CLIProgress {
         }
         var line: String
         if let phase {
-            let preparation = options.profile.algorithm == .euclid
-                ? (options.profile.mode == .sidePairs ? "Primitive Seitenpaare erzeugen" : "Tripelgraph erzeugen")
+            let preparation = options.profile.search.algorithm == .euclid
+                ? (options.profile.search.mode == .sidePairs ? "Primitive Seitenpaare erzeugen" : "Tripelgraph erzeugen")
                 : "Suche vorbereiten"
             let areas = "Bereiche: \(phase.completedRanges)/\(phase.totalRanges)"
             if phase.isPreparing {
                 line = "Vorbereitung (\(preparation)): \(timeText(phase.preparationDuration, total: phase.elapsed)) | \(areas) | \(counts)"
             } else if let duration = phase.searchDuration {
                 let fraction = phase.searchFraction.formatted(.percent.precision(.fractionLength(0)))
-                let label: String = switch (options.profile.mode, options.profile.algorithm) {
+                let label: String = switch (options.profile.search.mode, options.profile.search.algorithm) {
                 case (.sidePairs, .euclid): "Skalieren und Suchen"
                 case (.sidePairs, .bruteForce): "Seitenpaare und Suche"
                 case (.sidePairs, .gaussian): "Zerlegen und Suchen"
@@ -66,7 +66,7 @@ private actor CLIProgress {
         let sorted = bricks.sorted()
         writeOutput(incomplete ? "\nErgebnis unvollständig (\(reason))\n" : "\nErgebnis vollständig\n")
         writeSettings(options)
-        if options.profile.addOns.enabled && options.profile.addOns.tripletCount && (options.profile.algorithm != .bruteForce || options.profile.mode != .direct) {
+        if options.profile.addOns.enabled && options.profile.addOns.path.tripletCount && (options.profile.search.algorithm != .bruteForce || options.profile.search.mode != .direct) {
             writeOutput("Tripel: \(tripletCount.formatted(.number))\n")
         }
         if let filterStatistics {
@@ -98,10 +98,10 @@ private func writeSettings(_ options: CLIOptions) {
     writeOutput("Profil: \(options.profile.name)\n")
     writeOutput("Bereich: \(options.start.formatted(.number))...\(options.end.formatted(.number))\n")
     writeOutput("Strategie: \(options.strategyName)\n")
-    writeOutput("Worker: \(options.profile.workers.formatted(.number))\n")
-    writeOutput("Bereichsgröße: \(options.profile.rangeSize.formatted(.number))\n")
-    writeOutput("Fortschritt: \(options.profile.addOns.progress ? "an" : "aus")\n")
-    writeOutput("Add-ons: \(options.profile.addOns.enabled ? "an" : "aus") | Abbruch: \(options.profile.addOns.cancellation ? "an" : "aus") | Tripelzahl: \(options.profile.addOns.tripletCount ? "an" : "aus") | Seitenpaar-Reservierung: \(options.profile.addOns.sidePairCapacity) | Filterstatistik: \(options.profile.addOns.filterStatistics ? "an" : "aus") | Signposts: \(options.profile.addOns.signposts ? "an" : "aus")\n")
+    writeOutput("Worker: \(options.profile.run.workers.formatted(.number))\n")
+    writeOutput("Bereichsgröße: \(options.profile.run.rangeSize.formatted(.number))\n")
+    writeOutput("Fortschritt: \(options.profile.addOns.general.progress ? "an" : "aus")\n")
+    writeOutput("Add-ons: \(options.profile.addOns.enabled ? "an" : "aus") | Abbruch: \(options.profile.addOns.general.cancellation ? "an" : "aus") | Tripelzahl: \(options.profile.addOns.path.tripletCount ? "an" : "aus") | Seitenpaar-Reservierung: \(options.profile.addOns.path.sidePairCapacity) | Filterstatistik: \(options.profile.addOns.path.filterStatistics ? "an" : "aus") | Signposts: \(options.profile.addOns.general.signposts ? "an" : "aus")\n")
 }
 
 private func writeOutput(_ message: String) {
@@ -139,9 +139,9 @@ struct CLIController {
         let interrupt = DispatchSource.makeSignalSource(signal: SIGINT, queue: .global())
         let search = Task {
             let configuration = options.configuration
-            let phaseProgress = options.profile.addOns.enabled && options.profile.addOns.progress ? BrickSearchProgress(configuration: configuration) : nil
+            let phaseProgress = options.profile.collectsProgress ? BrickSearchProgress(configuration: configuration) : nil
             if let phaseProgress { await progress.setProgress(phaseProgress) }
-            let addOns = BrickSearchAddOns(enabled: options.profile.addOns.enabled, cancellation: options.profile.addOns.cancellation, progress: phaseProgress, tripletCount: options.profile.addOns.tripletCount, sidePairCapacity: options.profile.addOns.sidePairCapacity, filterStatistics: options.profile.addOns.filterStatistics, signposts: options.profile.addOns.signposts)
+            let addOns = options.profile.coreAddOns(progress: phaseProgress)
             for try await batch in EulerCore.batches(configuration, addOns: addOns) {
                 try Task.checkCancellation()
                 await progress.accept(batch)
@@ -151,7 +151,7 @@ struct CLIController {
         interrupt.setEventHandler { search.cancel() }
         interrupt.resume()
         let timer = Task {
-            guard options.profile.addOns.enabled && options.profile.addOns.progress else { return }
+            guard options.profile.collectsProgress else { return }
             while !Task.isCancelled {
                 await progress.status()
                 do { try await Task.sleep(for: .seconds(1)) } catch { return }
@@ -167,19 +167,19 @@ struct CLIController {
             try await search.value
             timer.cancel()
             await timer.value
-            if options.profile.addOns.enabled && options.profile.addOns.progress { await progress.status() }
+            if options.profile.collectsProgress { await progress.status() }
             await progress.finish(incomplete: false)
             return 0
         } catch is CancellationError {
             timer.cancel()
             await timer.value
-            if options.profile.addOns.enabled && options.profile.addOns.progress { await progress.status() }
+            if options.profile.collectsProgress { await progress.status() }
             await progress.finish(incomplete: true)
             return 130
         } catch {
             timer.cancel()
             await timer.value
-            if options.profile.addOns.enabled && options.profile.addOns.progress { await progress.status() }
+            if options.profile.collectsProgress { await progress.status() }
             await progress.finish(incomplete: true, reason: "Fehler")
             writeError("Fehler: \(error.localizedDescription)\n")
             return 2

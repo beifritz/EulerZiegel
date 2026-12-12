@@ -120,7 +120,7 @@ private struct ScanStatus: View {
                     Text("Bereiche: \(phase.completedRanges) von \(phase.totalRanges) abgeschlossen")
                 }
             }
-            if viewModel.profile.addOns.enabled, viewModel.profile.addOns.progress, let progress = viewModel.progress {
+            if viewModel.profile.addOns.enabled, viewModel.profile.addOns.general.progress, let progress = viewModel.progress {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Fortschritt: \(progress, format: .percent.precision(.fractionLength(0))) | Ziegel: \(viewModel.receivedBrickCount, format: .number)")
                         .monospacedDigit()
@@ -128,7 +128,7 @@ private struct ScanStatus: View {
                         .progressViewStyle(.linear)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-            } else if viewModel.profile.addOns.enabled && viewModel.profile.addOns.progress && viewModel.isScanning && viewModel.phaseProgress?.isPreparing != true {
+            } else if viewModel.profile.addOns.enabled && viewModel.profile.addOns.general.progress && viewModel.isScanning && viewModel.phaseProgress?.isPreparing != true {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Erster Bereich läuft…")
                     ProgressView()
@@ -262,40 +262,40 @@ private struct ProfileEditor: View {
             TextField("Profilname", text: $viewModel.profile.name)
             TextField("Notiz", text: $viewModel.profile.note, axis: .vertical)
                 .lineLimit(2...5)
-            TextField("Start", value: $viewModel.profile.start, format: .number)
-            TextField("Ende", value: $viewModel.profile.end, format: .number)
-            TextField("Workerzahl", value: $viewModel.profile.workers, format: .number)
-            TextField("Bereichsgröße", value: $viewModel.profile.rangeSize, format: .number)
+            TextField("Start", value: $viewModel.profile.run.start, format: .number)
+            TextField("Ende", value: $viewModel.profile.run.end, format: .number)
+            TextField("Workerzahl", value: $viewModel.profile.run.workers, format: .number)
+            TextField("Bereichsgröße", value: $viewModel.profile.run.rangeSize, format: .number)
             Toggle("Add-ons", isOn: $viewModel.profile.addOns.enabled)
-            Toggle("Fortschritt erfassen", isOn: $viewModel.profile.addOns.progress)
+            Toggle("Fortschritt erfassen", isOn: $viewModel.profile.addOns.general.progress)
                 .disabled(!viewModel.profile.addOns.enabled)
-            Toggle("Tripelzahl erfassen", isOn: $viewModel.profile.addOns.tripletCount)
+            Toggle("Tripelzahl erfassen", isOn: $viewModel.profile.addOns.path.tripletCount)
                 .disabled(!viewModel.profile.addOns.enabled)
-            TextField("Seitenpaar-Reservierung", value: $viewModel.profile.addOns.sidePairCapacity, format: .number)
+            TextField("Seitenpaar-Reservierung", value: $viewModel.profile.addOns.path.sidePairCapacity, format: .number)
                 .disabled(!viewModel.profile.addOns.enabled)
-            Toggle("Filterstatistik erfassen (Brute Force)", isOn: $viewModel.profile.addOns.filterStatistics)
-                .disabled(!viewModel.profile.addOns.enabled || viewModel.profile.algorithm != .bruteForce)
-            Toggle("Signposts für Instruments", isOn: $viewModel.profile.addOns.signposts)
+            Toggle("Filterstatistik erfassen (Brute Force)", isOn: $viewModel.profile.addOns.path.filterStatistics)
+                .disabled(!viewModel.profile.addOns.enabled || viewModel.profile.search.algorithm != .bruteForce)
+            Toggle("Signposts für Instruments", isOn: $viewModel.profile.addOns.general.signposts)
                 .disabled(!viewModel.profile.addOns.enabled)
-            Picker("Algorithmus", selection: $viewModel.profile.algorithm) {
+            Picker("Algorithmus", selection: $viewModel.profile.search.algorithm) {
                 Text("Euklid").tag(BrickSearchAlgorithm.euclid)
                 Text("Brute Force").tag(BrickSearchAlgorithm.bruteForce)
                 Text("Gauß").tag(BrickSearchAlgorithm.gaussian)
             }
-            Picker("Ausführung", selection: $viewModel.profile.mode) {
+            Picker("Ausführung", selection: $viewModel.profile.search.mode) {
                 Text("Direkt").tag(BrickSearchMode.direct)
-                    .disabled(viewModel.profile.algorithm == .gaussian)
+                    .disabled(viewModel.profile.search.algorithm == .gaussian)
                 Text("SidePairs").tag(BrickSearchMode.sidePairs)
             }
             .pickerStyle(.segmented)
-            Picker("Filter", selection: $viewModel.profile.filters) {
+            Picker("Filter", selection: $viewModel.profile.search.filters) {
                 Text("Keine").tag(RunProfile.Filters.none)
                 Text("Parität").tag(RunProfile.Filters.parity)
-                    .disabled(viewModel.profile.algorithm != .bruteForce)
+                    .disabled(viewModel.profile.search.algorithm != .bruteForce)
                 Text("Residuen").tag(RunProfile.Filters.residues)
-                    .disabled(viewModel.profile.algorithm != .bruteForce)
+                    .disabled(viewModel.profile.search.algorithm != .bruteForce)
                 Text("Parität + Residuen").tag(RunProfile.Filters.parityAndResidues)
-                    .disabled(viewModel.profile.algorithm != .bruteForce)
+                    .disabled(viewModel.profile.search.algorithm != .bruteForce)
             }
 
         }

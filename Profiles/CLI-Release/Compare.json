@@ -1,17 +1,28 @@
 {
   "addOns" : {
-    "cancellation" : true,
     "enabled" : true,
-    "progress" : true,
-    "sidePairCapacity" : 4,
-    "tripletCount" : true
+    "general" : {
+      "cancellation" : true,
+      "progress" : true,
+      "signposts" : false
+    },
+    "path" : {
+      "filterStatistics" : false,
+      "sidePairCapacity" : 4,
+      "tripletCount" : true
+    }
   },
-  "algorithm" : "brute-force",
-  "end" : 1000,
-  "filters" : "none",
-  "mode" : "direct",
   "name" : "Compare",
-  "rangeSize" : 1000,
-  "start" : 1,
-  "workers" : 1
+  "note" : "",
+  "run" : {
+    "end" : 1000,
+    "rangeSize" : 1000,
+    "start" : 1,
+    "workers" : 1
+  },
+  "search" : {
+    "algorithm" : "brute-force",
+    "filters" : "none",
+    "mode" : "direct"
+  }
 }

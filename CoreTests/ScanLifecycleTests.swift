@@ -42,12 +42,12 @@ struct ScanLifecycleTests {
         let gate = SearchGate()
         let model = ScanViewModel { profile in
             try await withTaskCancellationHandler {
-                try await gate.run(profile.end)
+                try await gate.run(profile.run.end)
             } onCancel: {
                 Task { await gate.markCancelled() }
             }
         }
-        model.profile.end = 240
+        model.profile.run.end = 240
         model.scan()
         let oldTask = model.scanTask
         try await waitForStart(gate, key: 240)
@@ -56,7 +56,7 @@ struct ScanLifecycleTests {
         #expect(model.resultDescription == "Abgebrochen – Ergebnis unvollständig")
         model.stop()
 
-        model.profile.end = 480
+        model.profile.run.end = 480
         model.scan()
         let newTask = model.scanTask
         try await waitForStart(gate, key: 480)
@@ -82,7 +82,7 @@ struct ScanLifecycleTests {
     @Test("Tabelle entspricht der Referenz und sortiert jede Kante numerisch")
     func tableSorting() async throws {
         let model = ScanViewModel()
-        model.profile.end = 1000
+        model.profile.run.end = 1000
         model.scan()
         await model.scanTask?.value
         let expected = try BruteForceDirectSearch.scan(from: 1, to: 1000, filters: [])
@@ -99,13 +99,13 @@ struct ScanLifecycleTests {
             }
         }
         let savedOrder = model.sortOrder
-        model.profile.end = 240
+        model.profile.run.end = 240
         model.scan()
         #expect(model.rows.isEmpty)
         await model.scanTask?.value
         #expect(model.rows.map(\.brick) == [Brick(uncheckedA: 240, b: 117, c: 44)])
         #expect(model.sortOrder == savedOrder)
-        model.profile.end = 3
+        model.profile.run.end = 3
         model.scan()
         await model.scanTask?.value
         #expect(model.rows.isEmpty)
@@ -118,7 +118,7 @@ struct ScanLifecycleTests {
             Issue.record("Suche trotz ungültiger Grenze gestartet")
             return []
         }
-        model.profile.end = EulerCore.maximumEdge + 1
+        model.profile.run.end = EulerCore.maximumEdge + 1
         model.scan()
         #expect(model.scanTask == nil)
         #expect(!model.isScanning)
@@ -138,8 +138,8 @@ struct ScanLifecycleTests {
           arguments: [BrickSearchAlgorithm.euclid, .bruteForce, .gaussian])
     func knownBrick(strategy: BrickSearchAlgorithm) async {
         let model = ScanViewModel()
-        model.profile.algorithm = strategy
-        model.profile.end = 240
+        model.profile.search.algorithm = strategy
+        model.profile.run.end = 240
         model.scan()
         await model.scanTask?.value
         #expect(model.brickCount == 1)
@@ -179,7 +179,7 @@ func liveResultsAndStop() async throws {
         _ = try await gate.run(1)
         await deliver(101...240, [], nil)
     })
-    model.profile.end = 240
+    model.profile.run.end = 240
     model.scan()
     let task = model.scanTask
     let deadline = ContinuousClock.now.advanced(by: .seconds(5))
@@ -210,7 +210,7 @@ func stopFlushesPendingRows() async throws {
         await deliver(101...200, [second], nil)
         _ = try await gate.run(1)
     })
-    model.profile.end = 480
+    model.profile.run.end = 480
     model.scan()
     let task = model.scanTask
     let deadline = ContinuousClock.now.advanced(by: .seconds(5))
@@ -238,7 +238,7 @@ func bufferedRowsArePublished() async throws {
         try await Task.sleep(for: .milliseconds(450))
         await deliver(201...300, [first], nil)
     })
-    model.profile.end = 1000
+    model.profile.run.end = 1000
     model.scan()
     await model.scanTask?.value
     #expect(model.rows.map(\.brick) == [first, second, third])
@@ -318,25 +318,25 @@ extension ScanLifecycleTests {
         await model.scanTask?.value
         #expect(model.brickCount == 1)
         #expect(model.errorMessage == nil)
-        model.profile.mode = .direct
+        model.profile.search.mode = .direct
         let reference = try model.makeProfile()
-        #expect(reference.workers == 3)
-        #expect(reference.rangeSize == 71)
-        #expect(reference.filters == .parityAndResidues)
-        model.profile.algorithm = .euclid
+        #expect(reference.run.workers == 3)
+        #expect(reference.run.rangeSize == 71)
+        #expect(reference.search.filters == .parityAndResidues)
+        model.profile.search.algorithm = .euclid
         #expect(throws: (any Error).self) { try model.makeProfile() }
-        model.profile.filters = .none
+        model.profile.search.filters = .none
         model.scan()
         await model.scanTask?.value
         #expect(model.brickCount == 1)
         #expect(model.errorMessage == nil)
-        model.profile.mode = .sidePairs
-        model.profile.algorithm = .bruteForce
-        model.profile.filters = .residues
-        model.profile.algorithm = .euclid
-        #expect(model.profile.filters == .residues)
-        model.profile.mode = .direct
-        #expect(model.profile.filters == .residues)
+        model.profile.search.mode = .sidePairs
+        model.profile.search.algorithm = .bruteForce
+        model.profile.search.filters = .residues
+        model.profile.search.algorithm = .euclid
+        #expect(model.profile.search.filters == .residues)
+        model.profile.search.mode = .direct
+        #expect(model.profile.search.filters == .residues)
     }
 }
 
@@ -351,14 +351,14 @@ func guiFilterStatistics() async throws {
         await deliver(1...100, [], first)
         await deliver(101...200, [], second)
     })
-    model.profile.end = 200
+    model.profile.run.end = 200
     model.scan()
     await model.scanTask?.value
     let total = try #require(model.filterStatistics)
     #expect(total == first + second)
     #expect(FilterStatisticsText.summary(total).contains("Kandidaten 160"))
     let empty = ScanViewModel(batchSearch: { _, deliver in await deliver(1...200, [], nil) })
-    empty.profile.end = 200
+    empty.profile.run.end = 200
     empty.scan()
     await empty.scanTask?.value
     #expect(empty.filterStatistics == nil)
@@ -374,12 +374,12 @@ func filterStatisticsText() {
     #expect(text.contains("Quadratprüfungen 88 (44"))
     #expect(text.hasSuffix("Treffer 3"))
     var profile = RunProfile()
-    profile.addOns.filterStatistics = true
-    profile.algorithm = .euclid
+    profile.addOns.path.filterStatistics = true
+    profile.search.algorithm = .euclid
     #expect(FilterStatisticsText.unavailableHint(for: profile) != nil)
-    profile.algorithm = .bruteForce
+    profile.search.algorithm = .bruteForce
     #expect(FilterStatisticsText.unavailableHint(for: profile) == nil)
-    profile.addOns.filterStatistics = false
-    profile.algorithm = .euclid
+    profile.addOns.path.filterStatistics = false
+    profile.search.algorithm = .euclid
     #expect(FilterStatisticsText.unavailableHint(for: profile) == nil)
 }

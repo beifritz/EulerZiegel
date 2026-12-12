@@ -147,7 +147,7 @@ final class ScanViewModel {
     /// Erstellt das Modell mit der asynchronen Core-Bereichsfolge.
     init() {
         self.search = { profile, configuration, progress, deliver in
-            let addOns = BrickSearchAddOns(enabled: profile.addOns.enabled, cancellation: true, progress: progress, tripletCount: profile.addOns.tripletCount, sidePairCapacity: profile.addOns.sidePairCapacity, filterStatistics: profile.addOns.filterStatistics, signposts: profile.addOns.signposts)
+            let addOns = profile.coreAddOns(progress: progress, forceCancellation: true)
             for try await batch in EulerCore.batches(configuration, addOns: addOns) {
                 try Task.checkCancellation()
                 await deliver(batch.edges, batch.bricks, batch.filterStatistics)
@@ -160,7 +160,7 @@ final class ScanViewModel {
     init(search: @escaping @Sendable (RunProfile) async throws -> [Brick]) {
         self.search = { profile, _, _, deliver in
             let bricks = try await search(profile)
-            await deliver(profile.start...profile.end, bricks, nil)
+            await deliver(profile.run.start...profile.run.end, bricks, nil)
         }
     }
 
@@ -216,12 +216,12 @@ final class ScanViewModel {
         lastRowsUpdate = nil
         rows = []
         selectedBrick = nil
-        resultDescription = "\(profile.name): \(profile.start.formatted(.number))…\(profile.end.formatted(.number))"
+        resultDescription = "\(profile.name): \(profile.run.start.formatted(.number))…\(profile.run.end.formatted(.number))"
         progress = nil
         filterStatistics = nil
-        searchProgress = profile.addOns.enabled && profile.addOns.progress ? BrickSearchProgress(configuration: configuration) : nil
-        progressAlgorithm = profile.algorithm
-        progressMode = profile.mode
+        searchProgress = profile.collectsProgress ? BrickSearchProgress(configuration: configuration) : nil
+        progressAlgorithm = profile.search.algorithm
+        progressMode = profile.search.mode
         phaseProgress = nil
         if let snapshot = searchProgress?.snapshotIfAvailable() {
             phaseProgress = snapshot
@@ -266,7 +266,7 @@ final class ScanViewModel {
                             self.flushPendingRowsInBackground()
                         }
                         self.completedEdges += range.upperBound - range.lowerBound + 1
-                        self.progress = Double(self.completedEdges) / Double(profile.end - profile.start + 1)
+                        self.progress = Double(self.completedEdges) / Double(profile.run.end - profile.run.start + 1)
                     }
                 }
             }

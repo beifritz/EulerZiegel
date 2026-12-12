@@ -7,11 +7,11 @@ struct CLIOptions {
     let configuration: BrickSearchConfiguration
 	let showAll: Bool
 
-	var start: Edge { profile.start }
-	var end: Edge { profile.end }
+	var start: Edge { profile.run.start }
+	var end: Edge { profile.run.end }
     var strategyName: String {
-        let detail = profile.filters.rawValue
-        return "\(profile.algorithm.rawValue)/\(profile.mode.rawValue)/\(detail)"
+        let detail = profile.search.filters.rawValue
+        return "\(profile.search.algorithm.rawValue)/\(profile.search.mode.rawValue)/\(detail)"
     }
 
 	/// Liest CLI-Argumente und lädt bei Bedarf das Profil.
@@ -58,10 +58,10 @@ struct CLIOptions {
 					)
 				}
                 switch argument {
-                case "--start": profile.start = number
-                case "--end": profile.end = number
-                case "--workers": profile.workers = number
-                default: profile.rangeSize = number
+                case "--start": profile.run.start = number
+                case "--end": profile.run.end = number
+                case "--workers": profile.run.workers = number
+                default: profile.run.rangeSize = number
                 }
 				hasSearchArguments = true
             case "--side-pair-capacity":
@@ -73,19 +73,19 @@ struct CLIOptions {
                 guard let algorithm = BrickSearchAlgorithm(rawValue: value) else {
                     throw ProfileError(message: "Algorithmus muss euclid, brute-force oder gaussian sein.")
                 }
-                profile.algorithm = algorithm
+                profile.search.algorithm = algorithm
                 hasSearchArguments = true
             case "--mode":
                 guard let mode = BrickSearchMode(rawValue: value) else {
                     throw ProfileError(message: "Modus muss direct oder side-pairs sein.")
                 }
-                profile.mode = mode
+                profile.search.mode = mode
                 hasSearchArguments = true
             case "--filters":
                 guard let filters = RunProfile.Filters(rawValue: value) else {
                     throw ProfileError(message: "Filter: none, parity, residues oder parity,residues.")
                 }
-                profile.filters = filters
+                profile.search.filters = filters
                 hasSearchArguments = true
             case "--progress", "--add-ons", "--cancellation", "--triplet-count", "--filter-stats", "--signposts":
                 guard value == "on" || value == "off" else {
@@ -118,13 +118,13 @@ struct CLIOptions {
 				from: URL(fileURLWithPath: profilePath)
 			)
 		}
-        if let progressOverride { profile.addOns.progress = progressOverride }
+        if let progressOverride { profile.addOns.general.progress = progressOverride }
         if let addOnsOverride { profile.addOns.enabled = addOnsOverride }
-        if let cancellationOverride { profile.addOns.cancellation = cancellationOverride }
-        if let filterStatisticsOverride { profile.addOns.filterStatistics = filterStatisticsOverride }
-        if let signpostsOverride { profile.addOns.signposts = signpostsOverride }
-        if let tripletCountOverride { profile.addOns.tripletCount = tripletCountOverride }
-        if let sidePairCapacityOverride { profile.addOns.sidePairCapacity = sidePairCapacityOverride }
+        if let cancellationOverride { profile.addOns.general.cancellation = cancellationOverride }
+        if let filterStatisticsOverride { profile.addOns.path.filterStatistics = filterStatisticsOverride }
+        if let signpostsOverride { profile.addOns.general.signposts = signpostsOverride }
+        if let tripletCountOverride { profile.addOns.path.tripletCount = tripletCountOverride }
+        if let sidePairCapacityOverride { profile.addOns.path.sidePairCapacity = sidePairCapacityOverride }
 		let configuration = try profile.configuration()
 		return CLIOptions(profile: profile, configuration: configuration, showAll: showAll)
 	}
