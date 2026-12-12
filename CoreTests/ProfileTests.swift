@@ -183,7 +183,6 @@ struct ProfileTests {
         #"{"name":"Test","search":{"algorithm":"unknown","mode":"side-pairs"},"run":{"start":1,"end":100}}"#,
         #"{"name":"Test","search":{"algorithm":"euclid","mode":"unknown"},"run":{"start":1,"end":100}}"#,
         #"{"name":"Test","search":{"algorithm":"euclid","mode":"side-pairs","filters":"unknown"},"run":{"start":1,"end":100}}"#,
-        #"{"name":"Test","search":{"algorithm":"gaussian","mode":"direct"},"run":{"start":1,"end":100}}"#,
         #"{"name":"Test","search":{"algorithm":"gaussian","mode":"side-pairs","filters":"parity"},"run":{"start":1,"end":100}}"#,
         #"{"name":"Test","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"start":"1","end":100}}"#,
         #"{"name":"Test"}"#,
@@ -301,7 +300,7 @@ extension ProfileTests {
         #expect(defaults.profile.run.workers == 1)
         #expect(defaults.profile.run.rangeSize == 100_000)
         for algorithm in ["euclid", "brute-force", "gaussian"] {
-            for mode in ["direct", "side-pairs"] where algorithm != "gaussian" || mode == "side-pairs" {
+            for mode in ["direct", "side-pairs"] {
                 for filter in (algorithm == "brute-force" ? ["none", "parity", "residues", "parity,residues"] : ["none"]) {
                     let options = try CLIOptions.parse([
                         "--algo", algorithm, "--mode", mode, "--filters", filter,
@@ -318,9 +317,6 @@ extension ProfileTests {
         }
         #expect(throws: ProfileError.self) {
             try CLIOptions.parse(["--algo", "euclid", "--filters", "parity"])
-        }
-        #expect(throws: ProfileError.self) {
-            try CLIOptions.parse(["--algo", "gaussian", "--mode", "direct"])
         }
         #expect(throws: ProfileError.self) {
             try CLIOptions.parse(["--algo", "gaussian", "--filters", "parity"])
@@ -363,7 +359,7 @@ func capabilityText() {
     let table = CapabilityText.table()
     #expect(table.contains("| brute-force/direct | parity, residues | – | – | ja |"))
     #expect(table.contains("| gaussian/side-pairs | – | ja | ja | – |"))
-    #expect(!table.contains("gaussian/direct"))
+    #expect(table.contains("| gaussian/direct | – | ja | – | – |"))
     var profile = RunProfile(algorithm: .bruteForce, mode: .direct)
     #expect(CapabilityText.ineffectiveHint(profile) == "wirkungslos bei brute-force/direct: tripletCount, sidePairCapacity")
     profile.addOns.enabled = false

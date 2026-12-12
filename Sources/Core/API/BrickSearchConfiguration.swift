@@ -4,7 +4,7 @@ import Foundation
 public enum BrickSearchAlgorithm: String, Codable, Sendable {
     case euclid
     case bruteForce = "brute-force"
-    /// Partner je Kante aus Gaußschen Zahlen; nur mit Seitenpaaren und ohne Filter.
+    /// Partner je Kante aus Gaußschen Zahlen; ohne Filter.
     case gaussian
 }
 
@@ -40,7 +40,7 @@ public struct BrickSearchConfiguration: Sendable {
     ///   - start: Kleinste Kante, mindestens 1.
     ///   - end: Größte Kante, mindestens start und höchstens EulerCore.maximumEdge.
     ///   - algorithm: Euklid, Brute Force oder Gauß.
-    ///   - mode: Direkte Referenz oder Seitenpaare; bei Gauß nur Seitenpaare.
+    ///   - mode: Direkte Suche oder Seitenpaare.
     ///   - filters: Optionale Paritäts- und Residuenfilter für Brute Force; bei Euklid und Gauß leer.
     ///   - workers: Positive maximale Anzahl gleichzeitig berechneter Bereiche.
     ///   - rangeSize: Positive Anzahl größter Kanten pro Bereich.

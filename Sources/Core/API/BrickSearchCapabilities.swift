@@ -36,11 +36,11 @@ public struct BrickSearchCapabilities: Sendable, Equatable {
     /// - Parameters:
     ///   - algorithm: Mathematisches Verfahren.
     ///   - mode: Ausführungsart.
-    /// - Returns: Fähigkeiten oder nil, wenn der Suchweg nicht existiert.
+    /// - Returns: Fähigkeiten des Suchwegs; optional für künftige Kombinationen ohne Suchweg.
     public static func of(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode) -> BrickSearchCapabilities? {
         let general: Set<BrickSearchAddOn> = [.cancellation, .progress, .signposts]
         switch (algorithm, mode) {
-        case (.euclid, .direct):
+        case (.euclid, .direct), (.gaussian, .direct):
             return Self(filters: [], addOns: general.union([.tripletCount]))
         case (.euclid, .sidePairs), (.gaussian, .sidePairs):
             return Self(filters: [], addOns: general.union([.tripletCount, .sidePairCapacity]))
@@ -48,8 +48,6 @@ public struct BrickSearchCapabilities: Sendable, Equatable {
             return Self(filters: [.parity, .residues], addOns: general.union([.filterStatistics]))
         case (.bruteForce, .sidePairs):
             return Self(filters: [.parity, .residues], addOns: general.union([.tripletCount, .sidePairCapacity, .filterStatistics]))
-        case (.gaussian, .direct):
-            return nil
         }
     }
 }

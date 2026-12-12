@@ -21,7 +21,7 @@ func phaseProgressAggregation() throws {
 @Test("Fortschritt erfasst alle Bereiche und Suchwege")
 func phaseProgressCompletes() async throws {
     for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce, .gaussian] {
-        for mode in [BrickSearchMode.direct, .sidePairs] where algorithm != .gaussian || mode == .sidePairs {
+        for mode in [BrickSearchMode.direct, .sidePairs] {
             let config = try BrickSearchConfiguration(from: 1, to: 240, algorithm: algorithm,
                                                       mode: mode, workers: 3, rangeSize: 71)
             let progress = BrickSearchProgress(configuration: config)
@@ -63,7 +63,7 @@ struct AlgorithmSelectionTests {
         }
         var referenceCount: Int?
         for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce, .gaussian] {
-            for mode in [BrickSearchMode.direct, .sidePairs] where algorithm != .gaussian || mode == .sidePairs {
+            for mode in [BrickSearchMode.direct, .sidePairs] {
                 let config = try BrickSearchConfiguration(from: bounds.lowerBound, to: bounds.upperBound,
                     algorithm: algorithm, mode: mode, workers: 3, rangeSize: max(1, (bounds.count + 2) / 3))
                 var bricks: [Brick] = []
@@ -96,7 +96,7 @@ struct AlgorithmSelectionTests {
             aStart: bounds.0, aEnd: bounds.1
         ).count
         for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce, .gaussian] {
-            for mode in [BrickSearchMode.direct, .sidePairs] where algorithm != .gaussian || mode == .sidePairs {
+            for mode in [BrickSearchMode.direct, .sidePairs] {
                 let workers = [1, 3]
                 let filters: [BrickSearchFilters] = algorithm == .bruteForce ? [[], .parity, .residues, [.parity, .residues]] : [[]]
                 for workerCount in workers {
@@ -126,17 +126,15 @@ struct AlgorithmSelectionTests {
         }
     }
 
-    @Test("Gauß akzeptiert nur Seitenpaare ohne Filter")
+    @Test("Gauß akzeptiert beide Modi, aber keine Filter")
     func gaussianConfigurationIsRestricted() throws {
-        for filter: BrickSearchFilters in [[], .parity, .residues, [.parity, .residues]] {
-            #expect(throws: BrickSearchError.unsupportedGaussianConfiguration) {
-                try BrickSearchConfiguration(from: 1, to: 240, algorithm: .gaussian, mode: .direct, filters: filter)
-            }
-            if !filter.isEmpty {
+        for mode in [BrickSearchMode.direct, .sidePairs] {
+            for filter: BrickSearchFilters in [.parity, .residues, [.parity, .residues]] {
                 #expect(throws: BrickSearchError.unsupportedGaussianConfiguration) {
-                    try BrickSearchConfiguration(from: 1, to: 240, algorithm: .gaussian, mode: .sidePairs, filters: filter)
+                    try BrickSearchConfiguration(from: 1, to: 240, algorithm: .gaussian, mode: mode, filters: filter)
                 }
             }
+            #expect(try BrickSearchConfiguration(from: 1, to: 240, algorithm: .gaussian, mode: mode).mode == mode)
         }
         #expect(try BrickSearchConfiguration(from: 1, to: 240, algorithm: .gaussian).mode == .sidePairs)
     }
@@ -149,7 +147,7 @@ struct AlgorithmSelectionTests {
 
     @Test(arguments: [1, 3]) func explicitAlgorithmCancellation(workers: Int) async throws {
         for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce, .gaussian] {
-            for mode in [BrickSearchMode.direct, .sidePairs] where algorithm != .gaussian || mode == .sidePairs {
+            for mode in [BrickSearchMode.direct, .sidePairs] {
                 let config = try BrickSearchConfiguration(from: 1, to: 240, algorithm: algorithm, mode: mode, workers: workers)
                 let task = Task {
                     withUnsafeCurrentTask { $0?.cancel() }
@@ -250,6 +248,7 @@ struct CapabilityTests {
             (.euclid, .sidePairs, [], general.union([.tripletCount, .sidePairCapacity])),
             (.bruteForce, .direct, [.parity, .residues], general.union([.filterStatistics])),
             (.bruteForce, .sidePairs, [.parity, .residues], general.union([.tripletCount, .sidePairCapacity, .filterStatistics])),
+            (.gaussian, .direct, [], general.union([.tripletCount])),
             (.gaussian, .sidePairs, [], general.union([.tripletCount, .sidePairCapacity]))
         ]
         for case let (algorithm, mode, filters, addOns)? in expected {
@@ -258,7 +257,6 @@ struct CapabilityTests {
             #expect(capabilities.addOns == addOns)
             #expect(try BrickSearchConfiguration(from: 1, to: 100, algorithm: algorithm, mode: mode, filters: filters).capabilities == capabilities)
         }
-        #expect(BrickSearchCapabilities.of(algorithm: .gaussian, mode: .direct) == nil)
         #expect(BrickSearchAddOn.allCases.filter(\.isGeneral) == [.cancellation, .progress, .signposts])
     }
 

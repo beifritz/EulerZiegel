@@ -13,9 +13,7 @@ enum SearchDispatcher {
         case (.sidePairs, .gaussian): try GaussianSidePairSearch.prepare(configuration, addOns: addOns)
         case (.direct, .euclid): try EuclidDirectSearch.prepare(configuration, addOns: addOns)
         case (.direct, .bruteForce): try BruteForceDirectSearch.prepare(configuration, addOns: addOns)
-        case (.direct, .gaussian):
-            // Die Konfiguration lässt Gauß nur mit Seitenpaaren zu.
-            preconditionFailure("Gauß unterstützt keinen direkten Modus")
+        case (.direct, .gaussian): try GaussianDirectSearch.prepare(configuration, addOns: addOns)
         }
     }
 }

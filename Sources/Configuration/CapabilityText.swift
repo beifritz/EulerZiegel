@@ -4,7 +4,7 @@ import EulerZiegelCore
 enum CapabilityText {
     /// Alle existierenden Suchwege in fester Reihenfolge.
     static let paths: [(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode)] = [
-        (.euclid, .direct), (.euclid, .sidePairs), (.bruteForce, .direct), (.bruteForce, .sidePairs), (.gaussian, .sidePairs)
+        (.euclid, .direct), (.euclid, .sidePairs), (.bruteForce, .direct), (.bruteForce, .sidePairs), (.gaussian, .direct), (.gaussian, .sidePairs)
     ]
 
     /// Kurzname eines Suchwegs, z. B. `brute-force/direct`.
