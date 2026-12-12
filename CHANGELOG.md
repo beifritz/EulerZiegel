@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Plan für `experiment/gauss-filter` und die Lernübung `experiment/addon-modules`
+  in `docs/ProjectNotes.md` unter „Nächstes“ festgehalten [VI].
+
 - Experiment-Skripte `docs/Experimente/GaussAuswertung.swift` und `GaussMessung.swift`
   von `.swift.txt` nach `.swift` umbenannt [VI] und aus dem CLI-Target ausgenommen;
   Verweise angepasst.

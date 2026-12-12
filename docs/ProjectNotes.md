@@ -103,6 +103,61 @@ Offen für die Fortsetzung:
 
 ## Nächstes
 
+### Geplant [VI, 2026-12-13]
+
+**Teil A: `experiment/gauss-filter`** (von `develop`)
+
+- Filter `parity`/`residues` und Filterstatistik für `gaussian/direct` und
+  `gaussian/side-pairs`. Bei Gauß sind alle Paare `(a, b)` schon pythagoräisch;
+  die Filter wirken erst bei der dritten Fläche `b² + c²`:
+  - Parität: Zwei ungerade Partner sind nur bei geradem `a` möglich, dann gilt
+    `b² + c² ≡ 2 mod 4`.
+  - Residuen: unmöglicher Rest modulo 16.
+  - Euklid bleibt filterlos.
+- Umsetzung:
+  - In `GaussianDirectSearch` in der Paarschleife.
+  - Für Gauß-SidePairs über eine eigene Variante von `SidePairCollector.addPair`,
+    nur von Gauß aufgerufen; Euklid und Brute Force bleiben unverändert.
+- Variante einmal je Lauf in `prepare` wählen (Vorlage: `BruteForceSidePairSearch`
+  mit `FilterCountingHooks`). Ohne Filter und Statistik bleibt der bisherige Pfad.
+- `BrickSearchCapabilities`: beide Gauß-Wege mit Filtern und `filterStatistics`;
+  Fehlertext und DocC anpassen.
+- Statistik: Kandidaten = Partnerpaare `(b, c)`, Treffer = Ziegel,
+  `candidates = parityRejected + residueRejected + squareChecks`.
+- Tests:
+  - 4 Filterkombinationen × 2 Gauß-Modi liefern dieselben Ziegel und Tripelzahlen
+    wie Euklid;
+  - Statistik-Invarianten;
+  - Hook-Tests;
+  - zwei neue Performance-Tests (Baselines setzt [VI]).
+- Messung: Release-Build, 1…10 Mio., 1 Worker, Median aus 3, alle Filter × beide
+  Modi; Euklid als Kontrolle; Hash-Vergleich der Ziegellisten.
+- Doku: `docs/Experimente/GaussFilterAuswertung.md`, README, Glossar, beide
+  Diagramme (AGENTS.md), CHANGELOG. Danach entscheidet [VI] über die Übernahme.
+
+**Teil B: `experiment/addon-modules`** (von `develop`, nach Teil A; Lernübung)
+
+Alle vier Schritte der Option „Modulare Add-ons und Filter“ (oben). Je Schritt
+Performance-Tests gegen die Baselines und ein eigener Commit; verlangsamt ein
+Schritt die Suche, kommt er nicht durch.
+1. Katalog `Sources/Configuration/AddOnCatalog.swift` mit beschreibenden Daten je
+   Add-on (JSON-Schlüssel, CLI-Option, GUI-Beschriftung, Art, Standard,
+   allgemein/wegabhängig, KeyPath). CLI-Einlesen, `--help` und GUI-Abschnitte
+   daraus; ein Test gleicht die JSON-Schlüssel mit dem Katalog ab.
+2. Add-ons je Datei unter `Sources/Core/Search/AddOns/`; `RuntimeHooks` setzt sich
+   daraus zusammen (nur äußere Add-ons, Laufzeitschalter); Profiler-Frames prüfen.
+3. Filter als Typen (`NoFilter`, `ParityFilter`, `ResidueFilter`,
+   `ParityResidueFilter`, inklusive Schrittweite der Direktsuche); Brute Force
+   und Gauß generisch darüber; die Zahl der Spezialisierungen dokumentieren.
+4. Fähigkeitsprotokolle wie in `docs/Experimente/CapabilityLesson.swift`: Die
+   Tabelle entsteht aus den Suchweg-Typen, der Dispatcher wird zur Liste; die
+   öffentliche API bleibt gleich.
+
+Danach `docs/Experimente/AddonModulesAuswertung.md` (Lesbarkeit, Laufzeit,
+Spezialisierungen, Kompilierzeit) und Entscheidung [VI].
+
+### Weitere Punkte
+
 - Identität, Bereichsabdeckung und Wiederaufnahme zunächst an einem kleinen,
   überprüfbaren Beispiel untersuchen; danach einen ersten Umsetzungsschritt wählen.
 
