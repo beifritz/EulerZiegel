@@ -108,6 +108,9 @@ struct GaussianSidePairSearchTests {
             #expect(bricks.sorted() == brute.bricks)
             #expect(count == euclid.tripletCount)
         }
+        let direct = try await searchAll(try BrickSearchConfiguration(from: range.lowerBound, to: range.upperBound, algorithm: .gaussian, mode: .direct, rangeSize: 71))
+        #expect(direct.bricks == euclid.bricks)
+        #expect(direct.tripletCount == euclid.tripletCount)
         if range == 1...1_000 { #expect(euclid.bricks.count == 10) }
         if range == 44...500 { #expect(euclid.bricks.contains(Brick(uncheckedA: 240, b: 117, c: 44))) }
     }
@@ -122,6 +125,9 @@ struct GaussianSidePairSearchTests {
         #expect(gauss.bricks.sorted() == euclid.bricks.sorted())
         #expect(gauss.sidePairCount == euclid.sidePairCount)
         #expect(!gauss.bricks.isEmpty)
+        let direct = try GaussianDirectSearch.scan(configuration: configuration, largestEdges: range, hooks: RuntimeHooks())
+        #expect(direct.bricks.sorted() == gauss.bricks.sorted())
+        #expect(direct.sidePairCount == gauss.sidePairCount)
     }
 
     @Test("Bereichsfunktion liefert dieselben Ziegel wie die direkte Suche")

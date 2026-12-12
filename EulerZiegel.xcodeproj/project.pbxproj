@@ -123,6 +123,7 @@
 				Core/Search/BruteForceSidePairSearch.swift,
 				Core/Search/EuclidDirectSearch.swift,
 				Core/Search/EuclidSidePairSearch.swift,
+				Core/Search/GaussianDirectSearch.swift,
 				Core/Search/GaussianSidePairSearch.swift,
 				Core/Search/RangeExecutor.swift,
 				Core/Search/SearchDispatcher.swift,
@@ -177,6 +178,7 @@
 				Core/Search/BruteForceSidePairSearch.swift,
 				Core/Search/EuclidDirectSearch.swift,
 				Core/Search/EuclidSidePairSearch.swift,
+				Core/Search/GaussianDirectSearch.swift,
 				Core/Search/GaussianSidePairSearch.swift,
 				Core/Search/RangeExecutor.swift,
 				Core/Search/SearchDispatcher.swift,
@@ -191,6 +193,7 @@
 		9F97754B30CD907C001B0BEF /* Exceptions for "docs" folder in "EulerZiegelCLI" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Experimente/CapabilityLesson.swift,
 				Experimente/ProtocolLesson.swift,
 			);
 			target = 9FF7BCCD2E24129300648410 /* EulerZiegelCLI */;

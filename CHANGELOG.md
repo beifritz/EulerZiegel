@@ -4,6 +4,27 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Experiment `experiment/gauss-direct` nach `develop` übernommen [VI]; Standard bleibt
+  Euklid/side-pairs, `gaussian/direct` ist explizit wählbar. Vor der Übernahme alle
+  Schemas grün (233 Core-Tests, Performance-Tests: Gauß direkt 0,316 s gegenüber
+  Gauß-Seitenpaaren 0,369 s).
+
+- Lernbeispiel `docs/Experimente/CapabilityLesson.swift` [VI]: Fähigkeiten je
+  Suchweg als Protokolle (`CountsTriplets`, `UsesSidePairTable`, `AcceptsFilters`);
+  Tabelle aus Konformitäten, Compiler-Fehler bei Reservierung für Wege ohne
+  Seitenpaartabelle. Aus dem CLI-Target ausgenommen; in ProjectNotes als Variante
+  für Schritt 4 von `addon-modules` vermerkt.
+
+- Experiment `experiment/gauss-direct` [VI]: neuer Suchweg `gaussian/direct`
+  (`GaussianDirectSearch`) ohne Seitenpaartabelle; die Partner je Kante werden in
+  einem wiederverwendeten Puffer paarweise geprüft. Fähigkeiten: allgemeine
+  Add-ons und Tripelzahl, keine Filter. Gleiche Ziegel und Tripelzahlen wie alle
+  anderen Wege (Tests, Hash bis 100 Mio.). Release, Median aus 3:
+  1…10 Mio./1 Worker 8,83 → 7,79 s, Speicherspitze 98 → 41 MB;
+  100 Mio./100 Worker 16,57 → 14,04 s, 842 → 318 MB. Performance-Test 1…600.000
+  0,369 → 0,316 s; neue Tests `testGaussianDirect`/`…AddOns`, Baselines setzt [VI].
+  Auswertung in `docs/Experimente/GaussDirektAuswertung.md`.
+
 - Experiment `experiment/addons` nach `develop` übernommen [VI]. Kernpunkte
   (Details in den folgenden Einträgen und `docs/Experimente/AddonsAuswertung.md`):
   - Add-ons über `SearchHooks` in allen fünf Suchwegen; `NoHooks` ergibt die

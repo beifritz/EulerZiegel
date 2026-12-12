@@ -67,12 +67,13 @@ Bereichsgröße 100.000 und CLI-Suchbereich `1...100`.
 | --- | --- | --- |
 | `euclid` | Ursprüngliche Tripelreferenz | MN-Seitenpaare mit gemeinsamer Ziegelsuche |
 | `brute-force` | Direkte Kantenkombinationen | Brute-Force-Seitenpaare mit gemeinsamer Ziegelsuche |
-| `gaussian` | – (nicht unterstützt) | Partner je Kante aus Gaußschen Zahlen mit gemeinsamer Ziegelsuche |
+| `gaussian` | Partner je Kante paarweise prüfen, ohne Seitenpaartabelle | Partner je Kante aus Gaußschen Zahlen mit gemeinsamer Ziegelsuche |
 
 `--filters none|parity|residues|parity,residues` gilt für Brute Force;
 bei Euklid und Gauß ist derzeit ausschließlich `none` zulässig.
-Gauß läuft nur mit `--mode side-pairs`; `direct` oder Filter führen zu einem
-Konfigurationsfehler.
+Gauß läuft mit beiden Modi; Filter führen zu einem Konfigurationsfehler.
+`gaussian/direct` braucht weniger Speicher und ist schneller als
+`gaussian/side-pairs` (siehe `docs/Experimente/GaussDirektAuswertung.md`).
 `parity` vermeidet zwei ungerade Kanten (bei direkter Brute Force über
 Paritätsschritte), `residues` prüft mögliche Quadratreste modulo 16.
 Euklid erzeugt gültige Kathetenpaare und benötigt diese Filter nicht.
@@ -218,6 +219,7 @@ gibt sie aus:
 | euclid/side-pairs | – | ja | ja | – |
 | brute-force/direct | parity, residues | – | – | ja |
 | brute-force/side-pairs | parity, residues | ja | ja | ja |
+| gaussian/direct | – | ja | – | – |
 | gaussian/side-pairs | – | ja | ja | – |
 
 `addOns.general` gilt für alle Suchwege. Ein nicht unterstützter Filter ist ein

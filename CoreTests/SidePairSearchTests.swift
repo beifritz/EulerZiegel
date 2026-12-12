@@ -384,6 +384,9 @@ struct SearchHookTests {
         case (.direct, .euclid):
             let result = try EuclidDirectSearch.scan(prepared.euclidGraph, largestEdges: range, hooks: hooks)
             return (result.sidePairCount, result.bricks)
+        case (.direct, .gaussian):
+            let result = try GaussianDirectSearch.scan(configuration: configuration, largestEdges: range, hooks: hooks)
+            return (result.sidePairCount, result.bricks)
         case (.direct, _):
             let bricks = try BruteForceDirectSearch.scan(from: configuration.edges.lowerBound, to: configuration.edges.upperBound,
                                                          filters: configuration.filters, largestEdges: range, hooks: hooks)
@@ -396,7 +399,8 @@ struct SearchHookTests {
         let filters: [BrickSearchFilters] = [[], .parity, .residues, [.parity, .residues]]
         var result = [try! BrickSearchConfiguration(from: 44, to: 1_200, algorithm: .euclid),
                       try! BrickSearchConfiguration(from: 44, to: 1_200, algorithm: .gaussian),
-                      try! BrickSearchConfiguration(from: 44, to: 1_200, algorithm: .euclid, mode: .direct)]
+                      try! BrickSearchConfiguration(from: 44, to: 1_200, algorithm: .euclid, mode: .direct),
+                      try! BrickSearchConfiguration(from: 44, to: 1_200, algorithm: .gaussian, mode: .direct)]
         result += filters.map { try! BrickSearchConfiguration(from: 44, to: 1_200, algorithm: .bruteForce, filters: $0) }
         // Die direkte Brute Force wächst kubisch; ein kleinerer Bereich hält die Testlaufzeit gering.
         result += filters.map { try! BrickSearchConfiguration(from: 44, to: 700, algorithm: .bruteForce, mode: .direct, filters: $0) }
