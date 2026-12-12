@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Experiment `experiment/gauss-direct` nach `develop` übernommen [VI]; Standard bleibt
+  Euklid/side-pairs, `gaussian/direct` ist explizit wählbar. Vor der Übernahme alle
+  Schemas grün (233 Core-Tests, Performance-Tests: Gauß direkt 0,316 s gegenüber
+  Gauß-Seitenpaaren 0,369 s).
+
 - Lernbeispiel `docs/Experimente/CapabilityLesson.swift` [VI]: Fähigkeiten je
   Suchweg als Protokolle (`CountsTriplets`, `UsesSidePairTable`, `AcceptsFilters`);
   Tabelle aus Konformitäten, Compiler-Fehler bei Reservierung für Wege ohne

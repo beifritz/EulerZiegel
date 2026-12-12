@@ -94,11 +94,12 @@ Offen für die Fortsetzung:
 
 ## Gauß direkt
 
-- Experiment `experiment/gauss-direct`: `gaussian/direct` ohne Seitenpaartabelle,
+- Experiment `experiment/gauss-direct` am 2026-12-12 nach `develop` übernommen [VI]:
+  `gaussian/direct` ohne Seitenpaartabelle,
   schneller und mit deutlich weniger Speicher als `gaussian/side-pairs`, siehe
-  `docs/Experimente/GaussDirektAuswertung.md`. Offen [VI]: Übernahme nach
-  `develop`; ob `direct` Standardmodus für Gauß wird; Baselines der neuen
-  Performance-Tests.
+  `docs/Experimente/GaussDirektAuswertung.md`. Standard bleibt
+  Euklid/side-pairs; `gaussian/direct` ist explizit wählbar [VI]. Offen: Baselines
+  der neuen Performance-Tests.
 
 ## Nächstes
 
