@@ -104,9 +104,9 @@
 			membershipExceptions = (
 				Core/API/Brick.swift,
 				Core/API/BrickSearchBatch.swift,
+				Core/API/BrickSearchCapabilities.swift,
 				Core/API/BrickSearchConfiguration.swift,
 				Core/API/BrickSearchFilters.swift,
-				Core/API/BrickSearchCapabilities.swift,
 				Core/API/EulerCore.swift,
 				Core/API/Triplet.swift,
 				Core/Math/CoreGlobal.swift,
@@ -142,9 +142,9 @@
 		9F31986E307DCC6700F4A299 /* Exceptions for "Sources" folder in "EulerZiegelApp" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Configuration/RunProfile.swift,
-				Configuration/FilterStatisticsText.swift,
 				Configuration/CapabilityText.swift,
+				Configuration/FilterStatisticsText.swift,
+				Configuration/RunProfile.swift,
 				Configuration/RunProfileStore.swift,
 				GUI/Assets.xcassets,
 				GUI/EulerZiegelApp/EulerZiegelApp.swift,
@@ -158,9 +158,9 @@
 			membershipExceptions = (
 				Core/API/Brick.swift,
 				Core/API/BrickSearchBatch.swift,
+				Core/API/BrickSearchCapabilities.swift,
 				Core/API/BrickSearchConfiguration.swift,
 				Core/API/BrickSearchFilters.swift,
-				Core/API/BrickSearchCapabilities.swift,
 				Core/API/EulerCore.swift,
 				Core/API/Triplet.swift,
 				Core/Math/CoreGlobal.swift,
@@ -188,13 +188,20 @@
 			);
 			target = 9FF7BCCD2E24129300648410 /* EulerZiegelCLI */;
 		};
+		9F97754B30CD907C001B0BEF /* Exceptions for "docs" folder in "EulerZiegelCLI" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Experimente/ProtocolLesson.swift,
+			);
+			target = 9FF7BCCD2E24129300648410 /* EulerZiegelCLI */;
+		};
 		A12420261019000000000001 /* Exceptions for "Sources" folder in "EulerZiegelCoreTests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				CLI/CLIOptions.swift,
-				Configuration/RunProfile.swift,
-				Configuration/FilterStatisticsText.swift,
 				Configuration/CapabilityText.swift,
+				Configuration/FilterStatisticsText.swift,
+				Configuration/RunProfile.swift,
 				Configuration/RunProfileStore.swift,
 				GUI/EulerZiegelApp/ScanViewModel.swift,
 			);
@@ -220,6 +227,9 @@
 		};
 		9F428FED2E89874300095151 /* docs */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				9F97754B30CD907C001B0BEF /* Exceptions for "docs" folder in "EulerZiegelCLI" target */,
+			);
 			path = docs;
 			sourceTree = "<group>";
 		};

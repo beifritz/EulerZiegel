@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Lernbeispiel `docs/Experimente/ProtocolLesson.swift` [VI]: Protokolle für Add-ons,
+  Filter und Suchwege, vereinfacht nach EulerZiegel; aus dem CLI-Target
+  ausgenommen. Messung n = 6.000: generisch ~0,026 s, `any` mit zur Laufzeit
+  gewähltem Filter ~0,047 s; wird der konkrete Typ direkt übergeben, optimiert
+  der Compiler auch `any` auf gleiche Laufzeit.
+
 - Diagramme aktualisiert: `docs/EulerCore.mmd` um Fähigkeitstabelle,
   `BrickSearchAddOns`, `SearchHooks` (NoHooks, RuntimeHooks, FilterCountingHooks),
   Filter, Signposts und Filterstatistik im Batch; `docs/Hotpath.mmd` um die Wahl

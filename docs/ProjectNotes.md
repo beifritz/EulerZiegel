@@ -71,7 +71,11 @@ Offen für die Fortsetzung:
   Offen: Entscheidung über Übernahme nach `develop`; Signposts in Instruments
   sichtprüfen; Filterstatistik in der GUI grafisch darstellen; Fortschrittskosten bei
   vielen Workern (Euklid ~12 %) unabhängig vom Experiment.
-- Option [VI, vorgemerkt]: Modulare Add-ons und Filter, später als
+- Lernbeispiel `docs/Experimente/ProtocolLesson.swift` (kein Target, eigenständig mit
+  `swiftc` ausführbar): Pflicht-Eigenschaften und -Funktionen, Standardverhalten per
+  Erweiterung, `associatedtype`, Zusammensetzen, generisch gegenüber `any`
+  (Filter zur Laufzeit gewählt: ~1,8× langsamer).
+- Option [VI, vorgemerkt, Lernübung]: Modulare Add-ons und Filter, später als
   `experiment/addon-modules` von `experiment/addons`. Schritte, je einzeln messen:
   1. Beschreibende Daten je Add-on (JSON-Schlüssel, CLI-Option, GUI-Beschriftung,
      Standard, allgemein/wegabhängig); JSON, CLI und GUI daraus ableiten, ohne
