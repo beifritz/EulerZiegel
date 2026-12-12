@@ -112,7 +112,9 @@ sie mit der optimierten Release-Konfiguration. Profilname, Start, Ende, Workerza
 Bereichsgröße, Algorithmus und Ausführung (Direkt/SidePairs) sind editierbar.
 Add-ons, Fortschrittserfassung und Tripelzählung lassen sich im Profil ein- und
 ausschalten; bei ausgeschalteten Add-ons bleiben die Einzeleinstellungen erhalten.
-„Filterstatistik erfassen (Brute Force)“ zeigt im Statusbereich eine Zeile
+Das Formular ist in Profil, Suchweg, Lauf, „Add-ons allgemein“ und „Add-ons des
+Suchwegs“ gegliedert; Modus, Filter und wegabhängige Add-ons sind nur aktiv, wenn
+der Suchweg sie unterstützt. „Filterstatistik erfassen“ zeigt im Statusbereich eine Zeile
 „Filter:“ mit Kandidaten, Paritäts- und Residuen-Ablehnungen, Quadratprüfungen
 (jeweils mit Anteil) und Treffern, aktualisiert je abgeschlossenem Bereich;
 „Signposts für Instruments“ schaltet die Bereichsmarkierungen ein.
@@ -181,53 +183,65 @@ separates CLI-Binary. Für Laufzeitvergleiche Coverage nicht verwenden.
 
 ### Profilformat und Aufbau
 
-Profile verwenden ein gemeinsames JSON-Format ohne Versionsfeld, zum Beispiel:
+Profile verwenden ein gemeinsames JSON-Format ohne Versionsfeld, gegliedert in
+Suchweg (`search`), Lauf (`run`) und Add-ons (`addOns`), zum Beispiel:
 
 ```json
 {
   "name": "Vergleich",
   "note": "Vergleichslauf",
-  "start": 1,
-  "end": 1000,
-  "algorithm": "brute-force",
-  "mode": "side-pairs",
-  "filters": "parity,residues",
-  "workers": 3,
-  "rangeSize": 250,
+  "search": { "algorithm": "brute-force", "mode": "side-pairs", "filters": "parity,residues" },
+  "run": { "start": 1, "end": 1000, "workers": 3, "rangeSize": 250 },
   "addOns": {
     "enabled": true,
-    "cancellation": true,
-    "progress": true,
-    "tripletCount": true,
-    "sidePairCapacity": 4,
-    "filterStatistics": false,
-    "signposts": false
+    "general": { "cancellation": true, "progress": true, "signposts": false },
+    "path": { "tripletCount": true, "sidePairCapacity": 4, "filterStatistics": false }
   }
 }
 ```
 
-Pflichtfelder: `name`, `start`, `end`, `algorithm`, `mode`.
+Pflichtfelder: `name`, `search.algorithm`, `search.mode`, `run.start`, `run.end`.
 Eine fehlende `note` ist leer; sie lässt sich in der GUI mehrzeilig bearbeiten.
 Fehlende `filters`, `workers` und `rangeSize` erhalten `none`, 1 und 100.000.
 Ein fehlender Block `addOns` und fehlende Felder darin bedeuten `true`;
-`sidePairCapacity` erhält 4, `filterStatistics` und `signposts` erhalten `false`. `enabled` ist der Hauptschalter; aus läuft jeder
-Suchweg nur seine Grundfunktion. `cancellation` prüft innerhalb eines Bereichs auf
-Abbruch (alle Suchwege; zwischen Bereichen und in den Euklid-Vorbereitungen
-wird stets geprüft, die GUI schaltet
-ihn bei eingeschalteten Add-ons immer ein). Das frühere flache Format mit
-`progress`, `tripletCount`, `sidePairCapacity` oder `"addOns": true` auf oberster
-Ebene wird mit einer Fehlermeldung abgelehnt. `sidePairCapacity` legt die reservierten Plätze pro belegter
-Seitenpaarzeile fest; 0 deaktiviert die Reservierung. Negative Werte sind ungültig.
-`filterStatistics` zählt bei Brute Force Kandidaten, Paritäts- und
-Residuen-Ablehnungen, Quadratprüfungen und Treffer (CLI: laufend in der
-Statuszeile, am Ende als Zeile „Filter:“ mit Anteilen; bei anderen Algorithmen
-der Hinweis „nur bei Brute Force verfügbar“); die
-Zählung kostet etwa das 2,5-Fache der Laufzeit. `signposts` markiert Vorbereitung
-und Bereiche als Intervalle (`de.beifritz.EulerZiegel`, Kategorie „Points of
-Interest“); sie erscheinen im Time-Profiler-Template in der Spur „Points of Interest“.
-Die CLI-Optionen `--add-ons`, `--cancellation`, `--progress`, `--triplet-count`,
-`--filter-stats`, `--signposts` (je `on|off`) und `--side-pair-capacity <zahl>`
-überschreiben die Profilwerte.
+`sidePairCapacity` erhält 4, `filterStatistics` und `signposts` erhalten `false`.
+Frühere Formate (Felder auf oberster Ebene oder ein flacher `addOns`-Block) werden
+mit einer Fehlermeldung abgelehnt.
+
+Welche Filter und wegabhängigen Add-ons ein Suchweg unterstützt, legt eine
+Tabelle im Core fest (`BrickSearchCapabilities`); `eulerziegel --capabilities`
+gibt sie aus:
+
+| Suchweg | Filter | tripletCount | sidePairCapacity | filterStatistics |
+| --- | --- | --- | --- | --- |
+| euclid/direct | – | ja | – | – |
+| euclid/side-pairs | – | ja | ja | – |
+| brute-force/direct | parity, residues | – | – | ja |
+| brute-force/side-pairs | parity, residues | ja | ja | ja |
+| gaussian/side-pairs | – | ja | ja | – |
+
+`addOns.general` gilt für alle Suchwege. Ein nicht unterstützter Filter ist ein
+Fehler (Suchvertrag); ein eingeschaltetes, aber nicht unterstütztes Add-on ist
+wirkungslos: Das Profil bleibt gültig, CLI und GUI zeigen „wirkungslos bei …“.
+
+- `enabled`: Hauptschalter; aus läuft jeder Suchweg nur seine Grundfunktion.
+- `cancellation`: Abbruch innerhalb eines Bereichs; zwischen Bereichen und in den
+  Euklid-Vorbereitungen wird stets geprüft, die GUI schaltet ihn bei
+  eingeschalteten Add-ons immer ein.
+- `sidePairCapacity`: reservierte Plätze pro belegter Seitenpaarzeile; 0
+  deaktiviert die Reservierung, negative Werte sind ungültig.
+- `filterStatistics`: zählt bei Brute Force Kandidaten, Paritäts- und
+  Residuen-Ablehnungen, Quadratprüfungen und Treffer (CLI: laufend in der
+  Statuszeile, am Ende als Zeile „Filter:“ mit Anteilen); kostet etwa das
+  2,5-Fache der Laufzeit.
+- `signposts`: markiert Vorbereitung und Bereiche als Intervalle
+  (`de.beifritz.EulerZiegel`, Kategorie „Points of Interest“) für die gleichnamige
+  Spur im Time-Profiler-Template.
+
+Die CLI-Optionen `--add-ons`, `--cancellation`, `--progress`, `--signposts`,
+`--triplet-count`, `--filter-stats` (je `on|off`) und `--side-pair-capacity <zahl>`
+überschreiben die Profilwerte; `--help` zeigt sie nach Suchweg, Lauf und Add-ons
+gruppiert.
 Der Core prüft Grenzen und erlaubte
 Kombinationen; die Profilschicht prüft zusätzlich Format und Namen.
 

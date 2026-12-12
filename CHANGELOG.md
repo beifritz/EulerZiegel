@@ -4,6 +4,21 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Fähigkeiten je Suchweg klar organisiert [VI]:
+  - Core: `BrickSearchCapabilities`/`BrickSearchAddOn` als einzige Tabelle für
+    Filter und Add-ons je Suchweg; die Konfigurationsprüfung nutzt sie,
+    `BrickSearchAddOns.ineffective(for:)` meldet wirkungslose Add-ons.
+  - Profilformat mit Blöcken `search`, `run`, `addOns.general`/`addOns.path`;
+    harter Bruch, alle 17 Profile migriert, Altformate abgelehnt.
+    `RunProfile.coreAddOns` übersetzt für CLI und GUI an einer Stelle.
+  - CLI: gruppierte `--help`, `--capabilities`, Einstellungen nach Suchweg/Lauf/
+    Add-ons und „Hinweis: wirkungslos bei …“.
+  - GUI: Formular in Abschnitten Profil, Suchweg, Lauf, Add-ons allgemein und des
+    Suchwegs; Verfügbarkeit aus der Tabelle, wirkungslose Add-ons mit Hinweis.
+  - Ziegellisten (Hash) für Euklid, Gauß, BF/SidePairs und Euklid/Direkt
+    unverändert. In vollen Testläufen scheitern sporadisch zeitkritische
+    GUI-Lebenszyklustests (5-s-Frist), einzeln grün.
+
 - Filterstatistik in CLI und GUI sichtbar [VI]: gemeinsame Formatierung
   `FilterStatisticsText` (Configuration) mit Anteilen an den Kandidaten. CLI zeigt
   Kandidaten und Treffer laufend in der Statuszeile, am Ende die volle Zeile; bei

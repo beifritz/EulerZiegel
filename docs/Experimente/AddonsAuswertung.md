@@ -170,6 +170,11 @@ kurzen Läufe zu stark schwankten [VI]; develop dafür lokal mit gleicher Grenze
 
 ## e) Profile
 
+- Seit 2026-12-12 Blöcke `search`, `run`, `addOns.general`/`addOns.path`; die
+  Fähigkeitstabelle im Core bestimmt, welche Filter und Add-ons ein Suchweg nutzt
+  (`--capabilities`). Wirkungslose Add-ons bleiben im Profil, CLI und GUI zeigen
+  einen Hinweis.
+
 - Block `addOns` (`enabled`, `cancellation`, `progress`, `tripletCount`,
   `sidePairCapacity`); Einzelschalter per CLI überschreibbar, daher genügt ein
   Messprofil für die gesamte Matrix.

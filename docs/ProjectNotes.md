@@ -67,7 +67,9 @@ Offen für die Fortsetzung:
 - Experiment `experiment/addons`: alle fünf Suchwege über Hooks, Filterstatistik
   (Brute Force), Signposts je Bereich; gemessen mit einem und 100 Workern, siehe
   `docs/Experimente/AddonsAuswertung.md`. Filter bleiben Suchvertrag [VI].
-  Offen: Entscheidung über Übernahme nach `develop`; Signposts in Instruments
+  Fähigkeiten je Suchweg als Core-Tabelle, Profil in Blöcken search/run/addOns.
+  Offen: Entscheidung über Übernahme nach `develop`; zeitkritische
+  GUI-Lebenszyklustests (5-s-Frist) im Volllauf stabilisieren; Signposts in Instruments
   sichtprüfen; Filterstatistik in der GUI darstellen; Fortschrittskosten bei
   vielen Workern (Euklid ~12 %) unabhängig vom Experiment.
 
