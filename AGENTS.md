@@ -31,8 +31,10 @@
 - Beim Merge nach `main`:
   1. `MARKETING_VERSION` und `CURRENT_PROJECT_VERSION` prüfen.
   2. `CHANGELOG.md` aktualisieren.
-  3. Den Stand bauen und die relevanten Tests ausführen.
-  4. Einen annotierten Git-Tag im Format `vMAJOR.MINOR.PATCH` setzen.
+  3. Die Diagramme `docs/EulerCore.mmd` und `docs/Hotpath.mmd` mit dem Code abgleichen
+     (alle Suchwege, Add-ons/Hooks, Hotpath-Schleifen) und bei Bedarf aktualisieren.
+  4. Den Stand bauen und die relevanten Tests ausführen.
+  5. Einen annotierten Git-Tag im Format `vMAJOR.MINOR.PATCH` setzen.
 - Während der Aufbau- und Forschungsphase Versionen unter `1.0.0` verwenden.
 
 ## Kommentare (Swift‑DocC)
@@ -74,5 +76,8 @@
   - `docs/Glossar.md`: Begriffe und verbindliche Benennungen
   - `docs/ProjectNotes.md`: offene Aufgaben und Prioritäten
   - `CHANGELOG.md`: abgeschlossene Arbeiten und Entscheidungen
+  - `docs/EulerCore.mmd`: Core-Struktur, Suchwege, Add-ons und Hooks (Mermaid)
+  - `docs/Hotpath.mmd`: innere Schleifen der schnellen Suchwege mit Einhängepunkten (Mermaid);
+    beide bei neuen oder geänderten Suchwegen, Hooks oder Hotpath-Schritten mitziehen
   - `misc/Archiv/docs/`: lokal aufbewahrte historische Notizen und Recherchen
 

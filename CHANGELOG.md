@@ -4,6 +4,16 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-12
+
+- Version 0.3.0 (Build 7) für den geprüften Meilenstein vorbereitet.
+
+- `AGENTS.md`: Diagramme `docs/EulerCore.mmd` und `docs/Hotpath.mmd` in den
+  Doku-Kanon aufgenommen; beim Merge nach `main` mit dem Code abgleichen [VI].
+- `docs/Hotpath.mmd` um den Zweig `gaussian/direct` ergänzt: Partner puffern,
+  paarweise Diagonalprüfung mit `hooks.checkpoint`, Abschluss mit
+  `hooks.finish(count:)`, ohne Seitenpaartabelle und `reserve`.
+
 - Experiment `experiment/gauss-direct` nach `develop` übernommen [VI]; Standard bleibt
   Euklid/side-pairs, `gaussian/direct` ist explizit wählbar. Vor der Übernahme alle
   Schemas grün (233 Core-Tests, Performance-Tests: Gauß direkt 0,316 s gegenüber
