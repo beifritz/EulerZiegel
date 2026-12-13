@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Baselines gesetzt [VI]: `GaussianVariantPerformanceTests` (DirectAllMasks 0,305 s,
+  DirectTrialFactors 0,376 s, SidePairsAllMasks 0,361 s, SidePairsTrialFactors
+  0,421 s); `testEuclidSidePairs` 0,149 → 0,169 s. In Xcode gemessen; unter
+  `xcodebuild` liegt derselbe Test bei ~0,19 s.
+
 - `experiment/addon-modules` Schritt 3b/3c: Gauß-Masken (`HalfMasks`/`AllMasks`)
   und Zerlegung (`SieveFactors`/`TrialFactors`) als Typen, Auswahl je Bereich über
   `GaussianVariant.withStrategy`; von außen nur per `@_spi(Experiments)`.
