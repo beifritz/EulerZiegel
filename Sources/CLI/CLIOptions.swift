@@ -23,13 +23,9 @@ struct CLIOptions {
 		var profilePath: String?
 		var hasSearchArguments = false
 		var showAll = false
-        var progressOverride: Bool?
         var addOnsOverride: Bool?
-        var cancellationOverride: Bool?
-        var filterStatisticsOverride: Bool?
-        var signpostsOverride: Bool?
-        var tripletCountOverride: Bool?
-        var sidePairCapacityOverride: Int?
+        // Einzelne Add-ons aus dem Katalog; werden nach dem Laden eines Profils angewandt.
+        var addOnOverrides: [(inout RunProfile.AddOns) -> Void] = []
 		var index = 0
 
 		while index < arguments.count {
@@ -64,11 +60,6 @@ struct CLIOptions {
                 default: profile.run.rangeSize = number
                 }
 				hasSearchArguments = true
-            case "--side-pair-capacity":
-                guard let number = try? Int(value, format: .number), number >= 0 else {
-                    throw ProfileError(message: "Seitenpaar-Reservierung erwartet eine nichtnegative ganze Zahl.")
-                }
-                sidePairCapacityOverride = number
             case "--algo":
                 guard let algorithm = BrickSearchAlgorithm(rawValue: value) else {
                     throw ProfileError(message: "Algorithmus muss euclid, brute-force oder gaussian sein.")
@@ -87,22 +78,28 @@ struct CLIOptions {
                 }
                 profile.search.filters = filters
                 hasSearchArguments = true
-            case "--progress", "--add-ons", "--cancellation", "--triplet-count", "--filter-stats", "--signposts":
+            case "--add-ons":
                 guard value == "on" || value == "off" else {
                     throw ProfileError(message: "'\(argument)' erwartet on oder off.")
                 }
-                switch argument {
-                case "--progress": progressOverride = value == "on"
-                case "--add-ons": addOnsOverride = value == "on"
-                case "--cancellation": cancellationOverride = value == "on"
-                case "--filter-stats": filterStatisticsOverride = value == "on"
-                case "--signposts": signpostsOverride = value == "on"
-                default: tripletCountOverride = value == "on"
-                }
+                addOnsOverride = value == "on"
 			default:
-				throw ProfileError(
-					message: "Unbekanntes Argument: \(argument)."
-				)
+                guard let descriptor = AddOnCatalog.descriptor(cliOption: argument) else {
+                    throw ProfileError(message: "Unbekanntes Argument: \(argument).")
+                }
+                switch descriptor.kind {
+                case .toggle(let keyPath):
+                    guard value == "on" || value == "off" else {
+                        throw ProfileError(message: "'\(argument)' erwartet on oder off.")
+                    }
+                    let isOn = value == "on"
+                    addOnOverrides.append { $0[keyPath: keyPath] = isOn }
+                case .count(let keyPath):
+                    guard let number = try? Int(value, format: .number), number >= 0 else {
+                        throw ProfileError(message: "\(descriptor.guiLabel) erwartet eine nichtnegative ganze Zahl.")
+                    }
+                    addOnOverrides.append { $0[keyPath: keyPath] = number }
+                }
 			}
 			index += 2
 		}
@@ -118,13 +115,8 @@ struct CLIOptions {
 				from: URL(fileURLWithPath: profilePath)
 			)
 		}
-        if let progressOverride { profile.addOns.general.progress = progressOverride }
         if let addOnsOverride { profile.addOns.enabled = addOnsOverride }
-        if let cancellationOverride { profile.addOns.general.cancellation = cancellationOverride }
-        if let filterStatisticsOverride { profile.addOns.path.filterStatistics = filterStatisticsOverride }
-        if let signpostsOverride { profile.addOns.general.signposts = signpostsOverride }
-        if let tripletCountOverride { profile.addOns.path.tripletCount = tripletCountOverride }
-        if let sidePairCapacityOverride { profile.addOns.path.sidePairCapacity = sidePairCapacityOverride }
+        for override in addOnOverrides { override(&profile.addOns) }
 		let configuration = try profile.configuration()
 		return CLIOptions(profile: profile, configuration: configuration, showAll: showAll)
 	}

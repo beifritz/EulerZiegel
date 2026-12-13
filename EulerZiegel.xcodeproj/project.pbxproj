@@ -143,6 +143,7 @@
 		9F31986E307DCC6700F4A299 /* Exceptions for "Sources" folder in "EulerZiegelApp" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Configuration/AddOnCatalog.swift,
 				Configuration/CapabilityText.swift,
 				Configuration/FilterStatisticsText.swift,
 				Configuration/RunProfile.swift,
@@ -204,6 +205,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				CLI/CLIOptions.swift,
+				Configuration/AddOnCatalog.swift,
 				Configuration/CapabilityText.swift,
 				Configuration/FilterStatisticsText.swift,
 				Configuration/RunProfile.swift,

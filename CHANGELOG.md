@@ -4,6 +4,13 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- `experiment/addon-modules`, Vorarbeit und Schritt 1: Kennzahlen und „Kandidat“
+  je Suchweg in `docs/Experimente/AddonModulesAuswertung.md`;
+  `Sources/Configuration/AddOnCatalog.swift` beschreibt alle Add-ons einmal.
+  CLI-Einlesen, `--help`, Einstellungsübersicht und GUI-Abschnitte leiten sich
+  daraus ab; Profilformat und Ausgaben unverändert, Core unberührt. Tests
+  `AddOnCatalogTests` (Abdeckung, JSON-Schlüssel, CLI-Optionen, Texte).
+
 - Teil A abgeschlossen und aus `docs/ProjectNotes.md` entfernt; die Erkenntnis
   zu den Gauß-„Filtern“ steht in der Einleitung von `experiment/addon-modules` [VI].
 

@@ -367,3 +367,47 @@ func capabilityText() {
     let euclid = RunProfile()
     #expect(CapabilityText.ineffective(euclid).isEmpty)
 }
+
+@Suite("Add-on-Katalog")
+struct AddOnCatalogTests {
+    @Test("Katalog deckt alle Core-Add-ons in fester Reihenfolge ab")
+    func coversCore() {
+        #expect(AddOnCatalog.all.map(\.addOn) == BrickSearchAddOn.allCases)
+        #expect(Set(AddOnCatalog.all.map(\.cliOption)).count == AddOnCatalog.all.count)
+    }
+
+    @Test("JSON-Schlüssel der Blöcke general und path stimmen mit dem Katalog überein")
+    func jsonKeysMatch() throws {
+        let encoded = try RunProfileStore.encode(RunProfile())
+        let output = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        let block = try #require(output["addOns"] as? [String: Any])
+        #expect(Set(try #require(block["general"] as? [String: Any]).keys) == Set(AddOnCatalog.general.map(\.jsonKey)))
+        #expect(Set(try #require(block["path"] as? [String: Any]).keys) == Set(AddOnCatalog.path.map(\.jsonKey)))
+    }
+
+    @Test("Jede Katalog-Option wird von der CLI gelesen und überschreibt das Profil", arguments: AddOnCatalog.all.map(\.cliOption))
+    func cliOptionsParse(option: String) throws {
+        let descriptor = try #require(AddOnCatalog.descriptor(cliOption: option))
+        let defaults = RunProfile.AddOns()
+        switch descriptor.kind {
+        case .toggle(let keyPath):
+            let value = !defaults[keyPath: keyPath]
+            let parsed = try CLIOptions.parse([option, value ? "on" : "off"])
+            #expect(parsed.profile.addOns[keyPath: keyPath] == value)
+            #expect(throws: ProfileError.self) { try CLIOptions.parse([option, "maybe"]) }
+        case .count(let keyPath):
+            let parsed = try CLIOptions.parse([option, "9"])
+            #expect(parsed.profile.addOns[keyPath: keyPath] == 9)
+            #expect(throws: ProfileError.self) { try CLIOptions.parse([option, "-1"]) }
+        }
+    }
+
+    @Test("Hilfe- und Übersichtstexte aus dem Katalog")
+    func texts() {
+        #expect(AddOnCatalog.helpLine(AddOnCatalog.general) == "--cancellation on|off  --progress on|off  --signposts on|off")
+        #expect(AddOnCatalog.helpLine(AddOnCatalog.path) == "--triplet-count on|off  --side-pair-capacity <Int>  --filter-stats on|off")
+        let addOns = RunProfile.AddOns()
+        #expect(AddOnCatalog.summary(AddOnCatalog.general, in: addOns) == "Abbruch an, Fortschritt an, Signposts aus")
+        #expect(AddOnCatalog.summary(AddOnCatalog.path, in: addOns) == "Tripelzahl an, Seitenpaar-Reservierung 4, Filterstatistik aus")
+    }
+}

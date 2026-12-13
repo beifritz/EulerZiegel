@@ -101,8 +101,8 @@ private func writeSettings(_ options: CLIOptions) {
     writeOutput("Suchweg: \(CapabilityText.pathName(profile.search.algorithm, profile.search.mode)) | Filter: \(profile.search.filters.rawValue)\n")
     writeOutput("Lauf: \(options.start.formatted(.number))...\(options.end.formatted(.number)) | Worker: \(profile.run.workers.formatted(.number)) | Bereichsgröße: \(profile.run.rangeSize.formatted(.number))\n")
     writeOutput("Add-ons: \(onOff(profile.addOns.enabled))"
-        + " | allgemein: Abbruch \(onOff(profile.addOns.general.cancellation)), Fortschritt \(onOff(profile.addOns.general.progress)), Signposts \(onOff(profile.addOns.general.signposts))"
-        + " | Suchweg: Tripelzahl \(onOff(profile.addOns.path.tripletCount)), Seitenpaar-Reservierung \(profile.addOns.path.sidePairCapacity), Filterstatistik \(onOff(profile.addOns.path.filterStatistics))\n")
+        + " | allgemein: \(AddOnCatalog.summary(AddOnCatalog.general, in: profile.addOns))"
+        + " | Suchweg: \(AddOnCatalog.summary(AddOnCatalog.path, in: profile.addOns))\n")
     if let hint = CapabilityText.ineffectiveHint(profile) {
         writeOutput("Hinweis: \(hint)\n")
     }
@@ -114,8 +114,8 @@ private let usage = """
       Suchweg:              --algo euclid|brute-force|gaussian  --mode direct|side-pairs
                             --filters none|parity|residues|parity,residues
       Lauf:                 --start <Int>  --end <Int>  --workers <Int>  --range-size <Int>
-      Add-ons allgemein:    --add-ons on|off  --cancellation on|off  --progress on|off  --signposts on|off
-      Add-ons des Suchwegs: --triplet-count on|off  --side-pair-capacity <Int>  --filter-stats on|off
+      Add-ons allgemein:    --add-ons on|off  \(AddOnCatalog.helpLine(AddOnCatalog.general))
+      Add-ons des Suchwegs: \(AddOnCatalog.helpLine(AddOnCatalog.path))
       Ausgabe:              --all  --help  --capabilities (Fähigkeiten je Suchweg)
 
     """

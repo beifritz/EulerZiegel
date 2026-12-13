@@ -302,24 +302,31 @@ private struct ProfileEditor: View {
             }
             Section("Add-ons allgemein") {
                 Toggle("Add-ons", isOn: $viewModel.profile.addOns.enabled)
-                Toggle("Fortschritt erfassen", isOn: $viewModel.profile.addOns.general.progress)
-                    .disabled(!viewModel.profile.addOns.enabled)
-                Toggle("Signposts für Instruments", isOn: $viewModel.profile.addOns.general.signposts)
-                    .disabled(!viewModel.profile.addOns.enabled)
+                ForEach(AddOnCatalog.general.filter(\.showsInGUI), id: \.addOn) { descriptor in
+                    addOnControl(descriptor)
+                        .disabled(!viewModel.profile.addOns.enabled)
+                }
             }
             Section("Add-ons des Suchwegs") {
-                pathAddOn(.tripletCount, isOn: viewModel.profile.addOns.path.tripletCount) {
-                    Toggle("Tripelzahl erfassen", isOn: $viewModel.profile.addOns.path.tripletCount)
-                }
-                pathAddOn(.sidePairCapacity, isOn: viewModel.profile.addOns.path.sidePairCapacity > 0) {
-                    TextField("Seitenpaar-Reservierung", value: $viewModel.profile.addOns.path.sidePairCapacity, format: .number)
-                }
-                pathAddOn(.filterStatistics, isOn: viewModel.profile.addOns.path.filterStatistics) {
-                    Toggle("Filterstatistik erfassen", isOn: $viewModel.profile.addOns.path.filterStatistics)
+                ForEach(AddOnCatalog.path.filter(\.showsInGUI), id: \.addOn) { descriptor in
+                    pathAddOn(descriptor.addOn, isOn: descriptor.isActive(in: viewModel.profile.addOns)) {
+                        addOnControl(descriptor)
+                    }
                 }
             }
         }
         .textFieldStyle(.roundedBorder)
+    }
+
+    /// Bedienelement eines Add-ons aus dem Katalog: Schalter oder Zahlenfeld.
+    @ViewBuilder
+    private func addOnControl(_ descriptor: AddOnDescriptor) -> some View {
+        switch descriptor.kind {
+        case .toggle(let keyPath):
+            Toggle(descriptor.guiLabel, isOn: $viewModel.profile.addOns[dynamicMember: keyPath])
+        case .count(let keyPath):
+            TextField(descriptor.guiLabel, value: $viewModel.profile.addOns[dynamicMember: keyPath], format: .number)
+        }
     }
 
     /// Wegabhängiges Add-on: nicht unterstützt und aus → deaktiviert; eingeschaltet → Wert bleibt mit Hinweis.

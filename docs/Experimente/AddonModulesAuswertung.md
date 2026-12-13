@@ -47,7 +47,14 @@ Suchweg vergleichbar; Schnittstellen sollen sie als wegabhängig führen.
 
 ## Schritte
 
-1. Add-on-Katalog (`Sources/Configuration/AddOnCatalog.swift`) – offen.
+1. Add-on-Katalog (`Sources/Configuration/AddOnCatalog.swift`) – umgesetzt.
+   Je Add-on: Core-Fall, CLI-Option, GUI-Beschriftung, Kurzname, GUI-Sichtbarkeit,
+   Art (Schalter/Zahl) mit `WritableKeyPath`; JSON-Schlüssel, Standard und
+   allgemein/wegabhängig werden abgeleitet. CLI-Einlesen, `--help`,
+   Einstellungsübersicht und GUI-Abschnitte nutzen den Katalog; Profilformat
+   und Ausgabe unverändert. Ein weiteres Add-on braucht jetzt: Core-Fall,
+   Profilfeld, Katalogeintrag (statt fünf verstreuter Stellen). Core unverändert,
+   daher kein Hotpath-Einfluss; 243 Tests grün.
 2. Add-ons je Datei – offen.
 3. Filtertypen je Algorithmus – offen.
 4. Fähigkeitsprotokolle – offen.
