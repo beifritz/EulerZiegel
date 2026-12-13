@@ -144,8 +144,10 @@ Offen:
 - Explosionsmaß kumuliert Binary +59,4 % (nach Integration der Sieb-Umbenennung
   erneut gemessen; Schwelle +50 % überschritten);
   Übernahme nach `develop` entscheidet [VI].
-- Vor Übernahme: Diagramme, README und Glossar gegen den Stand prüfen
-  (in Schritt 4 nachgezogen), GUI-Optionsauswahl in der App sichten.
+- Diagramme, README und Glossar abgeglichen; alle 263 Core-Tests grün.
+  GUI-Optionszeilen für alle sechs Suchwege in der nativen `ScanView` gesichtet.
+  Die einzelnen Auswahlwerte und das Öffnen der Menüs sind noch manuell
+  in der App zu prüfen.
 
 **Sieb-Umbenennung** (`0f31994` in `develop` übernommen und in Teil B integriert).
 `GaussianFactorSieve` heißt `SegmentedFactorSieve`: Das Sieb ist ein segmentiertes
