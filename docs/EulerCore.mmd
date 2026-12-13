@@ -28,6 +28,15 @@ flowchart TD
     BATCH --> BRICK["Brick<br/>Kanten und Volumen"]
     BRICK --> TRIPLET["Triplet<br/>Katheten und Hypotenuse<br/>bei Zugriff berechnet"]
 
+    SELECT["SearchPath.makeWorker<br/>Hook-Auswahl einmal je Lauf"]
+    SELECT_B["CountsFilterSteps.makeFilterCountingWorker<br/>Statistikvariante nur für Brute Force"]
+    DISPATCH -.-> SELECT
+    DIRECT_B -.-> SELECT_B
+    PAIRS_B -.-> SELECT_B
+    SELECT_B -.->|Statistik aus| SELECT
+    SELECT --> NOHOOKS
+    SELECT --> RUNTIME
+    SELECT_B --> COUNTING
     HOOKS["SearchHooks<br/>step, checkpoint, reserve, finish, countFilter"]
     NOHOOKS["NoHooks<br/>Grundfunktion ohne Add-ons"]
     RUNTIME["RuntimeHooks<br/>Add-ons mit Laufzeitschaltern<br/>aus Cancellation-, Progress-,<br/>TripletCount-, SidePairCapacityAddOn"]

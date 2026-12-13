@@ -3,7 +3,7 @@
 /// Was ein Suchweg kann, steht nicht in einer handgeschriebenen Tabelle, sondern
 /// folgt aus seinen Konformitäten zu den Fähigkeitsprotokollen. `BrickSearchPath`
 /// beschreibt das öffentlich für Prüfung, CLI, GUI und Profil.
-protocol SearchPath {
+protocol SearchPath: SendableMetatype {
     /// Mathematisches Verfahren.
     static var algorithm: BrickSearchAlgorithm { get }
     /// Ausführungsart.
@@ -57,9 +57,8 @@ extension SearchPath {
 
     /// Gemeinsame Hook-Auswahl aller Suchwege, einmal je Lauf.
     ///
-    /// Ohne Add-ons `NoHooks`; sonst `RuntimeHooks`, bei eingeschalteter Statistik und
-    /// Fähigkeit `CountsFilterSteps` zusätzlich `FilterCountingHooks`. Jede Variante
-    /// ist eine eigene Spezialisierung von `scanRange`.
+    /// Ohne Add-ons `NoHooks`, sonst `RuntimeHooks`. Beide Varianten
+    /// werden getrennt für `scanRange` spezialisiert.
     /// - Parameters:
     ///   - configuration: Geprüfte Suchkonfiguration.
     ///   - addOns: Add-on-Einstellungen.
@@ -72,14 +71,7 @@ extension SearchPath {
         guard addOns.enabled else {
             return { range in try scanRange(range, configuration: configuration, prepared: prepared, hooks: NoHooks()) }
         }
-        guard addOns.filterStatistics, Self.self is any CountsFilterSteps.Type else {
-            return { range in try scanRange(range, configuration: configuration, prepared: prepared, hooks: RuntimeHooks(addOns, range: range)) }
-        }
-        return { range in
-            let hooks = FilterCountingHooks(RuntimeHooks(addOns, range: range))
-            return try scanRange(range, configuration: configuration, prepared: prepared, hooks: hooks)
-                .with(filterStatistics: hooks.filterStatistics)
-        }
+        return { range in try scanRange(range, configuration: configuration, prepared: prepared, hooks: RuntimeHooks(addOns, range: range)) }
     }
 
     /// Öffentliche Beschreibung, abgeleitet aus den Konformitäten.
@@ -89,6 +81,28 @@ extension SearchPath {
         if Self.self is any UsesSidePairTable.Type { addOns.insert(.sidePairCapacity) }
         if Self.self is any CountsFilterSteps.Type { addOns.insert(.filterStatistics) }
         return BrickSearchPath(algorithm: algorithm, mode: mode, summary: summary, options: optionAxes, addOns: addOns)
+    }
+}
+
+extension CountsFilterSteps {
+    /// Wählt einmal je Lauf den Worker mit Filterstatistik, sofern sie aktiv ist.
+    /// - Parameters:
+    ///   - configuration: Geprüfte Suchkonfiguration.
+    ///   - addOns: Add-on-Einstellungen.
+    /// - Returns: Bereichsfunktion mit der passenden Hook-Spezialisierung.
+    /// - Throws: `CancellationError` bei Task-Abbruch.
+    @inline(__always)
+    static func makeFilterCountingWorker(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns) throws -> RangeWorker {
+        guard addOns.enabled && addOns.filterStatistics else {
+            return try makeWorker(configuration, addOns: addOns)
+        }
+        try Task.checkCancellation()
+        let prepared = try prepareRun(configuration)
+        return { range in
+            let hooks = FilterCountingHooks(RuntimeHooks(addOns, range: range))
+            return try scanRange(range, configuration: configuration, prepared: prepared, hooks: hooks)
+                .with(filterStatistics: hooks.filterStatistics)
+        }
     }
 }
 

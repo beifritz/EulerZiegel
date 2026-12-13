@@ -61,6 +61,6 @@ enum BruteForceSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSt
     }
 
     static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
-        try makeWorker(configuration, addOns: addOns)
+        try makeFilterCountingWorker(configuration, addOns: addOns)
     }
 }

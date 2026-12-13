@@ -121,7 +121,7 @@ enum BruteForceDirectSearch: CountsFilterSteps {
     }
 
     static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
-        try makeWorker(configuration, addOns: addOns)
+        try makeFilterCountingWorker(configuration, addOns: addOns)
     }
 
 	private static func firstEven(in range: Range<Edge>) -> Edge? {

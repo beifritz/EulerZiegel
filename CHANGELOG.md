@@ -4,6 +4,14 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- `experiment/search-structure`, Schritt 5.1: Die Hook-Auswahl für
+  `NoHooks` und `RuntimeHooks` ist gemeinsam. Nur Suchwege mit
+  `CountsFilterSteps` erzeugen einen Worker mit `FilterCountingHooks`.
+  Euklid direkt hat damit wieder zwei statt drei Hook-Spezialisierungen.
+  `SearchPath` verwendet `SendableMetatype` für die Bereichs-Closures.
+  Core-Tests grün; bis 10 Mio. stimmen die 180.953 sortierten Ziegel
+  und 26.809.924 Tripel von Euklid direkt mit `develop` überein.
+
 - GUI und CLI zeigen Gesamt- und Phasenlaufzeiten mit Swifts lokalisiertem
   `Duration.UnitsFormatStyle` und drei Nachkommastellen an. SwiftUI formatiert
   Dauer und Prozentanteil direkt in `Text`.

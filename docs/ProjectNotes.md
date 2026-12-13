@@ -159,12 +159,25 @@ sowie alle `Gaussian…`-Typen, die zum Gauß-*Suchweg* gehören
 `GaussianDirectSearch`), behalten ihren Namen.
 Prüfung: Core-Tests grün, CLI-Hash bis 10 Mio. unverändert, kein Einfluss auf Laufzeit.
 
-**Branch `experiment/search-structure`** (von `experiment/addon-modules`, WIP `ff14fa2`).
-Ziel: Gemeinsamkeiten der sechs Suchwege nutzen.
-1. Hook-Auswahl zentral (`SearchPath.makeWorker`, je Weg nur `prepareRun` und
-   `scanRange`) – umgesetzt, Tests grün, aber Euklid direkt +8 % (0,214 → 0,231 s),
-   Rest unverändert. Nächster Schritt: Ursache suchen (Symbole/Spezialisierung von
-   `EuclidDirectSearch.scan`, Profiler); erst bei ≤ 3 % übernehmen.
+**Branch `experiment/search-structure`** (Schritt 5.1 auf Basis von `develop`,
+Referenz `9a4923e`). Ziel: Gemeinsamkeiten der sechs Suchwege nutzen.
+
+1. Hook-Auswahl für Grundfunktion und Laufzeit-Add-ons zentralisieren.
+   Die Filterstatistik bleibt auf `CountsFilterSteps` beschränkt. Damit hat
+   Euklid direkt wieder zwei Hook-Spezialisierungen. Das Release-Framework
+   wächst gegenüber `develop` von 530.336 auf 534.160 Byte (+0,7 %);
+   im WIP waren es 580.064 Byte (+9,4 %).
+   Core-Tests grün. Euklid direkt liefert bis 10 Mio. dieselben 180.953
+   sortierten Ziegel (SHA-256 `fda231e8f8a77c92d03c006d9e43a55f560b71317c3a062cdaf66ac79161e5ba`)
+   und 26.809.924 Tripel.
+   Die Release-Performance-Suite ergibt für Euklid direkt im Standard
+   −1,0 % ohne und +2,6 % mit Add-ons. `mn-step` liegt im ersten Durchlauf
+   bei +6,6 %, in zwei gezielten XCTest-Nachmessungen im Mittel bei +3,7 %
+   (0,215 → 0,223 s). Im abwechselnden CLI-Vergleich (neun Läufe je Stand,
+   150.000, ein Worker und ein Bereich) für `mn-step` im Median +0,9 % ohne
+   und −1,7 % mit Add-ons. Die Ursache der unterschiedlichen Messwerte bleibt
+   offen. Die XCTest-Schwelle von +3 % ist für `mn-step` noch nicht erfüllt.
+   Die Baseline-Dateien wurden weder geändert noch neu gesetzt.
 2. SidePairs-Gerüst generisch mit Paarquelle je Verfahren (`EuclidScaledPairs`,
    `BruteForcePairs<F>`, `GaussianPartners<S>`); `SidePairCollector` geht darin auf.
 3. Ordner je Verfahren: `Search/Euclid/`, `Search/BruteForce/`, `Search/Gaussian/`
