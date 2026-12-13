@@ -83,7 +83,28 @@ Suchweg vergleichbar; Schnittstellen sollen sie als wegabhängig führen.
    | BruteForceSidePairsFilterStatistics | 1,713 | 1,697 |
 
    Alle Abweichungen innerhalb von ±3 %, also im Rauschen; der Schritt bleibt.
-   Unabhängig davon liegen `testEuclidSidePairs` und `…AddOns` schon vorher
-   31–33 % über der gespeicherten Baseline (offen, siehe CHANGELOG).
+   Unabhängig davon liegen `testEuclidSidePairs` und `…AddOns` 31–33 % über
+   der gespeicherten Baseline; Klärung siehe unten.
+
+## Euklid/SidePairs gegenüber der Baseline
+
+Die Baseline 0,149 s (`…AddOns` 0,150 s) wurde in `5a6e37d` (2026-12-08) gesetzt
+und seitdem nur mitgeführt; die Testgrenzen (1…600.000) sind in allen Ständen
+gleich. Gemessen mit `xcodebuild test-without-building`, je Stand eigener
+Worktree, drei abwechselnde Läufe (Mittel in s):
+
+| Stand | testEuclidSidePairs | testEuclidSidePairsAddOns |
+| --- | --- | --- |
+| `ff86fb3` (Schritt 2) | 0,193 | 0,195 |
+| `17bd82f` | 0,193 | 0,202 |
+| `6258a8b` | 0,191 | 0,193 |
+| `69bd064` | 0,192 | 0,194 |
+| `dc8f5e6` | 0,191 | – |
+| `5a6e37d` (Baseline gesetzt) | 0,190 | – |
+
+Alle Stände liegen gleichauf, auch der Stand, in dem die Baseline entstand.
+Es gibt also keine Code-Regression; die Abweichung kommt aus den
+Messbedingungen (Baseline vermutlich in Xcode bei anderer Last/Energielage,
+hier `xcodebuild`). Die Baseline neu zu setzen entscheidet [VI].
 3. Filtertypen je Algorithmus – offen.
 4. Fähigkeitsprotokolle – offen.

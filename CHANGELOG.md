@@ -9,9 +9,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   `CancellationAddOn`, `ProgressAddOn`, `TripletCountAddOn` und
   `SidePairCapacityAddOn` zusammen, die Filterstatistik liegt in
   `FilterStatisticsAddOn.swift`. Verhalten und Laufzeit unverändert
-  (Performance-Schema vorher/nachher ±3 %). Beobachtung: `testEuclidSidePairs`
-  und `testEuclidSidePairsAddOns` lagen bereits vor dem Schritt 31–33 % über
-  der Baseline (0,198/0,196 s); Ursache offen [VI].
+  (Performance-Schema vorher/nachher ±3 %).
+- Euklid/SidePairs 31–33 % über der Baseline geklärt: Sechs Stände von
+  `5a6e37d` (Baseline gesetzt) bis `ff86fb3` messen unter gleichen Bedingungen
+  alle 0,190–0,202 s. Keine Code-Regression, sondern abweichende
+  Messbedingungen; neue Baseline setzt [VI].
 
 - `experiment/addon-modules`, Vorarbeit und Schritt 1: Kennzahlen und „Kandidat“
   je Suchweg in `docs/Experimente/AddonModulesAuswertung.md`;
