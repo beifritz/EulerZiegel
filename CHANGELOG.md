@@ -4,6 +4,15 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Performance-Tests auf etwa 0,2 s je Iteration eingestellt (gemessen 0,16–0,23 s,
+  `xcodebuild`, Release): Euklid direkt 150.000, Euklid SidePairs 600.000,
+  Brute Force direkt 15.000, Brute Force SidePairs 20.000, Filterstatistik 10.000,
+  Gauß direkt 500.000, Gauß SidePairs 400.000, Gauß-Varianten 300.000/400.000.
+  `MeasurementRange` um 15.000, 150.000, 400.000, 500.000 ergänzt; 50.000 und
+  2 Mio. entfallen (15 Zeilen). Varianten und Standard liegen teils auf
+  verschiedenen Bereichen, Vergleiche dann je Ziegel bzw. Kante. Baselines
+  neu setzen [VI].
+
 - Performance-Tests: Messbereiche als Tabelle `MeasurementRange` (13 Zeilen
   1.000 … 10 Mio. mit Ziegelzahl, ermittelt mit `euclid/side-pairs`, bis 1 Mio.
   gegengeprüft mit `gaussian/direct`). Jeder Test wählt seine Zeile per Verweis

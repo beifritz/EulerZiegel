@@ -5,7 +5,7 @@ import EulerZiegelCore
 /// Die Erzeugung wirkt in der Vorbereitung, deshalb beide Modi.
 final class EuclidVariantPerformanceTests: SearchPerformanceTestCase {
     func testEuclidDirectStep() throws {
-        let range = MeasurementRange.upTo300k
+        let range = MeasurementRange.upTo150k
         let configuration = try makeConfiguration(algorithm: .euclid, mode: .direct, range: range, options: ["generator": "mn-step"])
         measure(metrics: [XCTClockMetric()], options: measureOptions()) {
             runSearch(configuration, range: range)
@@ -13,7 +13,7 @@ final class EuclidVariantPerformanceTests: SearchPerformanceTestCase {
     }
 
     func testEuclidDirectBerggren() throws {
-        let range = MeasurementRange.upTo300k
+        let range = MeasurementRange.upTo150k
         let configuration = try makeConfiguration(algorithm: .euclid, mode: .direct, range: range, options: ["generator": "berggren"])
         measure(metrics: [XCTClockMetric()], options: measureOptions()) {
             runSearch(configuration, range: range)
