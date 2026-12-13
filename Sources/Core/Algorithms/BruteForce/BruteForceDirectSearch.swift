@@ -115,30 +115,13 @@ enum BruteForceDirectSearch: CountsFilterSteps {
 		return bricks
 	}
 
-    /// Bereitet die Bereichsfunktion für den Suchlauf vor; ohne Tripelzählung.
-    /// - Parameters:
-    ///   - configuration: Globale Suchkonfiguration mit Filtern.
-    ///   - addOns: Add-on-Einstellungen; ausgeschaltet läuft die Grundfunktion.
-    /// - Returns: Bereichsfunktion für die direkte Kantenprüfung.
-    /// - Throws: `CancellationError` bei Task-Abbruch.
+    static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: BrickSearchConfiguration, prepared: Void, hooks: H) throws -> RangeResult {
+        RangeResult(largestEdgeRange: range, bricks: try scan(from: configuration.edges.lowerBound, to: configuration.edges.upperBound,
+                                                              options: configuration.options, largestEdges: range, hooks: hooks))
+    }
+
     static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
-        try Task.checkCancellation()
-        let lower = configuration.edges.lowerBound, upper = configuration.edges.upperBound
-        guard addOns.enabled else {
-            return { range in
-                RangeResult(largestEdgeRange: range, bricks: try scan(from: lower, to: upper, options: configuration.options, largestEdges: range, hooks: NoHooks()))
-            }
-        }
-        guard addOns.filterStatistics else {
-            return { range in
-                RangeResult(largestEdgeRange: range, bricks: try scan(from: lower, to: upper, options: configuration.options, largestEdges: range, hooks: RuntimeHooks(addOns, range: range)))
-            }
-        }
-        return { range in
-            let hooks = FilterCountingHooks(RuntimeHooks(addOns, range: range))
-            let bricks = try scan(from: lower, to: upper, options: configuration.options, largestEdges: range, hooks: hooks)
-            return RangeResult(largestEdgeRange: range, bricks: bricks, filterStatistics: hooks.filterStatistics)
-        }
+        try makeFilterCountingWorker(configuration, addOns: addOns)
     }
 
 	private static func firstEven(in range: Range<Edge>) -> Edge? {

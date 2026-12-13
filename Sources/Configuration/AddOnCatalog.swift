@@ -2,7 +2,7 @@ import EulerZiegelCore
 
 /// Beschreibende Daten eines Add-ons für Profil, CLI und GUI.
 ///
-/// Verfügbarkeit je Suchweg kommt weiterhin aus `BrickSearchCapabilities`;
+/// Verfügbarkeit je Suchweg kommt aus `BrickSearchPath.addOns`;
 /// der Katalog beschreibt nur Bedienung und Darstellung.
 struct AddOnDescriptor {
     /// Art des Einstellwerts mit Zugriff auf das Profilfeld.

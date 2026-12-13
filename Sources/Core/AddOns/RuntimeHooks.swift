@@ -50,7 +50,7 @@ struct RuntimeHooks: SearchHooks {
         sidePairCapacity.reserve(&row)
     }
 
-    func finish(pairs: SidePairCollector.SidePairs) throws -> Int? {
+    func finish(pairs: SidePairTable.Rows) throws -> Int? {
         finish(count: try tripletCount.count(pairs, cancellation: cancellation))
     }
 

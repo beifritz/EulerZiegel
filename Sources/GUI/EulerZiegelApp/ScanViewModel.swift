@@ -130,8 +130,8 @@ final class ScanViewModel {
     /// Aufsummierte Tripelzahl; nil, solange kein Bereich eine Zählung liefert.
     private(set) var tripletCount: Int?
     private(set) var phaseProgress: BrickSearchProgress.Snapshot?
-    private(set) var progressAlgorithm = BrickSearchConfiguration.defaultAlgorithm
-    private(set) var progressMode = BrickSearchConfiguration.defaultMode
+    /// Suchweg des laufenden oder letzten Suchlaufs; liefert die Phasennamen der Anzeige.
+    private(set) var progressPath: BrickSearchPath?
     @ObservationIgnored private var searchProgress: BrickSearchProgress?
     private var completedEdges = 0
     private(set) var elapsed: Duration = .zero
@@ -224,8 +224,7 @@ final class ScanViewModel {
         filterStatistics = nil
         tripletCount = nil
         searchProgress = profile.collectsProgress ? BrickSearchProgress(configuration: configuration) : nil
-        progressAlgorithm = profile.search.algorithm
-        progressMode = profile.search.mode
+        progressPath = configuration.path
         phaseProgress = nil
         if let snapshot = searchProgress?.snapshotIfAvailable() {
             phaseProgress = snapshot

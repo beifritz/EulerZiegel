@@ -56,7 +56,7 @@ enum GaussianDirectSearch: CountsTriplets {
                 }
                 if hooks.countsTriplets { count += partners.count }
                 guard partners.count >= 2 else { continue }
-                // Gleiche Reihenfolge wie SidePairCollector: neuer Partner gegen alle früheren.
+                // Gleiche Reihenfolge wie SidePairTable.add: neuer Partner gegen alle früheren.
                 for i in 1..<partners.count {
                     try hooks.checkpoint(i)
                     for j in 0..<i where partners[i].perfectFaceDiagonal(with: partners[j]) != nil {
@@ -69,19 +69,11 @@ enum GaussianDirectSearch: CountsTriplets {
         return RangeResult(largestEdgeRange: largestEdges, bricks: bricks, sidePairCount: hooks.finish(count: count))
     }
 
-    /// Bereitet die Bereichsfunktion für den Suchlauf vor.
-    ///
-    /// Die Hook-Variante wird einmal je Lauf gewählt und getrennt spezialisiert.
-    /// - Parameters:
-    ///   - configuration: Globale Suchkonfiguration.
-    ///   - addOns: Add-on-Einstellungen; ausgeschaltet läuft die Grundfunktion.
-    /// - Returns: Bereichsfunktion ohne globale Vorberechnung.
-    /// - Throws: `CancellationError` bei Task-Abbruch.
+    static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: BrickSearchConfiguration, prepared: Void, hooks: H) throws -> RangeResult {
+        try scan(configuration: configuration, largestEdges: range, hooks: hooks)
+    }
+
     static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
-        try Task.checkCancellation()
-        guard addOns.enabled else {
-            return { range in try scan(configuration: configuration, largestEdges: range, hooks: NoHooks()) }
-        }
-        return { range in try scan(configuration: configuration, largestEdges: range, hooks: RuntimeHooks(addOns, range: range)) }
+        try makeWorker(configuration, addOns: addOns)
     }
 }

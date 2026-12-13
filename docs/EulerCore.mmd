@@ -1,7 +1,7 @@
 %% Core-Struktur und Suchwege
 flowchart TD
     CFG["BrickSearchConfiguration<br/>Algorithmus, Modus, Grenzen, Optionen"]
-    CAPS["BrickSearchPath<br/>Optionsachsen und Add-ons je Suchweg<br/>aus SearchPaths.all und Fähigkeitsprotokollen"]
+    CAPS["BrickSearchPath<br/>Optionsachsen, Add-ons und Phasennamen je Suchweg<br/>aus SearchPaths.all und Fähigkeitsprotokollen"]
     ADDONS["BrickSearchAddOns<br/>Hauptschalter, Abbruch, Fortschritt, Tripelzahl,<br/>Reservierung, Filterstatistik, Signposts"]
     CAPS -.->|prüft Suchweg und Optionen| CFG
     CFG --> CONTRACT["BrickSearchContract<br/>Suchweg, Optionen, Grenzen, Core-Version"]
@@ -16,7 +16,7 @@ flowchart TD
     DISPATCH --> PAIRS_B["BruteForceSidePairSearch<br/>Kathetenpaare prüfen"]
     DISPATCH --> PAIRS_G["GaussianSidePairSearch<br/>Partner je Kante aus Zerlegung"]
     DISPATCH --> DIRECT_G["GaussianDirectSearch<br/>Partner je Kante paarweise, ohne Tabelle"]
-    PAIRS_E --> COLLECT["SidePairCollector<br/>Paare sammeln und Ziegel prüfen"]
+    PAIRS_E --> COLLECT["SidePairTable.scan<br/>SidePairSource: EuclidScaledPairs, BruteForcePairs&lt;F&gt;, GaussianPartners&lt;S&gt;<br/>Paare sammeln und Ziegel prüfen"]
     PAIRS_B --> COLLECT
     PAIRS_G --> COLLECT
     DIRECT_E --> RANGE["RangeResult<br/>internes Bereichsergebnis"]
@@ -28,6 +28,15 @@ flowchart TD
     BATCH --> BRICK["Brick<br/>Kanten und Volumen"]
     BRICK --> TRIPLET["Triplet<br/>Katheten und Hypotenuse<br/>bei Zugriff berechnet"]
 
+    SELECT["SearchPath.makeWorker<br/>Hook-Auswahl einmal je Lauf"]
+    SELECT_B["CountsFilterSteps.makeFilterCountingWorker<br/>Statistikvariante nur für Brute Force"]
+    DISPATCH -.-> SELECT
+    DIRECT_B -.-> SELECT_B
+    PAIRS_B -.-> SELECT_B
+    SELECT_B -.->|Statistik aus| SELECT
+    SELECT --> NOHOOKS
+    SELECT --> RUNTIME
+    SELECT_B --> COUNTING
     HOOKS["SearchHooks<br/>step, checkpoint, reserve, finish, countFilter"]
     NOHOOKS["NoHooks<br/>Grundfunktion ohne Add-ons"]
     RUNTIME["RuntimeHooks<br/>Add-ons mit Laufzeitschaltern<br/>aus Cancellation-, Progress-,<br/>TripletCount-, SidePairCapacityAddOn"]

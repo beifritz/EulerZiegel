@@ -97,10 +97,8 @@ private struct ScanStatus: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            if let phase = viewModel.phaseProgress {
-                let preparation = viewModel.progressAlgorithm == .euclid
-                    ? (viewModel.progressMode == .sidePairs ? "Primitive Seitenpaare erzeugen" : "Tripelgraph erzeugen")
-                    : "Suche vorbereiten"
+            if let phase = viewModel.phaseProgress, let path = viewModel.progressPath {
+                let preparation = path.preparationPhase
                 if phase.isPreparing {
                     Text(viewModel.isScanning ? "Vorbereitung: \(preparation)…" : "Vorbereitung nicht abgeschlossen: \(preparation)")
                 } else {
@@ -108,14 +106,8 @@ private struct ScanStatus: View {
                 }
                 Text("Vorbereitung: \(timeText(phase.preparationDuration, total: phase.elapsed))")
                 if !phase.isPreparing {
-                    let label: String = switch (viewModel.progressMode, viewModel.progressAlgorithm) {
-                    case (.sidePairs, .euclid): "Skalieren und Suchen"
-                    case (.sidePairs, .bruteForce): "Seitenpaare und Suche"
-                    case (.sidePairs, .gaussian): "Zerlegen und Suchen"
-                    default: "Suche"
-                    }
                     if let duration = phase.searchDuration {
-                        Text("\(label): \(phase.searchFraction, format: .percent.precision(.fractionLength(0))) | \(timeText(duration, total: phase.elapsed))")
+                        Text("\(path.searchPhase): \(phase.searchFraction, format: .percent.precision(.fractionLength(0))) | \(timeText(duration, total: phase.elapsed))")
                     }
                     Text("Bereiche: \(phase.completedRanges) von \(phase.totalRanges) abgeschlossen")
                 }

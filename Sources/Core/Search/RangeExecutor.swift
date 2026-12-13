@@ -34,6 +34,13 @@ struct RangeResult: Sendable {
         self.sidePairCount = sidePairCount
         self.filterStatistics = filterStatistics
     }
+
+    /// Dasselbe Ergebnis mit Filterstatistik.
+    /// - Parameter statistics: Statistik des Bereichs.
+    /// - Returns: Ergebnis mit gesetzter Statistik.
+    func with(filterStatistics statistics: BrickSearchFilterStatistics?) -> RangeResult {
+        RangeResult(largestEdgeRange: largestEdgeRange, bricks: bricks, sidePairCount: sidePairCount, filterStatistics: statistics)
+    }
 }
 
 /// Berechnet einen Bereich größter Kanten.

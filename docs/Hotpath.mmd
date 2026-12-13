@@ -3,19 +3,19 @@ flowchart TD
     CONFIG["BrickSearchConfiguration<br/>+ BrickSearchAddOns"] --> BATCHES["EulerCore.batches"]
     BATCHES --> EXEC["RangeExecutor<br/>Signpost prepare, falls eingeschaltet"]
     EXEC --> PREP["SearchDispatcher.prepare<br/>Suchweg auswählen"]
-    PREP -->|euclid| PRIMITIVES["Einmalige Vorbereitung<br/>primitive Kathetenpaare erzeugen (Option generator)<br/>feste Abbruchprüfung"]
-    PREP -->|gaussian| STRATEGY["configuration.withGaussianStrategy<br/>Optionen masks, factors → CombinedGaussian&lt;Masks, Factors&gt;, je Bereich"]
-    STRATEGY --> VARIANT
-    PRIMITIVES --> VARIANT{"Add-ons an?<br/>einmal je Lauf"}
+    PREP -->|euclid| PRIMITIVES["prepareRun<br/>primitive Kathetenpaare erzeugen (Option generator)<br/>feste Abbruchprüfung"]
+    PREP -->|gaussian| VARIANT
+    PRIMITIVES --> VARIANT{"SearchPath.makeWorker<br/>Add-ons an? Einmal je Lauf"}
     VARIANT -->|nein| NOHOOKS["NoHooks<br/>Grundfunktion, Einhängepunkte entfallen"]
     VARIANT -->|ja| RUNTIME["RuntimeHooks<br/>Abbruch, Fortschritt, Tripelzahl, Reservierung"]
     NOHOOKS --> WORKERS["Task-Gruppe<br/>Bereiche begrenzt parallel ausführen<br/>Signpost range je Bereich"]
     RUNTIME --> WORKERS
-    WORKERS -->|euclid| SCALE["scalePairs<br/>primitive Paare im Bereich skalieren"]
+    WORKERS -->|euclid| SCALE["EuclidScaledPairs.collect<br/>primitive Paare im Bereich skalieren"]
     SCALE --> STEP["hooks.step<br/>alle 256 Schritte: Abbruch und Fortschritt"]
     STEP -->|euclid| FILTER["Bereichs- und Untergrenze prüfen"]
-    FILTER --> ADD["SidePairCollector.addPair<br/>bisherige Partner derselben großen Kante"]
-    WORKERS -->|gaussian| SIEVE["S.Factors je Block<br/>SieveFactors (SegmentedFactorSieve, Standard)<br/>oder TrialFactors"]
+    FILTER --> ADD["SidePairTable.add<br/>bisherige Partner derselben großen Kante"]
+    WORKERS -->|gaussian| STRATEGY["scanRange: configuration.withGaussianStrategy<br/>masks, factors → CombinedGaussian&lt;Masks, Factors&gt;<br/>side-pairs: GaussianPartners&lt;S&gt;.collect"]
+    STRATEGY --> SIEVE["S.Factors je Block<br/>SieveFactors (SegmentedFactorSieve, Standard)<br/>oder TrialFactors"]
     SIEVE --> STEP
     STEP -->|"gaussian side-pairs"| PARTNERS["forEachPartner<br/>Teiler k und unitäre Zerlegung<br/>S.Masks: HalfMasks (Standard) oder AllMasks<br/>ohne neue Arrays"]
     PARTNERS --> ADD

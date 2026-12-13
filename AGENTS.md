@@ -62,14 +62,32 @@
 - Der Core bleibt unabhängig von CLI und GUI.
 - Quellstruktur und Zuständigkeiten:
   - `Sources/Core/API`: öffentliche Core-Typen und Sucheinstieg.
-  - `Sources/Core/Search`: interne Suchverfahren, Auswahl und Bereichsverarbeitung.
-  - `Sources/Core/Math`: interne Zahlentheorie, Tripel und mathematische Helfer.
+  - `Sources/Core/Algorithms`: Suchwege je Verfahren (`Euclid`, `BruteForce`, `Gaussian`)
+    mit verfahrensspezifischer Mathematik und Optionsachsen.
+  - `Sources/Core/Search`: gemeinsame Suchwegbeschreibung, Auswahl, Bereichsverarbeitung und Hooks.
+  - `Sources/Core/AddOns`: optionale Add-ons der Suchläufe.
+  - `Sources/Core/Math`: verfahrensübergreifende Zahlentheorie, Tripel und mathematische Helfer.
   - `Sources/CLI` und `Sources/GUI`: jeweilige Bedienung und Darstellung.
   - `Sources/Configuration`: gemeinsames Profilformat und Dateiverwaltung für CLI/GUI, außerhalb des Core.
 - `SearchDispatcher` wählt die Bereichsfunktion und bereitet sie vor; `RangeExecutor` verwaltet deren Ausführung ohne Kenntnis der Suchverfahren.
 - Öffentliche Core-Typen und nicht offensichtliche Algorithmen mit DocC dokumentieren.
 - Bestehende Suchstrategien müssen für denselben Suchvertrag vergleichbare Ergebnisse liefern.
 - Performance nur in optimierten Builds mit reproduzierbaren Eingaben bewerten.
+- Architektur: protokollorientiert im Core, Daten an der Grenze [VI]:
+  - Core intern (Suchwege, Paarquellen, Filter/Strategien, Hooks, Add-ons): Protokolle und
+    generische Typen; Fähigkeiten folgen aus Konformitäten, nicht aus Hand-Tabellen.
+  - Hotpath: außen einmal zur Laufzeit wählen (`…Work`-Muster), innen konkrete Typen;
+    keine geöffneten Existentials (`any`) in inneren Schleifen.
+  - Öffentliche API (`BrickSearchPath`, Optionen, Suchvertrag): Daten, aus den Typen abgeleitet;
+    Protokolle bleiben intern.
+  - Suchweg-Wissen (Name, Fähigkeiten, Optionsachsen, Phasennamen) liegt im Suchweg-Typ;
+    CLI/GUI unterscheiden nie nach Verfahren oder Modus.
+  - Aufzählungen über Fälle als vollständiger `switch`, nicht als Wörterbuch.
+  - Configuration (`AddOnCatalog`, Profil): beschreibende Tabellen für Anzeige und JSON.
+  - Neuer Suchweg: Typ in `Core/Algorithms/<Verfahren>/` mit `SearchPath` und
+    Fähigkeitsprotokollen, Eintrag in `SearchPaths.all`; SidePairs-Wege liefern
+    eine `SidePairSource` an `SidePairTable.scan`.
+  - Später: Speicherung über ein Protokoll, damit der Core unabhängig bleibt.
 - Doku-Kanon:
   - `AGENTS.md`: dauerhafte Arbeits-, Git- und Versionsregeln
   - `README.md`: Projektzweck, Aufbau und Nutzung

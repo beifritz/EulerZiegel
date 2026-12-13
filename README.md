@@ -275,20 +275,30 @@ von CLI, GUI und Tests geteilt; diese Quellen gehören nicht zum Core-Framework.
 Sources/
 ├── Core/
 │   ├── API/     Öffentliche Konfiguration, Suchwege, Optionen, Suchvertrag, Brick, Batch und EulerCore
-│   ├── Search/  SearchDispatcher, Bereichstypen und Suchverfahren
-│   └── Math/    Euclid-Parameter, Kathetenpaargenerator, LegPair und MathHelpers
+│   ├── Algorithms/  Suchwege je Verfahren mit eigener Mathematik und Optionsachsen
+│   │   ├── Euclid/      direkt, SidePairs, Erzeugungsquellen, EuclidParameters, EuclidLegPairGenerator
+│   │   ├── BruteForce/  direkt, SidePairs, Filter
+│   │   └── Gaussian/    direkt, SidePairs, Strategien, GaussInt, GaussianFaceGenerator
+│   ├── Search/  SearchPath, SearchDispatcher, RangeExecutor, SearchHooks und SidePairTable
+│   ├── AddOns/  Add-ons und RuntimeHooks
+│   └── Math/    Gemeinsame Zahlentheorie: LegPair, Side, MathHelpers, SegmentedFactorSieve
 ├── CLI/        Kommandozeilenbedienung
 ├── GUI/        SwiftUI-Oberfläche und Ansichtsmodell
 └── Configuration/  Gemeinsame JSON-Profile für CLI und GUI
 ```
 
-Die vier Suchwege sind nach Algorithmus und Modus benannt: `EuclidDirectSearch`,
-`BruteForceDirectSearch`, `EuclidSidePairSearch` und `BruteForceSidePairSearch`.
-Die Seitenpaarsuchen verwenden `SidePairCollector` für die gemeinsame
-Paarverwaltung und Ziegelprüfung beim Eintragen.
+Die sechs Suchwege sind nach Algorithmus und Modus benannt: `EuclidDirectSearch`,
+`EuclidSidePairSearch`, `BruteForceDirectSearch`, `BruteForceSidePairSearch`,
+`GaussianDirectSearch` und `GaussianSidePairSearch`. Jeder Suchweg ist ein Typ, der
+`SearchPath` erfüllt; Fähigkeiten, Optionsachsen und Phasennamen für Fortschrittsanzeigen
+beschreibt er selbst, `BrickSearchPath` veröffentlicht sie für CLI, GUI und Profil.
+Die Seitenpaarsuchen teilen das Gerüst `SidePairTable.scan`: Je Verfahren liefert
+eine `SidePairSource` die Paare (`EuclidScaledPairs`, `BruteForcePairs<F>`,
+`GaussianPartners<S>`), `SidePairTable.add` verwaltet sie und prüft beim Eintragen
+auf Ziegel.
 Dabei legt jeder aktive Bereich für jede mögliche größte Kante eine Array-Zeile
 an; große Bereichsgrößen und viele Worker können entsprechend viel Speicher belegen.
-Die Vorbereitung erfolgt beim Start der Batch-Folge; die vier Wege werden nicht
+Die Vorbereitung erfolgt beim Start der Batch-Folge; die Suchwege werden nicht
 vorab ausgeführt. `batches` liefert die Ergebnisse bereichsweise.
 
 `Triplet` beschreibt zwei geprüfte Katheten und ihre ganzzahlige Hypotenuse.
@@ -359,7 +369,7 @@ Euklid/Direkt bereitet einmal den global begrenzten Tripelgraphen seriell vor;
 Worker kombinieren daraus Ziegel nach größter Kante. Tripelcounts werden nach
 größter Kathete genau einem Bereich zugeordnet. Brute Force/Direkt teilt die
 äußere a-Schleife auf. Auch mit einem Worker wird `rangeSize` berücksichtigt.
-Der Ablauf kennt weder MN-Parameter noch Seitentabellen. Alle vier Suchwege
+Der Ablauf kennt weder MN-Parameter noch Seitentabellen. Alle sechs Suchwege
 verwenden denselben Bereichsablauf; direkte Brute Force bleibt eine unabhängige
 Referenz. Zusätzliche Wrapper oder öffentliche Typen werden nur für konkrete
 Aufrufer eingeführt; unterschiedliche Suchverträge bleiben getrennt.
@@ -373,8 +383,8 @@ Die früheren synchronen Fassaden (`runScan`, `runScanWithCounts`,
 `runBruteForceScan`, `generateTriplets`), `isSameParity` und `BrickSearchStrategy`
 sind entfernt. Direkte Referenzläufe erfolgen über dieselbe Suche mit `.direct`.
 
-`EuclidParameters`, `EuclidLegPairGenerator`, `LegPair` und `MathHelpers` liegen
-intern unter `Sources/Core/Math`. Beide Euklid-Wege nutzen dieselbe primitive Erzeugung
+`EuclidParameters` und `EuclidLegPairGenerator` liegen intern unter
+`Sources/Core/Algorithms/Euclid`, `LegPair` und `MathHelpers` unter `Sources/Core/Math`. Beide Euklid-Wege nutzen dieselbe primitive Erzeugung
 und die gemeinsame enge m-Grenze. Die Ziegelbildung bleibt unterschiedlich,
 und direkte Brute Force dient weiter als unabhängige Referenz. Die interne
 Tripelerzeugung begrenzt beide Katheten auf den Suchbereich. Der Core benötigt

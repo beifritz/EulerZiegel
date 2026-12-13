@@ -121,24 +121,11 @@ Offen für die Fortsetzung:
 
 ### Suchstruktur
 
-Das separate Experiment `experiment/search-structure` untersucht
-Gemeinsamkeiten der sechs Suchwege.
-
-1. Zentrale Hook-Auswahl: Core-Tests grün und Ergebnisse bis 10 Mio. identisch.
-   Die früher beobachtete Mehrlaufzeit bei Euklid direkt mit `mn-step` ließ
-   sich im kontrollierten Release-XCTest-Vergleich mit deterministischem
-   Hashing nicht reproduzieren (−0,1 %). Stand und Messdetails im
-   Experiment-Branch (`d3ec52f`).
-2. SidePairs-Gerüst generisch mit Paarquelle je Verfahren (`EuclidScaledPairs`,
-   `BruteForcePairs<F>`, `GaussianPartners<S>`); `SidePairCollector` geht darin auf.
-3. Ordner je Verfahren: `Search/Euclid/`, `Search/BruteForce/`, `Search/Gaussian/`
-   (Direkt, SidePairs, Achsen); Gemeinsames bleibt in `Search/`.
-   `project.pbxproj` (Core-Liste, CLI-Ausnahmen) nachziehen.
-
-Prüfung je Schritt: Core-Tests (`xcodebuild test -scheme EulerZiegelCore`),
-Performance-Schema vorher/nachher (Standardwege ±3 %, Euklid SidePairs ±5 %),
-Release-CLI-Hash bis 10 Mio., Explosionsmaß (`/tmp`-Skript neu anlegen: Zeilen,
-Typen, Spezialisierungen per `nm | swift demangle`, Binary, Clean Build).
+Experiment `experiment/search-structure` am 2026-12-14 nach `develop` übernommen [VI]:
+zentrale Hook-Auswahl, generisches SidePairs-Gerüst (`SidePairTable.scan` mit
+`SidePairSource`), Verfahren unter `Core/Algorithms/`, Add-ons unter `Core/AddOns/`,
+Phasennamen je Suchweg. Architekturregeln stehen in `AGENTS.md`, Messwerte im
+[Changelog](../CHANGELOG.md).
 
 Teil A (archivierter Gauß-Filterversuch) und Teil B (modulare Suchwege und
 Add-ons, in `develop` übernommen) sind abgeschlossen. Details stehen im
@@ -147,6 +134,10 @@ Add-ons, in `develop` übernommen) sind abgeschlossen. Details stehen im
 
 ### Weitere Punkte
 
+- Laufzeitniveaus bei Euklid SidePairs untersuchen: Je Build ≈ 2,4 s oder ≈ 2,6 s
+  (10 Mio., ein Worker) ohne Codeänderung, vermutlich Codeanordnung bzw. Inlining
+  (unterschiedliche Spezialisierungen rund um `Array<Side>`). Bis dahin nur
+  Vorher/nachher-Vergleiche unter gleichen Bedingungen werten.
 - Identität, Bereichsabdeckung und Wiederaufnahme zunächst an einem kleinen,
   überprüfbaren Beispiel untersuchen; danach einen ersten Umsetzungsschritt wählen.
 

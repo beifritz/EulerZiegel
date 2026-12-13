@@ -4,6 +4,70 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- `experiment/search-structure` nach `develop` übernommen [VI]. Abschlussprüfung
+  gegen `develop` (`2f1fab7`): Core-Tests grün, CLI und App (Release) bauen;
+  Euklid/Gauß SidePairs und Euklid direkt bis 10 Mio. mit identischen Ziegeln
+  (180.953) und Tripeln (26.809.924), Brute Force SidePairs bis 30.000 identisch.
+  CLI-Laufzeit (ein Worker, fünf Läufe, Median): Euklid SidePairs +0,4 %,
+  Gauß +0,0 %, Brute Force −0,2 %. Performance-Schema (je zwei abwechselnde
+  Läufe): Standardwege −1,1 % bis +1,8 %, Varianten bis +3,2 %
+  (Euklid direkt Berggren), Euklid SidePairs Berggren −8,3 %.
+  Core-Framework 530.048 → 535.008 Byte (+0,9 %), Spezialisierungen 172 → 169.
+  Laufzeitniveaus von Euklid SidePairs als eigene Untersuchung offen.
+  Hotpath-Diagramm um `GaussianPartners<S>.collect` ergänzt.
+
+- Aufräumen nach „Protokolle im Core, Daten an der Grenze“ [VI]:
+  Phasennamen für Fortschrittsanzeigen beschreibt jeder Suchweg selbst
+  (`SearchPath.preparationPhase`/`searchPhase`, öffentlich über
+  `BrickSearchPath`); die doppelte Fallunterscheidung nach Verfahren und Modus
+  in CLI und GUI entfällt, die GUI merkt sich `progressPath`.
+  `BrickSearchAddOns.isSwitchedOn(_:)` ersetzt das handgeschriebene Wörterbuch
+  in `ineffective(for:)`; der vollständige `switch` erzwingt einen Fall je neuem
+  Add-on. Veralteter Verweis auf `BrickSearchCapabilities` im Add-on-Katalog
+  korrigiert, README nennt sechs statt vier Suchwege. Neuer Test `phaseNames`.
+
+- `experiment/search-structure`, Stammordner [VI]: Verfahren liegen unter
+  `Core/Algorithms/` (`Euclid`, `BruteForce`, `Gaussian`), einschließlich der
+  verfahrensspezifischen Mathematik (`EuclidParameters`, `EuclidLegPairGenerator`,
+  `GaussInt`, `GaussianFaceGenerator`). `AddOns/` liegt direkt unter `Core/`.
+  `Search/` enthält nur noch Gemeinsames, `Math/` nur verfahrensübergreifende
+  Zahlentheorie (`SegmentedFactorSieve` bleibt dort). AGENTS.md und README angepasst.
+  Core-Tests grün, CLI und App bauen, Ergebnisse unverändert.
+  Beobachtung: Euklid SidePairs zeigt je Build zwei stabile Laufzeitniveaus
+  (bis 10 Mio., ein Worker: ≈ 2,4 s bzw. ≈ 2,6 s). Schritt 2 und 3 lagen
+  zufällig auf dem schnelleren, der neue Stand liegt wie `develop` vor dem
+  Experiment bei 2,61 s. Reine Dateiverschiebungen verändern also die
+  Codeanordnung bzw. das Inlining (eine Spezialisierung mehr: 171 → 172).
+  Der Vorteil von −8,8 % aus Schritt 2 ist damit nicht dem Gerüst zuzuschreiben.
+
+- `experiment/search-structure`, Schritt 3: Suchwege in Ordnern je Verfahren
+  (`Search/Euclid/`, `Search/BruteForce/`, `Search/Gaussian/`), jeweils
+  Direkt, SidePairs und Optionsachsen; `Search/Filters/` entfällt. Gemeinsames
+  bleibt in `Search/`. Nur Dateien verschoben, `project.pbxproj` nachgezogen.
+  Core-Tests grün, CLI und App bauen; Ergebnisse und Laufzeit gegenüber
+  Schritt 2 unverändert, gleiche Spezialisierungen und Segmentgrößen.
+
+- `experiment/search-structure`, Schritt 2: Gemeinsames SidePairs-Gerüst
+  `SidePairTable.scan` mit Paarquelle je Verfahren (`SidePairSource`:
+  `EuclidScaledPairs`, `BruteForcePairs<F>`, `GaussianPartners<S>`).
+  `SidePairCollector` geht in `SidePairTable` auf (`Rows`, `add`).
+  Core-Tests grün; Ergebnisse vor/nach identisch (Euklid und Gauß SidePairs
+  bis 10 Mio.: 180.953 Ziegel, 26.809.924 Tripel; Brute Force bis 30.000).
+  Release-Performance-Schema (je zwei abwechselnde Läufe) für alle
+  SidePairs-Tests innerhalb ±3,5 %. CLI-Vergleich (ein Worker, fünf Läufe,
+  Median): Euklid −8,8 %, Gauß −0,2 %, Brute Force +0,2 %.
+  Core-Framework 533.792 → 531.808 Byte, 173 → 171 Spezialisierungen.
+
+- `experiment/search-structure`, Schritt 5.1: Die Hook-Auswahl für
+  `NoHooks` und `RuntimeHooks` ist gemeinsam. Nur Suchwege mit
+  `CountsFilterSteps` erzeugen einen Worker mit `FilterCountingHooks`.
+  Euklid direkt hat damit wieder zwei statt drei Hook-Spezialisierungen.
+  `SearchPath` verwendet `SendableMetatype` für die Bereichs-Closures.
+  Core-Tests grün; bis 10 Mio. stimmen die 180.953 sortierten Ziegel
+  und 26.809.924 Tripel von Euklid direkt mit `develop` überein.
+  Gezielte Release-XCTest-Nachmessung für `mn-step` mit deterministischem
+  Hashing: im Mittel −0,1 % gegenüber `develop` (30 Iterationen je Stand).
+
 - GUI und CLI zeigen Gesamt- und Phasenlaufzeiten mit Swifts lokalisiertem
   `Duration.UnitsFormatStyle` und drei Nachkommastellen an. SwiftUI formatiert
   Dauer und Prozentanteil direkt in `Text`.

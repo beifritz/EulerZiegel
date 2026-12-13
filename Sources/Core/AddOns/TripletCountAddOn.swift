@@ -9,7 +9,7 @@ struct TripletCountAddOn {
     ///   - cancellation: Abbruchprüfung während der Zählung, alle 4096 Zeilen.
     /// - Returns: Anzahl der Seitenpaare; 0 bei ausgeschalteter Zählung.
     /// - Throws: `CancellationError` bei Task-Abbruch.
-    func count(_ pairs: SidePairCollector.SidePairs, cancellation: CancellationAddOn) throws -> Int {
+    func count(_ pairs: SidePairTable.Rows, cancellation: CancellationAddOn) throws -> Int {
         isOn ? try countRows(pairs, cancellation: cancellation) : 0
     }
 
@@ -21,7 +21,7 @@ struct TripletCountAddOn {
     }
 
     /// Nicht eingebettet, damit die Zählung im Profiler als eigener Frame erscheint.
-    @inline(never) private func countRows(_ pairs: SidePairCollector.SidePairs, cancellation: CancellationAddOn) throws -> Int {
+    @inline(never) private func countRows(_ pairs: SidePairTable.Rows, cancellation: CancellationAddOn) throws -> Int {
         var count = 0
         for (index, partners) in pairs.enumerated() {
             if index & 4095 == 0 { try cancellation.check() }
