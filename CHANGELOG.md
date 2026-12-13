@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Baselines der vier `testEuclidSidePairs…`-Tests mit `maxPercentRegression` 15 %
+  statt 10 %: Euklid SidePairs streut mit 2–6 % (Gauß 0,3 %), unabhängig von
+  Bereich (600.000, 1 Mio.) und Bereichsgröße (100.000). Unter `xcodebuild`
+  liegen diese Tests zusätzlich 16–27 % über den in Xcode gesetzten Baselines.
+
 - Performance-Tests auf etwa 0,2 s je Iteration eingestellt (gemessen 0,16–0,23 s,
   `xcodebuild`, Release): Euklid direkt 150.000, Euklid SidePairs 600.000,
   Brute Force direkt 15.000, Brute Force SidePairs 20.000, Filterstatistik 10.000,
