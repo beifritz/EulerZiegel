@@ -4,44 +4,50 @@ import EulerZiegelCore
 /// Grundfunktion der fünf Suchwege ohne Add-ons.
 final class SearchPathPerformanceTests: SearchPerformanceTestCase {
     func testEuclidDirect() throws {
-        let configuration = try makeConfiguration(algorithm: .euclid, mode: .direct, upperBound: euclidConfiguration.upper)
+        let range = MeasurementRange.upTo300k
+        let configuration = try makeConfiguration(algorithm: .euclid, mode: .direct, range: range)
         measure(metrics: [XCTClockMetric()], options: measureOptions()) {
-            runSearch(configuration, expectedCount: euclidConfiguration.count)
+            runSearch(configuration, range: range)
         }
     }
 
     func testEuclidSidePairs() throws {
-        let configuration = try makeConfiguration(algorithm: .euclid, mode: .sidePairs, upperBound: sidePairsConfiguration.upper)
+        let range = MeasurementRange.upTo600k
+        let configuration = try makeConfiguration(algorithm: .euclid, mode: .sidePairs, range: range)
         measure(metrics: [XCTClockMetric()], options: measureOptions()) {
-            runSearch(configuration, expectedCount: sidePairsConfiguration.count)
+            runSearch(configuration, range: range)
         }
     }
 
     func testGaussianDirect() throws {
-        let configuration = try makeConfiguration(algorithm: .gaussian, mode: .direct, upperBound: sidePairsConfiguration.upper)
+        let range = MeasurementRange.upTo600k
+        let configuration = try makeConfiguration(algorithm: .gaussian, mode: .direct, range: range)
         measure(metrics: [XCTClockMetric()], options: measureOptions()) {
-            runSearch(configuration, expectedCount: sidePairsConfiguration.count)
+            runSearch(configuration, range: range)
         }
     }
 
     func testGaussianSidePairs() throws {
-        let configuration = try makeConfiguration(algorithm: .gaussian, mode: .sidePairs, upperBound: sidePairsConfiguration.upper)
+        let range = MeasurementRange.upTo600k
+        let configuration = try makeConfiguration(algorithm: .gaussian, mode: .sidePairs, range: range)
         measure(metrics: [XCTClockMetric()], options: measureOptions()) {
-            runSearch(configuration, expectedCount: sidePairsConfiguration.count)
+            runSearch(configuration, range: range)
         }
     }
 
     func testBruteForceDirect() throws {
-        let configuration = try makeConfiguration(algorithm: .bruteForce, mode: .direct, upperBound: bruteForceConfiguration.upper)
+        let range = MeasurementRange.upTo30k
+        let configuration = try makeConfiguration(algorithm: .bruteForce, mode: .direct, range: range)
         measure(metrics: [XCTClockMetric()], options: measureOptions()) {
-            runSearch(configuration, expectedCount: bruteForceConfiguration.count)
+            runSearch(configuration, range: range)
         }
     }
 
     func testBruteForceSidePairs() throws {
-        let configuration = try makeConfiguration(algorithm: .bruteForce, mode: .sidePairs, upperBound: bruteForceConfiguration.upper)
+        let range = MeasurementRange.upTo30k
+        let configuration = try makeConfiguration(algorithm: .bruteForce, mode: .sidePairs, range: range)
         measure(metrics: [XCTClockMetric()], options: measureOptions()) {
-            runSearch(configuration, expectedCount: bruteForceConfiguration.count)
+            runSearch(configuration, range: range)
         }
     }
 }

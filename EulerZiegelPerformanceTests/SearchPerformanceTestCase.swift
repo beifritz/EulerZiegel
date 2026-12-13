@@ -2,22 +2,19 @@ import Foundation
 import XCTest
 import EulerZiegelCore
 
-/// Gemeinsame Grenzen und Messablauf der Performance-Tests; enthält selbst keine Tests.
+/// Gemeinsamer Messablauf der Performance-Tests; Bereiche aus `MeasurementRange`, enthält selbst keine Tests.
 class SearchPerformanceTestCase: XCTestCase {
-    let euclidConfiguration: (upper: Int, count: Int) = (300_000, 5_268)
-    let bruteForceConfiguration: (upper: Int, count: Int) = (30_000, 492)
-    let sidePairsConfiguration: (upper: Int, count: Int) = (600_000, 10_655)
-
     /// Alle Add-ons an, mit eigenem Fortschritt je Iteration.
     func fullAddOns(_ configuration: BrickSearchConfiguration, filterStatistics: Bool = false) -> BrickSearchAddOns {
         BrickSearchAddOns(enabled: true, cancellation: true, progress: BrickSearchProgress(configuration: configuration),
                           tripletCount: true, sidePairCapacity: 4, filterStatistics: filterStatistics)
     }
 
-    func makeConfiguration(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode, upperBound: Int, options: BrickSearchOptions = [:]) throws -> BrickSearchConfiguration {
+    /// Ein Worker, ein einziger Bereich `1…range.upper`.
+    func makeConfiguration(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode, range: MeasurementRange, options: BrickSearchOptions = [:]) throws -> BrickSearchConfiguration {
         try BrickSearchConfiguration(
-            from: 1, to: upperBound, algorithm: algorithm, mode: mode, options: options,
-            workers: 1, rangeSize: upperBound
+            from: 1, to: range.upper, algorithm: algorithm, mode: mode, options: options,
+            workers: 1, rangeSize: range.upper
         )
     }
 
@@ -28,7 +25,9 @@ class SearchPerformanceTestCase: XCTestCase {
         return options
     }
 
-    func runSearch(_ configuration: BrickSearchConfiguration, expectedCount: Int, addOns: BrickSearchAddOns = .init()) {
+    /// Misst einen Suchlauf und prüft die Ziegelzahl des Bereichs.
+    func runSearch(_ configuration: BrickSearchConfiguration, range: MeasurementRange, addOns: BrickSearchAddOns = .init()) {
+        let expectedCount = range.bricks
         let completion = XCTestExpectation(description: "Suchlauf abgeschlossen")
         let result = SearchResult()
         startMeasuring()

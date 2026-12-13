@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Performance-Tests: Messbereiche als Tabelle `MeasurementRange` (13 Zeilen
+  1.000 … 10 Mio. mit Ziegelzahl, ermittelt mit `euclid/side-pairs`, bis 1 Mio.
+  gegengeprüft mit `gaussian/direct`). Jeder Test wählt seine Zeile per Verweis
+  (z. B. `.upTo600k`); die losen Tupel entfallen, Zuordnungen unverändert.
+  Baselines für `EuclidVariantPerformanceTests` gesetzt [VI].
+
 - `experiment/addon-modules` Schritt 4 [VI: ohne Rücksicht auf bestehende API]:
   Suchwege als Typen mit `SearchPath` und Fähigkeitsprotokollen
   (`CountsTriplets`, `UsesSidePairTable`, `CountsFilterSteps`), Liste

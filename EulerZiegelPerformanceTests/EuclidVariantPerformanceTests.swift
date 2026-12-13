@@ -5,30 +5,34 @@ import EulerZiegelCore
 /// Die Erzeugung wirkt in der Vorbereitung, deshalb beide Modi.
 final class EuclidVariantPerformanceTests: SearchPerformanceTestCase {
     func testEuclidDirectStep() throws {
-        let configuration = try makeConfiguration(algorithm: .euclid, mode: .direct, upperBound: euclidConfiguration.upper, options: ["generator": "mn-step"])
+        let range = MeasurementRange.upTo300k
+        let configuration = try makeConfiguration(algorithm: .euclid, mode: .direct, range: range, options: ["generator": "mn-step"])
         measure(metrics: [XCTClockMetric()], options: measureOptions()) {
-            runSearch(configuration, expectedCount: euclidConfiguration.count)
+            runSearch(configuration, range: range)
         }
     }
 
     func testEuclidDirectBerggren() throws {
-        let configuration = try makeConfiguration(algorithm: .euclid, mode: .direct, upperBound: euclidConfiguration.upper, options: ["generator": "berggren"])
+        let range = MeasurementRange.upTo300k
+        let configuration = try makeConfiguration(algorithm: .euclid, mode: .direct, range: range, options: ["generator": "berggren"])
         measure(metrics: [XCTClockMetric()], options: measureOptions()) {
-            runSearch(configuration, expectedCount: euclidConfiguration.count)
+            runSearch(configuration, range: range)
         }
     }
 
     func testEuclidSidePairsStep() throws {
-        let configuration = try makeConfiguration(algorithm: .euclid, mode: .sidePairs, upperBound: sidePairsConfiguration.upper, options: ["generator": "mn-step"])
+        let range = MeasurementRange.upTo600k
+        let configuration = try makeConfiguration(algorithm: .euclid, mode: .sidePairs, range: range, options: ["generator": "mn-step"])
         measure(metrics: [XCTClockMetric()], options: measureOptions()) {
-            runSearch(configuration, expectedCount: sidePairsConfiguration.count)
+            runSearch(configuration, range: range)
         }
     }
 
     func testEuclidSidePairsBerggren() throws {
-        let configuration = try makeConfiguration(algorithm: .euclid, mode: .sidePairs, upperBound: sidePairsConfiguration.upper, options: ["generator": "berggren"])
+        let range = MeasurementRange.upTo600k
+        let configuration = try makeConfiguration(algorithm: .euclid, mode: .sidePairs, range: range, options: ["generator": "berggren"])
         measure(metrics: [XCTClockMetric()], options: measureOptions()) {
-            runSearch(configuration, expectedCount: sidePairsConfiguration.count)
+            runSearch(configuration, range: range)
         }
     }
 }
