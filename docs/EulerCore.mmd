@@ -61,6 +61,8 @@ flowchart TD
     SIEVE -.-> PAIRS_G
     SIEVE -.-> DIRECT_G
     GAUSS -.-> PAIRS_G
+    GAUSS -.-> DIRECT_G
+    DIRECT_G -.->|forEachPartner, PartnerWorkspace, blockSize| PAIRS_G
     GAUSS --> PAIR
     FACE --> GAUSS
     BRICK -.->|gaussianFaceGenerators| FACE

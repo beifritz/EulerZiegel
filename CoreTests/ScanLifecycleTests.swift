@@ -179,9 +179,9 @@ func liveResultsAndStop() async throws {
     let gate = SearchGate()
     let brick = Brick(uncheckedA: 240, b: 117, c: 44)
     let model = ScanViewModel(batchSearch: { _, deliver in
-        await deliver(1...100, [brick], nil)
+        await deliver(1...100, [brick], nil, nil)
         _ = try await gate.run(1)
-        await deliver(101...240, [], nil)
+        await deliver(101...240, [], nil, nil)
     })
     model.profile.run.end = 240
     model.scan()
@@ -210,8 +210,8 @@ func stopFlushesPendingRows() async throws {
     let first = Brick(uncheckedA: 240, b: 117, c: 44)
     let second = Brick(uncheckedA: 480, b: 234, c: 88)
     let model = ScanViewModel(batchSearch: { _, deliver in
-        await deliver(1...100, [first], nil)
-        await deliver(101...200, [second], nil)
+        await deliver(1...100, [first], nil, nil)
+        await deliver(101...200, [second], nil, nil)
         _ = try await gate.run(1)
     })
     model.profile.run.end = 480
@@ -237,10 +237,10 @@ func bufferedRowsArePublished() async throws {
     let second = Brick(uncheckedA: 480, b: 234, c: 88)
     let third = Brick(uncheckedA: 693, b: 480, c: 140)
     let model = ScanViewModel(batchSearch: { _, deliver in
-        await deliver(1...100, [third], nil)
-        await deliver(101...200, [second], nil)
+        await deliver(1...100, [third], nil, nil)
+        await deliver(101...200, [second], nil, nil)
         try await Task.sleep(for: .milliseconds(450))
-        await deliver(201...300, [first], nil)
+        await deliver(201...300, [first], nil, nil)
     })
     model.profile.run.end = 1000
     model.scan()
@@ -344,6 +344,24 @@ extension ScanLifecycleTests {
     }
 }
 
+@Test("GUI summiert die Tripelzahl je Bereich; ohne Zählung bleibt sie nil")
+@MainActor
+func guiTripletCount() async throws {
+    let model = ScanViewModel(batchSearch: { _, deliver in
+        await deliver(1...100, [], nil, 7)
+        await deliver(101...200, [], nil, 5)
+    })
+    model.profile.run.end = 200
+    model.scan()
+    await model.scanTask?.value
+    #expect(model.tripletCount == 12)
+    let empty = ScanViewModel(batchSearch: { _, deliver in await deliver(1...200, [], nil, nil) })
+    empty.profile.run.end = 200
+    empty.scan()
+    await empty.scanTask?.value
+    #expect(empty.tripletCount == nil)
+}
+
 @Test("GUI summiert die Filterstatistik je Bereich und setzt sie beim Neustart zurück")
 @MainActor
 func guiFilterStatistics() async throws {
@@ -352,8 +370,8 @@ func guiFilterStatistics() async throws {
     var second = BrickSearchFilterStatistics()
     second.candidates = 60; second.squareChecks = 60; second.hits = 1
     let model = ScanViewModel(batchSearch: { [first, second] _, deliver in
-        await deliver(1...100, [], first)
-        await deliver(101...200, [], second)
+        await deliver(1...100, [], first, nil)
+        await deliver(101...200, [], second, nil)
     })
     model.profile.run.end = 200
     model.scan()
@@ -361,7 +379,7 @@ func guiFilterStatistics() async throws {
     let total = try #require(model.filterStatistics)
     #expect(total == first + second)
     #expect(FilterStatisticsText.summary(total).contains("Kandidaten 160"))
-    let empty = ScanViewModel(batchSearch: { _, deliver in await deliver(1...200, [], nil) })
+    let empty = ScanViewModel(batchSearch: { _, deliver in await deliver(1...200, [], nil, nil) })
     empty.profile.run.end = 200
     empty.scan()
     await empty.scanTask?.value

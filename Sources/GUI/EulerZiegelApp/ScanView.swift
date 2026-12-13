@@ -143,6 +143,10 @@ private struct ScanStatus: View {
             Toggle("Nur primitive Ziegel", isOn: $viewModel.onlyPrimitive)
             Text("Ziegel: \(viewModel.brickCount, format: .number) sichtbar / \(viewModel.totalBrickCount, format: .number) insgesamt")
                 .monospacedDigit()
+            if let tripletCount = viewModel.tripletCount {
+                Text("Tripel: \(tripletCount, format: .number)")
+                    .monospacedDigit()
+            }
             if let statistics = viewModel.filterStatistics {
                 Text("Filter: \(FilterStatisticsText.summary(statistics))")
                     .monospacedDigit()

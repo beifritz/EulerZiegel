@@ -122,8 +122,8 @@ Mit „Gauß-Filtern“ sind die eigenen Verfahren gemeint, die bestimmen, welch
 Kandidaten Gauß erzeugt und prüft. Das segmentierte Sieb liefert die
 Primfaktorzerlegungen. Masken steuern die unitäre Zerlegung in Faktorpaare.
 Daraus erzeugt die Suche gültige Seitenpaare und kann ihre Gauß-Erzeuger
-ermitteln. Wiederverwendete Puffer sparen dabei Speicherzuteilungen. Der
-eigenständige Versuch `gauss-bounds` reduziert die Arbeit bei der Maskenauswahl.
+ermitteln. Wiederverwendete Puffer sparen dabei Speicherzuteilungen. Die
+übernommene Optimierung `gauss-bounds` reduziert die Arbeit bei der Maskenauswahl.
 
 Im archivierten Versuch `archive/gauss-filter` wurden durch ein Missverständnis
 die Brute-Force-Filter `parity` und `residues` samt `filterStatistics` auf die
@@ -139,7 +139,7 @@ Gemeinsamkeiten an einer Stelle nutzbar machen und die Eigenheiten bei den
 jeweiligen Suchwegen belassen. An Gauß prüfen, welche Stellen der Einbau eines
 weiteren Suchverfahrens ändern müsste.
 
-Vor der Gestaltung der Schnittstellen für alle fünf Suchwege erfassen, welche
+Vor der Gestaltung der Schnittstellen für alle sechs Suchwege erfassen, welche
 Kennzahlen im Core ohnehin anfallen, welche günstig ableitbar sind, welche
 eigene Messungen brauchen und welche der Suchweg aus seinem Ablauf nicht
 ermitteln kann. Funde und abgeschlossene Bereiche haben für GUI und CLI dieselbe

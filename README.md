@@ -119,6 +119,8 @@ der Suchweg sie unterstützt. „Filterstatistik erfassen“ zeigt im Statusbere
 „Filter:“ mit Kandidaten, Paritäts- und Residuen-Ablehnungen, Quadratprüfungen
 (jeweils mit Anteil) und Treffern, aktualisiert je abgeschlossenem Bereich;
 „Signposts für Instruments“ schaltet die Bereichsmarkierungen ein.
+Mit „Tripelzahl erfassen“ zeigt der Statusbereich die aufsummierte Tripelzahl
+(„Tripel:“), sofern der Suchweg sie liefert.
 Die Laufzeit bleibt sichtbar.
 Zahlenfelder verwenden die regionale Formatierung von SwiftUI und übernehmen gültige
 Eingaben bei Abschluss der Bearbeitung. Ungültiger Text übernimmt keinen neuen Zahlenwert.

@@ -127,6 +127,8 @@ final class ScanViewModel {
     private(set) var progress: Double?
     /// Aufsummierte Brute-Force-Filterstatistik des laufenden oder letzten Suchlaufs.
     private(set) var filterStatistics: BrickSearchFilterStatistics?
+    /// Aufsummierte Tripelzahl; nil, solange kein Bereich eine Zählung liefert.
+    private(set) var tripletCount: Int?
     private(set) var phaseProgress: BrickSearchProgress.Snapshot?
     private(set) var progressAlgorithm = BrickSearchConfiguration.defaultAlgorithm
     private(set) var progressMode = BrickSearchConfiguration.defaultMode
@@ -137,7 +139,8 @@ final class ScanViewModel {
     @ObservationIgnored private var timer: Timer?
 
     /// Austauschbare Suche für deterministische Tests.
-    typealias BatchHandler = @Sendable (ClosedRange<Edge>, [Brick], BrickSearchFilterStatistics?) async -> Void
+    /// Parameter: Bereich, Ziegel, Filterstatistik und Tripelzahl des Bereichs (je nil, wenn nicht erfasst).
+    typealias BatchHandler = @Sendable (ClosedRange<Edge>, [Brick], BrickSearchFilterStatistics?, Int?) async -> Void
     typealias Search = @Sendable (RunProfile, BrickSearchConfiguration, BrickSearchProgress?, @escaping BatchHandler) async throws -> Void
 
     @ObservationIgnored private let search: Search
@@ -150,7 +153,7 @@ final class ScanViewModel {
             let addOns = profile.coreAddOns(progress: progress, forceCancellation: true)
             for try await batch in EulerCore.batches(configuration, addOns: addOns) {
                 try Task.checkCancellation()
-                await deliver(batch.edges, batch.bricks, batch.filterStatistics)
+                await deliver(batch.edges, batch.bricks, batch.filterStatistics, batch.tripletCount)
             }
         }
     }
@@ -160,7 +163,7 @@ final class ScanViewModel {
     init(search: @escaping @Sendable (RunProfile) async throws -> [Brick]) {
         self.search = { profile, _, _, deliver in
             let bricks = try await search(profile)
-            await deliver(profile.run.start...profile.run.end, bricks, nil)
+            await deliver(profile.run.start...profile.run.end, bricks, nil, nil)
         }
     }
 
@@ -219,6 +222,7 @@ final class ScanViewModel {
         resultDescription = "\(profile.name): \(profile.run.start.formatted(.number))…\(profile.run.end.formatted(.number))"
         progress = nil
         filterStatistics = nil
+        tripletCount = nil
         searchProgress = profile.collectsProgress ? BrickSearchProgress(configuration: configuration) : nil
         progressAlgorithm = profile.search.algorithm
         progressMode = profile.search.mode
@@ -253,12 +257,15 @@ final class ScanViewModel {
             // Explizit außerhalb des MainActor rechnen und Abbruch weiterreichen.
             let worker = Task.detached(priority: .userInitiated) {
                 try Task.checkCancellation()
-                try await search(profile, configuration, searchProgress) { [weak self] range, bricks, statistics in
+                try await search(profile, configuration, searchProgress) { [weak self] range, bricks, statistics, triplets in
                     await MainActor.run {
                         guard let self, self.activeRunID == runID else { return }
                         self.pendingRows.append(contentsOf: bricks.map { BrickRow(brick: $0) })
                         if let statistics {
                             self.filterStatistics = (self.filterStatistics ?? BrickSearchFilterStatistics()) + statistics
+                        }
+                        if let triplets {
+                            self.tripletCount = (self.tripletCount ?? 0) + triplets
                         }
                         if !self.receivedFirstBatch {
                             self.receivedFirstBatch = true
