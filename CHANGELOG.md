@@ -4,6 +4,18 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- `experiment/search-structure` nach `develop` übernommen [VI]. Abschlussprüfung
+  gegen `develop` (`2f1fab7`): Core-Tests grün, CLI und App (Release) bauen;
+  Euklid/Gauß SidePairs und Euklid direkt bis 10 Mio. mit identischen Ziegeln
+  (180.953) und Tripeln (26.809.924), Brute Force SidePairs bis 30.000 identisch.
+  CLI-Laufzeit (ein Worker, fünf Läufe, Median): Euklid SidePairs +0,4 %,
+  Gauß +0,0 %, Brute Force −0,2 %. Performance-Schema (je zwei abwechselnde
+  Läufe): Standardwege −1,1 % bis +1,8 %, Varianten bis +3,2 %
+  (Euklid direkt Berggren), Euklid SidePairs Berggren −8,3 %.
+  Core-Framework 530.048 → 535.008 Byte (+0,9 %), Spezialisierungen 172 → 169.
+  Laufzeitniveaus von Euklid SidePairs als eigene Untersuchung offen.
+  Hotpath-Diagramm um `GaussianPartners<S>.collect` ergänzt.
+
 - Aufräumen nach „Protokolle im Core, Daten an der Grenze“ [VI]:
   Phasennamen für Fortschrittsanzeigen beschreibt jeder Suchweg selbst
   (`SearchPath.preparationPhase`/`searchPhase`, öffentlich über

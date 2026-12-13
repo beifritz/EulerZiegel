@@ -121,52 +121,11 @@ Offen für die Fortsetzung:
 
 ### Suchstruktur
 
-Das separate Experiment `experiment/search-structure` untersucht
-Gemeinsamkeiten der sechs Suchwege.
-
-1. Hook-Auswahl für Grundfunktion und Laufzeit-Add-ons zentralisieren.
-   Die Filterstatistik bleibt auf `CountsFilterSteps` beschränkt. Damit hat
-   Euklid direkt wieder zwei Hook-Spezialisierungen. Das Release-Framework
-   wächst gegenüber `develop` von 530.336 auf 534.160 Byte (+0,7 %);
-   im WIP waren es 580.064 Byte (+9,4 %).
-   Core-Tests grün. Euklid direkt liefert bis 10 Mio. dieselben 180.953
-   sortierten Ziegel (SHA-256 `fda231e8f8a77c92d03c006d9e43a55f560b71317c3a062cdaf66ac79161e5ba`)
-   und 26.809.924 Tripel.
-   Die Release-Performance-Suite ergibt für Euklid direkt im Standard
-   −1,0 % ohne und +2,6 % mit Add-ons. `mn-step` liegt im ersten Durchlauf
-   bei +6,6 %, in zwei gezielten XCTest-Nachmessungen im Mittel bei +3,7 %
-   (0,215 → 0,223 s). Im abwechselnden CLI-Vergleich (neun Läufe je Stand,
-   150.000, ein Worker und ein Bereich) für `mn-step` im Median +0,9 % ohne
-   und −1,7 % mit Add-ons. Die Ursache der unterschiedlichen Messwerte bleibt
-   offen. Im regulären XCTest-Vergleich lag `mn-step` damit über der
-   Vergleichsschwelle von +3 %.
-   Gezielte XCTest-Nachmessung mit `SWIFT_DETERMINISTIC_HASHING=1` in
-   temporären Testkonfigurationen, je drei abwechselnde Läufe mit zehn
-   Iterationen: 0,22036 → 0,22007 s im Mittel (−0,1 %). Unter dieser
-   kontrollierten Bedingung ließ sich die Mehrlaufzeit nicht reproduzieren.
-   Ein Experimentlauf lag weiterhin über seiner gespeicherten
-   XCTest-Baseline (+11 % gegenüber erlaubten +10 %). Die Baseline-Dateien
-   und Toleranzen blieben unverändert.
-2. SidePairs-Gerüst generisch mit Paarquelle je Verfahren – umgesetzt:
-   `SidePairTable.scan` mit `SidePairSource` (`EuclidScaledPairs`,
-   `BruteForcePairs<F>`, `GaussianPartners<S>`); `SidePairCollector` ist darin
-   aufgegangen. Ergebnisse identisch, Laufzeit in Toleranz, Binary −0,4 %
-   (Messwerte im Changelog).
-3. Ordner je Verfahren – umgesetzt: `Search/Euclid/`, `Search/BruteForce/`,
-   `Search/Gaussian/` (Direkt, SidePairs, Achsen); Gemeinsames bleibt in
-   `Search/`, `Search/Filters/` entfällt.
-4. Stammordner `Core/Algorithms/` mit verfahrensspezifischer Mathematik,
-   `Core/AddOns/` direkt unter `Core/` – umgesetzt [VI].
-
-Offen: Euklid SidePairs springt je Build zwischen ≈ 2,4 s und ≈ 2,6 s
-(10 Mio., ein Worker) ohne Codeänderung. Ursache untersuchen (Codeanordnung,
-Inlining von `Array<Side>`-Operationen), bevor das schnellere Niveau gezielt
-festgehalten oder das Experiment nach `develop` übernommen wird.
-
-Prüfung je Schritt: Core-Tests (`xcodebuild test -scheme EulerZiegelCore`),
-Performance-Schema vorher/nachher (Standardwege ±3 %, Euklid SidePairs ±5 %),
-Release-CLI-Hash bis 10 Mio., Explosionsmaß (`/tmp`-Skript neu anlegen: Zeilen,
-Typen, Spezialisierungen per `nm | swift demangle`, Binary, Clean Build).
+Experiment `experiment/search-structure` am 2026-12-14 nach `develop` übernommen [VI]:
+zentrale Hook-Auswahl, generisches SidePairs-Gerüst (`SidePairTable.scan` mit
+`SidePairSource`), Verfahren unter `Core/Algorithms/`, Add-ons unter `Core/AddOns/`,
+Phasennamen je Suchweg. Architekturregeln stehen in `AGENTS.md`, Messwerte im
+[Changelog](../CHANGELOG.md).
 
 Teil A (archivierter Gauß-Filterversuch) und Teil B (modulare Suchwege und
 Add-ons, in `develop` übernommen) sind abgeschlossen. Details stehen im
@@ -175,6 +134,10 @@ Add-ons, in `develop` übernommen) sind abgeschlossen. Details stehen im
 
 ### Weitere Punkte
 
+- Laufzeitniveaus bei Euklid SidePairs untersuchen: Je Build ≈ 2,4 s oder ≈ 2,6 s
+  (10 Mio., ein Worker) ohne Codeänderung, vermutlich Codeanordnung bzw. Inlining
+  (unterschiedliche Spezialisierungen rund um `Array<Side>`). Bis dahin nur
+  Vorher/nachher-Vergleiche unter gleichen Bedingungen werten.
 - Identität, Bereichsabdeckung und Wiederaufnahme zunächst an einem kleinen,
   überprüfbaren Beispiel untersuchen; danach einen ersten Umsetzungsschritt wählen.
 
