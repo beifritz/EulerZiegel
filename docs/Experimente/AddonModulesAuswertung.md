@@ -192,8 +192,8 @@ selbst bringt +16 % Binary und +17 % Zeilen, aber kaum neue Spezialisierungen
 (50 → 52): Der Zuwachs kommt aus neuen Funktionen (Suchvertrag, Beschreibungen,
 Euklid-Quellen) und Protokoll-Metadaten, nicht aus Kombinatorik. Die Front-Ends
 blieben fast gleich groß (CLI, GUI, Konfiguration: 1.589 → 1.603 Zeilen), obwohl
-sie jetzt alle Optionen aller Verfahren bedienen. Übernahme trotz Schwelle
-entscheidet [VI].
+sie jetzt alle Optionen aller Verfahren bedienen. Die Übernahme trotz
+überschrittener Schwelle ist freigegeben [VI].
 
 Nachmessung nach Integration der Sieb-Umbenennung: Zwei frische
 `EulerZiegelCore`-Release-Builds für macOS arm64 mit denselben

@@ -93,6 +93,7 @@ struct ScanView: View {
 
 /// Begrenzt laufende Statusaktualisierungen auf diesen Ansichtsbereich.
 private struct ScanStatus: View {
+    @Environment(\.locale) private var locale
     @Bindable var viewModel: ScanViewModel
 
     var body: some View {
@@ -137,7 +138,7 @@ private struct ScanStatus: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             if viewModel.isScanning || !viewModel.resultDescription.isEmpty {
-                Text("Laufzeit: \(viewModel.elapsed.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated)))")
+                Text("Laufzeit: \(viewModel.elapsed, format: RunDurationFormat.style)")
                     .monospacedDigit()
             }
             Toggle("Nur primitive Ziegel", isOn: $viewModel.onlyPrimitive)
@@ -164,14 +165,10 @@ private struct ScanStatus: View {
     }
 
     private func timeText(_ duration: Duration, total: Duration) -> String {
-        func seconds(_ value: Duration) -> Double {
-            let parts = value.components
-            return Double(parts.seconds) + Double(parts.attoseconds) / 1e18
-        }
-        let value = seconds(duration)
-        let overall = seconds(total)
-        let fraction = overall > 0 ? value / overall : 0
-        return "\(value.formatted(.number.precision(.fractionLength(1)))) s (\(fraction.formatted(.percent.precision(.fractionLength(0)))))"
+        let fraction = total > .zero ? duration / total : 0
+        let elapsed = duration.formatted(RunDurationFormat.style.locale(locale))
+        let share = fraction.formatted(.percent.precision(.fractionLength(0)).locale(locale))
+        return "\(elapsed) (\(share))"
     }
 }
 

@@ -116,7 +116,7 @@ Offen für die Fortsetzung:
 
 ### Stand und Übergabe [VI, 2026-12-13]
 
-**Branch `experiment/addon-modules`** (von `develop`, Lernübung, nicht übernommen).
+**Teil B `experiment/addon-modules`** (nach `develop` übernommen [VI]).
 Alle Schritte umgesetzt und einzeln committet; Auswertung mit Messungen und
 Explosionsmaß in [AddonModulesAuswertung.md](Experimente/AddonModulesAuswertung.md).
 
@@ -140,11 +140,10 @@ gesetzt [VI], Euklid-SidePairs mit 15 % Toleranz (streut 2–6 %). Unter
 `xcodebuild` liegen Euklid-Tests 13–27 % über den in Xcode gesetzten Baselines;
 nur vorher/nachher unter gleichen Bedingungen vergleichen.
 
-Offen:
 - Explosionsmaß kumuliert Binary +59,4 % (nach Integration der Sieb-Umbenennung
-  erneut gemessen; Schwelle +50 % überschritten);
-  Übernahme nach `develop` entscheidet [VI].
-- Diagramme, README und Glossar abgeglichen; alle 263 Core-Tests grün.
+  erneut gemessen; Schwelle +50 % überschritten). Übernahme freigegeben [VI].
+- Diagramme, README und Glossar abgeglichen. Die Laufzeitanzeige in GUI und CLI
+  nutzt Swifts lokalisierten Dauerformatstil mit Millisekunden.
   GUI-Optionszeilen für alle sechs Suchwege in der nativen `ScanView` gesichtet.
   Die einzelnen Auswahlwerte und das Öffnen der Menüs sind noch manuell
   in der App zu prüfen.

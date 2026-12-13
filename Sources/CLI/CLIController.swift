@@ -30,8 +30,8 @@ private actor CLIProgress {
 
     func status() {
         let phase = phaseProgress?.snapshot()
-        let seconds = phase?.elapsed.components.seconds ?? started.duration(to: .now).components.seconds
-        var counts = "Ziegel: \(bricks.count.formatted(.number)) | Laufzeit: \(seconds) s"
+        let elapsed = phase?.elapsed ?? started.duration(to: .now)
+        var counts = "Ziegel: \(bricks.count.formatted(.number)) | Laufzeit: \(elapsed.formatted(RunDurationFormat.style))"
         if let filterStatistics {
             counts += " | Filter: Kandidaten \(filterStatistics.candidates.formatted(.number)) | Treffer \(filterStatistics.hits.formatted(.number))"
         }
@@ -75,7 +75,7 @@ private actor CLIProgress {
             writeOutput("Filter: \(hint)\n")
         }
         writeOutput("Euler-Bricks: \(sorted.count.formatted(.number))\n")
-        writeOutput("Dauer: \(duration)\n")
+        writeOutput("Dauer: \(duration.formatted(RunDurationFormat.style))\n")
         for brick in options.showAll ? sorted[...] : sorted.prefix(3) {
             writeOutput("  Brick(a: \(brick.a.formatted(.number)), b: \(brick.b.formatted(.number)), c: \(brick.c.formatted(.number)))\n")
         }
@@ -83,14 +83,8 @@ private actor CLIProgress {
 }
 
 private func timeText(_ duration: Duration, total: Duration) -> String {
-    func seconds(_ value: Duration) -> Double {
-        let parts = value.components
-        return Double(parts.seconds) + Double(parts.attoseconds) / 1e18
-    }
-    let value = seconds(duration)
-    let overall = seconds(total)
-    let fraction = overall > 0 ? value / overall : 0
-    return "\(value.formatted(.number.precision(.fractionLength(1)))) s (\(fraction.formatted(.percent.precision(.fractionLength(0)))))"
+    let fraction = total > .zero ? duration / total : 0
+    return "\(duration.formatted(RunDurationFormat.style)) (\(fraction.formatted(.percent.precision(.fractionLength(0)))))"
 }
 
 /// Gibt die Einstellungen vor und nach der Suche gegliedert nach Suchweg, Lauf und Add-ons aus.

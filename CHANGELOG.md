@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- GUI und CLI zeigen Gesamt- und Phasenlaufzeiten mit Swifts lokalisiertem
+  `Duration.UnitsFormatStyle` und drei Nachkommastellen an.
+- Teil B (`experiment/addon-modules`) nach `develop` übernommen [VI].
+  Die gemessene Zunahme der Core-Framework-Dateigröße um 59,4 % ist akzeptiert.
+
 - Baselines der vier `testEuclidSidePairs…`-Tests mit `maxPercentRegression` 15 %
   statt 10 %: Euklid SidePairs streut mit 2–6 % (Gauß 0,3 %), unabhängig von
   Bereich (600.000, 1 Mio.) und Bereichsgröße (100.000). Unter `xcodebuild`
