@@ -4,6 +4,13 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- `experiment/search-structure`, Schritt 3: Suchwege in Ordnern je Verfahren
+  (`Search/Euclid/`, `Search/BruteForce/`, `Search/Gaussian/`), jeweils
+  Direkt, SidePairs und Optionsachsen; `Search/Filters/` entfällt. Gemeinsames
+  bleibt in `Search/`. Nur Dateien verschoben, `project.pbxproj` nachgezogen.
+  Core-Tests grün, CLI und App bauen; Ergebnisse und Laufzeit gegenüber
+  Schritt 2 unverändert, gleiche Spezialisierungen und Segmentgrößen.
+
 - `experiment/search-structure`, Schritt 2: Gemeinsames SidePairs-Gerüst
   `SidePairTable.scan` mit Paarquelle je Verfahren (`SidePairSource`:
   `EuclidScaledPairs`, `BruteForcePairs<F>`, `GaussianPartners<S>`).

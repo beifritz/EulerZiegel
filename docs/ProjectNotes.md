@@ -152,9 +152,9 @@ Gemeinsamkeiten der sechs Suchwege.
    `BruteForcePairs<F>`, `GaussianPartners<S>`); `SidePairCollector` ist darin
    aufgegangen. Ergebnisse identisch, Laufzeit in Toleranz, Binary −0,4 %
    (Messwerte im Changelog).
-3. Ordner je Verfahren: `Search/Euclid/`, `Search/BruteForce/`, `Search/Gaussian/`
-   (Direkt, SidePairs, Achsen); Gemeinsames bleibt in `Search/`.
-   `project.pbxproj` (Core-Liste, CLI-Ausnahmen) nachziehen.
+3. Ordner je Verfahren – umgesetzt: `Search/Euclid/`, `Search/BruteForce/`,
+   `Search/Gaussian/` (Direkt, SidePairs, Achsen); Gemeinsames bleibt in
+   `Search/`, `Search/Filters/` entfällt.
 
 Prüfung je Schritt: Core-Tests (`xcodebuild test -scheme EulerZiegelCore`),
 Performance-Schema vorher/nachher (Standardwege ±3 %, Euklid SidePairs ±5 %),

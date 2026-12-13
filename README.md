@@ -275,7 +275,11 @@ von CLI, GUI und Tests geteilt; diese Quellen gehören nicht zum Core-Framework.
 Sources/
 ├── Core/
 │   ├── API/     Öffentliche Konfiguration, Suchwege, Optionen, Suchvertrag, Brick, Batch und EulerCore
-│   ├── Search/  SearchDispatcher, Bereichstypen und Suchverfahren
+│   ├── Search/  SearchDispatcher, RangeExecutor, SearchPath, Hooks und SidePairTable
+│   │   ├── Euclid/      Euklid direkt und SidePairs, Erzeugungsquellen (Optionen)
+│   │   ├── BruteForce/  Brute Force direkt und SidePairs, Filter (Optionen)
+│   │   ├── Gaussian/    Gauß direkt und SidePairs, Strategien (Optionen)
+│   │   └── AddOns/      Add-ons und RuntimeHooks
 │   └── Math/    Euclid-Parameter, Kathetenpaargenerator, LegPair und MathHelpers
 ├── CLI/        Kommandozeilenbedienung
 ├── GUI/        SwiftUI-Oberfläche und Ansichtsmodell
