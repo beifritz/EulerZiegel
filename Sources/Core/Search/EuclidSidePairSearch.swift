@@ -5,16 +5,21 @@ enum EuclidSidePairSearch {
     /// - Returns: Primitive Paare ohne Skalierungen; beide Katheten liegen innerhalb der Grenze.
     /// - Throws: CancellationError bei Task-Abbruch während der Parametersuche.
     static func primitivePairs(maxEdge: Edge) throws -> [LegPair] {
-        let maxM = EuclidParameters.maximumM(maxEdge: maxEdge)
+        try primitivePairs(maxEdge: maxEdge, source: EuclidAllN.self)
+    }
+
+    /// Wie oben, mit der Erzeugungsquelle als Typ `S`.
+    /// - Parameters:
+    ///   - maxEdge: Größte erlaubte Kathete.
+    ///   - source: Quelle der primitiven Paare.
+    /// - Returns: Primitive Paare mit größerer Kathete `≤ maxEdge` in Quellenreihenfolge.
+    /// - Throws: `CancellationError` bei Task-Abbruch.
+    static func primitivePairs<S: PrimitiveLegPairSource>(maxEdge: Edge, source: S.Type) throws -> [LegPair] {
         var pairs: [LegPair] = []
         // Die Kappe begrenzt die Vorabbelegung für primitive Paare.
         pairs.reserveCapacity(min(maxEdge / 5, 1_000_000))
-        guard maxM >= 2 else { return pairs }
-        var generator = EuclidLegPairGenerator(mStart: 2, mEnd: maxM)
-        while let pair = try generator.next() {
-            if pair.high.value <= maxEdge {
-                pairs.append(pair)
-            }
+        try S.forEachPrimitive(maxEdge: maxEdge) { pair in
+            if pair.high.value <= maxEdge { pairs.append(pair) }
         }
         return pairs
     }

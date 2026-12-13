@@ -106,7 +106,15 @@ Alle Stände liegen gleichauf, auch der Stand, in dem die Baseline entstand.
 Es gibt also keine Code-Regression; die Abweichung kommt aus den
 Messbedingungen (Baseline vermutlich in Xcode bei anderer Last/Energielage,
 hier `xcodebuild`). Die Baseline neu zu setzen entscheidet [VI].
-3. Filtertypen je Algorithmus – Brute Force und Gauß umgesetzt, Euklid offen.
+3. Filtertypen je Algorithmus – Brute Force, Gauß und Euklid umgesetzt.
+
+   **3e Euklid** (`Sources/Core/Search/Filters/EuclidGenerators.swift`): eine
+   Achse `PrimitiveLegPairSource` mit `EuclidAllN` (bisher: alle n, Parität und
+   ggT geprüft), `EuclidOddStep` (n in Zweierschritten, nur ggT) und
+   `BerggrenTree` (drei Matrizen ab (3, 4, 5), ohne ggT, Äste ab
+   `c > √2 · maxEdge` abgeschnitten). Die Achse wirkt nur in der Vorbereitung,
+   nicht in der innersten Schleife. Tests: gleiche Paarmengen bis 30.000 und
+   gleiche skalierte Paare. Wahl und Messung folgen mit den Optionen in Schritt 4.
 
    **3a Brute Force** (`Sources/Core/Search/Filters/BruteForceFilters.swift`):
    zwei Achsen als Protokolle (`ParityRule`: `AnyParity`/`NoOddPairs`,

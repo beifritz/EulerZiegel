@@ -25,20 +25,25 @@ enum EuclidDirectSearch {
         aStart: Edge,
         aEnd: Edge
     ) throws -> [LegPair] {
-		guard aStart > 0, aStart <= aEnd else { return [] }
+        try generateLegPairs(aStart: aStart, aEnd: aEnd, source: EuclidAllN.self)
+    }
 
-		let maximumM = EuclidParameters.maximumM(maxEdge: aEnd)
-		guard maximumM >= 2 else { return [] }
-		var generator = EuclidLegPairGenerator(mStart: 2, mEnd: maximumM)
+    /// Wie oben, mit der Erzeugungsquelle der primitiven Paare als Typ `S`.
+    static func generateLegPairs<S: PrimitiveLegPairSource>(
+        aStart: Edge,
+        aEnd: Edge,
+        source: S.Type
+    ) throws -> [LegPair] {
+		guard aStart > 0, aStart <= aEnd else { return [] }
 		var result: Set<LegPair> = []
 
-		while let primitive = try generator.next() {
+		try S.forEachPrimitive(maxEdge: aEnd) { primitive in
             try Task.checkCancellation()
 			let maximumScale = aEnd / primitive.high.value
-            guard maximumScale > 0 else { continue }
+            guard maximumScale > 0 else { return }
             // Aufrunden ohne Addition zu aStart: vermeidet einen möglichen Überlauf.
             let minimumScale = max(1, aStart / primitive.low.value + (aStart % primitive.low.value == 0 ? 0 : 1))
-            guard minimumScale <= maximumScale else { continue }
+            guard minimumScale <= maximumScale else { return }
 
             for scale in minimumScale...maximumScale {
 				let pair = LegPair(

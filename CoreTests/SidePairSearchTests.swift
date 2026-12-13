@@ -542,3 +542,23 @@ struct BruteForceFilterTypeTests {
         #expect(try filters.withBruteForceFilter(Mismatches(filters: filters)) == 0)
     }
 }
+
+@Suite("Euklid-Erzeugung als Typen")
+struct EuclidGeneratorTests {
+    @Test("Alle drei Quellen liefern dieselben primitiven Paare", arguments: [1, 4, 5, 100, 1_000, 30_000])
+    func sourcesAgree(maxEdge: Edge) throws {
+        let reference = try EuclidSidePairSearch.primitivePairs(maxEdge: maxEdge, source: EuclidAllN.self)
+        let step = try EuclidSidePairSearch.primitivePairs(maxEdge: maxEdge, source: EuclidOddStep.self)
+        let tree = try EuclidSidePairSearch.primitivePairs(maxEdge: maxEdge, source: BerggrenTree.self)
+        #expect(Set(step) == Set(reference) && step.count == reference.count)
+        #expect(Set(tree) == Set(reference) && tree.count == reference.count)
+        #expect(reference.allSatisfy { gcd($0.high.value, $0.low.value) == 1 })
+    }
+
+    @Test("Skalierte Paare der Direktsuche sind je Quelle gleich", arguments: [(1, 240), (44, 1_000), (300, 5_000)])
+    func scaledPairsAgree(bounds: (Edge, Edge)) throws {
+        let reference = try EuclidDirectSearch.generateLegPairs(aStart: bounds.0, aEnd: bounds.1, source: EuclidAllN.self)
+        #expect(try EuclidDirectSearch.generateLegPairs(aStart: bounds.0, aEnd: bounds.1, source: EuclidOddStep.self) == reference)
+        #expect(try EuclidDirectSearch.generateLegPairs(aStart: bounds.0, aEnd: bounds.1, source: BerggrenTree.self) == reference)
+    }
+}
