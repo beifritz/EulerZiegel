@@ -27,7 +27,8 @@ Der Core soll einen stabilen Stand erreichen, auf dem sich neue Suchideen wie
 Gauß mit wenigen, klaren Änderungen einbinden lassen. Jeder Suchweg soll seine
 Eigenheiten und Fähigkeiten nachvollziehbar beschreiben. Die gemeinsame
 Bereichsausführung und Ergebnisübergabe sollen von weiteren Suchwegen nutzbar
-sein. `experiment/addon-modules` erprobt, wie Swift-Typen und Protokolle dabei helfen.
+sein. Die mit Teil B eingeführten Swift-Typen und Protokolle bilden dafür
+die Grundlage.
 
 Diese Core-Phase ist abgeschlossen, wenn der Einbau eines weiteren Suchwegs
 einen klaren Weg hat und GUI sowie CLI sich auf die dokumentierten Ergebnisdaten
@@ -102,8 +103,7 @@ Offen für die Fortsetzung:
   `gaussian/direct` ohne Seitenpaartabelle,
   schneller und mit deutlich weniger Speicher als `gaussian/side-pairs`, siehe
   `docs/Experimente/GaussDirektAuswertung.md`. Standard bleibt
-  Euklid/side-pairs; `gaussian/direct` ist explizit wählbar [VI]. Offen: Baselines
-  der neuen Performance-Tests.
+  Euklid/side-pairs; `gaussian/direct` ist explizit wählbar [VI].
 
 ## Gauß – unitäre Zerlegung
 
@@ -114,53 +114,15 @@ Offen für die Fortsetzung:
 
 ## Nächstes
 
-### Stand und Übergabe [VI, 2026-12-13]
+### GUI
 
-**Teil B `experiment/addon-modules`** (nach `develop` übernommen [VI]).
-Alle Schritte umgesetzt und einzeln committet; Auswertung mit Messungen und
-Explosionsmaß in [AddonModulesAuswertung.md](Experimente/AddonModulesAuswertung.md).
+- Auswahlwerte und Menüverhalten der Suchoptionen in der App manuell prüfen.
+  Die Optionszeilen wurden bereits für alle sechs Suchwege gesichtet.
 
-1. Add-on-Katalog `Sources/Configuration/AddOnCatalog.swift` (CLI, `--help`, GUI daraus).
-2. Add-ons je Datei unter `Sources/Core/Search/AddOns/`, `RuntimeHooks` zusammengesetzt.
-3. Filter/Strategien als Typen je Verfahren unter `Sources/Core/Search/Filters/`:
-   Brute Force `CombinedFilter<Parity, Residue>` (BF 30–46 % schneller),
-   Gauß `CombinedGaussian<Masks, Factors>`, Euklid `PrimitiveLegPairSource`
-   (`mn`, `mn-step`, `berggren`). Lehre: geöffnete Existentials spezialisieren nicht;
-   Auswahl über `…Work`-Protokolle mit statischem Aufruf je Typ.
-4. Suchwege als Typen (`SearchPath` + `CountsTriplets`, `UsesSidePairTable`,
-   `CountsFilterSteps`), Liste `SearchPaths.all`. Öffentlich `BrickSearchPath`,
-   `BrickSearchOptions` (CLI `--option key=value`, GUI je Achse, Profil
-   `search.options`), Suchvertrag `BrickSearchContract` an jedem Batch.
-   `BrickSearchFilters`/`BrickSearchCapabilities` entfallen; 18 Profile konvertiert.
+### Suchstruktur
 
-Kontrollwerte: bis 10 Mio. 180.953 Ziegel, 26.809.924 Tripel, Hash der sortierten
-Ziegelliste `d46e8fa4157ca9ec` (alle Varianten). Performance-Tests: Bereiche aus
-`EulerZiegelPerformanceTests/MeasurementRange.swift`, je Test ≈ 0,2 s; Baselines
-gesetzt [VI], Euklid-SidePairs mit 15 % Toleranz (streut 2–6 %). Unter
-`xcodebuild` liegen Euklid-Tests 13–27 % über den in Xcode gesetzten Baselines;
-nur vorher/nachher unter gleichen Bedingungen vergleichen.
-
-- Explosionsmaß kumuliert Binary +59,4 % (nach Integration der Sieb-Umbenennung
-  erneut gemessen; Schwelle +50 % überschritten). Übernahme freigegeben [VI].
-- Diagramme, README und Glossar abgeglichen. Die Laufzeitanzeige in GUI und CLI
-  nutzt Swifts lokalisierten Dauerformatstil mit Millisekunden.
-  GUI-Optionszeilen für alle sechs Suchwege in der nativen `ScanView` gesichtet.
-  Die einzelnen Auswahlwerte und das Öffnen der Menüs sind noch manuell
-  in der App zu prüfen.
-
-**Sieb-Umbenennung** (`0f31994` in `develop` übernommen und in Teil B integriert).
-`GaussianFactorSieve` heißt `SegmentedFactorSieve`: Das Sieb ist ein segmentiertes
-Sieb des Eratosthenes und hat mathematisch keinen Bezug zu Gaußschen Zahlen; der
-`Gaussian`-Präfix ist dort irreführend. `GaussianFactorSource` wird zu `FactorSource`,
-weil das Protokoll eine abstrakte Zerlegungsschnittstelle beschreibt, nicht etwas
-spezifisch Gaußsches. `SieveFactors`, `TrialFactors`, `GaussInt`, `GaussianPrimePower`
-sowie alle `Gaussian…`-Typen, die zum Gauß-*Suchweg* gehören
-(`GaussianStrategy`, `GaussianMaskRule`, `CombinedGaussian`, `GaussianSidePairSearch`,
-`GaussianDirectSearch`), behalten ihren Namen.
-Prüfung: Core-Tests grün, CLI-Hash bis 10 Mio. unverändert, kein Einfluss auf Laufzeit.
-
-**Branch `experiment/search-structure`** (Schritt 5.1 auf Basis von `develop`,
-Referenz `9a4923e`). Ziel: Gemeinsamkeiten der sechs Suchwege nutzen.
+Das separate Experiment `experiment/search-structure` untersucht
+Gemeinsamkeiten der sechs Suchwege.
 
 1. Hook-Auswahl für Grundfunktion und Laufzeit-Add-ons zentralisieren.
    Die Filterstatistik bleibt auf `CountsFilterSteps` beschränkt. Damit hat
@@ -196,7 +158,10 @@ Performance-Schema vorher/nachher (Standardwege ±3 %, Euklid SidePairs ±5 %),
 Release-CLI-Hash bis 10 Mio., Explosionsmaß (`/tmp`-Skript neu anlegen: Zeilen,
 Typen, Spezialisierungen per `nm | swift demangle`, Binary, Clean Build).
 
-**Archiv:** `archive/gauss-filter` (Brute-Force-Filter auf Gauß, 3–6 % langsamer, verworfen).
+Teil A (archivierter Gauß-Filterversuch) und Teil B (modulare Suchwege und
+Add-ons, in `develop` übernommen) sind abgeschlossen. Details stehen im
+[Changelog](../CHANGELOG.md) und in der
+[Auswertung zu Teil B](Experimente/AddonModulesAuswertung.md).
 
 ### Weitere Punkte
 
