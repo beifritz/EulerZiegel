@@ -42,7 +42,7 @@ enum GaussianDirectSearch: CountsTriplets {
         var count = 0
         var partners: [Side] = []
         let minimum = configuration.edges.lowerBound
-        let primes = S.Factors.needsPrimes ? GaussianFactorSieve.primes(upTo: Int(integerSquareRoot(UInt64(largestEdges.upperBound)))) : []
+        let primes = S.Factors.needsPrimes ? SegmentedFactorSieve.primes(upTo: Int(integerSquareRoot(UInt64(largestEdges.upperBound)))) : []
         var workspace = GaussianSidePairSearch.PartnerWorkspace()
         var blockStart = largestEdges.lowerBound
         while blockStart <= largestEdges.upperBound {

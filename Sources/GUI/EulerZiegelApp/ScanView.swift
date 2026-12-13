@@ -137,7 +137,7 @@ private struct ScanStatus: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             if viewModel.isScanning || !viewModel.resultDescription.isEmpty {
-                Text("Laufzeit: \(viewModel.elapsed.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated)))")
+                Text("Laufzeit: \(viewModel.elapsed, format: RunDurationFormat.style)")
                     .monospacedDigit()
             }
             Toggle("Nur primitive Ziegel", isOn: $viewModel.onlyPrimitive)
@@ -163,15 +163,9 @@ private struct ScanStatus: View {
         }
     }
 
-    private func timeText(_ duration: Duration, total: Duration) -> String {
-        func seconds(_ value: Duration) -> Double {
-            let parts = value.components
-            return Double(parts.seconds) + Double(parts.attoseconds) / 1e18
-        }
-        let value = seconds(duration)
-        let overall = seconds(total)
-        let fraction = overall > 0 ? value / overall : 0
-        return "\(value.formatted(.number.precision(.fractionLength(1)))) s (\(fraction.formatted(.percent.precision(.fractionLength(0)))))"
+    private func timeText(_ duration: Duration, total: Duration) -> Text {
+        let fraction = total > .zero ? duration / total : 0
+        return Text("\(duration, format: RunDurationFormat.style) (\(fraction, format: .percent.precision(.fractionLength(0))))")
     }
 }
 

@@ -15,7 +15,7 @@ struct PrimePower: Hashable, Sendable {
 /// Für jede Primzahl `p ≤ √hi` werden die Vielfachen im Bereich durchlaufen und `p`
 /// herausgeteilt; ein verbleibender Rest größer 1 ist ein Primfaktor über `√hi`.
 /// Die Faktoren liegen flach in festen Feldern je Wert und sind aufsteigend sortiert.
-struct GaussianFactorSieve {
+struct SegmentedFactorSieve {
     /// Höchstzahl verschiedener Primfaktoren: 2·3·…·29 = 6.469.693.230 übersteigt den Wertebereich.
     static let maximumDistinctPrimes = 9
 

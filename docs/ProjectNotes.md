@@ -114,60 +114,69 @@ Offen für die Fortsetzung:
 
 ## Nächstes
 
-### Geplant [VI, 2026-12-13]
+### Stand und Übergabe [VI, 2026-12-13]
 
-#### Suchwege und Add-ons in Swift organisieren (`experiment/addon-modules`)
+**Teil B `experiment/addon-modules`** (nach `develop` übernommen [VI]).
+Alle Schritte umgesetzt und einzeln committet; Auswertung mit Messungen und
+Explosionsmaß in [AddonModulesAuswertung.md](Experimente/AddonModulesAuswertung.md).
 
-Gauß-„Filter“ sind die eigenen Verfahren der Kandidatenerzeugung (segmentiertes
-Sieb, Masken der unitären Zerlegung, wiederverwendete Puffer, Erzeuger); sie
-werden in Schritt 3 schaltbar. Die Übertragung der Brute-Force-Filter auf Gauß
-ist verworfen (`archive/gauss-filter`).
+1. Add-on-Katalog `Sources/Configuration/AddOnCatalog.swift` (CLI, `--help`, GUI daraus).
+2. Add-ons je Datei unter `Sources/Core/Search/AddOns/`, `RuntimeHooks` zusammengesetzt.
+3. Filter/Strategien als Typen je Verfahren unter `Sources/Core/Search/Filters/`:
+   Brute Force `CombinedFilter<Parity, Residue>` (BF 30–46 % schneller),
+   Gauß `CombinedGaussian<Masks, Factors>`, Euklid `PrimitiveLegPairSource`
+   (`mn`, `mn-step`, `berggren`). Lehre: geöffnete Existentials spezialisieren nicht;
+   Auswahl über `…Work`-Protokolle mit statischem Aufruf je Typ.
+4. Suchwege als Typen (`SearchPath` + `CountsTriplets`, `UsesSidePairTable`,
+   `CountsFilterSteps`), Liste `SearchPaths.all`. Öffentlich `BrickSearchPath`,
+   `BrickSearchOptions` (CLI `--option key=value`, GUI je Achse, Profil
+   `search.options`), Suchvertrag `BrickSearchContract` an jedem Batch.
+   `BrickSearchFilters`/`BrickSearchCapabilities` entfallen; 18 Profile konvertiert.
 
-Die Lernübung `experiment/addon-modules` startet von `develop`. Sie soll
-Gemeinsamkeiten an einer Stelle nutzbar machen und die Eigenheiten bei den
-jeweiligen Suchwegen belassen. An Gauß prüfen, welche Stellen der Einbau eines
-weiteren Suchverfahrens ändern müsste.
+Kontrollwerte: bis 10 Mio. 180.953 Ziegel, 26.809.924 Tripel, Hash der sortierten
+Ziegelliste `d46e8fa4157ca9ec` (alle Varianten). Performance-Tests: Bereiche aus
+`EulerZiegelPerformanceTests/MeasurementRange.swift`, je Test ≈ 0,2 s; Baselines
+gesetzt [VI], Euklid-SidePairs mit 15 % Toleranz (streut 2–6 %). Unter
+`xcodebuild` liegen Euklid-Tests 13–27 % über den in Xcode gesetzten Baselines;
+nur vorher/nachher unter gleichen Bedingungen vergleichen.
 
-Vor der Gestaltung der Schnittstellen für alle sechs Suchwege erfassen, welche
-Kennzahlen im Core ohnehin anfallen, welche günstig ableitbar sind, welche
-eigene Messungen brauchen und welche der Suchweg aus seinem Ablauf nicht
-ermitteln kann. Funde und abgeschlossene Bereiche haben für GUI und CLI dieselbe
-Bedeutung. „Kandidat“ braucht eine Definition je Suchweg. Bei Brute Force kann
-es ein ungeprüftes Seitenpaar sein, bei Gauß ein Paar bereits gültiger Partner
-vor der Prüfung der dritten Fläche.
+- Explosionsmaß kumuliert Binary +59,4 % (nach Integration der Sieb-Umbenennung
+  erneut gemessen; Schwelle +50 % überschritten). Übernahme freigegeben [VI].
+- Diagramme, README und Glossar abgeglichen. Die Laufzeitanzeige in GUI und CLI
+  nutzt Swifts lokalisierten Dauerformatstil mit Millisekunden.
+  GUI-Optionszeilen für alle sechs Suchwege in der nativen `ScanView` gesichtet.
+  Die einzelnen Auswahlwerte und das Öffnen der Menüs sind noch manuell
+  in der App zu prüfen.
 
-1. Katalog `Sources/Configuration/AddOnCatalog.swift` mit beschreibenden Daten je
-   Add-on (JSON-Schlüssel, CLI-Option, GUI-Beschriftung, Art, Standard,
-   allgemein/wegabhängig, KeyPath). CLI-Einlesen, `--help` und GUI-Abschnitte
-   daraus; ein Test gleicht die JSON-Schlüssel mit dem Katalog ab.
-2. Add-ons je Datei unter `Sources/Core/Search/AddOns/`; `RuntimeHooks` setzt sich
-   daraus zusammen (nur äußere Add-ons, Laufzeitschalter); Profiler-Frames prüfen.
-3. Filtertypen aus den Eigenheiten des Algorithmus ableiten. Bei Brute Force
-   die vier Kombinationen aus Parität und Residuen samt Schrittweite der
-   Direktsuche erproben. Bei Gauß von Sieb, Masken und Partnererzeugung ausgehen.
-   Für Euklid die vorhandenen Einschränkungen seiner Tripelerzeugung erfassen.
-   Die Zahl der Spezialisierungen dokumentieren.
-4. Fähigkeitsprotokolle mit der vorhandenen Core-Tabelle vergleichen.
-   Prüfen, ob Fähigkeiten aus den
-   Suchweg-Typen abgeleitet werden können und der Dispatcher dadurch einfacher
-   wird. Die öffentliche API bleibt gleich.
+**Sieb-Umbenennung** (`0f31994` in `develop` übernommen und in Teil B integriert).
+`GaussianFactorSieve` heißt `SegmentedFactorSieve`: Das Sieb ist ein segmentiertes
+Sieb des Eratosthenes und hat mathematisch keinen Bezug zu Gaußschen Zahlen; der
+`Gaussian`-Präfix ist dort irreführend. `GaussianFactorSource` wird zu `FactorSource`,
+weil das Protokoll eine abstrakte Zerlegungsschnittstelle beschreibt, nicht etwas
+spezifisch Gaußsches. `SieveFactors`, `TrialFactors`, `GaussInt`, `GaussianPrimePower`
+sowie alle `Gaussian…`-Typen, die zum Gauß-*Suchweg* gehören
+(`GaussianStrategy`, `GaussianMaskRule`, `CombinedGaussian`, `GaussianSidePairSearch`,
+`GaussianDirectSearch`), behalten ihren Namen.
+Prüfung: Core-Tests grün, CLI-Hash bis 10 Mio. unverändert, kein Einfluss auf Laufzeit.
 
-Zur Lernübung gehören zwei eigenständig mit `swiftc` ausführbare Lernbeispiele.
+**Branch `experiment/search-structure`** (von `experiment/addon-modules`, WIP `ff14fa2`).
+Ziel: Gemeinsamkeiten der sechs Suchwege nutzen.
+1. Hook-Auswahl zentral (`SearchPath.makeWorker`, je Weg nur `prepareRun` und
+   `scanRange`) – umgesetzt, Tests grün, aber Euklid direkt +8 % (0,214 → 0,231 s),
+   Rest unverändert. Nächster Schritt: Ursache suchen (Symbole/Spezialisierung von
+   `EuclidDirectSearch.scan`, Profiler); erst bei ≤ 3 % übernehmen.
+2. SidePairs-Gerüst generisch mit Paarquelle je Verfahren (`EuclidScaledPairs`,
+   `BruteForcePairs<F>`, `GaussianPartners<S>`); `SidePairCollector` geht darin auf.
+3. Ordner je Verfahren: `Search/Euclid/`, `Search/BruteForce/`, `Search/Gaussian/`
+   (Direkt, SidePairs, Achsen); Gemeinsames bleibt in `Search/`.
+   `project.pbxproj` (Core-Liste, CLI-Ausnahmen) nachziehen.
 
-- [ProtocolLesson.swift](Experimente/ProtocolLesson.swift) zeigt Protokolle mit
-  Pflichtanforderungen, Standardverhalten und `associatedtype` für Add-ons,
-  Filter und Suchwege. Das Beispiel vergleicht generische Filter mit `any`
-  bei Filterwahl zur Laufzeit.
-- [CapabilityLesson.swift](Experimente/CapabilityLesson.swift) konkretisiert
-  Schritt 4 mit Fähigkeitsprotokollen. Es zeigt, wie der Compiler etwa die
-  Reservierung für `gaussian/direct` ausschließen kann, weil dieser Suchweg
-  keine Seitenpaartabelle verwendet.
+Prüfung je Schritt: Core-Tests (`xcodebuild test -scheme EulerZiegelCore`),
+Performance-Schema vorher/nachher (Standardwege ±3 %, Euklid SidePairs ±5 %),
+Release-CLI-Hash bis 10 Mio., Explosionsmaß (`/tmp`-Skript neu anlegen: Zeilen,
+Typen, Spezialisierungen per `nm | swift demangle`, Binary, Clean Build).
 
-Je Schritt die Release-Performance gegen die Baselines prüfen und erfolgreiche
-Schritte einzeln committen. Schritte mit nachweisbarer Verlangsamung verwerfen.
-Lesbarkeit, Aufwand für einen weiteren Suchweg, Laufzeit, Spezialisierungen und
-Kompilierzeit in `docs/Experimente/AddonModulesAuswertung.md` festhalten.
-Übernahmeentscheidung [VI].
+**Archiv:** `archive/gauss-filter` (Brute-Force-Filter auf Gauß, 3–6 % langsamer, verworfen).
 
 ### Weitere Punkte
 

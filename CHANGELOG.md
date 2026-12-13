@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- GUI und CLI zeigen Gesamt- und Phasenlaufzeiten mit Swifts lokalisiertem
+  `Duration.UnitsFormatStyle` und drei Nachkommastellen an. SwiftUI formatiert
+  Dauer und Prozentanteil direkt in `Text`.
+- Teil B (`experiment/addon-modules`) nach `develop` übernommen [VI].
+  Die gemessene Zunahme der Core-Framework-Dateigröße um 59,4 % ist akzeptiert.
+
 - Baselines der vier `testEuclidSidePairs…`-Tests mit `maxPercentRegression` 15 %
   statt 10 %: Euklid SidePairs streut mit 2–6 % (Gauß 0,3 %), unabhängig von
   Bereich (600.000, 1 Mio.) und Bereichsgröße (100.000). Unter `xcodebuild`
@@ -76,6 +82,16 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   CLI-Einlesen, `--help`, Einstellungsübersicht und GUI-Abschnitte leiten sich
   daraus ab; Profilformat und Ausgaben unverändert, Core unberührt. Tests
   `AddOnCatalogTests` (Abdeckung, JSON-Schlüssel, CLI-Optionen, Texte).
+
+- Experiment `experiment/rename-sieve`: Das segmentierte Sieb des Eratosthenes
+  heißt `SegmentedFactorSieve` (bisher `GaussianFactorSieve`). 233 Core-Tests
+  bestanden. Beide Gauß-Wege liefern für `1…10.000.000` wie auf `develop`
+  180.953 Ziegel mit identischem SHA-256 der sortierten Ziegellisten und
+  26.809.924 Tripel. Release ohne Add-ons, ein Worker, Bereichsgröße 100.000,
+  je drei abwechselnde Läufe pro Stand: Median direkt 5,867 → 5,846 s,
+  Seitenpaare 6,773 → 6,773 s. Die Abweichungen liegen in der beobachteten Streuung.
+  In `experiment/addon-modules` heißt auch das Protokoll für die
+  Faktorisierungsquelle `FactorSource` (bisher `GaussianFactorSource`).
 
 - Teil A abgeschlossen und aus `docs/ProjectNotes.md` entfernt; die Erkenntnis
   zu den Gauß-„Filtern“ steht in der Einleitung von `experiment/addon-modules` [VI].

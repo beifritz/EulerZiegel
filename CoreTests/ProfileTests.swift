@@ -2,6 +2,16 @@ import Foundation
 import Testing
 import EulerZiegelCore
 
+@Test("Laufzeitformat folgt der Locale", arguments: ["de_DE", "en_US"])
+func localizedRunDuration(identifier: String) {
+    let style = RunDurationFormat.style.locale(Locale(identifier: identifier))
+    let separator = identifier == "de_DE" ? "," : "."
+    #expect(Duration.zero.formatted(style) == "0\(separator)000s")
+    #expect(Duration.milliseconds(125).formatted(style) == "0\(separator)125s")
+    let minutes = identifier == "de_DE" ? "1min" : "1m"
+    #expect(Duration.seconds(61.125).formatted(style) == "\(minutes) 1\(separator)125s")
+}
+
 @Test("CLI verwendet den regionalen Foundation-Zahlenparser")
 func groupedIntegerInput() throws {
     let formatted = 1_234_567.formatted(.number)

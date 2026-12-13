@@ -11,7 +11,7 @@ enum HalfMasks: GaussianMaskRule { static let halvesMasks = true }
 enum AllMasks: GaussianMaskRule { static let halvesMasks = false }
 
 /// Zerlegungsachse: Quelle der Primfaktoren je Kante.
-protocol GaussianFactorSource {
+protocol FactorSource {
     associatedtype Factors: Collection<PrimePower>
     /// Ob die Quelle die Siebprimzahlen bis `√upperBound` braucht.
     static var needsPrimes: Bool { get }
@@ -27,12 +27,12 @@ protocol GaussianFactorSource {
 }
 
 /// Segmentiertes Sieb je Block (Standard).
-struct SieveFactors: GaussianFactorSource {
+struct SieveFactors: FactorSource {
     static let needsPrimes = true
-    private let sieve: GaussianFactorSieve
+    private let sieve: SegmentedFactorSieve
 
     init(block: ClosedRange<Edge>, primes: [Int]) {
-        sieve = GaussianFactorSieve(range: block, primes: primes)
+        sieve = SegmentedFactorSieve(range: block, primes: primes)
     }
 
     @inline(__always) func factors(of a: Edge) -> ArraySlice<PrimePower> {
@@ -41,24 +41,24 @@ struct SieveFactors: GaussianFactorSource {
 }
 
 /// Probedivision je Kante; Referenz und Vergleich zum Sieb.
-struct TrialFactors: GaussianFactorSource {
+struct TrialFactors: FactorSource {
     static let needsPrimes = false
 
     init(block: ClosedRange<Edge>, primes: [Int]) {}
 
     @inline(__always) func factors(of a: Edge) -> [PrimePower] {
-        GaussianFactorSieve.trialFactors(of: a)
+        SegmentedFactorSieve.trialFactors(of: a)
     }
 }
 
 /// Kombination beider Gauß-Achsen; die Varianten entstehen generisch.
 protocol GaussianStrategy {
     associatedtype Masks: GaussianMaskRule
-    associatedtype Factors: GaussianFactorSource
+    associatedtype Factors: FactorSource
 }
 
 /// Kombiniert eine Masken- und eine Zerlegungsregel.
-enum CombinedGaussian<M: GaussianMaskRule, F: GaussianFactorSource>: GaussianStrategy {
+enum CombinedGaussian<M: GaussianMaskRule, F: FactorSource>: GaussianStrategy {
     typealias Masks = M
     typealias Factors = F
 }

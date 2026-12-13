@@ -32,7 +32,7 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable {
     ///   - minimum: Kleinster erlaubter Partner.
     /// - Returns: Partner `minimum ≤ b < a` ohne festgelegte Reihenfolge, jeder genau einmal.
     static func partners(of a: Edge, minimum: Edge) -> [Partner] {
-        partners(of: a, factors: GaussianFactorSieve.trialFactors(of: a), minimum: minimum)
+        partners(of: a, factors: SegmentedFactorSieve.trialFactors(of: a), minimum: minimum)
     }
 
     /// Bestimmt alle kleineren Partner einer Kante aus ihrer Primfaktorzerlegung.
@@ -57,7 +57,7 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable {
 
         /// Legt Puffer für die größtmögliche Zahl verschiedener Primfaktoren an.
         init() {
-            let size = GaussianFactorSieve.maximumDistinctPrimes
+            let size = SegmentedFactorSieve.maximumDistinctPrimes
             primes = Array(repeating: 0, count: size)
             exponents = Array(repeating: 0, count: size)
             used = Array(repeating: 0, count: size)
@@ -187,7 +187,7 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable {
         var pairs = SidePairCollector.SidePairs(repeating: [], count: largestEdges.count)
         var bricks: [Brick] = []
         let minimum = configuration.edges.lowerBound
-        let primes = S.Factors.needsPrimes ? GaussianFactorSieve.primes(upTo: Int(integerSquareRoot(UInt64(largestEdges.upperBound)))) : []
+        let primes = S.Factors.needsPrimes ? SegmentedFactorSieve.primes(upTo: Int(integerSquareRoot(UInt64(largestEdges.upperBound)))) : []
         var workspace = PartnerWorkspace()
         var blockStart = largestEdges.lowerBound
         while blockStart <= largestEdges.upperBound {
