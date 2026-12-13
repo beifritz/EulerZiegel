@@ -101,14 +101,22 @@ Offen für die Fortsetzung:
   Euklid/side-pairs; `gaussian/direct` ist explizit wählbar [VI]. Offen: Baselines
   der neuen Performance-Tests.
 
+## Gauß – unitäre Zerlegung
+
+- Experiment `experiment/gauss-bounds` nach `develop` übernommen [VI]. In beiden Gauß-Wegen
+  wird nur eine Maske pro Komplementpaar berechnet. Bis 10 Mio. stimmen die
+  Ziegel und Seitenpaarzahlen mit `develop` überein. Im Release-Vergleich rund
+  24 % kürzere Laufzeit direkt und 22 % für Seitenpaare (siehe Changelog).
+
 ## Nächstes
 
 ### Geplant [VI, 2026-12-13]
 
 **Teil A: `experiment/gauss-filter`** – verworfen [VI, 2026-12-13]
 
-- Umgesetzt und gemessen: `parity`/`residues` auf der dritten Fläche `b² + c²`
-  beider Gauß-Wege. Gleiche Ziegel (Hash bis 10 Mio.), aber 3–6 % langsamer.
+- Archiviert unter `archive/gauss-filter`: `parity`, `residues` und
+  `filterStatistics` auf der dritten Fläche `b² + c²` beider Gauß-Wege.
+  Gleiche Ziegel (Hash bis 10 Mio.), aber 3–6 % langsamer.
 - Missverständnis: Gauß bringt eigene, strukturelle „Filter“ mit, z. B.
   - Suche auf segmentiertem Sieb,
   - Partner ohne neue Arrays je Kante und Teiler,

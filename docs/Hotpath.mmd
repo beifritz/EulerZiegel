@@ -16,7 +16,7 @@ flowchart TD
     FILTER --> ADD["SidePairCollector.addPair<br/>bisherige Partner derselben großen Kante"]
     WORKERS -->|gaussian| SIEVE["GaussianFactorSieve<br/>Primfaktoren je Block"]
     SIEVE --> STEP
-    STEP -->|"gaussian side-pairs"| PARTNERS["forEachPartner<br/>Teiler k und unitäre Zerlegung<br/>ohne neue Arrays"]
+    STEP -->|"gaussian side-pairs"| PARTNERS["forEachPartner<br/>Teiler k und unitäre Zerlegung<br/>eine Maske pro Komplementpaar<br/>ohne neue Arrays"]
     PARTNERS --> ADD
     ADD --> RESERVE["hooks.reserve<br/>neu belegte Zeile reservieren"]
     RESERVE --> DIAG["Side.perfectFaceDiagonal<br/>Quadratsumme beider Partner"]
@@ -36,7 +36,7 @@ flowchart TD
     MORE -->|nein| FINISH["hooks.finish<br/>Fortschritt 1, Paare optional zählen"]
     FINISH --> RESULT["RangeResult → BrickSearchBatch"]
 
-    STEP -->|"gaussian direct"| BUFFER["forEachPartner in wiederverwendeten Puffer<br/>Tripelzahl += Partnerzahl<br/>keine Seitenpaartabelle, kein reserve"]
+    STEP -->|"gaussian direct"| BUFFER["forEachPartner in wiederverwendeten Puffer<br/>eine Maske pro Komplementpaar<br/>Tripelzahl += Partnerzahl<br/>keine Seitenpaartabelle, kein reserve"]
     BUFFER --> PAIRS["Je Paar b, c der Partner von a<br/>hooks.checkpoint alle 256"]
     PAIRS --> DIAG_D["Side.perfectFaceDiagonal<br/>gleiche Quadratprüfung wie oben"]
     DIAG_D --> MATCH_D{"Ganzzahlige<br/>Flächendiagonale?"}

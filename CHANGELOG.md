@@ -4,6 +4,23 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Eigenständige Optimierung `experiment/gauss-bounds` ab `develop` (`1f49b22`):
+  Beide Gauß-Wege berechnen bei der unitären Zerlegung nur eine Maske pro
+  Komplementpaar. 233 Xcode-Tests bestanden. Für `1…10.000.000` stimmen die
+  180.953 sortierten Ziegel und 26.809.924 Seitenpaare beider Modi mit `develop`
+  überein, für `44…500` ebenso (3 Ziegel, 382 Seitenpaare).
+  Release-CLI, `1…10.000.000`, 1 Worker, Bereichsgröße 100.000, Add-ons aus,
+  je fünf abwechselnde Läufe pro Stand:
+  direkt 7,647 → 5,831 s (−23,7 %; Spannen 7,642–7,746 → 5,792–6,192 s),
+  Seitenpaare 8,685 → 6,750 s (−22,3 %; 8,661–8,775 → 6,728–6,785 s).
+  Nach erfolgreichem Release-Build und 233 bestandenen Core-Tests in `develop`
+  übernommen [VI].
+
+- Teil A `experiment/gauss-filter` [VI]: `parity`, `residues` und
+  `filterStatistics` für die dritte Fläche beider Gauß-Wege erprobt. Bis 10 Mio.
+  identische Ziegel, mit Filtern 3–6 % längere Laufzeit. Verworfen und unter
+  `archive/gauss-filter` archiviert. Weitere Filter je Algorithmus planen.
+
 - Plan für `experiment/gauss-filter` und die Lernübung `experiment/addon-modules`
   in `docs/ProjectNotes.md` unter „Nächstes“ festgehalten [VI].
 

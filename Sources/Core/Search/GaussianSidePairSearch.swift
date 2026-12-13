@@ -117,11 +117,16 @@ enum GaussianSidePairSearch {
     private static func emitGenerators(a: Edge, scale: Int, parts: Int, legIsReal: Bool, minimum: Edge, values: [Int], _ body: (Partner) -> Void) {
         var product = 1
         for index in 0..<parts { product *= values[index] }
-        for mask in 0..<(1 << parts) {
-            var smaller = 1
-            for index in 0..<parts where mask & (1 << index) != 0 { smaller *= values[index] }
-            let larger = product / smaller
-            guard smaller < larger else { continue }
+        // Das höchste Bit bleibt frei: Von jeder Maske und ihrer Komplementmaske
+        // wird genau eine besucht. Danach die Faktoren wie bisher aufsteigend ordnen.
+        let variableParts = parts - 1
+        for mask in 0..<(1 << variableParts) {
+            var selected = 1
+            for index in 0..<variableParts where mask & (1 << index) != 0 { selected *= values[index] }
+            let complement = product / selected
+            guard selected != complement else { continue }
+            let smaller = min(selected, complement)
+            let larger = max(selected, complement)
             let generator = legIsReal
                 ? GaussInt(re: (larger + smaller) / 2, im: (larger - smaller) / 2)
                 : GaussInt(re: larger, im: smaller)
