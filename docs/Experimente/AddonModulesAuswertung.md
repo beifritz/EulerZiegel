@@ -194,6 +194,14 @@ Euklid-Quellen) und Protokoll-Metadaten, nicht aus Kombinatorik. Die Front-Ends
 blieben fast gleich groß (CLI, GUI, Konfiguration: 1.589 → 1.603 Zeilen), obwohl
 sie jetzt alle Optionen aller Verfahren bedienen. Übernahme trotz Schwelle
 entscheidet [VI].
+
+Nachmessung nach Integration der Sieb-Umbenennung: Zwei frische
+`EulerZiegelCore`-Release-Builds für macOS arm64 mit denselben
+`xcodebuild`-Einstellungen ergaben 333.168 Byte für `a913187` und 531.024 Byte
+für den integrierten Stand, gemessen am Framework-Executable. Das entspricht
++59,4 % (+197.856 Byte). Die Überschreitung der 50-%-Schwelle ist damit bestätigt.
+Der Wert beschreibt die Dateigröße des Core-Frameworks. Laufzeit und
+Speicherbedarf der Suche werden getrennt gemessen.
 4. Fähigkeitsprotokolle und Optionen – umgesetzt (öffentliche API, CLI, GUI und
    Profilformat bewusst gebrochen [VI]).
 

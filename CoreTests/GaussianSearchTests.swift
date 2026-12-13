@@ -40,19 +40,19 @@ struct GaussIntTests {
 struct GaussianSidePairSearchTests {
     @Test("Probedivision zerlegt bekannte Werte")
     func trialFactors() {
-        #expect(GaussianFactorSieve.trialFactors(of: 1).isEmpty)
-        #expect(GaussianFactorSieve.trialFactors(of: 360) == [PrimePower(prime: 2, exponent: 3), PrimePower(prime: 3, exponent: 2), PrimePower(prime: 5, exponent: 1)])
-        #expect(GaussianFactorSieve.trialFactors(of: 97) == [PrimePower(prime: 97, exponent: 1)])
-        #expect(GaussianFactorSieve.primes(upTo: 30) == [2, 3, 5, 7, 11, 13, 17, 19, 23, 29])
+        #expect(SegmentedFactorSieve.trialFactors(of: 1).isEmpty)
+        #expect(SegmentedFactorSieve.trialFactors(of: 360) == [PrimePower(prime: 2, exponent: 3), PrimePower(prime: 3, exponent: 2), PrimePower(prime: 5, exponent: 1)])
+        #expect(SegmentedFactorSieve.trialFactors(of: 97) == [PrimePower(prime: 97, exponent: 1)])
+        #expect(SegmentedFactorSieve.primes(upTo: 30) == [2, 3, 5, 7, 11, 13, 17, 19, 23, 29])
     }
 
     @Test("Sieb stimmt mit Probedivision überein",
           arguments: [1...5_000, 999_000...1_001_000, (EulerCore.maximumEdge - 2_000)...EulerCore.maximumEdge])
     func sieveMatchesTrialDivision(range: ClosedRange<Edge>) {
-        let primes = GaussianFactorSieve.primes(upTo: Int(integerSquareRoot(UInt64(range.upperBound))))
-        let sieve = GaussianFactorSieve(range: range, primes: primes)
+        let primes = SegmentedFactorSieve.primes(upTo: Int(integerSquareRoot(UInt64(range.upperBound))))
+        let sieve = SegmentedFactorSieve(range: range, primes: primes)
         for value in range {
-            #expect(Array(sieve.factors(of: value)) == GaussianFactorSieve.trialFactors(of: value))
+            #expect(Array(sieve.factors(of: value)) == SegmentedFactorSieve.trialFactors(of: value))
         }
     }
 
@@ -64,7 +64,7 @@ struct GaussianSidePairSearchTests {
             for b in 1...max(1, (a * a - 1) / 2) where gcd(a, b) == 1 {
                 if perfectSquareRoot(SquareSum(a * a + b * b)) != nil { count += 1 }
             }
-            let omega = GaussianFactorSieve.trialFactors(of: a).count
+            let omega = SegmentedFactorSieve.trialFactors(of: a).count
             let expected = (a % 2 == 1 && a > 1) || a % 4 == 0 ? 1 << (omega - 1) : 0
             #expect(count == expected, "a = \(a)")
         }
@@ -173,7 +173,7 @@ struct GaussianFaceGeneratorTests {
                 #expect(product(face.unit, face.primeFactors) == face.generator)
                 for power in face.primeFactors {
                     let norm = Int(power.prime.norm)
-                    #expect(norm % 4 == 1 && GaussianFactorSieve.trialFactors(of: norm) == [PrimePower(prime: norm, exponent: 1)])
+                    #expect(norm % 4 == 1 && SegmentedFactorSieve.trialFactors(of: norm) == [PrimePower(prime: norm, exponent: 1)])
                 }
             }
         }
@@ -219,7 +219,7 @@ struct GaussianVariantTests {
                 var half: [Int] = []
                 var all: [Int] = []
                 var workspace = GaussianSidePairSearch.PartnerWorkspace()
-                let factors = GaussianFactorSieve.trialFactors(of: a)
+                let factors = SegmentedFactorSieve.trialFactors(of: a)
                 GaussianSidePairSearch.forEachPartner(of: a, factors: factors, minimum: minimum, workspace: &workspace, masks: HalfMasks.self) { half.append($0.low.value) }
                 GaussianSidePairSearch.forEachPartner(of: a, factors: factors, minimum: minimum, workspace: &workspace, masks: AllMasks.self) { all.append($0.low.value) }
                 #expect(half.sorted() == expected, "a = \(a)")

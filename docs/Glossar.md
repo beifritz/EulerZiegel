@@ -22,7 +22,7 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - GaussianSidePairSearch: Experimentelle interne Seitenpaarsuche; bestimmt die Partner jeder größten Kante aus ihrer Primfaktorzerlegung ohne globale Vorbereitung.
 - Unitäre Zerlegung: Aufteilung `x = s·t` mit `gcd(s, t) = 1`; jede Primzahlpotenz geht ganz an `s` oder `t`. Liefert die primitiven Erzeuger einer Kathete ohne Probieren.
 - GaussianDirectSearch: Experimentelle interne Direktsuche (`gaussian/direct`); sammelt die Partner einer Kante in einem wiederverwendeten Puffer und prüft sie paarweise, ohne Seitenpaartabelle.
-- GaussianFactorSieve: Internes segmentiertes Sieb mit vollständiger Primfaktorzerlegung je Wert eines Bereichs.
+- SegmentedFactorSieve: Internes segmentiertes Sieb des Eratosthenes mit vollständiger Primfaktorzerlegung je Wert eines Bereichs.
 - Gaußsche Primzahl: Unzerlegbare Gaußsche Zahl; über 2 liegt `1 + i`, `p ≡ 3 mod 4` bleibt prim, `p ≡ 1 mod 4` zerfällt in `x + y·i` und `y + x·i` mit `x² + y² = p`.
 - Einheit: Gaußsche Zahl der Norm 1 (`1, i, −1, −i`); Zerlegungen gelten bis auf eine Einheit `u`.
 - GaussianFaceGenerator: Interne Herkunft einer Ziegelfläche: Kathetenpaar, `k`, Erzeuger `w`, Einheit und Gaußsche Primzerlegung von `w`; `Brick.gaussianFaceGenerators` liefert sie für alle drei Flächen.
@@ -35,7 +35,7 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - Residuenfilter (`residues`): Optionaler Modulo-16-Vorfilter für Brute Force, unabhängig von `parity` kombinierbar; anschließend folgt die exakte Quadratprüfung.
 
 - Filtertyp (Brute Force): `CombinedFilter<ParityRule, ResidueRule>`; je Kombination eine Spezialisierung der innersten Schleife. Auswahl einmal je Bereich über `BruteForceOptions.withFilter` mit einer `BruteForceFilterWork`.
-- Gauß-Strategie: `CombinedGaussian<GaussianMaskRule, GaussianFactorSource>`; Masken `HalfMasks` (Standard) oder `AllMasks`, Zerlegung `SieveFactors` (Standard) oder `TrialFactors`. Wahl über die Optionen `masks` und `factors`.
+- Gauß-Strategie: `CombinedGaussian<GaussianMaskRule, FactorSource>`; Masken `HalfMasks` (Standard) oder `AllMasks`, Zerlegung `SieveFactors` (Standard) oder `TrialFactors`. Wahl über die Optionen `masks` und `factors`.
 - Euklid-Erzeugung (`PrimitiveLegPairSource`): `EuclidAllN` (m/n mit Paritäts- und ggT-Prüfung), `EuclidOddStep` (n in Zweierschritten, nur ggT), `BerggrenTree` (drei Matrizen ab (3, 4, 5), ohne ggT); Option `generator`.
 
 - SearchDispatcher: Interne Auswahl und Vorbereitung der Bereichsfunktion.

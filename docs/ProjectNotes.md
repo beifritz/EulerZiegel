@@ -141,10 +141,22 @@ gesetzt [VI], Euklid-SidePairs mit 15 % Toleranz (streut 2–6 %). Unter
 nur vorher/nachher unter gleichen Bedingungen vergleichen.
 
 Offen:
-- Explosionsmaß kumuliert Binary +59 % (Schwelle +50 % überschritten);
+- Explosionsmaß kumuliert Binary +59,4 % (nach Integration der Sieb-Umbenennung
+  erneut gemessen; Schwelle +50 % überschritten);
   Übernahme nach `develop` entscheidet [VI].
 - Vor Übernahme: Diagramme, README und Glossar gegen den Stand prüfen
   (in Schritt 4 nachgezogen), GUI-Optionsauswahl in der App sichten.
+
+**Sieb-Umbenennung** (`0f31994` in `develop` übernommen und in Teil B integriert).
+`GaussianFactorSieve` heißt `SegmentedFactorSieve`: Das Sieb ist ein segmentiertes
+Sieb des Eratosthenes und hat mathematisch keinen Bezug zu Gaußschen Zahlen; der
+`Gaussian`-Präfix ist dort irreführend. `GaussianFactorSource` wird zu `FactorSource`,
+weil das Protokoll eine abstrakte Zerlegungsschnittstelle beschreibt, nicht etwas
+spezifisch Gaußsches. `SieveFactors`, `TrialFactors`, `GaussInt`, `GaussianPrimePower`
+sowie alle `Gaussian…`-Typen, die zum Gauß-*Suchweg* gehören
+(`GaussianStrategy`, `GaussianMaskRule`, `CombinedGaussian`, `GaussianSidePairSearch`,
+`GaussianDirectSearch`), behalten ihren Namen.
+Prüfung: Core-Tests grün, CLI-Hash bis 10 Mio. unverändert, kein Einfluss auf Laufzeit.
 
 **Branch `experiment/search-structure`** (von `experiment/addon-modules`, WIP `ff14fa2`).
 Ziel: Gemeinsamkeiten der sechs Suchwege nutzen.
