@@ -517,3 +517,28 @@ func signpostsKeepResults(algorithm: BrickSearchAlgorithm) async throws {
     #expect(plain.0 == marked.0 && plain.1 == marked.1)
     #expect(plain.0.count == 10)
 }
+
+@Suite("Brute-Force-Filter als Typen")
+struct BruteForceFilterTypeTests {
+    /// Zählt Abweichungen eines Filtertyps von der Laufzeitreferenz `BrickSearchFilters`.
+    private struct Mismatches: BruteForceFilterWork {
+        let filters: BrickSearchFilters
+
+        func run<F: BruteForceFilter>(_ filter: F.Type) -> Int {
+            var count = F.Parity.skipsOddPairs == filters.contains(.parity) ? 0 : 1
+            for a in 1...40 {
+                for b in 1...40 where F.Parity.allows(a, b) != filters.allowsParity(a, b) { count += 1 }
+            }
+            for value in SquareSum(0)...SquareSum(512) where F.Residue.allows(value) != filters.allowsSquareCandidate(value) {
+                count += 1
+            }
+            return count
+        }
+    }
+
+    @Test("Alle vier Kombinationen entsprechen der Laufzeitreferenz",
+          arguments: [BrickSearchFilters(), .parity, .residues, [.parity, .residues]])
+    func typesMatchRuntime(filters: BrickSearchFilters) throws {
+        #expect(try filters.withBruteForceFilter(Mismatches(filters: filters)) == 0)
+    }
+}

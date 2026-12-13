@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- `experiment/addon-modules` Schritt 3a: Brute-Force-Filter als Typen
+  (`ParityRule` × `ResidueRule` → `CombinedFilter`), Auswahl je Bereich über
+  `withBruteForceFilter`. Gleiche Ziegel (Hash, alle 4 Filter × 2 Modi bis
+  30.000); Performance-Schema BF direct −46 %, BF side-pairs −30 %,
+  Filterstatistik −16 %. Lehre: geöffnete Existentials spezialisieren nicht.
+
 - `experiment/addon-modules` Schritt 2: Add-ons je Datei unter
   `Sources/Core/Search/AddOns/`; `RuntimeHooks` setzt sich aus
   `CancellationAddOn`, `ProgressAddOn`, `TripletCountAddOn` und

@@ -8,15 +8,27 @@ enum BruteForceSidePairSearch {
     /// - Returns: Anzahl der Seitenpaare, sofern gezählt, und Ziegel ohne festgelegte Reihenfolge.
     /// - Throws: CancellationError bei Task-Abbruch, sofern die Hooks ihn prüfen.
     static func searchSidePairs<H: SearchHooks>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
-        var pairs = SidePairCollector.SidePairs(repeating: [], count: largestEdges.count)
-        var bricks: [Brick] = []
-        try findPairs(configuration: configuration, largestEdges: largestEdges,
-                      pairs: &pairs, bricks: &bricks, hooks: hooks)
+        // Filtertyp einmal je Bereich wählen; die innerste Schleife wird je Typ spezialisiert.
+        let (pairs, bricks) = try configuration.filters.withBruteForceFilter(FindPairs(configuration: configuration, largestEdges: largestEdges, hooks: hooks))
         return (try hooks.finish(pairs: pairs), bricks)
     }
 
-    /// Findet Seitenpaare durch direkte Prüfung ihrer Flächendiagonale.
-    private static func findPairs<H: SearchHooks>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, pairs: inout SidePairCollector.SidePairs, bricks: inout [Brick], hooks: H) throws {
+    /// Paarsuche eines Bereichs, je Filtertyp spezialisiert.
+    private struct FindPairs<H: SearchHooks>: BruteForceFilterWork {
+        let configuration: BrickSearchConfiguration
+        let largestEdges: ClosedRange<Edge>
+        let hooks: H
+
+        func run<F: BruteForceFilter>(_ filter: F.Type) throws -> (SidePairCollector.SidePairs, [Brick]) {
+            var pairs = SidePairCollector.SidePairs(repeating: [], count: largestEdges.count)
+            var bricks: [Brick] = []
+            try findPairs(configuration: configuration, largestEdges: largestEdges, pairs: &pairs, bricks: &bricks, hooks: hooks, filter: filter)
+            return (pairs, bricks)
+        }
+    }
+
+    /// Findet Seitenpaare durch direkte Prüfung ihrer Flächendiagonale; Filter als Typ `F`.
+    private static func findPairs<H: SearchHooks, F: BruteForceFilter>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, pairs: inout SidePairCollector.SidePairs, bricks: inout [Brick], hooks: H, filter: F.Type) throws {
         let minimum = configuration.edges.lowerBound
         for a in largestEdges {
             try hooks.step(a - largestEdges.lowerBound, of: largestEdges.count)
@@ -25,10 +37,10 @@ enum BruteForceSidePairSearch {
             let square = high.square
             for b in minimum..<a {
                 hooks.countFilter(.candidate)
-                guard configuration.filters.allowsParity(a, b) else { hooks.countFilter(.parityRejected); continue }
+                guard F.Parity.allows(a, b) else { hooks.countFilter(.parityRejected); continue }
                 let low = Side(b)
                 let sum = square + low.square
-                guard configuration.filters.allowsSquareCandidate(sum) else { hooks.countFilter(.residueRejected); continue }
+                guard F.Residue.allows(sum) else { hooks.countFilter(.residueRejected); continue }
                 hooks.countFilter(.squareCheck)
                 if perfectSquareRoot(sum) != nil {
                     hooks.countFilter(.hit)

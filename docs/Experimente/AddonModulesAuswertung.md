@@ -106,5 +106,46 @@ Alle Stände liegen gleichauf, auch der Stand, in dem die Baseline entstand.
 Es gibt also keine Code-Regression; die Abweichung kommt aus den
 Messbedingungen (Baseline vermutlich in Xcode bei anderer Last/Energielage,
 hier `xcodebuild`). Die Baseline neu zu setzen entscheidet [VI].
-3. Filtertypen je Algorithmus – offen.
+3. Filtertypen je Algorithmus – Brute Force umgesetzt, Gauß offen.
+
+   **3a Brute Force** (`Sources/Core/Search/Filters/BruteForceFilters.swift`):
+   zwei Achsen als Protokolle (`ParityRule`: `AnyParity`/`NoOddPairs`,
+   `ResidueRule`: `AnyResidue`/`SquareResidues`), Kombination generisch
+   `CombinedFilter<P, R>`; die vier Namen `NoFilter` … `ParityResidueFilter`
+   sind nur Typaliase. Auswahl über `BrickSearchFilters.withBruteForceFilter`
+   (eine Verzweigung für die Achse) mit einer kleinen `BruteForceFilterWork`
+   je Suchweg.
+
+   Lehre: Ein geöffnetes Existential (`any BruteForceFilter.Type` an eine
+   generische Funktion) erzeugt **keine** Spezialisierung; es lief nur die
+   unspezialisierte Fassung mit Witness-Tabellen. Erst der statische Aufruf
+   je Typ in der Verzweigung spezialisiert.
+
+   Release-CLI, 1…30.000, Add-ons aus, je ein Lauf (alt → neu), Ziegel und
+   Hash in allen 16 Läufen identisch (492, `f201d4c5ca40`):
+
+   | Filter | direct | side-pairs |
+   | --- | --- | --- |
+   | none | 1,295 → 0,690 s | 0,743 → 0,513 s |
+   | parity | 0,967 → 0,651 s | 0,687 → 0,492 s |
+   | residues | 1,432 → 0,820 s | 0,787 → 0,550 s |
+   | parity, residues | 1,085 → 0,961 s | 0,880 → 0,554 s |
+
+   Performance-Schema: BruteForceDirect 1,259 → 0,681 s (−46 %),
+   BruteForceSidePairs 0,718 → 0,503 s (−30 %), …FilterStatistics
+   1,697 → 1,429 s (−16 %); Euklid und Gauß unverändert (±2 %).
+   Der Gewinn entsteht auch ohne Filter, weil die Laufzeitabfrage
+   `filters.contains(_:)` aus der innersten Schleife verschwindet.
+   Beobachtung: `residues` kostet nach dem Umbau mehr, als er spart
+   (direct 0,820 gegenüber 0,690 s ohne Filter).
+
+## Explosionsmaß
+
+Clean Build `EulerZiegelCore` Release; Zeilen und Typen in `Sources/Core/Search`;
+Spezialisierungen = Symbole „generic specialization“ der Suchfunktionen.
+
+| Stand | Zeilen | Typen | Spezialisierungen | Binary (Byte) | Build (s) |
+| --- | --- | --- | --- | --- | --- |
+| nach Schritt 2 (`a913187`) | 1.084 | 24 | 20 | 333.776 | 10 |
+| 3a Brute Force | 1.211 (+12 %) | 33 | 38 | 381.712 (+14 %) | 8 |
 4. Fähigkeitsprotokolle – offen.

@@ -40,7 +40,7 @@ flowchart TD
     HOOKS -.-> PAIRS_G
     HOOKS -.-> DIRECT_G
     HOOKS -.->|reserve| COLLECT
-    FILTERS["BrickSearchFilters<br/>parity, residues"]
+    FILTERS["BrickSearchFilters<br/>parity, residues<br/>als Typen: CombinedFilter&lt;Parity, Residue&gt;<br/>withBruteForceFilter"]
     FILTERS -.-> DIRECT_B
     FILTERS -.-> PAIRS_B
 

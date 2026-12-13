@@ -33,6 +33,7 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - Paritätsfilter (`parity`): Vermeidet bei Brute Force zwei ungerade Kanten; der direkte Weg verwendet Paritätsschritte.
 - Residuenfilter (`residues`): Optionaler Modulo-16-Vorfilter für Brute Force, unabhängig von `parity` kombinierbar; anschließend folgt die exakte Quadratprüfung.
 
+- Filtertyp (Brute Force): `CombinedFilter<ParityRule, ResidueRule>`; je Kombination eine Spezialisierung der innersten Schleife. Auswahl einmal je Bereich über `BrickSearchFilters.withBruteForceFilter` mit einer `BruteForceFilterWork`.
 - MN-Filter: Für Euklid/MN sind derzeit keine optionalen Filter verfügbar; die Paritäts- und Residuenfilter sind für Brute Force wählbar.
 
 - SearchDispatcher: Interne Auswahl und Vorbereitung der Bereichsfunktion.
