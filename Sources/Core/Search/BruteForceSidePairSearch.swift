@@ -55,33 +55,12 @@ enum BruteForceSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSt
         }
     }
 
-    /// Bereitet die Bereichsfunktion für den Suchlauf vor.
-    ///
-    /// Die Hook-Variante wird einmal je Lauf gewählt und getrennt spezialisiert.
-    /// - Parameters:
-    ///   - configuration: Globale Suchkonfiguration.
-    ///   - addOns: Add-on-Einstellungen; ausgeschaltet läuft die Grundfunktion.
-    /// - Returns: Bereichsfunktion für die direkte Paarprüfung.
-    /// - Throws: `CancellationError` bei Task-Abbruch.
+    static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: BrickSearchConfiguration, prepared: Void, hooks: H) throws -> RangeResult {
+        let result = try searchSidePairs(configuration: configuration, largestEdges: range, hooks: hooks)
+        return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount)
+    }
+
     static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
-        try Task.checkCancellation()
-        guard addOns.enabled else {
-            return { range in
-                let result = try searchSidePairs(configuration: configuration, largestEdges: range, hooks: NoHooks())
-                return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount)
-            }
-        }
-        guard addOns.filterStatistics else {
-            return { range in
-                let result = try searchSidePairs(configuration: configuration, largestEdges: range, hooks: RuntimeHooks(addOns, range: range))
-                return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount)
-            }
-        }
-        return { range in
-            let hooks = FilterCountingHooks(RuntimeHooks(addOns, range: range))
-            let result = try searchSidePairs(configuration: configuration, largestEdges: range, hooks: hooks)
-            return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount,
-                               filterStatistics: hooks.filterStatistics)
-        }
+        try makeWorker(configuration, addOns: addOns)
     }
 }

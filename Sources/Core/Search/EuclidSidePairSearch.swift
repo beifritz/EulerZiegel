@@ -72,27 +72,17 @@ enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable {
         }
     }
 
-    /// Bereitet die Bereichsfunktion für den Suchlauf vor.
-    ///
-    /// Die primitiven Paare entstehen einmal je Lauf mit fester Abbruchprüfung;
-    /// die Hook-Variante wird einmal gewählt und getrennt spezialisiert.
-    /// - Parameters:
-    ///   - configuration: Globale Suchkonfiguration.
-    ///   - addOns: Add-on-Einstellungen; ausgeschaltet läuft die Grundfunktion.
-    /// - Returns: Bereichsfunktion mit vorbereiteten primitiven Paaren.
-    /// - Throws: `CancellationError` bei Task-Abbruch.
+    /// Primitive Paare einmal je Lauf, mit fester Abbruchprüfung.
+    static func prepareRun(_ configuration: BrickSearchConfiguration) throws -> [LegPair] {
+        try configuration.withPrimitiveSource(PrimitivePairsWork(maxEdge: configuration.edges.upperBound))
+    }
+
+    static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: BrickSearchConfiguration, prepared: [LegPair], hooks: H) throws -> RangeResult {
+        let result = try searchSidePairs(configuration: configuration, largestEdges: range, primitives: prepared, hooks: hooks)
+        return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount)
+    }
+
     static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
-        try Task.checkCancellation()
-        let primitives = try configuration.withPrimitiveSource(PrimitivePairsWork(maxEdge: configuration.edges.upperBound))
-        guard addOns.enabled else {
-            return { range in
-                let result = try searchSidePairs(configuration: configuration, largestEdges: range, primitives: primitives, hooks: NoHooks())
-                return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount)
-            }
-        }
-        return { range in
-            let result = try searchSidePairs(configuration: configuration, largestEdges: range, primitives: primitives, hooks: RuntimeHooks(addOns, range: range))
-            return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount)
-        }
+        try makeWorker(configuration, addOns: addOns)
     }
 }

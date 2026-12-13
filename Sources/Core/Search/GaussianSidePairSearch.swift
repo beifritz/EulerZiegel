@@ -204,26 +204,12 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable {
         return (try hooks.finish(pairs: pairs), bricks)
     }
 
-    /// Bereitet die Bereichsfunktion für den Suchlauf vor.
-    ///
-    /// Die Hook-Variante wird einmal je Lauf gewählt, damit jede Variante
-    /// getrennt spezialisiert wird.
-    /// - Parameters:
-    ///   - configuration: Globale Suchkonfiguration.
-    ///   - addOns: Add-on-Einstellungen; ausgeschaltet läuft die Grundfunktion.
-    /// - Returns: Bereichsfunktion ohne globale Vorberechnung.
-    /// - Throws: `CancellationError` bei Task-Abbruch.
+    static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: BrickSearchConfiguration, prepared: Void, hooks: H) throws -> RangeResult {
+        let result = try searchSidePairs(configuration: configuration, largestEdges: range, hooks: hooks)
+        return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount)
+    }
+
     static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
-        try Task.checkCancellation()
-        guard addOns.enabled else {
-            return { range in
-                let result = try searchSidePairs(configuration: configuration, largestEdges: range, hooks: NoHooks())
-                return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount)
-            }
-        }
-        return { range in
-            let result = try searchSidePairs(configuration: configuration, largestEdges: range, hooks: RuntimeHooks(addOns, range: range))
-            return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount)
-        }
+        try makeWorker(configuration, addOns: addOns)
     }
 }

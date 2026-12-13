@@ -132,21 +132,16 @@ enum EuclidDirectSearch: CountsTriplets {
         return RangeResult(largestEdgeRange: largestEdges, bricks: bricks, sidePairCount: hooks.finish(count: count))
     }
 
-    /// Bereitet die Bereichsfunktion für den Suchlauf vor.
-    ///
-    /// Der Tripelgraph entsteht einmal je Lauf mit fester Abbruchprüfung;
-    /// die Hook-Variante wird einmal gewählt und getrennt spezialisiert.
-    /// - Parameters:
-    ///   - configuration: Globale Suchkonfiguration.
-    ///   - addOns: Add-on-Einstellungen; ausgeschaltet läuft die Grundfunktion.
-    /// - Returns: Bereichsfunktion mit vorbereitetem Tripelgraphen.
-    /// - Throws: `CancellationError` bei Task-Abbruch.
+    /// Tripelgraph einmal je Lauf, mit fester Abbruchprüfung.
+    static func prepareRun(_ configuration: BrickSearchConfiguration) throws -> Prepared {
+        try configuration.withPrimitiveSource(PrepareWork(aStart: configuration.edges.lowerBound, aEnd: configuration.edges.upperBound))
+    }
+
+    static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: BrickSearchConfiguration, prepared: Prepared, hooks: H) throws -> RangeResult {
+        try scan(prepared, largestEdges: range, hooks: hooks)
+    }
+
     static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
-        try Task.checkCancellation()
-        let prepared = try configuration.withPrimitiveSource(PrepareWork(aStart: configuration.edges.lowerBound, aEnd: configuration.edges.upperBound))
-        guard addOns.enabled else {
-            return { range in try scan(prepared, largestEdges: range, hooks: NoHooks()) }
-        }
-        return { range in try scan(prepared, largestEdges: range, hooks: RuntimeHooks(addOns, range: range)) }
+        try makeWorker(configuration, addOns: addOns)
     }
 }

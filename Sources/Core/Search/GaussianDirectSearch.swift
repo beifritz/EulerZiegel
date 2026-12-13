@@ -69,19 +69,11 @@ enum GaussianDirectSearch: CountsTriplets {
         return RangeResult(largestEdgeRange: largestEdges, bricks: bricks, sidePairCount: hooks.finish(count: count))
     }
 
-    /// Bereitet die Bereichsfunktion für den Suchlauf vor.
-    ///
-    /// Die Hook-Variante wird einmal je Lauf gewählt und getrennt spezialisiert.
-    /// - Parameters:
-    ///   - configuration: Globale Suchkonfiguration.
-    ///   - addOns: Add-on-Einstellungen; ausgeschaltet läuft die Grundfunktion.
-    /// - Returns: Bereichsfunktion ohne globale Vorberechnung.
-    /// - Throws: `CancellationError` bei Task-Abbruch.
+    static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: BrickSearchConfiguration, prepared: Void, hooks: H) throws -> RangeResult {
+        try scan(configuration: configuration, largestEdges: range, hooks: hooks)
+    }
+
     static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
-        try Task.checkCancellation()
-        guard addOns.enabled else {
-            return { range in try scan(configuration: configuration, largestEdges: range, hooks: NoHooks()) }
-        }
-        return { range in try scan(configuration: configuration, largestEdges: range, hooks: RuntimeHooks(addOns, range: range)) }
+        try makeWorker(configuration, addOns: addOns)
     }
 }
