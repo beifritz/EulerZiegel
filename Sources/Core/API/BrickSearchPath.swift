@@ -151,10 +151,22 @@ extension BrickSearchAddOns {
     /// - Returns: Wirkungslose Add-ons in fester Reihenfolge; leer bei ausgeschaltetem Hauptschalter.
     public func ineffective(for configuration: BrickSearchConfiguration) -> [BrickSearchAddOn] {
         guard enabled else { return [] }
-        let active: [BrickSearchAddOn: Bool] = [
-            .cancellation: cancellation, .progress: progress != nil, .signposts: signposts,
-            .tripletCount: tripletCount, .sidePairCapacity: sidePairCapacity > 0, .filterStatistics: filterStatistics
-        ]
-        return BrickSearchAddOn.allCases.filter { active[$0] == true && !configuration.path.addOns.contains($0) }
+        return BrickSearchAddOn.allCases.filter { isSwitchedOn($0) && !configuration.path.addOns.contains($0) }
+    }
+
+    /// Ob ein einzelnes Add-on eingeschaltet ist, unabhängig vom Hauptschalter.
+    ///
+    /// Der vollständige `switch` erzwingt beim Kompilieren einen Fall für jedes neue Add-on.
+    /// - Parameter addOn: Add-on.
+    /// - Returns: Schalterwert, Fortschrittsobjekt vorhanden bzw. Reservierung größer 0.
+    public func isSwitchedOn(_ addOn: BrickSearchAddOn) -> Bool {
+        switch addOn {
+        case .cancellation: cancellation
+        case .progress: progress != nil
+        case .signposts: signposts
+        case .tripletCount: tripletCount
+        case .sidePairCapacity: sidePairCapacity > 0
+        case .filterStatistics: filterStatistics
+        }
     }
 }
