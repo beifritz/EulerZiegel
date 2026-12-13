@@ -46,28 +46,33 @@ enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable {
     /// - Returns: Anzahl der Seitenpaare, sofern gezählt, und Ziegel ohne festgelegte Reihenfolge.
     /// - Throws: CancellationError bei Task-Abbruch, sofern die Hooks ihn prüfen.
     static func searchSidePairs<H: SearchHooks>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, primitives: [LegPair], hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
-        var pairs = SidePairCollector.SidePairs(repeating: [], count: largestEdges.count)
-        var bricks: [Brick] = []
-        try scalePairs(configuration: configuration, largestEdges: largestEdges, primitives: primitives,
-                       pairs: &pairs, bricks: &bricks, hooks: hooks)
-        return (try hooks.finish(pairs: pairs), bricks)
+        try SidePairTable.scan(largestEdges, source: EuclidScaledPairs(minimum: configuration.edges.lowerBound, largestEdges: largestEdges, primitives: primitives), hooks: hooks)
     }
 
-    /// Skaliert primitive Kathetenpaare in den Bereich der größten Kante.
-    private static func scalePairs<H: SearchHooks>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, primitives: [LegPair], pairs: inout SidePairCollector.SidePairs, bricks: inout [Brick], hooks: H) throws {
-        let minimum = configuration.edges.lowerBound
-        for (index, pair) in primitives.enumerated() {
-            try hooks.step(index, of: primitives.count)
-            // Oberhalb des Bereichs gibt es keinen positiven Skalierungsfaktor.
-            guard pair.high.value <= largestEdges.upperBound else { continue }
-            let first = (largestEdges.lowerBound - 1) / pair.high.value + 1
-            let last = largestEdges.upperBound / pair.high.value
-            guard first <= last else { continue }
-            for scale in first...last {
-                let low = pair.low.value * scale
-                guard low >= minimum else { continue }
-                let high = pair.high.value * scale
-                SidePairCollector.addPair(LegPair(high: high, low: low), firstEdge: largestEdges.lowerBound, pairs: &pairs, bricks: &bricks, hooks: hooks)
+    /// Paarquelle: skaliert primitive Kathetenpaare in den Bereich der größten Kante.
+    struct EuclidScaledPairs: SidePairSource {
+        /// Kleinste erlaubte Kathete.
+        let minimum: Edge
+        /// Bereich der größten Kante.
+        let largestEdges: ClosedRange<Edge>
+        /// Einmalig vorbereitete primitive Kathetenpaare.
+        let primitives: [LegPair]
+
+        @inline(__always)
+        func collect<H: SearchHooks>(into table: inout SidePairTable, hooks: H) throws {
+            for (index, pair) in primitives.enumerated() {
+                try hooks.step(index, of: primitives.count)
+                // Oberhalb des Bereichs gibt es keinen positiven Skalierungsfaktor.
+                guard pair.high.value <= largestEdges.upperBound else { continue }
+                let first = (largestEdges.lowerBound - 1) / pair.high.value + 1
+                let last = largestEdges.upperBound / pair.high.value
+                guard first <= last else { continue }
+                for scale in first...last {
+                    let low = pair.low.value * scale
+                    guard low >= minimum else { continue }
+                    let high = pair.high.value * scale
+                    table.add(LegPair(high: high, low: low), hooks: hooks)
+                }
             }
         }
     }

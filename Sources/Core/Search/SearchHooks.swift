@@ -30,7 +30,7 @@ protocol SearchHooks {
     /// - Parameter pairs: Partnerlisten des Bereichs.
     /// - Returns: Anzahl der Seitenpaare, sofern gezählt.
     /// - Throws: `CancellationError` bei Task-Abbruch während der Zählung.
-    func finish(pairs: SidePairCollector.SidePairs) throws -> Int?
+    func finish(pairs: SidePairTable.Rows) throws -> Int?
 
     /// Schließt einen Bereich mit selbst gezählten Tripeln ab.
     /// - Parameter count: Gezählte Tripel; ohne `countsTriplets` bedeutungslos.
@@ -59,7 +59,7 @@ struct NoHooks: SearchHooks {
     @inline(__always) func checkpoint(_ index: Int) throws {}
     @inline(__always) var countsTriplets: Bool { false }
     @inline(__always) func reserve(_ row: inout [Side]) {}
-    @inline(__always) func finish(pairs: SidePairCollector.SidePairs) throws -> Int? { nil }
+    @inline(__always) func finish(pairs: SidePairTable.Rows) throws -> Int? { nil }
     @inline(__always) func finish(count: Int) -> Int? { nil }
     @inline(__always) func countFilter(_ event: FilterEvent) {}
     @inline(__always) var filterStatistics: BrickSearchFilterStatistics? { nil }

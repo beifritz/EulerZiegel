@@ -147,8 +147,11 @@ Gemeinsamkeiten der sechs Suchwege.
    Ein Experimentlauf lag weiterhin über seiner gespeicherten
    XCTest-Baseline (+11 % gegenüber erlaubten +10 %). Die Baseline-Dateien
    und Toleranzen blieben unverändert.
-2. SidePairs-Gerüst generisch mit Paarquelle je Verfahren (`EuclidScaledPairs`,
-   `BruteForcePairs<F>`, `GaussianPartners<S>`); `SidePairCollector` geht darin auf.
+2. SidePairs-Gerüst generisch mit Paarquelle je Verfahren – umgesetzt:
+   `SidePairTable.scan` mit `SidePairSource` (`EuclidScaledPairs`,
+   `BruteForcePairs<F>`, `GaussianPartners<S>`); `SidePairCollector` ist darin
+   aufgegangen. Ergebnisse identisch, Laufzeit in Toleranz, Binary −0,4 %
+   (Messwerte im Changelog).
 3. Ordner je Verfahren: `Search/Euclid/`, `Search/BruteForce/`, `Search/Gaussian/`
    (Direkt, SidePairs, Achsen); Gemeinsames bleibt in `Search/`.
    `project.pbxproj` (Core-Liste, CLI-Ausnahmen) nachziehen.

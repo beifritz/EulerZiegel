@@ -56,7 +56,7 @@ enum GaussianDirectSearch: CountsTriplets {
                 }
                 if hooks.countsTriplets { count += partners.count }
                 guard partners.count >= 2 else { continue }
-                // Gleiche Reihenfolge wie SidePairCollector: neuer Partner gegen alle früheren.
+                // Gleiche Reihenfolge wie SidePairTable.add: neuer Partner gegen alle früheren.
                 for i in 1..<partners.count {
                     try hooks.checkpoint(i)
                     for j in 0..<i where partners[i].perfectFaceDiagonal(with: partners[j]) != nil {

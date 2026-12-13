@@ -4,6 +4,17 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- `experiment/search-structure`, Schritt 2: Gemeinsames SidePairs-Gerüst
+  `SidePairTable.scan` mit Paarquelle je Verfahren (`SidePairSource`:
+  `EuclidScaledPairs`, `BruteForcePairs<F>`, `GaussianPartners<S>`).
+  `SidePairCollector` geht in `SidePairTable` auf (`Rows`, `add`).
+  Core-Tests grün; Ergebnisse vor/nach identisch (Euklid und Gauß SidePairs
+  bis 10 Mio.: 180.953 Ziegel, 26.809.924 Tripel; Brute Force bis 30.000).
+  Release-Performance-Schema (je zwei abwechselnde Läufe) für alle
+  SidePairs-Tests innerhalb ±3,5 %. CLI-Vergleich (ein Worker, fünf Läufe,
+  Median): Euklid −8,8 %, Gauß −0,2 %, Brute Force +0,2 %.
+  Core-Framework 533.792 → 531.808 Byte, 173 → 171 Spezialisierungen.
+
 - `experiment/search-structure`, Schritt 5.1: Die Hook-Auswahl für
   `NoHooks` und `RuntimeHooks` ist gemeinsam. Nur Suchwege mit
   `CountsFilterSteps` erzeugen einen Worker mit `FilterCountingHooks`.

@@ -14,8 +14,7 @@ enum BruteForceSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSt
     /// - Throws: CancellationError bei Task-Abbruch, sofern die Hooks ihn prüfen.
     static func searchSidePairs<H: SearchHooks>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
         // Filtertyp einmal je Bereich wählen; die innerste Schleife wird je Typ spezialisiert.
-        let (pairs, bricks) = try BruteForceOptions.withFilter(configuration.options, FindPairs(configuration: configuration, largestEdges: largestEdges, hooks: hooks))
-        return (try hooks.finish(pairs: pairs), bricks)
+        try BruteForceOptions.withFilter(configuration.options, FindPairs(configuration: configuration, largestEdges: largestEdges, hooks: hooks))
     }
 
     /// Paarsuche eines Bereichs, je Filtertyp spezialisiert.
@@ -24,32 +23,36 @@ enum BruteForceSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSt
         let largestEdges: ClosedRange<Edge>
         let hooks: H
 
-        func run<F: BruteForceFilter>(_ filter: F.Type) throws -> (SidePairCollector.SidePairs, [Brick]) {
-            var pairs = SidePairCollector.SidePairs(repeating: [], count: largestEdges.count)
-            var bricks: [Brick] = []
-            try findPairs(configuration: configuration, largestEdges: largestEdges, pairs: &pairs, bricks: &bricks, hooks: hooks, filter: filter)
-            return (pairs, bricks)
+        func run<F: BruteForceFilter>(_ filter: F.Type) throws -> (sidePairCount: Int?, bricks: [Brick]) {
+            try SidePairTable.scan(largestEdges, source: BruteForcePairs<F>(minimum: configuration.edges.lowerBound, largestEdges: largestEdges), hooks: hooks)
         }
     }
 
-    /// Findet Seitenpaare durch direkte Prüfung ihrer Flächendiagonale; Filter als Typ `F`.
-    private static func findPairs<H: SearchHooks, F: BruteForceFilter>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, pairs: inout SidePairCollector.SidePairs, bricks: inout [Brick], hooks: H, filter: F.Type) throws {
-        let minimum = configuration.edges.lowerBound
-        for a in largestEdges {
-            try hooks.step(a - largestEdges.lowerBound, of: largestEdges.count)
-            guard minimum < a else { continue }
-            let high = Side(a)
-            let square = high.square
-            for b in minimum..<a {
-                hooks.countFilter(.candidate)
-                guard F.Parity.allows(a, b) else { hooks.countFilter(.parityRejected); continue }
-                let low = Side(b)
-                let sum = square + low.square
-                guard F.Residue.allows(sum) else { hooks.countFilter(.residueRejected); continue }
-                hooks.countFilter(.squareCheck)
-                if perfectSquareRoot(sum) != nil {
-                    hooks.countFilter(.hit)
-                    SidePairCollector.addPair(LegPair(high: a, low: b), firstEdge: largestEdges.lowerBound, pairs: &pairs, bricks: &bricks, hooks: hooks)
+    /// Paarquelle: findet Seitenpaare durch direkte Prüfung ihrer Flächendiagonale; Filter als Typ `F`.
+    struct BruteForcePairs<F: BruteForceFilter>: SidePairSource {
+        /// Kleinste erlaubte Kathete.
+        let minimum: Edge
+        /// Bereich der größten Kante.
+        let largestEdges: ClosedRange<Edge>
+
+        @inline(__always)
+        func collect<H: SearchHooks>(into table: inout SidePairTable, hooks: H) throws {
+            for a in largestEdges {
+                try hooks.step(a - largestEdges.lowerBound, of: largestEdges.count)
+                guard minimum < a else { continue }
+                let high = Side(a)
+                let square = high.square
+                for b in minimum..<a {
+                    hooks.countFilter(.candidate)
+                    guard F.Parity.allows(a, b) else { hooks.countFilter(.parityRejected); continue }
+                    let low = Side(b)
+                    let sum = square + low.square
+                    guard F.Residue.allows(sum) else { hooks.countFilter(.residueRejected); continue }
+                    hooks.countFilter(.squareCheck)
+                    if perfectSquareRoot(sum) != nil {
+                        hooks.countFilter(.hit)
+                        table.add(LegPair(high: a, low: b), hooks: hooks)
+                    }
                 }
             }
         }

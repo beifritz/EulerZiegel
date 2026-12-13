@@ -10,10 +10,10 @@ flowchart TD
     VARIANT -->|ja| RUNTIME["RuntimeHooks<br/>Abbruch, Fortschritt, Tripelzahl, Reservierung"]
     NOHOOKS --> WORKERS["Task-Gruppe<br/>Bereiche begrenzt parallel ausführen<br/>Signpost range je Bereich"]
     RUNTIME --> WORKERS
-    WORKERS -->|euclid| SCALE["scalePairs<br/>primitive Paare im Bereich skalieren"]
+    WORKERS -->|euclid| SCALE["EuclidScaledPairs.collect<br/>primitive Paare im Bereich skalieren"]
     SCALE --> STEP["hooks.step<br/>alle 256 Schritte: Abbruch und Fortschritt"]
     STEP -->|euclid| FILTER["Bereichs- und Untergrenze prüfen"]
-    FILTER --> ADD["SidePairCollector.addPair<br/>bisherige Partner derselben großen Kante"]
+    FILTER --> ADD["SidePairTable.add<br/>bisherige Partner derselben großen Kante"]
     WORKERS -->|gaussian| STRATEGY["scanRange: configuration.withGaussianStrategy<br/>masks, factors → CombinedGaussian&lt;Masks, Factors&gt;"]
     STRATEGY --> SIEVE["S.Factors je Block<br/>SieveFactors (SegmentedFactorSieve, Standard)<br/>oder TrialFactors"]
     SIEVE --> STEP
