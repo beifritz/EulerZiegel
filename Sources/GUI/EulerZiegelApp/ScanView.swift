@@ -93,7 +93,6 @@ struct ScanView: View {
 
 /// Begrenzt laufende Statusaktualisierungen auf diesen Ansichtsbereich.
 private struct ScanStatus: View {
-    @Environment(\.locale) private var locale
     @Bindable var viewModel: ScanViewModel
 
     var body: some View {
@@ -164,11 +163,9 @@ private struct ScanStatus: View {
         }
     }
 
-    private func timeText(_ duration: Duration, total: Duration) -> String {
+    private func timeText(_ duration: Duration, total: Duration) -> Text {
         let fraction = total > .zero ? duration / total : 0
-        let elapsed = duration.formatted(RunDurationFormat.style.locale(locale))
-        let share = fraction.formatted(.percent.precision(.fractionLength(0)).locale(locale))
-        return "\(elapsed) (\(share))"
+        return Text("\(duration, format: RunDurationFormat.style) (\(fraction, format: .percent.precision(.fractionLength(0))))")
     }
 }
 

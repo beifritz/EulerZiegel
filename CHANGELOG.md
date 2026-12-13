@@ -5,7 +5,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 ## [Unreleased]
 
 - GUI und CLI zeigen Gesamt- und Phasenlaufzeiten mit Swifts lokalisiertem
-  `Duration.UnitsFormatStyle` und drei Nachkommastellen an.
+  `Duration.UnitsFormatStyle` und drei Nachkommastellen an. SwiftUI formatiert
+  Dauer und Prozentanteil direkt in `Text`.
 - Teil B (`experiment/addon-modules`) nach `develop` übernommen [VI].
   Die gemessene Zunahme der Core-Framework-Dateigröße um 59,4 % ist akzeptiert.
 
