@@ -176,8 +176,15 @@ Referenz `9a4923e`). Ziel: Gemeinsamkeiten der sechs Suchwege nutzen.
    (0,215 → 0,223 s). Im abwechselnden CLI-Vergleich (neun Läufe je Stand,
    150.000, ein Worker und ein Bereich) für `mn-step` im Median +0,9 % ohne
    und −1,7 % mit Add-ons. Die Ursache der unterschiedlichen Messwerte bleibt
-   offen. Die XCTest-Schwelle von +3 % ist für `mn-step` noch nicht erfüllt.
-   Die Baseline-Dateien wurden weder geändert noch neu gesetzt.
+   offen. Im regulären XCTest-Vergleich lag `mn-step` damit über der
+   Vergleichsschwelle von +3 %.
+   Gezielte XCTest-Nachmessung mit `SWIFT_DETERMINISTIC_HASHING=1` in
+   temporären Testkonfigurationen, je drei abwechselnde Läufe mit zehn
+   Iterationen: 0,22036 → 0,22007 s im Mittel (−0,1 %). Unter dieser
+   kontrollierten Bedingung ließ sich die Mehrlaufzeit nicht reproduzieren.
+   Ein Experimentlauf lag weiterhin über seiner gespeicherten
+   XCTest-Baseline (+11 % gegenüber erlaubten +10 %). Die Baseline-Dateien
+   und Toleranzen blieben unverändert.
 2. SidePairs-Gerüst generisch mit Paarquelle je Verfahren (`EuclidScaledPairs`,
    `BruteForcePairs<F>`, `GaussianPartners<S>`); `SidePairCollector` geht darin auf.
 3. Ordner je Verfahren: `Search/Euclid/`, `Search/BruteForce/`, `Search/Gaussian/`

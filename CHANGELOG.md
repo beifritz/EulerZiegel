@@ -11,6 +11,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   `SearchPath` verwendet `SendableMetatype` für die Bereichs-Closures.
   Core-Tests grün; bis 10 Mio. stimmen die 180.953 sortierten Ziegel
   und 26.809.924 Tripel von Euklid direkt mit `develop` überein.
+  Gezielte Release-XCTest-Nachmessung für `mn-step` mit deterministischem
+  Hashing: im Mittel −0,1 % gegenüber `develop` (30 Iterationen je Stand).
 
 - GUI und CLI zeigen Gesamt- und Phasenlaufzeiten mit Swifts lokalisiertem
   `Duration.UnitsFormatStyle` und drei Nachkommastellen an. SwiftUI formatiert
