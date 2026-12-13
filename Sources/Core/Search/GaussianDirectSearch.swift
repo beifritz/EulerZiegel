@@ -20,12 +20,12 @@ enum GaussianDirectSearch {
         var count = 0
         var partners: [Side] = []
         let minimum = configuration.edges.lowerBound
-        let primes = GaussianFactorSieve.primes(upTo: Int(integerSquareRoot(UInt64(largestEdges.upperBound))))
+        let primes = SegmentedFactorSieve.primes(upTo: Int(integerSquareRoot(UInt64(largestEdges.upperBound))))
         var workspace = GaussianSidePairSearch.PartnerWorkspace()
         var blockStart = largestEdges.lowerBound
         while blockStart <= largestEdges.upperBound {
             let blockEnd = blockStart + min(GaussianSidePairSearch.blockSize - 1, largestEdges.upperBound - blockStart)
-            let sieve = GaussianFactorSieve(range: blockStart...blockEnd, primes: primes)
+            let sieve = SegmentedFactorSieve(range: blockStart...blockEnd, primes: primes)
             for a in blockStart...blockEnd {
                 try hooks.step(a - largestEdges.lowerBound, of: largestEdges.count)
                 partners.removeAll(keepingCapacity: true)

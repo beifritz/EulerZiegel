@@ -14,7 +14,7 @@ flowchart TD
     SCALE --> STEP["hooks.step<br/>alle 256 Schritte: Abbruch und Fortschritt"]
     STEP -->|euclid| FILTER["Bereichs- und Untergrenze prüfen"]
     FILTER --> ADD["SidePairCollector.addPair<br/>bisherige Partner derselben großen Kante"]
-    WORKERS -->|gaussian| SIEVE["GaussianFactorSieve<br/>Primfaktoren je Block"]
+    WORKERS -->|gaussian| SIEVE["SegmentedFactorSieve<br/>Primfaktoren je Block"]
     SIEVE --> STEP
     STEP -->|"gaussian side-pairs"| PARTNERS["forEachPartner<br/>Teiler k und unitäre Zerlegung<br/>eine Maske pro Komplementpaar<br/>ohne neue Arrays"]
     PARTNERS --> ADD

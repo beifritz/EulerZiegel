@@ -4,6 +4,16 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Experiment `experiment/rename-sieve`: Das segmentierte Sieb des Eratosthenes
+  heißt `SegmentedFactorSieve` (bisher `GaussianFactorSieve`). 233 Core-Tests
+  bestanden. Beide Gauß-Wege liefern für `1…10.000.000` wie auf `develop`
+  180.953 Ziegel mit identischem SHA-256 der sortierten Ziegellisten und
+  26.809.924 Tripel. Release ohne Add-ons, ein Worker, Bereichsgröße 100.000,
+  je drei abwechselnde Läufe pro Stand: Median direkt 5,867 → 5,846 s,
+  Seitenpaare 6,773 → 6,773 s. Die Abweichungen liegen in der beobachteten Streuung.
+  Die Umbenennung von `GaussianFactorSource` zu `FactorSource` folgt bei der
+  Integration mit `experiment/addon-modules`, wo das Protokoll definiert ist.
+
 - Teil A abgeschlossen und aus `docs/ProjectNotes.md` entfernt; die Erkenntnis
   zu den Gauß-„Filtern“ steht in der Einleitung von `experiment/addon-modules` [VI].
 
