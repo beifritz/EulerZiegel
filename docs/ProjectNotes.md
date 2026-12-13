@@ -105,35 +105,17 @@ Offen für die Fortsetzung:
 
 ### Geplant [VI, 2026-12-13]
 
-**Teil A: `experiment/gauss-filter`** (von `develop`)
+**Teil A: `experiment/gauss-filter`** – verworfen [VI, 2026-12-13]
 
-- Filter `parity`/`residues` und Filterstatistik für `gaussian/direct` und
-  `gaussian/side-pairs`. Bei Gauß sind alle Paare `(a, b)` schon pythagoräisch;
-  die Filter wirken erst bei der dritten Fläche `b² + c²`:
-  - Parität: Zwei ungerade Partner sind nur bei geradem `a` möglich, dann gilt
-    `b² + c² ≡ 2 mod 4`.
-  - Residuen: unmöglicher Rest modulo 16.
-  - Euklid bleibt filterlos.
-- Umsetzung:
-  - In `GaussianDirectSearch` in der Paarschleife.
-  - Für Gauß-SidePairs über eine eigene Variante von `SidePairCollector.addPair`,
-    nur von Gauß aufgerufen; Euklid und Brute Force bleiben unverändert.
-- Variante einmal je Lauf in `prepare` wählen (Vorlage: `BruteForceSidePairSearch`
-  mit `FilterCountingHooks`). Ohne Filter und Statistik bleibt der bisherige Pfad.
-- `BrickSearchCapabilities`: beide Gauß-Wege mit Filtern und `filterStatistics`;
-  Fehlertext und DocC anpassen.
-- Statistik: Kandidaten = Partnerpaare `(b, c)`, Treffer = Ziegel,
-  `candidates = parityRejected + residueRejected + squareChecks`.
-- Tests:
-  - 4 Filterkombinationen × 2 Gauß-Modi liefern dieselben Ziegel und Tripelzahlen
-    wie Euklid;
-  - Statistik-Invarianten;
-  - Hook-Tests;
-  - zwei neue Performance-Tests (Baselines setzt [VI]).
-- Messung: Release-Build, 1…10 Mio., 1 Worker, Median aus 3, alle Filter × beide
-  Modi; Euklid als Kontrolle; Hash-Vergleich der Ziegellisten.
-- Doku: `docs/Experimente/GaussFilterAuswertung.md`, README, Glossar, beide
-  Diagramme (AGENTS.md), CHANGELOG. Danach entscheidet [VI] über die Übernahme.
+- Umgesetzt und gemessen: `parity`/`residues` auf der dritten Fläche `b² + c²`
+  beider Gauß-Wege. Gleiche Ziegel (Hash bis 10 Mio.), aber 3–6 % langsamer.
+- Missverständnis: Gauß bringt eigene, strukturelle „Filter“ mit, z. B.
+  - Suche auf segmentiertem Sieb,
+  - Partner ohne neue Arrays je Kante und Teiler,
+  - Erzeuger je Ziegelfläche.
+  Die Brute-Force-Filter passen daher nicht als gemeinsame Filter.
+- Folge: Filter je Algorithmus organisieren (jedes Verfahren hat eigene Filter);
+  Planung dazu offen [VI].
 
 **Teil B: `experiment/addon-modules`** (von `develop`, nach Teil A; Lernübung)
 
@@ -146,9 +128,10 @@ Schritt die Suche, kommt er nicht durch.
    daraus; ein Test gleicht die JSON-Schlüssel mit dem Katalog ab.
 2. Add-ons je Datei unter `Sources/Core/Search/AddOns/`; `RuntimeHooks` setzt sich
    daraus zusammen (nur äußere Add-ons, Laufzeitschalter); Profiler-Frames prüfen.
-3. Filter als Typen (`NoFilter`, `ParityFilter`, `ResidueFilter`,
-   `ParityResidueFilter`, inklusive Schrittweite der Direktsuche); Brute Force
-   und Gauß generisch darüber; die Zahl der Spezialisierungen dokumentieren.
+3. Filter als Typen je Algorithmus (Brute Force: `NoFilter`, `ParityFilter`,
+   `ResidueFilter`, `ParityResidueFilter`, inklusive Schrittweite der
+   Direktsuche; Gauß und Euklid mit eigenen Filtern, siehe Teil A); die Zahl der
+   Spezialisierungen dokumentieren.
 4. Fähigkeitsprotokolle wie in `docs/Experimente/CapabilityLesson.swift`: Die
    Tabelle entsteht aus den Suchweg-Typen, der Dispatcher wird zur Liste; die
    öffentliche API bleibt gleich.
