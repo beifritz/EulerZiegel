@@ -1,5 +1,5 @@
 import Testing
-@testable import EulerZiegelCore
+@_spi(Experiments) @testable import EulerZiegelCore
 
 @Suite("Gaußsche Zahlen")
 struct GaussIntTests {
@@ -203,5 +203,41 @@ struct GaussianFaceGeneratorTests {
         #expect(w.dividedExactly(by: GaussInt(re: 2, im: 1)) == nil)
         #expect(GaussInt(re: 5, im: 0).dividedExactly(by: GaussInt(re: 2, im: 1)) == GaussInt(re: 2, im: -1))
         #expect(GaussInt.generator(of: LegPair(high: 5, low: 3)) == nil)
+    }
+}
+
+@Suite("Gauß-Varianten als Typen")
+struct GaussianVariantTests {
+    private static let variants = [GaussianVariant(), GaussianVariant(halvesMasks: false), GaussianVariant(usesSieve: false),
+                                   GaussianVariant(halvesMasks: false, usesSieve: false)]
+
+    @Test("Beide Maskenregeln liefern dieselben Partner wie die unabhängige Aufzählung")
+    func masksMatchEnumeration() {
+        let squares = Set((0...4_000).map { $0 * $0 })
+        for a in 1...2_000 {
+            for minimum in [1, a / 3 + 1] {
+                let expected = (minimum..<max(minimum, a)).filter { squares.contains(a * a + $0 * $0) }
+                var half: [Int] = []
+                var all: [Int] = []
+                var workspace = GaussianSidePairSearch.PartnerWorkspace()
+                let factors = GaussianFactorSieve.trialFactors(of: a)
+                GaussianSidePairSearch.forEachPartner(of: a, factors: factors, minimum: minimum, workspace: &workspace, masks: HalfMasks.self) { half.append($0.low.value) }
+                GaussianSidePairSearch.forEachPartner(of: a, factors: factors, minimum: minimum, workspace: &workspace, masks: AllMasks.self) { all.append($0.low.value) }
+                #expect(half.sorted() == expected, "a = \(a)")
+                #expect(all.sorted() == expected, "a = \(a)")
+            }
+        }
+    }
+
+    @Test("Alle Varianten liefern in beiden Modi dieselben Ziegel und Tripel wie Euklid", arguments: variants)
+    func variantsMatchEuclid(variant: GaussianVariant) async throws {
+        let euclid = try await searchAll(try BrickSearchConfiguration(from: 1, to: 20_000, algorithm: .euclid))
+        for mode in [BrickSearchMode.direct, .sidePairs] {
+            var configuration = try BrickSearchConfiguration(from: 1, to: 20_000, algorithm: .gaussian, mode: mode, workers: 3, rangeSize: 1_777)
+            configuration.gaussianVariant = variant
+            let gauss = try await searchAll(configuration)
+            #expect(gauss.bricks == euclid.bricks)
+            #expect(gauss.tripletCount == euclid.tripletCount)
+        }
     }
 }

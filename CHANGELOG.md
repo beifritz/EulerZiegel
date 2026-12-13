@@ -4,6 +4,14 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- `experiment/addon-modules` Schritt 3b/3c: Gauß-Masken (`HalfMasks`/`AllMasks`)
+  und Zerlegung (`SieveFactors`/`TrialFactors`) als Typen, Auswahl je Bereich über
+  `GaussianVariant.withStrategy`; von außen nur per `@_spi(Experiments)`.
+  Standardwege unverändert (0,239/0,286 s), AllMasks +29–31 %, Probedivision
+  +50–60 %. Neue Tests (Partner je Maskenregel, 4 Varianten × 2 Modi gegen
+  Euklid) und `GaussianVariantPerformanceTests` (Baselines setzt [VI]).
+  Explosionsmaß kumuliert: Zeilen +25 %, Binary +38 %, Build unverändert.
+
 - `experiment/addon-modules` Schritt 3a: Brute-Force-Filter als Typen
   (`ParityRule` × `ResidueRule` → `CombinedFilter`), Auswahl je Bereich über
   `withBruteForceFilter`. Gleiche Ziegel (Hash, alle 4 Filter × 2 Modi bis

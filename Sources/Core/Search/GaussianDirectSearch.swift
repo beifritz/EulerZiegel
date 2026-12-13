@@ -16,20 +16,37 @@ enum GaussianDirectSearch {
     ///   Tripelzahl, sofern gezählt.
     /// - Throws: CancellationError bei Task-Abbruch, sofern die Hooks ihn prüfen.
     static func scan<H: SearchHooks>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, hooks: H) throws -> RangeResult {
+        // Strategie einmal je Bereich wählen; die Schleifen werden je Typ spezialisiert.
+        try configuration.gaussianVariant.withStrategy(ScanWork(configuration: configuration, largestEdges: largestEdges, hooks: hooks))
+    }
+
+    /// Direktsuche eines Bereichs, je Gauß-Strategie spezialisiert.
+    private struct ScanWork<H: SearchHooks>: GaussianStrategyWork {
+        let configuration: BrickSearchConfiguration
+        let largestEdges: ClosedRange<Edge>
+        let hooks: H
+
+        func run<S: GaussianStrategy>(_ strategy: S.Type) throws -> RangeResult {
+            try scan(configuration: configuration, largestEdges: largestEdges, hooks: hooks, strategy: strategy)
+        }
+    }
+
+    /// Direktsuche mit der Strategie als Typ `S`.
+    private static func scan<H: SearchHooks, S: GaussianStrategy>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, hooks: H, strategy: S.Type) throws -> RangeResult {
         var bricks: [Brick] = []
         var count = 0
         var partners: [Side] = []
         let minimum = configuration.edges.lowerBound
-        let primes = GaussianFactorSieve.primes(upTo: Int(integerSquareRoot(UInt64(largestEdges.upperBound))))
+        let primes = S.Factors.needsPrimes ? GaussianFactorSieve.primes(upTo: Int(integerSquareRoot(UInt64(largestEdges.upperBound)))) : []
         var workspace = GaussianSidePairSearch.PartnerWorkspace()
         var blockStart = largestEdges.lowerBound
         while blockStart <= largestEdges.upperBound {
             let blockEnd = blockStart + min(GaussianSidePairSearch.blockSize - 1, largestEdges.upperBound - blockStart)
-            let sieve = GaussianFactorSieve(range: blockStart...blockEnd, primes: primes)
+            let source = S.Factors(block: blockStart...blockEnd, primes: primes)
             for a in blockStart...blockEnd {
                 try hooks.step(a - largestEdges.lowerBound, of: largestEdges.count)
                 partners.removeAll(keepingCapacity: true)
-                GaussianSidePairSearch.forEachPartner(of: a, factors: sieve.factors(of: a), minimum: minimum, workspace: &workspace) { partner in
+                GaussianSidePairSearch.forEachPartner(of: a, factors: source.factors(of: a), minimum: minimum, workspace: &workspace, masks: S.Masks.self) { partner in
                     partners.append(partner.low)
                 }
                 if hooks.countsTriplets { count += partners.count }

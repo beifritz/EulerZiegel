@@ -34,6 +34,7 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - Residuenfilter (`residues`): Optionaler Modulo-16-Vorfilter für Brute Force, unabhängig von `parity` kombinierbar; anschließend folgt die exakte Quadratprüfung.
 
 - Filtertyp (Brute Force): `CombinedFilter<ParityRule, ResidueRule>`; je Kombination eine Spezialisierung der innersten Schleife. Auswahl einmal je Bereich über `BrickSearchFilters.withBruteForceFilter` mit einer `BruteForceFilterWork`.
+- Gauß-Strategie: `CombinedGaussian<GaussianMaskRule, GaussianFactorSource>`; Masken `HalfMasks` (Standard) oder `AllMasks`, Zerlegung `SieveFactors` (Standard) oder `TrialFactors`. Wahl über `BrickSearchConfiguration.gaussianVariant`, nur mit `@_spi(Experiments)` sichtbar.
 - MN-Filter: Für Euklid/MN sind derzeit keine optionalen Filter verfügbar; die Paritäts- und Residuenfilter sind für Brute Force wählbar.
 
 - SearchDispatcher: Interne Auswahl und Vorbereitung der Bereichsfunktion.

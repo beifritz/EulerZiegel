@@ -14,6 +14,27 @@ public enum BrickSearchMode: String, Codable, Sendable {
     case sidePairs = "side-pairs"
 }
 
+/// Varianten der Gauß-Partnererzeugung für Vergleichsmessungen.
+///
+/// Nur über `@_spi(Experiments) import EulerZiegelCore` sichtbar; die öffentliche
+/// API und das Profilformat bleiben unverändert. Alle Varianten liefern dieselben
+/// Ziegel; der Standard ist der schnellste geprüfte Weg.
+@_spi(Experiments) public struct GaussianVariant: Sendable, Hashable {
+    /// Eine Maske je Komplementpaar statt aller Masken.
+    public var halvesMasks: Bool
+    /// Segmentiertes Sieb je Block statt Probedivision je Kante.
+    public var usesSieve: Bool
+
+    /// Erstellt eine Variante; ohne Angaben der Standard.
+    /// - Parameters:
+    ///   - halvesMasks: Eine Maske je Komplementpaar.
+    ///   - usesSieve: Primfaktoren aus dem segmentierten Sieb.
+    public init(halvesMasks: Bool = true, usesSieve: Bool = true) {
+        self.halvesMasks = halvesMasks
+        self.usesSieve = usesSieve
+    }
+}
+
 /// Unveränderliche, geprüfte Einstellungen für einen vollständigen Suchlauf.
 public struct BrickSearchConfiguration: Sendable {
     public static let defaultAlgorithm: BrickSearchAlgorithm = .euclid
@@ -34,6 +55,8 @@ public struct BrickSearchConfiguration: Sendable {
     /// Anzahl größter Kanten pro Bereich.
     public var rangeSize: Int { parallel.rangeSize }
     let parallel: RangeConfiguration
+    /// Gauß-Variante für Vergleichsmessungen; wirkt nur bei `gaussian`.
+    @_spi(Experiments) public var gaussianVariant = GaussianVariant()
 
     /// Erstellt einen geprüften Suchauftrag, bevor ein geschlossener Bereich gebildet wird.
     /// - Parameters:

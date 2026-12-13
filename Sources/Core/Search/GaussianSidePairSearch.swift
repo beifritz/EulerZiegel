@@ -68,6 +68,12 @@ enum GaussianSidePairSearch {
     ///   - workspace: Wiederverwendbare Puffer.
     ///   - body: Erhält jeden Partner `minimum ≤ b < a` genau einmal.
     static func forEachPartner(of a: Edge, factors: some Collection<PrimePower>, minimum: Edge, workspace: inout PartnerWorkspace, _ body: (Partner) -> Void) {
+        forEachPartner(of: a, factors: factors, minimum: minimum, workspace: &workspace, masks: HalfMasks.self, body)
+    }
+
+    /// Wie oben, mit der Maskenregel als Typ `M`.
+    @inline(__always)
+    static func forEachPartner<M: GaussianMaskRule>(of a: Edge, factors: some Collection<PrimePower>, minimum: Edge, workspace: inout PartnerWorkspace, masks: M.Type, _ body: (Partner) -> Void) {
         var count = 0
         for power in factors {
             workspace.primes[count] = power.prime
@@ -100,7 +106,7 @@ enum GaussianSidePairSearch {
             }
             // Ungerade: a' = (m − n)(m + n) erfordert a' > 1.
             if usable && parts > 0 {
-                emitGenerators(a: a, scale: scale, parts: parts, legIsReal: legIsReal, minimum: minimum, values: workspace.values, body)
+                emitGenerators(a: a, scale: scale, parts: parts, legIsReal: legIsReal, minimum: minimum, values: workspace.values, masks: M.self, body)
             }
 
             var index = 0
@@ -114,19 +120,28 @@ enum GaussianSidePairSearch {
     }
 
     /// Erzeugt alle primitiven Erzeuger aus den unitären Teilen der primitiven Kathete.
-    private static func emitGenerators(a: Edge, scale: Int, parts: Int, legIsReal: Bool, minimum: Edge, values: [Int], _ body: (Partner) -> Void) {
+    private static func emitGenerators<M: GaussianMaskRule>(a: Edge, scale: Int, parts: Int, legIsReal: Bool, minimum: Edge, values: [Int], masks: M.Type, _ body: (Partner) -> Void) {
         var product = 1
         for index in 0..<parts { product *= values[index] }
-        // Das höchste Bit bleibt frei: Von jeder Maske und ihrer Komplementmaske
-        // wird genau eine besucht. Danach die Faktoren wie bisher aufsteigend ordnen.
-        let variableParts = parts - 1
+        // HalfMasks: Das höchste Bit bleibt frei; von jeder Maske und ihrer
+        // Komplementmaske wird genau eine besucht. AllMasks: alle Masken, die
+        // Hälfte mit smaller > larger wird verworfen.
+        let variableParts = M.halvesMasks ? parts - 1 : parts
         for mask in 0..<(1 << variableParts) {
             var selected = 1
             for index in 0..<variableParts where mask & (1 << index) != 0 { selected *= values[index] }
             let complement = product / selected
-            guard selected != complement else { continue }
-            let smaller = min(selected, complement)
-            let larger = max(selected, complement)
+            let smaller: Int
+            let larger: Int
+            if M.halvesMasks {
+                guard selected != complement else { continue }
+                smaller = min(selected, complement)
+                larger = max(selected, complement)
+            } else {
+                guard selected < complement else { continue }
+                smaller = selected
+                larger = complement
+            }
             let generator = legIsReal
                 ? GaussInt(re: (larger + smaller) / 2, im: (larger - smaller) / 2)
                 : GaussInt(re: larger, im: smaller)
@@ -147,18 +162,35 @@ enum GaussianSidePairSearch {
     /// - Returns: Anzahl der Seitenpaare, sofern gezählt, und Ziegel ohne festgelegte Reihenfolge.
     /// - Throws: CancellationError bei Task-Abbruch, sofern die Hooks ihn prüfen.
     static func searchSidePairs<H: SearchHooks>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
+        // Strategie einmal je Bereich wählen; die Schleifen werden je Typ spezialisiert.
+        try configuration.gaussianVariant.withStrategy(SidePairsWork(configuration: configuration, largestEdges: largestEdges, hooks: hooks))
+    }
+
+    /// Seitenpaarsuche eines Bereichs, je Gauß-Strategie spezialisiert.
+    private struct SidePairsWork<H: SearchHooks>: GaussianStrategyWork {
+        let configuration: BrickSearchConfiguration
+        let largestEdges: ClosedRange<Edge>
+        let hooks: H
+
+        func run<S: GaussianStrategy>(_ strategy: S.Type) throws -> (sidePairCount: Int?, bricks: [Brick]) {
+            try searchSidePairs(configuration: configuration, largestEdges: largestEdges, hooks: hooks, strategy: strategy)
+        }
+    }
+
+    /// Seitenpaarsuche mit der Strategie als Typ `S`.
+    private static func searchSidePairs<H: SearchHooks, S: GaussianStrategy>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, hooks: H, strategy: S.Type) throws -> (sidePairCount: Int?, bricks: [Brick]) {
         var pairs = SidePairCollector.SidePairs(repeating: [], count: largestEdges.count)
         var bricks: [Brick] = []
         let minimum = configuration.edges.lowerBound
-        let primes = GaussianFactorSieve.primes(upTo: Int(integerSquareRoot(UInt64(largestEdges.upperBound))))
+        let primes = S.Factors.needsPrimes ? GaussianFactorSieve.primes(upTo: Int(integerSquareRoot(UInt64(largestEdges.upperBound)))) : []
         var workspace = PartnerWorkspace()
         var blockStart = largestEdges.lowerBound
         while blockStart <= largestEdges.upperBound {
             let blockEnd = blockStart + min(blockSize - 1, largestEdges.upperBound - blockStart)
-            let sieve = GaussianFactorSieve(range: blockStart...blockEnd, primes: primes)
+            let source = S.Factors(block: blockStart...blockEnd, primes: primes)
             for a in blockStart...blockEnd {
                 try hooks.step(a - largestEdges.lowerBound, of: largestEdges.count)
-                forEachPartner(of: a, factors: sieve.factors(of: a), minimum: minimum, workspace: &workspace) { partner in
+                forEachPartner(of: a, factors: source.factors(of: a), minimum: minimum, workspace: &workspace, masks: S.Masks.self) { partner in
                     SidePairCollector.addPair(LegPair(high: a, low: partner.low.value), firstEdge: largestEdges.lowerBound, pairs: &pairs, bricks: &bricks, hooks: hooks)
                 }
             }

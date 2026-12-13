@@ -58,6 +58,10 @@ flowchart TD
     SIEVE["GaussianFactorSieve<br/>Primfaktoren je Block"]
     GAUSS["GaussInt<br/>Erzeuger w, Norm, Primzerlegung"]
     FACE["GaussianFaceGenerator<br/>k, w und Zerlegung je Fläche"]
+    GSTRAT["GaussianStrategies<br/>HalfMasks | AllMasks × SieveFactors | TrialFactors<br/>Wahl per @_spi(Experiments) gaussianVariant"]
+    GSTRAT -.-> PAIRS_G
+    GSTRAT -.-> DIRECT_G
+    SIEVE -.-> GSTRAT
     SIEVE -.-> PAIRS_G
     SIEVE -.-> DIRECT_G
     GAUSS -.-> PAIRS_G

@@ -106,7 +106,7 @@ Alle Stände liegen gleichauf, auch der Stand, in dem die Baseline entstand.
 Es gibt also keine Code-Regression; die Abweichung kommt aus den
 Messbedingungen (Baseline vermutlich in Xcode bei anderer Last/Energielage,
 hier `xcodebuild`). Die Baseline neu zu setzen entscheidet [VI].
-3. Filtertypen je Algorithmus – Brute Force umgesetzt, Gauß offen.
+3. Filtertypen je Algorithmus – Brute Force und Gauß umgesetzt, Euklid offen.
 
    **3a Brute Force** (`Sources/Core/Search/Filters/BruteForceFilters.swift`):
    zwei Achsen als Protokolle (`ParityRule`: `AnyParity`/`NoOddPairs`,
@@ -139,6 +139,28 @@ hier `xcodebuild`). Die Baseline neu zu setzen entscheidet [VI].
    Beobachtung: `residues` kostet nach dem Umbau mehr, als er spart
    (direct 0,820 gegenüber 0,690 s ohne Filter).
 
+   **3b/3c Gauß** (`Sources/Core/Search/Filters/GaussianStrategies.swift`):
+   zwei Achsen als Protokolle (`GaussianMaskRule`: `HalfMasks`/`AllMasks`,
+   `GaussianFactorSource`: `SieveFactors`/`TrialFactors`), Kombination
+   `CombinedGaussian<M, F>`, Auswahl über `GaussianVariant.withStrategy`
+   (eine Verzweigung je Achse, verschachtelt). Wahl von außen nur über die
+   SPI-Gruppe `@_spi(Experiments)` (`BrickSearchConfiguration.gaussianVariant`);
+   öffentliche API, CLI, GUI und Profilformat unverändert. Beide Achsen in einem
+   Commit, weil sie dieselben Funktionen betreffen.
+
+   Performance-Schema (s), alle Varianten mit gleicher Ziegelzahl (10.655):
+
+   | Variante | direct | side-pairs |
+   | --- | --- | --- |
+   | HalfMasks + Sieb (Standard) | 0,239 | 0,286 |
+   | AllMasks + Sieb | 0,313 (+31 %) | 0,369 (+29 %) |
+   | HalfMasks + Probedivision | 0,382 (+60 %) | 0,429 (+50 %) |
+
+   Standardwege vorher 0,244/0,295 s, also unverändert. Die Maskenhalbierung
+   bestätigt den Gewinn von `gauss-bounds`; das Sieb spart gegenüber
+   Probedivision je Kante ein Drittel. Tests: beide Maskenregeln gegen die
+   unabhängige Aufzählung, alle vier Varianten × 2 Modi gegen Euklid bis 20.000.
+
 ## Explosionsmaß
 
 Clean Build `EulerZiegelCore` Release; Zeilen und Typen in `Sources/Core/Search`;
@@ -148,4 +170,11 @@ Spezialisierungen = Symbole „generic specialization“ der Suchfunktionen.
 | --- | --- | --- | --- | --- | --- |
 | nach Schritt 2 (`a913187`) | 1.084 | 24 | 20 | 333.776 | 10 |
 | 3a Brute Force | 1.211 (+12 %) | 33 | 38 | 381.712 (+14 %) | 8 |
+| 3b/3c Gauß | 1.352 (+25 %) | 42 | 50 | 459.424 (+38 %) | 10 |
+
+Prozente gegenüber dem Stand nach Schritt 2. Je neue Achse mit zwei Werten
+verdoppelt die Spezialisierungen der betroffenen Suchwege (Gauß: 4 Strategien ×
+2 Suchwege × 2 Hook-Varianten = 16); Zeilen wachsen dagegen nur um die
+Achsendatei und eine `…Work`-Struktur je Suchweg. Schwelle (+50 % Binary/Build)
+noch nicht erreicht; der Binärzuwachs ist der Wert, der am schnellsten steigt.
 4. Fähigkeitsprotokolle – offen.
