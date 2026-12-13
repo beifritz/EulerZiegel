@@ -11,6 +11,7 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable {
     static let algorithm = BrickSearchAlgorithm.gaussian
     static let mode = BrickSearchMode.sidePairs
     static let summary = "Partner je Kante aus Gaußschen Zahlen mit gemeinsamer Ziegelsuche"
+    static let searchPhase = "Zerlegen und Suchen"
     static var optionAxes: [BrickSearchOptionAxis] { GaussianOptions.axes }
 
     /// Partner einer Kante mit Herkunft aus Gaußschen Zahlen.

@@ -3,6 +3,7 @@ enum BruteForceSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSt
     static let algorithm = BrickSearchAlgorithm.bruteForce
     static let mode = BrickSearchMode.sidePairs
     static let summary = "Brute-Force-Seitenpaare mit gemeinsamer Ziegelsuche"
+    static let searchPhase = "Seitenpaare und Suche"
     static var optionAxes: [BrickSearchOptionAxis] { BruteForceOptions.axes }
 
     /// Sucht in einem Bereich größter Kanten.

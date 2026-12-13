@@ -37,21 +37,14 @@ private actor CLIProgress {
         }
         var line: String
         if let phase {
-            let preparation = options.profile.search.algorithm == .euclid
-                ? (options.profile.search.mode == .sidePairs ? "Primitive Seitenpaare erzeugen" : "Tripelgraph erzeugen")
-                : "Suche vorbereiten"
+            let path = options.configuration.path
+            let preparation = path.preparationPhase
             let areas = "Bereiche: \(phase.completedRanges)/\(phase.totalRanges)"
             if phase.isPreparing {
                 line = "Vorbereitung (\(preparation)): \(timeText(phase.preparationDuration, total: phase.elapsed)) | \(areas) | \(counts)"
             } else if let duration = phase.searchDuration {
                 let fraction = phase.searchFraction.formatted(.percent.precision(.fractionLength(0)))
-                let label: String = switch (options.profile.search.mode, options.profile.search.algorithm) {
-                case (.sidePairs, .euclid): "Skalieren und Suchen"
-                case (.sidePairs, .bruteForce): "Seitenpaare und Suche"
-                case (.sidePairs, .gaussian): "Zerlegen und Suchen"
-                default: "Suche"
-                }
-                line = "\(label): \(fraction) | \(timeText(duration, total: phase.elapsed)) | \(areas) | \(counts)"
+                line = "\(path.searchPhase): \(fraction) | \(timeText(duration, total: phase.elapsed)) | \(areas) | \(counts)"
             } else {
                 line = "Vorbereitung | \(areas) | \(counts)"
             }

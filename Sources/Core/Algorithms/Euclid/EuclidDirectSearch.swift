@@ -18,6 +18,7 @@ enum EuclidDirectSearch: CountsTriplets {
     static let algorithm = BrickSearchAlgorithm.euclid
     static let mode = BrickSearchMode.direct
     static let summary = "Ursprüngliche Tripelreferenz über einen Tripelgraphen"
+    static let preparationPhase = "Tripelgraph erzeugen"
     static var optionAxes: [BrickSearchOptionAxis] { EuclidOptions.axes }
 
     /// Tripelgraph je Erzeugungsquelle.

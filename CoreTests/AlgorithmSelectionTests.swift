@@ -254,6 +254,23 @@ struct CapabilityTests {
         #expect(BrickSearchAddOn.allCases.filter(\.isGeneral) == [.cancellation, .progress, .signposts])
     }
 
+    @Test("Phasennamen je Suchweg für CLI und GUI")
+    func phaseNames() {
+        let expected = [
+            "euclid/direct": ("Tripelgraph erzeugen", "Suche"),
+            "euclid/side-pairs": ("Primitive Seitenpaare erzeugen", "Skalieren und Suchen"),
+            "brute-force/direct": ("Suche vorbereiten", "Suche"),
+            "brute-force/side-pairs": ("Suche vorbereiten", "Seitenpaare und Suche"),
+            "gaussian/direct": ("Suche vorbereiten", "Suche"),
+            "gaussian/side-pairs": ("Suche vorbereiten", "Zerlegen und Suchen")
+        ]
+        #expect(Set(BrickSearchPath.all.map(\.id)) == Set(expected.keys))
+        for path in BrickSearchPath.all {
+            #expect(path.preparationPhase == expected[path.id]?.0)
+            #expect(path.searchPhase == expected[path.id]?.1)
+        }
+    }
+
     @Test("Suchvertrag enthält Suchweg, vollständige Optionen, Grenzen und Version und ist Codable")
     func contract() async throws {
         let configuration = try BrickSearchConfiguration(from: 44, to: 500, algorithm: .gaussian, mode: .direct, options: ["factors": "trial"], workers: 2, rangeSize: 100)

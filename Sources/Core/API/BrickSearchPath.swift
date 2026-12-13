@@ -93,6 +93,10 @@ public struct BrickSearchPath: Sendable, Hashable, Identifiable {
     public let options: [BrickSearchOptionAxis]
     /// Wirksame Add-ons.
     public let addOns: Set<BrickSearchAddOn>
+    /// Name der Vorbereitungsphase für Fortschrittsanzeigen, z. B. „Tripelgraph erzeugen“.
+    public let preparationPhase: String
+    /// Name der Suchphase für Fortschrittsanzeigen, z. B. „Skalieren und Suchen“.
+    public let searchPhase: String
 
     /// Stabile Kennung, z. B. `gaussian/direct`.
     public var id: String { "\(algorithm.rawValue)/\(mode.rawValue)" }

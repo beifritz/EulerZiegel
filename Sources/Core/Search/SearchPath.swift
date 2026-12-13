@@ -12,6 +12,10 @@ protocol SearchPath: SendableMetatype {
     static var summary: String { get }
     /// Optionsachsen des Suchwegs; Standard: keine.
     static var optionAxes: [BrickSearchOptionAxis] { get }
+    /// Name der Vorbereitungsphase für Fortschrittsanzeigen; Standard: „Suche vorbereiten“.
+    static var preparationPhase: String { get }
+    /// Name der Suchphase für Fortschrittsanzeigen; Standard: „Suche“.
+    static var searchPhase: String { get }
 
     /// Ergebnis der einmaligen Vorbereitung je Lauf, z. B. primitive Paare.
     associatedtype Prepared: Sendable
@@ -54,6 +58,8 @@ protocol CountsFilterSteps: SearchPath {}
 
 extension SearchPath {
     static var optionAxes: [BrickSearchOptionAxis] { [] }
+    static var preparationPhase: String { "Suche vorbereiten" }
+    static var searchPhase: String { "Suche" }
 
     /// Gemeinsame Hook-Auswahl aller Suchwege, einmal je Lauf.
     ///
@@ -80,7 +86,8 @@ extension SearchPath {
         if Self.self is any CountsTriplets.Type { addOns.insert(.tripletCount) }
         if Self.self is any UsesSidePairTable.Type { addOns.insert(.sidePairCapacity) }
         if Self.self is any CountsFilterSteps.Type { addOns.insert(.filterStatistics) }
-        return BrickSearchPath(algorithm: algorithm, mode: mode, summary: summary, options: optionAxes, addOns: addOns)
+        return BrickSearchPath(algorithm: algorithm, mode: mode, summary: summary, options: optionAxes, addOns: addOns,
+                               preparationPhase: preparationPhase, searchPhase: searchPhase)
     }
 }
 

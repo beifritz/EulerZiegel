@@ -3,6 +3,8 @@ enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable {
     static let algorithm = BrickSearchAlgorithm.euclid
     static let mode = BrickSearchMode.sidePairs
     static let summary = "MN-Seitenpaare mit gemeinsamer Ziegelsuche"
+    static let preparationPhase = "Primitive Seitenpaare erzeugen"
+    static let searchPhase = "Skalieren und Suchen"
     static var optionAxes: [BrickSearchOptionAxis] { EuclidOptions.axes }
 
     /// Primitive Paare je Erzeugungsquelle.
