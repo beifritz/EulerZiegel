@@ -155,6 +155,13 @@ Gemeinsamkeiten der sechs Suchwege.
 3. Ordner je Verfahren – umgesetzt: `Search/Euclid/`, `Search/BruteForce/`,
    `Search/Gaussian/` (Direkt, SidePairs, Achsen); Gemeinsames bleibt in
    `Search/`, `Search/Filters/` entfällt.
+4. Stammordner `Core/Algorithms/` mit verfahrensspezifischer Mathematik,
+   `Core/AddOns/` direkt unter `Core/` – umgesetzt [VI].
+
+Offen: Euklid SidePairs springt je Build zwischen ≈ 2,4 s und ≈ 2,6 s
+(10 Mio., ein Worker) ohne Codeänderung. Ursache untersuchen (Codeanordnung,
+Inlining von `Array<Side>`-Operationen), bevor das schnellere Niveau gezielt
+festgehalten oder das Experiment nach `develop` übernommen wird.
 
 Prüfung je Schritt: Core-Tests (`xcodebuild test -scheme EulerZiegelCore`),
 Performance-Schema vorher/nachher (Standardwege ±3 %, Euklid SidePairs ±5 %),

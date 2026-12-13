@@ -62,8 +62,11 @@
 - Der Core bleibt unabhängig von CLI und GUI.
 - Quellstruktur und Zuständigkeiten:
   - `Sources/Core/API`: öffentliche Core-Typen und Sucheinstieg.
-  - `Sources/Core/Search`: interne Suchverfahren, Auswahl und Bereichsverarbeitung.
-  - `Sources/Core/Math`: interne Zahlentheorie, Tripel und mathematische Helfer.
+  - `Sources/Core/Algorithms`: Suchwege je Verfahren (`Euclid`, `BruteForce`, `Gaussian`)
+    mit verfahrensspezifischer Mathematik und Optionsachsen.
+  - `Sources/Core/Search`: gemeinsame Suchwegbeschreibung, Auswahl, Bereichsverarbeitung und Hooks.
+  - `Sources/Core/AddOns`: optionale Add-ons der Suchläufe.
+  - `Sources/Core/Math`: verfahrensübergreifende Zahlentheorie, Tripel und mathematische Helfer.
   - `Sources/CLI` und `Sources/GUI`: jeweilige Bedienung und Darstellung.
   - `Sources/Configuration`: gemeinsames Profilformat und Dateiverwaltung für CLI/GUI, außerhalb des Core.
 - `SearchDispatcher` wählt die Bereichsfunktion und bereitet sie vor; `RangeExecutor` verwaltet deren Ausführung ohne Kenntnis der Suchverfahren.

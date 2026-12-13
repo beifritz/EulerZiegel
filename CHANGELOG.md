@@ -4,6 +4,20 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- `experiment/search-structure`, Stammordner [VI]: Verfahren liegen unter
+  `Core/Algorithms/` (`Euclid`, `BruteForce`, `Gaussian`), einschließlich der
+  verfahrensspezifischen Mathematik (`EuclidParameters`, `EuclidLegPairGenerator`,
+  `GaussInt`, `GaussianFaceGenerator`). `AddOns/` liegt direkt unter `Core/`.
+  `Search/` enthält nur noch Gemeinsames, `Math/` nur verfahrensübergreifende
+  Zahlentheorie (`SegmentedFactorSieve` bleibt dort). AGENTS.md und README angepasst.
+  Core-Tests grün, CLI und App bauen, Ergebnisse unverändert.
+  Beobachtung: Euklid SidePairs zeigt je Build zwei stabile Laufzeitniveaus
+  (bis 10 Mio., ein Worker: ≈ 2,4 s bzw. ≈ 2,6 s). Schritt 2 und 3 lagen
+  zufällig auf dem schnelleren, der neue Stand liegt wie `develop` vor dem
+  Experiment bei 2,61 s. Reine Dateiverschiebungen verändern also die
+  Codeanordnung bzw. das Inlining (eine Spezialisierung mehr: 171 → 172).
+  Der Vorteil von −8,8 % aus Schritt 2 ist damit nicht dem Gerüst zuzuschreiben.
+
 - `experiment/search-structure`, Schritt 3: Suchwege in Ordnern je Verfahren
   (`Search/Euclid/`, `Search/BruteForce/`, `Search/Gaussian/`), jeweils
   Direkt, SidePairs und Optionsachsen; `Search/Filters/` entfällt. Gemeinsames

@@ -275,12 +275,13 @@ von CLI, GUI und Tests geteilt; diese Quellen gehören nicht zum Core-Framework.
 Sources/
 ├── Core/
 │   ├── API/     Öffentliche Konfiguration, Suchwege, Optionen, Suchvertrag, Brick, Batch und EulerCore
-│   ├── Search/  SearchDispatcher, RangeExecutor, SearchPath, Hooks und SidePairTable
-│   │   ├── Euclid/      Euklid direkt und SidePairs, Erzeugungsquellen (Optionen)
-│   │   ├── BruteForce/  Brute Force direkt und SidePairs, Filter (Optionen)
-│   │   ├── Gaussian/    Gauß direkt und SidePairs, Strategien (Optionen)
-│   │   └── AddOns/      Add-ons und RuntimeHooks
-│   └── Math/    Euclid-Parameter, Kathetenpaargenerator, LegPair und MathHelpers
+│   ├── Algorithms/  Suchwege je Verfahren mit eigener Mathematik und Optionsachsen
+│   │   ├── Euclid/      direkt, SidePairs, Erzeugungsquellen, EuclidParameters, EuclidLegPairGenerator
+│   │   ├── BruteForce/  direkt, SidePairs, Filter
+│   │   └── Gaussian/    direkt, SidePairs, Strategien, GaussInt, GaussianFaceGenerator
+│   ├── Search/  SearchPath, SearchDispatcher, RangeExecutor, SearchHooks und SidePairTable
+│   ├── AddOns/  Add-ons und RuntimeHooks
+│   └── Math/    Gemeinsame Zahlentheorie: LegPair, Side, MathHelpers, SegmentedFactorSieve
 ├── CLI/        Kommandozeilenbedienung
 ├── GUI/        SwiftUI-Oberfläche und Ansichtsmodell
 └── Configuration/  Gemeinsame JSON-Profile für CLI und GUI
@@ -379,8 +380,8 @@ Die früheren synchronen Fassaden (`runScan`, `runScanWithCounts`,
 `runBruteForceScan`, `generateTriplets`), `isSameParity` und `BrickSearchStrategy`
 sind entfernt. Direkte Referenzläufe erfolgen über dieselbe Suche mit `.direct`.
 
-`EuclidParameters`, `EuclidLegPairGenerator`, `LegPair` und `MathHelpers` liegen
-intern unter `Sources/Core/Math`. Beide Euklid-Wege nutzen dieselbe primitive Erzeugung
+`EuclidParameters` und `EuclidLegPairGenerator` liegen intern unter
+`Sources/Core/Algorithms/Euclid`, `LegPair` und `MathHelpers` unter `Sources/Core/Math`. Beide Euklid-Wege nutzen dieselbe primitive Erzeugung
 und die gemeinsame enge m-Grenze. Die Ziegelbildung bleibt unterschiedlich,
 und direkte Brute Force dient weiter als unabhängige Referenz. Die interne
 Tripelerzeugung begrenzt beide Katheten auf den Suchbereich. Der Core benötigt
