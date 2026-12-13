@@ -40,7 +40,7 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 
 - SearchDispatcher: Interne Auswahl und Vorbereitung der Bereichsfunktion.
 - Suchweg: Kombination aus Algorithmus und Ausführungsart, z. B. `brute-force/side-pairs`; derzeit sechs Suchwege.
-- Suchweg-Beschreibung (`BrickSearchPath`): Öffentliche Beschreibung je Suchweg mit Optionsachsen und wirksamen Add-ons; einzige Quelle für Prüfung, CLI (`--capabilities`, `--option`), GUI und Profil. Entsteht aus den internen Suchweg-Typen (`SearchPath`) und ihren Fähigkeitsprotokollen (`CountsTriplets`, `UsesSidePairTable`, `CountsFilterSteps`); `SearchPaths.all` ist die Liste aller Suchwege.
+- Suchweg-Beschreibung (`BrickSearchPath`): Öffentliche Beschreibung je Suchweg mit Optionsachsen, wirksamen Add-ons und Phasennamen (`preparationPhase`, `searchPhase`); einzige Quelle für Prüfung, CLI (`--capabilities`, `--option`), GUI und Profil. Entsteht aus den internen Suchweg-Typen (`SearchPath`) und ihren Fähigkeitsprotokollen (`CountsTriplets`, `UsesSidePairTable`, `CountsFilterSteps`); `SearchPaths.all` ist die Liste aller Suchwege.
 - Wirkungslos: Eingeschaltetes Add-on, das der gewählte Suchweg nicht unterstützt; das Profil bleibt gültig, CLI und GUI weisen darauf hin (`BrickSearchAddOns.ineffective(for:)`).
 - Profilblöcke: `search` (Suchweg und Optionen), `run` (Bereich und Parallelisierung), `addOns` mit `general` (alle Suchwege) und `path` (wegabhängig).
 - Add-on-Katalog (`AddOnCatalog`): Beschreibende Daten je Add-on (CLI-Option, GUI-Beschriftung, Art, Profilfeld) außerhalb des Core; Quelle für CLI-Einlesen, `--help` und GUI-Abschnitte.

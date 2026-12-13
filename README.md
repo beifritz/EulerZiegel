@@ -287,15 +287,18 @@ Sources/
 └── Configuration/  Gemeinsame JSON-Profile für CLI und GUI
 ```
 
-Die vier Suchwege sind nach Algorithmus und Modus benannt: `EuclidDirectSearch`,
-`BruteForceDirectSearch`, `EuclidSidePairSearch` und `BruteForceSidePairSearch`.
+Die sechs Suchwege sind nach Algorithmus und Modus benannt: `EuclidDirectSearch`,
+`EuclidSidePairSearch`, `BruteForceDirectSearch`, `BruteForceSidePairSearch`,
+`GaussianDirectSearch` und `GaussianSidePairSearch`. Jeder Suchweg ist ein Typ, der
+`SearchPath` erfüllt; Fähigkeiten, Optionsachsen und Phasennamen für Fortschrittsanzeigen
+beschreibt er selbst, `BrickSearchPath` veröffentlicht sie für CLI, GUI und Profil.
 Die Seitenpaarsuchen teilen das Gerüst `SidePairTable.scan`: Je Verfahren liefert
 eine `SidePairSource` die Paare (`EuclidScaledPairs`, `BruteForcePairs<F>`,
 `GaussianPartners<S>`), `SidePairTable.add` verwaltet sie und prüft beim Eintragen
 auf Ziegel.
 Dabei legt jeder aktive Bereich für jede mögliche größte Kante eine Array-Zeile
 an; große Bereichsgrößen und viele Worker können entsprechend viel Speicher belegen.
-Die Vorbereitung erfolgt beim Start der Batch-Folge; die vier Wege werden nicht
+Die Vorbereitung erfolgt beim Start der Batch-Folge; die Suchwege werden nicht
 vorab ausgeführt. `batches` liefert die Ergebnisse bereichsweise.
 
 `Triplet` beschreibt zwei geprüfte Katheten und ihre ganzzahlige Hypotenuse.
@@ -366,7 +369,7 @@ Euklid/Direkt bereitet einmal den global begrenzten Tripelgraphen seriell vor;
 Worker kombinieren daraus Ziegel nach größter Kante. Tripelcounts werden nach
 größter Kathete genau einem Bereich zugeordnet. Brute Force/Direkt teilt die
 äußere a-Schleife auf. Auch mit einem Worker wird `rangeSize` berücksichtigt.
-Der Ablauf kennt weder MN-Parameter noch Seitentabellen. Alle vier Suchwege
+Der Ablauf kennt weder MN-Parameter noch Seitentabellen. Alle sechs Suchwege
 verwenden denselben Bereichsablauf; direkte Brute Force bleibt eine unabhängige
 Referenz. Zusätzliche Wrapper oder öffentliche Typen werden nur für konkrete
 Aufrufer eingeführt; unterschiedliche Suchverträge bleiben getrennt.

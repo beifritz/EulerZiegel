@@ -1,7 +1,7 @@
 %% Core-Struktur und Suchwege
 flowchart TD
     CFG["BrickSearchConfiguration<br/>Algorithmus, Modus, Grenzen, Optionen"]
-    CAPS["BrickSearchPath<br/>Optionsachsen und Add-ons je Suchweg<br/>aus SearchPaths.all und Fähigkeitsprotokollen"]
+    CAPS["BrickSearchPath<br/>Optionsachsen, Add-ons und Phasennamen je Suchweg<br/>aus SearchPaths.all und Fähigkeitsprotokollen"]
     ADDONS["BrickSearchAddOns<br/>Hauptschalter, Abbruch, Fortschritt, Tripelzahl,<br/>Reservierung, Filterstatistik, Signposts"]
     CAPS -.->|prüft Suchweg und Optionen| CFG
     CFG --> CONTRACT["BrickSearchContract<br/>Suchweg, Optionen, Grenzen, Core-Version"]

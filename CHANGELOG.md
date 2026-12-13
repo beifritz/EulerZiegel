@@ -4,6 +4,16 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Aufräumen nach „Protokolle im Core, Daten an der Grenze“ [VI]:
+  Phasennamen für Fortschrittsanzeigen beschreibt jeder Suchweg selbst
+  (`SearchPath.preparationPhase`/`searchPhase`, öffentlich über
+  `BrickSearchPath`); die doppelte Fallunterscheidung nach Verfahren und Modus
+  in CLI und GUI entfällt, die GUI merkt sich `progressPath`.
+  `BrickSearchAddOns.isSwitchedOn(_:)` ersetzt das handgeschriebene Wörterbuch
+  in `ineffective(for:)`; der vollständige `switch` erzwingt einen Fall je neuem
+  Add-on. Veralteter Verweis auf `BrickSearchCapabilities` im Add-on-Katalog
+  korrigiert, README nennt sechs statt vier Suchwege. Neuer Test `phaseNames`.
+
 - `experiment/search-structure`, Stammordner [VI]: Verfahren liegen unter
   `Core/Algorithms/` (`Euclid`, `BruteForce`, `Gaussian`), einschließlich der
   verfahrensspezifischen Mathematik (`EuclidParameters`, `EuclidLegPairGenerator`,
