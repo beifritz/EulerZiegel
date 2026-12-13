@@ -3,27 +3,37 @@ import XCTest
 
 /// Gauß-Varianten ohne Add-ons; Standard (halbe Masken, Sieb) misst `SearchPathPerformanceTests`.
 final class GaussianVariantPerformanceTests: SearchPerformanceTestCase {
-    private func measureGaussian(mode: BrickSearchMode, variant: GaussianVariant) throws {
+    private func makeGaussianConfiguration(mode: BrickSearchMode, variant: GaussianVariant) throws -> BrickSearchConfiguration {
         var configuration = try makeConfiguration(algorithm: .gaussian, mode: mode, upperBound: sidePairsConfiguration.upper)
         configuration.gaussianVariant = variant
+        return configuration
+    }
+
+    func testGaussianDirectAllMasks() throws {
+        let configuration = try makeGaussianConfiguration(mode: .direct, variant: GaussianVariant(halvesMasks: false))
         measure(metrics: [XCTClockMetric()], options: measureOptions()) {
             runSearch(configuration, expectedCount: sidePairsConfiguration.count)
         }
     }
 
-    func testGaussianDirectAllMasks() throws {
-        try measureGaussian(mode: .direct, variant: GaussianVariant(halvesMasks: false))
-    }
-
     func testGaussianDirectTrialFactors() throws {
-        try measureGaussian(mode: .direct, variant: GaussianVariant(usesSieve: false))
+        let configuration = try makeGaussianConfiguration(mode: .direct, variant: GaussianVariant(usesSieve: false))
+        measure(metrics: [XCTClockMetric()], options: measureOptions()) {
+            runSearch(configuration, expectedCount: sidePairsConfiguration.count)
+        }
     }
 
     func testGaussianSidePairsAllMasks() throws {
-        try measureGaussian(mode: .sidePairs, variant: GaussianVariant(halvesMasks: false))
+        let configuration = try makeGaussianConfiguration(mode: .sidePairs, variant: GaussianVariant(halvesMasks: false))
+        measure(metrics: [XCTClockMetric()], options: measureOptions()) {
+            runSearch(configuration, expectedCount: sidePairsConfiguration.count)
+        }
     }
 
     func testGaussianSidePairsTrialFactors() throws {
-        try measureGaussian(mode: .sidePairs, variant: GaussianVariant(usesSieve: false))
+        let configuration = try makeGaussianConfiguration(mode: .sidePairs, variant: GaussianVariant(usesSieve: false))
+        measure(metrics: [XCTClockMetric()], options: measureOptions()) {
+            runSearch(configuration, expectedCount: sidePairsConfiguration.count)
+        }
     }
 }
