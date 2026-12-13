@@ -28,7 +28,7 @@ flowchart TD
 
     HOOKS["SearchHooks<br/>step, checkpoint, reserve, finish, countFilter"]
     NOHOOKS["NoHooks<br/>Grundfunktion ohne Add-ons"]
-    RUNTIME["RuntimeHooks<br/>Add-ons mit Laufzeitschaltern"]
+    RUNTIME["RuntimeHooks<br/>Add-ons mit Laufzeitschaltern<br/>aus Cancellation-, Progress-,<br/>TripletCount-, SidePairCapacityAddOn"]
     COUNTING["FilterCountingHooks<br/>Filterstatistik, nur Brute Force"]
     NOHOOKS --> HOOKS
     RUNTIME --> HOOKS

@@ -4,6 +4,15 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- `experiment/addon-modules` Schritt 2: Add-ons je Datei unter
+  `Sources/Core/Search/AddOns/`; `RuntimeHooks` setzt sich aus
+  `CancellationAddOn`, `ProgressAddOn`, `TripletCountAddOn` und
+  `SidePairCapacityAddOn` zusammen, die Filterstatistik liegt in
+  `FilterStatisticsAddOn.swift`. Verhalten und Laufzeit unverändert
+  (Performance-Schema vorher/nachher ±3 %). Beobachtung: `testEuclidSidePairs`
+  und `testEuclidSidePairsAddOns` lagen bereits vor dem Schritt 31–33 % über
+  der Baseline (0,198/0,196 s); Ursache offen [VI].
+
 - `experiment/addon-modules`, Vorarbeit und Schritt 1: Kennzahlen und „Kandidat“
   je Suchweg in `docs/Experimente/AddonModulesAuswertung.md`;
   `Sources/Configuration/AddOnCatalog.swift` beschreibt alle Add-ons einmal.

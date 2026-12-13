@@ -55,6 +55,35 @@ Suchweg vergleichbar; Schnittstellen sollen sie als wegabhängig führen.
    und Ausgabe unverändert. Ein weiteres Add-on braucht jetzt: Core-Fall,
    Profilfeld, Katalogeintrag (statt fünf verstreuter Stellen). Core unverändert,
    daher kein Hotpath-Einfluss; 243 Tests grün.
-2. Add-ons je Datei – offen.
+2. Add-ons je Datei – umgesetzt. `Sources/Core/Search/AddOns/`:
+   `CancellationAddOn`, `ProgressAddOn`, `TripletCountAddOn`,
+   `SidePairCapacityAddOn`, `RuntimeHooks` (zusammengesetzt),
+   `FilterStatisticsAddOn` (`FilterCountingHooks`, `FilterCounter`).
+   `SearchHooks.swift` enthält nur noch Protokoll, `FilterEvent` und `NoHooks`.
+   Verhalten unverändert (gleicher Takt 256/4096, gleiche Reihenfolge);
+   nicht eingebettete Methoden bleiben als eigene Symbole erhalten
+   (`checkCancellation`, `send`, `countRows`, `reserveRow`, `record`).
+
+   Performance-Schema (XCTest, 10 Iterationen, Mittelwert in s), vorher → nachher:
+
+   | Test | vorher | nachher |
+   | --- | --- | --- |
+   | EuclidDirect | 0,542 | 0,537 |
+   | EuclidSidePairs | 0,198 | 0,192 |
+   | GaussianDirect | 0,245 | 0,244 |
+   | GaussianSidePairs | 0,295 | 0,295 |
+   | BruteForceDirect | 1,258 | 1,259 |
+   | BruteForceSidePairs | 0,716 | 0,718 |
+   | EuclidDirectAddOns | 0,540 | 0,522 |
+   | EuclidSidePairsAddOns | 0,196 | 0,191 |
+   | GaussianDirectAddOns | 0,242 | 0,244 |
+   | GaussianSidePairsAddOns | 0,295 | 0,292 |
+   | BruteForceDirectAddOns | 1,261 | 1,275 |
+   | BruteForceSidePairsAddOns | 0,717 | 0,710 |
+   | BruteForceSidePairsFilterStatistics | 1,713 | 1,697 |
+
+   Alle Abweichungen innerhalb von ±3 %, also im Rauschen; der Schritt bleibt.
+   Unabhängig davon liegen `testEuclidSidePairs` und `…AddOns` schon vorher
+   31–33 % über der gespeicherten Baseline (offen, siehe CHANGELOG).
 3. Filtertypen je Algorithmus – offen.
 4. Fähigkeitsprotokolle – offen.
