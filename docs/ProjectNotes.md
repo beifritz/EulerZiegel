@@ -27,7 +27,7 @@ Der Core soll einen stabilen Stand erreichen, auf dem sich neue Suchideen wie
 Gauß mit wenigen, klaren Änderungen einbinden lassen. Jeder Suchweg soll seine
 Eigenheiten und Fähigkeiten nachvollziehbar beschreiben. Die gemeinsame
 Bereichsausführung und Ergebnisübergabe sollen von weiteren Suchwegen nutzbar
-sein. Teil B erprobt, wie Swift-Typen und Protokolle dabei helfen.
+sein. `experiment/addon-modules` erprobt, wie Swift-Typen und Protokolle dabei helfen.
 
 Diese Core-Phase ist abgeschlossen, wenn der Einbau eines weiteren Suchwegs
 einen klaren Weg hat und GUI sowie CLI sich auf die dokumentierten Ergebnisdaten
@@ -92,7 +92,7 @@ Offen für die Fortsetzung:
   Offen: Signposts in Instruments
   sichtprüfen; Filterstatistik in der GUI grafisch darstellen; Fortschrittskosten bei
   vielen Workern (Euklid ~12 %) unabhängig vom Experiment.
-- Die Lernübung zur modularen Organisation folgt in Teil B. Leitregel aus den
+- Die Lernübung zur modularen Organisation folgt in `experiment/addon-modules`. Leitregel aus den
   Messungen: außen Laufzeitschalter, in der innersten Schleife eigene Typen
   (sonst bis zu 50 % Mehrkosten).
 
@@ -116,23 +116,12 @@ Offen für die Fortsetzung:
 
 ### Geplant [VI, 2026-12-13]
 
-#### Teil A – Ausgangspunkt für algorithmusspezifische Filter
+#### Suchwege und Add-ons in Swift organisieren (`experiment/addon-modules`)
 
-Mit „Gauß-Filtern“ sind die eigenen Verfahren gemeint, die bestimmen, welche
-Kandidaten Gauß erzeugt und prüft. Das segmentierte Sieb liefert die
-Primfaktorzerlegungen. Masken steuern die unitäre Zerlegung in Faktorpaare.
-Daraus erzeugt die Suche gültige Seitenpaare und kann ihre Gauß-Erzeuger
-ermitteln. Wiederverwendete Puffer sparen dabei Speicherzuteilungen. Die
-übernommene Optimierung `gauss-bounds` reduziert die Arbeit bei der Maskenauswahl.
-
-Im archivierten Versuch `archive/gauss-filter` wurden durch ein Missverständnis
-die Brute-Force-Filter `parity` und `residues` samt `filterStatistics` auf die
-dritte Fläche `b² + c²` beider Gauß-Wege angewandt. Die Ziegel stimmten bis
-10 Mio. überein, die Suche war 3–6 % langsamer. Der Versuch wurde am 2026-12-13
-verworfen [VI]. Für Teil B folgt daraus, Filter und Kandidatenerzeugung aus
-der Struktur des jeweiligen Algorithmus heraus zu organisieren.
-
-#### Teil B – Suchwege und Add-ons in Swift organisieren
+Gauß-„Filter“ sind die eigenen Verfahren der Kandidatenerzeugung (segmentiertes
+Sieb, Masken der unitären Zerlegung, wiederverwendete Puffer, Erzeuger); sie
+werden in Schritt 3 schaltbar. Die Übertragung der Brute-Force-Filter auf Gauß
+ist verworfen (`archive/gauss-filter`).
 
 Die Lernübung `experiment/addon-modules` startet von `develop`. Sie soll
 Gemeinsamkeiten an einer Stelle nutzbar machen und die Eigenheiten bei den
@@ -163,7 +152,7 @@ vor der Prüfung der dritten Fläche.
    Suchweg-Typen abgeleitet werden können und der Dispatcher dadurch einfacher
    wird. Die öffentliche API bleibt gleich.
 
-Zu Teil B gehören zwei eigenständig mit `swiftc` ausführbare Lernbeispiele.
+Zur Lernübung gehören zwei eigenständig mit `swiftc` ausführbare Lernbeispiele.
 
 - [ProtocolLesson.swift](Experimente/ProtocolLesson.swift) zeigt Protokolle mit
   Pflichtanforderungen, Standardverhalten und `associatedtype` für Add-ons,

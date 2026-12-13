@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Teil A abgeschlossen und aus `docs/ProjectNotes.md` entfernt; die Erkenntnis
+  zu den Gauß-„Filtern“ steht in der Einleitung von `experiment/addon-modules` [VI].
+
 - GUI: Die Tripelzahl der Batches wird summiert und im Statusbereich als
   „Tripel:“ angezeigt; bisher verwarf der `BatchHandler` sie. Test
   `guiTripletCount` ergänzt.
