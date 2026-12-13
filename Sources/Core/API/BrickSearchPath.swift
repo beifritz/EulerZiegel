@@ -1,0 +1,156 @@
+/// Einzelnes Add-on eines Suchlaufs.
+public enum BrickSearchAddOn: String, CaseIterable, Sendable {
+    /// Abbruchprüfung innerhalb eines Bereichs.
+    case cancellation
+    /// Arbeitsstand je Bereich.
+    case progress
+    /// Signpost-Intervalle für Instruments.
+    case signposts
+    /// Tripel- bzw. Seitenpaarzahl.
+    case tripletCount
+    /// Reservierte Plätze je Seitenpaarzeile.
+    case sidePairCapacity
+    /// Zählwerte der Brute-Force-Filter.
+    case filterStatistics
+
+    /// Ob das Add-on für alle Suchwege gilt.
+    public var isGeneral: Bool {
+        switch self {
+        case .cancellation, .progress, .signposts: true
+        case .tripletCount, .sidePairCapacity, .filterStatistics: false
+        }
+    }
+}
+
+/// Eine Optionsachse eines Suchwegs, z. B. `parity` mit den Werten `off` und `on`.
+///
+/// Optionen gehören zum Suchvertrag: Sie bestimmen, wie Kandidaten erzeugt oder
+/// vorgeprüft werden, verändern aber nie die gefundenen Ziegel.
+public struct BrickSearchOptionAxis: Sendable, Hashable, Identifiable {
+    /// Schlüssel in Profil, CLI (`--option key=value`) und Suchvertrag.
+    public let key: String
+    /// Zulässige Werte in fester Reihenfolge.
+    public let values: [String]
+    /// Wert, wenn die Option nicht gewählt ist.
+    public let defaultValue: String
+    /// Kurze Beschreibung für Hilfe und GUI.
+    public let summary: String
+
+    public var id: String { key }
+
+    init(key: String, values: [String], defaultValue: String, summary: String) {
+        precondition(values.contains(defaultValue), "Standardwert muss zulässig sein")
+        self.key = key
+        self.values = values
+        self.defaultValue = defaultValue
+        self.summary = summary
+    }
+}
+
+/// Gewählte Optionswerte je Achse; fehlende Achsen nehmen ihren Standard.
+public struct BrickSearchOptions: Sendable, Hashable, Codable, ExpressibleByDictionaryLiteral {
+    /// Wert je Achsenschlüssel.
+    public var values: [String: String]
+
+    /// Erstellt eine Auswahl.
+    /// - Parameter values: Wert je Achsenschlüssel.
+    public init(_ values: [String: String] = [:]) {
+        self.values = values
+    }
+
+    public init(dictionaryLiteral elements: (String, String)...) {
+        self.init(Dictionary(elements, uniquingKeysWith: { $1 }))
+    }
+
+    public init(from decoder: any Decoder) throws {
+        values = try decoder.singleValueContainer().decode([String: String].self)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(values)
+    }
+
+    /// Wert einer Achse.
+    public subscript(key: String) -> String? {
+        get { values[key] }
+        set { values[key] = newValue }
+    }
+}
+
+/// Beschreibung eines Suchwegs: Verfahren, Ausführungsart, Optionen und Add-ons.
+///
+/// Einzige Quelle für Prüfung, CLI, GUI und Profil. Die Beschreibungen entstehen
+/// aus den internen Suchweg-Typen und ihren Fähigkeitsprotokollen.
+public struct BrickSearchPath: Sendable, Hashable, Identifiable {
+    /// Mathematisches Verfahren.
+    public let algorithm: BrickSearchAlgorithm
+    /// Ausführungsart.
+    public let mode: BrickSearchMode
+    /// Kurzbeschreibung für Hilfe und GUI.
+    public let summary: String
+    /// Optionsachsen in fester Reihenfolge.
+    public let options: [BrickSearchOptionAxis]
+    /// Wirksame Add-ons.
+    public let addOns: Set<BrickSearchAddOn>
+
+    /// Stabile Kennung, z. B. `gaussian/direct`.
+    public var id: String { "\(algorithm.rawValue)/\(mode.rawValue)" }
+
+    /// Alle Suchwege in fester Reihenfolge.
+    public static var all: [BrickSearchPath] { SearchPaths.all.map { $0.descriptor } }
+
+    /// Sucht den Suchweg zu Verfahren und Ausführungsart.
+    /// - Parameters:
+    ///   - algorithm: Verfahren.
+    ///   - mode: Ausführungsart.
+    /// - Returns: Beschreibung oder nil, wenn die Kombination keinen Suchweg hat.
+    public static func find(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode) -> BrickSearchPath? {
+        SearchPaths.type(algorithm: algorithm, mode: mode)?.descriptor
+    }
+
+    /// Achse zu einem Schlüssel.
+    /// - Parameter key: Achsenschlüssel.
+    /// - Returns: Achse oder nil.
+    public func axis(_ key: String) -> BrickSearchOptionAxis? {
+        options.first { $0.key == key }
+    }
+
+    /// Ergänzt fehlende Achsen um ihre Standards und prüft die Auswahl.
+    /// - Parameter selection: Gewählte Werte.
+    /// - Returns: Vollständige Auswahl mit genau einem Wert je Achse.
+    /// - Throws: `BrickSearchError.unknownOption` oder `.invalidOptionValue`.
+    public func resolve(_ selection: BrickSearchOptions) throws -> BrickSearchOptions {
+        for (key, value) in selection.values {
+            guard let axis = axis(key) else { throw BrickSearchError.unknownOption(key: key, path: id) }
+            guard axis.values.contains(value) else { throw BrickSearchError.invalidOptionValue(key: key, value: value, allowed: axis.values) }
+        }
+        var resolved = BrickSearchOptions()
+        for axis in options { resolved[axis.key] = selection[axis.key] ?? axis.defaultValue }
+        return resolved
+    }
+}
+
+extension BrickSearchConfiguration {
+    /// Beschreibung des gewählten Suchwegs; eine geprüfte Konfiguration hat stets einen.
+    public var path: BrickSearchPath {
+        guard let path = BrickSearchPath.find(algorithm: algorithm, mode: mode) else {
+            preconditionFailure("Geprüfte Konfiguration ohne Suchweg")
+        }
+        return path
+    }
+}
+
+extension BrickSearchAddOns {
+    /// Eingeschaltete Add-ons, die beim gewählten Suchweg keine Wirkung haben.
+    /// - Parameter configuration: Geprüfte Suchkonfiguration.
+    /// - Returns: Wirkungslose Add-ons in fester Reihenfolge; leer bei ausgeschaltetem Hauptschalter.
+    public func ineffective(for configuration: BrickSearchConfiguration) -> [BrickSearchAddOn] {
+        guard enabled else { return [] }
+        let active: [BrickSearchAddOn: Bool] = [
+            .cancellation: cancellation, .progress: progress != nil, .signposts: signposts,
+            .tripletCount: tripletCount, .sidePairCapacity: sidePairCapacity > 0, .filterStatistics: filterStatistics
+        ]
+        return BrickSearchAddOn.allCases.filter { active[$0] == true && !configuration.path.addOns.contains($0) }
+    }
+}

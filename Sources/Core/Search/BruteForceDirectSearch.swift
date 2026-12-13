@@ -9,12 +9,17 @@
 ///
 /// Die Schleifen erzeugen ausschließlich kanonische Kombinationen
 /// `a > b > c`. Dadurch entstehen keine Duplikate.
-enum BruteForceDirectSearch {
+enum BruteForceDirectSearch: CountsFilterSteps {
+    static let algorithm = BrickSearchAlgorithm.bruteForce
+    static let mode = BrickSearchMode.direct
+    static let summary = "Direkte Kantenkombinationen"
+    static var optionAxes: [BrickSearchOptionAxis] { BruteForceOptions.axes }
+
     /// Prüft Kantenkombinationen direkt und ruft die Abbruchprüfung auf.
     /// - Parameters:
     ///   - lowerBound: Kleinste positive Kante.
     ///   - upperBound: Größte Kante.
-    ///   - filters: Optionale Paritäts- und Residuenfilter.
+    ///   - options: Optionen `parity` und `residues`; fehlende Achsen gelten als `off`.
     ///   - largestEdges: Optionaler Teilbereich für a; b und c behalten die globalen Grenzen.
     ///   - hooks: Add-ons; `NoHooks` ergibt die Grundfunktion. Enthält danach die Filterstatistik.
     /// - Returns: Kanonisch sortierte Ziegel.
@@ -22,12 +27,12 @@ enum BruteForceDirectSearch {
 	static func scan<H: SearchHooks>(
 		from lowerBound: Edge,
 		to upperBound: Edge,
-		filters: BrickSearchFilters,
+		options: BrickSearchOptions = [:],
         largestEdges: ClosedRange<Edge>? = nil,
         hooks: H
 	) throws -> [Brick] {
         // Filtertyp einmal je Bereich wählen; die Schleifen werden je Typ spezialisiert.
-        try filters.withBruteForceFilter(Scan(lowerBound: lowerBound, upperBound: upperBound, largestEdges: largestEdges, hooks: hooks))
+        try BruteForceOptions.withFilter(options, Scan(lowerBound: lowerBound, upperBound: upperBound, largestEdges: largestEdges, hooks: hooks))
     }
 
     /// Direktsuche eines Bereichs, je Filtertyp spezialisiert.
@@ -121,17 +126,17 @@ enum BruteForceDirectSearch {
         let lower = configuration.edges.lowerBound, upper = configuration.edges.upperBound
         guard addOns.enabled else {
             return { range in
-                RangeResult(largestEdgeRange: range, bricks: try scan(from: lower, to: upper, filters: configuration.filters, largestEdges: range, hooks: NoHooks()))
+                RangeResult(largestEdgeRange: range, bricks: try scan(from: lower, to: upper, options: configuration.options, largestEdges: range, hooks: NoHooks()))
             }
         }
         guard addOns.filterStatistics else {
             return { range in
-                RangeResult(largestEdgeRange: range, bricks: try scan(from: lower, to: upper, filters: configuration.filters, largestEdges: range, hooks: RuntimeHooks(addOns, range: range)))
+                RangeResult(largestEdgeRange: range, bricks: try scan(from: lower, to: upper, options: configuration.options, largestEdges: range, hooks: RuntimeHooks(addOns, range: range)))
             }
         }
         return { range in
             let hooks = FilterCountingHooks(RuntimeHooks(addOns, range: range))
-            let bricks = try scan(from: lower, to: upper, filters: configuration.filters, largestEdges: range, hooks: hooks)
+            let bricks = try scan(from: lower, to: upper, options: configuration.options, largestEdges: range, hooks: hooks)
             return RangeResult(largestEdgeRange: range, bricks: bricks, filterStatistics: hooks.filterStatistics)
         }
     }

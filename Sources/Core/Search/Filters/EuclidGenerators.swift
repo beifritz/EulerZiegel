@@ -60,3 +60,34 @@ enum BerggrenTree: PrimitiveLegPairSource {
         }
     }
 }
+
+/// Optionsachse von Euklid.
+enum EuclidOptions {
+    static let generator = BrickSearchOptionAxis(key: "generator", values: ["mn", "mn-step", "berggren"], defaultValue: "mn",
+                                                 summary: "Primitive Paare: m/n mit Prüfung, m/n in Zweierschritten oder Berggren-Baum")
+    static let axes = [generator]
+}
+
+/// Arbeit, die je Erzeugungsquelle getrennt spezialisiert wird.
+protocol PrimitiveSourceWork {
+    associatedtype Result
+    /// Führt die Arbeit mit einer festen Quelle aus.
+    /// - Parameter source: Quellentyp.
+    /// - Returns: Ergebnis der Arbeit.
+    /// - Throws: Fehler der Arbeit, z. B. `CancellationError`.
+    func run<S: PrimitiveLegPairSource>(_ source: S.Type) throws -> Result
+}
+
+extension BrickSearchConfiguration {
+    /// Wählt die Erzeugungsquelle zu den Optionen; einzige Verzweigung dieser Achse.
+    /// - Parameter work: Je Quelle spezialisierte Arbeit.
+    /// - Returns: Ergebnis der Arbeit.
+    /// - Throws: Fehler der Arbeit.
+    func withPrimitiveSource<W: PrimitiveSourceWork>(_ work: W) throws -> W.Result {
+        switch option(EuclidOptions.generator) {
+        case "mn-step": try work.run(EuclidOddStep.self)
+        case "berggren": try work.run(BerggrenTree.self)
+        default: try work.run(EuclidAllN.self)
+        }
+    }
+}

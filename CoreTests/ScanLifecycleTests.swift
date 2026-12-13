@@ -313,7 +313,7 @@ extension ScanLifecycleTests {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
         let profile = RunProfile(name: "SidePair", end: 240, algorithm: .bruteForce,
-                                 workers: 3, rangeSize: 71, filters: .parityAndResidues)
+                                 workers: 3, rangeSize: 71, options: ["parity": "on", "residues": "on"])
         try RunProfileStore.save(profile, to: url)
         let model = ScanViewModel()
         model.loadProfile(from: url)
@@ -326,21 +326,20 @@ extension ScanLifecycleTests {
         let reference = try model.makeProfile()
         #expect(reference.run.workers == 3)
         #expect(reference.run.rangeSize == 71)
-        #expect(reference.search.filters == .parityAndResidues)
+        #expect(reference.search.options == ["parity": "on", "residues": "on"])
         model.profile.search.algorithm = .euclid
         #expect(throws: (any Error).self) { try model.makeProfile() }
-        model.profile.search.filters = .none
+        model.profile.search.options = [:]
         model.scan()
         await model.scanTask?.value
         #expect(model.brickCount == 1)
         #expect(model.errorMessage == nil)
         model.profile.search.mode = .sidePairs
         model.profile.search.algorithm = .bruteForce
-        model.profile.search.filters = .residues
+        model.profile.search.options = ["residues": "on"]
         model.profile.search.algorithm = .euclid
-        #expect(model.profile.search.filters == .residues)
-        model.profile.search.mode = .direct
-        #expect(model.profile.search.filters == .residues)
+        // Optionen anderer Suchwege sind ein Fehler des Suchvertrags; die GUI setzt sie beim Wechsel zurück.
+        #expect(throws: (any Error).self) { try model.makeProfile() }
     }
 }
 

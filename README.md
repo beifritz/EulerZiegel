@@ -54,13 +54,13 @@ Algorithmus und Ausführungsmodus sind getrennt wählbar:
 
 ```sh
 eulerziegel --end 1000 --algo euclid
-eulerziegel --end 1000 --algo brute-force --filters parity,residues --workers 4 --range-size 250
+eulerziegel --end 1000 --algo brute-force --option parity=on --option residues=on --workers 4 --range-size 250
 eulerziegel --end 1000 --algo euclid --mode direct
-eulerziegel --end 1000 --algo brute-force --mode direct --filters parity,residues
-eulerziegel --end 1000 --algo gaussian
+eulerziegel --end 1000 --algo brute-force --mode direct --option parity=on --option residues=on
+eulerziegel --end 1000 --algo gaussian --mode direct --option masks=all
 ```
 
-Standard: `--algo euclid --mode side-pairs`, keine Seitenpaarfilter, ein Worker,
+Standard: `--algo euclid --mode side-pairs`, alle Optionen auf Standard, ein Worker,
 Bereichsgröße 100.000 und CLI-Suchbereich `1...100`.
 
 | Algorithmus | `direct` | `side-pairs` |
@@ -69,19 +69,24 @@ Bereichsgröße 100.000 und CLI-Suchbereich `1...100`.
 | `brute-force` | Direkte Kantenkombinationen | Brute-Force-Seitenpaare mit gemeinsamer Ziegelsuche |
 | `gaussian` | Partner je Kante paarweise prüfen, ohne Seitenpaartabelle | Partner je Kante aus Gaußschen Zahlen mit gemeinsamer Ziegelsuche |
 
-`--filters none|parity|residues|parity,residues` gilt für Brute Force;
-bei Euklid und Gauß ist derzeit ausschließlich `none` zulässig.
-Gauß läuft mit beiden Modi; Filter führen zu einem Konfigurationsfehler.
-`gaussian/direct` braucht weniger Speicher und ist schneller als
-`gaussian/side-pairs` (siehe `docs/Experimente/GaussDirektAuswertung.md`).
-`parity` vermeidet zwei ungerade Kanten (bei direkter Brute Force über
-Paritätsschritte), `residues` prüft mögliche Quadratreste modulo 16.
-Euklid erzeugt gültige Kathetenpaare und benötigt diese Filter nicht.
-Ohne Angabe sind alle Filter ausgeschaltet. Die dritte Fläche wird beim Eintragen
-eines Seitenpaars exakt und ohne optionale Vorfilter geprüft. `--parity`, `--strategy` und
-`--generator` entfallen.
+`--option <Achse>=<Wert>` (mehrfach) wählt die Optionen des Suchwegs. Jedes
+Verfahren hat eigene Achsen; der Core beschreibt sie (`BrickSearchPath`), und
+`eulerziegel --capabilities` listet sie mit Werten und Standards:
 
-Alle fünf Suchwege unterstützen mehrere Worker und Teilbereiche. Die CLI gibt
+- Euklid: `generator=mn|mn-step|berggren` – primitive Paare per m/n mit Prüfung,
+  m/n in Zweierschritten (Parität per Schrittweite) oder Berggren-Baum (ohne ggT).
+- Brute Force: `parity=off|on` (zwei ungerade Kanten überspringen, bei der
+  Direktsuche über Schrittweiten), `residues=off|on` (Quadratreste modulo 16).
+- Gauß: `masks=half|all` (eine Maske je Komplementpaar oder alle) und
+  `factors=sieve|trial` (segmentiertes Sieb oder Probedivision).
+
+Optionen verändern nie die gefundenen Ziegel, nur den Weg dorthin. Eine Option,
+die der Suchweg nicht kennt, ist ein Fehler. `gaussian/direct` braucht weniger
+Speicher und ist schneller als `gaussian/side-pairs` (siehe
+`docs/Experimente/GaussDirektAuswertung.md`). `--filters`, `--parity`,
+`--strategy` und `--generator` entfallen.
+
+Alle sechs Suchwege unterstützen mehrere Worker und Teilbereiche. Die CLI gibt
 die Sucheinstellungen vor dem Start und in der Abschlussübersicht aus.
 CLI-Zahleneingaben werden mit dem regionalen Zahlenformat von Foundation gelesen
 (beispielsweise `1000` oder `1.000` bei deutscher Region). Der Parser kann
@@ -114,8 +119,10 @@ Bereichsgröße, Algorithmus und Ausführung (Direkt/SidePairs) sind editierbar.
 Add-ons, Fortschrittserfassung und Tripelzählung lassen sich im Profil ein- und
 ausschalten; bei ausgeschalteten Add-ons bleiben die Einzeleinstellungen erhalten.
 Das Formular ist in Profil, Suchweg, Lauf, „Add-ons allgemein“ und „Add-ons des
-Suchwegs“ gegliedert; Modus, Filter und wegabhängige Add-ons sind nur aktiv, wenn
-der Suchweg sie unterstützt. „Filterstatistik erfassen“ zeigt im Statusbereich eine Zeile
+Suchwegs“ gegliedert; Modus und wegabhängige Add-ons sind nur aktiv, wenn
+der Suchweg sie unterstützt. Für jede Optionsachse des Suchwegs zeigt der
+Abschnitt „Suchweg“ eine eigene Auswahl; beim Wechsel von Algorithmus oder Modus
+gelten wieder die Standards. „Filterstatistik erfassen“ zeigt im Statusbereich eine Zeile
 „Filter:“ mit Kandidaten, Paritäts- und Residuen-Ablehnungen, Quadratprüfungen
 (jeweils mit Anteil) und Treffern, aktualisiert je abgeschlossenem Bereich;
 „Signposts für Instruments“ schaltet die Bereichsmarkierungen ein.
@@ -124,8 +131,7 @@ Mit „Tripelzahl erfassen“ zeigt der Statusbereich die aufsummierte Tripelzah
 Die Laufzeit bleibt sichtbar.
 Zahlenfelder verwenden die regionale Formatierung von SwiftUI und übernehmen gültige
 Eingaben bei Abschluss der Bearbeitung. Ungültiger Text übernimmt keinen neuen Zahlenwert.
-Bei Euklid ist derzeit nur der Filter „Keine“ verfügbar. Filter, Workerzahl und Bereichsgröße
-bleiben beim Algorithmus- und Moduswechsel erhalten.
+Workerzahl und Bereichsgröße bleiben beim Algorithmus- und Moduswechsel erhalten.
 
 **Profil laden…** und **Profil speichern…** verwenden dasselbe JSON-Format wie
 die CLI. Workerzahl und Bereichsgröße müssen positive ganze Zahlen sein und bleiben beim
@@ -193,7 +199,7 @@ Suchweg (`search`), Lauf (`run`) und Add-ons (`addOns`), zum Beispiel:
 {
   "name": "Vergleich",
   "note": "Vergleichslauf",
-  "search": { "algorithm": "brute-force", "mode": "side-pairs", "filters": "parity,residues" },
+  "search": { "algorithm": "brute-force", "mode": "side-pairs", "options": { "parity": "on", "residues": "on" } },
   "run": { "start": 1, "end": 1000, "workers": 3, "rangeSize": 250 },
   "addOns": {
     "enabled": true,
@@ -205,26 +211,28 @@ Suchweg (`search`), Lauf (`run`) und Add-ons (`addOns`), zum Beispiel:
 
 Pflichtfelder: `name`, `search.algorithm`, `search.mode`, `run.start`, `run.end`.
 Eine fehlende `note` ist leer; sie lässt sich in der GUI mehrzeilig bearbeiten.
-Fehlende `filters`, `workers` und `rangeSize` erhalten `none`, 1 und 100.000.
+Fehlende `options` bzw. Achsen erhalten ihren Standard, fehlende `workers` und `rangeSize` 1 und 100.000.
 Ein fehlender Block `addOns` und fehlende Felder darin bedeuten `true`;
 `sidePairCapacity` erhält 4, `filterStatistics` und `signposts` erhalten `false`.
-Frühere Formate (Felder auf oberster Ebene oder ein flacher `addOns`-Block) werden
-mit einer Fehlermeldung abgelehnt.
+Frühere Formate (Felder auf oberster Ebene, ein flacher `addOns`-Block oder
+`search.filters`) werden mit einer Fehlermeldung abgelehnt.
 
-Welche Filter und wegabhängigen Add-ons ein Suchweg unterstützt, legt eine
-Tabelle im Core fest (`BrickSearchCapabilities`); `eulerziegel --capabilities`
-gibt sie aus:
+Welche Optionen und wegabhängigen Add-ons ein Suchweg hat, beschreibt der Core
+(`BrickSearchPath.all`); die Fähigkeiten folgen aus den Protokollen der
+Suchweg-Typen. `eulerziegel --capabilities` gibt sie aus:
 
-| Suchweg | Filter | tripletCount | sidePairCapacity | filterStatistics |
+| Suchweg | Optionen | tripletCount | sidePairCapacity | filterStatistics |
 | --- | --- | --- | --- | --- |
-| euclid/direct | – | ja | – | – |
-| euclid/side-pairs | – | ja | ja | – |
-| brute-force/direct | parity, residues | – | – | ja |
-| brute-force/side-pairs | parity, residues | ja | ja | ja |
-| gaussian/direct | – | ja | – | – |
-| gaussian/side-pairs | – | ja | ja | – |
+| euclid/direct | generator=mn/mn-step/berggren | ja | – | – |
+| euclid/side-pairs | generator=mn/mn-step/berggren | ja | ja | – |
+| brute-force/direct | parity=off/on, residues=off/on | – | – | ja |
+| brute-force/side-pairs | parity=off/on, residues=off/on | ja | ja | ja |
+| gaussian/direct | masks=half/all, factors=sieve/trial | ja | – | – |
+| gaussian/side-pairs | masks=half/all, factors=sieve/trial | ja | ja | – |
 
-`addOns.general` gilt für alle Suchwege. Ein nicht unterstützter Filter ist ein
+Standardwerte: `factors=sieve, generator=mn, masks=half, parity=off, residues=off`.
+
+`addOns.general` gilt für alle Suchwege. Eine nicht unterstützte Option ist ein
 Fehler (Suchvertrag); ein eingeschaltetes, aber nicht unterstütztes Add-on ist
 wirkungslos: Das Profil bleibt gültig, CLI und GUI zeigen „wirkungslos bei …“.
 
@@ -266,7 +274,7 @@ von CLI, GUI und Tests geteilt; diese Quellen gehören nicht zum Core-Framework.
 ```text
 Sources/
 ├── Core/
-│   ├── API/     Öffentliche Konfiguration, Filter, Brick, Batch und EulerCore
+│   ├── API/     Öffentliche Konfiguration, Suchwege, Optionen, Suchvertrag, Brick, Batch und EulerCore
 │   ├── Search/  SearchDispatcher, Bereichstypen und Suchverfahren
 │   └── Math/    Euclid-Parameter, Kathetenpaargenerator, LegPair und MathHelpers
 ├── CLI/        Kommandozeilenbedienung
@@ -327,7 +335,11 @@ Ohne Add-on-Einstellungen werden weder Fortschritt noch Tripelzahl erfasst;
 pro belegter Zeile; standardmäßig ist der Wert 0. `cancellation` prüft innerhalb
 eines Bereichs auf Abbruch. `filterStatistics` liefert bei Brute Force je Batch
 `BrickSearchFilterStatistics`; `signposts` markiert Bereiche für Instruments.
-Der Hauptschalter deaktiviert alle Zusatzleistungen.
+Der Hauptschalter deaktiviert alle Zusatzleistungen. Jeder Batch trägt den
+Suchvertrag des Laufs (`BrickSearchContract`: Suchweg, vollständige Optionen,
+Kantengrenzen, Core-Version; `Codable`), die Grundlage für Herkunft und
+Vollständigkeit gespeicherter Ergebnisse. Workerzahl, Bereichsgröße und Add-ons
+gehören nicht dazu, weil sie keine Ergebnisse ändern.
 Mehrere Worker müssen nicht aufeinander warten. Die Folge beginnt
 ihre Arbeit beim Erstellen und unterstützt kooperativen Task-Abbruch.
 
@@ -354,7 +366,7 @@ Aufrufer eingeführt; unterschiedliche Suchverträge bleiben getrennt.
 
 Die öffentliche Suche besteht aus `EulerCore.batches(configuration)` und
 `EulerCore.maximumEdge`. Dazu kommen die Typen für Konfiguration, Algorithmus,
-Modus, Filter, Fehler, Suchergebnis und `Brick`.
+Modus, Suchweg (`BrickSearchPath`, Optionen), Suchvertrag, Fehler, Suchergebnis und `Brick`.
 Workerzahl und Bereichsgröße sind über `configuration.workers` und
 `configuration.rangeSize` lesbar; die separate `RangeConfiguration` bleibt intern.
 Die früheren synchronen Fassaden (`runScan`, `runScanWithCounts`,

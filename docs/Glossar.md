@@ -12,7 +12,8 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - Golden-Run: Referenzlauf (z. B. `a ≤ 10_000`) mit bekannter Trefferzahl/Beispielen für Regressionstests.
 - ns/op: Nanosekunden pro Operation. Mikrometrik für Hotpath-Optimierungen.
 - mn: Euclid-Parametrisierung (m>n≥1, gcd=1, (m−n) ungerade); optional Skalierung `k`.
-- Filter-Vertrag: Optionale Paritäts- und Residuenfilter prüfen notwendige Bedingungen; die anschließende Quadratprüfung ist exakt.
+- Option (`BrickSearchOptionAxis`, `BrickSearchOptions`): Achse eines Suchwegs mit festen Werten und Standard, z. B. `parity=off|on`; gehört zum Suchvertrag, ändert nie die Ziegel. Brute-Force-Filter prüfen nur notwendige Bedingungen; die anschließende Quadratprüfung ist exakt.
+- Suchvertrag (`BrickSearchContract`): Suchweg, vollständige Optionen, Kantengrenzen und Core-Version eines Laufs; `Codable`, an jedem Batch. Grundlage für Herkunft und Vollständigkeit gespeicherter Ergebnisse.
 - LegPair: Internes kanonisches Kathetenpaar (`high`, `low`); eine Hypotenuse wird nicht gespeichert.
 - EuclidLegPairGenerator: Interner gemeinsamer Generator primitiver Kathetenpaare für beide Euklid-Wege; Skalierung erfolgt in den Suchverfahren.
 - EuclidParameters: Interner Werttyp für Euclid-Parameter (`m>n≥1`).
@@ -26,22 +27,22 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - Einheit: Gaußsche Zahl der Norm 1 (`1, i, −1, −i`); Zerlegungen gelten bis auf eine Einheit `u`.
 - GaussianFaceGenerator: Interne Herkunft einer Ziegelfläche: Kathetenpaar, `k`, Erzeuger `w`, Einheit und Gaußsche Primzerlegung von `w`; `Brick.gaussianFaceGenerators` liefert sie für alle drei Flächen.
 
-- Algorithmus: `euclid`, `brute-force` oder `gaussian`; unabhängig vom Ausführungsmodus; `gaussian` ohne Filter.
+- Algorithmus: `euclid`, `brute-force` oder `gaussian`; unabhängig vom Ausführungsmodus; Optionen je Verfahren (Euklid `generator`, Brute Force `parity`/`residues`, Gauß `masks`/`factors`).
 - Ausführungsmodus: `direct` verwendet die ursprüngliche Referenz, `side-pairs` eine Seitentabelle mit integrierter Ziegelprüfung. Standard ist Euklid/SidePairs.
 - SidePair-Erzeugung: Euklid erzeugt Paare über m/n, Brute Force prüft Kathetenpaare direkt. Beide prüfen beim Eintragen eines Paars die dritte Fläche.
 - Bereichsverarbeitung: Gemeinsamer Ablauf für disjunkte Bereiche größter Kanten. Kleinere Partner beachten die globalen Grenzen; alle sechs Suchwege unterstützen mehrere Worker und Bereichsgrößen.
 - Paritätsfilter (`parity`): Vermeidet bei Brute Force zwei ungerade Kanten; der direkte Weg verwendet Paritätsschritte.
 - Residuenfilter (`residues`): Optionaler Modulo-16-Vorfilter für Brute Force, unabhängig von `parity` kombinierbar; anschließend folgt die exakte Quadratprüfung.
 
-- Filtertyp (Brute Force): `CombinedFilter<ParityRule, ResidueRule>`; je Kombination eine Spezialisierung der innersten Schleife. Auswahl einmal je Bereich über `BrickSearchFilters.withBruteForceFilter` mit einer `BruteForceFilterWork`.
-- Gauß-Strategie: `CombinedGaussian<GaussianMaskRule, GaussianFactorSource>`; Masken `HalfMasks` (Standard) oder `AllMasks`, Zerlegung `SieveFactors` (Standard) oder `TrialFactors`. Wahl über `BrickSearchConfiguration.gaussianVariant`, nur mit `@_spi(Experiments)` sichtbar.
-- MN-Filter: Für Euklid/MN sind derzeit keine optionalen Filter verfügbar; die Paritäts- und Residuenfilter sind für Brute Force wählbar.
+- Filtertyp (Brute Force): `CombinedFilter<ParityRule, ResidueRule>`; je Kombination eine Spezialisierung der innersten Schleife. Auswahl einmal je Bereich über `BruteForceOptions.withFilter` mit einer `BruteForceFilterWork`.
+- Gauß-Strategie: `CombinedGaussian<GaussianMaskRule, GaussianFactorSource>`; Masken `HalfMasks` (Standard) oder `AllMasks`, Zerlegung `SieveFactors` (Standard) oder `TrialFactors`. Wahl über die Optionen `masks` und `factors`.
+- Euklid-Erzeugung (`PrimitiveLegPairSource`): `EuclidAllN` (m/n mit Paritäts- und ggT-Prüfung), `EuclidOddStep` (n in Zweierschritten, nur ggT), `BerggrenTree` (drei Matrizen ab (3, 4, 5), ohne ggT); Option `generator`.
 
 - SearchDispatcher: Interne Auswahl und Vorbereitung der Bereichsfunktion.
 - Suchweg: Kombination aus Algorithmus und Ausführungsart, z. B. `brute-force/side-pairs`; derzeit sechs Suchwege.
-- Fähigkeiten (`BrickSearchCapabilities`): Öffentliche Core-Tabelle je Suchweg mit zulässigen Filtern und wirksamen Add-ons; einzige Quelle für Prüfung, CLI (`--capabilities`) und GUI.
+- Suchweg-Beschreibung (`BrickSearchPath`): Öffentliche Beschreibung je Suchweg mit Optionsachsen und wirksamen Add-ons; einzige Quelle für Prüfung, CLI (`--capabilities`, `--option`), GUI und Profil. Entsteht aus den internen Suchweg-Typen (`SearchPath`) und ihren Fähigkeitsprotokollen (`CountsTriplets`, `UsesSidePairTable`, `CountsFilterSteps`); `SearchPaths.all` ist die Liste aller Suchwege.
 - Wirkungslos: Eingeschaltetes Add-on, das der gewählte Suchweg nicht unterstützt; das Profil bleibt gültig, CLI und GUI weisen darauf hin (`BrickSearchAddOns.ineffective(for:)`).
-- Profilblöcke: `search` (Suchweg und Filter), `run` (Bereich und Parallelisierung), `addOns` mit `general` (alle Suchwege) und `path` (wegabhängig).
+- Profilblöcke: `search` (Suchweg und Optionen), `run` (Bereich und Parallelisierung), `addOns` mit `general` (alle Suchwege) und `path` (wegabhängig).
 - Add-on-Katalog (`AddOnCatalog`): Beschreibende Daten je Add-on (CLI-Option, GUI-Beschriftung, Art, Profilfeld) außerhalb des Core; Quelle für CLI-Einlesen, `--help` und GUI-Abschnitte.
 - Add-on: Optionale, ergebnisneutrale Zusatzleistung eines Suchlaufs (Abbruch innerhalb eines Bereichs, Fortschritt, Tripelzahl, Seitenpaar-Reservierung, Filterstatistik, Signposts); Hauptschalter `enabled`.
 - Grundfunktion: Suchweg ohne Add-ons; Abbruch nur noch zwischen Bereichen in `RangeExecutor` und in den Euklid-Vorbereitungen.

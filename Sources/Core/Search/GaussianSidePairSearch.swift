@@ -7,7 +7,12 @@
 /// `Im(w²) = 2mn` (durch 4 teilbar). Weil `m` und `n` teilerfremd sind, geht jede
 /// Primzahlpotenz ganz an einen Faktor (unitäre Zerlegung); so entstehen genau
 /// `2^(ω(a') − 1)` Erzeuger ohne Probieren.
-enum GaussianSidePairSearch {
+enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable {
+    static let algorithm = BrickSearchAlgorithm.gaussian
+    static let mode = BrickSearchMode.sidePairs
+    static let summary = "Partner je Kante aus Gaußschen Zahlen mit gemeinsamer Ziegelsuche"
+    static var optionAxes: [BrickSearchOptionAxis] { GaussianOptions.axes }
+
     /// Partner einer Kante mit Herkunft aus Gaußschen Zahlen.
     struct Partner: Hashable, Sendable {
         /// Kleinere Kathete `b`.
@@ -163,7 +168,7 @@ enum GaussianSidePairSearch {
     /// - Throws: CancellationError bei Task-Abbruch, sofern die Hooks ihn prüfen.
     static func searchSidePairs<H: SearchHooks>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
         // Strategie einmal je Bereich wählen; die Schleifen werden je Typ spezialisiert.
-        try configuration.gaussianVariant.withStrategy(SidePairsWork(configuration: configuration, largestEdges: largestEdges, hooks: hooks))
+        try configuration.withGaussianStrategy(SidePairsWork(configuration: configuration, largestEdges: largestEdges, hooks: hooks))
     }
 
     /// Seitenpaarsuche eines Bereichs, je Gauß-Strategie spezialisiert.

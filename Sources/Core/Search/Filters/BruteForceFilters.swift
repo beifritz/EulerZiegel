@@ -65,7 +65,7 @@ typealias ParityResidueFilter = CombinedFilter<NoOddPairs, SquareResidues>
 ///
 /// Ein geöffnetes Existential (`any BruteForceFilter.Type`) würde nur die
 /// unspezialisierte generische Funktion aufrufen. Die Verzweigung in
-/// `withBruteForceFilter` ruft dagegen jeden Typ statisch auf.
+/// `BrickSearchConfiguration.withBruteForceFilter` ruft dagegen jeden Typ statisch auf.
 protocol BruteForceFilterWork {
     associatedtype Result
     /// Führt die Arbeit mit einem festen Filtertyp aus.
@@ -75,13 +75,24 @@ protocol BruteForceFilterWork {
     func run<F: BruteForceFilter>(_ filter: F.Type) throws -> Result
 }
 
-extension BrickSearchFilters {
-    /// Wählt den Filtertyp zur Filtermenge; einzige Verzweigung dieser Achse.
-    /// - Parameter work: Je Filtertyp spezialisierte Arbeit.
+/// Optionsachsen der Brute Force.
+enum BruteForceOptions {
+    static let parity = BrickSearchOptionAxis(key: "parity", values: ["off", "on"], defaultValue: "off",
+                                              summary: "Zwei ungerade Kanten überspringen")
+    static let residues = BrickSearchOptionAxis(key: "residues", values: ["off", "on"], defaultValue: "off",
+                                                summary: "Unmögliche Quadratreste modulo 16 verwerfen")
+    static let axes = [parity, residues]
+}
+
+extension BruteForceOptions {
+    /// Wählt den Filtertyp zu den Optionen; einzige Verzweigung dieser Achsen.
+    /// - Parameters:
+    ///   - options: Optionen; fehlende Achsen gelten als `off`.
+    ///   - work: Je Filtertyp spezialisierte Arbeit.
     /// - Returns: Ergebnis der Arbeit.
     /// - Throws: Fehler der Arbeit.
-    @inline(__always) func withBruteForceFilter<W: BruteForceFilterWork>(_ work: W) throws -> W.Result {
-        switch (contains(.parity), contains(.residues)) {
+    @inline(__always) static func withFilter<W: BruteForceFilterWork>(_ options: BrickSearchOptions, _ work: W) throws -> W.Result {
+        switch (options[parity.key] == "on", options[residues.key] == "on") {
         case (false, false): try work.run(NoFilter.self)
         case (true, false): try work.run(ParityFilter.self)
         case (false, true): try work.run(ResidueFilter.self)

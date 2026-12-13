@@ -1,5 +1,5 @@
 import Testing
-@_spi(Experiments) @testable import EulerZiegelCore
+@testable import EulerZiegelCore
 
 @Suite("Gaußsche Zahlen")
 struct GaussIntTests {
@@ -208,8 +208,7 @@ struct GaussianFaceGeneratorTests {
 
 @Suite("Gauß-Varianten als Typen")
 struct GaussianVariantTests {
-    private static let variants = [GaussianVariant(), GaussianVariant(halvesMasks: false), GaussianVariant(usesSieve: false),
-                                   GaussianVariant(halvesMasks: false, usesSieve: false)]
+    private static let variants: [BrickSearchOptions] = [[:], ["masks": "all"], ["factors": "trial"], ["masks": "all", "factors": "trial"]]
 
     @Test("Beide Maskenregeln liefern dieselben Partner wie die unabhängige Aufzählung")
     func masksMatchEnumeration() {
@@ -230,11 +229,10 @@ struct GaussianVariantTests {
     }
 
     @Test("Alle Varianten liefern in beiden Modi dieselben Ziegel und Tripel wie Euklid", arguments: variants)
-    func variantsMatchEuclid(variant: GaussianVariant) async throws {
+    func variantsMatchEuclid(variant: BrickSearchOptions) async throws {
         let euclid = try await searchAll(try BrickSearchConfiguration(from: 1, to: 20_000, algorithm: .euclid))
         for mode in [BrickSearchMode.direct, .sidePairs] {
-            var configuration = try BrickSearchConfiguration(from: 1, to: 20_000, algorithm: .gaussian, mode: mode, workers: 3, rangeSize: 1_777)
-            configuration.gaussianVariant = variant
+            let configuration = try BrickSearchConfiguration(from: 1, to: 20_000, algorithm: .gaussian, mode: mode, options: variant, workers: 3, rangeSize: 1_777)
             let gauss = try await searchAll(configuration)
             #expect(gauss.bricks == euclid.bricks)
             #expect(gauss.tripletCount == euclid.tripletCount)

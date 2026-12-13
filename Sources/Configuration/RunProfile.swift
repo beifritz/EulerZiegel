@@ -3,50 +3,39 @@ import Foundation
 
 /// Gemeinsames Laufprofil; fachliche Suchregeln gehören dem Core.
 struct RunProfile: Codable, Equatable, Sendable {
-    /// Dateidarstellung der unabhängig kombinierbaren Brute-Force-Filter.
-    enum Filters: String, Codable, Sendable {
-        case none
-        case parity
-        case residues
-        case parityAndResidues = "parity,residues"
-
-        var coreFilters: BrickSearchFilters {
-            switch self {
-            case .none: []
-            case .parity: .parity
-            case .residues: .residues
-            case .parityAndResidues: [.parity, .residues]
-            }
-        }
-    }
-
     /// Suchweg und Suchvertrag; Dateiblock `search`.
     struct Search: Codable, Equatable, Sendable {
         var algorithm = BrickSearchConfiguration.defaultAlgorithm
         var mode = BrickSearchConfiguration.defaultMode
-        /// Nur bei Brute Force; andere Suchwege verlangen `none`.
-        var filters: Filters = .none
+        /// Optionen des Suchwegs, z. B. `{"parity": "on"}`; fehlende Achsen nehmen den Standard.
+        var options = BrickSearchOptions()
 
         init(algorithm: BrickSearchAlgorithm = BrickSearchConfiguration.defaultAlgorithm,
-             mode: BrickSearchMode = BrickSearchConfiguration.defaultMode, filters: Filters = .none) {
+             mode: BrickSearchMode = BrickSearchConfiguration.defaultMode, options: BrickSearchOptions = [:]) {
             self.algorithm = algorithm
             self.mode = mode
-            self.filters = filters
+            self.options = options
         }
+
+        /// Früheres Feld für Brute-Force-Filter.
+        private enum LegacyKeys: String, CodingKey { case filters }
 
         /// Liest den Block; `algorithm` und `mode` sind Pflicht.
         /// - Parameter decoder: Decoder des Blocks `search`.
-        /// - Throws: DecodingError bei fehlenden oder ungültigen Werten.
+        /// - Throws: DecodingError bei fehlenden oder ungültigen Werten; ProfileError beim früheren Feld `filters`.
         init(from decoder: any Decoder) throws {
+            guard try decoder.container(keyedBy: LegacyKeys.self).allKeys.isEmpty else {
+                throw ProfileError(message: "Veraltetes Profilformat: 'search.filters' ist ersetzt durch 'search.options', z. B. {\"parity\": \"on\", \"residues\": \"on\"}.")
+            }
             let values = try decoder.container(keyedBy: CodingKeys.self)
             algorithm = try values.decode(BrickSearchAlgorithm.self, forKey: .algorithm)
             mode = try values.decode(BrickSearchMode.self, forKey: .mode)
-            filters = try values.contains(.filters) ? values.decode(Filters.self, forKey: .filters) : .none
+            options = try values.decodeIfPresent(BrickSearchOptions.self, forKey: .options) ?? [:]
         }
 
-        /// Fähigkeiten des gewählten Suchwegs; nil, wenn er nicht existiert.
-        var capabilities: BrickSearchCapabilities? {
-            BrickSearchCapabilities.of(algorithm: algorithm, mode: mode)
+        /// Beschreibung des gewählten Suchwegs; nil, wenn er nicht existiert.
+        var path: BrickSearchPath? {
+            BrickSearchPath.find(algorithm: algorithm, mode: mode)
         }
     }
 
@@ -161,10 +150,10 @@ struct RunProfile: Codable, Equatable, Sendable {
          algorithm: BrickSearchAlgorithm = BrickSearchConfiguration.defaultAlgorithm,
          mode: BrickSearchMode = BrickSearchConfiguration.defaultMode,
          workers: Int = BrickSearchConfiguration.defaultWorkers, rangeSize: Int = BrickSearchConfiguration.defaultRangeSize,
-         filters: Filters = .none, addOns: AddOns = AddOns()) {
+         options: BrickSearchOptions = [:], addOns: AddOns = AddOns()) {
         self.name = name
         self.note = note
-        self.search = Search(algorithm: algorithm, mode: mode, filters: filters)
+        self.search = Search(algorithm: algorithm, mode: mode, options: options)
         self.run = Run(start: start, end: end, workers: workers, rangeSize: rangeSize)
         self.addOns = addOns
     }
@@ -197,7 +186,7 @@ struct RunProfile: Codable, Equatable, Sendable {
         do {
             return try BrickSearchConfiguration(
                 from: run.start, to: run.end, algorithm: search.algorithm, mode: search.mode,
-                filters: search.filters.coreFilters, workers: run.workers, rangeSize: run.rangeSize
+                options: search.options, workers: run.workers, rangeSize: run.rangeSize
             )
         } catch {
             throw ProfileError(message: error.localizedDescription)
@@ -224,7 +213,7 @@ extension RunProfile {
     init(from decoder: any Decoder) throws {
         let legacy = try decoder.container(keyedBy: LegacyKeys.self)
         guard legacy.allKeys.isEmpty else {
-            throw ProfileError(message: "Veraltetes Profilformat: Suchweg gehört in 'search' (algorithm, mode, filters), Bereich in 'run' (start, end, workers, rangeSize).")
+            throw ProfileError(message: "Veraltetes Profilformat: Suchweg gehört in 'search' (algorithm, mode, options), Bereich in 'run' (start, end, workers, rangeSize).")
         }
         let values = try decoder.container(keyedBy: CodingKeys.self)
         name = try values.decode(String.self, forKey: .name)

@@ -261,8 +261,8 @@ private struct BrickDetails: View {
 private struct ProfileEditor: View {
     @Bindable var viewModel: ScanViewModel
 
-    /// Fähigkeiten des gewählten Suchwegs; nil bei nicht existierender Kombination.
-    private var capabilities: BrickSearchCapabilities? { viewModel.profile.search.capabilities }
+    /// Beschreibung des gewählten Suchwegs; nil bei nicht existierender Kombination.
+    private var path: BrickSearchPath? { viewModel.profile.search.path }
 
     private var pathName: String {
         CapabilityText.pathName(viewModel.profile.search.algorithm, viewModel.profile.search.mode)
@@ -283,17 +283,23 @@ private struct ProfileEditor: View {
                 }
                 Picker("Ausführung", selection: $viewModel.profile.search.mode) {
                     Text("Direkt").tag(BrickSearchMode.direct)
-                        .disabled(BrickSearchCapabilities.of(algorithm: viewModel.profile.search.algorithm, mode: .direct) == nil)
+                        .disabled(BrickSearchPath.find(algorithm: viewModel.profile.search.algorithm, mode: .direct) == nil)
                     Text("SidePairs").tag(BrickSearchMode.sidePairs)
                 }
                 .pickerStyle(.segmented)
-                Picker("Filter", selection: $viewModel.profile.search.filters) {
-                    ForEach([RunProfile.Filters.none, .parity, .residues, .parityAndResidues], id: \.self) { filter in
-                        Text(filterLabel(filter)).tag(filter)
-                            .disabled(!(capabilities.map { filter.coreFilters.isSubset(of: $0.filters) } ?? false))
+                // Optionen kommen aus dem Core; jede Achse wird ein eigener Picker.
+                ForEach(path?.options ?? []) { axis in
+                    Picker(axis.key, selection: optionBinding(axis)) {
+                        ForEach(axis.values, id: \.self) { value in
+                            Text(value).tag(value)
+                        }
                     }
+                    .help(axis.summary)
                 }
             }
+            // Optionen gelten je Suchweg; beim Wechsel gelten wieder die Standards.
+            .onChange(of: viewModel.profile.search.algorithm) { viewModel.profile.search.options = [:] }
+            .onChange(of: viewModel.profile.search.mode) { viewModel.profile.search.options = [:] }
             Section("Lauf") {
                 TextField("Start", value: $viewModel.profile.run.start, format: .number)
                 TextField("Ende", value: $viewModel.profile.run.end, format: .number)
@@ -332,7 +338,7 @@ private struct ProfileEditor: View {
     /// Wegabhängiges Add-on: nicht unterstützt und aus → deaktiviert; eingeschaltet → Wert bleibt mit Hinweis.
     @ViewBuilder
     private func pathAddOn<Content: View>(_ addOn: BrickSearchAddOn, isOn: Bool, @ViewBuilder control: () -> Content) -> some View {
-        let supported = capabilities?.addOns.contains(addOn) ?? false
+        let supported = path?.addOns.contains(addOn) ?? false
         VStack(alignment: .leading, spacing: 2) {
             control()
                 .disabled(!viewModel.profile.addOns.enabled || (!supported && !isOn))
@@ -344,13 +350,12 @@ private struct ProfileEditor: View {
         }
     }
 
-    private func filterLabel(_ filter: RunProfile.Filters) -> String {
-        switch filter {
-        case .none: "Keine"
-        case .parity: "Parität"
-        case .residues: "Residuen"
-        case .parityAndResidues: "Parität + Residuen"
-        }
+    /// Bindung an den Wert einer Achse; ohne Auswahl gilt der Standard.
+    private func optionBinding(_ axis: BrickSearchOptionAxis) -> Binding<String> {
+        Binding(
+            get: { viewModel.profile.search.options[axis.key] ?? axis.defaultValue },
+            set: { viewModel.profile.search.options[axis.key] = $0 == axis.defaultValue ? nil : $0 }
+        )
     }
 }
 

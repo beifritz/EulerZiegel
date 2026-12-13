@@ -50,6 +50,7 @@ enum RangeExecutor {
     /// - Returns: Bereichsergebnisse in Abschlussreihenfolge.
     static func batches(_ configuration: BrickSearchConfiguration, makeWorker: @escaping @Sendable () throws -> RangeWorker, progress: BrickSearchProgress? = nil, signposter: OSSignposter? = nil) -> AsyncThrowingStream<BrickSearchBatch, any Error> {
         AsyncThrowingStream { continuation in
+            let contract = configuration.contract
             let task = Task.detached(priority: .userInitiated) {
                 progress?.started()
                 do {
@@ -84,7 +85,7 @@ enum RangeExecutor {
                         while let result = try await group.next() {
                             try Task.checkCancellation()
                             progress?.finished(range: result.largestEdgeRange)
-                            continuation.yield(BrickSearchBatch(edges: result.largestEdgeRange, bricks: result.bricks, tripletCount: result.sidePairCount, filterStatistics: result.filterStatistics))
+                            continuation.yield(BrickSearchBatch(edges: result.largestEdgeRange, bricks: result.bricks, tripletCount: result.sidePairCount, filterStatistics: result.filterStatistics, contract: contract))
                             addRange()
                         }
                     }

@@ -66,7 +66,7 @@ private actor CLIProgress {
         let sorted = bricks.sorted()
         writeOutput(incomplete ? "\nErgebnis unvollständig (\(reason))\n" : "\nErgebnis vollständig\n")
         writeSettings(options)
-        if options.profile.addOns.enabled && options.profile.addOns.path.tripletCount && options.configuration.capabilities.addOns.contains(.tripletCount) {
+        if options.profile.addOns.enabled && options.profile.addOns.path.tripletCount && options.configuration.path.addOns.contains(.tripletCount) {
             writeOutput("Tripel: \(tripletCount.formatted(.number))\n")
         }
         if let filterStatistics {
@@ -98,7 +98,7 @@ private func writeSettings(_ options: CLIOptions) {
     let profile = options.profile
     func onOff(_ value: Bool) -> String { value ? "an" : "aus" }
     writeOutput("Profil: \(profile.name)\n")
-    writeOutput("Suchweg: \(CapabilityText.pathName(profile.search.algorithm, profile.search.mode)) | Filter: \(profile.search.filters.rawValue)\n")
+    writeOutput("Suchweg: \(CapabilityText.pathName(profile.search.algorithm, profile.search.mode)) | Optionen: \(CapabilityText.selectedOptions(profile))\n")
     writeOutput("Lauf: \(options.start.formatted(.number))...\(options.end.formatted(.number)) | Worker: \(profile.run.workers.formatted(.number)) | Bereichsgröße: \(profile.run.rangeSize.formatted(.number))\n")
     writeOutput("Add-ons: \(onOff(profile.addOns.enabled))"
         + " | allgemein: \(AddOnCatalog.summary(AddOnCatalog.general, in: profile.addOns))"
@@ -112,7 +112,7 @@ private func writeSettings(_ options: CLIOptions) {
 private let usage = """
     Verwendung: eulerziegel [Optionen] | --profile <Datei.json> [Ausgabe- und Add-on-Optionen]
       Suchweg:              --algo euclid|brute-force|gaussian  --mode direct|side-pairs
-                            --filters none|parity|residues|parity,residues
+                            --option <Achse>=<Wert> (mehrfach; Achsen je Suchweg: --capabilities)
       Lauf:                 --start <Int>  --end <Int>  --workers <Int>  --range-size <Int>
       Add-ons allgemein:    --add-ons on|off  \(AddOnCatalog.helpLine(AddOnCatalog.general))
       Add-ons des Suchwegs: \(AddOnCatalog.helpLine(AddOnCatalog.path))

@@ -1,14 +1,15 @@
 %% Core-Struktur und Suchwege
 flowchart TD
-    CFG["BrickSearchConfiguration<br/>Algorithmus, Modus, Grenzen, Filter"]
-    CAPS["BrickSearchCapabilities<br/>Filter und Add-ons je Suchweg"]
+    CFG["BrickSearchConfiguration<br/>Algorithmus, Modus, Grenzen, Optionen"]
+    CAPS["BrickSearchPath<br/>Optionsachsen und Add-ons je Suchweg<br/>aus SearchPaths.all und Fähigkeitsprotokollen"]
     ADDONS["BrickSearchAddOns<br/>Hauptschalter, Abbruch, Fortschritt, Tripelzahl,<br/>Reservierung, Filterstatistik, Signposts"]
-    CAPS -.->|prüft Suchweg und Filter| CFG
+    CAPS -.->|prüft Suchweg und Optionen| CFG
+    CFG --> CONTRACT["BrickSearchContract<br/>Suchweg, Optionen, Grenzen, Core-Version"]
     CAPS -.->|"ineffective(for:)"| ADDONS
     CFG --> BATCHES["EulerCore.batches"]
     ADDONS --> BATCHES
     BATCHES --> EXEC["RangeExecutor<br/>Bereiche ausführen<br/>Signposts prepare und range"]
-    EXEC --> DISPATCH["SearchDispatcher<br/>Suchweg vorbereiten"]
+    EXEC --> DISPATCH["SearchDispatcher<br/>Suchweg aus SearchPaths.all vorbereiten"]
     DISPATCH --> DIRECT_E["EuclidDirectSearch<br/>Tripelgraph vorbereiten und kombinieren"]
     DISPATCH --> DIRECT_B["BruteForceDirectSearch<br/>Kantenkombinationen prüfen"]
     DISPATCH --> PAIRS_E["EuclidSidePairSearch<br/>primitive Paare skalieren"]
@@ -22,7 +23,8 @@ flowchart TD
     DIRECT_B --> RANGE
     DIRECT_G --> RANGE
     COLLECT --> RANGE
-    RANGE --> BATCH["BrickSearchBatch<br/>Ziegel, Tripelzahl, Filterstatistik"]
+    RANGE --> BATCH["BrickSearchBatch<br/>Ziegel, Tripelzahl, Filterstatistik, Suchvertrag"]
+    CONTRACT -.-> BATCH
     BATCH --> BRICK["Brick<br/>Kanten und Volumen"]
     BRICK --> TRIPLET["Triplet<br/>Katheten und Hypotenuse<br/>bei Zugriff berechnet"]
 
@@ -40,7 +42,7 @@ flowchart TD
     HOOKS -.-> PAIRS_G
     HOOKS -.-> DIRECT_G
     HOOKS -.->|reserve| COLLECT
-    FILTERS["BrickSearchFilters<br/>parity, residues<br/>als Typen: CombinedFilter&lt;Parity, Residue&gt;<br/>withBruteForceFilter"]
+    FILTERS["BruteForceFilters<br/>Optionen parity, residues<br/>als Typen: CombinedFilter&lt;Parity, Residue&gt;<br/>BruteForceOptions.withFilter"]
     FILTERS -.-> DIRECT_B
     FILTERS -.-> PAIRS_B
 
@@ -58,7 +60,10 @@ flowchart TD
     SIEVE["GaussianFactorSieve<br/>Primfaktoren je Block"]
     GAUSS["GaussInt<br/>Erzeuger w, Norm, Primzerlegung"]
     FACE["GaussianFaceGenerator<br/>k, w und Zerlegung je Fläche"]
-    GSTRAT["GaussianStrategies<br/>HalfMasks | AllMasks × SieveFactors | TrialFactors<br/>Wahl per @_spi(Experiments) gaussianVariant"]
+    GSTRAT["GaussianStrategies<br/>Optionen masks, factors<br/>HalfMasks | AllMasks × SieveFactors | TrialFactors"]
+    EGEN["EuclidGenerators<br/>Option generator<br/>EuclidAllN | EuclidOddStep | BerggrenTree"]
+    EGEN -.-> DIRECT_E
+    EGEN -.-> PAIRS_E
     GSTRAT -.-> PAIRS_G
     GSTRAT -.-> DIRECT_G
     SIEVE -.-> GSTRAT

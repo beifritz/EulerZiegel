@@ -22,7 +22,9 @@
   },
   "search" : {
     "algorithm" : "brute-force",
-    "filters" : "parity",
-    "mode" : "side-pairs"
+    "mode" : "side-pairs",
+    "options" : {
+      "parity" : "on"
+    }
   }
 }

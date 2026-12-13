@@ -1,7 +1,7 @@
 import EulerZiegelCore
 import Foundation
 
-/// Gemeinsame Textdarstellung der Brute-Force-Filterstatistik für CLI und GUI.
+/// Gemeinsame Textdarstellung der Filterstatistik für CLI und GUI.
 enum FilterStatisticsText {
     /// Fasst die Statistik mit Anteilen an den Kandidaten zusammen.
     /// - Parameter statistics: Aufsummierte Filterstatistik.
@@ -23,6 +23,6 @@ enum FilterStatisticsText {
     /// - Parameter profile: Laufprofil.
     /// - Returns: Hinweistext oder nil, wenn keine Einschränkung besteht.
     static func unavailableHint(for profile: RunProfile) -> String? {
-        CapabilityText.ineffective(profile).contains(.filterStatistics) ? "nur bei Brute Force verfügbar" : nil
+        CapabilityText.ineffective(profile).contains(.filterStatistics) ? "nur bei \(CapabilityText.paths(supporting: .filterStatistics)) verfügbar" : nil
     }
 }

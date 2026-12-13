@@ -22,7 +22,6 @@
   },
   "search" : {
     "algorithm" : "brute-force",
-    "filters" : "none",
     "mode" : "direct"
   }
 }

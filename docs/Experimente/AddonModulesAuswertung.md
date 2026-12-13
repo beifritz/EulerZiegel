@@ -179,10 +179,50 @@ Spezialisierungen = Symbole „generic specialization“ der Suchfunktionen.
 | nach Schritt 2 (`a913187`) | 1.084 | 24 | 20 | 333.776 | 10 |
 | 3a Brute Force | 1.211 (+12 %) | 33 | 38 | 381.712 (+14 %) | 8 |
 | 3b/3c Gauß | 1.352 (+25 %) | 42 | 50 | 459.424 (+38 %) | 10 |
+| 3e Euklid + 4 | 1.586 (+46 %) | 55 | 52 | 531.008 (+59 %) | 12 |
 
 Prozente gegenüber dem Stand nach Schritt 2. Je neue Achse mit zwei Werten
 verdoppelt die Spezialisierungen der betroffenen Suchwege (Gauß: 4 Strategien ×
 2 Suchwege × 2 Hook-Varianten = 16); Zeilen wachsen dagegen nur um die
 Achsendatei und eine `…Work`-Struktur je Suchweg. Schwelle (+50 % Binary/Build)
 noch nicht erreicht; der Binärzuwachs ist der Wert, der am schnellsten steigt.
-4. Fähigkeitsprotokolle – offen.
+
+Nach Schritt 4 ist die Binärschwelle (+50 %) mit +59 % überschritten. Schritt 4
+selbst bringt +16 % Binary und +17 % Zeilen, aber kaum neue Spezialisierungen
+(50 → 52): Der Zuwachs kommt aus neuen Funktionen (Suchvertrag, Beschreibungen,
+Euklid-Quellen) und Protokoll-Metadaten, nicht aus Kombinatorik. Die Front-Ends
+blieben fast gleich groß (CLI, GUI, Konfiguration: 1.589 → 1.603 Zeilen), obwohl
+sie jetzt alle Optionen aller Verfahren bedienen. Übernahme trotz Schwelle
+entscheidet [VI].
+4. Fähigkeitsprotokolle und Optionen – umgesetzt (öffentliche API, CLI, GUI und
+   Profilformat bewusst gebrochen [VI]).
+
+   - Core: Protokoll `SearchPath` (Verfahren, Modus, Beschreibung, Optionsachsen,
+     `prepare`) und Fähigkeitsprotokolle `CountsTriplets`, `UsesSidePairTable`,
+     `CountsFilterSteps`. `SearchPaths.all` ist die einzige Liste; der
+     Dispatcher sucht darin. Öffentlich: `BrickSearchPath` (Kennung, Optionsachsen,
+     Add-ons aus den Konformitäten), `BrickSearchOptionAxis`, `BrickSearchOptions`,
+     `BrickSearchContract`. Entfallen: `BrickSearchCapabilities`,
+     `BrickSearchFilters`, die SPI `GaussianVariant` und drei Filterfehler.
+   - Ein weiterer Suchweg braucht: einen Typ mit `SearchPath` und passenden
+     Fähigkeiten, optional eine Achsendatei, und einen Eintrag in
+     `SearchPaths.all`. CLI, GUI, Profil, `--capabilities` und Hinweise folgen
+     ohne weitere Änderung.
+   - CLI `--option <Achse>=<Wert>`, GUI je Achse eine Auswahl, Profil
+     `search.options`; alle 18 Profile konvertiert, altes `filters` gibt eine
+     klare Meldung.
+   - Suchvertrag je Lauf und Batch für die spätere Speicherung.
+
+   Release-CLI 1…10 Mio.: alle Euklid-Quellen (side-pairs) und alle vier
+   Gauß-Varianten (direct) sowie Gauß side-pairs mit `masks=all, factors=trial`
+   liefern 180.953 Ziegel, 26.809.924 Tripel, Hash `d46e8fa4157ca9ec`.
+
+   | Euklid `generator` | direct (Perf.-Schema) | side-pairs (Perf.-Schema) | side-pairs 1…10 Mio. |
+   | --- | --- | --- | --- |
+   | mn (Standard) | 0,546 s | 0,198 s | 2,45 s |
+   | mn-step | 0,544 s | 0,196 s | 2,47 s |
+   | berggren | 0,531 s | 0,220 s (+11 %) | 3,13 s (+28 %) |
+
+   Die Schrittweite bringt bei Euklid nichts Messbares; Berggren ist bei
+   side-pairs langsamer (andere Reihenfolge der primitiven Paare beim Skalieren).
+   Standardwege aller Verfahren unverändert gegenüber Schritt 3.

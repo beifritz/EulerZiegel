@@ -43,8 +43,8 @@ func searchAll(_ configuration: BrickSearchConfiguration) async throws -> TestSe
 
 // Referenzaufruf der direkten Brute Force ohne Add-ons.
 extension BruteForceDirectSearch {
-    static func scan(from lowerBound: Edge, to upperBound: Edge, filters: BrickSearchFilters) throws -> [Brick] {
-        try scan(from: lowerBound, to: upperBound, filters: filters, hooks: NoHooks())
+    static func scan(from lowerBound: Edge, to upperBound: Edge, filters: FilterSet) throws -> [Brick] {
+        try scan(from: lowerBound, to: upperBound, options: filters.options, hooks: NoHooks())
     }
 }
 
@@ -194,14 +194,14 @@ struct MathHelpersTests {
     @Test("Residuenfilter akzeptiert Quadrate")
     func residueFilterAcceptsSquares() {
         for value in [0, 1, 4, 9, 16, 25, 49, 64, 81] {
-            #expect(BrickSearchFilters.residues.allowsSquareCandidate(SquareSum(value)))
+            #expect(SquareResidues.allows(SquareSum(value)))
         }
     }
 
     @Test("Residuenfilter verwirft sichere Nichtquadrate")
     func residueFilterRejectsNonSquares() {
         for value in [2, 3, 6, 7, 10, 15] {
-            #expect(!BrickSearchFilters.residues.allowsSquareCandidate(SquareSum(value)))
+            #expect(!SquareResidues.allows(SquareSum(value)))
         }
     }
 
@@ -444,5 +444,33 @@ func squareRootDoubleBoundary() {
         #expect(perfectSquareRoot(square) == Int(root))
         #expect(perfectSquareRoot(square - 1) == nil)
         if square < UInt64.max { #expect(perfectSquareRoot(square + 1) == nil) }
+    }
+}
+
+/// Testhilfe: Brute-Force-Filter als Menge, übersetzt in Suchweg-Optionen;
+/// zugleich Laufzeitreferenz für die Filtertypen.
+struct FilterSet: OptionSet, Sendable, Hashable {
+    let rawValue: UInt8
+    static let parity = FilterSet(rawValue: 1)
+    static let residues = FilterSet(rawValue: 2)
+    /// Alle vier Kombinationen.
+    static let combinations: [FilterSet] = [[], .parity, .residues, [.parity, .residues]]
+
+    /// Optionen `parity`/`residues` des Suchwegs.
+    var options: BrickSearchOptions {
+        var options: BrickSearchOptions = [:]
+        if contains(.parity) { options["parity"] = "on" }
+        if contains(.residues) { options["residues"] = "on" }
+        return options
+    }
+
+    func allowsParity(_ a: Edge, _ b: Edge) -> Bool {
+        !contains(.parity) || a & 1 == 0 || b & 1 == 0
+    }
+
+    func allowsSquareCandidate(_ value: SquareSum) -> Bool {
+        guard contains(.residues) else { return true }
+        let residue = value & 15
+        return residue == 0 || residue == 1 || residue == 4 || residue == 9
     }
 }

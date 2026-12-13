@@ -173,7 +173,7 @@ struct ProfileTests {
         #expect(profile.run.end == 1000)
         #expect(profile.search.mode == .sidePairs)
         #expect(profile.search.algorithm == .bruteForce)
-        #expect(profile.search.filters == .parity)
+        #expect(profile.search.options == ["parity": "on"])
     }
 
     @Test("Ungültige Profile werden zurückgewiesen", arguments: [
@@ -182,8 +182,9 @@ struct ProfileTests {
         #"{"name":"Test","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"start":100,"end":1}}"#,
         #"{"name":"Test","search":{"algorithm":"unknown","mode":"side-pairs"},"run":{"start":1,"end":100}}"#,
         #"{"name":"Test","search":{"algorithm":"euclid","mode":"unknown"},"run":{"start":1,"end":100}}"#,
-        #"{"name":"Test","search":{"algorithm":"euclid","mode":"side-pairs","filters":"unknown"},"run":{"start":1,"end":100}}"#,
-        #"{"name":"Test","search":{"algorithm":"gaussian","mode":"side-pairs","filters":"parity"},"run":{"start":1,"end":100}}"#,
+        #"{"name":"Test","search":{"algorithm":"brute-force","mode":"side-pairs","filters":"parity"},"run":{"start":1,"end":100}}"#,
+        #"{"name":"Test","search":{"algorithm":"gaussian","mode":"side-pairs","options":{"parity":"on"}},"run":{"start":1,"end":100}}"#,
+        #"{"name":"Test","search":{"algorithm":"gaussian","mode":"side-pairs","options":{"masks":"none"}},"run":{"start":1,"end":100}}"#,
         #"{"name":"Test","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"start":"1","end":100}}"#,
         #"{"name":"Test"}"#,
         "not json"
@@ -212,11 +213,11 @@ struct ProfileTests {
         #expect(defaults.start == 1)
         #expect(defaults.end == 100)
         let options = try CLIOptions.parse([
-            "--start", "10", "--end", "300", "--algo", "brute-force", "--mode", "direct", "--filters", "none", "--all"
+            "--start", "10", "--end", "300", "--algo", "brute-force", "--mode", "direct", "--option", "parity=on", "--all"
         ])
         #expect(options.start == 10)
         #expect(options.end == 300)
-        #expect(options.strategyName == "brute-force/direct/none")
+        #expect(options.strategyName == "brute-force/direct [parity=on, residues=off]")
         #expect(options.showAll)
     }
 
@@ -286,7 +287,7 @@ func storedProfiles(path: String) throws {
     #expect(Set(block.keys) == ["enabled", "general", "path"])
     #expect(Set(try #require(block["general"] as? [String: Any]).keys) == ["cancellation", "progress", "signposts"])
     #expect(Set(try #require(block["path"] as? [String: Any]).keys) == ["tripletCount", "sidePairCapacity", "filterStatistics"])
-    #expect(Set(try #require(output["search"] as? [String: Any]).keys) == ["algorithm", "mode", "filters"])
+    #expect(Set(try #require(output["search"] as? [String: Any]).keys) == ["algorithm", "mode", "options"])
     #expect(Set(try #require(output["run"] as? [String: Any]).keys) == ["start", "end", "workers", "rangeSize"])
     #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)) == profile)
 }
@@ -301,14 +302,19 @@ extension ProfileTests {
         #expect(defaults.profile.run.rangeSize == 100_000)
         for algorithm in ["euclid", "brute-force", "gaussian"] {
             for mode in ["direct", "side-pairs"] {
-                for filter in (algorithm == "brute-force" ? ["none", "parity", "residues", "parity,residues"] : ["none"]) {
+                let algorithmValue = try #require(BrickSearchAlgorithm(rawValue: algorithm))
+                let modeValue = try #require(BrickSearchMode(rawValue: mode))
+                let path = try #require(BrickSearchPath.find(algorithm: algorithmValue, mode: modeValue))
+                // Jede Achse mit jedem Wert einzeln über --option.
+                for (key, value) in [("", "")] + path.options.flatMap({ axis in axis.values.map { (axis.key, $0) } }) {
+                    let optionArguments = key.isEmpty ? [] : ["--option", "\(key)=\(value)"]
                     let options = try CLIOptions.parse([
-                        "--algo", algorithm, "--mode", mode, "--filters", filter,
+                        "--algo", algorithm, "--mode", mode,
                         "--workers", "3", "--range-size", "71"
-                    ])
+                    ] + optionArguments)
                     #expect(options.profile.search.algorithm.rawValue == algorithm)
                     #expect(options.profile.search.mode.rawValue == mode)
-                    #expect(options.profile.search.filters.rawValue == filter)
+                    if !key.isEmpty { #expect(options.configuration.options[key] == value) }
                     #expect(options.profile.run.workers == 3)
                     #expect(options.profile.run.rangeSize == 71)
                     #expect(try RunProfileStore.decode(RunProfileStore.encode(options.profile)) == options.profile)
@@ -316,10 +322,10 @@ extension ProfileTests {
             }
         }
         #expect(throws: ProfileError.self) {
-            try CLIOptions.parse(["--algo", "euclid", "--filters", "parity"])
+            try CLIOptions.parse(["--algo", "euclid", "--option", "parity=on"])
         }
         #expect(throws: ProfileError.self) {
-            try CLIOptions.parse(["--algo", "gaussian", "--filters", "parity"])
+            try CLIOptions.parse(["--algo", "brute-force", "--filters", "parity"])
         }
     }
 
@@ -328,7 +334,7 @@ extension ProfileTests {
         ["--workers", "abc"], ["--range-size", "999999999999999999999999"],
         ["--algo", "unknown"], ["--mode", "unknown"],
         ["--parity", "odd-stride"],
-        ["--algo", "brute-force", "--filters", "unknown"],
+        ["--algo", "brute-force", "--option", "parity=unknown"], ["--option", "parity"],
         ["--strategy", "side-pair"], ["--generator", "mn"],
         ["--workers", "2", "--profile", "x.json"],
         ["--profile", "x.json", "--range-size", "71"]
@@ -357,9 +363,10 @@ func sidePairCapacitySetting() throws {
 @Test("Fähigkeitstabelle und Hinweis auf wirkungslose Add-ons")
 func capabilityText() {
     let table = CapabilityText.table()
-    #expect(table.contains("| brute-force/direct | parity, residues | – | – | ja |"))
-    #expect(table.contains("| gaussian/side-pairs | – | ja | ja | – |"))
-    #expect(table.contains("| gaussian/direct | – | ja | – | – |"))
+    #expect(table.contains("| brute-force/direct | parity=off/on, residues=off/on | – | – | ja |"))
+    #expect(table.contains("| gaussian/side-pairs | masks=half/all, factors=sieve/trial | ja | ja | – |"))
+    #expect(table.contains("| gaussian/direct | masks=half/all, factors=sieve/trial | ja | – | – |"))
+    #expect(table.contains("| euclid/side-pairs | generator=mn/mn-step/berggren | ja | ja | – |"))
     var profile = RunProfile(algorithm: .bruteForce, mode: .direct)
     #expect(CapabilityText.ineffectiveHint(profile) == "wirkungslos bei brute-force/direct: tripletCount, sidePairCapacity")
     profile.addOns.enabled = false

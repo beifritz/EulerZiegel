@@ -9,9 +9,9 @@ struct CLIOptions {
 
 	var start: Edge { profile.run.start }
 	var end: Edge { profile.run.end }
+    /// Suchweg mit gewählten Optionen, z. B. `brute-force/direct [parity=on, residues=off]`.
     var strategyName: String {
-        let detail = profile.search.filters.rawValue
-        return "\(profile.search.algorithm.rawValue)/\(profile.search.mode.rawValue)/\(detail)"
+        "\(configuration.path.id) [\(CapabilityText.selectedOptions(profile))]"
     }
 
 	/// Liest CLI-Argumente und lädt bei Bedarf das Profil.
@@ -73,10 +73,13 @@ struct CLIOptions {
                 profile.search.mode = mode
                 hasSearchArguments = true
             case "--filters":
-                guard let filters = RunProfile.Filters(rawValue: value) else {
-                    throw ProfileError(message: "Filter: none, parity, residues oder parity,residues.")
+                throw ProfileError(message: "'--filters' ist ersetzt durch '--option <Achse>=<Wert>', z. B. --option parity=on (siehe --capabilities).")
+            case "--option":
+                let parts = value.split(separator: "=", maxSplits: 1).map(String.init)
+                guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty else {
+                    throw ProfileError(message: "'--option' erwartet <Achse>=<Wert>, z. B. parity=on.")
                 }
-                profile.search.filters = filters
+                profile.search.options[parts[0]] = parts[1]
                 hasSearchArguments = true
             case "--add-ons":
                 guard value == "on" || value == "off" else {

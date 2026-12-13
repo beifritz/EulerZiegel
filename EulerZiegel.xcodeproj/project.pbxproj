@@ -104,9 +104,9 @@
 			membershipExceptions = (
 				Core/API/Brick.swift,
 				Core/API/BrickSearchBatch.swift,
-				Core/API/BrickSearchCapabilities.swift,
 				Core/API/BrickSearchConfiguration.swift,
-				Core/API/BrickSearchFilters.swift,
+				Core/API/BrickSearchContract.swift,
+				Core/API/BrickSearchPath.swift,
 				Core/API/EulerCore.swift,
 				Core/API/Triplet.swift,
 				Core/Math/CoreGlobal.swift,
@@ -137,6 +137,7 @@
 				Core/Search/RangeExecutor.swift,
 				Core/Search/SearchDispatcher.swift,
 				Core/Search/SearchHooks.swift,
+				Core/Search/SearchPath.swift,
 				Core/Search/SidePairCollector.swift,
 			);
 			target = 9F0F11B8307D61800086ED38 /* EulerZiegelCore */;
@@ -169,9 +170,9 @@
 			membershipExceptions = (
 				Core/API/Brick.swift,
 				Core/API/BrickSearchBatch.swift,
-				Core/API/BrickSearchCapabilities.swift,
 				Core/API/BrickSearchConfiguration.swift,
-				Core/API/BrickSearchFilters.swift,
+				Core/API/BrickSearchContract.swift,
+				Core/API/BrickSearchPath.swift,
 				Core/API/EulerCore.swift,
 				Core/API/Triplet.swift,
 				Core/Math/CoreGlobal.swift,
@@ -202,6 +203,7 @@
 				Core/Search/RangeExecutor.swift,
 				Core/Search/SearchDispatcher.swift,
 				Core/Search/SearchHooks.swift,
+				Core/Search/SearchPath.swift,
 				Core/Search/SidePairCollector.swift,
 				GUI/EulerZiegelApp/EulerZiegelApp.swift,
 				GUI/EulerZiegelApp/ScanView.swift,

@@ -3,8 +3,8 @@ flowchart TD
     CONFIG["BrickSearchConfiguration<br/>+ BrickSearchAddOns"] --> BATCHES["EulerCore.batches"]
     BATCHES --> EXEC["RangeExecutor<br/>Signpost prepare, falls eingeschaltet"]
     EXEC --> PREP["SearchDispatcher.prepare<br/>Suchweg auswählen"]
-    PREP -->|euclid| PRIMITIVES["Einmalige Vorbereitung<br/>primitive Kathetenpaare erzeugen<br/>feste Abbruchprüfung"]
-    PREP -->|gaussian| STRATEGY["GaussianVariant.withStrategy<br/>CombinedGaussian&lt;Masks, Factors&gt;, je Bereich"]
+    PREP -->|euclid| PRIMITIVES["Einmalige Vorbereitung<br/>primitive Kathetenpaare erzeugen (Option generator)<br/>feste Abbruchprüfung"]
+    PREP -->|gaussian| STRATEGY["configuration.withGaussianStrategy<br/>Optionen masks, factors → CombinedGaussian&lt;Masks, Factors&gt;, je Bereich"]
     STRATEGY --> VARIANT
     PRIMITIVES --> VARIANT{"Add-ons an?<br/>einmal je Lauf"}
     VARIANT -->|nein| NOHOOKS["NoHooks<br/>Grundfunktion, Einhängepunkte entfallen"]

@@ -4,6 +4,19 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- `experiment/addon-modules` Schritt 4 [VI: ohne Rücksicht auf bestehende API]:
+  Suchwege als Typen mit `SearchPath` und Fähigkeitsprotokollen
+  (`CountsTriplets`, `UsesSidePairTable`, `CountsFilterSteps`), Liste
+  `SearchPaths.all`. Öffentlich `BrickSearchPath` mit Optionsachsen je Verfahren
+  (Euklid `generator`, Brute Force `parity`/`residues`, Gauß `masks`/`factors`),
+  `BrickSearchOptions` und Suchvertrag `BrickSearchContract` (Codable, an jedem
+  Batch). Entfallen: `BrickSearchCapabilities`, `BrickSearchFilters`, SPI
+  `GaussianVariant`. CLI `--option <Achse>=<Wert>` statt `--filters`, GUI-Auswahl
+  je Achse, Profil `search.options` (18 Profile konvertiert, `filters` wird mit
+  Meldung abgelehnt). Alle Varianten bis 10 Mio. mit gleichem Hash; Standardwege
+  unverändert. Binärgröße kumuliert +59 % (Schwelle +50 % überschritten),
+  Entscheidung [VI]. Neue `EuclidVariantPerformanceTests` (Baselines setzt [VI]).
+
 - `experiment/addon-modules` Schritt 3e: Euklid-Erzeugung als Typen
   (`EuclidAllN`, `EuclidOddStep`, `BerggrenTree`); gleiche primitive Paare.
 

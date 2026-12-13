@@ -6,7 +6,12 @@
 /// dritte Flächendiagonale zu prüfen. Die Tabelle mit einer Zeile je Kante, die die
 /// SidePairs-Suchwege für verstreut eintreffende Paare brauchen, entfällt; der
 /// Speicher je Bereich bleibt auf die Partner einer Kante begrenzt.
-enum GaussianDirectSearch {
+enum GaussianDirectSearch: CountsTriplets {
+    static let algorithm = BrickSearchAlgorithm.gaussian
+    static let mode = BrickSearchMode.direct
+    static let summary = "Partner je Kante paarweise prüfen, ohne Seitenpaartabelle"
+    static var optionAxes: [BrickSearchOptionAxis] { GaussianOptions.axes }
+
     /// Sucht in einem Bereich größter Kanten.
     /// - Parameters:
     ///   - configuration: Globale Suchgrenzen und Einstellungen.
@@ -17,7 +22,7 @@ enum GaussianDirectSearch {
     /// - Throws: CancellationError bei Task-Abbruch, sofern die Hooks ihn prüfen.
     static func scan<H: SearchHooks>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, hooks: H) throws -> RangeResult {
         // Strategie einmal je Bereich wählen; die Schleifen werden je Typ spezialisiert.
-        try configuration.gaussianVariant.withStrategy(ScanWork(configuration: configuration, largestEdges: largestEdges, hooks: hooks))
+        try configuration.withGaussianStrategy(ScanWork(configuration: configuration, largestEdges: largestEdges, hooks: hooks))
     }
 
     /// Direktsuche eines Bereichs, je Gauß-Strategie spezialisiert.

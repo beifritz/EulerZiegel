@@ -59,25 +59,32 @@ public enum BrickSearchError: LocalizedError, Equatable, Sendable {
     case invalidEdgeRange
     /// Workerzahl oder Bereichsgröße ist nicht positiv.
     case invalidParallelConfiguration
-    /// Die Filtermenge enthält unbekannte Optionen.
-    case invalidFilters
-    /// Für Euklid wurde ein derzeit nicht unterstützter Filter gewählt.
-    case unsupportedEuclidFilters
     /// Die Reservierungsgröße ist negativ.
     case invalidSidePairCapacity
-    /// Für Gauß wurde ein Filter gewählt.
-    case unsupportedGaussianConfiguration
+    /// Für Verfahren und Ausführungsart gibt es keinen Suchweg.
+    case unsupportedPath(String)
+    /// Der Suchweg kennt die Optionsachse nicht.
+    case unknownOption(key: String, path: String)
+    /// Der Wert ist für die Achse nicht zulässig.
+    case invalidOptionValue(key: String, value: String, allowed: [String])
 
     /// Verständliche Erklärung einer ungültigen Suchkonfiguration.
     public var errorDescription: String? {
         switch self {
         case .invalidEdgeRange: "Kanten müssen zwischen 1 und \(EulerCore.maximumEdge) liegen; Ende muss mindestens Start sein."
         case .invalidParallelConfiguration: "Workerzahl und Bereichsgröße müssen größer als null sein."
-        case .invalidFilters: "Gültige Filter sind parity und residues."
-        case .unsupportedEuclidFilters: "Euklid unterstützt derzeit nur Filter none."
         case .invalidSidePairCapacity: "Die Seitenpaar-Reservierung darf nicht negativ sein."
-        case .unsupportedGaussianConfiguration: "Gauß unterstützt keine Filter."
+        case .unsupportedPath(let path): "Suchweg \(path) existiert nicht."
+        case .unknownOption(let key, let path):
+            "Option \(key) gibt es bei \(path) nicht; zulässig: \(Self.optionKeys(of: path))."
+        case .invalidOptionValue(let key, let value, let allowed): "Option \(key)=\(value) ist ungültig; zulässig: \(allowed.joined(separator: ", "))."
         }
+    }
+
+    /// Achsenschlüssel eines Suchwegs für Fehlermeldungen.
+    private static func optionKeys(of path: String) -> String {
+        let keys = BrickSearchPath.all.first { $0.id == path }?.options.map(\.key) ?? []
+        return keys.isEmpty ? "keine" : keys.joined(separator: ", ")
     }
 }
 

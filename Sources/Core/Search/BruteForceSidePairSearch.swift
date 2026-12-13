@@ -1,5 +1,10 @@
 /// Seitenpaarsuche durch direkte Prüfung der Flächendiagonalen.
-enum BruteForceSidePairSearch {
+enum BruteForceSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps {
+    static let algorithm = BrickSearchAlgorithm.bruteForce
+    static let mode = BrickSearchMode.sidePairs
+    static let summary = "Brute-Force-Seitenpaare mit gemeinsamer Ziegelsuche"
+    static var optionAxes: [BrickSearchOptionAxis] { BruteForceOptions.axes }
+
     /// Sucht in einem Bereich größter Kanten.
     /// - Parameters:
     ///   - configuration: Globale Suchgrenzen und Einstellungen; Filter gehören zum Suchvertrag.
@@ -9,7 +14,7 @@ enum BruteForceSidePairSearch {
     /// - Throws: CancellationError bei Task-Abbruch, sofern die Hooks ihn prüfen.
     static func searchSidePairs<H: SearchHooks>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
         // Filtertyp einmal je Bereich wählen; die innerste Schleife wird je Typ spezialisiert.
-        let (pairs, bricks) = try configuration.filters.withBruteForceFilter(FindPairs(configuration: configuration, largestEdges: largestEdges, hooks: hooks))
+        let (pairs, bricks) = try BruteForceOptions.withFilter(configuration.options, FindPairs(configuration: configuration, largestEdges: largestEdges, hooks: hooks))
         return (try hooks.finish(pairs: pairs), bricks)
     }
 

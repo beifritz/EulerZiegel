@@ -73,19 +73,28 @@ protocol GaussianStrategyWork {
     func run<S: GaussianStrategy>(_ strategy: S.Type) throws -> Result
 }
 
-extension GaussianVariant {
-    /// Wählt die Strategie; je Achse eine Verzweigung, Aufrufe statisch je Typ.
+/// Optionsachsen von Gauß.
+enum GaussianOptions {
+    static let masks = BrickSearchOptionAxis(key: "masks", values: ["half", "all"], defaultValue: "half",
+                                             summary: "Masken der unitären Zerlegung: eine je Komplementpaar oder alle")
+    static let factors = BrickSearchOptionAxis(key: "factors", values: ["sieve", "trial"], defaultValue: "sieve",
+                                               summary: "Primfaktoren aus segmentiertem Sieb oder per Probedivision")
+    static let axes = [masks, factors]
+}
+
+extension BrickSearchConfiguration {
+    /// Wählt die Gauß-Strategie zu den Optionen; je Achse eine Verzweigung, Aufrufe statisch je Typ.
     /// - Parameter work: Je Strategie spezialisierte Arbeit.
     /// - Returns: Ergebnis der Arbeit.
     /// - Throws: Fehler der Arbeit.
-    @inline(__always) func withStrategy<W: GaussianStrategyWork>(_ work: W) throws -> W.Result {
-        halvesMasks
+    @inline(__always) func withGaussianStrategy<W: GaussianStrategyWork>(_ work: W) throws -> W.Result {
+        option(GaussianOptions.masks) == "half"
             ? try withFactors(work, masks: HalfMasks.self)
             : try withFactors(work, masks: AllMasks.self)
     }
 
     @inline(__always) private func withFactors<W: GaussianStrategyWork, M: GaussianMaskRule>(_ work: W, masks: M.Type) throws -> W.Result {
-        usesSieve
+        option(GaussianOptions.factors) == "sieve"
             ? try work.run(CombinedGaussian<M, SieveFactors>.self)
             : try work.run(CombinedGaussian<M, TrialFactors>.self)
     }

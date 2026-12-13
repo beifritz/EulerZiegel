@@ -111,12 +111,15 @@ public struct BrickSearchBatch: Sendable {
     public let tripletCount: Int?
     /// Zählwerte der Brute-Force-Filter; nil bei abgeschalteter Statistik oder anderen Suchwegen.
     public let filterStatistics: BrickSearchFilterStatistics?
+    /// Suchvertrag des Laufs; gleich für alle Batches eines Laufs.
+    public let contract: BrickSearchContract
 
-    init(edges: ClosedRange<Edge>, bricks: [Brick], tripletCount: Int?, filterStatistics: BrickSearchFilterStatistics? = nil) {
+    init(edges: ClosedRange<Edge>, bricks: [Brick], tripletCount: Int?, filterStatistics: BrickSearchFilterStatistics? = nil, contract: BrickSearchContract) {
         self.edges = edges
         self.bricks = bricks
         self.tripletCount = tripletCount
         self.filterStatistics = filterStatistics
+        self.contract = contract
     }
 }
 

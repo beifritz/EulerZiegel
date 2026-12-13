@@ -22,7 +22,6 @@
   },
   "search" : {
     "algorithm" : "euclid",
-    "filters" : "none",
     "mode" : "side-pairs"
   }
 }

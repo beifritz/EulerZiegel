@@ -14,7 +14,21 @@
 
 import Foundation
 
-enum EuclidDirectSearch {
+enum EuclidDirectSearch: CountsTriplets {
+    static let algorithm = BrickSearchAlgorithm.euclid
+    static let mode = BrickSearchMode.direct
+    static let summary = "Ursprüngliche Tripelreferenz über einen Tripelgraphen"
+    static var optionAxes: [BrickSearchOptionAxis] { EuclidOptions.axes }
+
+    /// Tripelgraph je Erzeugungsquelle.
+    private struct PrepareWork: PrimitiveSourceWork {
+        let aStart: Edge
+        let aEnd: Edge
+        func run<S: PrimitiveLegPairSource>(_ source: S.Type) throws -> Prepared {
+            try prepare(aStart: aStart, aEnd: aEnd, source: source)
+        }
+    }
+
 	/// Erzeugt primitive und skalierte Kathetenpaare mit beiden Katheten im A-Bereich.
 	/// - Parameters:
 	///   - aStart: Kleinster eingeschlossener Kathetenwert.
@@ -70,8 +84,13 @@ enum EuclidDirectSearch {
     /// - Returns: Graph mit Partnern pro größter Kathete.
     /// - Throws: `CancellationError` bei Task-Abbruch.
     static func prepare(aStart: Edge, aEnd: Edge) throws -> Prepared {
+        try prepare(aStart: aStart, aEnd: aEnd, source: EuclidAllN.self)
+    }
+
+    /// Wie oben, mit der Erzeugungsquelle der primitiven Paare als Typ `S`.
+    static func prepare<S: PrimitiveLegPairSource>(aStart: Edge, aEnd: Edge, source: S.Type) throws -> Prepared {
         let pairs = try generateLegPairs(
-            aStart: aStart, aEnd: aEnd
+            aStart: aStart, aEnd: aEnd, source: source
         )
         var connectedLegs: [Side: Set<Side>] = [:]
         for (index, pair) in pairs.enumerated() {
@@ -124,7 +143,7 @@ enum EuclidDirectSearch {
     /// - Throws: `CancellationError` bei Task-Abbruch.
     static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
         try Task.checkCancellation()
-        let prepared = try prepare(aStart: configuration.edges.lowerBound, aEnd: configuration.edges.upperBound)
+        let prepared = try configuration.withPrimitiveSource(PrepareWork(aStart: configuration.edges.lowerBound, aEnd: configuration.edges.upperBound))
         guard addOns.enabled else {
             return { range in try scan(prepared, largestEdges: range, hooks: NoHooks()) }
         }

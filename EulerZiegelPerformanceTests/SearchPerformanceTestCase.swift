@@ -14,9 +14,9 @@ class SearchPerformanceTestCase: XCTestCase {
                           tripletCount: true, sidePairCapacity: 4, filterStatistics: filterStatistics)
     }
 
-    func makeConfiguration(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode, upperBound: Int) throws -> BrickSearchConfiguration {
+    func makeConfiguration(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode, upperBound: Int, options: BrickSearchOptions = [:]) throws -> BrickSearchConfiguration {
         try BrickSearchConfiguration(
-            from: 1, to: upperBound, algorithm: algorithm, mode: mode,
+            from: 1, to: upperBound, algorithm: algorithm, mode: mode, options: options,
             workers: 1, rangeSize: upperBound
         )
     }
