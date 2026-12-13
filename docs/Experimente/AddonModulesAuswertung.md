@@ -1,0 +1,53 @@
+# Auswertung: Lernübung `experiment/addon-modules`
+
+Stand 2026-12-13. Ziel [VI]: Gemeinsamkeiten der Suchwege an einer Stelle nutzbar
+machen, Eigenheiten bei den Suchwegen belassen. Diese Datei sammelt Vorarbeit,
+Schritte und Messungen.
+
+## Vorarbeit: Kennzahlen je Suchweg
+
+Quelle: Hook-Aufrufe in `Sources/Core/Search/*Search.swift` (Stand `374de4c`).
+Legende: **fällt an** = wird ohnehin berechnet; **ableitbar** = günstig aus
+vorhandenen Werten; **Messung** = braucht eigenen Zähler im Hotpath;
+**–** = aus dem Ablauf nicht ermittelbar.
+
+| Kennzahl | euclid/direct | euclid/side-pairs | brute-force/direct | brute-force/side-pairs | gaussian/direct | gaussian/side-pairs |
+| --- | --- | --- | --- | --- | --- | --- |
+| Ziegel je Bereich | fällt an | fällt an | fällt an | fällt an | fällt an | fällt an |
+| Abgeschlossene Bereiche | fällt an | fällt an | fällt an | fällt an | fällt an | fällt an |
+| Tripel (Seitenpaare) | fällt an (`connected.count`) | ableitbar (Zeilenlängen) | – | ableitbar (Zeilenlängen) | fällt an (Partnerzahl) | ableitbar (Zeilenlängen) |
+| Kandidaten | Messung | Messung | Messung (`countFilter`) | Messung (`countFilter`) | Messung | Messung |
+| Filter-Ablehnungen | – (keine Filter) | – (keine Filter) | Messung | Messung | – (strukturell, s. u.) | – (strukturell, s. u.) |
+| Quadratprüfungen | – (Graph-Lookup) | Messung | Messung | Messung | Messung | Messung |
+| Fortschritt | `step` je verbundener Kathete | `step` je primitivem Paar | `step` je `a` | `step` je `a` | `step` je `a` | `step` je `a` |
+
+Beobachtungen:
+
+- Fortschritt zählt je Suchweg andere Einheiten; nur „abgeschlossene Bereiche“
+  ist für GUI und CLI überall gleich bedeutsam.
+- Die Tripelzahl ist bei Brute Force/Direkt nicht ermittelbar, weil dort keine
+  Seitenpaare entstehen.
+- Gauß verwirft Kandidaten strukturell (Sieb, Masken je Komplementpaar,
+  `low < a`, `low >= minimum`). Zähler dafür wären neue Messungen in
+  `forEachPartner` und gehören zu Schritt 3.
+
+## Begriff „Kandidat“ je Suchweg
+
+| Suchweg | Kandidat |
+| --- | --- |
+| euclid/direct | Paar `(b, c)` verbundener Partner von `a` vor dem Graph-Lookup `b–c` |
+| euclid/side-pairs | Skaliertes Paar `(a, b)` vor dem Eintrag, dazu jedes Partnerpaar beim Eintrag |
+| brute-force/direct | Flächenpaar vor Residuenfilter und Quadratprüfung (Parität per Schrittweite) |
+| brute-force/side-pairs | Ungeprüftes Kathetenpaar `(a, b)` vor Parität, Residuen und Quadratprüfung |
+| gaussian/direct | Paar bereits gültiger Partner `(b, c)` einer Kante vor der Prüfung von `b² + c²` |
+| gaussian/side-pairs | wie gaussian/direct, beim Eintrag in die Seitenpaartabelle |
+
+Folgerung: Eine gemeinsame Kennzahl „Kandidaten“ ist nur mit Definition je
+Suchweg vergleichbar; Schnittstellen sollen sie als wegabhängig führen.
+
+## Schritte
+
+1. Add-on-Katalog (`Sources/Configuration/AddOnCatalog.swift`) – offen.
+2. Add-ons je Datei – offen.
+3. Filtertypen je Algorithmus – offen.
+4. Fähigkeitsprotokolle – offen.
