@@ -19,7 +19,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 - Teil A `experiment/gauss-filter` [VI]: `parity`, `residues` und
   `filterStatistics` für die dritte Fläche beider Gauß-Wege erprobt. Bis 10 Mio.
   identische Ziegel, mit Filtern 3–6 % längere Laufzeit. Verworfen und unter
-  `archive/gauss-filter` archiviert. Weitere Filter je Algorithmus planen.
+  `archive/gauss-filter` archiviert. Die Übertragung der Brute-Force-Filter
+  beruhte auf einem Missverständnis. Die Filterorganisation für Teil B,
+  Schritt 3, geht von der Struktur jedes Algorithmus aus [VI].
 
 - Plan für `experiment/gauss-filter` und die Lernübung `experiment/addon-modules`
   in `docs/ProjectNotes.md` unter „Nächstes“ festgehalten [VI].

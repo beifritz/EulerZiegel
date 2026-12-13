@@ -21,6 +21,20 @@ frühere Planungsstände bleiben über Git nachvollziehbar.
   exakte Zählwerte, vermutetes Wachstum sowie obere und untere Schranken.
   Beobachtung, Vermutung und Beweis ausdrücklich unterscheiden.
 
+## Übergang vom Core zu GUI und CLI [VI]
+
+Der Core soll einen stabilen Stand erreichen, auf dem sich neue Suchideen wie
+Gauß mit wenigen, klaren Änderungen einbinden lassen. Jeder Suchweg soll seine
+Eigenheiten und Fähigkeiten nachvollziehbar beschreiben. Die gemeinsame
+Bereichsausführung und Ergebnisübergabe sollen von weiteren Suchwegen nutzbar
+sein. Teil B erprobt, wie Swift-Typen und Protokolle dabei helfen.
+
+Diese Core-Phase ist abgeschlossen, wenn der Einbau eines weiteren Suchwegs
+einen klaren Weg hat und GUI sowie CLI sich auf die dokumentierten Ergebnisdaten
+und Kennzahlen verlassen können. Danach gilt als Arbeitsfokus **60 % GUI,
+30 % CLI und 10 % Core**. SQL-Speicherung ist ein eigener, zeitlich offener
+Arbeitsblock außerhalb dieser Aufteilung.
+
 ## Zielbild: nachvollziehbare Datensammlung
 
 - Primitive pythagoräische Tripel und Euler-Ziegel lokal und schrittweise
@@ -35,18 +49,24 @@ frühere Planungsstände bleiben über Git nachvollziehbar.
 - Einen späteren Dauerlauf so gestalten, dass abgeschlossene Bereiche dauerhaft
   gesichert und nach Unterbrechungen fortgesetzt werden können. Der Bestand soll
   sich schrittweise der jeweils gültigen maximalen Suchkante nähern.
-- Einstellungen, Versionsstände und Laufzeiten für nachvollziehbare Vergleiche
-  erfassen; Hotpath-Untersuchungen bleiben eigenständige Messungen. Unabhängige
-  Ergebnisvergleiche und Prüfungen sollen Vertrauen in eine spätere Testreferenz
-  schaffen. Beobachtungen und nachgewiesene Vollständigkeit unterscheiden.
-- Speicherformat, Sortierreihenfolge und konkrete Speichertechnik sind offen.
-  Der vorhandene Core bleibt unabhängig von der Speicherung.
+- Je Suchlauf Lauf-ID, Profilname, effektiv angewandte Konfiguration
+  einschließlich Überschreibungen, Softwareversion und Git-Stand erfassen.
+  Dauer und Abschlussstatus beim Ende des Laufs ergänzen. Funde und
+  abgeschlossene Bereiche über die Lauf-ID zuordnen. Damit lassen sich Messungen
+  vergleichen und später in SQL gespeicherte Ergebnisse nachvollziehen.
+- Hotpath-Untersuchungen bleiben eigenständige Messungen. Unabhängige
+  Ergebnisvergleiche und Prüfungen sollen Vertrauen in eine spätere
+  Testreferenz schaffen. Beobachtungen und nachgewiesene Vollständigkeit
+  unterscheiden.
+- SQL-Schema und konkrete Speichertechnik bleiben offen. Der Core bleibt
+  unabhängig von der Speicherung.
 
 ## Gauß-Strategie
 
 - Das Experiment `experiment/gauss` ist nach `develop` übernommen. `gaussian` ist
-  die dritte wählbare Strategie (nur `side-pairs`, keine Filter; Euklid bleibt
-  Standard): Partner je größter Kante aus ihrer per Sieb bestimmten Primfaktorzerlegung
+  die dritte wählbare Strategie und startete im Modus `side-pairs` (Euklid
+  bleibt Standard). Sie erzeugt Partner je größter Kante aus der per Sieb
+  bestimmten Primfaktorzerlegung
   (unitäre Zerlegung), mit Erzeuger `(k, w)`. Ergebnisse stimmen in Tests mit
   Euklid und Brute Force überein. Die Laufzeit ist zweitrangig; eine Einordnung
   (`swiftc -O`, ein Worker) ergab bis 1 Mio. 0,69 s gegenüber 0,38 s für Euklid,
@@ -72,25 +92,9 @@ Offen für die Fortsetzung:
   Offen: Signposts in Instruments
   sichtprüfen; Filterstatistik in der GUI grafisch darstellen; Fortschrittskosten bei
   vielen Workern (Euklid ~12 %) unabhängig vom Experiment.
-- Lernbeispiel `docs/Experimente/ProtocolLesson.swift` (kein Target, eigenständig mit
-  `swiftc` ausführbar): Pflicht-Eigenschaften und -Funktionen, Standardverhalten per
-  Erweiterung, `associatedtype`, Zusammensetzen, generisch gegenüber `any`
-  (Filter zur Laufzeit gewählt: ~1,8× langsamer).
-- Option [VI, vorgemerkt, Lernübung]: Modulare Add-ons und Filter, später als
-  `experiment/addon-modules` von `experiment/addons`. Schritte, je einzeln messen:
-  1. Beschreibende Daten je Add-on (JSON-Schlüssel, CLI-Option, GUI-Beschriftung,
-     Standard, allgemein/wegabhängig); JSON, CLI und GUI daraus ableiten, ohne
-     Hotpath-Risiko.
-  2. Je Add-on eine Datei; `RuntimeHooks` aus kleinen Typen zusammensetzen
-     (nur äußere Add-ons mit Laufzeitschaltern).
-  3. Filter als Typen für Brute Force, inklusive Schrittweite der Direktsuche.
-  4. Protokoll `SearchPath`, das die Fähigkeiten zu den Suchwegen verlagert.
-     Variante: Fähigkeitsprotokolle (`CountsTriplets`, `UsesSidePairTable`,
-     `AcceptsFilters`) statt der handgeschriebenen Tabelle; die Tabelle entsteht aus
-     den Konformitäten, und z. B. die Reservierung ist für Wege ohne Tabelle nicht
-     aufrufbar. Lernbeispiel `docs/Experimente/CapabilityLesson.swift`.
-  Leitregel aus den Messungen: außen Laufzeitschalter, in der innersten Schleife
-  eigene Typen (sonst bis zu 50 % Mehrkosten).
+- Die Lernübung zur modularen Organisation folgt in Teil B. Leitregel aus den
+  Messungen: außen Laufzeitschalter, in der innersten Schleife eigene Typen
+  (sonst bis zu 50 % Mehrkosten).
 
 ## Gauß direkt
 
@@ -112,40 +116,69 @@ Offen für die Fortsetzung:
 
 ### Geplant [VI, 2026-12-13]
 
-**Teil A: `experiment/gauss-filter`** – verworfen [VI, 2026-12-13]
+#### Teil A – Ausgangspunkt für algorithmusspezifische Filter
 
-- Archiviert unter `archive/gauss-filter`: `parity`, `residues` und
-  `filterStatistics` auf der dritten Fläche `b² + c²` beider Gauß-Wege.
-  Gleiche Ziegel (Hash bis 10 Mio.), aber 3–6 % langsamer.
-- Missverständnis: Gauß bringt eigene, strukturelle „Filter“ mit, z. B.
-  - Suche auf segmentiertem Sieb,
-  - Partner ohne neue Arrays je Kante und Teiler,
-  - Erzeuger je Ziegelfläche.
-  Die Brute-Force-Filter passen daher nicht als gemeinsame Filter.
-- Folge: Filter je Algorithmus organisieren (jedes Verfahren hat eigene Filter);
-  Planung dazu offen [VI].
+Mit „Gauß-Filtern“ sind die eigenen Verfahren gemeint, die bestimmen, welche
+Kandidaten Gauß erzeugt und prüft. Das segmentierte Sieb liefert die
+Primfaktorzerlegungen. Masken steuern die unitäre Zerlegung in Faktorpaare.
+Daraus erzeugt die Suche gültige Seitenpaare und kann ihre Gauß-Erzeuger
+ermitteln. Wiederverwendete Puffer sparen dabei Speicherzuteilungen. Der
+eigenständige Versuch `gauss-bounds` reduziert die Arbeit bei der Maskenauswahl.
 
-**Teil B: `experiment/addon-modules`** (von `develop`, nach Teil A; Lernübung)
+Im archivierten Versuch `archive/gauss-filter` wurden durch ein Missverständnis
+die Brute-Force-Filter `parity` und `residues` samt `filterStatistics` auf die
+dritte Fläche `b² + c²` beider Gauß-Wege angewandt. Die Ziegel stimmten bis
+10 Mio. überein, die Suche war 3–6 % langsamer. Der Versuch wurde am 2026-12-13
+verworfen [VI]. Für Teil B folgt daraus, Filter und Kandidatenerzeugung aus
+der Struktur des jeweiligen Algorithmus heraus zu organisieren.
 
-Alle vier Schritte der Option „Modulare Add-ons und Filter“ (oben). Je Schritt
-Performance-Tests gegen die Baselines und ein eigener Commit; verlangsamt ein
-Schritt die Suche, kommt er nicht durch.
+#### Teil B – Suchwege und Add-ons in Swift organisieren
+
+Die Lernübung `experiment/addon-modules` startet von `develop`. Sie soll
+Gemeinsamkeiten an einer Stelle nutzbar machen und die Eigenheiten bei den
+jeweiligen Suchwegen belassen. An Gauß prüfen, welche Stellen der Einbau eines
+weiteren Suchverfahrens ändern müsste.
+
+Vor der Gestaltung der Schnittstellen für alle fünf Suchwege erfassen, welche
+Kennzahlen im Core ohnehin anfallen, welche günstig ableitbar sind, welche
+eigene Messungen brauchen und welche der Suchweg aus seinem Ablauf nicht
+ermitteln kann. Funde und abgeschlossene Bereiche haben für GUI und CLI dieselbe
+Bedeutung. „Kandidat“ braucht eine Definition je Suchweg. Bei Brute Force kann
+es ein ungeprüftes Seitenpaar sein, bei Gauß ein Paar bereits gültiger Partner
+vor der Prüfung der dritten Fläche.
+
 1. Katalog `Sources/Configuration/AddOnCatalog.swift` mit beschreibenden Daten je
    Add-on (JSON-Schlüssel, CLI-Option, GUI-Beschriftung, Art, Standard,
    allgemein/wegabhängig, KeyPath). CLI-Einlesen, `--help` und GUI-Abschnitte
    daraus; ein Test gleicht die JSON-Schlüssel mit dem Katalog ab.
 2. Add-ons je Datei unter `Sources/Core/Search/AddOns/`; `RuntimeHooks` setzt sich
    daraus zusammen (nur äußere Add-ons, Laufzeitschalter); Profiler-Frames prüfen.
-3. Filter als Typen je Algorithmus (Brute Force: `NoFilter`, `ParityFilter`,
-   `ResidueFilter`, `ParityResidueFilter`, inklusive Schrittweite der
-   Direktsuche; Gauß und Euklid mit eigenen Filtern, siehe Teil A); die Zahl der
-   Spezialisierungen dokumentieren.
-4. Fähigkeitsprotokolle wie in `docs/Experimente/CapabilityLesson.swift`: Die
-   Tabelle entsteht aus den Suchweg-Typen, der Dispatcher wird zur Liste; die
-   öffentliche API bleibt gleich.
+3. Filtertypen aus den Eigenheiten des Algorithmus ableiten. Bei Brute Force
+   die vier Kombinationen aus Parität und Residuen samt Schrittweite der
+   Direktsuche erproben. Bei Gauß von Sieb, Masken und Partnererzeugung ausgehen.
+   Für Euklid die vorhandenen Einschränkungen seiner Tripelerzeugung erfassen.
+   Die Zahl der Spezialisierungen dokumentieren.
+4. Fähigkeitsprotokolle mit der vorhandenen Core-Tabelle vergleichen.
+   Prüfen, ob Fähigkeiten aus den
+   Suchweg-Typen abgeleitet werden können und der Dispatcher dadurch einfacher
+   wird. Die öffentliche API bleibt gleich.
 
-Danach `docs/Experimente/AddonModulesAuswertung.md` (Lesbarkeit, Laufzeit,
-Spezialisierungen, Kompilierzeit) und Entscheidung [VI].
+Zu Teil B gehören zwei eigenständig mit `swiftc` ausführbare Lernbeispiele.
+
+- [ProtocolLesson.swift](Experimente/ProtocolLesson.swift) zeigt Protokolle mit
+  Pflichtanforderungen, Standardverhalten und `associatedtype` für Add-ons,
+  Filter und Suchwege. Das Beispiel vergleicht generische Filter mit `any`
+  bei Filterwahl zur Laufzeit.
+- [CapabilityLesson.swift](Experimente/CapabilityLesson.swift) konkretisiert
+  Schritt 4 mit Fähigkeitsprotokollen. Es zeigt, wie der Compiler etwa die
+  Reservierung für `gaussian/direct` ausschließen kann, weil dieser Suchweg
+  keine Seitenpaartabelle verwendet.
+
+Je Schritt die Release-Performance gegen die Baselines prüfen und erfolgreiche
+Schritte einzeln committen. Schritte mit nachweisbarer Verlangsamung verwerfen.
+Lesbarkeit, Aufwand für einen weiteren Suchweg, Laufzeit, Spezialisierungen und
+Kompilierzeit in `docs/Experimente/AddonModulesAuswertung.md` festhalten.
+Übernahmeentscheidung [VI].
 
 ### Weitere Punkte
 
