@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Perf-Baselines gesetzt [VI]: `testBruteForceDirectFilterStatistics`,
+  `testGaussianDirectFilterStatistics`, `testGaussianSidePairsFilterStatistics` und alle
+  `BruteForceVariantPerformanceTests`; bestehende Werte unverändert (nur von Xcode neu formatiert).
+
 - Filterstatistik auch für Gauß (direct und side-pairs) [VI]:
   - Dasselbe Add-on (`--filter-stats`, GUI „Filterstatistik“), eigene Felder in
     `BrickSearchFilterStatistics`: Skalierungen `k | a` und davon unbrauchbare, Masken und
