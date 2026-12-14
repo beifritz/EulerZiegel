@@ -8,6 +8,17 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-14 – Untergrenze der kleinsten Kante
+
+- Bewiesen: Bei jedem Ziegel `a > b > c` gilt `c² = (e−a)(e+a) ≥ 2a+1` mit der
+  Flächendiagonale `e`, also `c ≥ √(2a+1)` (ebenso `b`). Folgerung: Eine Reihe „ab L“
+  stimmt für `a > (L²−1)/2` mit „ab 1“ überein.
+- Beobachtet (zentrale Datenbank, 1.884 primitive Ziegel): kleinstes `c/√(2a+1)` = 1,73
+  bei (6336, 748, 195); kleinstes `c/a` = 0,00157 bei (27.505.711, 19.483.200, 43.248);
+  kleinstes `b/a` = 0,0099 bei (64.886.900, 642.915, 140.448). Eine feste Schranke für
+  `b/a` oder `c/a` ist nicht bekannt.
+- `--start 1000 --end 2000` alt (alle Kanten ≥ 1000): 4 Ziegel; neu (nur `a`): 13.
+
 ## 2026-12-14 – Zentrale Datenbank und Prüfläufe (Release-CLI, 8 Worker)
 
 - Euklid SidePairs bis 20 Mio. in zwei Etappen (1,73 s, 1,79 s) und Gauß direkt bis

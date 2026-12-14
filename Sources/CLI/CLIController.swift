@@ -82,10 +82,9 @@ private func writeSettings(_ options: CLIOptions) {
     func onOff(_ value: Bool) -> String { value ? "an" : "aus" }
     writeOutput("Profil: \(profile.name)\n")
     writeOutput("Suchweg: \(CapabilityText.pathName(profile.search.algorithm, profile.search.mode)) | Optionen: \(CapabilityText.selectedOptions(profile))\n")
-    writeOutput("Lauf: \(options.start.formatted(.number))...\(options.end.formatted(.number)) | Worker: \(profile.run.workers.formatted(.number)) | Bereichsgröße: \(profile.run.rangeSize.formatted(.number))\n")
-    if let selection = profile.run.selectionText {
-        writeOutput("Auswahl: \(selection)\n")
-    }
+    let edges = profile.run.selectionText ?? "\(options.start.formatted(.number))...\(options.end.formatted(.number))"
+    let minEdge = profile.run.minEdge == 1 ? "" : " | kleinste Kante ab \(profile.run.minEdge.formatted(.number))"
+    writeOutput("Lauf: größte Kante \(edges)\(minEdge) | Worker: \(profile.run.workers.formatted(.number)) | Bereichsgröße: \(profile.run.rangeSize.formatted(.number))\n")
     writeOutput("Add-ons: \(onOff(profile.addOns.enabled))"
         + " | allgemein: \(AddOnCatalog.summary(AddOnCatalog.general, in: profile.addOns))"
         + " | Suchweg: \(AddOnCatalog.summary(AddOnCatalog.path, in: profile.addOns))\n")
@@ -99,8 +98,10 @@ private let usage = """
     Verwendung: eulerziegel [Optionen] | --profile <Datei.json> [Ausgabe- und Add-on-Optionen]
       Suchweg:              --algo \(BrickSearchAlgorithm.allCases.map(\.rawValue).joined(separator: "|"))  --mode \(BrickSearchMode.allCases.map(\.rawValue).joined(separator: "|"))
                             --option <Achse>=<Wert> (mehrfach; Achsen je Suchweg: --capabilities)
-      Lauf:                 --start <Int>  --end <Int>  --workers <Int>  --range-size <Int>
-                            --ranges <von>-<bis>,… (nur diese größten Kanten; all = gesamter Bereich)
+      Lauf:                 --start <Int>  --end <Int> (Bereich der größten Kante a)
+                            --ranges <von>-<bis>,… (mehrere Bereiche von a, statt --start/--end)
+                            --min-edge <Int> (kleinste Kante c, Standard 1; bildet eine eigene Reihe)
+                            --workers <Int>  --range-size <Int>
       Ablage:               --store [<Datei.sqlite>] (primitive Ziegel ablegen, nur fehlende Bereiche rechnen;
                             ohne Pfad die zentrale Datenbank Daten/dev.sqlite bzw. $\(StoreLocation.environmentKey))
                             --check <id|Name> (Reihe mit dem Suchweg der Suchargumente nachrechnen und vergleichen)
@@ -180,7 +181,8 @@ private func runCheck(_ options: CLIOptions) async -> Int {
     do {
         let url = try StoreLocation.resolve(path: options.storePath)
         check = try StoredCheck(store: try BrickStoreSQLite(url: url), reference: options.checkSeries ?? "",
-                                checker: options.configuration, limit: options.hasExplicitEnd ? options.end : nil)
+                                checker: options.configuration,
+                                within: options.hasExplicitRange ? options.configuration.selection : nil)
         writeOutput("Prüflauf startet\n")
         writeSettings(options)
         writeOutput("Ablage: \(url.path)\n")

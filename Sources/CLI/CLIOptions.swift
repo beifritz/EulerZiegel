@@ -14,8 +14,9 @@ struct CLIOptions {
     var checkSeries: String? = nil
     /// Nur die Reihen der Ablage auflisten (`--series`).
     var listSeries = false
-    /// Ob die Obergrenze ausdrücklich gesetzt ist (`--end` oder Profil); sonst prüft `--check` alle Bereiche.
-    var hasExplicitEnd = false
+    /// Ob Bereiche größter Kanten ausdrücklich gewählt sind (`--start`/`--end`, `--ranges` oder Profil);
+    /// sonst prüft `--check` alle abgelegten Bereiche.
+    var hasExplicitRange = false
 
     var start: Edge { profile.run.start }
     var end: Edge { profile.run.end }
@@ -34,7 +35,8 @@ struct CLIOptions {
         var storePath: String?
         var checkSeries: String?
         var listSeries = false
-        var hasExplicitEnd = false
+        var hasExplicitRange = false
+        var hasStartEnd = false
         var addOnsOverride: Bool?
         // Einzelne Add-ons aus dem Katalog; werden nach dem Laden eines Profils angewandt.
         var addOnOverrides: [(inout RunProfile.AddOns) -> Void] = []
@@ -73,17 +75,18 @@ struct CLIOptions {
                     )
                 }
                 profilePath = value
-            case "--start", "--end", "--workers", "--range-size":
+            case "--start", "--end", "--min-edge", "--workers", "--range-size":
                 guard let number = try? Int(value, format: .number) else {
                     throw ProfileError(
                         message: "'\(argument)' erwartet eine ganze Zahl."
                     )
                 }
                 switch argument {
-                case "--start": profile.run.start = number
-                case "--end":
-                    profile.run.end = number
-                    hasExplicitEnd = true
+                case "--start", "--end":
+                    if argument == "--start" { profile.run.start = number } else { profile.run.end = number }
+                    hasStartEnd = true
+                    hasExplicitRange = true
+                case "--min-edge": profile.run.minEdge = number
                 case "--workers": profile.run.workers = number
                 default: profile.run.rangeSize = number
                 }
@@ -95,7 +98,8 @@ struct CLIOptions {
                 checkSeries = value
                 usesStore = true
             case "--ranges":
-                profile.run.ranges = value == "all" ? nil : try RunProfile.EdgeRange.list(value)
+                profile.run.ranges = try RunProfile.EdgeRange.list(value)
+                hasExplicitRange = true
                 hasSearchArguments = true
             case "--algo":
                 guard let algorithm = BrickSearchAlgorithm(rawValue: value) else {
@@ -152,20 +156,19 @@ struct CLIOptions {
             profile = try RunProfileStore.load(
                 from: URL(fileURLWithPath: profilePath)
             )
-            hasExplicitEnd = true
+            hasExplicitRange = true
         }
         if let addOnsOverride { profile.addOns.enabled = addOnsOverride }
         for override in addOnOverrides { override(&profile.addOns) }
-        let configuration = try profile.configuration()
-        // Mit Ablage bestimmt die Abdeckung die Bereiche; eine eigene Auswahl wäre mehrdeutig.
-        guard !usesStore || profile.run.ranges == nil else {
-            throw ProfileError(message: "--store, --check und --series können nicht mit einer Bereichsauswahl kombiniert werden; die Ablage bestimmt die Bereiche selbst.")
+        guard !hasStartEnd || profile.run.ranges == nil else {
+            throw ProfileError(message: "Entweder --start/--end oder --ranges angeben, nicht beides.")
         }
+        let configuration = try profile.configuration()
         guard checkSeries == nil || !listSeries else {
             throw ProfileError(message: "--check und --series nicht zusammen angeben.")
         }
         return CLIOptions(profile: profile, configuration: configuration, showAll: showAll, usesStore: usesStore,
                           storePath: storePath, checkSeries: checkSeries, listSeries: listSeries,
-                          hasExplicitEnd: hasExplicitEnd)
+                          hasExplicitRange: hasExplicitRange)
     }
 }

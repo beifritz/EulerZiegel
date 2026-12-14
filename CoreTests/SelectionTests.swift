@@ -97,24 +97,45 @@ struct SelectionProfileTests {
     }
 
     @Test("Unbekannte Felder und ungültige Bereiche im Profil werden abgelehnt", arguments: [
-        #"{"name":"x","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"start":1,"end":100,"ranges":[{"start":1,"end":10,"step":2}]}}"#,
-        #"{"name":"x","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"start":1,"end":100,"ranges":[{"start":50,"end":10}]}}"#,
-        #"{"name":"x","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"start":1,"end":100,"ranges":[]}}"#
+        #"{"name":"x","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"ranges":[{"start":1,"end":10,"step":2}]}}"#,
+        #"{"name":"x","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"ranges":[{"start":50,"end":10}]}}"#,
+        #"{"name":"x","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"ranges":[]}}"#
     ])
     func invalidProfile(_ json: String) {
         #expect(throws: ProfileError.self) { try RunProfileStore.decode(Data(json.utf8)) }
     }
 
-    @Test("CLI liest --ranges, all hebt die Auswahl auf")
+    @Test("CLI: --start/--end wählen die größte Kante, --ranges mehrere Bereiche, --min-edge die kleinste Kante")
     func cliRanges() throws {
-        let options = try CLIOptions.parse(["--start", "1", "--end", "1000", "--ranges", "201-300, 500,801-1000"])
+        let options = try CLIOptions.parse(["--ranges", "201-300, 500,801-1000"])
         #expect(options.configuration.selection == [201...300, 500...500, 801...1_000])
-        let all = try CLIOptions.parse(["--ranges", "201-300", "--ranges", "all"])
-        #expect(all.profile.run.ranges == nil)
+        #expect(options.configuration.edges == 1...1_000)
+        let span = try CLIOptions.parse(["--start", "1000", "--end", "2000"])
+        #expect(span.configuration.selection == [1_000...2_000])
+        #expect(span.configuration.contract.lowerEdge == 1)
+        let minimum = try CLIOptions.parse(["--start", "1000", "--end", "2000", "--min-edge", "200"])
+        #expect(minimum.configuration.edges == 200...2_000)
+        #expect(throws: ProfileError.self) { try CLIOptions.parse(["--start", "100", "--end", "2000", "--min-edge", "200"]) }
+        #expect(throws: ProfileError.self) { try CLIOptions.parse(["--end", "2000", "--ranges", "1000-2000"]) }
     }
 
-    @Test("Ungültige --ranges werden abgelehnt", arguments: ["", "1-", "a-b", "1-2-3", "300-200", "900-1100"])
+    @Test("--start 1000 findet auch Ziegel mit kleineren Kanten b und c")
+    func smallEdges() async throws {
+        let options = try CLIOptions.parse(["--start", "1000", "--end", "2000"])
+        let bricks = try await searchAll(options.configuration).bricks
+        #expect(bricks.count == 13)
+        #expect(bricks.contains { $0.a == 1_440 && $0.b == 264 && $0.c == 170 })
+        #expect(bricks.allSatisfy { (1_000...2_000).contains($0.a) })
+    }
+
+    @Test("Profil: entweder start/end oder ranges")
+    func profileExclusive() {
+        let both = #"{"name":"x","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"start":1,"end":100,"ranges":[{"start":1,"end":10}]}}"#
+        #expect(throws: ProfileError.self) { try RunProfileStore.decode(Data(both.utf8)) }
+    }
+
+    @Test("Ungültige --ranges werden abgelehnt", arguments: ["", "1-", "a-b", "1-2-3", "300-200", "1-10,5-20", "20-30,1-5", "0-10"])
     func invalidCLIRanges(_ value: String) {
-        #expect(throws: ProfileError.self) { try CLIOptions.parse(["--start", "1", "--end", "1000", "--ranges", value]) }
+        #expect(throws: ProfileError.self) { try CLIOptions.parse(["--ranges", value]) }
     }
 }

@@ -96,9 +96,14 @@ CLI-Zahleneingaben werden mit dem regionalen Zahlenformat von Foundation gelesen
 einen gültigen Zahlenanfang übernehmen: `1x` wird beispielsweise als `1`
 gelesen. Zahlen in
 GUI und CLI werden entsprechend dem Regionsformat ausgegeben. JSON-Profile
-enthalten weiterhin unformatierte Zahlen. `--workers` und `--range-size` erwarten positive ganze Zahlen. `--ranges 201-300,801-1000`
-sucht nur diese größten Kanten innerhalb von `--start`/`--end`, `--ranges all` wieder den
-gesamten Bereich (siehe Bereichsauswahl unten). Die Ausgabe nennt die Einstellungen und die Tripel-/Seitenpaaranzahl;
+enthalten weiterhin unformatierte Zahlen. `--workers` und `--range-size` erwarten positive ganze Zahlen. `--start`/`--end`
+wählen den Bereich der größten Kante `a`; `b` und `c` sind nur durch `--min-edge`
+(kleinste Kante `c`, Standard 1) begrenzt. `--start 1000 --end 2000` liefert also alle
+Ziegel mit `a` in 1000…2000, auch `(1440, 264, 170)`. `--ranges 201-300,801-1000` wählt
+statt `--start`/`--end` mehrere Bereiche von `a` (beides zusammen ist ein Fehler; siehe
+Bereichsauswahl unten). Ein `--min-edge` über 1 bildet eine eigene Ergebnisreihe und
+schließt Ziegel mit kleinerem `c` aus; wegen `c ≥ √(2a+1)` betrifft das nur
+`a ≤ (L²−1)/2`. Die Ausgabe nennt die Einstellungen und die Tripel-/Seitenpaaranzahl;
 nur direkte Brute Force liefert keinen Count. Seitenpaare entstehen pro Lauf,
 es gibt keinen dauerhaften Cache.
 
@@ -229,16 +234,17 @@ neue Reihe. Je Lauf stehen Kennung, Art (`search`/`check`), Profilname, Suchvert
 (mit Core-Version), Git-Stand des Builds, Start, Dauer und Status (`running`,
 `finished`, `cancelled`, `failed`) in der Datenbank; jeder Bereich verweist auf seinen
 Lauf. Nach einem Abbruch (Ctrl-C) bleiben gelieferte Bereiche gültig, der nächste
-Aufruf ergänzt die Lücken. `--store`, `--check` und `--series` lassen sich nicht mit
-`--ranges` kombinieren. Skalierte Ziegel werden nicht abgelegt.
+Aufruf ergänzt die Lücken. Mit `--start`/`--end` oder `--ranges` rechnet `--store` nur die
+fehlenden Teile dieser Bereiche. Skalierte Ziegel werden nicht abgelegt.
 
 **Prüflauf** (`--check <id|Name>`): Das Verfahren aus den Suchargumenten
 (`--algo`, `--mode`, `--option`) rechnet die abgelegten Bereiche der Reihe nach und
 vergleicht je Bereich mit dem Bestand. Abgelegt wird nur das Ergebnis (`checks`,
 Abweichungen in `check_differences`), nicht die Funde des Prüfverfahrens. Geprüft
 werden Bereiche ohne bestandene Prüfung durch dasselbe Verfahren mit denselben
-Optionen; `--end` begrenzt sie, ohne `--end` gelten alle. Die Untergrenze stammt von
-der Reihe, ein abweichendes `--start` ist ein Fehler. Prüft das Verfahren seine eigene
+Optionen; `--start`/`--end` bzw. `--ranges` begrenzen sie auf ganz darin liegende
+Bereiche, ohne Angabe gelten alle. Die kleinste Kante stammt von der Reihe, ein
+abweichendes `--min-edge` ist ein Fehler. Prüft das Verfahren seine eigene
 Reihe, weist die CLI darauf hin (keine unabhängige Prüfung). Ausgabe je abweichendem
 Bereich mit den Ziegeln, Zusammenfassung `Prüfung: X Bereiche, Y übereinstimmend,
 Z abweichend`; Exit-Code 1 bei Abweichung. Abgebrochene Prüfläufe lassen sich
@@ -298,12 +304,14 @@ Suchweg (`search`), Lauf (`run`) und Add-ons (`addOns`), zum Beispiel:
 }
 ```
 
-Pflichtfelder: `name`, `search.algorithm`, `search.mode`, `run.start`, `run.end`.
+Pflichtfelder: `name`, `search.algorithm`, `search.mode` und entweder `run.start`/`run.end`
+(Bereich der größten Kante) oder `run.ranges`. Das optionale `run.minEdge` (Standard 1)
+begrenzt die kleinste Kante.
 Eine fehlende `note` ist leer; sie lässt sich in der GUI mehrzeilig bearbeiten.
 Fehlende `options` bzw. Achsen erhalten ihren Standard, fehlende `workers` und `rangeSize` 1 und 100.000.
-Das optionale Feld `run.ranges`, z. B. `[{ "start": 201, "end": 300 }, { "start": 801, "end": 1000 }]`,
-wählt Bereiche größter Kanten aus; ohne das Feld wird `start...end` vollständig gesucht.
-Die GUI zeigt eine solche Auswahl an, bietet aber keine eigene Eingabe.
+`run.ranges`, z. B. `[{ "start": 201, "end": 300 }, { "start": 801, "end": 1000 }]`,
+wählt statt `start`/`end` mehrere Bereiche größter Kanten. Die GUI zeigt eine solche
+Auswahl an und sperrt dann Start und Ende; eine eigene Eingabe bietet sie nicht.
 Ein fehlender Block `addOns` und fehlende Felder darin bedeuten `true`;
 `sidePairCapacity` erhält 4, `filterStatistics` und `signposts` erhalten `false`.
 Unbekannte Felder in einem Block, etwa Tippfehler oder Felder früherer Formate,

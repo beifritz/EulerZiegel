@@ -39,9 +39,9 @@ struct StoredCheckTests {
 
     /// Führt einen Prüflauf aus und liefert seine Ergebnisse.
     private func check(_ url: URL, _ reference: String, _ checker: BrickSearchConfiguration,
-                       limit: Edge? = nil) async throws -> [BrickSearchCheck] {
+                       within: [ClosedRange<Edge>]? = nil) async throws -> [BrickSearchCheck] {
         var results: [BrickSearchCheck] = []
-        let stored = try StoredCheck(store: BrickStoreSQLite(url: url), reference: reference, checker: checker, limit: limit)
+        let stored = try StoredCheck(store: BrickStoreSQLite(url: url), reference: reference, checker: checker, within: within)
         try await stored.run(profileName: "Prüfung", addOns: .init()) { results.append($0) }
         return results
     }
@@ -53,7 +53,7 @@ struct StoredCheckTests {
         let series = try await storeEuclid(url, to: 1_000)
 
         let direct = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .bruteForce, mode: .direct)
-        let directChecks = try await check(url, "1", direct, limit: 700)
+        let directChecks = try await check(url, "1", direct, within: [1...700])
         #expect(directChecks.map(\.edges) == (0..<7).map { $0 * 100 + 1...$0 * 100 + 100 })
         #expect(directChecks.allSatisfy { $0.isMatch })
 
@@ -64,7 +64,7 @@ struct StoredCheckTests {
 
         // Dasselbe Verfahren prüft nichts erneut; das andere nur die restlichen Bereiche.
         #expect(try StoredCheck(store: BrickStoreSQLite(url: url), reference: series, checker: gauss).configuration == nil)
-        #expect(try await check(url, series, direct, limit: 1_000).map(\.edges) == [701...800, 801...900, 901...1_000])
+        #expect(try await check(url, series, direct, within: [1...1_000]).map(\.edges) == [701...800, 801...900, 901...1_000])
 
         // Erweiterter Bestand: nur die neuen Bereiche.
         _ = try await storeEuclid(url, to: 1_500)
@@ -155,13 +155,13 @@ struct StoredCheckTests {
     @Test("CLI: --check mit id oder Name, --series; Obergrenze nur ausdrücklich")
     func cli() throws {
         let check = try CLIOptions.parse(["--check", "1", "--algo", "gaussian"])
-        #expect(check.checkSeries == "1" && check.usesStore && check.storePath == nil && !check.hasExplicitEnd)
+        #expect(check.checkSeries == "1" && check.usesStore && check.storePath == nil && !check.hasExplicitRange)
         let named = try CLIOptions.parse(["--check", "euclid/side-pairs generator=mn ab 1", "--store", "/tmp/x.sqlite", "--end", "700"])
-        #expect(named.checkSeries == "euclid/side-pairs generator=mn ab 1" && named.storePath == "/tmp/x.sqlite" && named.hasExplicitEnd)
+        #expect(named.checkSeries == "euclid/side-pairs generator=mn ab 1" && named.storePath == "/tmp/x.sqlite" && named.hasExplicitRange)
         let list = try CLIOptions.parse(["--series"])
         #expect(list.listSeries && list.usesStore)
         #expect(throws: ProfileError.self) { try CLIOptions.parse(["--check", "1", "--series"]) }
-        #expect(throws: ProfileError.self) { try CLIOptions.parse(["--check", "1", "--ranges", "1-10"]) }
+        #expect(try CLIOptions.parse(["--check", "1", "--ranges", "1-10"]).hasExplicitRange)
         #expect(throws: ProfileError.self) { try CLIOptions.parse(["--check"]) }
     }
 }

@@ -284,8 +284,15 @@ private struct ProfileEditor: View {
             .onChange(of: viewModel.profile.search.algorithm) { viewModel.profile.search.options = [:] }
             .onChange(of: viewModel.profile.search.mode) { viewModel.profile.search.options = [:] }
             Section("Lauf") {
-                TextField("Start", value: $viewModel.profile.run.start, format: .number)
-                TextField("Ende", value: $viewModel.profile.run.end, format: .number)
+                // Bereich der größten Kante a; mit Bereichsauswahl aus dem Profil gesperrt.
+                Group {
+                    TextField("Start (größte Kante)", value: $viewModel.profile.run.start, format: .number)
+                    TextField("Ende (größte Kante)", value: $viewModel.profile.run.end, format: .number)
+                }
+                .disabled(viewModel.profile.run.ranges != nil)
+                if viewModel.profile.run.minEdge != 1 {
+                    LabeledContent("Kleinste Kante ab", value: viewModel.profile.run.minEdge.formatted(.number))
+                }
                 TextField("Workerzahl", value: $viewModel.profile.run.workers, format: .number)
                 TextField("Bereichsgröße", value: $viewModel.profile.run.rangeSize, format: .number)
                 // Bereichsauswahl nur aus Profilen; die GUI bietet keine eigene Eingabe.

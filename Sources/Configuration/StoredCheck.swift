@@ -24,9 +24,10 @@ struct StoredCheck {
     ///   - store: Geöffnete Ablage.
     ///   - reference: Kennung (`series.id`) oder Name der Reihe.
     ///   - checker: Prüfverfahren; seine Untergrenze muss der Reihe entsprechen.
-    ///   - limit: Größte zu prüfende Kante; nil prüft alle abgelegten Bereiche.
+    ///   - within: Bereiche größter Kanten, in denen geprüft wird; ein abgelegter Bereich muss
+    ///     ganz in einem davon liegen. nil prüft alle abgelegten Bereiche.
     /// - Throws: `BrickSearchStoreError` bei unbekannter Reihe oder abweichender Untergrenze.
-    init(store: BrickStoreSQLite, reference: String, checker: BrickSearchConfiguration, limit: Edge? = nil) throws {
+    init(store: BrickStoreSQLite, reference: String, checker: BrickSearchConfiguration, within: [ClosedRange<Edge>]? = nil) throws {
         guard let series = try store.series(reference) else {
             throw BrickSearchStoreError.inconsistent("unbekannte Reihe \(reference)")
         }
@@ -38,7 +39,7 @@ struct StoredCheck {
         self.series = series
         isSelfCheck = checker.contract.series == series.name
         ranges = try store.uncheckedRanges(series: series.name, checker: checker.contract)
-            .filter { $0.upperBound <= limit ?? Edge.max }
+            .filter { range in within?.contains { $0.lowerBound <= range.lowerBound && range.upperBound <= $0.upperBound } ?? true }
         guard let last = ranges.last, let longest = ranges.map(\.count).max() else {
             configuration = nil
             return

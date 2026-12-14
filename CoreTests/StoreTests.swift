@@ -227,7 +227,7 @@ struct StoreSQLiteTests {
         #expect(try BrickStoreSQLite(url: url).bricks(series: stored.configuration.contract.series).count == 5)
     }
 
-    @Test("CLI: --store mit und ohne Pfad, ohne Angabe keine Ablage; Bereichsauswahl abgelehnt")
+    @Test("CLI: --store mit und ohne Pfad, ohne Angabe keine Ablage; Bereichsauswahl erlaubt")
     func cliStore() throws {
         let plain = try CLIOptions.parse(["--end", "500"])
         #expect(!plain.usesStore && plain.storePath == nil)
@@ -238,6 +238,7 @@ struct StoreSQLiteTests {
         let last = try CLIOptions.parse(["--end", "500", "--store"])
         #expect(last.usesStore && last.storePath == nil)
         #expect(throws: ProfileError.self) { try CLIOptions.parse(["--end", "500", "--ranges", "1-10", "--store", "/tmp/x.sqlite"]) }
+        #expect(try CLIOptions.parse(["--ranges", "1-10,50-60", "--store", "/tmp/x.sqlite"]).configuration.selection == [1...10, 50...60])
         #expect(throws: ProfileError.self) { try CLIOptions.parse(["--store", "a.sqlite", "--store", "b.sqlite"]) }
         #expect(throws: ProfileError.self) { try CLIOptions.parse(["--store", "--store"]) }
     }

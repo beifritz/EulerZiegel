@@ -4,6 +4,20 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- `--start`/`--end` beziehen sich auf die größte Kante [VI]:
+  - Bisher begrenzten `--start`/`--end` alle Kanten; `--start 1000 --end 2000` lieferte nur
+    Ziegel mit `c ≥ 1000` (4 statt 13). Jetzt wählen sie den Bereich von `a`; die
+    Untergrenze aller Kanten heißt `--min-edge` bzw. `run.minEdge` (Standard 1).
+  - `--ranges` steht statt `--start`/`--end` (beides zusammen ist ein Fehler, `--ranges all`
+    entfällt); die Obergrenze folgt aus der Auswahl. Profile nennen entweder
+    `run.start`/`run.end` oder `run.ranges`; `Bereichsauswahl.json` angepasst.
+  - Genauere Meldungen für überlappende oder unter `minEdge` liegende Bereiche.
+  - `--store` und `--check` arbeiten mit beliebigen Bereichen von `a` (bisher nur mit
+    `--end`); `StoredCheck` begrenzt über `within:`.
+  - GUI: Start/Ende als größte Kante beschriftet, bei Bereichsauswahl gesperrt.
+  - Core unverändert: Profil und CLI bilden `minEdge` auf `from:` und den Bereich auf
+    `selection` ab. Prüfung: 393 Tests grün, Kontrollwerte bis 10 Mio. unverändert.
+
 - Zentrale Dev-Datenbank (Schema 3) und Prüfläufe [VI]:
   - Entscheidungen [VI]: eine zentrale Datenbank für `develop` und Experimente im
     Projektordner, nicht in git; bestehende Einzelablagen werden nicht übernommen, sondern

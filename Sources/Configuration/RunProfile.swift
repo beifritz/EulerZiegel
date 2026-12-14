@@ -77,36 +77,100 @@ struct RunProfile: Codable, Equatable, Sendable {
     }
 
     /// Suchbereich, Bereichsauswahl und Parallelisierung; Dateiblock `run`.
+    ///
+    /// `start...end` bzw. `ranges` wählen Bereiche der größten Kante `a`; die übrigen Kanten
+    /// sind nur durch `minEdge` (kleinste Kante `c`, Standard 1) begrenzt. Eine Datei nennt
+    /// entweder `start` und `end` oder `ranges`.
     struct Run: Codable, Equatable, Sendable {
+        /// Erste größte Kante.
         var start: Edge = 1
+        /// Letzte größte Kante.
         var end: Edge = 1_000
+        /// Untergrenze aller Kanten (`c ≥ minEdge`); bestimmt die Ergebnisreihe, Standard 1.
+        var minEdge: Edge = 1
         var workers = BrickSearchConfiguration.defaultWorkers
         var rangeSize = BrickSearchConfiguration.defaultRangeSize
-        /// Ausgewählte Bereiche größter Kanten innerhalb von `start...end`; nil sucht alles.
-        var ranges: [EdgeRange]?
+        /// Mehrere Bereiche größter Kanten statt `start...end`; nil nutzt `start...end`.
+        var ranges: [EdgeRange]? {
+            didSet {
+                // Anzeige und Laufbeschreibung folgen der Auswahl.
+                if let ranges, let first = ranges.first, let last = ranges.last {
+                    start = first.start
+                    end = last.end
+                }
+            }
+        }
 
-        init(start: Edge = 1, end: Edge = 1_000,
+        init(start: Edge = 1, end: Edge = 1_000, minEdge: Edge = 1,
              workers: Int = BrickSearchConfiguration.defaultWorkers, rangeSize: Int = BrickSearchConfiguration.defaultRangeSize) {
             self.start = start
             self.end = end
+            self.minEdge = minEdge
             self.workers = workers
             self.rangeSize = rangeSize
         }
 
-        enum CodingKeys: String, CodingKey, CaseIterable { case start, end, workers, rangeSize, ranges }
+        enum CodingKeys: String, CodingKey, CaseIterable { case start, end, minEdge, workers, rangeSize, ranges }
 
-        /// Liest den Block; `start` und `end` sind Pflicht.
+        /// Liest den Block; Pflicht sind entweder `start` und `end` oder `ranges`.
         /// - Parameter decoder: Decoder des Blocks `run`.
-        /// - Throws: DecodingError bei fehlenden oder ungültigen Werten; ProfileError bei unbekannten Feldern.
+        /// - Throws: DecodingError bei fehlenden oder ungültigen Werten; ProfileError bei unbekannten
+        ///   Feldern oder wenn `ranges` zusammen mit `start`/`end` steht.
         init(from decoder: any Decoder) throws {
             try decoder.rejectUnknownKeys(CodingKeys.self, block: "run")
             let values = try decoder.container(keyedBy: CodingKeys.self)
-            start = try values.decode(Edge.self, forKey: .start)
-            end = try values.decode(Edge.self, forKey: .end)
             // `contains` + `decode`: ein explizites null ist ungültig statt Default.
+            minEdge = try values.contains(.minEdge) ? values.decode(Edge.self, forKey: .minEdge) : 1
             workers = try values.contains(.workers) ? values.decode(Int.self, forKey: .workers) : BrickSearchConfiguration.defaultWorkers
             rangeSize = try values.contains(.rangeSize) ? values.decode(Int.self, forKey: .rangeSize) : BrickSearchConfiguration.defaultRangeSize
-            ranges = try values.decodeIfPresent([EdgeRange].self, forKey: .ranges)
+            if values.contains(.ranges) {
+                guard !values.contains(.start), !values.contains(.end) else {
+                    throw ProfileError(message: "Im Block run entweder start und end oder ranges angeben, nicht beides.")
+                }
+                let ranges = try values.decode([EdgeRange].self, forKey: .ranges)
+                self.ranges = ranges
+                // Im Initializer greift `didSet` nicht; Anzeige-Grenzen daher hier setzen.
+                start = ranges.first?.start ?? start
+                end = ranges.last?.end ?? end
+            } else {
+                start = try values.decode(Edge.self, forKey: .start)
+                end = try values.decode(Edge.self, forKey: .end)
+            }
+        }
+
+        /// Schreibt `start`/`end` oder `ranges`, `minEdge` nur abweichend von 1.
+        /// - Parameter encoder: Encoder des Blocks `run`.
+        /// - Throws: EncodingError.
+        func encode(to encoder: any Encoder) throws {
+            var values = encoder.container(keyedBy: CodingKeys.self)
+            if let ranges {
+                try values.encode(ranges, forKey: .ranges)
+            } else {
+                try values.encode(start, forKey: .start)
+                try values.encode(end, forKey: .end)
+            }
+            if minEdge != 1 { try values.encode(minEdge, forKey: .minEdge) }
+            try values.encode(workers, forKey: .workers)
+            try values.encode(rangeSize, forKey: .rangeSize)
+        }
+
+        /// Gewählte Bereiche größter Kanten.
+        var selection: [ClosedRange<Edge>] {
+            get throws {
+                let list = ranges ?? [EdgeRange(start: start, end: end)]
+                for (previous, next) in zip(list, list.dropFirst()) where previous.end >= next.start {
+                    throw ProfileError(message: "Bereiche \(previous) und \(next) müssen aufsteigend sein und dürfen sich nicht überlappen.")
+                }
+                return try list.map { range in
+                    guard range.start <= range.end else {
+                        throw ProfileError(message: "Bereich \(range.start)-\(range.end): Anfang liegt über dem Ende.")
+                    }
+                    guard range.start >= minEdge else {
+                        throw ProfileError(message: "Bereich \(range.start)-\(range.end) beginnt unter der kleinsten Kante \(minEdge).")
+                    }
+                    return range.start...range.end
+                }
+            }
         }
 
         /// Ausgewählte Bereiche für Anzeigen, z. B. `201...300, 801...1.000`; nil ohne Auswahl.
@@ -235,14 +299,14 @@ struct RunProfile: Codable, Equatable, Sendable {
         guard addOns.path.sidePairCapacity >= 0 else {
             throw ProfileError(message: "Die Seitenpaar-Reservierung darf nicht negativ sein.")
         }
+        let selection = try run.selection
         do {
+            // Untergrenze aller Kanten ist `minEdge`; die Obergrenze folgt aus der Auswahl.
             return try BrickSearchConfiguration(
-                from: run.start, to: run.end, algorithm: search.algorithm, mode: search.mode,
+                from: run.minEdge, to: selection.map(\.upperBound).max() ?? run.end,
+                algorithm: search.algorithm, mode: search.mode,
                 options: search.options, workers: run.workers, rangeSize: run.rangeSize,
-                selection: run.ranges?.map { range -> ClosedRange<Edge> in
-                    guard range.start <= range.end else { throw BrickSearchError.invalidSelection }
-                    return range.start...range.end
-                }
+                selection: selection
             )
         } catch {
             throw ProfileError(message: error.localizedDescription)
