@@ -11,9 +11,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   verweisen nicht mehr auf den gelöschten Branch `experiment/addons`.
 
 - Aufräumen, Teil C (Projektkonfiguration) [VI]:
-  - CLI-Target synchronisiert nur noch `Sources/`; `docs/`, `misc/` und
-    `GUI/Assets.xcassets` gehören keinem Target mehr an. Leere CopyFiles-Phase
-    (man1) und veralteter Ausschluss `IntBrick64.c` entfernt.
+  - CLI-Target synchronisiert nur noch `Sources/`; `docs/` und `misc/` gehören
+    keinem Target mehr an (das CLI-Target hat ohnehin keine Ressourcenphase).
+    Leere CopyFiles-Phase (man1) und veralteter Ausschluss `IntBrick64.c` entfernt.
   - Template-Reste entfernt (Module Verifier, `MTL_*`, iOS/visionOS-Einstellungen);
     `BUILD_LIBRARY_FOR_DISTRIBUTION` aus (keine externen Abnehmer; Playgrounds
     nutzen weiter die öffentliche API).
