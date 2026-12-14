@@ -4,6 +4,19 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Filterstatistik der direkten Brute Force zählt Paritätsablehnungen [VI]:
+  - Bisher stand bei `brute-force/direct` mit `parity=on` immer „Parität 0“, weil die
+    Schrittweite ungerade Partner überspringt, statt sie zu prüfen. Jetzt zählen die
+    übersprungenen Paare als Kandidat und Paritätsablehnung (Hook `countFilter(_:times:)`);
+    Kandidaten = Parität + Residuen + Quadratprüfungen wie bei SidePairs.
+  - Ungerade `b` werden nach der Suche in einer eigenen Schleife gezählt; im ersten Versuch
+    innerhalb der Hauptschleife kostete die Änderung ohne Statistik ~1,7 % (Codeerzeugung,
+    nicht die Zählung). `FilterCounter.record(_:)` bleibt ein einzelner Aufruf (eine
+    Weiterleitung an `record(_:times:)` kostete mit Statistik +18 %).
+  - Neue `BruteForceVariantPerformanceTests` (parity/residues je Modus) und
+    `testBruteForceDirectFilterStatistics`. Prüfung: 396 Tests grün; Laufzeit unverändert
+    (siehe Forschungslog).
+
 - `--start`/`--end` entfallen [VI]: `--ranges` deckt sie ab (`--ranges 1-1000000` statt
   `--end 1000000`). Profile nennen nur noch `run.ranges` (Pflicht) und optional
   `run.minEdge`; alle Profile unter `Profiles/` umgestellt, alte Felder `start`/`end` im

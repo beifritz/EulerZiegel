@@ -23,4 +23,4 @@ flowchart TD
     Scan -.-> Checkpoint["checkpoint<br/>Abbruchprüfung in Euklid direkt und Gauß direkt"]
     Scan -.-> Reserve["reserve<br/>Zeilenkapazität in SidePairTable.add"]
     Scan -.-> Finish["finish<br/>Fortschritt abschließen, optional Tripelzahl liefern"]
-    Scan -.-> Filter["countFilter<br/>Filterereignisse bei Brute Force"]
+    Scan -.-> Filter["countFilter / countFilter(times:)<br/>Filterereignisse bei Brute Force"]

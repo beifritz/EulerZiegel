@@ -90,6 +90,8 @@ enum BruteForceDirectSearch: CountsFilterSteps {
                     ? firstEven(in: cRange)
                     : cRange.lowerBound
 
+                // Je übersprungenem ungeradem c entfällt ein Paar mit zwei ungeraden Kanten.
+                if requiresEvenC { countParitySkips(oddCount(in: cRange), hooks: hooks) }
                 guard let cStart else { continue }
 
                 for c in stride(
@@ -111,6 +113,13 @@ enum BruteForceDirectSearch: CountsFilterSteps {
             }
         }
 
+        // Bei ungeradem a überspringt die Schrittweite alle ungeraden b; eigene Schleife nach der
+        // Suche, damit die Hauptschleife unverändert bleibt (ohne Filterstatistik entfällt sie).
+        if F.Parity.skipsOddPairs {
+            var skipped = 0
+            for a in first...last where a.isOdd { skipped += oddCount(in: lowerBound..<a) }
+            countParitySkips(skipped, hooks: hooks)
+        }
         _ = hooks.finish(count: 0)
         return bricks
     }
@@ -122,6 +131,18 @@ enum BruteForceDirectSearch: CountsFilterSteps {
 
     static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
         try makeFilterCountingWorker(configuration, addOns: addOns)
+    }
+
+    /// Anzahl ungerader Werte im Bereich.
+    @inline(__always) private static func oddCount(in range: Range<Edge>) -> Int {
+        range.isEmpty ? 0 : range.upperBound / 2 - range.lowerBound / 2
+    }
+
+    /// Zählt per Schrittweite übersprungene Paare wie beim Seitenpaarweg als Kandidat und
+    /// Paritätsablehnung; ohne Filterstatistik entfällt der Aufruf beim Einbetten.
+    @inline(__always) private static func countParitySkips<H: SearchHooks>(_ pairs: Int, hooks: H) {
+        hooks.countFilter(.candidate, times: pairs)
+        hooks.countFilter(.parityRejected, times: pairs)
     }
 
     private static func firstEven(in range: Range<Edge>) -> Edge? {

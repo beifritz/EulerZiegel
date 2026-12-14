@@ -44,6 +44,12 @@ protocol SearchHooks {
     /// - Parameter event: Art des Schritts.
     func countFilter(_ event: FilterEvent)
 
+    /// Zählt mehrere gleiche Schritte auf einmal, z. B. per Schrittweite übersprungene Paare.
+    /// - Parameters:
+    ///   - event: Art des Schritts.
+    ///   - times: Anzahl, nicht negativ.
+    func countFilter(_ event: FilterEvent, times: Int)
+
     /// Gesammelte Filterstatistik, sofern eingeschaltet.
     var filterStatistics: BrickSearchFilterStatistics? { get }
 }
@@ -62,5 +68,6 @@ struct NoHooks: SearchHooks {
     @inline(__always) func finish(pairs: SidePairTable.Rows) throws -> Int? { nil }
     @inline(__always) func finish(count: Int) -> Int? { nil }
     @inline(__always) func countFilter(_ event: FilterEvent) {}
+    @inline(__always) func countFilter(_ event: FilterEvent, times: Int) {}
     @inline(__always) var filterStatistics: BrickSearchFilterStatistics? { nil }
 }

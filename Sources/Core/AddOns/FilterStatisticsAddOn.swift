@@ -23,6 +23,7 @@ struct FilterCountingHooks<Base: SearchHooks>: SearchHooks {
     func finish(pairs: SidePairTable.Rows) throws -> Int? { try base.finish(pairs: pairs) }
     func finish(count: Int) -> Int? { base.finish(count: count) }
     @inline(__always) func countFilter(_ event: FilterEvent) { counter.record(event) }
+    @inline(__always) func countFilter(_ event: FilterEvent, times: Int) { counter.record(event, times: times) }
     var filterStatistics: BrickSearchFilterStatistics? { counter.statistics }
 }
 
@@ -40,6 +41,21 @@ final class FilterCounter {
         case .residueRejected: statistics.residueRejected += 1
         case .squareCheck: statistics.squareChecks += 1
         case .hit: statistics.hits += 1
+        }
+    }
+
+    /// Zählt mehrere gleiche Schritte; getrennt von `record(_:)`, damit der Einzelschritt
+    /// im Hotpath ein einziger Aufruf bleibt.
+    /// - Parameters:
+    ///   - event: Art des Schritts.
+    ///   - times: Anzahl.
+    @inline(never) func record(_ event: FilterEvent, times: Int) {
+        switch event {
+        case .candidate: statistics.candidates += times
+        case .parityRejected: statistics.parityRejected += times
+        case .residueRejected: statistics.residueRejected += times
+        case .squareCheck: statistics.squareChecks += times
+        case .hit: statistics.hits += times
         }
     }
 }

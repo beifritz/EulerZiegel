@@ -8,6 +8,18 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-14 – Paritätszählung der direkten Brute Force (Release)
+
+- Bis 2.000 mit `residues=on`: mit `parity=on` 3.346.862 Kandidaten, davon 865.967
+  Paritätsablehnungen (26 %); ohne Parität 3.347.642 Kandidaten. Ziegel unverändert (23).
+- Release-CLI bis 40.000, 1 Worker, Median aus 9 Läufen alt/neu abwechselnd: Add-ons aus
+  1,144 / 1,128 s; Standard ohne Statistik 1,737 / 1,736 s; mit Statistik 4,084 / 4,075 s;
+  `parity=off` 1,250 / 1,250 s.
+- Perf-Tests (Release, 10 Iterationen): direkt bis 15.000 ohne Filter 0,169 s, `parity`
+  0,151 s, `residues` 0,197 s, beide 0,231 s; SidePairs bis 20.000 ohne Filter 0,224 s,
+  `parity` 0,217 s, `residues` 0,242 s, beide 0,245 s. Der Residuenfilter verlangsamt hier
+  beide Modi.
+
 ## 2026-12-14 – Untergrenze der kleinsten Kante
 
 - Bewiesen: Bei jedem Ziegel `a > b > c` gilt `c² = (e−a)(e+a) ≥ 2a+1` mit der

@@ -51,6 +51,15 @@ final class AddOnPerformanceTests: SearchPerformanceTestCase {
         }
     }
 
+    func testBruteForceDirectFilterStatistics() throws {
+        let range = MeasurementRange.upTo10k
+        let configuration = try makeConfiguration(algorithm: .bruteForce, mode: .direct, range: range,
+                                                  options: ["parity": "on", "residues": "on"])
+        measure(metrics: [XCTClockMetric()], options: measureOptions()) {
+            runSearch(configuration, range: range, addOns: fullAddOns(configuration, filterStatistics: true))
+        }
+    }
+
     func testBruteForceSidePairsFilterStatistics() throws {
         let range = MeasurementRange.upTo10k
         let configuration = try makeConfiguration(algorithm: .bruteForce, mode: .sidePairs, range: range)

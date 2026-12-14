@@ -470,10 +470,26 @@ struct FilterStatisticsTests {
         let bricks = try BruteForceDirectSearch.scan(from: 44, to: 700, options: filters.options, hooks: counting)
         let statistics = try #require(counting.filterStatistics)
         #expect(bricks.sorted() == base.sorted())
-        #expect(statistics.parityRejected == 0)
-        #expect(statistics.candidates == statistics.residueRejected + statistics.squareChecks)
+        // Per Schrittweite übersprungene Paare zählen als Kandidat und Paritätsablehnung.
+        #expect(statistics.candidates == statistics.parityRejected + statistics.residueRejected + statistics.squareChecks)
         #expect(statistics.hits >= 3 * bricks.count)
+        #expect((statistics.parityRejected > 0) == filters.contains(.parity))
         #expect((statistics.residueRejected > 0) == filters.contains(.residues))
+    }
+
+    @Test("Direkt: Parität per Schrittweite ergibt fast dieselbe Kandidatenzahl wie ohne Filter")
+    func directParityCandidates() throws {
+        func statistics(_ options: BrickSearchOptions) throws -> BrickSearchFilterStatistics {
+            let counting = FilterCountingHooks(RuntimeHooks())
+            _ = try BruteForceDirectSearch.scan(from: 1, to: 2_000, options: options, hooks: counting)
+            return try #require(counting.filterStatistics)
+        }
+        // Zahlen wie mit der CLI: `--ranges 1-2000 --option residues=on [--option parity=on]`.
+        let plain = try statistics(["residues": "on"])
+        let parity = try statistics(["parity": "on", "residues": "on"])
+        #expect(parity.parityRejected == 865_967)
+        #expect(parity.candidates == 3_346_862 && plain.candidates == 3_347_642)
+        #expect(parity.hits < plain.hits)
     }
 
     @Test("Batches liefern die Statistik nur bei eingeschaltetem Add-on")
