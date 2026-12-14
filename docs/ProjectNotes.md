@@ -13,8 +13,7 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 ## Nächstes
 
-1. **Identität, Bereichsabdeckung und Wiederaufnahme** an einem kleinen,
-   überprüfbaren Beispiel untersuchen; danach einen ersten Umsetzungsschritt wählen.
+Derzeit leer. Neue Punkte aus dem Backlog nach Priorität [VI] hierher holen.
 
 ## Backlog
 
@@ -48,8 +47,10 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 ### Daten und Speicherung
 
-- Lauf-Metadaten, Identität und Abdeckung gemäß Zielbild „Datensammlung“ umsetzen
-  (nach der Untersuchung unter „Nächstes“).
+- Erster Umsetzungsschritt [VI]: öffentliche Bereichsauswahl im Core – nur gewählte
+  Bereiche größter Kanten bei fester globaler Untergrenze berechnen. Stand der
+  Untersuchung: `docs/Experimente/DatenspeicherungStand.md`.
+- Danach Lauf-Metadaten, Identität und Abdeckung gemäß Zielbild „Datensammlung“.
 - Speicherexperiment `experiment/datenspeicherung` ist pausiert. Speicherung
   später über ein Protokoll anbinden, damit der Core unabhängig bleibt.
 

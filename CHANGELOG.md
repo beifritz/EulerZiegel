@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Identität, Bereichsabdeckung und Wiederaufnahme: Ergebnisse aus dem pausierten
+  `experiment/datenspeicherung` in `docs/Experimente/DatenspeicherungStand.md`
+  zusammengefasst. Entscheidung [VI]: erster Umsetzungsschritt ist eine
+  öffentliche Bereichsauswahl im Core bei fester globaler Untergrenze.
+
 - GUI manuell geprüft [VI]: Auswahlwerte und Menüs der Suchoptionen aller sechs
   Suchwege sowie die Phasennamen im Lauf sind in Ordnung.
 
