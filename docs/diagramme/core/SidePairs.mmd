@@ -1,0 +1,28 @@
+flowchart TD
+    Init["SidePairTable.scan<br/>Eine Zeile je größter Kante im Bereich"]
+    Source{"SidePairSource.collect<br/>Jede Quelle ruft hooks.step auf"}
+    Euclid["EuclidScaledPairs<br/>Primitive Paare skalieren und Grenzen prüfen"]
+    Brute["BruteForcePairs<br/>Kathetenpaare prüfen<br/>hooks.countFilter für Kandidaten und Prüfschritte"]
+    Gaussian["GaussianPartners<br/>Faktoren blockweise bestimmen<br/>forEachPartner nutzt Teiler, unitäre Zerlegung und Masken"]
+    Pair{"Weiteres gültiges Paar?"}
+    Add["SidePairTable.add<br/>Zeile der größeren Kante wählen und hooks.reserve aufrufen"]
+    Next{"Weiterer bisheriger Partner<br/>in dieser Zeile?"}
+    Diagonal["Side.perfectFaceDiagonal<br/>Quadratsumme der beiden kleineren Kanten"]
+    Root["perfectSquareRoot<br/>Bis 2^53: nicht ganzzahlige Double-Wurzeln verwerfen<br/>Übrige Wurzeln runden und Quadrat exakt prüfen"]
+    Match{"Ganzzahlige Flächendiagonale?"}
+    Brick["Ziegel übernehmen"]
+    Store["Neuen Partner in die Zeile eintragen"]
+    Finish["hooks.finish(pairs:)<br/>Fortschritt abschließen, Paare optional zählen"]
+    Result["RangeResult"]
+
+    Init --> Source
+    Source -->|Euklid| Euclid
+    Source -->|Brute Force| Brute
+    Source -->|Gauß| Gaussian
+    Euclid & Brute & Gaussian --> Pair
+    Pair -->|ja| Add --> Next
+    Next -->|ja| Diagonal --> Root --> Match
+    Match -->|ja| Brick --> Next
+    Match -->|nein| Next
+    Next -->|nein| Store --> Pair
+    Pair -->|nein| Finish --> Result

@@ -33,7 +33,7 @@
 - Beim Merge nach `main`:
   1. `MARKETING_VERSION` und `CURRENT_PROJECT_VERSION` prüfen.
   2. `CHANGELOG.md` aktualisieren.
-  3. Die Diagramme `docs/EulerCore.mmd` und `docs/Hotpath.mmd` mit dem Code abgleichen
+  3. Die Diagramme unter `docs/diagramme/core/` mit dem Code abgleichen
      (alle Suchwege, Add-ons/Hooks, Hotpath-Schleifen) und bei Bedarf aktualisieren.
   4. Den Stand bauen und die relevanten Tests ausführen.
   5. Einen annotierten Git-Tag im Format `vMAJOR.MINOR.PATCH` setzen.
@@ -105,8 +105,8 @@
   - `docs/Forschungslog.md`: datierte Kurzeinträge zu Experimenten, Messungen und mathematischen
     Beobachtungen, neueste oben
   - `docs/Experimente/`: ausführliche Auswertungen und Skripte, auf die das Forschungslog verweist
-  - `docs/EulerCore.mmd`: Core-Struktur, Suchwege, Add-ons und Hooks (Mermaid)
-  - `docs/Hotpath.mmd`: innere Schleifen der schnellen Suchwege mit Einhängepunkten (Mermaid);
-    beide bei neuen oder geänderten Suchwegen, Hooks oder Hotpath-Schritten mitziehen
+  - `docs/diagramme/README.md`: Einstieg zu den Mermaid-Diagrammen
+  - `docs/diagramme/core/`: Core-Struktur, Suchwege, Add-ons, Hooks und innere Schleifen;
+    betroffene Diagramme bei Änderungen an Suchwegen, Hooks oder Hotpath-Schritten mitziehen
   - `misc/Archiv/docs/`: lokal aufbewahrte historische Notizen und Recherchen
 

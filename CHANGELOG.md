@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Core-Diagramme unter `docs/diagramme/core/` in Übersicht, Suchwege, Hooks,
+  SidePairs und Gauß direkt aufgeteilt. Der Diagrammindex verlinkt alle fünf Ansichten.
+
 - Identität, Bereichsabdeckung und Wiederaufnahme: Ergebnisse aus dem pausierten
   `experiment/datenspeicherung` in `docs/Experimente/DatenspeicherungStand.md`
   zusammengefasst. Entscheidung [VI]: erster Umsetzungsschritt ist eine

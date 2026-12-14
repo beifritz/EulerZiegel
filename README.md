@@ -399,8 +399,8 @@ sind entfernt. Direkte Referenzläufe erfolgen über dieselbe Suche mit `.direct
 und die gemeinsame enge m-Grenze. Die Ziegelbildung bleibt unterschiedlich,
 und direkte Brute Force dient weiter als unabhängige Referenz. Die interne
 Tripelerzeugung begrenzt beide Katheten auf den Suchbereich. Der Core benötigt
-weder CLI/GUI noch `Sources/Configuration`. Die Diagramme [EulerCore](docs/EulerCore.mmd)
-und [Bereichsausführung](docs/Hotpath.mmd) zeigen die aktuelle Struktur.
+weder CLI/GUI noch `Sources/Configuration`. Die [Core-Diagramme](docs/diagramme/README.md)
+zeigen Struktur, Suchwege, Add-ons und innere Schleifen.
 
 ## Richtlinien & Begriffe
 - Verbindliche Projektrichtlinien: siehe [AGENTS.md](AGENTS.md)
