@@ -14,21 +14,25 @@ Ich verbinde meine Freude an Mathematik und Programmierung mit dem Entdecken. Zi
 
 ## Ziele
 
-- Zunächst: Suche bis ca. 10.000 (schnell und nachvollziehbar).
-- Später: sehr große Suchräume, Methoden vergleichen.
-- Brute Force vs. optimierte Verfahren (primitive Tripel, Skalierung, Filter).
+- Vollständige, nachvollziehbare Ergebnisse für klar begrenzte Suchbereiche auf dem
+  eigenen Mac (derzeit routinemäßig bis 10 Mio., Kantengrenze `EulerCore.maximumEdge`).
+- Verfahren vergleichen: Brute Force als unabhängige Referenz, Euklid und Gauß als
+  schnelle Verfahren. Das Zielbild steht in [ProjectNotes](docs/ProjectNotes.md).
 
-## Methoden (Kurzfassung)
+## Verfahren (Kurzfassung)
 
 1) Brute Force  
-   Erzeugt alle relevanten Tripel/Dreikreise bis zur Grenze. Einfach, aber rechenintensiv.
+   Prüft Kathetenpaare direkt, optional mit Paritäts- und Residuenfilter.
+   Einfach, rechenintensiv, unabhängige Referenz.
 
-2) Optimiert  
-   Primitive Tripel identifizieren (z. B. über m–n / i–j), skalieren und kombinieren.  
-   Speicherung/Lookup in `Array`/`Set` (später ggf. Core Data).
+2) Euklid  
+   Erzeugt primitive Tripel über m/n (oder den Berggren-Baum), skaliert und kombiniert sie.
 
-3) Offen für Alternativen  
-   Weitere mathematische Ansätze sind willkommen. Ideen/Links gern als „Research“-Issue.
+3) Gauß  
+   Bestimmt die Partner jeder Kante aus ihrer Primfaktorzerlegung über Gaußsche Zahlen,
+   ohne globale Vorbereitung.
+
+Die Ergebnisse liegen im Speicher; die dauerhafte Speicherung ist noch offen.
 
 ## Nutzung
 
@@ -83,8 +87,7 @@ Verfahren hat eigene Achsen; der Core beschreibt sie (`BrickSearchPath`), und
 Optionen verändern nie die gefundenen Ziegel, nur den Weg dorthin. Eine Option,
 die der Suchweg nicht kennt, ist ein Fehler. `gaussian/direct` braucht weniger
 Speicher und ist schneller als `gaussian/side-pairs` (siehe
-`docs/Experimente/GaussDirektAuswertung.md`). `--filters`, `--parity`,
-`--strategy` und `--generator` entfallen.
+`docs/Experimente/GaussDirektAuswertung.md`).
 
 Alle sechs Suchwege unterstützen mehrere Worker und Teilbereiche. Die CLI gibt
 die Sucheinstellungen vor dem Start und in der Abschlussübersicht aus.
@@ -108,8 +111,9 @@ Kantenbereiche, nicht die verbleibende Zeit. Ctrl-C bricht kooperativ ab, gibt e
 als unvollständig aus und liefert Exitcode 130. Ungültige Argumente oder Profile
 liefern Exitcode 2.
 Mit `--progress off` entfallen die laufenden Fortschrittszeilen; die Abschlussdauer bleibt sichtbar.
-`--add-ons off` schaltet Fortschritt, Tripelzählung und Seitenpaar-Reservierung
-ab; die gespeicherten Einzeleinstellungen bleiben erhalten.
+`--add-ons off` schaltet alle Add-ons ab (Abbruch innerhalb eines Bereichs,
+Fortschritt, Tripelzählung, Seitenpaar-Reservierung, Filterstatistik, Signposts);
+die gespeicherten Einzeleinstellungen bleiben erhalten.
 
 ### GUI
 
@@ -139,8 +143,9 @@ Laden/Speichern erhalten. Ladefehler erhalten die bisherigen Werte.
 
 **Scan** startet die Suche; abgeschlossene Bereiche erscheinen gebündelt und
 laufend in der Tabelle. Bei Stop oder Abschluss werden ausstehende Ziegel übernommen. Während der Vorbereitung zeigt die GUI einen unbestimmten Fortschritt. Danach zeigen
-GUI und CLI den gemeinsamen Arbeitsstand für Seitenpaarerzeugung beziehungsweise
-Skalierung und Ziegelsuche; bei direkter Suche zeigen sie den Suchfortschritt. Die Phasenwerte
+GUI und CLI den gemeinsamen Arbeitsstand der Suchphase; die Phasennamen liefert
+der Suchweg (`BrickSearchPath.preparationPhase`/`searchPhase`, z. B. „Skalieren und
+Suchen“ bei Euklid SidePairs). Die Phasenwerte
 mitteln die Anteile aller Bereiche gleichgewichtet, auch noch nicht gestartete Bereiche
 zählen als null. Die Rückmeldungen erfolgen gebündelt aus äußeren Schleifen; die Werte
 sind keine Zeitprognose. Ein vollständig abgeschlossener Bereich zählt separat.
@@ -172,10 +177,16 @@ Die GUI startet mit Euklid/SidePairs und dem Bereich `1...1000`.
 ### Performance-Messungen
 
 Für Laufzeitvergleiche das Schema `EulerZiegelPerformance` auswählen und die
-Tests ausführen. Die vier XCTest-Messungen laufen in Release ohne Code Coverage
-und Add-ons mit einem Worker: Euklid/Direkt über `1...300.000`,
-Euklid/SidePairs über `1...600.000` und beide Brute-Force-Wege über `1...20.000`.
-Nur die Brute-Force-Wege verwenden denselben Bereich und sind direkt vergleichbar.
+Tests ausführen. Die 21 XCTest-Messungen laufen in Release ohne Code Coverage
+mit einem Worker und einem einzigen Bereich; jede Iteration dauert etwa 0,2 s:
+
+- `SearchPathPerformanceTests`: die sechs Suchwege mit Standardoptionen, ohne Add-ons.
+- `EuclidVariantPerformanceTests`, `GaussianVariantPerformanceTests`: Optionsvarianten.
+- `AddOnPerformanceTests`: die sechs Suchwege mit allen Add-ons außer Signposts,
+  dazu Brute Force SidePairs mit Filterstatistik.
+
+Die Bereiche stammen aus `MeasurementRange` (Grenze und erwartete Ziegelzahl) und
+unterscheiden sich je Suchweg; Vergleiche zwischen Suchwegen daher je Ziegel bzw. Kante.
 XCTest zeichnet nach einem Aufwärmlauf je zehn Messungen auf; eine Baseline lässt
 sich im Testbericht in Xcode setzen. Messungen möglichst ohne andere
 rechenintensive Last vergleichen.
@@ -388,18 +399,12 @@ sind entfernt. Direkte Referenzläufe erfolgen über dieselbe Suche mit `.direct
 und die gemeinsame enge m-Grenze. Die Ziegelbildung bleibt unterschiedlich,
 und direkte Brute Force dient weiter als unabhängige Referenz. Die interne
 Tripelerzeugung begrenzt beide Katheten auf den Suchbereich. Der Core benötigt
-weder CLI/GUI noch das Experiment. Die Diagramme [EulerCore](docs/EulerCore.mmd)
+weder CLI/GUI noch `Sources/Configuration`. Die Diagramme [EulerCore](docs/EulerCore.mmd)
 und [Bereichsausführung](docs/Hotpath.mmd) zeigen die aktuelle Struktur.
-
-## Projektziele
-
-- Mathematisches Interesse: Arbeit mit pythagoräischen Tripeln und dem Euler‑Ziegel.  
-- Lernen von Softwareentwicklung & Projektmanagement mit Swift/Xcode.  
-- Sauberer Umgang mit Dokumentation (Markdown), Git und Versionierung.  
-- Experimentelles Forschungsprojekt – Fokus auf den Lernprozess, nicht auf ein Produkt.
 
 ## Richtlinien & Begriffe
 - Verbindliche Projektrichtlinien: siehe [AGENTS.md](AGENTS.md)
 - Begriffe/Namenskanon: siehe [Glossar](docs/Glossar.md)
 - Aktueller Arbeitsstand und nächste Schritte: siehe [ProjectNotes](docs/ProjectNotes.md)
 - Bisherige Änderungen und Entscheidungen: siehe [Changelog](CHANGELOG.md)
+- Experimente, Messungen und Beobachtungen: siehe [Forschungslog](docs/Forschungslog.md)

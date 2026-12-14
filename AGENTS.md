@@ -27,6 +27,8 @@
 - Für Experimente Ausgangsstand auf `develop` committen und `experiment/...` erstellen.
 - Erfolgreiche Experimente geprüft nach `develop` übernehmen und den Branch löschen.
 - Verworfene Experimente löschen oder bei weiterem Nutzen unter `archive/...` erhalten.
+- Pausierte Experimente bleiben als `experiment/...` bestehen; ihr Stand wird unter
+  `docs/Experimente/` zusammengefasst und in `docs/ProjectNotes.md` als offen geführt.
 - Nur geprüfte Meilensteine nach `main` übernehmen.
 - Beim Merge nach `main`:
   1. `MARKETING_VERSION` und `CURRENT_PROJECT_VERSION` prüfen.
@@ -38,8 +40,11 @@
 - Während der Aufbau- und Forschungsphase Versionen unter `1.0.0` verwenden.
 
 ## Kommentare (Swift‑DocC)
-- „///“-Kommentare über öffentlichen/internal APIs.
+- „///“-Kommentare über öffentlichen APIs und über internen Typen bzw. Funktionen mit
+  nicht offensichtlichem Algorithmus oder Vertrag.
 - Struktur: kurzer Überblick; - Parameters; - Returns (und - Throws bei Bedarf).
+- Kommentare beschreiben den aktuellen Stand; Historie (frühere Namen, Commits,
+  „bisher“) gehört in den `CHANGELOG.md`.
 
 ## Kernregeln für Code
 -  Minimal‑invasive Änderungen; Kommentare mitziehen.
@@ -54,6 +59,8 @@
 
 ## CA – Chat-Assistent in Xcode
 - Kürzel: **[CA]**
+- Nutzung: markiert in Notizen oder Commit-Messages Vorschläge und Festlegungen des Assistenten,
+  die [VI] noch nicht ausdrücklich entschieden hat.
 
 ## Projekt – EulerZiegel
 - Rahmen: Lern- und Forschungsprojekt für Swift, Algorithmik, Zahlentheorie und Performance.
@@ -70,7 +77,6 @@
   - `Sources/CLI` und `Sources/GUI`: jeweilige Bedienung und Darstellung.
   - `Sources/Configuration`: gemeinsames Profilformat und Dateiverwaltung für CLI/GUI, außerhalb des Core.
 - `SearchDispatcher` wählt die Bereichsfunktion und bereitet sie vor; `RangeExecutor` verwaltet deren Ausführung ohne Kenntnis der Suchverfahren.
-- Öffentliche Core-Typen und nicht offensichtliche Algorithmen mit DocC dokumentieren.
 - Bestehende Suchstrategien müssen für denselben Suchvertrag vergleichbare Ergebnisse liefern.
 - Performance nur in optimierten Builds mit reproduzierbaren Eingaben bewerten.
 - Architektur: protokollorientiert im Core, Daten an der Grenze [VI]:
@@ -93,8 +99,12 @@
   - `README.md`: Projektzweck, Aufbau und Nutzung
   - `docs/Glossar.md`: Begriffe und verbindliche Benennungen
   - `docs/ProjectNotes.md`: offene Aufgaben und Prioritäten (oben Nächstes, dann Backlog nach Themen,
-    unten Zielbild; keine Rückblicke)
-  - `CHANGELOG.md`: abgeschlossene Arbeiten und Entscheidungen
+    Zurückgestellt, unten Zielbild; keine Rückblicke)
+  - `CHANGELOG.md`: abgeschlossene Arbeiten und Entscheidungen; je Version `## [x.y.z] - Datum`,
+    darin flache deutsche Spiegelstriche, neueste oben (ältere Abschnitte bleiben unverändert)
+  - `docs/Forschungslog.md`: datierte Kurzeinträge zu Experimenten, Messungen und mathematischen
+    Beobachtungen, neueste oben
+  - `docs/Experimente/`: ausführliche Auswertungen und Skripte, auf die das Forschungslog verweist
   - `docs/EulerCore.mmd`: Core-Struktur, Suchwege, Add-ons und Hooks (Mermaid)
   - `docs/Hotpath.mmd`: innere Schleifen der schnellen Suchwege mit Einhängepunkten (Mermaid);
     beide bei neuen oder geänderten Suchwegen, Hooks oder Hotpath-Schritten mitziehen
