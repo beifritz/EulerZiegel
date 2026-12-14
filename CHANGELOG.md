@@ -4,6 +4,13 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Laufzeitniveaus von Euklid SidePairs untersucht: Ursache ist die
+  Registerbelegung der äußeren Skalierschleife (Tabellenzeiger und Index im
+  langsamen Build auf dem Stack), die der Optimierer je Build unterschiedlich
+  wählt; kein Ausrichtungseffekt. `@inline(__always)`/`@inline(never)` an
+  `SidePairTable.init` ändern das Niveau nicht (Experiment verworfen).
+  Auswertung in `docs/Experimente/EuclidSidePairsLaufzeitniveaus.md`.
+
 - `docs/ProjectNotes.md` neu gegliedert [VI]: oben „Nächstes“ (nummeriert),
   dann Backlog nach Themen (GUI, CLI und Ausgabe, Core und Performance, Daten und
   Speicherung, Mathematik und Forschung), „Zurückgestellt“ und am Ende das

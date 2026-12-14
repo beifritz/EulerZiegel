@@ -16,11 +16,7 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 1. **GUI prüfen:** Auswahlwerte und Menüverhalten der Suchoptionen in der App
    manuell prüfen (Optionszeilen für alle sechs Suchwege bereits gesichtet);
    Phasennamen während eines Laufs mit Fortschritt ansehen.
-2. **Laufzeitniveaus Euklid SidePairs:** Je Build ≈ 2,4 s oder ≈ 2,6 s (10 Mio.,
-   ein Worker) ohne Codeänderung, vermutlich Codeanordnung bzw. Inlining
-   (Spezialisierungen rund um `Array<Side>`). Bis zur Klärung nur
-   Vorher/nachher-Vergleiche unter gleichen Bedingungen werten.
-3. **Identität, Bereichsabdeckung und Wiederaufnahme** an einem kleinen,
+2. **Identität, Bereichsabdeckung und Wiederaufnahme** an einem kleinen,
    überprüfbaren Beispiel untersuchen; danach einen ersten Umsetzungsschritt wählen.
 
 ## Backlog
@@ -48,11 +44,15 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 - Fortschrittsauswertung und Anzeige für CLI und GUI bei konkretem Bedarf
   weiterentwickeln; zusätzliche Core-Daten sind noch nicht festgelegt.
 - Signposts in Instruments sichtprüfen.
+- Optional: schnelleres Laufzeitniveau von Euklid SidePairs gezielt festhalten
+  (Registerbelegung der Skalierschleife, siehe
+  `docs/Experimente/EuclidSidePairsLaufzeitniveaus.md`). Bis dahin Euklid
+  SidePairs nur vorher/nachher unter gleichen Bedingungen vergleichen.
 
 ### Daten und Speicherung
 
 - Lauf-Metadaten, Identität und Abdeckung gemäß Zielbild „Datensammlung“ umsetzen
-  (nach Punkt 3 unter „Nächstes“).
+  (nach der Untersuchung unter „Nächstes“).
 - Speicherexperiment `experiment/datenspeicherung` ist pausiert. Speicherung
   später über ein Protokoll anbinden, damit der Core unabhängig bleibt.
 
