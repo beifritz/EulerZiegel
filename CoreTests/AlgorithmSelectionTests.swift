@@ -225,8 +225,8 @@ struct CapabilityTests {
             (.euclid, .sidePairs, ["generator"], general.union([.tripletCount, .sidePairCapacity])),
             (.bruteForce, .direct, ["parity", "residues"], general.union([.filterStatistics])),
             (.bruteForce, .sidePairs, ["parity", "residues"], general.union([.tripletCount, .sidePairCapacity, .filterStatistics])),
-            (.gaussian, .direct, ["masks", "factors"], general.union([.tripletCount])),
-            (.gaussian, .sidePairs, ["masks", "factors"], general.union([.tripletCount, .sidePairCapacity]))
+            (.gaussian, .direct, ["masks", "factors"], general.union([.tripletCount, .filterStatistics])),
+            (.gaussian, .sidePairs, ["masks", "factors"], general.union([.tripletCount, .sidePairCapacity, .filterStatistics]))
         ]
         #expect(BrickSearchPath.all.map(\.id) == expected.map { "\($0.0.rawValue)/\($0.1.rawValue)" })
         for (algorithm, mode, keys, addOns) in expected {
@@ -276,7 +276,7 @@ struct CapabilityTests {
         let euclidDirect = try BrickSearchConfiguration(from: 1, to: 100, algorithm: .euclid, mode: .direct)
         #expect(all.ineffective(for: euclidDirect) == [.sidePairCapacity, .filterStatistics])
         let gauss = try BrickSearchConfiguration(from: 1, to: 100, algorithm: .gaussian)
-        #expect(all.ineffective(for: gauss) == [.filterStatistics])
+        #expect(all.ineffective(for: gauss).isEmpty)
         let bruteForceSidePairs = try BrickSearchConfiguration(from: 1, to: 100, algorithm: .bruteForce)
         #expect(all.ineffective(for: bruteForceSidePairs).isEmpty)
         let off = BrickSearchAddOns(enabled: false, tripletCount: true, filterStatistics: true)

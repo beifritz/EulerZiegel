@@ -8,6 +8,23 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-14 – Filterstatistik der Gauß-Suche (Release)
+
+- Bis 1 Mio., `masks=half`: Skalierungen 13.970.034, davon unbrauchbar 4.492.491 (32 %);
+  Masken 23.803.839, keine verworfen; Partner 2.269.788 (= Tripel); erzeugte Gegenkatheten
+  `b > a` 21.534.051; Paarprüfungen 18.978.874; Treffer 17.873 (= Ziegel). Mit `masks=all`
+  doppelt so viele Masken, die Hälfte verworfen; alle anderen Werte gleich.
+- Etwa 90 % der erzeugten Gegenkatheten liegen über `a`: Jede Zerlegung liefert eine
+  Gegenkathete, verwendbar ist sie nur, wenn sie kleiner als `a` ist. Paarprüfungen gibt es
+  etwa 8-mal so viele wie Partner.
+- Mit `--min-edge 1000`, Bereich 1.000–100.000: 4.235 Partner unter der Untergrenze.
+- Release-CLI, 1 Worker, Median alt/neu abwechselnd: bis 10 Mio. (9 Läufe) ohne Statistik
+  direct 5,879 / 5,881 s, side-pairs 6,738 / 6,747 s; bis 3 Mio. (5 Läufe) mit Statistik
+  direct +10,7 %, side-pairs +8,3 %; Euklid side-pairs −0,7 %.
+- `FilterCounter` mit `switch` über 14 Fälle: indirekte Sprungtabelle, BF/SidePairs bis
+  20.000 mit Statistik 0,65 → 0,78 s. Mit Zählerfeld 0,63 s. BF direct bis 25.000 ohne
+  Add-ons +1,8 % bei identischem Maschinencode (nur um 0xdc Bytes verschoben): Code-Layout.
+
 ## 2026-12-14 – Paritätszählung der direkten Brute Force (Release)
 
 - Bis 2.000 mit `residues=on`: mit `parity=on` 3.346.862 Kandidaten, davon 865.967

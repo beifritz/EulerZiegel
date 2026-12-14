@@ -28,7 +28,7 @@ public struct BrickSearchAddOns: Sendable {
 
     /// Reservierte Plätze pro belegter Seitenpaarzeile; 0 deaktiviert die Reservierung.
     public let sidePairCapacity: Int
-    /// Ob Brute Force die Arbeit ihrer Filter zählt; beobachtend, ohne Einfluss auf Ergebnisse.
+    /// Ob Brute Force und Gauß ihre Arbeitsschritte zählen; beobachtend, ohne Einfluss auf Ergebnisse.
     public let filterStatistics: Bool
     /// Ob Vorbereitung und Bereiche als Signpost-Intervalle für Instruments markiert werden.
     public let signposts: Bool
@@ -40,7 +40,7 @@ public struct BrickSearchAddOns: Sendable {
     ///   - progress: Optionaler Arbeitsstand für diesen Suchlauf.
     ///   - tripletCount: Erfasst die Tripelzahl, sofern der Suchweg sie unterstützt.
     ///   - sidePairCapacity: Nichtnegative Anzahl reservierter Plätze je Seitenpaarzeile.
-    ///   - filterStatistics: Zählt bei Brute Force die Arbeit der Filter.
+    ///   - filterStatistics: Zählt bei Brute Force die Filter-, bei Gauß die Zerlegungs- und Prüfschritte.
     ///   - signposts: Markiert Vorbereitung und Bereiche für Instruments.
     public init(enabled: Bool = false, cancellation: Bool = false, progress: BrickSearchProgress? = nil, tripletCount: Bool = false, sidePairCapacity: Int = 0, filterStatistics: Bool = false, signposts: Bool = false) {
         self.enabled = enabled

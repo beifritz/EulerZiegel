@@ -404,6 +404,13 @@ func filterStatisticsText() {
     #expect(text.contains("Parität 50 (25"))
     #expect(text.contains("Quadratprüfungen 88 (44"))
     #expect(text.hasSuffix("Treffer 3"))
+    #expect(!text.contains("Skalierungen"))
+    var gauss = BrickSearchFilterStatistics()
+    gauss.scales = 40; gauss.unusableScales = 10; gauss.masks = 30; gauss.partners = 12; gauss.largerPartners = 18; gauss.pairChecks = 20; gauss.pairHits = 1
+    let gaussText = FilterStatisticsText.summary(gauss)
+    #expect(gaussText.hasPrefix("Skalierungen 40 | unbrauchbar 10 (25"))
+    #expect(gaussText.contains("größer als a 18") && gaussText.hasSuffix("Treffer 1"))
+    #expect(!gaussText.contains("Kandidaten"))
     var profile = RunProfile()
     profile.addOns.path.filterStatistics = true
     profile.search.algorithm = .euclid

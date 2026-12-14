@@ -37,7 +37,7 @@ protocol SearchHooks {
     /// - Returns: Anzahl der Tripel, sofern gezählt.
     func finish(count: Int) -> Int?
 
-    /// Zählt einen Schritt der Brute-Force-Filter; nur beobachtend.
+    /// Zählt einen Schritt der Filterstatistik; nur beobachtend.
     ///
     /// Nicht mutierend, damit der Compiler die Schalterabfrage aus der inneren
     /// Schleife ziehen kann; gezählt wird in einem Referenzobjekt.
@@ -54,9 +54,10 @@ protocol SearchHooks {
     var filterStatistics: BrickSearchFilterStatistics? { get }
 }
 
-/// Beobachtbare Schritte der Brute-Force-Filter.
-enum FilterEvent {
+/// Beobachtbare Schritte der Filterstatistik (Brute Force und Gauß).
+enum FilterEvent: Int, CaseIterable {
     case candidate, parityRejected, residueRejected, squareCheck, hit
+    case scale, unusableScale, mask, rejectedMask, partner, largerPartner, rejectedPartner, pairCheck, pairHit
 }
 
 /// Grundfunktion ohne Add-ons; alle Einhängepunkte entfallen nach dem Einbetten.

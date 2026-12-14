@@ -122,13 +122,17 @@ public struct BrickSearchBatch: Sendable {
     }
 }
 
-/// Beobachtete Arbeit der Brute-Force-Filter in einem Bereich.
+/// Beobachtete Arbeit eines Suchwegs in einem Bereich (Add-on `filterStatistics`).
 ///
-/// Die Statistik verändert weder Filter noch Ergebnisse. Bei SidePairs gilt
-/// `candidates == parityRejected + residueRejected + squareChecks` und
-/// `hits` entspricht der Tripelzahl. Die Direktsuche überspringt Paritätsfälle
-/// bereits per Schrittweite; sie zählt daher nur geprüfte Flächendiagonalen,
-/// `parityRejected` bleibt dort 0.
+/// Die Statistik verändert weder Filter noch Ergebnisse. Jeder Suchweg füllt nur seine Gruppe.
+///
+/// **Brute Force:** `candidates == parityRejected + residueRejected + squareChecks`; bei
+/// SidePairs entspricht `hits` der Tripelzahl. Die Direktsuche überspringt Paritätsfälle per
+/// Schrittweite und zählt die übersprungenen Paare als Kandidat und Paritätsablehnung.
+///
+/// **Gauß:** `scales` ist die Teilerzahl aller Kanten, `partners` die Tripelzahl,
+/// `pairChecks` die Prüfungen der dritten Flächendiagonale (`n(n−1)/2` je Kante mit `n`
+/// Partnern) und `pairHits` die Ziegelzahl.
 public struct BrickSearchFilterStatistics: Sendable, Equatable {
     /// Betrachtete Kantenpaare.
     public var candidates = 0
@@ -140,6 +144,25 @@ public struct BrickSearchFilterStatistics: Sendable, Equatable {
     public var squareChecks = 0
     /// Ganzzahlige Flächendiagonalen.
     public var hits = 0
+
+    /// Gauß: durchlaufene Skalierungen `k | a`.
+    public var scales = 0
+    /// Gauß: Skalierungen ohne Erzeuger (`a/k = 1` oder `a/k` gerade, aber nicht durch 4 teilbar).
+    public var unusableScales = 0
+    /// Gauß: geprüfte Aufteilungen der primitiven Kathete in `m` und `n`.
+    public var masks = 0
+    /// Gauß: verworfene Aufteilungen (Komplement bereits besucht oder doppelt).
+    public var rejectedMasks = 0
+    /// Gauß: übergebene Partner (Seitenpaare).
+    public var partners = 0
+    /// Gauß: erzeugte Gegenkatheten `b > a`; dort ist `a` die kleinere Kathete.
+    public var largerPartners = 0
+    /// Gauß: erzeugte Partner unter der Untergrenze (`b < minimum`).
+    public var rejectedPartners = 0
+    /// Gauß: Prüfungen der dritten Flächendiagonale.
+    public var pairChecks = 0
+    /// Gauß: erfolgreiche Prüfungen, d. h. gefundene Ziegel.
+    public var pairHits = 0
 
     /// Erstellt eine leere Statistik.
     public init() {}
@@ -156,6 +179,15 @@ public struct BrickSearchFilterStatistics: Sendable, Equatable {
         sum.residueRejected += rhs.residueRejected
         sum.squareChecks += rhs.squareChecks
         sum.hits += rhs.hits
+        sum.scales += rhs.scales
+        sum.unusableScales += rhs.unusableScales
+        sum.masks += rhs.masks
+        sum.rejectedMasks += rhs.rejectedMasks
+        sum.partners += rhs.partners
+        sum.largerPartners += rhs.largerPartners
+        sum.rejectedPartners += rhs.rejectedPartners
+        sum.pairChecks += rhs.pairChecks
+        sum.pairHits += rhs.pairHits
         return sum
     }
 }

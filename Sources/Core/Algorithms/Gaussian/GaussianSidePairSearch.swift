@@ -7,7 +7,7 @@
 /// `Im(w²) = 2mn` (durch 4 teilbar). Weil `m` und `n` teilerfremd sind, geht jede
 /// Primzahlpotenz ganz an einen Faktor (unitäre Zerlegung); so entstehen genau
 /// `2^(ω(a') − 1)` Erzeuger ohne Probieren.
-enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable {
+enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps {
     static let algorithm = BrickSearchAlgorithm.gaussian
     static let mode = BrickSearchMode.sidePairs
     static let summary = "Partner je Kante aus Gaußschen Zahlen mit gemeinsamer Ziegelsuche"
@@ -44,9 +44,10 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable {
     ///   - minimum: Kleinster erlaubter Partner.
     ///   - workspace: Wiederverwendbare Puffer.
     ///   - masks: Maskenregel als Typ `M` (`HalfMasks` oder `AllMasks`).
+    ///   - hooks: Zählen Skalierungen, Masken und Partner (Filterstatistik); sonst wirkungslos.
     ///   - body: Erhält jeden Partner `minimum ≤ b < a` genau einmal.
     @inline(__always)
-    static func forEachPartner<M: GaussianMaskRule>(of a: Edge, factors: some Collection<PrimePower>, minimum: Edge, workspace: inout PartnerWorkspace, masks: M.Type, _ body: (Side) -> Void) {
+    static func forEachPartner<M: GaussianMaskRule, H: SearchHooks>(of a: Edge, factors: some Collection<PrimePower>, minimum: Edge, workspace: inout PartnerWorkspace, masks: M.Type, hooks: H, _ body: (Side) -> Void) {
         var count = 0
         for power in factors {
             workspace.primes[count] = power.prime
@@ -78,8 +79,11 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable {
                 parts += 1
             }
             // Ungerade: a' = (m − n)(m + n) erfordert a' > 1.
+            hooks.countFilter(.scale)
             if usable && parts > 0 {
-                emitGenerators(a: a, scale: scale, parts: parts, legIsReal: legIsReal, minimum: minimum, values: workspace.values, masks: M.self, body)
+                emitGenerators(a: a, scale: scale, parts: parts, legIsReal: legIsReal, minimum: minimum, values: workspace.values, masks: M.self, hooks: hooks, body)
+            } else {
+                hooks.countFilter(.unusableScale)
             }
 
             var index = 0
@@ -93,13 +97,14 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable {
     }
 
     /// Erzeugt alle primitiven Erzeuger aus den unitären Teilen der primitiven Kathete.
-    private static func emitGenerators<M: GaussianMaskRule>(a: Edge, scale: Int, parts: Int, legIsReal: Bool, minimum: Edge, values: [Int], masks: M.Type, _ body: (Side) -> Void) {
+    private static func emitGenerators<M: GaussianMaskRule, H: SearchHooks>(a: Edge, scale: Int, parts: Int, legIsReal: Bool, minimum: Edge, values: [Int], masks: M.Type, hooks: H, _ body: (Side) -> Void) {
         var product = 1
         for index in 0..<parts { product *= values[index] }
         // HalfMasks: Das höchste Bit bleibt frei; von jeder Maske und ihrer
         // Komplementmaske wird genau eine besucht. AllMasks: alle Masken, die
         // Hälfte mit smaller > larger wird verworfen.
         let variableParts = M.halvesMasks ? parts - 1 : parts
+        hooks.countFilter(.mask, times: 1 << variableParts)
         for mask in 0..<(1 << variableParts) {
             var selected = 1
             for index in 0..<variableParts where mask & (1 << index) != 0 { selected *= values[index] }
@@ -107,11 +112,11 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable {
             let smaller: Int
             let larger: Int
             if M.halvesMasks {
-                guard selected != complement else { continue }
+                guard selected != complement else { hooks.countFilter(.rejectedMask); continue }
                 smaller = min(selected, complement)
                 larger = max(selected, complement)
             } else {
-                guard selected < complement else { continue }
+                guard selected < complement else { hooks.countFilter(.rejectedMask); continue }
                 smaller = selected
                 larger = complement
             }
@@ -122,7 +127,9 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable {
             let square = generator.squared()
             assert(scale * (legIsReal ? square.re : square.im) == a)
             let low = scale * (legIsReal ? square.im : square.re)
-            guard low >= minimum && low < a else { continue }
+            guard low < a else { hooks.countFilter(.largerPartner); continue }
+            guard low >= minimum else { hooks.countFilter(.rejectedPartner); continue }
+            hooks.countFilter(.partner)
             body(Side(low))
         }
     }
@@ -167,12 +174,16 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable {
                 let source = S.Factors(block: blockStart...blockEnd, primes: primes)
                 for a in blockStart...blockEnd {
                     try hooks.step(a - largestEdges.lowerBound, of: largestEdges.count)
-                    forEachPartner(of: a, factors: source.factors(of: a), minimum: minimum, workspace: &workspace, masks: S.Masks.self) { partner in
+                    forEachPartner(of: a, factors: source.factors(of: a), minimum: minimum, workspace: &workspace, masks: S.Masks.self, hooks: hooks) { partner in
                         table.add(LegPair(high: a, low: partner.value), hooks: hooks)
                     }
                 }
                 blockStart = blockEnd + 1
             }
+            // Paarprüfungen nachträglich: Jeder neue Partner einer Kante wird gegen alle
+            // früheren geprüft (`SidePairTable.add`), also n(n − 1)/2 je Zeile.
+            hooks.countFilter(.pairCheck, times: table.rows.reduce(0) { $0 + $1.count * ($1.count - 1) / 2 })
+            hooks.countFilter(.pairHit, times: table.bricks.count)
         }
     }
 
@@ -182,6 +193,6 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable {
     }
 
     static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
-        try makeWorker(configuration, addOns: addOns)
+        try makeFilterCountingWorker(configuration, addOns: addOns)
     }
 }

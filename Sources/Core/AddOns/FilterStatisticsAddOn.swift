@@ -1,8 +1,8 @@
-/// Ergänzt beliebige Hooks um die Filterstatistik der Brute Force.
+/// Ergänzt beliebige Hooks um die Filterstatistik (Brute Force und Gauß).
 ///
 /// Als eigener Typ statt Laufzeitschalter: Schon eine nicht genommene
 /// Verzweigung je Kandidat verlangsamte die innerste Schleife messbar
-/// (BF/SidePairs 1…20.000 um etwa 50 %). Brute Force wählt diese Variante nur
+/// (BF/SidePairs 1…20.000 um etwa 50 %). Suchwege mit `CountsFilterSteps` wählen diese Variante nur
 /// bei eingeschalteter Statistik.
 struct FilterCountingHooks<Base: SearchHooks>: SearchHooks {
     /// Hooks für alle übrigen Add-ons.
@@ -27,21 +27,27 @@ struct FilterCountingHooks<Base: SearchHooks>: SearchHooks {
     var filterStatistics: BrickSearchFilterStatistics? { counter.statistics }
 }
 
-/// Zähler der Brute-Force-Filter eines Bereichs; gehört genau einem Worker.
+/// Zähler der Filterstatistik eines Bereichs; gehört genau einem Worker.
+///
+/// Die Zähler liegen in einem Feld, indiziert mit `FilterEvent.rawValue`: Ein `switch` je
+/// Schritt wird ab vielen Fällen zur indirekten Sprungtabelle, deren Ziel bei wechselnden
+/// Ereignissen schlecht vorhergesagt wird (BF/SidePairs mit Statistik etwa 20 % langsamer).
 final class FilterCounter {
-    /// Bisher gezählte Filterschritte.
-    private(set) var statistics = BrickSearchFilterStatistics()
+    /// Zählerfeld, ein Eintrag je `FilterEvent`.
+    private let counts: UnsafeMutablePointer<Int>
+
+    /// Erstellt leere Zähler.
+    init() {
+        counts = .allocate(capacity: FilterEvent.allCases.count)
+        counts.initialize(repeating: 0, count: FilterEvent.allCases.count)
+    }
+
+    deinit { counts.deallocate() }
 
     /// Zählt einen Schritt; nicht eingebettet, damit er im Profiler sichtbar bleibt.
     /// - Parameter event: Art des Schritts.
     @inline(never) func record(_ event: FilterEvent) {
-        switch event {
-        case .candidate: statistics.candidates += 1
-        case .parityRejected: statistics.parityRejected += 1
-        case .residueRejected: statistics.residueRejected += 1
-        case .squareCheck: statistics.squareChecks += 1
-        case .hit: statistics.hits += 1
-        }
+        counts[event.rawValue] += 1
     }
 
     /// Zählt mehrere gleiche Schritte; getrennt von `record(_:)`, damit der Einzelschritt
@@ -50,12 +56,31 @@ final class FilterCounter {
     ///   - event: Art des Schritts.
     ///   - times: Anzahl.
     @inline(never) func record(_ event: FilterEvent, times: Int) {
-        switch event {
-        case .candidate: statistics.candidates += times
-        case .parityRejected: statistics.parityRejected += times
-        case .residueRejected: statistics.residueRejected += times
-        case .squareCheck: statistics.squareChecks += times
-        case .hit: statistics.hits += times
+        counts[event.rawValue] += times
+    }
+
+    /// Bisher gezählte Filterschritte.
+    var statistics: BrickSearchFilterStatistics {
+        var statistics = BrickSearchFilterStatistics()
+        for event in FilterEvent.allCases {
+            let count = counts[event.rawValue]
+            switch event {
+            case .candidate: statistics.candidates = count
+            case .parityRejected: statistics.parityRejected = count
+            case .residueRejected: statistics.residueRejected = count
+            case .squareCheck: statistics.squareChecks = count
+            case .hit: statistics.hits = count
+            case .scale: statistics.scales = count
+            case .unusableScale: statistics.unusableScales = count
+            case .mask: statistics.masks = count
+            case .rejectedMask: statistics.rejectedMasks = count
+            case .partner: statistics.partners = count
+            case .largerPartner: statistics.largerPartners = count
+            case .rejectedPartner: statistics.rejectedPartners = count
+            case .pairCheck: statistics.pairChecks = count
+            case .pairHit: statistics.pairHits = count
+            }
         }
+        return statistics
     }
 }

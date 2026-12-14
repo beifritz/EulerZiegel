@@ -205,8 +205,8 @@ struct GaussianVariantTests {
                 var all: [Int] = []
                 var workspace = GaussianSidePairSearch.PartnerWorkspace()
                 let factors = SegmentedFactorSieve.trialFactors(of: a)
-                GaussianSidePairSearch.forEachPartner(of: a, factors: factors, minimum: minimum, workspace: &workspace, masks: HalfMasks.self) { half.append($0.value) }
-                GaussianSidePairSearch.forEachPartner(of: a, factors: factors, minimum: minimum, workspace: &workspace, masks: AllMasks.self) { all.append($0.value) }
+                GaussianSidePairSearch.forEachPartner(of: a, factors: factors, minimum: minimum, workspace: &workspace, masks: HalfMasks.self, hooks: NoHooks()) { half.append($0.value) }
+                GaussianSidePairSearch.forEachPartner(of: a, factors: factors, minimum: minimum, workspace: &workspace, masks: AllMasks.self, hooks: NoHooks()) { all.append($0.value) }
                 #expect(half.sorted() == expected, "a = \(a)")
                 #expect(all.sorted() == expected, "a = \(a)")
             }
@@ -224,3 +224,57 @@ struct GaussianVariantTests {
         }
     }
 }
+
+@Suite("Filterstatistik der Gauß-Suche")
+struct GaussianFilterStatisticsTests {
+    /// Summiert Statistik, Tripel und Ziegel aller Batches.
+    private func run(_ configuration: BrickSearchConfiguration, statistics: Bool = true)
+        async throws -> (statistics: BrickSearchFilterStatistics?, triplets: Int, bricks: [Brick]) {
+        var total: BrickSearchFilterStatistics?
+        var triplets = 0
+        var bricks: [Brick] = []
+        for try await batch in EulerCore.batches(configuration, addOns: .init(enabled: true, tripletCount: true, filterStatistics: statistics)) {
+            if let part = batch.filterStatistics { total = (total ?? .init()) + part }
+            triplets += batch.tripletCount ?? 0
+            bricks += batch.bricks
+        }
+        return (total, triplets, bricks.sorted())
+    }
+
+    @Test("Zählwerte sind konsistent, gleich in beiden Modi und ändern keine Ergebnisse",
+          arguments: [[:], ["masks": "all"], ["factors": "trial"]] as [BrickSearchOptions])
+    func consistent(variant: BrickSearchOptions) async throws {
+        var reference: BrickSearchFilterStatistics?
+        for mode in [BrickSearchMode.direct, .sidePairs] {
+            let configuration = try BrickSearchConfiguration(from: 1, to: 3_000, algorithm: .gaussian, mode: mode, options: variant, workers: 2, rangeSize: 700)
+            let counted = try await run(configuration)
+            let plain = try await run(configuration, statistics: false)
+            let statistics = try #require(counted.statistics)
+            #expect(plain.statistics == nil)
+            #expect(counted.bricks == plain.bricks && counted.triplets == plain.triplets)
+            // Jede Skalierung k | a wird genau einmal betrachtet.
+            #expect(statistics.scales == (1...3_000).reduce(0) { sum, a in sum + (1...a).filter { a % $0 == 0 }.count })
+            #expect(statistics.partners == counted.triplets && statistics.pairHits == counted.bricks.count)
+            #expect(statistics.rejectedPartners == 0)
+            #expect(statistics.masks >= statistics.rejectedMasks && statistics.unusableScales < statistics.scales)
+            if let reference { #expect(statistics == reference) }
+            reference = statistics
+        }
+    }
+
+    @Test("Maskenregeln: all prüft doppelt so viele Masken und verwirft die Hälfte")
+    func masks() async throws {
+        let half = try #require(try await run(BrickSearchConfiguration(from: 1, to: 3_000, algorithm: .gaussian)).statistics)
+        let all = try #require(try await run(BrickSearchConfiguration(from: 1, to: 3_000, algorithm: .gaussian, options: ["masks": "all"])).statistics)
+        #expect(half.rejectedMasks == 0 && all.masks == 2 * half.masks && all.rejectedMasks == half.masks)
+        #expect(all.partners == half.partners && all.largerPartners == half.largerPartners)
+        #expect(all.pairChecks == half.pairChecks && all.pairHits == half.pairHits)
+    }
+
+    @Test("Untergrenze verwirft kleine Partner")
+    func minimum() async throws {
+        let statistics = try #require(try await run(BrickSearchConfiguration(from: 1_000, to: 3_000, algorithm: .gaussian)).statistics)
+        #expect(statistics.rejectedPartners > 0 && statistics.largerPartners > 0)
+    }
+}
+

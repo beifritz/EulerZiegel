@@ -6,7 +6,7 @@
 /// dritte Flächendiagonale zu prüfen. Die Tabelle mit einer Zeile je Kante, die die
 /// SidePairs-Suchwege für verstreut eintreffende Paare brauchen, entfällt; der
 /// Speicher je Bereich bleibt auf die Partner einer Kante begrenzt.
-enum GaussianDirectSearch: CountsTriplets {
+enum GaussianDirectSearch: CountsTriplets, CountsFilterSteps {
     static let algorithm = BrickSearchAlgorithm.gaussian
     static let mode = BrickSearchMode.direct
     static let summary = "Partner je Kante paarweise prüfen, ohne Seitenpaartabelle"
@@ -51,10 +51,11 @@ enum GaussianDirectSearch: CountsTriplets {
             for a in blockStart...blockEnd {
                 try hooks.step(a - largestEdges.lowerBound, of: largestEdges.count)
                 partners.removeAll(keepingCapacity: true)
-                GaussianSidePairSearch.forEachPartner(of: a, factors: source.factors(of: a), minimum: minimum, workspace: &workspace, masks: S.Masks.self) { partner in
+                GaussianSidePairSearch.forEachPartner(of: a, factors: source.factors(of: a), minimum: minimum, workspace: &workspace, masks: S.Masks.self, hooks: hooks) { partner in
                     partners.append(partner)
                 }
                 if hooks.countsTriplets { count += partners.count }
+                hooks.countFilter(.pairCheck, times: partners.count * (partners.count - 1) / 2)
                 guard partners.count >= 2 else { continue }
                 // Gleiche Reihenfolge wie SidePairTable.add: neuer Partner gegen alle früheren.
                 for i in 1..<partners.count {
@@ -66,6 +67,7 @@ enum GaussianDirectSearch: CountsTriplets {
             }
             blockStart = blockEnd + 1
         }
+        hooks.countFilter(.pairHit, times: bricks.count)
         return RangeResult(largestEdgeRange: largestEdges, bricks: bricks, sidePairCount: hooks.finish(count: count))
     }
 
@@ -74,6 +76,6 @@ enum GaussianDirectSearch: CountsTriplets {
     }
 
     static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
-        try makeWorker(configuration, addOns: addOns)
+        try makeFilterCountingWorker(configuration, addOns: addOns)
     }
 }

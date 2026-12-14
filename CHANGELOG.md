@@ -4,6 +4,24 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Filterstatistik auch für Gauß (direct und side-pairs) [VI]:
+  - Dasselbe Add-on (`--filter-stats`, GUI „Filterstatistik“), eigene Felder in
+    `BrickSearchFilterStatistics`: Skalierungen `k | a` und davon unbrauchbare, Masken und
+    davon verworfene, Partner, erzeugte Gegenkatheten `b > a` („größer als a“), Partner unter
+    der Untergrenze, Paarprüfungen der dritten Flächendiagonale und Treffer. Die Ausgabe zeigt
+    jede Gruppe, die der Suchweg gefüllt hat; CLI/GUI unterscheiden nicht nach Verfahren.
+  - Paarprüfungen und Treffer werden nach dem Bereich gezählt (`n(n−1)/2` je Kante bzw.
+    Ziegelzahl), nicht in `SidePairTable.add`, damit der gemeinsame Hotpath mit Euklid
+    unverändert bleibt. Invarianten: Skalierungen = Σ τ(a), Partner = Tripel,
+    Treffer = Ziegel; direct und side-pairs liefern dieselbe Statistik.
+  - `FilterCounter` zählt in einem Feld je `FilterEvent` (Index `rawValue`) statt per
+    `switch`: Mit 14 Fällen wurde der `switch` zur indirekten Sprungtabelle, und
+    Brute-Force-SidePairs mit Statistik lief ~20 % langsamer. Mit dem Feld sind
+    Brute-Force-Direct mit Statistik ~10 % und SidePairs ~3 % schneller als zuvor.
+  - Ohne Statistik bleibt die Laufzeit gleich (Gauß bis 10 Mio. ±0,3 %); mit Statistik
+    kostet Gauß etwa 8–11 %. Neue Tests in `GaussianSearchTests`, Perf-Tests
+    `testGaussianDirectFilterStatistics` und `testGaussianSidePairsFilterStatistics`.
+
 - Filterstatistik der direkten Brute Force zählt Paritätsablehnungen [VI]:
   - Bisher stand bei `brute-force/direct` mit `parity=on` immer „Parität 0“, weil die
     Schrittweite ungerade Partner überspringt, statt sie zu prüfen. Jetzt zählen die

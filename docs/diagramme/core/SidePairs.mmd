@@ -3,7 +3,7 @@ flowchart TD
     Source{"SidePairSource.collect<br/>Jede Quelle ruft hooks.step auf"}
     Euclid["EuclidScaledPairs<br/>Primitive Paare skalieren und Grenzen prüfen"]
     Brute["BruteForcePairs<br/>Kathetenpaare prüfen<br/>hooks.countFilter für Kandidaten und Prüfschritte"]
-    Gaussian["GaussianPartners<br/>Faktoren blockweise bestimmen<br/>forEachPartner nutzt Teiler, unitäre Zerlegung und Masken"]
+    Gaussian["GaussianPartners<br/>Faktoren blockweise bestimmen<br/>forEachPartner nutzt Teiler, unitäre Zerlegung und Masken<br/>countFilter je Skalierung, Maske, Partner;<br/>Paarprüfungen und Treffer nach dem Bereich aus der Tabelle"]
     Pair{"Weiteres gültiges Paar?"}
     Add["SidePairTable.add<br/>Zeile der größeren Kante wählen und hooks.reserve aufrufen"]
     Next{"Weiterer bisheriger Partner<br/>in dieser Zeile?"}

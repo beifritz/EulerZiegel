@@ -135,8 +135,8 @@ Suchwegs“ gegliedert; Modus und wegabhängige Add-ons sind nur aktiv, wenn
 der Suchweg sie unterstützt. Für jede Optionsachse des Suchwegs zeigt der
 Abschnitt „Suchweg“ eine eigene Auswahl; beim Wechsel von Algorithmus oder Modus
 gelten wieder die Standards. „Filterstatistik erfassen“ zeigt im Statusbereich eine Zeile
-„Filter:“ mit Kandidaten, Paritäts- und Residuen-Ablehnungen, Quadratprüfungen
-(jeweils mit Anteil) und Treffern, aktualisiert je abgeschlossenem Bereich;
+„Filter:“ mit den Zählern des Suchwegs (siehe `filterStatistics` unten), aktualisiert je
+abgeschlossenem Bereich;
 „Signposts für Instruments“ schaltet die Bereichsmarkierungen ein.
 Mit „Tripelzahl erfassen“ zeigt der Statusbereich die aufsummierte Tripelzahl
 („Tripel:“), sofern der Suchweg sie liefert.
@@ -326,8 +326,8 @@ Suchweg-Typen. `eulerziegel --capabilities` gibt sie aus:
 | euclid/side-pairs | generator=mn/mn-step/berggren | ja | ja | – |
 | brute-force/direct | parity=off/on, residues=off/on | – | – | ja |
 | brute-force/side-pairs | parity=off/on, residues=off/on | ja | ja | ja |
-| gaussian/direct | masks=half/all, factors=sieve/trial | ja | – | – |
-| gaussian/side-pairs | masks=half/all, factors=sieve/trial | ja | ja | – |
+| gaussian/direct | masks=half/all, factors=sieve/trial | ja | – | ja |
+| gaussian/side-pairs | masks=half/all, factors=sieve/trial | ja | ja | ja |
 
 Standardwerte: `factors=sieve, generator=mn, masks=half, parity=off, residues=off`.
 
@@ -341,10 +341,13 @@ wirkungslos: Das Profil bleibt gültig, CLI und GUI zeigen „wirkungslos bei �
   eingeschalteten Add-ons immer ein.
 - `sidePairCapacity`: reservierte Plätze pro belegter Seitenpaarzeile; 0
   deaktiviert die Reservierung, negative Werte sind ungültig.
-- `filterStatistics`: zählt bei Brute Force Kandidaten, Paritäts- und
-  Residuen-Ablehnungen, Quadratprüfungen und Treffer (CLI: laufend in der
-  Statuszeile, am Ende als Zeile „Filter:“ mit Anteilen); kostet etwa das
-  2,5-Fache der Laufzeit.
+- `filterStatistics`: zählt die Arbeitsschritte des Suchwegs (CLI: laufend in der
+  Statuszeile, am Ende als Zeile „Filter:“ mit Anteilen). Brute Force: Kandidaten,
+  Paritäts- und Residuen-Ablehnungen, Quadratprüfungen und Treffer; kostet etwa das
+  2-Fache der Laufzeit. Gauß: Skalierungen `k | a` (davon unbrauchbar, ohne
+  Erzeuger), Masken (davon verworfen), Partner, erzeugte Gegenkatheten größer als `a`
+  bzw. unter der Untergrenze, Paarprüfungen der dritten Flächendiagonale und Treffer;
+  kostet etwa 10 %.
 - `signposts`: markiert Vorbereitung und Bereiche als Intervalle
   (`de.beifritz.EulerZiegel`, Kategorie „Points of Interest“) für die gleichnamige
   Spur im Time-Profiler-Template.
@@ -443,7 +446,7 @@ Ohne Add-on-Einstellungen werden weder Fortschritt noch Tripelzahl erfasst;
 `tripletCount` ist dann `nil`. Ein optionales Fortschrittsobjekt wird über
 `BrickSearchAddOns` übergeben. `sidePairCapacity` reserviert bei SidePairs Plätze
 pro belegter Zeile; standardmäßig ist der Wert 0. `cancellation` prüft innerhalb
-eines Bereichs auf Abbruch. `filterStatistics` liefert bei Brute Force je Batch
+eines Bereichs auf Abbruch. `filterStatistics` liefert bei Brute Force und Gauß je Batch
 `BrickSearchFilterStatistics`; `signposts` markiert Bereiche für Instruments.
 Der Hauptschalter deaktiviert alle Zusatzleistungen. Jeder Batch trägt den
 Suchvertrag des Laufs (`BrickSearchContract`: Suchweg, vollständige Optionen,
