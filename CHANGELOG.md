@@ -4,6 +4,13 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- `docs/ProjectNotes.md` neu gegliedert [VI]: oben „Nächstes“ (nummeriert),
+  dann Backlog nach Themen (GUI, CLI und Ausgabe, Core und Performance, Daten und
+  Speicherung, Mathematik und Forschung), „Zurückgestellt“ und am Ende das
+  Zielbild. Rückblicke auf übernommene Experimente entfallen (stehen hier im
+  Changelog); Experimente und Messungen gehören künftig in ein eigenes
+  Forschungslog.
+
 - `experiment/search-structure` nach `develop` übernommen [VI]. Abschlussprüfung
   gegen `develop` (`2f1fab7`): Core-Tests grün, CLI und App (Release) bauen;
   Euklid/Gauß SidePairs und Euklid direkt bis 10 Mio. mit identischen Ziegeln

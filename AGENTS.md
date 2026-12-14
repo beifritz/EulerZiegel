@@ -92,7 +92,8 @@
   - `AGENTS.md`: dauerhafte Arbeits-, Git- und Versionsregeln
   - `README.md`: Projektzweck, Aufbau und Nutzung
   - `docs/Glossar.md`: Begriffe und verbindliche Benennungen
-  - `docs/ProjectNotes.md`: offene Aufgaben und Prioritäten
+  - `docs/ProjectNotes.md`: offene Aufgaben und Prioritäten (oben Nächstes, dann Backlog nach Themen,
+    unten Zielbild; keine Rückblicke)
   - `CHANGELOG.md`: abgeschlossene Arbeiten und Entscheidungen
   - `docs/EulerCore.mmd`: Core-Struktur, Suchwege, Add-ons und Hooks (Mermaid)
   - `docs/Hotpath.mmd`: innere Schleifen der schnellen Suchwege mit Einhängepunkten (Mermaid);
