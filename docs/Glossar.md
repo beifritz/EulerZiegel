@@ -32,7 +32,7 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - SidePair-Erzeugung: Euklid skaliert primitive Paare, Brute Force prüft Kathetenpaare direkt, Gauß bestimmt die Partner aus der Primfaktorzerlegung. Alle prüfen beim Eintragen eines Paars die dritte Fläche (`SidePairTable.add`).
 - Bereichsauswahl: Ausgewählte Bereiche größter Kanten innerhalb der globalen Grenzen (`BrickSearchConfiguration.selection`, Profil `run.ranges`, CLI `--ranges`). Die globale Untergrenze bleibt für alle Kanten maßgeblich; Suchvertrag und Vorbereitung sind dieselben wie beim Gesamtlauf.
 - Bereichsverarbeitung: Gemeinsamer Ablauf für disjunkte Bereiche größter Kanten. Kleinere Partner beachten die globalen Grenzen; alle sechs Suchwege unterstützen mehrere Worker und Bereichsgrößen.
-- Ergebnisablage: Ablage von Läufen, abgeschlossenen Bereichen und primitiven Ziegeln einer Ergebnisreihe über das Core-Protokoll `BrickSearchStore`; erste Umsetzung `BrickStoreFile` (JSON, CLI `--store`).
+- Ergebnisablage: Ablage von Läufen, abgeschlossenen Bereichen und primitiven Ziegeln einer Ergebnisreihe über das Core-Protokoll `BrickSearchStore`; Umsetzung `BrickStoreSQLite` (SQLite, CLI `--store`).
 - Ergebnisreihe: Suchweg, vollständige Optionen und globale Untergrenze (`BrickSearchContract.series`); Läufe derselben Reihe setzen einen Bestand fort, die Obergrenze darf wachsen (`canContinue`).
 - Abdeckung: Abgeschlossene Bereiche größter Kanten (`BrickSearchCoverage`); Lücken ergeben sich aus diesen Grenzen, nicht aus einer Sortierung.
 - Lauf: Einzelne Ausführung mit Kennung, Profilname, Suchvertrag, Start, Dauer und Status (`BrickSearchRun`); abgelegte Bereiche verweisen darauf.

@@ -205,12 +205,12 @@ separates CLI-Binary. Für Laufzeitvergleiche Coverage nicht verwenden.
 
 ### Ergebnisablage
 
-`--store <Datei.json>` legt die primitiven Ziegel jedes abgeschlossenen Bereichs ab und
-rechnet beim nächsten Aufruf nur die fehlenden Bereiche:
+`--store <Datei.sqlite>` legt die primitiven Ziegel jedes abgeschlossenen Bereichs in
+einer SQLite-Datenbank ab und rechnet beim nächsten Aufruf nur die fehlenden Bereiche:
 
 ```sh
-eulerziegel --end 5000000 --store euklid.json    # legt 1...5.000.000 ab
-eulerziegel --end 10000000 --store euklid.json   # rechnet nur 5.000.001...10.000.000
+eulerziegel --end 5000000 --store euklid.sqlite    # legt 1...5.000.000 ab
+eulerziegel --end 10000000 --store euklid.sqlite   # rechnet nur 5.000.001...10.000.000
 ```
 
 Die Datei gehört zu einer Ergebnisreihe aus Suchweg, vollständigen Optionen und
@@ -219,15 +219,30 @@ Obergrenze setzt den Bestand fort; anderer Suchweg, andere Optionen oder eine an
 Untergrenze werden abgelehnt. Je Lauf stehen Kennung, Profilname, Suchvertrag (mit
 Core-Version), Start, Dauer und Status (`running`, `finished`, `cancelled`, `failed`)
 in der Datei; jeder Bereich verweist auf seinen Lauf. Nach einem Abbruch (Ctrl-C)
-bleiben gelieferte Bereiche gültig, der nächste Aufruf ergänzt die Lücken. Die Datei
-wird nach jedem Bereich atomar neu geschrieben und beim Laden auf disjunkte Bereiche,
-bekannte Läufe und primitive Ziegel innerhalb ihres Bereichs geprüft. `--store` lässt
-sich nicht mit `--ranges` kombinieren. Skalierte Ziegel werden nicht abgelegt.
+bleiben gelieferte Bereiche gültig, der nächste Aufruf ergänzt die Lücken. `--store`
+lässt sich nicht mit `--ranges` kombinieren. Skalierte Ziegel werden nicht abgelegt.
+
+Schema (Version 1 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
+Spaltennamen und Typen auch für MariaDB gewählt):
+
+| Tabelle | Inhalt |
+|---|---|
+| `meta(key, value)` | `series` = Ergebnisreihe |
+| `runs(id, profile_name, path, options, lower_edge, upper_edge, core_version, started_at, seconds, status)` | Läufe |
+| `ranges(start_edge, end_edge, run_id)` | abgeschlossene Bereiche größter Kanten |
+| `bricks(a, b, c, range_start)` | primitive Ziegel, `a > b > c`, eindeutig |
+
+Jeder Bereich wird mit seinen Ziegeln in einer Transaktion geschrieben. Im WAL-Modus
+können Datenbankbetrachter während eines Laufs lesen. Beim Öffnen prüft die Ablage
+Kennung und Schemaversion, überlappende Bereiche, Ziegel außerhalb ihres Bereichs,
+fehlende Verweise und ob jeder Ziegel ein primitiver Euler-Ziegel ist; Änderungen
+von Hand, die diese Regeln verletzen, werden so erkannt.
 
 Der Core legt dafür nur den Vertrag fest (`BrickSearchStore`, `BrickSearchCoverage`,
-`BrickSearchRun`, `BrickSearchConfiguration.remaining(after:)`); die JSON-Ablage
-(`BrickStoreFile`) und der gemeinsame Ablauf (`StoredSearch`) liegen in
-`Sources/Configuration`. Weitere Speichertechniken setzen dasselbe Protokoll um.
+`BrickSearchRun`, `BrickSearchConfiguration.remaining(after:)`); die SQLite-Ablage
+(`BrickStoreSQLite`, über das in macOS enthaltene `SQLite3`) und der gemeinsame Ablauf
+(`StoredSearch`) liegen in `Sources/Configuration`. Weitere Speichertechniken, etwa
+MariaDB, setzen dasselbe Protokoll um.
 
 ### Profilformat und Aufbau
 
@@ -327,7 +342,7 @@ Sources/
 │   └── Math/    Gemeinsame Zahlentheorie: LegPair, Side, MathHelpers, SegmentedFactorSieve
 ├── CLI/        Kommandozeilenbedienung
 ├── GUI/        SwiftUI-Oberfläche und Ansichtsmodell
-└── Configuration/  Gemeinsame JSON-Profile und Ergebnisablage für CLI und GUI
+└── Configuration/  Gemeinsame JSON-Profile und SQLite-Ergebnisablage für CLI und GUI
 ```
 
 Die sechs Suchwege sind nach Algorithmus und Modus benannt: `EuclidDirectSearch`,

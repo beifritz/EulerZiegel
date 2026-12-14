@@ -1,7 +1,7 @@
 # Identität, Bereichsabdeckung und Wiederaufnahme – Stand (2026-12-14)
 
-Zusammenfassung der Untersuchung im pausierten Branch `experiment/datenspeicherung`
-(Code, Tests und SQLite-Prototyp liegen dort; Details im Changelog jenes Branches).
+Zusammenfassung des abgeschlossenen Experiments; Code, Tests, SQLite-Prototyp und
+Changelog sind unter dem Tag `archive/datenspeicherung` erhalten.
 
 ## Ergebnisse an kleinen Beispielen
 
@@ -30,8 +30,9 @@ Erster Umsetzungsschritt auf `develop`: öffentliche Bereichsauswahl im Core –
 nur gewählte Bereiche größter Kanten bei fester globaler Untergrenze berechnen.
 Unabhängig von der Speichertechnik; Grundlage jeder echten Fortsetzung.
 
-Umgesetzt auf `develop`: Bereichsauswahl und Ergebnisablage (JSON, CLI `--store`),
-siehe README „Ergebnisablage“.
+Umgesetzt auf `develop`: Bereichsauswahl und Ergebnisablage in SQLite (CLI `--store`),
+siehe README „Ergebnisablage“. Das Schema des Prototyps diente als Vorlage; sein Code
+wurde nicht übernommen. Offene Punkte stehen in `docs/ProjectNotes.md`.
 
 ## Offen (aus dem Experiment)
 

@@ -52,8 +52,11 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 - Ergebnisablage erweitern: Git-Stand je Lauf, Profilfeld statt nur CLI `--store`,
   GUI-Anbindung (Bestand erkunden, Lücken anzeigen), unabhängige Prüfläufe gegen den
   Bestand, Umgang mit Tripeln und skalierten Ziegeln.
-- Speicherexperiment `experiment/datenspeicherung` ist pausiert. Speicherung
-  später über ein Protokoll anbinden, damit der Core unabhängig bleibt.
+- MariaDB als zweite Umsetzung von `BrickSearchStore`, wenn Dauerlauf oder Datenmenge
+  es verlangen (Client-Bibliothek und Serverbetrieb klären).
+- Offen aus dem Speicherexperiment (`archive/datenspeicherung`): Handhabung großer
+  Such- und Prüfbereiche, Dauerlauf, mehrere Schreiber, Stromausfall, verlässliche
+  Testreferenz.
 
 ### Mathematik und Forschung
 

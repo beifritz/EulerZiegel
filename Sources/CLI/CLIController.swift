@@ -101,7 +101,7 @@ private let usage = """
                             --option <Achse>=<Wert> (mehrfach; Achsen je Suchweg: --capabilities)
       Lauf:                 --start <Int>  --end <Int>  --workers <Int>  --range-size <Int>
                             --ranges <von>-<bis>,… (nur diese größten Kanten; all = gesamter Bereich)
-      Ablage:               --store <Datei.json> (primitive Ziegel ablegen, nur fehlende Bereiche rechnen)
+      Ablage:               --store <Datei.sqlite> (primitive Ziegel ablegen, nur fehlende Bereiche rechnen)
       Add-ons allgemein:    --add-ons on|off  \(AddOnCatalog.helpLine(AddOnCatalog.general))
       Add-ons des Suchwegs: \(AddOnCatalog.helpLine(AddOnCatalog.path))
       Ausgabe:              --all  --help  --capabilities (Fähigkeiten je Suchweg)
@@ -166,12 +166,13 @@ struct CLIController {
             let phaseProgress = options.profile.collectsProgress ? BrickSearchProgress(configuration: configuration) : nil
             if let phaseProgress { await progress.setProgress(phaseProgress) }
             let addOns = options.profile.coreAddOns(progress: phaseProgress)
-            if var stored = storedSearch {
+            if let stored = storedSearch {
                 try await stored.run(profileName: options.profile.name, addOns: addOns) { batch in
                     await progress.accept(batch)
                 }
-                let total = stored.store.bricks.count
-                writeOutput("Ablage: \(total.formatted(.number)) primitive Ziegel in \((stored.store.content?.ranges.count ?? 0).formatted(.number)) Bereichen\n")
+                let total = try stored.store.bricks().count
+                let ranges = try stored.store.ranges().count
+                writeOutput("Ablage: \(total.formatted(.number)) primitive Ziegel in \(ranges.formatted(.number)) Bereichen\n")
                 return
             }
             for try await batch in EulerCore.batches(configuration, addOns: addOns) {

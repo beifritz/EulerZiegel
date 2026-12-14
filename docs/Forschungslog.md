@@ -8,6 +8,16 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-14 – Ergebnisablage in SQLite (Release-CLI, 8 Worker)
+
+- Gleiche Läufe wie mit JSON: bis 10 Mio. in zwei Etappen 704 primitive Ziegel in
+  100 Bereichen, identisch mit dem Gesamtlauf; Datei 102.400 Byte (WAL-Modus).
+  Läufe 0,87 s und 0,46 s (Kernsuche laut Ablage 0,35 s und 0,44 s).
+- Abbruch bis 60 Mio.: Während des Laufs liest `sqlite3` den Bestand (4 Bereiche,
+  Lauf `running`); nach Ctrl-C 10 Bereiche und `cancelled`, Fortsetzung ergibt
+  1.512 primitive Ziegel in 60 Bereichen.
+- Speicherexperiment abgeschlossen; Prototyp unter dem Tag `archive/datenspeicherung`.
+
 ## 2026-12-14 – Ergebnisablage als JSON (Release-CLI, 8 Worker)
 
 - Euklid SidePairs bis 10 Mio. in zwei Etappen (5 Mio., dann 10 Mio.): 704 primitive

@@ -131,7 +131,8 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Configuration/AddOnCatalog.swift,
-				Configuration/BrickStoreFile.swift,
+				Configuration/BrickStoreSQLite.swift,
+				Configuration/StoredSearch.swift,
 				Configuration/CapabilityText.swift,
 				Configuration/FilterStatisticsText.swift,
 				Configuration/RunDurationFormat.swift,
@@ -196,7 +197,8 @@
 			membershipExceptions = (
 				CLI/CLIOptions.swift,
 				Configuration/AddOnCatalog.swift,
-				Configuration/BrickStoreFile.swift,
+				Configuration/BrickStoreSQLite.swift,
+				Configuration/StoredSearch.swift,
 				Configuration/CapabilityText.swift,
 				Configuration/FilterStatisticsText.swift,
 				Configuration/RunDurationFormat.swift,

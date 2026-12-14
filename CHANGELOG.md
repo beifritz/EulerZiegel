@@ -4,6 +4,20 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Ergebnisablage in SQLite [VI]:
+  - Entscheidung [VI]: SQLite statt JSON, weil sich der Bestand mit Datenbankbetrachtern
+    (TablePro) ansehen lässt und ein späterer Wechsel zu MariaDB naheliegt. Die
+    JSON-Ablage `BrickStoreFile` entfällt; es gibt nur eine Speicherart.
+  - `BrickStoreSQLite` setzt `BrickSearchStore` über das in macOS enthaltene `SQLite3` um:
+    Tabellen `meta`, `runs`, `ranges`, `bricks` (Schemaversion 1, MariaDB-taugliche
+    Spaltennamen), eine Transaktion je Bereich, WAL-Modus, Prüfung beim Öffnen.
+    `StoredSearch` liegt in eigener Datei und nutzt die SQLite-Ablage.
+  - Speicherexperiment abgeschlossen: Branch `experiment/datenspeicherung` als Tag
+    `archive/datenspeicherung` gesichert und gelöscht; offene Punkte in den ProjectNotes.
+  - Prüfung: `StoreTests` gegen SQLite (u. a. Ablehnung manipulierter Datenbanken,
+    Schemaregeln); Release-CLI bis 10 Mio. gleich dem Gesamtlauf, Abbruch und
+    Fortsetzung bis 60 Mio., Lesen während eines Laufs. Messwerte im Forschungslog.
+
 - Ergebnisablage [VI]:
   - Core: Protokoll `BrickSearchStore` (`coverage`, `begin`, `record`, `finish`),
     `BrickSearchCoverage` (abgeschlossene Bereiche, Lücken), `BrickSearchRun`
