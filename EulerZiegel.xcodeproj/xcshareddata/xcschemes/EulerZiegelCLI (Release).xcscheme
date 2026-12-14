@@ -66,10 +66,14 @@
          </CommandLineArgument>
          <CommandLineArgument
             argument = "--profile &quot;$(PROJECT_DIR)/Profiles/Misc/100mil-Release.json&quot;"
-            isEnabled = "NO">
+            isEnabled = "YES">
          </CommandLineArgument>
          <CommandLineArgument
             argument = "--profile &quot;$(PROJECT_DIR)/Profiles/Misc/maxA-Release-Gauss.json&quot;"
+            isEnabled = "NO">
+         </CommandLineArgument>
+         <CommandLineArgument
+            argument = "--progress on"
             isEnabled = "YES">
          </CommandLineArgument>
          <CommandLineArgument
