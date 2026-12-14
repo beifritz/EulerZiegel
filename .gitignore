@@ -69,7 +69,8 @@ playground.xcworkspace
 __pycache__/
 *.pyc
 
-# === Lokale Datenbanken (Experimente) ===
+# === Lokale Datenbanken (zentrale Dev-Datenbank, Experimente) ===
+/Daten/
 *.sqlite
 
 # === Logs & Archives ===

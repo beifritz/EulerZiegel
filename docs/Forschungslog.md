@@ -8,6 +8,17 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-14 – Zentrale Datenbank und Prüfläufe (Release-CLI, 8 Worker)
+
+- Euklid SidePairs bis 20 Mio. in zwei Etappen (1,73 s, 1,79 s) und Gauß direkt bis
+  20 Mio. (2,19 s), Bereiche zu 1 Mio.: je 943 primitive Ziegel in 20 Bereichen;
+  `bricks` enthält 943 Ziegel, `findings` beide Reihen. Datei 278.528 Byte.
+- Prüfläufe, alle Bereiche übereinstimmend: Euklid-Reihe mit Gauß SidePairs (nach
+  Ctrl-C mit 1 geprüftem Bereich fortgesetzt, 19 Bereiche in 2,80 s) und Gauß direkt
+  (2,25 s); Gauß-Reihe mit Euklid SidePairs (2,71 s). Eigenprüfung der Euklid-Reihe
+  mit Hinweis.
+- Kontrollwerte ohne Ablage bis 10 Mio. unverändert: 180.953 Ziegel, 26.809.924 Tripel.
+
 ## 2026-12-14 – Ergebnisablage in SQLite (Release-CLI, 8 Worker)
 
 - Gleiche Läufe wie mit JSON: bis 10 Mio. in zwei Etappen 704 primitive Ziegel in

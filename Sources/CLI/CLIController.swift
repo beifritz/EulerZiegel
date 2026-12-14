@@ -101,7 +101,10 @@ private let usage = """
                             --option <Achse>=<Wert> (mehrfach; Achsen je Suchweg: --capabilities)
       Lauf:                 --start <Int>  --end <Int>  --workers <Int>  --range-size <Int>
                             --ranges <von>-<bis>,… (nur diese größten Kanten; all = gesamter Bereich)
-      Ablage:               --store <Datei.sqlite> (primitive Ziegel ablegen, nur fehlende Bereiche rechnen)
+      Ablage:               --store [<Datei.sqlite>] (primitive Ziegel ablegen, nur fehlende Bereiche rechnen;
+                            ohne Pfad die zentrale Datenbank Daten/dev.sqlite bzw. $\(StoreLocation.environmentKey))
+                            --check <id|Name> (Reihe mit dem Suchweg der Suchargumente nachrechnen und vergleichen)
+                            --series (Reihen der Ablage auflisten)
       Add-ons allgemein:    --add-ons on|off  \(AddOnCatalog.helpLine(AddOnCatalog.general))
       Add-ons des Suchwegs: \(AddOnCatalog.helpLine(AddOnCatalog.path))
       Ausgabe:              --all  --help  --capabilities (Fähigkeiten je Suchweg)
@@ -114,6 +117,116 @@ private func writeOutput(_ message: String) {
 
 private func writeError(_ message: String) {
     FileHandle.standardError.write(Data(message.utf8))
+}
+
+/// Bereich als `von...bis` mit Tausendertrennung.
+private func rangeText(_ range: ClosedRange<Edge>) -> String {
+    "\(range.lowerBound.formatted(.number))...\(range.upperBound.formatted(.number))"
+}
+
+/// Listet die Reihen der Ablage mit Abdeckung und Prüfstand (`--series`).
+private func listSeries(_ options: CLIOptions) -> Int {
+    do {
+        let url = try StoreLocation.resolve(path: options.storePath)
+        let store = try BrickStoreSQLite(url: url)
+        let series = try store.series()
+        writeOutput("Ablage: \(url.path)\n")
+        guard !series.isEmpty else {
+            writeOutput("Keine Reihen.\n")
+            return 0
+        }
+        for item in series {
+            let upper = item.upperEdge.map { $0.formatted(.number) } ?? "–"
+            writeOutput("\(item.id) | \(item.name) | bis \(upper) | Bereiche: \(item.ranges.formatted(.number))"
+                + " | Ziegel: \(item.bricks.formatted(.number)) | geprüft: \(item.checkedRanges.formatted(.number))\n")
+        }
+        return 0
+    } catch {
+        writeError("Fehler: \(error.localizedDescription)\n")
+        return 2
+    }
+}
+
+/// Zählt Prüfergebnisse und meldet Abweichungen sofort.
+private actor CheckTally {
+    private(set) var matched = 0
+    private(set) var mismatched = 0
+
+    func accept(_ check: BrickSearchCheck) {
+        guard !check.isMatch else {
+            matched += 1
+            return
+        }
+        mismatched += 1
+        writeOutput("Abweichung \(rangeText(check.edges)): Bestand \(check.stored.formatted(.number))"
+            + " | fehlend \(check.missing.count.formatted(.number)) | überzählig \(check.extra.count.formatted(.number))\n")
+        for (label, bricks) in [("fehlend", check.missing), ("überzählig", check.extra)] {
+            for brick in bricks {
+                writeOutput("  \(label): Brick(a: \(brick.a.formatted(.number)), b: \(brick.b.formatted(.number)), c: \(brick.c.formatted(.number)))\n")
+            }
+        }
+    }
+
+    func summary() -> String {
+        "Prüfung: \((matched + mismatched).formatted(.number)) Bereiche, \(matched.formatted(.number)) übereinstimmend,"
+            + " \(mismatched.formatted(.number)) abweichend"
+    }
+}
+
+/// Prüft eine abgelegte Reihe mit dem Suchweg der Suchargumente (`--check`).
+/// - Returns: 0 bei Übereinstimmung, 1 bei Abweichung, 2 bei Fehler, 130 bei Abbruch.
+private func runCheck(_ options: CLIOptions) async -> Int {
+    let check: StoredCheck
+    do {
+        let url = try StoreLocation.resolve(path: options.storePath)
+        check = try StoredCheck(store: try BrickStoreSQLite(url: url), reference: options.checkSeries ?? "",
+                                checker: options.configuration, limit: options.hasExplicitEnd ? options.end : nil)
+        writeOutput("Prüflauf startet\n")
+        writeSettings(options)
+        writeOutput("Ablage: \(url.path)\n")
+        let span = check.configuration.map { " (\(rangeText($0.edges)))" } ?? ""
+        writeOutput("Geprüfte Reihe: \(check.series.id) | \(check.series.name) | zu prüfen: \(check.ranges.count.formatted(.number)) Bereiche\(span)\n")
+        if check.isSelfCheck {
+            writeOutput("Hinweis: Prüfverfahren entspricht der Reihe; keine unabhängige Prüfung.\n")
+        }
+    } catch {
+        writeError("Fehler: \(error.localizedDescription)\n")
+        return 2
+    }
+    guard let configuration = check.configuration else {
+        writeOutput("Nichts zu prüfen.\n")
+        return 0
+    }
+    writeOutput("\n")
+    let tally = CheckTally()
+    let phaseProgress = options.profile.collectsProgress ? BrickSearchProgress(configuration: configuration) : nil
+    let addOns = options.profile.coreAddOns(progress: phaseProgress)
+    let task = Task {
+        try await check.run(profileName: options.profile.name, addOns: addOns) { await tally.accept($0) }
+    }
+    let previousHandler = signal(SIGINT, SIG_IGN)
+    let interrupt = DispatchSource.makeSignalSource(signal: SIGINT, queue: .global())
+    interrupt.setEventHandler { task.cancel() }
+    interrupt.resume()
+    defer {
+        interrupt.cancel()
+        signal(SIGINT, previousHandler)
+    }
+    do {
+        let run = try await task.value
+        writeOutput("\(await tally.summary())\n")
+        if let seconds = run?.seconds {
+            writeOutput("Dauer: \(Duration.seconds(seconds).formatted(RunDurationFormat.style))\n")
+        }
+        return await tally.mismatched == 0 ? 0 : 1
+    } catch is CancellationError {
+        writeOutput("\nPrüfung abgebrochen; \(await tally.summary())\n")
+        return 130
+    } catch {
+        writeOutput("\(await tally.summary())\n")
+        writeError("Fehler: \(error.localizedDescription)\n")
+        return 2
+    }
 }
 
 /// Führt einen CLI-Lauf mit Live-Ausgabe und kooperativem Abbruch aus.
@@ -137,13 +250,18 @@ struct CLIController {
             return 2
         }
 
+        if options.listSeries { return listSeries(options) }
+        if options.checkSeries != nil { return await runCheck(options) }
+
         writeOutput("Suchlauf startet\n")
         writeSettings(options)
         var storedSearch: StoredSearch?
-        if let storePath = options.storePath {
+        if options.usesStore {
             do {
-                let stored = try StoredSearch(url: URL(fileURLWithPath: storePath), configuration: options.configuration)
-                writeOutput("Ablage: \(storePath) | abgedeckt: \(stored.coverage.ranges.count.formatted(.number)) Bereiche"
+                let url = try StoreLocation.resolve(path: options.storePath)
+                let stored = try StoredSearch(url: url, configuration: options.configuration)
+                writeOutput("Ablage: \(url.path) | Reihe: \(options.configuration.contract.series)\n")
+                writeOutput("Abdeckung: \(stored.coverage.ranges.count.formatted(.number)) Bereiche"
                     + " | fehlend: \(stored.missing.isEmpty ? "nichts" : stored.missing.map { "\($0.lowerBound.formatted(.number))...\($0.upperBound.formatted(.number))" }.joined(separator: ", "))\n")
                 guard stored.remaining != nil else {
                     writeOutput("Ablage vollständig; nichts zu rechnen.\n")
@@ -170,9 +288,10 @@ struct CLIController {
                 try await stored.run(profileName: options.profile.name, addOns: addOns) { batch in
                     await progress.accept(batch)
                 }
-                let total = try stored.store.bricks().count
-                let ranges = try stored.store.ranges().count
-                writeOutput("Ablage: \(total.formatted(.number)) primitive Ziegel in \(ranges.formatted(.number)) Bereichen\n")
+                let series = stored.configuration.contract.series
+                let total = try stored.store.bricks(series: series).count
+                let ranges = try stored.store.ranges(series: series).count
+                writeOutput("Ablage: \(total.formatted(.number)) primitive Ziegel in \(ranges.formatted(.number)) Bereichen der Reihe\n")
                 return
             }
             for try await batch in EulerCore.batches(configuration, addOns: addOns) {

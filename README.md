@@ -205,44 +205,72 @@ separates CLI-Binary. Für Laufzeitvergleiche Coverage nicht verwenden.
 
 ### Ergebnisablage
 
-`--store <Datei.sqlite>` legt die primitiven Ziegel jedes abgeschlossenen Bereichs in
-einer SQLite-Datenbank ab und rechnet beim nächsten Aufruf nur die fehlenden Bereiche:
+Ohne `--store`, `--check` oder `--series` arbeitet die CLI ohne Datenbank.
+`--store` legt die primitiven Ziegel jedes abgeschlossenen Bereichs in einer
+SQLite-Datenbank ab und rechnet beim nächsten Aufruf nur die fehlenden Bereiche:
 
 ```sh
-eulerziegel --end 5000000 --store euklid.sqlite    # legt 1...5.000.000 ab
-eulerziegel --end 10000000 --store euklid.sqlite   # rechnet nur 5.000.001...10.000.000
+eulerziegel --end 5000000 --store                   # zentrale Datenbank, legt 1...5.000.000 ab
+eulerziegel --end 10000000 --store                  # rechnet nur 5.000.001...10.000.000
+eulerziegel --algo gaussian --end 10000000 --store  # zweite Ergebnisreihe in derselben Datenbank
+eulerziegel --series                                # Reihen mit Abdeckung und Prüfstand
+eulerziegel --check 1 --algo gaussian               # Reihe 1 mit Gauß nachrechnen und vergleichen
+eulerziegel --end 500000 --store eigene.sqlite      # eigene Datei statt zentraler Datenbank
 ```
 
-Die Datei gehört zu einer Ergebnisreihe aus Suchweg, vollständigen Optionen und
-globaler Untergrenze (z. B. `euclid/side-pairs generator=mn ab 1`). Eine größere
-Obergrenze setzt den Bestand fort; anderer Suchweg, andere Optionen oder eine andere
-Untergrenze werden abgelehnt. Je Lauf stehen Kennung, Profilname, Suchvertrag (mit
-Core-Version), Git-Stand des Builds, Start, Dauer und Status (`running`, `finished`, `cancelled`, `failed`)
-in der Datei; jeder Bereich verweist auf seinen Lauf. Nach einem Abbruch (Ctrl-C)
-bleiben gelieferte Bereiche gültig, der nächste Aufruf ergänzt die Lücken. `--store`
-lässt sich nicht mit `--ranges` kombinieren. Skalierte Ziegel werden nicht abgelegt.
+`--store` ohne Pfad meint die zentrale Dev-Datenbank `<Projekt>/Daten/dev.sqlite`
+(von git ausgenommen; der Projektordner steht als `EZProjectDirectory` im Info.plist
+des Core). Die Umgebungsvariable `EULERZIEGEL_STORE` ersetzt diesen Ort, schaltet die
+Ablage aber nicht ein. Eine Datenbank enthält beliebig viele Ergebnisreihen aus
+Suchweg, vollständigen Optionen und globaler Untergrenze (z. B.
+`euclid/side-pairs generator=mn ab 1`). Eine größere Obergrenze setzt eine Reihe
+fort; ein anderer Suchweg, andere Optionen oder eine andere Untergrenze bilden eine
+neue Reihe. Je Lauf stehen Kennung, Art (`search`/`check`), Profilname, Suchvertrag
+(mit Core-Version), Git-Stand des Builds, Start, Dauer und Status (`running`,
+`finished`, `cancelled`, `failed`) in der Datenbank; jeder Bereich verweist auf seinen
+Lauf. Nach einem Abbruch (Ctrl-C) bleiben gelieferte Bereiche gültig, der nächste
+Aufruf ergänzt die Lücken. `--store`, `--check` und `--series` lassen sich nicht mit
+`--ranges` kombinieren. Skalierte Ziegel werden nicht abgelegt.
 
-Schema (Version 2 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
-Spaltennamen und Typen auch für MariaDB gewählt). Ältere Versionen werden beim Öffnen
-migriert (1 → 2: Spalte `git_revision`, bei alten Läufen leer):
+**Prüflauf** (`--check <id|Name>`): Das Verfahren aus den Suchargumenten
+(`--algo`, `--mode`, `--option`) rechnet die abgelegten Bereiche der Reihe nach und
+vergleicht je Bereich mit dem Bestand. Abgelegt wird nur das Ergebnis (`checks`,
+Abweichungen in `check_differences`), nicht die Funde des Prüfverfahrens. Geprüft
+werden Bereiche ohne bestandene Prüfung durch dasselbe Verfahren mit denselben
+Optionen; `--end` begrenzt sie, ohne `--end` gelten alle. Die Untergrenze stammt von
+der Reihe, ein abweichendes `--start` ist ein Fehler. Prüft das Verfahren seine eigene
+Reihe, weist die CLI darauf hin (keine unabhängige Prüfung). Ausgabe je abweichendem
+Bereich mit den Ziegeln, Zusammenfassung `Prüfung: X Bereiche, Y übereinstimmend,
+Z abweichend`; Exit-Code 1 bei Abweichung. Abgebrochene Prüfläufe lassen sich
+fortsetzen.
+
+Schema (Version 3 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
+Spaltennamen und Typen auch für MariaDB gewählt, Fremdschlüssel aktiv). Dateien der
+früheren Einzelablage (Schema 1 und 2) werden abgelehnt und neu gerechnet:
 
 | Tabelle | Inhalt |
 |---|---|
-| `meta(key, value)` | `series` = Ergebnisreihe |
-| `runs(id, profile_name, path, options, lower_edge, upper_edge, core_version, git_revision, started_at, seconds, status)` | Läufe |
-| `ranges(start_edge, end_edge, run_id)` | abgeschlossene Bereiche größter Kanten |
-| `bricks(a, b, c, range_start)` | primitive Ziegel, `a > b > c`, eindeutig |
+| `meta(key, value)` | Angaben zur Datenbank |
+| `series(id, name, path, options, lower_edge)` | Ergebnisreihen |
+| `runs(id, kind, series_id, path, options, lower_edge, upper_edge, profile_name, core_version, git_revision, started_at, seconds, status)` | Such- und Prüfläufe; bei `check` ist `series_id` die geprüfte Reihe, der Vertrag der des Prüfers |
+| `ranges(series_id, start_edge, end_edge, run_id)` | abgeschlossene Bereiche größter Kanten je Reihe |
+| `bricks(a, b, c)` | primitive Ziegel, `a > b > c`, jeder einmal |
+| `findings(series_id, a, b, c, range_start)` | Funde: welche Reihe welchen Ziegel in welchem Bereich gefunden hat |
+| `checks(id, run_id, series_id, start_edge, end_edge, result, stored, missing, extra)` | Prüfergebnis je Bereich (`matched`/`mismatch`) |
+| `check_differences(check_id, a, b, c, kind)` | vom Prüfer zusätzlich gefunden (`missing`) bzw. nur im Bestand (`extra`) |
 
-Jeder Bereich wird mit seinen Ziegeln in einer Transaktion geschrieben. Im WAL-Modus
+Jeder Bereich bzw. Prüfbereich wird in einer Transaktion geschrieben. Im WAL-Modus
 können Datenbankbetrachter während eines Laufs lesen. Beim Öffnen prüft die Ablage
-Kennung und Schemaversion, überlappende Bereiche, Ziegel außerhalb ihres Bereichs,
-fehlende Verweise und ob jeder Ziegel ein primitiver Euler-Ziegel ist; Änderungen
-von Hand, die diese Regeln verletzen, werden so erkannt.
+Kennung und Schemaversion, Reihennamen, Läufe passend zu ihrer Reihe, überlappende
+Bereiche je Reihe, Funde außerhalb ihres Bereichs, Prüfungen passend zu Bereich und
+Prüflauf, fehlende Verweise und ob jeder Ziegel ein primitiver Euler-Ziegel ist;
+Änderungen von Hand, die diese Regeln verletzen, werden so erkannt.
 
-Der Core legt dafür nur den Vertrag fest (`BrickSearchStore`, `BrickSearchCoverage`,
-`BrickSearchRun`, `BrickSearchConfiguration.remaining(after:)`); die SQLite-Ablage
-(`BrickStoreSQLite`, über das in macOS enthaltene `SQLite3`) und der gemeinsame Ablauf
-(`StoredSearch`) liegen in `Sources/Configuration`. Weitere Speichertechniken, etwa
+Der Core legt dafür nur den Vertrag fest (`BrickSearchStore`, `BrickSearchCheckStore`,
+`BrickSearchCoverage`, `BrickSearchRun`, `BrickSearchCheck`,
+`BrickSearchConfiguration.remaining(after:)`); die SQLite-Ablage (`BrickStoreSQLite`,
+über das in macOS enthaltene `SQLite3`), der Ablageort (`StoreLocation`) und die
+gemeinsamen Abläufe (`StoredSearch`, `StoredCheck`) liegen in `Sources/Configuration`. Weitere Speichertechniken, etwa
 MariaDB, setzen dasselbe Protokoll um.
 
 Den Git-Stand (`EulerCore.gitRevision`, z. B. `v0.2.2-119-gbd00f6dabe52-dirty`) schreibt

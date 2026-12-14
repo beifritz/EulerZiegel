@@ -4,6 +4,33 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Zentrale Dev-Datenbank (Schema 3) und Prüfläufe [VI]:
+  - Entscheidungen [VI]: eine zentrale Datenbank für `develop` und Experimente im
+    Projektordner, nicht in git; bestehende Einzelablagen werden nicht übernommen, sondern
+    neu gerechnet; ein Prüfverfahren rechnet abgelegte Bereiche nach und vergleicht direkt
+    mit dem Bestand, nur das Ergebnis wird abgelegt; ohne `--store` läuft alles ohne
+    Datenbank.
+  - Festlegungen [CA]: Ort `<Projekt>/Daten/dev.sqlite` (`/Daten/` in `.gitignore`); die
+    Build-Phase heißt jetzt „Build-Info“ und schreibt zusätzlich `EZProjectDirectory`;
+    `EULERZIEGEL_STORE` ersetzt nur den Ort. Geprüft werden Bereiche ohne bestandene
+    Prüfung durch dasselbe Verfahren mit denselben Optionen; die Untergrenze stammt von
+    der Reihe. Prüfung der eigenen Reihe ist erlaubt und wird als Hinweis gemeldet.
+  - Core: `BrickSearchCheck` (Vergleich je Bereich: fehlende/überzählige primitive Ziegel),
+    Protokoll `BrickSearchCheckStore`, `BrickSearchRun.checkedSeries`.
+    `BrickSearchStore` bleibt unverändert.
+  - SQLite-Schema 3: Tabellen `series`, `runs` (mit `kind`), `ranges` je Reihe, `bricks`
+    (jeder Ziegel einmal), `findings`, `checks`, `check_differences`; Fremdschlüssel aktiv;
+    erweiterte Prüfung beim Öffnen. Schema 1 und 2 werden abgelehnt; die Migration 1 → 2
+    entfällt, das Migrationsgerüst bleibt.
+  - Configuration: `StoreLocation`, `StoredCheck`; CLI `--store` mit optionalem Pfad,
+    `--check <id|Name>` (Exit-Code 1 bei Abweichung), `--series`.
+  - AGENTS.md: Regel zur zentralen Dev-Datenbank und zu Schema-Experimenten.
+  - Prüfung: 389 Tests grün (u. a. neue `CheckTests`: Abweichung nach gelöschtem Fund,
+    Abbruch und Fortsetzung, Ablehnungen); Release-Kontrollwerte bis 10 Mio. unverändert;
+    zentrale Datenbank bis 20 Mio. mit zwei Reihen gefüllt und gegenseitig geprüft
+    (siehe Forschungslog). Brute Force als Prüfer ist bei Bereichen zu 1 Mio. zu
+    langsam; in den Tests prüft Brute Force direkt bis 700.
+
 - Git-Stand je Lauf [VI]:
   - Build-Phase „Git-Stand“ im Core-Target schreibt `git describe --tags --always
     --dirty` als `EZGitRevision` in das Info.plist des Frameworks (nach dessen

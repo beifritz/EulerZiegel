@@ -2,37 +2,52 @@ import EulerZiegelCore
 import Foundation
 import SQLite3
 
-/// Ergebnisablage als SQLite-Datenbank für genau eine Ergebnisreihe.
+/// Ergebnisablage als SQLite-Datenbank für beliebig viele Ergebnisreihen.
 ///
-/// Tabellen (Schemaversion 2, Spaltennamen auch in MariaDB gültig):
-/// - `meta(key, value)`: `series` = Ergebnisreihe, z. B. `euclid/side-pairs generator=mn ab 1`.
-/// - `runs`: Lauf mit Kennung, Profilname, Suchvertrag, Git-Stand, Start, Dauer und Status.
-/// - `ranges(start_edge, end_edge, run_id)`: abgeschlossene Bereiche größter Kanten.
-/// - `bricks(a, b, c, range_start)`: primitive Ziegel, kanonisch `a > b > c`.
+/// Tabellen (Schemaversion 3, Spaltennamen und Typen auch für MariaDB gewählt):
+/// - `meta(key, value)`: Angaben zur Datenbank.
+/// - `series`: Ergebnisreihen (Suchweg, Optionen, Untergrenze), z. B. `euclid/side-pairs generator=mn ab 1`.
+/// - `runs`: Such- und Prüfläufe mit Vertrag, Git-Stand, Start, Dauer und Status.
+/// - `ranges`: abgeschlossene Bereiche größter Kanten je Reihe.
+/// - `bricks`: primitive Ziegel, kanonisch `a > b > c`, jeder genau einmal.
+/// - `findings`: welche Reihe welchen Ziegel in welchem Bereich gefunden hat.
+/// - `checks`, `check_differences`: Prüfergebnisse je Bereich und abweichende Ziegel.
 ///
-/// Ältere Schemaversionen werden beim Öffnen schrittweise migriert (`migrations`).
-/// Jeder Bereich wird mit seinen Ziegeln in einer Transaktion geschrieben; im WAL-Modus
+/// Jeder Bereich bzw. Prüfbereich wird in einer Transaktion geschrieben; im WAL-Modus
 /// können andere Programme (z. B. ein Datenbankbetrachter) während eines Laufs lesen.
 /// Für einen Schreiber gedacht. Die Verbindung wird serialisiert geöffnet
 /// (`SQLITE_OPEN_FULLMUTEX`), daher ist die Klasse über Tasks hinweg nutzbar.
-final class BrickStoreSQLite: BrickSearchStore, @unchecked Sendable {
+final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
     /// Kennung im Dateikopf (`PRAGMA application_id`), ASCII „EZbr“.
     static let applicationID: Int32 = 0x455A_6272
     /// Aktuelle Schemaversion (`PRAGMA user_version`).
-    static let schemaVersion: Int32 = 2
+    static let schemaVersion: Int32 = 3
 
     /// Migrationen je Ausgangsversion; Eintrag `n` hebt Version `n` auf `n + 1`.
-    private static let migrations: [Int: [String]] = [
-        // 1 → 2: Git-Stand je Lauf; ältere Läufe bleiben ohne Angabe (NULL).
-        1: ["ALTER TABLE runs ADD COLUMN git_revision TEXT"]
-    ]
+    /// Versionen 1 und 2 (eine Datei je Reihe) werden nicht migriert, sondern neu gerechnet.
+    private static let migrations: [Int: [String]] = [:]
+    /// Älteste Version, die noch migriert wird.
+    private static let oldestSupportedVersion = 3
+
+    /// Eine Ergebnisreihe mit Kennung und Abdeckung.
+    struct Series: Equatable {
+        let id: Int
+        let name: String
+        let path: String
+        let options: BrickSearchOptions
+        let lowerEdge: Edge
+        let ranges: Int
+        let upperEdge: Edge?
+        let bricks: Int
+        let checkedRanges: Int
+    }
 
     let url: URL
     private let db: OpaquePointer
 
     /// Öffnet eine vorhandene Ablage oder legt eine neue an und prüft ihren Bestand.
-    /// - Parameter url: Pfad der Datenbankdatei.
-    /// - Throws: `BrickSearchStoreError` bei fremder Datei, anderer Schemaversion oder widersprüchlichem Bestand.
+    /// - Parameter url: Pfad der Datenbankdatei; der Ordner muss existieren.
+    /// - Throws: `BrickSearchStoreError` bei fremder Datei, alter Schemaversion oder widersprüchlichem Bestand.
     init(url: URL) throws {
         self.url = url
         var handle: OpaquePointer?
@@ -45,6 +60,7 @@ final class BrickStoreSQLite: BrickSearchStore, @unchecked Sendable {
         db = handle
         do {
             try execute("PRAGMA foreign_keys = ON")
+            sqlite3_busy_timeout(db, 5_000)
             try prepareSchema()
             try check()
         } catch {
@@ -69,53 +85,19 @@ final class BrickStoreSQLite: BrickSearchStore, @unchecked Sendable {
             try transaction {
                 try execute("PRAGMA application_id = \(Self.applicationID)")
                 try execute("PRAGMA user_version = \(Self.schemaVersion)")
-                try execute("""
-                    CREATE TABLE meta (
-                        key VARCHAR(64) PRIMARY KEY,
-                        value TEXT NOT NULL
-                    )
-                    """)
-                try execute("""
-                    CREATE TABLE runs (
-                        id CHAR(36) PRIMARY KEY,
-                        profile_name TEXT NOT NULL,
-                        path TEXT NOT NULL,
-                        options TEXT NOT NULL,
-                        lower_edge BIGINT NOT NULL,
-                        upper_edge BIGINT NOT NULL,
-                        core_version TEXT NOT NULL,
-                        git_revision TEXT,
-                        started_at TEXT NOT NULL,
-                        seconds DOUBLE,
-                        status VARCHAR(16) NOT NULL CHECK (status IN ('running', 'finished', 'cancelled', 'failed'))
-                    )
-                    """)
-                try execute("""
-                    CREATE TABLE ranges (
-                        start_edge BIGINT PRIMARY KEY,
-                        end_edge BIGINT NOT NULL CHECK (end_edge >= start_edge),
-                        run_id CHAR(36) NOT NULL REFERENCES runs(id)
-                    )
-                    """)
-                try execute("""
-                    CREATE TABLE bricks (
-                        a BIGINT NOT NULL,
-                        b BIGINT NOT NULL,
-                        c BIGINT NOT NULL,
-                        range_start BIGINT NOT NULL REFERENCES ranges(start_edge),
-                        PRIMARY KEY (a, b, c),
-                        CHECK (a > b AND b > c AND c > 0)
-                    )
-                    """)
-                try execute("CREATE INDEX bricks_range ON bricks(range_start)")
-                try execute("CREATE INDEX ranges_run ON ranges(run_id)")
+                for statement in Self.schema { try execute(statement) }
+                try execute("INSERT INTO meta (key, value) VALUES ('created_by', ?)", [.text(EulerCore.version)])
             }
             return
         }
         guard applicationID == Int(Self.applicationID) else {
             throw BrickSearchStoreError.inconsistent("keine EulerZiegel-Ablage (application_id \(applicationID))")
         }
-        guard (1...Int(Self.schemaVersion)).contains(version) else {
+        guard version >= Self.oldestSupportedVersion else {
+            throw BrickSearchStoreError.inconsistent(
+                "Schemaversion \(version) ist eine frühere Einzelablage je Reihe; bitte in eine neue Datenbank neu rechnen")
+        }
+        guard version <= Int(Self.schemaVersion) else {
             throw BrickSearchStoreError.inconsistent("Schemaversion \(version), unterstützt bis \(Self.schemaVersion)")
         }
         for from in version..<Int(Self.schemaVersion) {
@@ -129,25 +111,133 @@ final class BrickStoreSQLite: BrickSearchStore, @unchecked Sendable {
         }
     }
 
+    /// Tabellen der aktuellen Schemaversion.
+    private static let schema = [
+        """
+        CREATE TABLE meta (
+            key VARCHAR(64) PRIMARY KEY,
+            value TEXT NOT NULL
+        )
+        """,
+        """
+        CREATE TABLE series (
+            id INTEGER PRIMARY KEY,
+            name VARCHAR(255) NOT NULL UNIQUE,
+            path VARCHAR(64) NOT NULL,
+            options TEXT NOT NULL,
+            lower_edge BIGINT NOT NULL
+        )
+        """,
+        """
+        CREATE TABLE runs (
+            id CHAR(36) PRIMARY KEY,
+            kind VARCHAR(8) NOT NULL CHECK (kind IN ('search', 'check')),
+            series_id INTEGER NOT NULL REFERENCES series(id),
+            path VARCHAR(64) NOT NULL,
+            options TEXT NOT NULL,
+            lower_edge BIGINT NOT NULL,
+            upper_edge BIGINT NOT NULL,
+            profile_name TEXT NOT NULL,
+            core_version TEXT NOT NULL,
+            git_revision TEXT,
+            started_at VARCHAR(32) NOT NULL,
+            seconds DOUBLE,
+            status VARCHAR(16) NOT NULL CHECK (status IN ('running', 'finished', 'cancelled', 'failed'))
+        )
+        """,
+        """
+        CREATE TABLE ranges (
+            series_id INTEGER NOT NULL REFERENCES series(id),
+            start_edge BIGINT NOT NULL,
+            end_edge BIGINT NOT NULL CHECK (end_edge >= start_edge),
+            run_id CHAR(36) NOT NULL REFERENCES runs(id),
+            PRIMARY KEY (series_id, start_edge)
+        )
+        """,
+        """
+        CREATE TABLE bricks (
+            a BIGINT NOT NULL,
+            b BIGINT NOT NULL,
+            c BIGINT NOT NULL,
+            PRIMARY KEY (a, b, c),
+            CHECK (a > b AND b > c AND c > 0)
+        )
+        """,
+        """
+        CREATE TABLE findings (
+            series_id INTEGER NOT NULL,
+            a BIGINT NOT NULL,
+            b BIGINT NOT NULL,
+            c BIGINT NOT NULL,
+            range_start BIGINT NOT NULL,
+            PRIMARY KEY (series_id, a, b, c),
+            FOREIGN KEY (a, b, c) REFERENCES bricks(a, b, c),
+            FOREIGN KEY (series_id, range_start) REFERENCES ranges(series_id, start_edge)
+        )
+        """,
+        """
+        CREATE TABLE checks (
+            id INTEGER PRIMARY KEY,
+            run_id CHAR(36) NOT NULL REFERENCES runs(id),
+            series_id INTEGER NOT NULL,
+            start_edge BIGINT NOT NULL,
+            end_edge BIGINT NOT NULL,
+            result VARCHAR(8) NOT NULL CHECK (result IN ('matched', 'mismatch')),
+            stored INTEGER NOT NULL,
+            missing INTEGER NOT NULL,
+            extra INTEGER NOT NULL,
+            FOREIGN KEY (series_id, start_edge) REFERENCES ranges(series_id, start_edge)
+        )
+        """,
+        """
+        CREATE TABLE check_differences (
+            check_id INTEGER NOT NULL REFERENCES checks(id),
+            a BIGINT NOT NULL,
+            b BIGINT NOT NULL,
+            c BIGINT NOT NULL,
+            kind VARCHAR(8) NOT NULL CHECK (kind IN ('missing', 'extra')),
+            PRIMARY KEY (check_id, a, b, c)
+        )
+        """,
+        "CREATE INDEX findings_range ON findings(series_id, range_start)",
+        "CREATE INDEX findings_brick ON findings(a, b, c)",
+        "CREATE INDEX ranges_run ON ranges(run_id)",
+        "CREATE INDEX checks_range ON checks(series_id, start_edge)"
+    ]
+
     /// Prüft Bestandsregeln, die das Schema allein nicht erzwingt, z. B. nach Bearbeitung in einem Datenbankbetrachter.
     private func check() throws {
-        if let series = try series() {
-            let foreign = try text("SELECT COUNT(*) FROM runs WHERE path || ' ' || options || ' ab ' || lower_edge <> ?", [.text(series)])
-            guard foreign == "0" else { throw BrickSearchStoreError.inconsistent("Läufe einer anderen Ergebnisreihe") }
-        }
+        let misnamed = try scalar("""
+            SELECT COUNT(*) FROM series WHERE name <> path || ' ' || options || ' ab ' || lower_edge
+            """) ?? 0
+        guard misnamed == 0 else { throw BrickSearchStoreError.inconsistent("Reihenname passt nicht zu Suchweg, Optionen und Untergrenze") }
+        let mismatchedRuns = try scalar("""
+            SELECT COUNT(*) FROM runs JOIN series ON runs.series_id = series.id
+            WHERE runs.kind = 'search' AND (runs.path <> series.path OR runs.options <> series.options OR runs.lower_edge <> series.lower_edge)
+            """) ?? 0
+        guard mismatchedRuns == 0 else { throw BrickSearchStoreError.inconsistent("Suchlauf gehört nicht zu seiner Reihe") }
         let overlaps = try scalar("""
             SELECT COUNT(*) FROM ranges r1 JOIN ranges r2
-            ON r1.start_edge < r2.start_edge AND r1.end_edge >= r2.start_edge
+            ON r1.series_id = r2.series_id AND r1.start_edge < r2.start_edge AND r1.end_edge >= r2.start_edge
             """) ?? 0
         guard overlaps == 0 else { throw BrickSearchStoreError.inconsistent("überlappende Bereiche") }
         let outside = try scalar("""
-            SELECT COUNT(*) FROM bricks JOIN ranges ON bricks.range_start = ranges.start_edge
-            WHERE bricks.a < ranges.start_edge OR bricks.a > ranges.end_edge
+            SELECT COUNT(*) FROM findings JOIN ranges
+            ON findings.series_id = ranges.series_id AND findings.range_start = ranges.start_edge
+            WHERE findings.a < ranges.start_edge OR findings.a > ranges.end_edge
             """) ?? 0
         guard outside == 0 else { throw BrickSearchStoreError.inconsistent("Ziegel außerhalb ihres Bereichs") }
+        let foreignChecks = try scalar("""
+            SELECT COUNT(*) FROM checks LEFT JOIN ranges
+            ON checks.series_id = ranges.series_id AND checks.start_edge = ranges.start_edge
+            LEFT JOIN runs ON checks.run_id = runs.id
+            WHERE ranges.end_edge IS NOT checks.end_edge OR runs.kind IS NOT 'check' OR runs.series_id IS NOT checks.series_id
+            """) ?? 0
+        guard foreignChecks == 0 else { throw BrickSearchStoreError.inconsistent("Prüfung passt nicht zu Bereich oder Prüflauf") }
         let dangling = try scalar("SELECT COUNT(*) FROM pragma_foreign_key_check") ?? 0
-        guard dangling == 0 else { throw BrickSearchStoreError.inconsistent("Verweise auf unbekannte Läufe oder Bereiche") }
-        for brick in try rawBricks() {
+        guard dangling == 0 else { throw BrickSearchStoreError.inconsistent("Verweise auf unbekannte Reihen, Läufe, Bereiche oder Ziegel") }
+        let bricks = try query("SELECT a, b, c FROM bricks", []) { ($0.int(0), $0.int(1), $0.int(2)) }
+        for brick in bricks {
             guard let valid = Brick(a: brick.0, b: brick.1, c: brick.2), valid.isPrimitive else {
                 throw BrickSearchStoreError.inconsistent("Ziegel (\(brick.0), \(brick.1), \(brick.2)) ist kein primitiver Euler-Ziegel")
             }
@@ -157,27 +247,31 @@ final class BrickStoreSQLite: BrickSearchStore, @unchecked Sendable {
     // MARK: BrickSearchStore
 
     func coverage(for contract: BrickSearchContract) throws -> BrickSearchCoverage {
-        if let series = try series(), series != contract.series {
-            throw BrickSearchStoreError.incompatibleContract(stored: series, requested: contract.series)
-        }
-        return try BrickSearchCoverage(ranges().map(\.edges))
+        guard let series = try seriesID(contract.series) else { return BrickSearchCoverage() }
+        return try BrickSearchCoverage(ranges(seriesID: series).map(\.edges))
     }
 
     func begin(_ run: BrickSearchRun) throws {
         try transaction {
-            if let series = try series() {
-                guard series == run.contract.series else {
-                    throw BrickSearchStoreError.incompatibleContract(stored: series, requested: run.contract.series)
-                }
+            let series: Int
+            if let checked = run.checkedSeries {
+                guard let id = try seriesID(checked) else { throw BrickSearchStoreError.inconsistent("unbekannte Reihe \(checked)") }
+                series = id
+            } else if let id = try seriesID(run.contract.series) {
+                series = id
             } else {
-                try execute("INSERT INTO meta (key, value) VALUES ('series', ?)", [.text(run.contract.series)])
+                try execute("INSERT INTO series (name, path, options, lower_edge) VALUES (?, ?, ?, ?)",
+                            [.text(run.contract.series), .text(run.contract.path),
+                             .text(Self.optionsText(run.contract.options)), .int(run.contract.lowerEdge)])
+                series = Int(sqlite3_last_insert_rowid(db))
             }
             try execute("""
-                INSERT INTO runs (id, profile_name, path, options, lower_edge, upper_edge, core_version, git_revision,
-                                  started_at, seconds, status)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
-                """, [.text(run.id.uuidString), .text(run.profileName), .text(run.contract.path),
-                      .text(Self.optionsText(run.contract.options)), .int(run.contract.lowerEdge), .int(run.contract.upperEdge),
+                INSERT INTO runs (id, kind, series_id, path, options, lower_edge, upper_edge, profile_name, core_version,
+                                  git_revision, started_at, seconds, status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
+                """, [.text(run.id.uuidString), .text(run.checkedSeries == nil ? "search" : "check"), .int(series),
+                      .text(run.contract.path), .text(Self.optionsText(run.contract.options)),
+                      .int(run.contract.lowerEdge), .int(run.contract.upperEdge), .text(run.profileName),
                       .text(run.contract.coreVersion), run.gitRevision.map(Value.text) ?? .null,
                       .text(run.startedAt.formatted(.iso8601)), .text(run.status.rawValue)])
         }
@@ -185,17 +279,19 @@ final class BrickStoreSQLite: BrickSearchStore, @unchecked Sendable {
 
     func record(_ batch: BrickSearchBatch, run: UUID) throws {
         try transaction {
-            guard try text("SELECT status FROM runs WHERE id = ?", [.text(run.uuidString)]) != nil else {
+            guard let series = try scalar("SELECT series_id FROM runs WHERE id = ? AND kind = 'search'", [.text(run.uuidString)]) else {
                 throw BrickSearchStoreError.unknownRun(run)
             }
-            let overlapping = try scalar("SELECT COUNT(*) FROM ranges WHERE start_edge <= ? AND end_edge >= ?",
-                                         [.int(batch.edges.upperBound), .int(batch.edges.lowerBound)]) ?? 0
+            let overlapping = try scalar("""
+                SELECT COUNT(*) FROM ranges WHERE series_id = ? AND start_edge <= ? AND end_edge >= ?
+                """, [.int(series), .int(batch.edges.upperBound), .int(batch.edges.lowerBound)]) ?? 0
             guard overlapping == 0 else { throw BrickSearchStoreError.overlappingRange(batch.edges) }
-            try execute("INSERT INTO ranges (start_edge, end_edge, run_id) VALUES (?, ?, ?)",
-                        [.int(batch.edges.lowerBound), .int(batch.edges.upperBound), .text(run.uuidString)])
+            try execute("INSERT INTO ranges (series_id, start_edge, end_edge, run_id) VALUES (?, ?, ?, ?)",
+                        [.int(series), .int(batch.edges.lowerBound), .int(batch.edges.upperBound), .text(run.uuidString)])
             for brick in batch.bricks where brick.isPrimitive {
-                try execute("INSERT INTO bricks (a, b, c, range_start) VALUES (?, ?, ?, ?)",
-                            [.int(brick.a), .int(brick.b), .int(brick.c), .int(batch.edges.lowerBound)])
+                try execute("INSERT OR IGNORE INTO bricks (a, b, c) VALUES (?, ?, ?)", [.int(brick.a), .int(brick.b), .int(brick.c)])
+                try execute("INSERT INTO findings (series_id, a, b, c, range_start) VALUES (?, ?, ?, ?, ?)",
+                            [.int(series), .int(brick.a), .int(brick.b), .int(brick.c), .int(batch.edges.lowerBound)])
             }
         }
     }
@@ -206,26 +302,101 @@ final class BrickStoreSQLite: BrickSearchStore, @unchecked Sendable {
         guard sqlite3_changes(db) == 1 else { throw BrickSearchStoreError.unknownRun(run) }
     }
 
-    // MARK: Lesen
+    // MARK: BrickSearchCheckStore
 
-    /// Ergebnisreihe des Bestands; nil bei neuer Ablage.
-    func series() throws -> String? {
-        try text("SELECT value FROM meta WHERE key = 'series'")
+    func uncheckedRanges(series: String, checker: BrickSearchContract) throws -> [ClosedRange<Edge>] {
+        guard let id = try seriesID(series) else { throw BrickSearchStoreError.inconsistent("unbekannte Reihe \(series)") }
+        return try query("""
+            SELECT start_edge, end_edge FROM ranges r
+            WHERE r.series_id = ? AND NOT EXISTS (
+                SELECT 1 FROM checks JOIN runs ON checks.run_id = runs.id
+                WHERE checks.series_id = r.series_id AND checks.start_edge = r.start_edge
+                  AND checks.result = 'matched' AND runs.path = ? AND runs.options = ?)
+            ORDER BY start_edge
+            """, [.int(id), .text(checker.path), .text(Self.optionsText(checker.options))]) { $0.int(0)...$0.int(1) }
     }
 
-    /// Abgelegte Bereiche aufsteigend mit Laufkennung.
-    func ranges() throws -> [(edges: ClosedRange<Edge>, run: UUID)] {
-        try query("SELECT start_edge, end_edge, run_id FROM ranges ORDER BY start_edge") { row in
+    func storedBricks(series: String, in range: ClosedRange<Edge>) throws -> [Brick] {
+        guard let id = try seriesID(series) else { throw BrickSearchStoreError.inconsistent("unbekannte Reihe \(series)") }
+        return try brickRows("SELECT a, b, c FROM findings WHERE series_id = ? AND range_start = ? ORDER BY a, b, c",
+                             [.int(id), .int(range.lowerBound)])
+    }
+
+    func record(_ check: BrickSearchCheck, run: UUID) throws {
+        try transaction {
+            guard let series = try scalar("SELECT series_id FROM runs WHERE id = ? AND kind = 'check'", [.text(run.uuidString)]) else {
+                throw BrickSearchStoreError.unknownRun(run)
+            }
+            guard try scalar("SELECT end_edge FROM ranges WHERE series_id = ? AND start_edge = ?",
+                             [.int(series), .int(check.edges.lowerBound)]) == check.edges.upperBound else {
+                throw BrickSearchStoreError.inconsistent("Prüfbereich \(check.edges) ist kein abgelegter Bereich")
+            }
+            try execute("""
+                INSERT INTO checks (run_id, series_id, start_edge, end_edge, result, stored, missing, extra)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """, [.text(run.uuidString), .int(series), .int(check.edges.lowerBound), .int(check.edges.upperBound),
+                      .text(check.isMatch ? "matched" : "mismatch"), .int(check.stored), .int(check.missing.count), .int(check.extra.count)])
+            let checkID = Int(sqlite3_last_insert_rowid(db))
+            for (kind, bricks) in [("missing", check.missing), ("extra", check.extra)] {
+                for brick in bricks {
+                    try execute("INSERT INTO check_differences (check_id, a, b, c, kind) VALUES (?, ?, ?, ?, ?)",
+                                [.int(checkID), .int(brick.a), .int(brick.b), .int(brick.c), .text(kind)])
+                }
+            }
+        }
+    }
+
+    // MARK: Lesen
+
+    /// Kennung einer Reihe; nil, wenn sie nicht existiert.
+    func seriesID(_ name: String) throws -> Int? {
+        try scalar("SELECT id FROM series WHERE name = ?", [.text(name)])
+    }
+
+    /// Alle Reihen mit Abdeckung und Prüfstand, nach Kennung.
+    func series() throws -> [Series] {
+        try query("""
+            SELECT s.id, s.name, s.path, s.options, s.lower_edge,
+                   (SELECT COUNT(*) FROM ranges r WHERE r.series_id = s.id),
+                   (SELECT MAX(end_edge) FROM ranges r WHERE r.series_id = s.id),
+                   (SELECT COUNT(*) FROM findings f WHERE f.series_id = s.id),
+                   (SELECT COUNT(DISTINCT start_edge) FROM checks c WHERE c.series_id = s.id AND c.result = 'matched')
+            FROM series s ORDER BY s.id
+            """) { row in
+            Series(id: row.int(0), name: row.text(1), path: row.text(2), options: Self.options(row.text(3)),
+                   lowerEdge: row.int(4), ranges: row.int(5), upperEdge: row.isNull(6) ? nil : row.int(6),
+                   bricks: row.int(7), checkedRanges: row.int(8))
+        }
+    }
+
+    /// Sucht eine Reihe über ihre Kennung (Zahl) oder ihren Namen.
+    /// - Parameter reference: z. B. `1` oder `euclid/side-pairs generator=mn ab 1`.
+    /// - Returns: Reihe oder nil.
+    func series(_ reference: String) throws -> Series? {
+        let all = try series()
+        if let id = Int(reference) { return all.first { $0.id == id } }
+        return all.first { $0.name == reference }
+    }
+
+    /// Abgelegte Bereiche einer Reihe aufsteigend mit Laufkennung.
+    func ranges(series name: String) throws -> [(edges: ClosedRange<Edge>, run: UUID)] {
+        guard let id = try seriesID(name) else { return [] }
+        return try ranges(seriesID: id)
+    }
+
+    private func ranges(seriesID: Int) throws -> [(edges: ClosedRange<Edge>, run: UUID)] {
+        try query("SELECT start_edge, end_edge, run_id FROM ranges WHERE series_id = ? ORDER BY start_edge", [.int(seriesID)]) { row in
             guard let run = UUID(uuidString: row.text(2)) else { throw BrickSearchStoreError.inconsistent("Laufkennung \(row.text(2))") }
             return (row.int(0)...row.int(1), run)
         }
     }
 
-    /// Läufe in Startreihenfolge.
+    /// Läufe in Startreihenfolge; Prüfläufe tragen die geprüfte Reihe.
     func runs() throws -> [BrickSearchRun] {
         try query("""
-            SELECT id, profile_name, path, options, lower_edge, upper_edge, core_version, started_at, seconds, status, git_revision
-            FROM runs ORDER BY started_at, rowid
+            SELECT r.id, r.profile_name, r.path, r.options, r.lower_edge, r.upper_edge, r.core_version, r.started_at,
+                   r.seconds, r.status, r.git_revision, r.kind, s.name
+            FROM runs r JOIN series s ON r.series_id = s.id ORDER BY r.started_at, r.rowid
             """) { row in
             guard let id = UUID(uuidString: row.text(0)), let started = try? Date(row.text(7), strategy: .iso8601),
                   let status = BrickSearchRunStatus(rawValue: row.text(9)) else {
@@ -234,20 +405,49 @@ final class BrickStoreSQLite: BrickSearchStore, @unchecked Sendable {
             let contract = BrickSearchContract(path: row.text(2), options: Self.options(row.text(3)),
                                                edges: row.int(4)...row.int(5), coreVersion: row.text(6))
             var run = BrickSearchRun(id: id, profileName: row.text(1), contract: contract, startedAt: started,
-                                     gitRevision: row.isNull(10) ? nil : row.text(10))
+                                     gitRevision: row.isNull(10) ? nil : row.text(10),
+                                     checkedSeries: row.text(11) == "check" ? row.text(12) : nil)
             run.seconds = row.isNull(8) ? nil : row.double(8)
             run.status = status
             return run
         }
     }
 
-    /// Alle abgelegten primitiven Ziegel, aufsteigend.
-    func bricks() throws -> [Brick] {
-        try rawBricks().compactMap { Brick(a: $0.0, b: $0.1, c: $0.2) }
+    /// Primitive Ziegel einer Reihe, aufsteigend.
+    func bricks(series name: String) throws -> [Brick] {
+        guard let id = try seriesID(name) else { return [] }
+        return try brickRows("SELECT a, b, c FROM findings WHERE series_id = ? ORDER BY a, b, c", [.int(id)])
     }
 
-    private func rawBricks() throws -> [(Edge, Edge, Edge)] {
-        try query("SELECT a, b, c FROM bricks ORDER BY a, b, c") { ($0.int(0), $0.int(1), $0.int(2)) }
+    /// Alle verschiedenen primitiven Ziegel der Ablage, aufsteigend.
+    func allBricks() throws -> [Brick] {
+        try brickRows("SELECT a, b, c FROM bricks ORDER BY a, b, c")
+    }
+
+    /// Prüfergebnisse einer Reihe in Ablagereihenfolge.
+    func checks(series name: String) throws -> [(run: UUID, check: BrickSearchCheck)] {
+        guard let id = try seriesID(name) else { return [] }
+        let rows = try query("""
+            SELECT id, run_id, start_edge, end_edge FROM checks WHERE series_id = ? ORDER BY id
+            """, [.int(id)]) { ($0.int(0), $0.text(1), $0.int(2)...$0.int(3)) }
+        return try rows.map { checkID, run, edges in
+            let stored = try brickRows("SELECT a, b, c FROM findings WHERE series_id = ? AND range_start = ?", [.int(id), .int(edges.lowerBound)])
+            let missing = try brickRows("SELECT a, b, c FROM check_differences WHERE check_id = ? AND kind = 'missing'", [.int(checkID)])
+            let extra = Set(try brickRows("SELECT a, b, c FROM check_differences WHERE check_id = ? AND kind = 'extra'", [.int(checkID)]))
+            // Prüfergebnis aus Bestand und Abweichungen wiederherstellen.
+            let found = stored.filter { !extra.contains($0) } + missing
+            guard let runID = UUID(uuidString: run) else { throw BrickSearchStoreError.inconsistent("Laufkennung \(run)") }
+            return (runID, BrickSearchCheck(edges: edges, stored: stored, found: found))
+        }
+    }
+
+    private func brickRows(_ sql: String, _ values: [Value] = []) throws -> [Brick] {
+        try query(sql, values) { row in
+            guard let brick = Brick(a: row.int(0), b: row.int(1), c: row.int(2)) else {
+                throw BrickSearchStoreError.inconsistent("Ziegel (\(row.int(0)), \(row.int(1)), \(row.int(2)))")
+            }
+            return brick
+        }
     }
 
     // MARK: Optionstext

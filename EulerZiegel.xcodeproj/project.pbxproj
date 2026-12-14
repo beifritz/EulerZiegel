@@ -132,12 +132,14 @@
 			membershipExceptions = (
 				Configuration/AddOnCatalog.swift,
 				Configuration/BrickStoreSQLite.swift,
-				Configuration/StoredSearch.swift,
 				Configuration/CapabilityText.swift,
 				Configuration/FilterStatisticsText.swift,
 				Configuration/RunDurationFormat.swift,
 				Configuration/RunProfile.swift,
 				Configuration/RunProfileStore.swift,
+				Configuration/StoredCheck.swift,
+				Configuration/StoredSearch.swift,
+				Configuration/StoreLocation.swift,
 				GUI/Assets.xcassets,
 				GUI/EulerZiegelApp/EulerZiegelApp.swift,
 				GUI/EulerZiegelApp/ScanView.swift,
@@ -198,12 +200,14 @@
 				CLI/CLIOptions.swift,
 				Configuration/AddOnCatalog.swift,
 				Configuration/BrickStoreSQLite.swift,
-				Configuration/StoredSearch.swift,
 				Configuration/CapabilityText.swift,
 				Configuration/FilterStatisticsText.swift,
 				Configuration/RunDurationFormat.swift,
 				Configuration/RunProfile.swift,
 				Configuration/RunProfileStore.swift,
+				Configuration/StoredCheck.swift,
+				Configuration/StoredSearch.swift,
+				Configuration/StoreLocation.swift,
 				GUI/EulerZiegelApp/ScanViewModel.swift,
 			);
 			target = 9F0F11C2307D61800086ED38 /* EulerZiegelCoreTests */;
@@ -341,7 +345,7 @@
 				9F0F11B5307D61800086ED38 /* Sources */,
 				9F0F11B6307D61800086ED38 /* Frameworks */,
 				9F0F11B7307D61800086ED38 /* Resources */,
-				A1242026101900000000E701 /* Git-Stand */,
+				A1242026101900000000E701 /* Build-Info */,
 			);
 			buildRules = (
 			);
@@ -531,7 +535,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		A1242026101900000000E701 /* Git-Stand */ = {
+		A1242026101900000000E701 /* Build-Info */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -542,15 +546,15 @@
 			inputPaths = (
 				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
 			);
-			name = "Git-Stand";
+			name = "Build-Info";
 			outputFileListPaths = (
 			);
 			outputPaths = (
-				"$(DERIVED_FILE_DIR)/GitRevision.stamp",
+				"$(DERIVED_FILE_DIR)/BuildInfo.stamp",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Schreibt den Git-Stand des Quellbaums in das gebaute Info.plist (Schlüssel EZGitRevision); läuft nach dessen Erzeugung.\nset -e\nREVISION=$(git -C \"$SRCROOT\" describe --tags --always --dirty --abbrev=12 2>/dev/null || echo \"\")\nPLIST=\"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"\n/usr/libexec/PlistBuddy -c \"Delete :EZGitRevision\" \"$PLIST\" >/dev/null 2>&1 || true\n/usr/libexec/PlistBuddy -c \"Add :EZGitRevision string $REVISION\" \"$PLIST\"\ntouch \"$DERIVED_FILE_DIR/GitRevision.stamp\"\n";
+			shellScript = "# Schreibt Git-Stand (EZGitRevision) und Projektordner (EZProjectDirectory) in das gebaute Info.plist; läuft nach dessen Erzeugung.\nset -e\nREVISION=$(git -C \"$SRCROOT\" describe --tags --always --dirty --abbrev=12 2>/dev/null || echo \"\")\nPLIST=\"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"\n/usr/libexec/PlistBuddy -c \"Delete :EZGitRevision\" \"$PLIST\" >/dev/null 2>&1 || true\n/usr/libexec/PlistBuddy -c \"Add :EZGitRevision string $REVISION\" \"$PLIST\"\n/usr/libexec/PlistBuddy -c \"Delete :EZProjectDirectory\" \"$PLIST\" >/dev/null 2>&1 || true\n/usr/libexec/PlistBuddy -c \"Add :EZProjectDirectory string $SRCROOT\" \"$PLIST\"\ntouch \"$DERIVED_FILE_DIR/BuildInfo.stamp\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -619,7 +623,6 @@
 		9F0F11D1307D61800086ED38 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
@@ -638,6 +641,7 @@
 				DYLIB_CURRENT_VERSION = 1;
 				DYLIB_INSTALL_NAME_BASE = "@rpath";
 				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_OPTIMIZATION_LEVEL = 0;
@@ -682,7 +686,6 @@
 		9F0F11D2307D61800086ED38 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
@@ -702,6 +705,7 @@
 				DYLIB_INSTALL_NAME_BASE = "@rpath";
 				ENABLE_CODE_COVERAGE = NO;
 				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;

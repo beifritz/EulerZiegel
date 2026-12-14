@@ -69,6 +69,10 @@ public struct BrickSearchRun: Sendable, Codable, Equatable, Identifiable {
     public let startedAt: Date
     /// Git-Stand des ausführenden Builds; nil, wenn unbekannt.
     public let gitRevision: String?
+    /// Bei einem Prüflauf die geprüfte Ergebnisreihe; nil bei einem Suchlauf.
+    ///
+    /// Ein Prüflauf trägt den Vertrag des Prüfverfahrens und legt keine Funde ab.
+    public let checkedSeries: String?
     /// Dauer in Sekunden; nil, solange der Lauf nicht abgeschlossen ist.
     public var seconds: Double?
     /// Abschlussstatus.
@@ -81,13 +85,15 @@ public struct BrickSearchRun: Sendable, Codable, Equatable, Identifiable {
     ///   - contract: Suchvertrag des Laufs.
     ///   - startedAt: Startzeitpunkt.
     ///   - gitRevision: Git-Stand des Builds; standardmäßig `EulerCore.gitRevision`.
+    ///   - checkedSeries: Geprüfte Ergebnisreihe bei einem Prüflauf; nil bei einem Suchlauf.
     public init(id: UUID = UUID(), profileName: String, contract: BrickSearchContract, startedAt: Date = .now,
-                gitRevision: String? = EulerCore.gitRevision) {
+                gitRevision: String? = EulerCore.gitRevision, checkedSeries: String? = nil) {
         self.id = id
         self.profileName = profileName
         self.contract = contract
         self.startedAt = startedAt
         self.gitRevision = gitRevision
+        self.checkedSeries = checkedSeries
         self.seconds = nil
         self.status = .running
     }
@@ -151,12 +157,12 @@ extension BrickSearchConfiguration {
 /// Ergebnisablage für Läufe, abgeschlossene Bereiche und primitive Ziegel.
 ///
 /// Der Core legt nur diesen Vertrag fest; Speichertechniken (Datei, SQL) liegen außerhalb.
-/// Eine Ablage gehört zu genau einer Ergebnisreihe (`BrickSearchContract.series`).
+/// Eine Ablage kann mehrere Ergebnisreihen enthalten (`BrickSearchContract.series`).
 public protocol BrickSearchStore {
     /// Abgeschlossene Bereiche für einen Lauf mit diesem Vertrag.
     /// - Parameter contract: Vertrag des geplanten Laufs.
     /// - Returns: Abdeckung des Bestands; leer bei neuer Ablage.
-    /// - Throws: `BrickSearchStoreError.incompatibleContract`, wenn der Bestand nicht fortsetzbar ist.
+    /// - Throws: Lesefehler der Ablage.
     func coverage(for contract: BrickSearchContract) throws -> BrickSearchCoverage
 
     /// Hält einen begonnenen Lauf fest.
@@ -179,3 +185,60 @@ public protocol BrickSearchStore {
     /// - Throws: Bei unbekanntem Lauf oder Schreibfehlern.
     mutating func finish(run: UUID, seconds: Double, status: BrickSearchRunStatus) throws
 }
+
+/// Ergebnis der Prüfung eines abgelegten Bereichs durch ein anderes Verfahren.
+///
+/// Verglichen werden primitive Ziegel: `missing` fand der Prüfer, der Bestand nicht;
+/// `extra` steht im Bestand, der Prüfer fand ihn nicht.
+public struct BrickSearchCheck: Sendable, Equatable {
+    /// Geprüfter Bereich größter Kanten; entspricht einem abgelegten Bereich.
+    public let edges: ClosedRange<Edge>
+    /// Anzahl primitiver Ziegel im Bestand.
+    public let stored: Int
+    /// Vom Prüfer gefunden, im Bestand fehlend; aufsteigend.
+    public let missing: [Brick]
+    /// Im Bestand, vom Prüfer nicht gefunden; aufsteigend.
+    public let extra: [Brick]
+
+    /// Ob Bestand und Prüfer übereinstimmen.
+    public var isMatch: Bool { missing.isEmpty && extra.isEmpty }
+
+    /// Vergleicht Bestand und Prüfergebnis eines Bereichs.
+    /// - Parameters:
+    ///   - edges: Geprüfter Bereich.
+    ///   - stored: Primitive Ziegel im Bestand.
+    ///   - found: Ziegel des Prüfers; skalierte werden ignoriert.
+    public init(edges: ClosedRange<Edge>, stored: [Brick], found: [Brick]) {
+        let storedSet = Set(stored)
+        let foundSet = Set(found.filter(\.isPrimitive))
+        self.edges = edges
+        self.stored = storedSet.count
+        self.missing = foundSet.subtracting(storedSet).sorted()
+        self.extra = storedSet.subtracting(foundSet).sorted()
+    }
+}
+
+/// Ergebnisablage, die Prüfläufe gegen ihren Bestand unterstützt.
+public protocol BrickSearchCheckStore: BrickSearchStore {
+    /// Abgelegte Bereiche einer Reihe ohne bestandene Prüfung durch dieses Prüfverfahren.
+    /// - Parameters:
+    ///   - series: Geprüfte Ergebnisreihe.
+    ///   - checker: Vertrag des Prüfverfahrens; Suchweg und Optionen bestimmen „dieselbe Prüfung“.
+    /// - Returns: Bereiche aufsteigend.
+    /// - Throws: Bei unbekannter Reihe.
+    func uncheckedRanges(series: String, checker: BrickSearchContract) throws -> [ClosedRange<Edge>]
+
+    /// Primitive Ziegel einer Reihe in einem abgelegten Bereich.
+    /// - Parameters:
+    ///   - series: Ergebnisreihe.
+    ///   - range: Abgelegter Bereich.
+    /// - Returns: Ziegel aufsteigend.
+    func storedBricks(series: String, in range: ClosedRange<Edge>) throws -> [Brick]
+
+    /// Legt das Ergebnis eines geprüften Bereichs ab.
+    /// - Parameters:
+    ///   - check: Prüfergebnis.
+    ///   - run: Kennung des laufenden Prüflaufs.
+    mutating func record(_ check: BrickSearchCheck, run: UUID) throws
+}
+

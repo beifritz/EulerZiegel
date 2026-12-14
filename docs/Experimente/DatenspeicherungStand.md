@@ -30,7 +30,8 @@ Erster Umsetzungsschritt auf `develop`: öffentliche Bereichsauswahl im Core –
 nur gewählte Bereiche größter Kanten bei fester globaler Untergrenze berechnen.
 Unabhängig von der Speichertechnik; Grundlage jeder echten Fortsetzung.
 
-Umgesetzt auf `develop`: Bereichsauswahl und Ergebnisablage in SQLite (CLI `--store`),
+Umgesetzt auf `develop`: Bereichsauswahl, Ergebnisablage in SQLite als zentrale
+Datenbank mit mehreren Reihen und Prüfläufe (CLI `--store`, `--check`, `--series`),
 siehe README „Ergebnisablage“. Das Schema des Prototyps diente als Vorlage; sein Code
 wurde nicht übernommen. Offene Punkte stehen in `docs/ProjectNotes.md`.
 

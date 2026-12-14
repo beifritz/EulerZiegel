@@ -6,8 +6,16 @@ struct CLIOptions {
     let profile: RunProfile
     let configuration: BrickSearchConfiguration
     let showAll: Bool
-    /// Pfad der Ergebnisablage (`--store`); nil ohne Ablage.
+    /// Ob eine Ergebnisablage benutzt wird (`--store`, `--check`, `--series`); sonst keine Datenbank.
+    var usesStore = false
+    /// Eigener Pfad der Ablage (`--store <Datei>`); nil bedeutet die zentrale Datenbank.
     var storePath: String? = nil
+    /// Zu prüfende Reihe (`--check <id|Name>`); die Suchargumente beschreiben dann das Prüfverfahren.
+    var checkSeries: String? = nil
+    /// Nur die Reihen der Ablage auflisten (`--series`).
+    var listSeries = false
+    /// Ob die Obergrenze ausdrücklich gesetzt ist (`--end` oder Profil); sonst prüft `--check` alle Bereiche.
+    var hasExplicitEnd = false
 
     var start: Edge { profile.run.start }
     var end: Edge { profile.run.end }
@@ -21,7 +29,12 @@ struct CLIOptions {
         var profilePath: String?
         var hasSearchArguments = false
         var showAll = false
+        var usesStore = false
+        var storeGiven = false
         var storePath: String?
+        var checkSeries: String?
+        var listSeries = false
+        var hasExplicitEnd = false
         var addOnsOverride: Bool?
         // Einzelne Add-ons aus dem Katalog; werden nach dem Laden eines Profils angewandt.
         var addOnOverrides: [(inout RunProfile.AddOns) -> Void] = []
@@ -29,9 +42,23 @@ struct CLIOptions {
 
         while index < arguments.count {
             let argument = arguments[index]
-            if argument == "--all" {
-                showAll = true
+            if argument == "--all" || argument == "--series" {
+                if argument == "--all" { showAll = true } else { listSeries = true; usesStore = true }
                 index += 1
+                continue
+            }
+            // `--store` ohne Pfad (Ende oder folgendes `--…`) meint die zentrale Datenbank.
+            if argument == "--store" {
+                guard !storeGiven else { throw ProfileError(message: "--store nur einmal angeben.") }
+                storeGiven = true
+                usesStore = true
+                if index + 1 < arguments.count, !arguments[index + 1].hasPrefix("--") {
+                    guard !arguments[index + 1].isEmpty else { throw ProfileError(message: "Ablagepfad ist leer.") }
+                    storePath = arguments[index + 1]
+                    index += 2
+                } else {
+                    index += 1
+                }
                 continue
             }
             guard index + 1 < arguments.count else {
@@ -54,16 +81,19 @@ struct CLIOptions {
                 }
                 switch argument {
                 case "--start": profile.run.start = number
-                case "--end": profile.run.end = number
+                case "--end":
+                    profile.run.end = number
+                    hasExplicitEnd = true
                 case "--workers": profile.run.workers = number
                 default: profile.run.rangeSize = number
                 }
                 hasSearchArguments = true
-            case "--store":
-                guard storePath == nil, !value.isEmpty else {
-                    throw ProfileError(message: "Genau einen Ablagepfad angeben.")
+            case "--check":
+                guard checkSeries == nil, !value.isEmpty else {
+                    throw ProfileError(message: "Genau eine Reihe für --check angeben (id oder Name).")
                 }
-                storePath = value
+                checkSeries = value
+                usesStore = true
             case "--ranges":
                 profile.run.ranges = value == "all" ? nil : try RunProfile.EdgeRange.list(value)
                 hasSearchArguments = true
@@ -122,14 +152,20 @@ struct CLIOptions {
             profile = try RunProfileStore.load(
                 from: URL(fileURLWithPath: profilePath)
             )
+            hasExplicitEnd = true
         }
         if let addOnsOverride { profile.addOns.enabled = addOnsOverride }
         for override in addOnOverrides { override(&profile.addOns) }
         let configuration = try profile.configuration()
         // Mit Ablage bestimmt die Abdeckung die Bereiche; eine eigene Auswahl wäre mehrdeutig.
-        guard storePath == nil || profile.run.ranges == nil else {
-            throw ProfileError(message: "--store kann nicht mit einer Bereichsauswahl kombiniert werden; die Ablage rechnet fehlende Bereiche selbst.")
+        guard !usesStore || profile.run.ranges == nil else {
+            throw ProfileError(message: "--store, --check und --series können nicht mit einer Bereichsauswahl kombiniert werden; die Ablage bestimmt die Bereiche selbst.")
         }
-        return CLIOptions(profile: profile, configuration: configuration, showAll: showAll, storePath: storePath)
+        guard checkSeries == nil || !listSeries else {
+            throw ProfileError(message: "--check und --series nicht zusammen angeben.")
+        }
+        return CLIOptions(profile: profile, configuration: configuration, showAll: showAll, usesStore: usesStore,
+                          storePath: storePath, checkSeries: checkSeries, listSeries: listSeries,
+                          hasExplicitEnd: hasExplicitEnd)
     }
 }
