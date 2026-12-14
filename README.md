@@ -57,11 +57,11 @@ auf das Arbeitsverzeichnis des gestarteten Prozesses.
 Algorithmus und Ausführungsmodus sind getrennt wählbar:
 
 ```sh
-eulerziegel --end 1000 --algo euclid
-eulerziegel --end 1000 --algo brute-force --option parity=on --option residues=on --workers 4 --range-size 250
-eulerziegel --end 1000 --algo euclid --mode direct
-eulerziegel --end 1000 --algo brute-force --mode direct --option parity=on --option residues=on
-eulerziegel --end 1000 --algo gaussian --mode direct --option masks=all
+eulerziegel --ranges 1-1000 --algo euclid
+eulerziegel --ranges 1-1000 --algo brute-force --option parity=on --option residues=on --workers 4 --range-size 250
+eulerziegel --ranges 1-1000 --algo euclid --mode direct
+eulerziegel --ranges 1-1000 --algo brute-force --mode direct --option parity=on --option residues=on
+eulerziegel --ranges 1-1000 --algo gaussian --mode direct --option masks=all
 ```
 
 Standard: `--algo euclid --mode side-pairs`, alle Optionen auf Standard, ein Worker,
@@ -96,12 +96,13 @@ CLI-Zahleneingaben werden mit dem regionalen Zahlenformat von Foundation gelesen
 einen gültigen Zahlenanfang übernehmen: `1x` wird beispielsweise als `1`
 gelesen. Zahlen in
 GUI und CLI werden entsprechend dem Regionsformat ausgegeben. JSON-Profile
-enthalten weiterhin unformatierte Zahlen. `--workers` und `--range-size` erwarten positive ganze Zahlen. `--start`/`--end`
-wählen den Bereich der größten Kante `a`; `b` und `c` sind nur durch `--min-edge`
-(kleinste Kante `c`, Standard 1) begrenzt. `--start 1000 --end 2000` liefert also alle
-Ziegel mit `a` in 1000…2000, auch `(1440, 264, 170)`. `--ranges 201-300,801-1000` wählt
-statt `--start`/`--end` mehrere Bereiche von `a` (beides zusammen ist ein Fehler; siehe
-Bereichsauswahl unten). Ein `--min-edge` über 1 bildet eine eigene Ergebnisreihe und
+enthalten weiterhin unformatierte Zahlen. `--workers` und `--range-size` erwarten positive ganze Zahlen. `--ranges`
+wählt Bereiche der größten Kante `a` (Standard `1-100`), z. B. `--ranges 1-1000000` oder
+`--ranges 201-300,801-1000`; ein einzelner Wert `500` steht für `500-500`. `b` und `c`
+sind nur durch `--min-edge` (kleinste Kante `c`, Standard 1) begrenzt;
+`--ranges 1000-2000` liefert also alle Ziegel mit `a` in 1000…2000, auch
+`(1440, 264, 170)`. Bereiche müssen aufsteigend sein und dürfen sich nicht überlappen
+(siehe Bereichsauswahl unten). Ein `--min-edge` über 1 bildet eine eigene Ergebnisreihe und
 schließt Ziegel mit kleinerem `c` aus; wegen `c ≥ √(2a+1)` betrifft das nur
 `a ≤ (L²−1)/2`. Die Ausgabe nennt die Einstellungen und die Tripel-/Seitenpaaranzahl;
 nur direkte Brute Force liefert keinen Count. Seitenpaare entstehen pro Lauf,
@@ -215,12 +216,12 @@ Ohne `--store`, `--check` oder `--series` arbeitet die CLI ohne Datenbank.
 SQLite-Datenbank ab und rechnet beim nächsten Aufruf nur die fehlenden Bereiche:
 
 ```sh
-eulerziegel --end 5000000 --store                   # zentrale Datenbank, legt 1...5.000.000 ab
-eulerziegel --end 10000000 --store                  # rechnet nur 5.000.001...10.000.000
-eulerziegel --algo gaussian --end 10000000 --store  # zweite Ergebnisreihe in derselben Datenbank
+eulerziegel --ranges 1-5000000 --store                   # zentrale Datenbank, legt 1...5.000.000 ab
+eulerziegel --ranges 1-10000000 --store                  # rechnet nur 5.000.001...10.000.000
+eulerziegel --algo gaussian --ranges 1-10000000 --store  # zweite Ergebnisreihe in derselben Datenbank
 eulerziegel --series                                # Reihen mit Abdeckung und Prüfstand
 eulerziegel --check 1 --algo gaussian               # Reihe 1 mit Gauß nachrechnen und vergleichen
-eulerziegel --end 500000 --store eigene.sqlite      # eigene Datei statt zentraler Datenbank
+eulerziegel --ranges 1-500000 --store eigene.sqlite      # eigene Datei statt zentraler Datenbank
 ```
 
 `--store` ohne Pfad meint die zentrale Dev-Datenbank `<Projekt>/Daten/dev.sqlite`
@@ -234,7 +235,7 @@ neue Reihe. Je Lauf stehen Kennung, Art (`search`/`check`), Profilname, Suchvert
 (mit Core-Version), Git-Stand des Builds, Start, Dauer und Status (`running`,
 `finished`, `cancelled`, `failed`) in der Datenbank; jeder Bereich verweist auf seinen
 Lauf. Nach einem Abbruch (Ctrl-C) bleiben gelieferte Bereiche gültig, der nächste
-Aufruf ergänzt die Lücken. Mit `--start`/`--end` oder `--ranges` rechnet `--store` nur die
+Aufruf ergänzt die Lücken. `--store` rechnet nur die
 fehlenden Teile dieser Bereiche. Skalierte Ziegel werden nicht abgelegt.
 
 **Prüflauf** (`--check <id|Name>`): Das Verfahren aus den Suchargumenten
@@ -242,8 +243,8 @@ fehlenden Teile dieser Bereiche. Skalierte Ziegel werden nicht abgelegt.
 vergleicht je Bereich mit dem Bestand. Abgelegt wird nur das Ergebnis (`checks`,
 Abweichungen in `check_differences`), nicht die Funde des Prüfverfahrens. Geprüft
 werden Bereiche ohne bestandene Prüfung durch dasselbe Verfahren mit denselben
-Optionen; `--start`/`--end` bzw. `--ranges` begrenzen sie auf ganz darin liegende
-Bereiche, ohne Angabe gelten alle. Die kleinste Kante stammt von der Reihe, ein
+Optionen; `--ranges` begrenzt sie auf ganz darin liegende Bereiche, ohne Angabe
+gelten alle. Die kleinste Kante stammt von der Reihe, ein
 abweichendes `--min-edge` ist ein Fehler. Prüft das Verfahren seine eigene
 Reihe, weist die CLI darauf hin (keine unabhängige Prüfung). Ausgabe je abweichendem
 Bereich mit den Ziegeln, Zusammenfassung `Prüfung: X Bereiche, Y übereinstimmend,
@@ -295,7 +296,7 @@ Suchweg (`search`), Lauf (`run`) und Add-ons (`addOns`), zum Beispiel:
   "name": "Vergleich",
   "note": "Vergleichslauf",
   "search": { "algorithm": "brute-force", "mode": "side-pairs", "options": { "parity": "on", "residues": "on" } },
-  "run": { "start": 1, "end": 1000, "workers": 3, "rangeSize": 250 },
+  "run": { "ranges": [{ "start": 1, "end": 1000 }], "workers": 3, "rangeSize": 250 },
   "addOns": {
     "enabled": true,
     "general": { "cancellation": true, "progress": true, "signposts": false },
@@ -304,14 +305,12 @@ Suchweg (`search`), Lauf (`run`) und Add-ons (`addOns`), zum Beispiel:
 }
 ```
 
-Pflichtfelder: `name`, `search.algorithm`, `search.mode` und entweder `run.start`/`run.end`
-(Bereich der größten Kante) oder `run.ranges`. Das optionale `run.minEdge` (Standard 1)
-begrenzt die kleinste Kante.
+Pflichtfelder: `name`, `search.algorithm`, `search.mode`, `run.ranges` (Bereiche der
+größten Kante, z. B. `[{ "start": 201, "end": 300 }, { "start": 801, "end": 1000 }]`).
+Das optionale `run.minEdge` (Standard 1) begrenzt die kleinste Kante.
 Eine fehlende `note` ist leer; sie lässt sich in der GUI mehrzeilig bearbeiten.
 Fehlende `options` bzw. Achsen erhalten ihren Standard, fehlende `workers` und `rangeSize` 1 und 100.000.
-`run.ranges`, z. B. `[{ "start": 201, "end": 300 }, { "start": 801, "end": 1000 }]`,
-wählt statt `start`/`end` mehrere Bereiche größter Kanten. Die GUI zeigt eine solche
-Auswahl an und sperrt dann Start und Ende; eine eigene Eingabe bietet sie nicht.
+Die GUI bearbeitet die Bereiche als Text wie bei `--ranges` (`1-1000,5001-6000`).
 Ein fehlender Block `addOns` und fehlende Felder darin bedeuten `true`;
 `sidePairCapacity` erhält 4, `filterStatistics` und `signposts` erhalten `false`.
 Unbekannte Felder in einem Block, etwa Tippfehler oder Felder früherer Formate,

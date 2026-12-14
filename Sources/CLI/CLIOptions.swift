@@ -14,19 +14,16 @@ struct CLIOptions {
     var checkSeries: String? = nil
     /// Nur die Reihen der Ablage auflisten (`--series`).
     var listSeries = false
-    /// Ob Bereiche größter Kanten ausdrücklich gewählt sind (`--start`/`--end`, `--ranges` oder Profil);
+    /// Ob Bereiche größter Kanten ausdrücklich gewählt sind (`--ranges` oder Profil);
     /// sonst prüft `--check` alle abgelegten Bereiche.
     var hasExplicitRange = false
-
-    var start: Edge { profile.run.start }
-    var end: Edge { profile.run.end }
 
     /// Liest CLI-Argumente und lädt bei Bedarf das Profil.
     /// - Parameter arguments: Argumente ohne Programmnamen.
     /// - Returns: Validierte Such- und Ausgabeoptionen.
     /// - Throws: Ein Argument-, Datei- oder Profilfehler.
     static func parse(_ arguments: [String]) throws -> CLIOptions {
-        var profile = RunProfile(end: 100)
+        var profile = RunProfile(ranges: [.init(start: 1, end: 100)])
         var profilePath: String?
         var hasSearchArguments = false
         var showAll = false
@@ -36,7 +33,6 @@ struct CLIOptions {
         var checkSeries: String?
         var listSeries = false
         var hasExplicitRange = false
-        var hasStartEnd = false
         var addOnsOverride: Bool?
         // Einzelne Add-ons aus dem Katalog; werden nach dem Laden eines Profils angewandt.
         var addOnOverrides: [(inout RunProfile.AddOns) -> Void] = []
@@ -75,17 +71,13 @@ struct CLIOptions {
                     )
                 }
                 profilePath = value
-            case "--start", "--end", "--min-edge", "--workers", "--range-size":
+            case "--min-edge", "--workers", "--range-size":
                 guard let number = try? Int(value, format: .number) else {
                     throw ProfileError(
                         message: "'\(argument)' erwartet eine ganze Zahl."
                     )
                 }
                 switch argument {
-                case "--start", "--end":
-                    if argument == "--start" { profile.run.start = number } else { profile.run.end = number }
-                    hasStartEnd = true
-                    hasExplicitRange = true
                 case "--min-edge": profile.run.minEdge = number
                 case "--workers": profile.run.workers = number
                 default: profile.run.rangeSize = number
@@ -160,9 +152,6 @@ struct CLIOptions {
         }
         if let addOnsOverride { profile.addOns.enabled = addOnsOverride }
         for override in addOnOverrides { override(&profile.addOns) }
-        guard !hasStartEnd || profile.run.ranges == nil else {
-            throw ProfileError(message: "Entweder --start/--end oder --ranges angeben, nicht beides.")
-        }
         let configuration = try profile.configuration()
         guard checkSeries == nil || !listSeries else {
             throw ProfileError(message: "--check und --series nicht zusammen angeben.")

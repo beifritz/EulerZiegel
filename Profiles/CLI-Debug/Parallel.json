@@ -15,9 +15,13 @@
   "name" : "Parallel",
   "note" : "",
   "run" : {
-    "end" : 10000,
     "rangeSize" : 1000,
-    "start" : 1,
+    "ranges" : [
+      {
+        "end" : 10000,
+        "start" : 1
+      }
+    ],
     "workers" : 4
   },
   "search" : {

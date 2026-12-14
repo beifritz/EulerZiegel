@@ -82,7 +82,7 @@ private func writeSettings(_ options: CLIOptions) {
     func onOff(_ value: Bool) -> String { value ? "an" : "aus" }
     writeOutput("Profil: \(profile.name)\n")
     writeOutput("Suchweg: \(CapabilityText.pathName(profile.search.algorithm, profile.search.mode)) | Optionen: \(CapabilityText.selectedOptions(profile))\n")
-    let edges = profile.run.selectionText ?? "\(options.start.formatted(.number))...\(options.end.formatted(.number))"
+    let edges = profile.run.rangesText
     let minEdge = profile.run.minEdge == 1 ? "" : " | kleinste Kante ab \(profile.run.minEdge.formatted(.number))"
     writeOutput("Lauf: größte Kante \(edges)\(minEdge) | Worker: \(profile.run.workers.formatted(.number)) | Bereichsgröße: \(profile.run.rangeSize.formatted(.number))\n")
     writeOutput("Add-ons: \(onOff(profile.addOns.enabled))"
@@ -98,8 +98,7 @@ private let usage = """
     Verwendung: eulerziegel [Optionen] | --profile <Datei.json> [Ausgabe- und Add-on-Optionen]
       Suchweg:              --algo \(BrickSearchAlgorithm.allCases.map(\.rawValue).joined(separator: "|"))  --mode \(BrickSearchMode.allCases.map(\.rawValue).joined(separator: "|"))
                             --option <Achse>=<Wert> (mehrfach; Achsen je Suchweg: --capabilities)
-      Lauf:                 --start <Int>  --end <Int> (Bereich der größten Kante a)
-                            --ranges <von>-<bis>,… (mehrere Bereiche von a, statt --start/--end)
+      Lauf:                 --ranges <von>-<bis>,… (Bereiche der größten Kante a, z. B. 1-1000000)
                             --min-edge <Int> (kleinste Kante c, Standard 1; bildet eine eigene Reihe)
                             --workers <Int>  --range-size <Int>
       Ablage:               --store [<Datei.sqlite>] (primitive Ziegel ablegen, nur fehlende Bereiche rechnen;

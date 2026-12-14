@@ -156,7 +156,7 @@ struct StoredCheckTests {
     func cli() throws {
         let check = try CLIOptions.parse(["--check", "1", "--algo", "gaussian"])
         #expect(check.checkSeries == "1" && check.usesStore && check.storePath == nil && !check.hasExplicitRange)
-        let named = try CLIOptions.parse(["--check", "euclid/side-pairs generator=mn ab 1", "--store", "/tmp/x.sqlite", "--end", "700"])
+        let named = try CLIOptions.parse(["--check", "euclid/side-pairs generator=mn ab 1", "--store", "/tmp/x.sqlite", "--ranges", "1-700"])
         #expect(named.checkSeries == "euclid/side-pairs generator=mn ab 1" && named.storePath == "/tmp/x.sqlite" && named.hasExplicitRange)
         let list = try CLIOptions.parse(["--series"])
         #expect(list.listSeries && list.usesStore)

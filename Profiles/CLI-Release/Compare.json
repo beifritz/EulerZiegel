@@ -15,9 +15,13 @@
   "name" : "Compare",
   "note" : "",
   "run" : {
-    "end" : 1000,
     "rangeSize" : 1000,
-    "start" : 1,
+    "ranges" : [
+      {
+        "end" : 1000,
+        "start" : 1
+      }
+    ],
     "workers" : 1
   },
   "search" : {

@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- `--start`/`--end` entfallen [VI]: `--ranges` deckt sie ab (`--ranges 1-1000000` statt
+  `--end 1000000`). Profile nennen nur noch `run.ranges` (Pflicht) und optional
+  `run.minEdge`; alle Profile unter `Profiles/` umgestellt, alte Felder `start`/`end` im
+  Block `run` werden als unbekannt abgelehnt. GUI: Textfeld „Bereiche (größte Kante)“ im
+  Format von `--ranges`. Prüfung: 395 Tests grün, Kontrollwerte bis 10 Mio. unverändert.
+
 - `--start`/`--end` beziehen sich auf die größte Kante [VI]:
   - Bisher begrenzten `--start`/`--end` alle Kanten; `--start 1000 --end 2000` lieferte nur
     Ziegel mit `c ≥ 1000` (4 statt 13). Jetzt wählen sie den Bereich von `a`; die

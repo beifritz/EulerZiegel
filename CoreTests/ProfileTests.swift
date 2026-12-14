@@ -22,32 +22,32 @@ func localizedRunDuration(identifier: String) {
 @Test("CLI verwendet den regionalen Foundation-Zahlenparser")
 func groupedIntegerInput() throws {
     let formatted = 1_234_567.formatted(.number)
-    #expect(try CLIOptions.parse(["--end", formatted]).end == 1_234_567)
-    #expect(try CLIOptions.parse(["--end", " 1234567 "]).end == 1_234_567)
-    #expect(try CLIOptions.parse(["--end", "1x"]).end == 1)
+    #expect(try CLIOptions.parse(["--range-size", formatted]).profile.run.rangeSize == 1_234_567)
+    #expect(try CLIOptions.parse(["--range-size", " 1234567 "]).profile.run.rangeSize == 1_234_567)
+    #expect(try CLIOptions.parse(["--range-size", "1x"]).profile.run.rangeSize == 1)
     for invalid in ["abc", "999999999999999999999999"] {
-        #expect(throws: ProfileError.self) { try CLIOptions.parse(["--end", invalid]) }
+        #expect(throws: ProfileError.self) { try CLIOptions.parse(["--range-size", invalid]) }
     }
 }
 
 @Test @MainActor func groupedGuiAndCLIInput() throws {
     let value = 1_000.formatted(.number)
     let model = ScanViewModel()
-    model.profile.run.end = 1_000
+    model.profile.run.ranges = [.init(start: 1, end: 1_000)]
     model.profile.run.rangeSize = 1_000
-    #expect(try model.makeProfile().run.end == 1_000)
+    #expect(try model.makeProfile().run.span == 1...1_000)
     #expect(try model.makeProfile().run.rangeSize == 1_000)
-    let cli = try CLIOptions.parse(["--end", value, "--range-size", value])
-    #expect(cli.end == 1_000)
+    let cli = try CLIOptions.parse(["--min-edge", value, "--range-size", value, "--ranges", "1000-2000"])
+    #expect(cli.profile.run.minEdge == 1_000)
     #expect(cli.profile.run.rangeSize == 1_000)
     let encoded = try RunProfileStore.encode(model.makeProfile())
     let decoded = try RunProfileStore.decode(encoded)
-    #expect(decoded.run.end == 1_000)
+    #expect(decoded.run.span == 1...1_000)
     #expect(decoded.run.rangeSize == 1_000)
 }
 
 @Test func profileDefaults() throws {
-    let minimal = #"{"name":"Minimal","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"start":1,"end":240}}"#
+    let minimal = #"{"name":"Minimal","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"ranges":[{"start":1,"end":240}]}}"#
     let profile = try RunProfileStore.decode(Data(minimal.utf8))
     #expect(profile.note.isEmpty)
     #expect(profile.addOns.general.progress)
@@ -56,11 +56,11 @@ func groupedIntegerInput() throws {
     #expect(profile.run.rangeSize == 100_000)
     for field in ["workers", "rangeSize"] {
         for value in ["0", "-1", "null", #""falsch""#] {
-            let json = minimal.replacingOccurrences(of: #""end":240}"#, with: "\"end\":240,\"\(field)\":\(value)}")
+            let json = minimal.replacingOccurrences(of: #""end":240}]}"#, with: "\"end\":240}],\"\(field)\":\(value)}")
             #expect(throws: (any Error).self) { try RunProfileStore.decode(Data(json.utf8)) }
         }
     }
-    let configured = RunProfile(name: "Parallel", end: 240, workers: 3, rangeSize: 71)
+    let configured = RunProfile(name: "Parallel", ranges: [.init(start: 1, end: 240)], workers: 3, rangeSize: 71)
     #expect(try RunProfileStore.decode(RunProfileStore.encode(configured)) == configured)
     let options = try configured.configuration()
     #expect(options.rangeSize == 71)
@@ -91,16 +91,16 @@ func progressSetting() throws {
 func unknownFields() throws {
     let flat = #"{"name":"Alt","start":1,"end":100,"algorithm":"euclid","mode":"side-pairs"}"#
     #expect(throws: ProfileError.self) { try RunProfileStore.decode(Data(flat.utf8)) }
-    let typo = #"{"name":"T","search":{"algorithm":"euclid","mode":"direct"},"run":{"start":1,"end":100,"worker":2}}"#
+    let typo = #"{"name":"T","search":{"algorithm":"euclid","mode":"direct"},"run":{"ranges":[{"start":1,"end":100}],"worker":2}}"#
     let error = try #require(throws: ProfileError.self) { try RunProfileStore.decode(Data(typo.utf8)) }
     #expect(error.message.contains("'run'") && error.message.contains("worker"))
-    let nested = #"{"name":"T","search":{"algorithm":"euclid","mode":"direct"},"run":{"start":1,"end":100},"addOns":{"general":{"progres":true}}}"#
+    let nested = #"{"name":"T","search":{"algorithm":"euclid","mode":"direct"},"run":{"ranges":[{"start":1,"end":100}]},"addOns":{"general":{"progres":true}}}"#
     #expect(throws: ProfileError.self) { try RunProfileStore.decode(Data(nested.utf8)) }
 }
 
 @Test("Add-on-Block: Defaults, Teilangaben und Ablehnung unbekannter Felder")
 func addOnsBlock() throws {
-    let base = #"{"name":"Block","search":{"algorithm":"gaussian","mode":"side-pairs"},"run":{"start":1,"end":100}"#
+    let base = #"{"name":"Block","search":{"algorithm":"gaussian","mode":"side-pairs"},"run":{"ranges":[{"start":1,"end":100}]}"#
     let partial = try RunProfileStore.decode(Data((base + #","addOns":{"enabled":false,"general":{"progress":false}}}"#).utf8))
     #expect(!partial.addOns.enabled && !partial.addOns.general.progress)
     #expect(partial.addOns.general.cancellation && partial.addOns.path.tripletCount && partial.addOns.path.sidePairCapacity == 4)
@@ -120,7 +120,7 @@ func addOnsBlock() throws {
 @Test("GUI behält Einzeleinstellungen bei ausgeschalteten Add-ons")
 @MainActor func guiAddOnSettings() async throws {
     let model = ScanViewModel()
-    model.profile.run.end = 240
+    model.profile.run.ranges = [.init(start: 1, end: 240)]
     model.profile.addOns.enabled = false
     model.profile.addOns.general.progress = true
     model.profile.addOns.path.tripletCount = true
@@ -138,7 +138,7 @@ func addOnsBlock() throws {
 @Test @MainActor func guiPreservesParallelProfile() async throws {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
     defer { try? FileManager.default.removeItem(at: url) }
-    let profile = RunProfile(name: "Parallel", end: 240, workers: 3, rangeSize: 71)
+    let profile = RunProfile(name: "Parallel", ranges: [.init(start: 1, end: 240)], workers: 3, rangeSize: 71)
     try RunProfileStore.save(profile, to: url)
     let model = ScanViewModel { received in
         #expect(received.run.workers == 3)
@@ -174,7 +174,7 @@ struct ProfileTests {
 
     @Test("Speichern, Laden und CLI verwenden dasselbe Profil")
     func roundTrip() async throws {
-        let profile = RunProfile(name: "Vergleich", note: "Erste Zeile\nZweite Zeile", start: 1, end: 240, algorithm: .bruteForce)
+        let profile = RunProfile(name: "Vergleich", note: "Erste Zeile\nZweite Zeile", ranges: [.init(start: 1, end: 240)], algorithm: .bruteForce)
         let url = temporaryURL()
         defer { try? FileManager.default.removeItem(at: url) }
         try RunProfileStore.save(profile, to: url)
@@ -191,23 +191,22 @@ struct ProfileTests {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let profile = try RunProfileStore.load(from: root.appendingPathComponent("Profiles/CoreTests/vergleich.json"))
         #expect(profile.name == "Vergleich bis 1000")
-        #expect(profile.run.start == 1)
-        #expect(profile.run.end == 1000)
+        #expect(profile.run.ranges == [.init(start: 1, end: 1_000)])
         #expect(profile.search.mode == .sidePairs)
         #expect(profile.search.algorithm == .bruteForce)
         #expect(profile.search.options == ["parity": "on"])
     }
 
     @Test("Ungültige Profile werden zurückgewiesen", arguments: [
-        #"{"name":" ","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"start":1,"end":100}}"#,
-        #"{"name":"Test","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"start":0,"end":100}}"#,
-        #"{"name":"Test","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"start":100,"end":1}}"#,
-        #"{"name":"Test","search":{"algorithm":"unknown","mode":"side-pairs"},"run":{"start":1,"end":100}}"#,
-        #"{"name":"Test","search":{"algorithm":"euclid","mode":"unknown"},"run":{"start":1,"end":100}}"#,
-        #"{"name":"Test","search":{"algorithm":"brute-force","mode":"side-pairs","filters":"parity"},"run":{"start":1,"end":100}}"#,
-        #"{"name":"Test","search":{"algorithm":"gaussian","mode":"side-pairs","options":{"parity":"on"}},"run":{"start":1,"end":100}}"#,
-        #"{"name":"Test","search":{"algorithm":"gaussian","mode":"side-pairs","options":{"masks":"none"}},"run":{"start":1,"end":100}}"#,
-        #"{"name":"Test","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"start":"1","end":100}}"#,
+        #"{"name":" ","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"ranges":[{"start":1,"end":100}]}}"#,
+        #"{"name":"Test","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"ranges":[{"start":0,"end":100}]}}"#,
+        #"{"name":"Test","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"ranges":[{"start":100,"end":1}]}}"#,
+        #"{"name":"Test","search":{"algorithm":"unknown","mode":"side-pairs"},"run":{"ranges":[{"start":1,"end":100}]}}"#,
+        #"{"name":"Test","search":{"algorithm":"euclid","mode":"unknown"},"run":{"ranges":[{"start":1,"end":100}]}}"#,
+        #"{"name":"Test","search":{"algorithm":"brute-force","mode":"side-pairs","filters":"parity"},"run":{"ranges":[{"start":1,"end":100}]}}"#,
+        #"{"name":"Test","search":{"algorithm":"gaussian","mode":"side-pairs","options":{"parity":"on"}},"run":{"ranges":[{"start":1,"end":100}]}}"#,
+        #"{"name":"Test","search":{"algorithm":"gaussian","mode":"side-pairs","options":{"masks":"none"}},"run":{"ranges":[{"start":1,"end":100}]}}"#,
+        #"{"name":"Test","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"ranges":[{"start":"1","end":100}]}}"#,
         #"{"name":"Test"}"#,
         "not json"
     ])
@@ -220,20 +219,18 @@ struct ProfileTests {
     @Test("Ungültige Profile werden nicht kodiert")
     func invalidProfileIsNotEncoded() {
         #expect(throws: ProfileError.self) {
-            try RunProfileStore.encode(RunProfile(start: 0))
+            try RunProfileStore.encode(RunProfile(ranges: [.init(start: 0, end: 1_000)]))
         }
     }
 
     @Test("CLI übernimmt Grenzen, Modus und Ausgabeoptionen")
     func directArguments() throws {
         let defaults = try CLIOptions.parse([])
-        #expect(defaults.start == 1)
-        #expect(defaults.end == 100)
+        #expect(defaults.configuration.selection == [1...100])
         let options = try CLIOptions.parse([
-            "--start", "10", "--end", "300", "--algo", "brute-force", "--mode", "direct", "--option", "parity=on", "--all"
+            "--ranges", "10-300", "--algo", "brute-force", "--mode", "direct", "--option", "parity=on", "--all"
         ])
-        #expect(options.start == 10)
-        #expect(options.end == 300)
+        #expect(options.configuration.selection == [10...300])
         #expect(options.configuration.path.id == "brute-force/direct")
         #expect(CapabilityText.selectedOptions(options.profile) == "parity=on, residues=off")
         #expect(options.showAll)
@@ -242,9 +239,11 @@ struct ProfileTests {
     @Test("Widersprüchliche oder unvollständige CLI-Argumente werden abgelehnt", arguments: [
         ["--profile"],
         ["--profile", "x.json", "--profile", "y.json"],
-        ["--profile", "x.json", "--end", "100"],
-        ["--start", "1", "--profile", "x.json"],
-        ["--end", "abc"],
+        ["--profile", "x.json", "--ranges", "1-100"],
+        ["--ranges", "1-100", "--profile", "x.json"],
+        ["--ranges", "abc"],
+        ["--start", "1"],
+        ["--end", "100"],
         ["--unknown", "123"]
     ])
     func invalidArguments(arguments: [String]) {
@@ -263,7 +262,7 @@ struct ProfileTests {
     func guiProfile() throws {
         let url = temporaryURL()
         defer { try? FileManager.default.removeItem(at: url) }
-        let profile = RunProfile(name: "GUI", note: "Notiz\nmit zweiter Zeile", start: 5, end: 240, algorithm: .bruteForce)
+        let profile = RunProfile(name: "GUI", note: "Notiz\nmit zweiter Zeile", ranges: [.init(start: 5, end: 240)], algorithm: .bruteForce)
         try RunProfileStore.save(profile, to: url)
         let model = ScanViewModel()
         model.loadProfile(from: url)
@@ -272,7 +271,7 @@ struct ProfileTests {
         model.loadProfile(from: url)
         #expect(model.errorMessage != nil)
         #expect(try model.makeProfile() == profile)
-        model.profile.run.start = 0
+        model.profile.run.ranges = [.init(start: 0, end: 240)]
         model.scan()
         #expect(!model.isScanning)
         #expect(model.errorMessage != nil)
@@ -313,9 +312,7 @@ func storedProfiles(path: String) throws {
     #expect(Set(try #require(block["general"] as? [String: Any]).keys) == ["cancellation", "progress", "signposts"])
     #expect(Set(try #require(block["path"] as? [String: Any]).keys) == ["tripletCount", "sidePairCapacity", "filterStatistics"])
     #expect(Set(try #require(output["search"] as? [String: Any]).keys) == ["algorithm", "mode", "options"])
-    let runKeys: Set<String> = ["workers", "rangeSize"]
-    #expect(Set(try #require(output["run"] as? [String: Any]).keys)
-        == runKeys.union(profile.run.ranges == nil ? ["start", "end"] : ["ranges"]))
+    #expect(Set(try #require(output["run"] as? [String: Any]).keys) == ["ranges", "workers", "rangeSize"])
     #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)) == profile)
 }
 
@@ -379,7 +376,7 @@ func sidePairCapacitySetting() throws {
     profile.addOns.path.sidePairCapacity = -1
     #expect(throws: ProfileError.self) { try profile.validate() }
     let old = """
-    {"name":"Alt","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"start":1,"end":100}}
+    {"name":"Alt","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"ranges":[{"start":1,"end":100}]}}
     """
     #expect(try RunProfileStore.decode(Data(old.utf8)).addOns.path.sidePairCapacity == 4)
 }

@@ -7,7 +7,7 @@ extension ScanViewModel {
     convenience init(search: @escaping @Sendable (RunProfile) async throws -> [Brick]) {
         self.init(batchSearch: { profile, deliver in
             let bricks = try await search(profile)
-            await deliver(profile.run.start...profile.run.end, bricks, nil, nil)
+            await deliver(profile.run.span, bricks, nil, nil)
         })
     }
 }
@@ -56,12 +56,12 @@ struct ScanLifecycleTests {
         let gate = SearchGate()
         let model = ScanViewModel { profile in
             try await withTaskCancellationHandler {
-                try await gate.run(profile.run.end)
+                try await gate.run(profile.run.span.upperBound)
             } onCancel: {
                 Task { await gate.markCancelled() }
             }
         }
-        model.profile.run.end = 240
+        model.profile.run.ranges = [.init(start: 1, end: 240)]
         model.scan()
         let oldTask = model.scanTask
         try await waitForStart(gate, key: 240)
@@ -70,7 +70,7 @@ struct ScanLifecycleTests {
         #expect(model.resultDescription == "Abgebrochen – Ergebnis unvollständig")
         model.stop()
 
-        model.profile.run.end = 480
+        model.profile.run.ranges = [.init(start: 1, end: 480)]
         model.scan()
         let newTask = model.scanTask
         try await waitForStart(gate, key: 480)
@@ -96,7 +96,7 @@ struct ScanLifecycleTests {
     @Test("Tabelle entspricht der Referenz und sortiert jede Kante numerisch")
     func tableSorting() async throws {
         let model = ScanViewModel()
-        model.profile.run.end = 1000
+        model.profile.run.ranges = [.init(start: 1, end: 1000)]
         model.scan()
         await model.scanTask?.value
         let expected = try BruteForceDirectSearch.scan(from: 1, to: 1000, filters: [])
@@ -113,13 +113,13 @@ struct ScanLifecycleTests {
             }
         }
         let savedOrder = model.sortOrder
-        model.profile.run.end = 240
+        model.profile.run.ranges = [.init(start: 1, end: 240)]
         model.scan()
         #expect(model.rows.isEmpty)
         await model.scanTask?.value
         #expect(model.rows.map(\.brick) == [Brick(uncheckedA: 240, b: 117, c: 44)])
         #expect(model.sortOrder == savedOrder)
-        model.profile.run.end = 3
+        model.profile.run.ranges = [.init(start: 1, end: 3)]
         model.scan()
         await model.scanTask?.value
         #expect(model.rows.isEmpty)
@@ -132,7 +132,7 @@ struct ScanLifecycleTests {
             Issue.record("Suche trotz ungültiger Grenze gestartet")
             return []
         }
-        model.profile.run.end = EulerCore.maximumEdge + 1
+        model.profile.run.ranges = [.init(start: 1, end: EulerCore.maximumEdge + 1)]
         model.scan()
         #expect(model.scanTask == nil)
         #expect(!model.isScanning)
@@ -153,7 +153,7 @@ struct ScanLifecycleTests {
     func knownBrick(algorithm: BrickSearchAlgorithm) async {
         let model = ScanViewModel()
         model.profile.search.algorithm = algorithm
-        model.profile.run.end = 240
+        model.profile.run.ranges = [.init(start: 1, end: 240)]
         model.scan()
         await model.scanTask?.value
         #expect(model.brickCount == 1)
@@ -193,7 +193,7 @@ func liveResultsAndStop() async throws {
         _ = try await gate.run(1)
         await deliver(101...240, [], nil, nil)
     })
-    model.profile.run.end = 240
+    model.profile.run.ranges = [.init(start: 1, end: 240)]
     model.scan()
     let task = model.scanTask
     let deadline = ContinuousClock.now.advanced(by: lifecycleTimeout)
@@ -224,7 +224,7 @@ func stopFlushesPendingRows() async throws {
         await deliver(101...200, [second], nil, nil)
         _ = try await gate.run(1)
     })
-    model.profile.run.end = 480
+    model.profile.run.ranges = [.init(start: 1, end: 480)]
     model.scan()
     let task = model.scanTask
     let deadline = ContinuousClock.now.advanced(by: lifecycleTimeout)
@@ -252,7 +252,7 @@ func bufferedRowsArePublished() async throws {
         try await Task.sleep(for: .milliseconds(450))
         await deliver(201...300, [first], nil, nil)
     })
-    model.profile.run.end = 1000
+    model.profile.run.ranges = [.init(start: 1, end: 1000)]
     model.scan()
     await model.scanTask?.value
     #expect(model.rows.map(\.brick) == [first, second, third])
@@ -322,7 +322,7 @@ extension ScanLifecycleTests {
     @Test @MainActor func guiKeepsExplicitAlgorithm() async throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
-        let profile = RunProfile(name: "SidePair", end: 240, algorithm: .bruteForce,
+        let profile = RunProfile(name: "SidePair", ranges: [.init(start: 1, end: 240)], algorithm: .bruteForce,
                                  workers: 3, rangeSize: 71, options: ["parity": "on", "residues": "on"])
         try RunProfileStore.save(profile, to: url)
         let model = ScanViewModel()
@@ -360,12 +360,12 @@ func guiTripletCount() async throws {
         await deliver(1...100, [], nil, 7)
         await deliver(101...200, [], nil, 5)
     })
-    model.profile.run.end = 200
+    model.profile.run.ranges = [.init(start: 1, end: 200)]
     model.scan()
     await model.scanTask?.value
     #expect(model.tripletCount == 12)
     let empty = ScanViewModel(batchSearch: { _, deliver in await deliver(1...200, [], nil, nil) })
-    empty.profile.run.end = 200
+    empty.profile.run.ranges = [.init(start: 1, end: 200)]
     empty.scan()
     await empty.scanTask?.value
     #expect(empty.tripletCount == nil)
@@ -382,14 +382,14 @@ func guiFilterStatistics() async throws {
         await deliver(1...100, [], first, nil)
         await deliver(101...200, [], second, nil)
     })
-    model.profile.run.end = 200
+    model.profile.run.ranges = [.init(start: 1, end: 200)]
     model.scan()
     await model.scanTask?.value
     let total = try #require(model.filterStatistics)
     #expect(total == first + second)
     #expect(FilterStatisticsText.summary(total).contains("Kandidaten 160"))
     let empty = ScanViewModel(batchSearch: { _, deliver in await deliver(1...200, [], nil, nil) })
-    empty.profile.run.end = 200
+    empty.profile.run.ranges = [.init(start: 1, end: 200)]
     empty.scan()
     await empty.scanTask?.value
     #expect(empty.filterStatistics == nil)

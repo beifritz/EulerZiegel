@@ -284,21 +284,14 @@ private struct ProfileEditor: View {
             .onChange(of: viewModel.profile.search.algorithm) { viewModel.profile.search.options = [:] }
             .onChange(of: viewModel.profile.search.mode) { viewModel.profile.search.options = [:] }
             Section("Lauf") {
-                // Bereich der größten Kante a; mit Bereichsauswahl aus dem Profil gesperrt.
-                Group {
-                    TextField("Start (größte Kante)", value: $viewModel.profile.run.start, format: .number)
-                    TextField("Ende (größte Kante)", value: $viewModel.profile.run.end, format: .number)
-                }
-                .disabled(viewModel.profile.run.ranges != nil)
+                // Bereiche der größten Kante a wie bei `--ranges`; ungültige Eingaben werden verworfen.
+                TextField("Bereiche (größte Kante)", value: $viewModel.profile.run.ranges,
+                          format: RunProfile.EdgeRangeListFormat(), prompt: Text("1-1000,5001-6000"))
                 if viewModel.profile.run.minEdge != 1 {
                     LabeledContent("Kleinste Kante ab", value: viewModel.profile.run.minEdge.formatted(.number))
                 }
                 TextField("Workerzahl", value: $viewModel.profile.run.workers, format: .number)
                 TextField("Bereichsgröße", value: $viewModel.profile.run.rangeSize, format: .number)
-                // Bereichsauswahl nur aus Profilen; die GUI bietet keine eigene Eingabe.
-                if let selection = viewModel.profile.run.selectionText {
-                    LabeledContent("Bereichsauswahl", value: selection)
-                }
             }
             Section("Add-ons allgemein") {
                 Toggle("Add-ons", isOn: $viewModel.profile.addOns.enabled)
@@ -369,7 +362,7 @@ private struct ProfileExport: Transferable {
 #Preview("Ergebnisse und Details") {
     let model = ScanViewModel(batchSearch: { profile, deliver in
         let bricks = [Brick(a: 240, b: 117, c: 44), Brick(a: 480, b: 234, c: 88)].compactMap { $0 }
-        await deliver(profile.run.start...profile.run.end, bricks, nil, nil)
+        await deliver(profile.run.span, bricks, nil, nil)
     })
     ScanView(viewModel: model)
         .task {

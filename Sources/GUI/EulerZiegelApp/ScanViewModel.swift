@@ -210,8 +210,7 @@ final class ScanViewModel {
         lastRowsUpdate = nil
         rows = []
         selectedBrick = nil
-        resultDescription = "\(profile.name): \(profile.run.start.formatted(.number))…\(profile.run.end.formatted(.number))"
-            + (profile.run.selectionText.map { " (Auswahl: \($0))" } ?? "")
+        resultDescription = "\(profile.name): \(profile.run.rangesText)"
         progress = nil
         filterStatistics = nil
         tripletCount = nil

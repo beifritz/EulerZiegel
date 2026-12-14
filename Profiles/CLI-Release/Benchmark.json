@@ -15,9 +15,13 @@
   "name" : "Benchmark",
   "note" : "",
   "run" : {
-    "end" : 10000000,
     "rangeSize" : 100000,
-    "start" : 1,
+    "ranges" : [
+      {
+        "end" : 10000000,
+        "start" : 1
+      }
+    ],
     "workers" : 100
   },
   "search" : {

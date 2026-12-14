@@ -229,15 +229,14 @@ struct StoreSQLiteTests {
 
     @Test("CLI: --store mit und ohne Pfad, ohne Angabe keine Ablage; Bereichsauswahl erlaubt")
     func cliStore() throws {
-        let plain = try CLIOptions.parse(["--end", "500"])
+        let plain = try CLIOptions.parse(["--ranges", "1-500"])
         #expect(!plain.usesStore && plain.storePath == nil)
-        let file = try CLIOptions.parse(["--end", "500", "--store", "/tmp/x.sqlite"])
+        let file = try CLIOptions.parse(["--ranges", "1-500", "--store", "/tmp/x.sqlite"])
         #expect(file.usesStore && file.storePath == "/tmp/x.sqlite")
-        let central = try CLIOptions.parse(["--store", "--end", "500"])
-        #expect(central.usesStore && central.storePath == nil && central.end == 500)
-        let last = try CLIOptions.parse(["--end", "500", "--store"])
+        let central = try CLIOptions.parse(["--store", "--ranges", "1-500"])
+        #expect(central.usesStore && central.storePath == nil && central.configuration.selection == [1...500])
+        let last = try CLIOptions.parse(["--ranges", "1-500", "--store"])
         #expect(last.usesStore && last.storePath == nil)
-        #expect(throws: ProfileError.self) { try CLIOptions.parse(["--end", "500", "--ranges", "1-10", "--store", "/tmp/x.sqlite"]) }
         #expect(try CLIOptions.parse(["--ranges", "1-10,50-60", "--store", "/tmp/x.sqlite"]).configuration.selection == [1...10, 50...60])
         #expect(throws: ProfileError.self) { try CLIOptions.parse(["--store", "a.sqlite", "--store", "b.sqlite"]) }
         #expect(throws: ProfileError.self) { try CLIOptions.parse(["--store", "--store"]) }

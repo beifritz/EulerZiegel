@@ -15,9 +15,13 @@
   "name" : "Vergleich bis 1000",
   "note" : "",
   "run" : {
-    "end" : 1000,
     "rangeSize" : 100000,
-    "start" : 1,
+    "ranges" : [
+      {
+        "end" : 1000,
+        "start" : 1
+      }
+    ],
     "workers" : 1
   },
   "search" : {
