@@ -1,7 +1,3 @@
-//
-//  Math
-//
-
 /// Herkunft einer Ziegelfläche als `k · w²` mit Zerlegung des Erzeugers.
 struct GaussianFaceGenerator: Hashable, Sendable {
     /// Kathetenpaar der Fläche.

@@ -19,10 +19,10 @@ import Foundation
 /// - Precondition: Keiner der Werte ist `Int.min`.
 @inline(__always)
 func gcd(_ x: Int, _ y: Int) -> Int {
-	var a = abs(x)
-	var b = abs(y)
-	while b != 0 { (a, b) = (b, a % b) }
-	return a
+    var a = abs(x)
+    var b = abs(y)
+    while b != 0 { (a, b) = (b, a % b) }
+    return a
 }
 
 /// Rundet die Quadratwurzel eines 64-Bit-Werts nach unten ab.

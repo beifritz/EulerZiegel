@@ -70,26 +70,9 @@ struct GaussianSidePairSearchTests {
         }
     }
 
-    @Test("Partner stimmen mit unabhängiger Aufzählung überein, Erzeuger rekonstruieren das Paar")
-    func partnersMatchEnumeration() {
-        let squares = Set((0...4_000).map { $0 * $0 })
-        for a in 1...2_000 {
-            for minimum in [1, a / 3 + 1] {
-                let partners = GaussianSidePairSearch.partners(of: a, minimum: minimum)
-                let expected = (minimum..<max(minimum, a)).filter { squares.contains(a * a + $0 * $0) }
-                #expect(partners.map(\.low.value).sorted() == expected)
-                for partner in partners {
-                    #expect(partner.generator.isPrimitiveGenerator)
-                    #expect(partner.scale == gcd(a, partner.low.value))
-                    #expect(partner.generator.legPair(scale: partner.scale) == LegPair(high: a, low: partner.low.value))
-                }
-            }
-        }
-    }
-
     @Test("Ziegel und Seitenpaare stimmen mit Euklid und Brute Force überein",
           arguments: [1...1_000, 44...500, 45...500, 240...240, 88...480])
-    func matchesOtherStrategies(range: ClosedRange<Edge>) async throws {
+    func matchesOtherAlgorithms(range: ClosedRange<Edge>) async throws {
         let euclid = try await searchAll(try BrickSearchConfiguration(from: range.lowerBound, to: range.upperBound, algorithm: .euclid))
         let brute = try await searchAll(try BrickSearchConfiguration(from: range.lowerBound, to: range.upperBound, algorithm: .bruteForce))
         let configuration = try BrickSearchConfiguration(from: range.lowerBound, to: range.upperBound)
@@ -210,6 +193,8 @@ struct GaussianFaceGeneratorTests {
 struct GaussianVariantTests {
     private static let variants: [BrickSearchOptions] = [[:], ["masks": "all"], ["factors": "trial"], ["masks": "all", "factors": "trial"]]
 
+    /// In Debug-Builds prüft `forEachPartner` zusätzlich per `assert`, dass jeder
+    /// Erzeuger primitiv ist und das Paar rekonstruiert.
     @Test("Beide Maskenregeln liefern dieselben Partner wie die unabhängige Aufzählung")
     func masksMatchEnumeration() {
         let squares = Set((0...4_000).map { $0 * $0 })
@@ -220,8 +205,8 @@ struct GaussianVariantTests {
                 var all: [Int] = []
                 var workspace = GaussianSidePairSearch.PartnerWorkspace()
                 let factors = SegmentedFactorSieve.trialFactors(of: a)
-                GaussianSidePairSearch.forEachPartner(of: a, factors: factors, minimum: minimum, workspace: &workspace, masks: HalfMasks.self) { half.append($0.low.value) }
-                GaussianSidePairSearch.forEachPartner(of: a, factors: factors, minimum: minimum, workspace: &workspace, masks: AllMasks.self) { all.append($0.low.value) }
+                GaussianSidePairSearch.forEachPartner(of: a, factors: factors, minimum: minimum, workspace: &workspace, masks: HalfMasks.self) { half.append($0.value) }
+                GaussianSidePairSearch.forEachPartner(of: a, factors: factors, minimum: minimum, workspace: &workspace, masks: AllMasks.self) { all.append($0.value) }
                 #expect(half.sorted() == expected, "a = \(a)")
                 #expect(all.sorted() == expected, "a = \(a)")
             }

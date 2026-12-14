@@ -14,40 +14,8 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable {
     static let searchPhase = "Zerlegen und Suchen"
     static var optionAxes: [BrickSearchOptionAxis] { GaussianOptions.axes }
 
-    /// Partner einer Kante mit Herkunft aus Gaußschen Zahlen.
-    struct Partner: Hashable, Sendable {
-        /// Kleinere Kathete `b`.
-        let low: Side
-        /// Skalierung `k = gcd(a, b)`.
-        let scale: Int
-        /// Primitiver Erzeuger `w = m + n·i`.
-        let generator: GaussInt
-    }
-
     /// Kanten je Siebblock; begrenzt den Speicher unabhängig von der Bereichsgröße.
     static let blockSize = 65_536
-
-    /// Bestimmt alle kleineren Partner einer Kante per Probedivision (Referenz).
-    /// - Parameters:
-    ///   - a: Positive größte Kante.
-    ///   - minimum: Kleinster erlaubter Partner.
-    /// - Returns: Partner `minimum ≤ b < a` ohne festgelegte Reihenfolge, jeder genau einmal.
-    static func partners(of a: Edge, minimum: Edge) -> [Partner] {
-        partners(of: a, factors: SegmentedFactorSieve.trialFactors(of: a), minimum: minimum)
-    }
-
-    /// Bestimmt alle kleineren Partner einer Kante aus ihrer Primfaktorzerlegung.
-    /// - Parameters:
-    ///   - a: Positive größte Kante.
-    ///   - factors: Vollständige Primfaktorzerlegung von `a`.
-    ///   - minimum: Kleinster erlaubter Partner.
-    /// - Returns: Partner `minimum ≤ b < a` ohne festgelegte Reihenfolge, jeder genau einmal.
-    static func partners(of a: Edge, factors: some Collection<PrimePower>, minimum: Edge) -> [Partner] {
-        var workspace = PartnerWorkspace()
-        var result: [Partner] = []
-        forEachPartner(of: a, factors: factors, minimum: minimum, workspace: &workspace) { result.append($0) }
-        return result
-    }
 
     /// Wiederverwendbare Puffer, damit die Partnererzeugung keinen Speicher anfordert.
     struct PartnerWorkspace {
@@ -67,19 +35,18 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable {
     }
 
     /// Übergibt alle kleineren Partner einer Kante, ohne Speicher anzufordern.
+    ///
+    /// Jeder Partner entsteht aus genau einem Erzeuger `k · w²`; Debug-Builds prüfen
+    /// per `assert`, dass `w` primitiv ist und das Paar rekonstruiert.
     /// - Parameters:
     ///   - a: Positive größte Kante.
     ///   - factors: Vollständige, aufsteigende Primfaktorzerlegung von `a`.
     ///   - minimum: Kleinster erlaubter Partner.
     ///   - workspace: Wiederverwendbare Puffer.
+    ///   - masks: Maskenregel als Typ `M` (`HalfMasks` oder `AllMasks`).
     ///   - body: Erhält jeden Partner `minimum ≤ b < a` genau einmal.
-    static func forEachPartner(of a: Edge, factors: some Collection<PrimePower>, minimum: Edge, workspace: inout PartnerWorkspace, _ body: (Partner) -> Void) {
-        forEachPartner(of: a, factors: factors, minimum: minimum, workspace: &workspace, masks: HalfMasks.self, body)
-    }
-
-    /// Wie oben, mit der Maskenregel als Typ `M`.
     @inline(__always)
-    static func forEachPartner<M: GaussianMaskRule>(of a: Edge, factors: some Collection<PrimePower>, minimum: Edge, workspace: inout PartnerWorkspace, masks: M.Type, _ body: (Partner) -> Void) {
+    static func forEachPartner<M: GaussianMaskRule>(of a: Edge, factors: some Collection<PrimePower>, minimum: Edge, workspace: inout PartnerWorkspace, masks: M.Type, _ body: (Side) -> Void) {
         var count = 0
         for power in factors {
             workspace.primes[count] = power.prime
@@ -126,7 +93,7 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable {
     }
 
     /// Erzeugt alle primitiven Erzeuger aus den unitären Teilen der primitiven Kathete.
-    private static func emitGenerators<M: GaussianMaskRule>(a: Edge, scale: Int, parts: Int, legIsReal: Bool, minimum: Edge, values: [Int], masks: M.Type, _ body: (Partner) -> Void) {
+    private static func emitGenerators<M: GaussianMaskRule>(a: Edge, scale: Int, parts: Int, legIsReal: Bool, minimum: Edge, values: [Int], masks: M.Type, _ body: (Side) -> Void) {
         var product = 1
         for index in 0..<parts { product *= values[index] }
         // HalfMasks: Das höchste Bit bleibt frei; von jeder Maske und ihrer
@@ -156,7 +123,7 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable {
             assert(scale * (legIsReal ? square.re : square.im) == a)
             let low = scale * (legIsReal ? square.im : square.re)
             guard low >= minimum && low < a else { continue }
-            body(Partner(low: Side(low), scale: scale, generator: generator))
+            body(Side(low))
         }
     }
 
@@ -201,7 +168,7 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable {
                 for a in blockStart...blockEnd {
                     try hooks.step(a - largestEdges.lowerBound, of: largestEdges.count)
                     forEachPartner(of: a, factors: source.factors(of: a), minimum: minimum, workspace: &workspace, masks: S.Masks.self) { partner in
-                        table.add(LegPair(high: a, low: partner.low.value), hooks: hooks)
+                        table.add(LegPair(high: a, low: partner.value), hooks: hooks)
                     }
                 }
                 blockStart = blockEnd + 1

@@ -90,7 +90,7 @@ public enum BrickSearchError: LocalizedError, Equatable, Sendable {
 
 /// Die öffentliche Fassade für die Euler-Ziegel-Suche.
 ///
-/// Implementierungsdetails bleiben im internen Bereich `Search` und `Math` verborgen.
+/// Implementierungsdetails bleiben intern (`Algorithms`, `Search`, `AddOns`, `Math`).
 public enum EulerCore {
     /// Größte Suchkante; begrenzt Quadratsummen und Int-Zwischenwerte.
     public static let maximumEdge: Edge = CoreGlobal.maximumEdge

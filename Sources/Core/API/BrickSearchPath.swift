@@ -36,6 +36,7 @@ public struct BrickSearchOptionAxis: Sendable, Hashable, Identifiable {
     /// Kurze Beschreibung für Hilfe und GUI.
     public let summary: String
 
+    /// Eindeutige Kennung für `Identifiable`; gleich dem Achsenschlüssel.
     public var id: String { key }
 
     init(key: String, values: [String], defaultValue: String, summary: String) {
@@ -58,6 +59,8 @@ public struct BrickSearchOptions: Sendable, Hashable, Codable, ExpressibleByDict
         self.values = values
     }
 
+    /// Erstellt eine Auswahl aus einem Wörterbuchliteral, z. B. `["parity": "on"]`.
+    /// - Parameter elements: Paare aus Achsenschlüssel und Wert; bei doppelten Schlüsseln gilt der letzte.
     public init(dictionaryLiteral elements: (String, String)...) {
         self.init(Dictionary(elements, uniquingKeysWith: { $1 }))
     }

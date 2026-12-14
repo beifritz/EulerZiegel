@@ -1,13 +1,13 @@
 /// Maskenachse der Gauß-Partnererzeugung als Typ.
 protocol GaussianMaskRule {
-    /// Ob nur eine Maske je Komplementpaar besucht wird (`gauss-bounds`);
+    /// Ob nur eine Maske je Komplementpaar besucht wird;
     /// sonst alle `2^parts` Masken mit Prüfung `smaller < larger`.
     static var halvesMasks: Bool { get }
 }
 
-/// Eine Maske je Komplementpaar (Standard seit `9497e8e`).
+/// Eine Maske je Komplementpaar (Standard, Option `masks=half`).
 enum HalfMasks: GaussianMaskRule { static let halvesMasks = true }
-/// Alle Masken; Stand vor `gauss-bounds`, zum Vergleich.
+/// Alle Masken, die Hälfte wird verworfen (Option `masks=all`, zum Vergleich).
 enum AllMasks: GaussianMaskRule { static let halvesMasks = false }
 
 /// Zerlegungsachse: Quelle der Primfaktoren je Kante.
@@ -88,14 +88,18 @@ extension BrickSearchConfiguration {
     /// - Returns: Ergebnis der Arbeit.
     /// - Throws: Fehler der Arbeit.
     @inline(__always) func withGaussianStrategy<W: GaussianStrategyWork>(_ work: W) throws -> W.Result {
-        option(GaussianOptions.masks) == "half"
-            ? try withFactors(work, masks: HalfMasks.self)
-            : try withFactors(work, masks: AllMasks.self)
+        switch option(GaussianOptions.masks) {
+        case "half": try withFactors(work, masks: HalfMasks.self)
+        case "all": try withFactors(work, masks: AllMasks.self)
+        case let value: preconditionFailure("Geprüfte Konfiguration mit unbekanntem masks=\(value)")
+        }
     }
 
     @inline(__always) private func withFactors<W: GaussianStrategyWork, M: GaussianMaskRule>(_ work: W, masks: M.Type) throws -> W.Result {
-        option(GaussianOptions.factors) == "sieve"
-            ? try work.run(CombinedGaussian<M, SieveFactors>.self)
-            : try work.run(CombinedGaussian<M, TrialFactors>.self)
+        switch option(GaussianOptions.factors) {
+        case "sieve": try work.run(CombinedGaussian<M, SieveFactors>.self)
+        case "trial": try work.run(CombinedGaussian<M, TrialFactors>.self)
+        case let value: preconditionFailure("Geprüfte Konfiguration mit unbekanntem factors=\(value)")
+        }
     }
 }

@@ -17,16 +17,13 @@ struct RunProfile: Codable, Equatable, Sendable {
             self.options = options
         }
 
-        /// Früheres Feld für Brute-Force-Filter.
-        private enum LegacyKeys: String, CodingKey { case filters }
+        enum CodingKeys: String, CodingKey, CaseIterable { case algorithm, mode, options }
 
         /// Liest den Block; `algorithm` und `mode` sind Pflicht.
         /// - Parameter decoder: Decoder des Blocks `search`.
-        /// - Throws: DecodingError bei fehlenden oder ungültigen Werten; ProfileError beim früheren Feld `filters`.
+        /// - Throws: DecodingError bei fehlenden oder ungültigen Werten; ProfileError bei unbekannten Feldern.
         init(from decoder: any Decoder) throws {
-            guard try decoder.container(keyedBy: LegacyKeys.self).allKeys.isEmpty else {
-                throw ProfileError(message: "Veraltetes Profilformat: 'search.filters' ist ersetzt durch 'search.options', z. B. {\"parity\": \"on\", \"residues\": \"on\"}.")
-            }
+            try decoder.rejectUnknownKeys(CodingKeys.self, block: "search")
             let values = try decoder.container(keyedBy: CodingKeys.self)
             algorithm = try values.decode(BrickSearchAlgorithm.self, forKey: .algorithm)
             mode = try values.decode(BrickSearchMode.self, forKey: .mode)
@@ -54,10 +51,13 @@ struct RunProfile: Codable, Equatable, Sendable {
             self.rangeSize = rangeSize
         }
 
+        enum CodingKeys: String, CodingKey, CaseIterable { case start, end, workers, rangeSize }
+
         /// Liest den Block; `start` und `end` sind Pflicht.
         /// - Parameter decoder: Decoder des Blocks `run`.
-        /// - Throws: DecodingError bei fehlenden oder ungültigen Werten.
+        /// - Throws: DecodingError bei fehlenden oder ungültigen Werten; ProfileError bei unbekannten Feldern.
         init(from decoder: any Decoder) throws {
+            try decoder.rejectUnknownKeys(CodingKeys.self, block: "run")
             let values = try decoder.container(keyedBy: CodingKeys.self)
             start = try values.decode(Edge.self, forKey: .start)
             end = try values.decode(Edge.self, forKey: .end)
@@ -79,10 +79,13 @@ struct RunProfile: Codable, Equatable, Sendable {
 
             init() {}
 
+            enum CodingKeys: String, CodingKey, CaseIterable { case cancellation, progress, signposts }
+
             /// Liest den Block mit Defaults für fehlende Felder.
             /// - Parameter decoder: Decoder des Blocks `general`.
-            /// - Throws: DecodingError bei ungültigen Werten.
+            /// - Throws: DecodingError bei ungültigen Werten; ProfileError bei unbekannten Feldern.
             init(from decoder: any Decoder) throws {
+                try decoder.rejectUnknownKeys(CodingKeys.self, block: "addOns.general")
                 let values = try decoder.container(keyedBy: CodingKeys.self)
                 cancellation = try values.decodeIfPresent(Bool.self, forKey: .cancellation) ?? true
                 progress = try values.decodeIfPresent(Bool.self, forKey: .progress) ?? true
@@ -91,20 +94,24 @@ struct RunProfile: Codable, Equatable, Sendable {
         }
 
         /// Add-ons, die nur bestimmte Suchwege nutzen; Block `path`.
+        /// Welche Suchwege sie unterstützen, beschreibt `BrickSearchPath.addOns`.
         struct Path: Codable, Equatable, Sendable {
-            /// Alle Wege außer Brute Force/Direkt.
+            /// Tripel- bzw. Seitenpaarzählung.
             var tripletCount = true
-            /// Nur SidePairs.
+            /// Reservierte Plätze je neu belegter Seitenpaarzeile.
             var sidePairCapacity = 4
-            /// Nur Brute Force; standardmäßig aus.
+            /// Filterstatistik; standardmäßig aus.
             var filterStatistics = false
 
             init() {}
 
+            enum CodingKeys: String, CodingKey, CaseIterable { case tripletCount, sidePairCapacity, filterStatistics }
+
             /// Liest den Block mit Defaults für fehlende Felder.
             /// - Parameter decoder: Decoder des Blocks `path`.
-            /// - Throws: DecodingError bei ungültigen Werten.
+            /// - Throws: DecodingError bei ungültigen Werten; ProfileError bei unbekannten Feldern.
             init(from decoder: any Decoder) throws {
+                try decoder.rejectUnknownKeys(CodingKeys.self, block: "addOns.path")
                 let values = try decoder.container(keyedBy: CodingKeys.self)
                 tripletCount = try values.decodeIfPresent(Bool.self, forKey: .tripletCount) ?? true
                 sidePairCapacity = try values.decodeIfPresent(Int.self, forKey: .sidePairCapacity) ?? 4
@@ -120,18 +127,13 @@ struct RunProfile: Codable, Equatable, Sendable {
         /// Erstellt die Standardeinstellungen.
         init() {}
 
-        /// Frühere flache Felder im Block `addOns`.
-        private enum LegacyKeys: String, CodingKey {
-            case cancellation, progress, tripletCount, sidePairCapacity, filterStatistics, signposts
-        }
+        enum CodingKeys: String, CodingKey, CaseIterable { case enabled, general, path }
 
         /// Liest den Block mit Defaults für fehlende Felder.
         /// - Parameter decoder: Decoder des Blocks `addOns`.
-        /// - Throws: DecodingError bei ungültigen Werten; ProfileError beim früheren flachen Block.
+        /// - Throws: DecodingError bei ungültigen Werten; ProfileError bei unbekannten Feldern.
         init(from decoder: any Decoder) throws {
-            guard try decoder.container(keyedBy: LegacyKeys.self).allKeys.isEmpty else {
-                throw ProfileError(message: "Veraltetes Profilformat: Add-ons gehören in 'addOns.general' (cancellation, progress, signposts) und 'addOns.path' (tripletCount, sidePairCapacity, filterStatistics).")
-            }
+            try decoder.rejectUnknownKeys(CodingKeys.self, block: "addOns")
             let values = try decoder.container(keyedBy: CodingKeys.self)
             enabled = try values.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
             general = try values.decodeIfPresent(General.self, forKey: .general) ?? General()
@@ -144,6 +146,8 @@ struct RunProfile: Codable, Equatable, Sendable {
     var search = Search()
     var run = Run()
     var addOns = AddOns()
+
+    enum CodingKeys: String, CodingKey, CaseIterable { case name, note, search, run, addOns }
 
     /// Erstellt ein Profil aus Einzelwerten; fehlende Werte erhalten die Standards.
     init(name: String = "Standard", note: String = "", start: Edge = 1, end: Edge = 1_000,
@@ -201,26 +205,42 @@ struct RunProfile: Codable, Equatable, Sendable {
 }
 
 extension RunProfile {
-    /// Felder früherer Formate auf oberster Ebene.
-    private enum LegacyKeys: String, CodingKey {
-        case start, end, algorithm, mode, filters, workers, rangeSize, progress, tripletCount, sidePairCapacity
-    }
-
-    /// Liest das aktuelle Profilformat mit Blöcken `search`, `run` und `addOns`.
+    /// Liest das Profilformat mit Blöcken `search`, `run` und `addOns`.
     /// - Parameter decoder: Decoder der Profildatei.
     /// - Throws: DecodingError bei fehlenden Pflichtfeldern oder ungültigen Werten;
-    ///   ProfileError bei früheren Formaten.
+    ///   ProfileError bei unbekannten Feldern, z. B. aus früheren Formaten.
     init(from decoder: any Decoder) throws {
-        let legacy = try decoder.container(keyedBy: LegacyKeys.self)
-        guard legacy.allKeys.isEmpty else {
-            throw ProfileError(message: "Veraltetes Profilformat: Suchweg gehört in 'search' (algorithm, mode, options), Bereich in 'run' (start, end, workers, rangeSize).")
-        }
+        try decoder.rejectUnknownKeys(CodingKeys.self, block: "Profil")
         let values = try decoder.container(keyedBy: CodingKeys.self)
         name = try values.decode(String.self, forKey: .name)
         note = try values.decodeIfPresent(String.self, forKey: .note) ?? ""
         search = try values.decode(Search.self, forKey: .search)
         run = try values.decode(Run.self, forKey: .run)
         addOns = try values.decodeIfPresent(AddOns.self, forKey: .addOns) ?? AddOns()
+    }
+}
+
+/// Beliebiger Feldname, um unbekannte Felder eines Blocks zu finden.
+private struct AnyCodingKey: CodingKey {
+    let stringValue: String
+    var intValue: Int? { nil }
+    init(stringValue: String) { self.stringValue = stringValue }
+    init?(intValue: Int) { nil }
+}
+
+extension Decoder {
+    /// Lehnt Felder ab, die der Block nicht kennt; Tippfehler und frühere Formate fallen so auf.
+    /// - Parameters:
+    ///   - keys: Bekannte Felder des Blocks.
+    ///   - block: Name des Blocks für die Fehlermeldung.
+    /// - Throws: ProfileError mit den unbekannten und den erlaubten Feldern.
+    func rejectUnknownKeys<Keys: CodingKey & CaseIterable>(_ keys: Keys.Type, block: String) throws {
+        let known = keys.allCases.map(\.stringValue)
+        let unknown = try container(keyedBy: AnyCodingKey.self).allKeys.map(\.stringValue)
+            .filter { !known.contains($0) }.sorted()
+        guard unknown.isEmpty else {
+            throw ProfileError(message: "Unbekanntes Feld in '\(block)': \(unknown.joined(separator: ", ")); erlaubt: \(known.joined(separator: ", ")).")
+        }
     }
 }
 

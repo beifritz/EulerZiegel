@@ -4,6 +4,36 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Aufräumen, Teil B (Code und Tests) [VI]:
+  - Zombies: Code, den nur Tests oder niemand nutzten, entfernt bzw. in die Tests
+    verschoben: `GaussianSidePairSearch.partners(of:…)`, der Typ `Partner` mit
+    `scale`/`generator` (im Hotpath mitgeführt, nur von Tests gelesen;
+    `forEachPartner` liefert jetzt `Side`, die Erzeugerprüfung bleibt als
+    `assert`), die `forEachPartner`-Überladung ohne Maskentyp, die Euklid-
+    Überladungen ohne Erzeugungsquelle, `ScanViewModel.init(search:)`,
+    `RunProfileStore.save` und `CLIOptions.strategyName`.
+  - Profilformat: Die drei `LegacyKeys`-Listen und `--filters` entfallen. Jeder
+    Profilblock lehnt unbekannte Felder mit den erlaubten Feldern ab
+    (`Decoder.rejectUnknownKeys`); zuvor wurden unbekannte Felder still ignoriert.
+  - Ohne Handwissen: GUI-Picker, CLI-Hilfe und -Fehlermeldungen leiten
+    Verfahren und Ausführungsarten aus `allCases` ab (neu `title` an
+    `BrickSearchAlgorithm`/`BrickSearchMode`); die CLI gibt die Tripelzahl aus,
+    wenn Bereiche sie liefern. Options-Weichen nennen jeden Wert ausdrücklich
+    (`preconditionFailure` statt stillem Rückfall). `RunDurationFormat.share`
+    ersetzt zwei `timeText`-Kopien.
+  - Tests: Hilfen über `SearchPath` statt Fallunterscheidung je Verfahren;
+    Fähigkeiten über `path.addOns` statt `bruteForce && direct`; Hook-Tests über
+    alle Suchwege und Optionskombinationen; Gauß in Add-on-, Fortschritts- und
+    Direktbereichstests; Profiltest liest alle Dateien unter `Profiles/`
+    (jetzt auch `Addons-GaussDirect.json`). `mnUpperBoundary` und doppelte
+    Residuenprüfungen entfernt.
+  - Kommentare: falsche Verweise, Historie (Commits, „bisher“), veraltete
+    Dateiköpfe und Tabs bereinigt; fehlende DocC an öffentlichen APIs ergänzt.
+  - Prüfung: Core-Tests grün; Release-CLI gegen den Stand vor Teil B mit
+    identischen Ziegeln und Tripeln für alle sechs Suchwege (u. a. 180.953 /
+    26.809.924 bis 10 Mio.); Laufzeit (fünf abwechselnde Läufe, Median)
+    −1,0 % bis +0,7 %.
+
 - Aufräumen, Teil A (Regeln und Doku) [VI]: AGENTS.md mit einheitlicher DocC-Regel
   (öffentliche APIs und nicht offensichtliche interne Algorithmen), Regel für
   pausierte Experimente, CHANGELOG-Format und Rolle [CA]; Doku-Kanon um

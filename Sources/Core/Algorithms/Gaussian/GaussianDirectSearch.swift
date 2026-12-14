@@ -52,7 +52,7 @@ enum GaussianDirectSearch: CountsTriplets {
                 try hooks.step(a - largestEdges.lowerBound, of: largestEdges.count)
                 partners.removeAll(keepingCapacity: true)
                 GaussianSidePairSearch.forEachPartner(of: a, factors: source.factors(of: a), minimum: minimum, workspace: &workspace, masks: S.Masks.self) { partner in
-                    partners.append(partner.low)
+                    partners.append(partner)
                 }
                 if hooks.countsTriplets { count += partners.count }
                 guard partners.count >= 2 else { continue }

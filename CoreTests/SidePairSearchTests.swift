@@ -361,63 +361,50 @@ struct SearchHookTests {
     /// Sammelt Fortschrittsmeldungen eines synchronen Suchlaufs.
     private final class Fractions { var values: [Double] = [] }
 
-    /// Vorbereitungen mit fester Abbruchprüfung; außerhalb abgebrochener Tasks erzeugt.
-    private struct Prepared: Sendable {
-        let primitives: [LegPair]
-        let euclidGraph: EuclidDirectSearch.Prepared
+    /// Suchweg-Typ einer Testkonfiguration.
+    private static func path(of configuration: BrickSearchConfiguration) throws -> any SearchPath.Type {
+        try #require(SearchPaths.type(algorithm: configuration.algorithm, mode: configuration.mode))
+    }
 
-        init(_ configuration: BrickSearchConfiguration) throws {
-            primitives = try EuclidSidePairSearch.primitivePairs(maxEdge: configuration.edges.upperBound)
-            euclidGraph = try EuclidDirectSearch.prepare(aStart: configuration.edges.lowerBound, aEnd: configuration.edges.upperBound)
+    /// Alle Kombinationen der Optionswerte eines Suchwegs.
+    private static func optionCombinations(_ axes: [BrickSearchOptionAxis]) -> [BrickSearchOptions] {
+        axes.reduce([[:]]) { partial, axis in
+            partial.flatMap { options in
+                axis.values.map { value in
+                    var combined = options
+                    combined[axis.key] = value
+                    return combined
+                }
+            }
         }
     }
 
-    /// Führt einen Suchweg direkt mit den angegebenen Hooks aus.
-    private func search<H: SearchHooks>(_ configuration: BrickSearchConfiguration, _ range: ClosedRange<Edge>, prepared: Prepared, hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
-        switch (configuration.mode, configuration.algorithm) {
-        case (.sidePairs, .euclid):
-            return try EuclidSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: range, primitives: prepared.primitives, hooks: hooks)
-        case (.sidePairs, .bruteForce):
-            return try BruteForceSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: range, hooks: hooks)
-        case (.sidePairs, .gaussian):
-            return try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: range, hooks: hooks)
-        case (.direct, .euclid):
-            let result = try EuclidDirectSearch.scan(prepared.euclidGraph, largestEdges: range, hooks: hooks)
-            return (result.sidePairCount, result.bricks)
-        case (.direct, .gaussian):
-            let result = try GaussianDirectSearch.scan(configuration: configuration, largestEdges: range, hooks: hooks)
-            return (result.sidePairCount, result.bricks)
-        case (.direct, _):
-            let bricks = try BruteForceDirectSearch.scan(from: configuration.edges.lowerBound, to: configuration.edges.upperBound,
-                                                         options: configuration.options, largestEdges: range, hooks: hooks)
-            return (nil, bricks)
+    /// Alle Suchwege mit allen Optionskombinationen.
+    private static let configurations: [BrickSearchConfiguration] = BrickSearchPath.all.flatMap { path in
+        optionCombinations(path.options).map { options in
+            // Die direkte Brute Force wächst kubisch; ein kleinerer Bereich hält die Testlaufzeit gering.
+            let upper = path.algorithm == .bruteForce && path.mode == .direct ? 700 : 1_200
+            return try! BrickSearchConfiguration(from: 44, to: upper, algorithm: path.algorithm, mode: path.mode, options: options)
         }
     }
-
-    /// Alle fünf Suchwege, Brute Force mit allen Filterkombinationen.
-    private static let configurations: [BrickSearchConfiguration] = {
-        let filters = FilterSet.combinations
-        var result = [try! BrickSearchConfiguration(from: 44, to: 1_200, algorithm: .euclid),
-                      try! BrickSearchConfiguration(from: 44, to: 1_200, algorithm: .gaussian),
-                      try! BrickSearchConfiguration(from: 44, to: 1_200, algorithm: .euclid, mode: .direct),
-                      try! BrickSearchConfiguration(from: 44, to: 1_200, algorithm: .gaussian, mode: .direct)]
-        result += filters.map { try! BrickSearchConfiguration(from: 44, to: 1_200, algorithm: .bruteForce, options: $0.options) }
-        // Die direkte Brute Force wächst kubisch; ein kleinerer Bereich hält die Testlaufzeit gering.
-        result += filters.map { try! BrickSearchConfiguration(from: 44, to: 700, algorithm: .bruteForce, mode: .direct, options: $0.options) }
-        return result
-    }()
 
     @Test("Alle Hook-Varianten liefern dieselben Ziegel", arguments: configurations)
     func variantsMatch(configuration: BrickSearchConfiguration) throws {
+        try checkVariants(Self.path(of: configuration), configuration)
+    }
+
+    private func checkVariants<P: SearchPath>(_ path: P.Type, _ configuration: BrickSearchConfiguration) throws {
         let range = 300...1_200
-        let prepared = try Prepared(configuration)
-        let base = try search(configuration, range, prepared: prepared, hooks: NoHooks())
+        let prepared = try P.prepareRun(configuration)
+        func search<H: SearchHooks>(hooks: H) throws -> RangeResult {
+            try P.scanRange(range, configuration: configuration, prepared: prepared, hooks: hooks)
+        }
+        let base = try search(hooks: NoHooks())
         #expect(base.sidePairCount == nil)
         #expect(!base.bricks.isEmpty)
-        let counted = try search(configuration, range, prepared: prepared, hooks: RuntimeHooks())
+        let counted = try search(hooks: RuntimeHooks())
         #expect(counted.bricks.sorted() == base.bricks.sorted())
-        // Direkte Brute Force zählt keine Tripel.
-        let countsTriplets = !(configuration.mode == .direct && configuration.algorithm == .bruteForce)
+        let countsTriplets = configuration.path.addOns.contains(.tripletCount)
         #expect((counted.sidePairCount != nil) == countsTriplets)
         for cancellation in [false, true] {
             for tripletCount in [false, true] {
@@ -425,7 +412,7 @@ struct SearchHookTests {
                     let fractions = Fractions()
                     let hooks = RuntimeHooks(cancellation: cancellation, progress: { fractions.values.append($0) },
                                              tripletCount: tripletCount, sidePairCapacity: capacity)
-                    let result = try search(configuration, range, prepared: prepared, hooks: hooks)
+                    let result = try search(hooks: hooks)
                     #expect(result.bricks.sorted() == base.bricks.sorted())
                     #expect(result.sidePairCount == (tripletCount ? counted.sidePairCount : nil))
                     #expect(fractions.values.last == 1)
@@ -437,15 +424,20 @@ struct SearchHookTests {
 
     @Test("Abbruch-Add-on beendet einen laufenden Bereich, ohne Add-on läuft er durch", arguments: configurations)
     func cancellationHook(configuration: BrickSearchConfiguration) async throws {
-        let prepared = try Prepared(configuration)
+        try await checkCancellation(Self.path(of: configuration), configuration)
+    }
+
+    /// Bereitet außerhalb abgebrochener Tasks vor; nur die Bereichssuche läuft abgebrochen.
+    private func checkCancellation<P: SearchPath>(_ path: P.Type, _ configuration: BrickSearchConfiguration) async throws {
+        let prepared = try P.prepareRun(configuration)
         let checked = Task { () throws -> Int in
             withUnsafeCurrentTask { $0?.cancel() }
-            return try search(configuration, 300...1_200, prepared: prepared, hooks: RuntimeHooks(cancellation: true)).bricks.count
+            return try P.scanRange(300...1_200, configuration: configuration, prepared: prepared, hooks: RuntimeHooks(cancellation: true)).bricks.count
         }
         await #expect(throws: CancellationError.self) { try await checked.value }
         let unchecked = Task { () throws -> Int in
             withUnsafeCurrentTask { $0?.cancel() }
-            return try search(configuration, 300...1_200, prepared: prepared, hooks: RuntimeHooks(cancellation: false)).bricks.count
+            return try P.scanRange(300...1_200, configuration: configuration, prepared: prepared, hooks: RuntimeHooks(cancellation: false)).bricks.count
         }
         #expect(try await unchecked.value > 0)
     }

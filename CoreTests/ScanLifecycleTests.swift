@@ -2,6 +2,16 @@ import Foundation
 import Testing
 @testable import EulerZiegelCore
 
+extension ScanViewModel {
+    /// Testmodell, dessen Suche alle Ziegel als einen einzigen Bereich liefert.
+    convenience init(search: @escaping @Sendable (RunProfile) async throws -> [Brick]) {
+        self.init(batchSearch: { profile, deliver in
+            let bricks = try await search(profile)
+            await deliver(profile.run.start...profile.run.end, bricks, nil, nil)
+        })
+    }
+}
+
 /// Hält Testläufe gezielt offen, auch wenn der Aufrufer bereits abgebrochen hat.
 private actor SearchGate {
     var pending: [Int: CheckedContinuation<[Brick], any Error>] = [:]
@@ -140,9 +150,9 @@ struct ScanLifecycleTests {
 
     @Test("Alle Verfahren verwenden den asynchronen Core",
           arguments: [BrickSearchAlgorithm.euclid, .bruteForce, .gaussian])
-    func knownBrick(strategy: BrickSearchAlgorithm) async {
+    func knownBrick(algorithm: BrickSearchAlgorithm) async {
         let model = ScanViewModel()
-        model.profile.search.algorithm = strategy
+        model.profile.search.algorithm = algorithm
         model.profile.run.end = 240
         model.scan()
         await model.scanTask?.value

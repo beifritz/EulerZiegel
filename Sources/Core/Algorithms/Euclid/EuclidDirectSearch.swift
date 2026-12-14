@@ -5,15 +5,12 @@
 //  Created by Fritz Chen on 12.10.26.
 //
 
-//
-//  EuclidDirectSearch.swift
-//  Search
-//
-//  Erzeugt skalierte Kathetenpaare und daraus Euler-Bricks.
-//
-
 import Foundation
 
+/// Direkte Euklid-Suche über einen global vorbereiteten Tripelgraphen.
+///
+/// Die Vorbereitung erzeugt alle skalierten Kathetenpaare im Suchbereich; jeder
+/// Bereich kombiniert daraus die Ziegel seiner größten Kanten.
 enum EuclidDirectSearch: CountsTriplets {
     static let algorithm = BrickSearchAlgorithm.euclid
     static let mode = BrickSearchMode.direct
@@ -30,48 +27,41 @@ enum EuclidDirectSearch: CountsTriplets {
         }
     }
 
-	/// Erzeugt primitive und skalierte Kathetenpaare mit beiden Katheten im A-Bereich.
-	/// - Parameters:
-	///   - aStart: Kleinster eingeschlossener Kathetenwert.
-	///   - aEnd: Endwert für a
-    /// - Returns: Liste der generierten Kathetenpaare.
+    /// Erzeugt primitive und skalierte Kathetenpaare mit beiden Katheten im A-Bereich.
+    /// - Parameters:
+    ///   - aStart: Kleinster eingeschlossener Kathetenwert.
+    ///   - aEnd: Größter eingeschlossener Kathetenwert.
+    ///   - source: Erzeugungsquelle der primitiven Paare als Typ `S`.
+    /// - Returns: Kathetenpaare, sortiert nach größerer, dann kleinerer Kathete.
     /// - Throws: `CancellationError` bei Task-Abbruch.
-    static func generateLegPairs(
-        aStart: Edge,
-        aEnd: Edge
-    ) throws -> [LegPair] {
-        try generateLegPairs(aStart: aStart, aEnd: aEnd, source: EuclidAllN.self)
-    }
-
-    /// Wie oben, mit der Erzeugungsquelle der primitiven Paare als Typ `S`.
     static func generateLegPairs<S: PrimitiveLegPairSource>(
         aStart: Edge,
         aEnd: Edge,
         source: S.Type
     ) throws -> [LegPair] {
-		guard aStart > 0, aStart <= aEnd else { return [] }
-		var result: Set<LegPair> = []
+        guard aStart > 0, aStart <= aEnd else { return [] }
+        var result: Set<LegPair> = []
 
-		try S.forEachPrimitive(maxEdge: aEnd) { primitive in
+        try S.forEachPrimitive(maxEdge: aEnd) { primitive in
             try Task.checkCancellation()
-			let maximumScale = aEnd / primitive.high.value
+            let maximumScale = aEnd / primitive.high.value
             guard maximumScale > 0 else { return }
             // Aufrunden ohne Addition zu aStart: vermeidet einen möglichen Überlauf.
             let minimumScale = max(1, aStart / primitive.low.value + (aStart % primitive.low.value == 0 ? 0 : 1))
             guard minimumScale <= maximumScale else { return }
 
             for scale in minimumScale...maximumScale {
-				let pair = LegPair(
-					high: primitive.high.value * scale,
-					low: primitive.low.value * scale
+                let pair = LegPair(
+                    high: primitive.high.value * scale,
+                    low: primitive.low.value * scale
 
-				)
-				result.insert(pair)
-			}
-		}
+                )
+                result.insert(pair)
+            }
+        }
 
-		return result.sorted { ($0.high, $0.low) < ($1.high, $1.low) }
-	}
+        return result.sorted { ($0.high, $0.low) < ($1.high, $1.low) }
+    }
 
     /// Unveränderlicher Tripelgraph; wird einmal pro Lauf erzeugt und von Workern geteilt.
     struct Prepared: Sendable {
@@ -82,13 +72,9 @@ enum EuclidDirectSearch: CountsTriplets {
     /// - Parameters:
     ///   - aStart: Kleinste Kante für beide Katheten.
     ///   - aEnd: Größte Kante für beide Katheten.
+    ///   - source: Erzeugungsquelle der primitiven Paare als Typ `S`.
     /// - Returns: Graph mit Partnern pro größter Kathete.
     /// - Throws: `CancellationError` bei Task-Abbruch.
-    static func prepare(aStart: Edge, aEnd: Edge) throws -> Prepared {
-        try prepare(aStart: aStart, aEnd: aEnd, source: EuclidAllN.self)
-    }
-
-    /// Wie oben, mit der Erzeugungsquelle der primitiven Paare als Typ `S`.
     static func prepare<S: PrimitiveLegPairSource>(aStart: Edge, aEnd: Edge, source: S.Type) throws -> Prepared {
         let pairs = try generateLegPairs(
             aStart: aStart, aEnd: aEnd, source: source
@@ -97,7 +83,7 @@ enum EuclidDirectSearch: CountsTriplets {
         for (index, pair) in pairs.enumerated() {
             if index & 1023 == 0 { try Task.checkCancellation() }
             // Die Suche fragt Paare nur von der größeren zur kleineren Kathete ab.
-			connectedLegs[pair.high, default: []].insert(pair.low)
+            connectedLegs[pair.high, default: []].insert(pair.low)
         }
         return Prepared(connectedLegs: connectedLegs)
     }

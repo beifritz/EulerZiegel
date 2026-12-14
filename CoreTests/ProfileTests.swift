@@ -2,6 +2,13 @@ import Foundation
 import Testing
 import EulerZiegelCore
 
+extension RunProfileStore {
+    /// Schreibt ein Profil für Tests; die GUI speichert über `encode` und den Dateidialog.
+    static func save(_ profile: RunProfile, to url: URL) throws {
+        try encode(profile).write(to: url, options: .atomic)
+    }
+}
+
 @Test("Laufzeitformat folgt der Locale", arguments: ["de_DE", "en_US"])
 func localizedRunDuration(identifier: String) {
     let style = RunDurationFormat.style.locale(Locale(identifier: identifier))
@@ -80,13 +87,18 @@ func progressSetting() throws {
     #expect(throws: ProfileError.self) { try CLIOptions.parse(["--cancellation", "invalid"]) }
 }
 
-@Test("Altformat mit Feldern auf oberster Ebene wird abgelehnt")
-func legacyTopLevelFormat() {
+@Test("Unbekannte Felder werden in jedem Block abgelehnt, auch aus früheren Formaten")
+func unknownFields() throws {
     let flat = #"{"name":"Alt","start":1,"end":100,"algorithm":"euclid","mode":"side-pairs"}"#
     #expect(throws: ProfileError.self) { try RunProfileStore.decode(Data(flat.utf8)) }
+    let typo = #"{"name":"T","search":{"algorithm":"euclid","mode":"direct"},"run":{"start":1,"end":100,"worker":2}}"#
+    let error = try #require(throws: ProfileError.self) { try RunProfileStore.decode(Data(typo.utf8)) }
+    #expect(error.message.contains("'run'") && error.message.contains("worker"))
+    let nested = #"{"name":"T","search":{"algorithm":"euclid","mode":"direct"},"run":{"start":1,"end":100},"addOns":{"general":{"progres":true}}}"#
+    #expect(throws: ProfileError.self) { try RunProfileStore.decode(Data(nested.utf8)) }
 }
 
-@Test("Add-on-Block: Defaults, Teilangaben und Ablehnung des flachen Altformats")
+@Test("Add-on-Block: Defaults, Teilangaben und Ablehnung unbekannter Felder")
 func addOnsBlock() throws {
     let base = #"{"name":"Block","search":{"algorithm":"gaussian","mode":"side-pairs"},"run":{"start":1,"end":100}"#
     let partial = try RunProfileStore.decode(Data((base + #","addOns":{"enabled":false,"general":{"progress":false}}}"#).utf8))
@@ -205,16 +217,11 @@ struct ProfileTests {
         }
     }
 
-    @Test("Ungültiges Speichern lässt vorhandene Datei unverändert")
-    func invalidSaveDoesNotOverwrite() throws {
-        let url = temporaryURL()
-        defer { try? FileManager.default.removeItem(at: url) }
-        let original = RunProfile()
-        try RunProfileStore.save(original, to: url)
+    @Test("Ungültige Profile werden nicht kodiert")
+    func invalidProfileIsNotEncoded() {
         #expect(throws: ProfileError.self) {
-            try RunProfileStore.save(RunProfile(start: 0), to: url)
+            try RunProfileStore.encode(RunProfile(start: 0))
         }
-        #expect(try RunProfileStore.load(from: url) == original)
     }
 
     @Test("CLI übernimmt Grenzen, Modus und Ausgabeoptionen")
@@ -227,7 +234,8 @@ struct ProfileTests {
         ])
         #expect(options.start == 10)
         #expect(options.end == 300)
-        #expect(options.strategyName == "brute-force/direct [parity=on, residues=off]")
+        #expect(options.configuration.path.id == "brute-force/direct")
+        #expect(CapabilityText.selectedOptions(options.profile) == "parity=on, residues=off")
         #expect(options.showAll)
     }
 
@@ -272,14 +280,21 @@ struct ProfileTests {
 
 }
 
-@Test("Alle hinterlegten Profile verwenden das aktuelle Format", arguments: [
-    "CLI-Debug/Golden.json", "CLI-Debug/Parallel.json", "CLI-Debug/Coverage.json",
-    "CLI-Release/Benchmark.json", "CLI-Release/Compare.json",
-    "CoreTests/vergleich.json", "Misc/100mil-Release.json", "Misc/maxA-Release.json",
-    "Misc/maxA-Release-Gauss.json", "Misc/Profiling-WorkerOne.json", "Misc/Test-Release.json",
-    "Misc/Addons-Gauss.json", "Misc/Addons-Euclid.json", "Misc/Addons-EuclidDirect.json",
-    "Misc/Addons-BruteForce.json", "Misc/Addons-BruteForceDirect.json", "Misc/Addons-BruteForce-filterStatistics.json"
-])
+/// Alle Profildateien unter `Profiles/`, relativ zu diesem Ordner; neue Dateien werden automatisch geprüft.
+private let storedProfilePaths: [String] = {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("Profiles")
+    let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?
+        .compactMap { $0 as? URL }.filter { $0.pathExtension == "json" } ?? []
+    return files.map { String($0.standardizedFileURL.path.dropFirst(root.standardizedFileURL.path.count + 1)) }.sorted()
+}()
+
+@Test("Profilordner wird gefunden")
+func storedProfilesFound() {
+    #expect(storedProfilePaths.contains("CoreTests/vergleich.json"))
+}
+
+@Test("Alle hinterlegten Profile verwenden das aktuelle Format", arguments: storedProfilePaths)
 func storedProfiles(path: String) throws {
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     let url = root.appendingPathComponent("Profiles/\(path)")
@@ -333,9 +348,6 @@ extension ProfileTests {
         }
         #expect(throws: ProfileError.self) {
             try CLIOptions.parse(["--algo", "euclid", "--option", "parity=on"])
-        }
-        #expect(throws: ProfileError.self) {
-            try CLIOptions.parse(["--algo", "brute-force", "--filters", "parity"])
         }
     }
 

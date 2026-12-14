@@ -4,7 +4,7 @@ import EulerZiegelCore
 
 /// Gemeinsamer Messablauf der Performance-Tests; Bereiche aus `MeasurementRange`, enthält selbst keine Tests.
 class SearchPerformanceTestCase: XCTestCase {
-    /// Alle Add-ons an, mit eigenem Fortschritt je Iteration.
+    /// Alle Add-ons außer Signposts an, mit eigenem Fortschritt je Iteration.
     func fullAddOns(_ configuration: BrickSearchConfiguration, filterStatistics: Bool = false) -> BrickSearchAddOns {
         BrickSearchAddOns(enabled: true, cancellation: true, progress: BrickSearchProgress(configuration: configuration),
                           tripletCount: true, sidePairCapacity: 4, filterStatistics: filterStatistics)

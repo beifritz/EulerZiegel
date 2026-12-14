@@ -104,15 +104,15 @@ private struct ScanStatus: View {
                 } else {
                     Text("Vorbereitung abgeschlossen: \(preparation)")
                 }
-                Text("Vorbereitung: \(timeText(phase.preparationDuration, total: phase.elapsed))")
+                Text("Vorbereitung: \(RunDurationFormat.share(phase.preparationDuration, of: phase.elapsed))")
                 if !phase.isPreparing {
                     if let duration = phase.searchDuration {
-                        Text("\(path.searchPhase): \(phase.searchFraction, format: .percent.precision(.fractionLength(0))) | \(timeText(duration, total: phase.elapsed))")
+                        Text("\(path.searchPhase): \(phase.searchFraction, format: .percent.precision(.fractionLength(0))) | \(RunDurationFormat.share(duration, of: phase.elapsed))")
                     }
                     Text("Bereiche: \(phase.completedRanges) von \(phase.totalRanges) abgeschlossen")
                 }
             }
-            if viewModel.profile.addOns.enabled, viewModel.profile.addOns.general.progress, let progress = viewModel.progress {
+            if viewModel.profile.collectsProgress, let progress = viewModel.progress {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Fortschritt: \(progress, format: .percent.precision(.fractionLength(0))) | Ziegel: \(viewModel.receivedBrickCount, format: .number)")
                         .monospacedDigit()
@@ -120,7 +120,7 @@ private struct ScanStatus: View {
                         .progressViewStyle(.linear)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-            } else if viewModel.profile.addOns.enabled && viewModel.profile.addOns.general.progress && viewModel.isScanning && viewModel.phaseProgress?.isPreparing != true {
+            } else if viewModel.profile.collectsProgress && viewModel.isScanning && viewModel.phaseProgress?.isPreparing != true {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Erster Bereich läuft…")
                     ProgressView()
@@ -153,11 +153,6 @@ private struct ScanStatus: View {
                     .foregroundStyle(.secondary)
             }
         }
-    }
-
-    private func timeText(_ duration: Duration, total: Duration) -> Text {
-        let fraction = total > .zero ? duration / total : 0
-        return Text("\(duration, format: RunDurationFormat.style) (\(fraction, format: .percent.precision(.fractionLength(0))))")
     }
 }
 
@@ -263,14 +258,16 @@ private struct ProfileEditor: View {
             }
             Section("Suchweg") {
                 Picker("Algorithmus", selection: $viewModel.profile.search.algorithm) {
-                    Text("Euklid").tag(BrickSearchAlgorithm.euclid)
-                    Text("Brute Force").tag(BrickSearchAlgorithm.bruteForce)
-                    Text("Gauß").tag(BrickSearchAlgorithm.gaussian)
+                    ForEach(BrickSearchAlgorithm.allCases, id: \.self) { algorithm in
+                        Text(algorithm.title).tag(algorithm)
+                    }
                 }
+                // Ausführungsarten ohne Suchweg für das gewählte Verfahren sind gesperrt.
                 Picker("Ausführung", selection: $viewModel.profile.search.mode) {
-                    Text("Direkt").tag(BrickSearchMode.direct)
-                        .disabled(BrickSearchPath.find(algorithm: viewModel.profile.search.algorithm, mode: .direct) == nil)
-                    Text("SidePairs").tag(BrickSearchMode.sidePairs)
+                    ForEach(BrickSearchMode.allCases, id: \.self) { mode in
+                        Text(mode.title).tag(mode)
+                            .disabled(BrickSearchPath.find(algorithm: viewModel.profile.search.algorithm, mode: mode) == nil)
+                    }
                 }
                 .pickerStyle(.segmented)
                 // Optionen kommen aus dem Core; jede Achse wird ein eigener Picker.
@@ -359,9 +356,10 @@ private struct ProfileExport: Transferable {
 }
 
 #Preview("Ergebnisse und Details") {
-    let model = ScanViewModel { _ in
-        [Brick(a: 240, b: 117, c: 44), Brick(a: 480, b: 234, c: 88)].compactMap { $0 }
-    }
+    let model = ScanViewModel(batchSearch: { profile, deliver in
+        let bricks = [Brick(a: 240, b: 117, c: 44), Brick(a: 480, b: 234, c: 88)].compactMap { $0 }
+        await deliver(profile.run.start...profile.run.end, bricks, nil, nil)
+    })
     ScanView(viewModel: model)
         .task {
             model.scan()

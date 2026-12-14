@@ -1,7 +1,7 @@
 import XCTest
 import EulerZiegelCore
 
-/// Grundfunktion der fünf Suchwege ohne Add-ons.
+/// Grundfunktion der sechs Suchwege ohne Add-ons, Standardoptionen.
 final class SearchPathPerformanceTests: SearchPerformanceTestCase {
     func testEuclidDirect() throws {
         let range = MeasurementRange.upTo150k

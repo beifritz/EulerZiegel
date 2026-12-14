@@ -32,13 +32,14 @@ protocol SearchPath: SendableMetatype {
     ///   - configuration: Geprüfte Suchkonfiguration.
     ///   - prepared: Ergebnis von `prepareRun`.
     ///   - hooks: Add-ons des Bereichs.
-    /// - Returns: Bereichsergebnis ohne Filterstatistik; die ergänzt `makeWorker`.
+    /// - Returns: Bereichsergebnis ohne Filterstatistik; die ergänzt `makeFilterCountingWorker`.
     /// - Throws: `CancellationError` bei Task-Abbruch, sofern die Hooks ihn prüfen.
     static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: BrickSearchConfiguration, prepared: Prepared, hooks: H) throws -> RangeResult
 
     /// Bereitet die Bereichsfunktion einmal je Lauf vor.
     ///
-    /// Jeder Suchweg ruft hier nur `makeWorker` auf. Die Anforderung bleibt je Typ,
+    /// Jeder Suchweg ruft hier nur `makeWorker` auf, Suchwege mit `CountsFilterSteps`
+    /// `makeFilterCountingWorker`. Die Anforderung bleibt je Typ,
     /// weil der Dispatcher über ein Existential aufruft: Nur ein Aufruf aus dem
     /// konkreten Typ heraus spezialisiert `makeWorker` und `scanRange` je Hook-Typ.
     /// - Parameters:

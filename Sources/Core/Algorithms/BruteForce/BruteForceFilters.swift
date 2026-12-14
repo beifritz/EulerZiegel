@@ -65,7 +65,7 @@ typealias ParityResidueFilter = CombinedFilter<NoOddPairs, SquareResidues>
 ///
 /// Ein geöffnetes Existential (`any BruteForceFilter.Type`) würde nur die
 /// unspezialisierte generische Funktion aufrufen. Die Verzweigung in
-/// `BrickSearchConfiguration.withBruteForceFilter` ruft dagegen jeden Typ statisch auf.
+/// `BruteForceOptions.withFilter` ruft dagegen jeden Typ statisch auf.
 protocol BruteForceFilterWork {
     associatedtype Result
     /// Führt die Arbeit mit einem festen Filtertyp aus.

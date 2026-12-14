@@ -3,77 +3,71 @@ import Foundation
 
 /// Verarbeitet entweder einzelne Suchargumente oder ein gespeichertes Profil.
 struct CLIOptions {
-	let profile: RunProfile
+    let profile: RunProfile
     let configuration: BrickSearchConfiguration
-	let showAll: Bool
+    let showAll: Bool
 
-	var start: Edge { profile.run.start }
-	var end: Edge { profile.run.end }
-    /// Suchweg mit gewählten Optionen, z. B. `brute-force/direct [parity=on, residues=off]`.
-    var strategyName: String {
-        "\(configuration.path.id) [\(CapabilityText.selectedOptions(profile))]"
-    }
+    var start: Edge { profile.run.start }
+    var end: Edge { profile.run.end }
 
-	/// Liest CLI-Argumente und lädt bei Bedarf das Profil.
-	/// - Parameter arguments: Argumente ohne Programmnamen.
-	/// - Returns: Validierte Such- und Ausgabeoptionen.
-	/// - Throws: Ein Argument-, Datei- oder Profilfehler.
-	static func parse(_ arguments: [String]) throws -> CLIOptions {
-		var profile = RunProfile(end: 100)
-		var profilePath: String?
-		var hasSearchArguments = false
-		var showAll = false
+    /// Liest CLI-Argumente und lädt bei Bedarf das Profil.
+    /// - Parameter arguments: Argumente ohne Programmnamen.
+    /// - Returns: Validierte Such- und Ausgabeoptionen.
+    /// - Throws: Ein Argument-, Datei- oder Profilfehler.
+    static func parse(_ arguments: [String]) throws -> CLIOptions {
+        var profile = RunProfile(end: 100)
+        var profilePath: String?
+        var hasSearchArguments = false
+        var showAll = false
         var addOnsOverride: Bool?
         // Einzelne Add-ons aus dem Katalog; werden nach dem Laden eines Profils angewandt.
         var addOnOverrides: [(inout RunProfile.AddOns) -> Void] = []
-		var index = 0
+        var index = 0
 
-		while index < arguments.count {
-			let argument = arguments[index]
-			if argument == "--all" {
-				showAll = true
-				index += 1
-				continue
-			}
-			guard index + 1 < arguments.count else {
-				throw ProfileError(message: "Wert für '\(argument)' fehlt.")
-			}
-			let value = arguments[index + 1]
-			switch argument {
-			case "--profile":
-				guard profilePath == nil, !value.isEmpty else {
-					throw ProfileError(
-						message: "Genau einen Profilpfad angeben."
-					)
-				}
-				profilePath = value
-			case "--start", "--end", "--workers", "--range-size":
-				guard let number = try? Int(value, format: .number) else {
-					throw ProfileError(
-						message: "'\(argument)' erwartet eine ganze Zahl."
-					)
-				}
+        while index < arguments.count {
+            let argument = arguments[index]
+            if argument == "--all" {
+                showAll = true
+                index += 1
+                continue
+            }
+            guard index + 1 < arguments.count else {
+                throw ProfileError(message: "Wert für '\(argument)' fehlt.")
+            }
+            let value = arguments[index + 1]
+            switch argument {
+            case "--profile":
+                guard profilePath == nil, !value.isEmpty else {
+                    throw ProfileError(
+                        message: "Genau einen Profilpfad angeben."
+                    )
+                }
+                profilePath = value
+            case "--start", "--end", "--workers", "--range-size":
+                guard let number = try? Int(value, format: .number) else {
+                    throw ProfileError(
+                        message: "'\(argument)' erwartet eine ganze Zahl."
+                    )
+                }
                 switch argument {
                 case "--start": profile.run.start = number
                 case "--end": profile.run.end = number
                 case "--workers": profile.run.workers = number
                 default: profile.run.rangeSize = number
                 }
-				hasSearchArguments = true
+                hasSearchArguments = true
             case "--algo":
                 guard let algorithm = BrickSearchAlgorithm(rawValue: value) else {
-                    throw ProfileError(message: "Algorithmus muss euclid, brute-force oder gaussian sein.")
+                    throw ProfileError(message: "Algorithmus muss einer von \(BrickSearchAlgorithm.allCases.map(\.rawValue).joined(separator: ", ")) sein.")
                 }
                 profile.search.algorithm = algorithm
                 hasSearchArguments = true
             case "--mode":
                 guard let mode = BrickSearchMode(rawValue: value) else {
-                    throw ProfileError(message: "Modus muss direct oder side-pairs sein.")
+                    throw ProfileError(message: "Modus muss einer von \(BrickSearchMode.allCases.map(\.rawValue).joined(separator: ", ")) sein.")
                 }
                 profile.search.mode = mode
                 hasSearchArguments = true
-            case "--filters":
-                throw ProfileError(message: "'--filters' ist ersetzt durch '--option <Achse>=<Wert>', z. B. --option parity=on (siehe --capabilities).")
             case "--option":
                 let parts = value.split(separator: "=", maxSplits: 1).map(String.init)
                 guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty else {
@@ -86,7 +80,7 @@ struct CLIOptions {
                     throw ProfileError(message: "'\(argument)' erwartet on oder off.")
                 }
                 addOnsOverride = value == "on"
-			default:
+            default:
                 guard let descriptor = AddOnCatalog.descriptor(cliOption: argument) else {
                     throw ProfileError(message: "Unbekanntes Argument: \(argument).")
                 }
@@ -103,24 +97,24 @@ struct CLIOptions {
                     }
                     addOnOverrides.append { $0[keyPath: keyPath] = number }
                 }
-			}
-			index += 2
-		}
+            }
+            index += 2
+        }
 
-		if let profilePath {
-			guard !hasSearchArguments else {
-				throw ProfileError(
-					message:
-						"--profile kann nicht mit Suchargumenten kombiniert werden (Ausgabe- und Add-on-Optionen sind erlaubt)."
-				)
-			}
-			profile = try RunProfileStore.load(
-				from: URL(fileURLWithPath: profilePath)
-			)
-		}
+        if let profilePath {
+            guard !hasSearchArguments else {
+                throw ProfileError(
+                    message:
+                        "--profile kann nicht mit Suchargumenten kombiniert werden (Ausgabe- und Add-on-Optionen sind erlaubt)."
+                )
+            }
+            profile = try RunProfileStore.load(
+                from: URL(fileURLWithPath: profilePath)
+            )
+        }
         if let addOnsOverride { profile.addOns.enabled = addOnsOverride }
         for override in addOnOverrides { override(&profile.addOns) }
-		let configuration = try profile.configuration()
-		return CLIOptions(profile: profile, configuration: configuration, showAll: showAll)
-	}
+        let configuration = try profile.configuration()
+        return CLIOptions(profile: profile, configuration: configuration, showAll: showAll)
+    }
 }

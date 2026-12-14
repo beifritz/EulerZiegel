@@ -61,7 +61,7 @@ struct AddOnDescriptor {
 }
 
 /// Einzige Beschreibung aller Add-ons; CLI-Einlesen, `--help`, Einstellungsübersicht
-/// und GUI-Abschnitte leiten sich daraus ab. Das Profilformat bleibt unverändert.
+/// und GUI-Abschnitte leiten sich daraus ab.
 enum AddOnCatalog {
     /// Alle Add-ons in der Reihenfolge von `BrickSearchAddOn.allCases`.
     static var all: [AddOnDescriptor] {

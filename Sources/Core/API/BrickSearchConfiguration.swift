@@ -6,19 +6,40 @@ public enum BrickSearchAlgorithm: String, Codable, Sendable, CaseIterable {
     case bruteForce = "brute-force"
     /// Partner je Kante aus Gaußschen Zahlen.
     case gaussian
+
+    /// Anzeigename für Bedienoberflächen, z. B. „Brute Force“.
+    public var title: String {
+        switch self {
+        case .euclid: "Euklid"
+        case .bruteForce: "Brute Force"
+        case .gaussian: "Gauß"
+        }
+    }
 }
 
 /// Direkte Referenz oder Suche über Seitenpaare.
 public enum BrickSearchMode: String, Codable, Sendable, CaseIterable {
     case direct
     case sidePairs = "side-pairs"
+
+    /// Anzeigename für Bedienoberflächen, z. B. „Direkt“.
+    public var title: String {
+        switch self {
+        case .direct: "Direkt"
+        case .sidePairs: "SidePairs"
+        }
+    }
 }
 
 /// Unveränderliche, geprüfte Einstellungen für einen vollständigen Suchlauf.
 public struct BrickSearchConfiguration: Sendable {
+    /// Standardverfahren, wenn keines gewählt ist.
     public static let defaultAlgorithm: BrickSearchAlgorithm = .euclid
+    /// Standardausführungsart, wenn keine gewählt ist.
     public static let defaultMode: BrickSearchMode = .sidePairs
+    /// Standardzahl gleichzeitiger Worker.
     public static let defaultWorkers = 1
+    /// Standardbereichsgröße größter Kanten je Worker-Aufgabe.
     public static let defaultRangeSize = 100_000
 
     /// Globale Grenzen für alle drei Kanten.

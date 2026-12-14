@@ -77,7 +77,7 @@ struct AlgorithmSelectionTests {
                 #expect(bricks.sorted() == expected)
                 #expect(Set(bricks).count == bricks.count)
                 #expect(ranges.flatMap { Array($0) }.sorted() == Array(bounds))
-                if algorithm == .bruteForce && mode == .direct {
+                if !config.path.addOns.contains(.tripletCount) {
                     #expect(counts.allSatisfy { $0 == nil })
                 } else {
                     #expect(counts.allSatisfy { $0 != nil })
@@ -107,8 +107,7 @@ struct AlgorithmSelectionTests {
                         )
                         let result = try await searchAll(config)
                         #expect(result.bricks == reference)
-                        #expect(result.tripletCount == (algorithm == .bruteForce && mode == .direct
-                            ? nil : expectedCount))
+                        #expect(result.tripletCount == (config.path.addOns.contains(.tripletCount) ? expectedCount : nil))
                     }
                 }
             }
@@ -156,11 +155,10 @@ struct AlgorithmSelectionTests {
 }
 
 extension AlgorithmSelectionTests {
-    @Test func residueFilterAndUpperBoundary() async throws {
+    @Test("Brute Force mit allen Filtern an der oberen Kantengrenze")
+    func filtersAtUpperBoundary() async throws {
         #expect(EulerCore.maximumEdge == 3_037_000_499)
         #expect(AnyResidue.allows(3))
-        #expect(!SquareResidues.allows(3))
-        for residue: SquareSum in [0, 1, 4, 9] { #expect(SquareResidues.allows(residue)) }
         for mode in [BrickSearchMode.direct, .sidePairs] {
             for filters in FilterSet.combinations {
                 let config = try BrickSearchConfiguration(
@@ -173,21 +171,8 @@ extension AlgorithmSelectionTests {
     }
 }
 
-extension AlgorithmSelectionTests {
-    @Test func mnUpperBoundary() throws {
-        let maximum = EulerCore.maximumEdge
-        let scale = maximum / 4
-        let config = try BrickSearchConfiguration(
-            from: 3 * scale, to: maximum
-        )
-        let result = try EuclidSidePairSearch.searchSidePairs(configuration: config, largestEdges: (4 * scale)...(4 * scale),
-                                  primitives: [LegPair(high: 4, low: 3)], hooks: RuntimeHooks())
-        #expect(result.sidePairCount == 1)
-    }
-}
-
 @Test("Direkte Teilbereiche sind disjunkt und erhalten globale Partner und Counts",
-      arguments: [BrickSearchAlgorithm.euclid, .bruteForce])
+      arguments: BrickSearchAlgorithm.allCases)
 func directRangeCoverage(algorithm: BrickSearchAlgorithm) async throws {
     for bounds in [1...480, 44...240, 45...240, 88...480, 240...240] {
         let expected = try BruteForceDirectSearch.scan(from: bounds.lowerBound, to: bounds.upperBound, filters: [])
@@ -207,26 +192,25 @@ func directRangeCoverage(algorithm: BrickSearchAlgorithm) async throws {
             #expect(ranges.sorted() == Array(bounds))
             #expect(bricks.sorted() == expected)
             #expect(Set(bricks).count == bricks.count)
-            #expect(counts == (algorithm == .euclid ? count : 0))
+            #expect(counts == (config.path.addOns.contains(.tripletCount) ? count : 0))
         }
     }
 }
 
 @Test("Direkte Bereichsfunktion prüft Task-Abbruch während der Berechnung",
-      arguments: [BrickSearchAlgorithm.euclid, .bruteForce])
+      arguments: BrickSearchAlgorithm.allCases)
 func directRangeCancellation(algorithm: BrickSearchAlgorithm) async throws {
-    let prepared = try EuclidDirectSearch.prepare(aStart: 1, aEnd: 1000)
+    let configuration = try BrickSearchConfiguration(from: 1, to: 1000, algorithm: algorithm, mode: .direct)
+    let path = try #require(SearchPaths.type(algorithm: algorithm, mode: .direct))
+    try await checkRangeCancellation(path, configuration)
+}
+
+/// Bereitet außerhalb des abgebrochenen Tasks vor; nur die Bereichssuche läuft abgebrochen.
+private func checkRangeCancellation<P: SearchPath>(_ path: P.Type, _ configuration: BrickSearchConfiguration) async throws {
+    let prepared = try P.prepareRun(configuration)
     let task = Task {
         withUnsafeCurrentTask { $0?.cancel() }
-        switch algorithm {
-        case .euclid:
-            _ = try EuclidDirectSearch.scan(prepared, largestEdges: 1...1000, hooks: RuntimeHooks())
-        case .bruteForce:
-            _ = try BruteForceDirectSearch.scan(from: 1, to: 1000, options: [:], largestEdges: 1...1000, hooks: RuntimeHooks())
-        case .gaussian:
-            // Gauß hat keinen Direktmodus; Abbruch prüft explicitAlgorithmCancellation.
-            preconditionFailure("Gauß ist kein Argument dieses Tests")
-        }
+        _ = try P.scanRange(configuration.edges, configuration: configuration, prepared: prepared, hooks: RuntimeHooks())
     }
     await #expect(throws: CancellationError.self) { try await task.value }
 }

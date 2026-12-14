@@ -5,6 +5,7 @@
 
 import Foundation
 import Testing
+@testable import EulerZiegelCore
 
 @Test func exactDiagonalsAtArithmeticBoundaries() throws {
     let maximum = EulerCore.maximumEdge
@@ -19,8 +20,6 @@ import Testing
         try BrickSearchConfiguration(from: 1, to: maximum + 1)
     }
 }
-
-@testable import EulerZiegelCore
 
 /// Sammelt Batches für Ergebnisvergleiche in den Tests.
 struct TestSearchResult {
@@ -37,7 +36,7 @@ func searchAll(_ configuration: BrickSearchConfiguration) async throws -> TestSe
         count += batch.tripletCount ?? 0
     }
     try Task.checkCancellation()
-    let total = configuration.mode == .direct && configuration.algorithm == .bruteForce ? nil : count
+    let total = configuration.path.addOns.contains(.tripletCount) ? count : nil
     return TestSearchResult(bricks: bricks.sorted(), tripletCount: total)
 }
 
@@ -48,8 +47,16 @@ extension BruteForceDirectSearch {
     }
 }
 
-// Testaufruf der Produktionsschritte für Ergebnisvergleiche.
+// Testaufruf der Produktionsschritte für Ergebnisvergleiche; Standardquelle m/n.
 extension EuclidDirectSearch {
+    static func generateLegPairs(aStart: Edge, aEnd: Edge) throws -> [LegPair] {
+        try generateLegPairs(aStart: aStart, aEnd: aEnd, source: EuclidAllN.self)
+    }
+
+    static func prepare(aStart: Edge, aEnd: Edge) throws -> Prepared {
+        try prepare(aStart: aStart, aEnd: aEnd, source: EuclidAllN.self)
+    }
+
     static func buildBricks(aStart: Edge, aEnd: Edge) throws -> TestSearchResult {
         guard aStart > 0, aStart <= aEnd else { return TestSearchResult(bricks: [], tripletCount: 0) }
         let prepared = try prepare(aStart: aStart, aEnd: aEnd)
@@ -62,7 +69,7 @@ extension EuclidDirectSearch {
 struct CoreIntegrationTests {
 
     @Test("Add-ons steuern Fortschritt und Tripelzahl unabhängig",
-          arguments: [BrickSearchAlgorithm.euclid, .bruteForce], [BrickSearchMode.direct, .sidePairs])
+          arguments: BrickSearchAlgorithm.allCases, BrickSearchMode.allCases)
     func addOns(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode) async throws {
         let config = try BrickSearchConfiguration(from: 1, to: 300, algorithm: algorithm, mode: mode, workers: 3, rangeSize: 100)
         let reference = try await searchAll(config)
@@ -76,7 +83,7 @@ struct CoreIntegrationTests {
                     counts.append(batch.tripletCount)
                 }
                 #expect(bricks.sorted() == reference.bricks)
-                let available = enabled && count && !(algorithm == .bruteForce && mode == .direct)
+                let available = enabled && count && config.path.addOns.contains(.tripletCount)
                 #expect(counts.allSatisfy { ($0 != nil) == available })
                 if available { #expect(counts.compactMap { $0 }.reduce(0, +) == reference.tripletCount) }
                 #expect(progress.snapshot().isPreparing == !enabled)
@@ -85,7 +92,7 @@ struct CoreIntegrationTests {
         for try await batch in EulerCore.batches(config) { #expect(batch.tripletCount == nil) }
     }
 
-    @Test("Seitenpaar-Reservierung verändert die Ergebnisse nicht", arguments: [BrickSearchAlgorithm.euclid, .bruteForce, .gaussian])
+    @Test("Seitenpaar-Reservierung verändert die Ergebnisse nicht", arguments: BrickSearchAlgorithm.allCases)
     func sidePairCapacity(algorithm: BrickSearchAlgorithm) async throws {
         let config = try BrickSearchConfiguration(from: 1, to: 1000, algorithm: algorithm, mode: .sidePairs, workers: 2, rangeSize: 250)
         let reference = try await searchAll(config)
@@ -110,7 +117,7 @@ struct CoreIntegrationTests {
     }
 
     @Test("Suchergebnisse mit und ohne Fortschritt stimmen überein",
-          arguments: [BrickSearchAlgorithm.euclid, .bruteForce], [BrickSearchMode.direct, .sidePairs])
+          arguments: BrickSearchAlgorithm.allCases, BrickSearchMode.allCases)
     func optionalProgress(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode) async throws {
         let configuration = try BrickSearchConfiguration(from: 1, to: 300, algorithm: algorithm, mode: mode,
                                                           workers: 3, rangeSize: 100)
@@ -139,7 +146,7 @@ struct CoreIntegrationTests {
         #expect(throws: BrickSearchError.invalidEdgeRange) {
             try BrickSearchConfiguration(from: bounds.0, to: bounds.1)
         }
-	}
+    }
 
 }
 

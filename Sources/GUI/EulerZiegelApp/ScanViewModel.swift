@@ -158,16 +158,7 @@ final class ScanViewModel {
         }
     }
 
-    /// Erstellt das Modell mit einer austauschbaren Suche für Tests.
-    /// - Parameter search: Suche mit unveränderlichem Profil.
-    init(search: @escaping @Sendable (RunProfile) async throws -> [Brick]) {
-        self.search = { profile, _, _, deliver in
-            let bricks = try await search(profile)
-            await deliver(profile.run.start...profile.run.end, bricks, nil, nil)
-        }
-    }
-
-    /// Erstellt das Modell mit einer austauschbaren Bereichssuche für Tests.
+    /// Erstellt das Modell mit einer austauschbaren Bereichssuche für Tests und Vorschauen.
     /// - Parameter batchSearch: Suche mit Rückmeldung abgeschlossener Bereiche.
     init(batchSearch: @escaping @Sendable (RunProfile, @escaping BatchHandler) async throws -> Void) {
         self.search = { profile, _, _, deliver in try await batchSearch(profile, deliver) }

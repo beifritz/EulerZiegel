@@ -2,7 +2,7 @@
 ///
 /// Jede Quelle liefert jedes primitive Paar mit Hypotenuse `c ≤ √2 · maxEdge`
 /// genau einmal; das ist eine Obermenge aller Paare mit größerer Kathete
-/// `≤ maxEdge`. Die Aufrufer filtern und skalieren wie bisher.
+/// `≤ maxEdge`. Die Aufrufer filtern und skalieren.
 protocol PrimitiveLegPairSource {
     /// Übergibt die primitiven Paare in quellenabhängiger Reihenfolge.
     /// - Parameters:
@@ -12,7 +12,7 @@ protocol PrimitiveLegPairSource {
     static func forEachPrimitive(maxEdge: Edge, _ body: (LegPair) throws -> Void) throws
 }
 
-/// m/n-Schleife über alle `n < m`, Bedingung `m − n` ungerade und `ggT(m, n) = 1` geprüft (bisheriger Standard).
+/// m/n-Schleife über alle `n < m`, Bedingung `m − n` ungerade und `ggT(m, n) = 1` geprüft (Standard, Option `generator=mn`).
 enum EuclidAllN: PrimitiveLegPairSource {
     static func forEachPrimitive(maxEdge: Edge, _ body: (LegPair) throws -> Void) throws {
         let maxM = EuclidParameters.maximumM(maxEdge: maxEdge)
@@ -85,9 +85,10 @@ extension BrickSearchConfiguration {
     /// - Throws: Fehler der Arbeit.
     func withPrimitiveSource<W: PrimitiveSourceWork>(_ work: W) throws -> W.Result {
         switch option(EuclidOptions.generator) {
+        case "mn": try work.run(EuclidAllN.self)
         case "mn-step": try work.run(EuclidOddStep.self)
         case "berggren": try work.run(BerggrenTree.self)
-        default: try work.run(EuclidAllN.self)
+        case let value: preconditionFailure("Geprüfte Konfiguration mit unbekanntem generator=\(value)")
         }
     }
 }

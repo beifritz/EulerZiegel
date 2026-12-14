@@ -1,7 +1,3 @@
-//
-//  Math
-//
-
 /// Gaußsche Zahl `re + im·i` mit ganzzahligen Teilen.
 ///
 /// Jedes pythagoräische Kathetenpaar ist bis auf Einheit und Reihenfolge

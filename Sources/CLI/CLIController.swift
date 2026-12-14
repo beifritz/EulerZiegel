@@ -8,7 +8,8 @@ private actor CLIProgress {
     private let options: CLIOptions
     private let started = ContinuousClock.now
     private var bricks: [Brick] = []
-    private var tripletCount = 0
+    /// Summe der gelieferten Tripelzahlen; nil, solange kein Bereich eine Zählung liefert.
+    private var tripletCount: Int?
     private var filterStatistics: BrickSearchFilterStatistics?
     private var phaseProgress: BrickSearchProgress?
 
@@ -21,7 +22,7 @@ private actor CLIProgress {
     }
 
     func accept(_ batch: BrickSearchBatch) {
-        tripletCount += batch.tripletCount ?? 0
+        if let count = batch.tripletCount { tripletCount = (tripletCount ?? 0) + count }
         if let statistics = batch.filterStatistics {
             filterStatistics = (filterStatistics ?? BrickSearchFilterStatistics()) + statistics
         }
@@ -41,10 +42,10 @@ private actor CLIProgress {
             let preparation = path.preparationPhase
             let areas = "Bereiche: \(phase.completedRanges)/\(phase.totalRanges)"
             if phase.isPreparing {
-                line = "Vorbereitung (\(preparation)): \(timeText(phase.preparationDuration, total: phase.elapsed)) | \(areas) | \(counts)"
+                line = "Vorbereitung (\(preparation)): \(RunDurationFormat.share(phase.preparationDuration, of: phase.elapsed)) | \(areas) | \(counts)"
             } else if let duration = phase.searchDuration {
                 let fraction = phase.searchFraction.formatted(.percent.precision(.fractionLength(0)))
-                line = "\(path.searchPhase): \(fraction) | \(timeText(duration, total: phase.elapsed)) | \(areas) | \(counts)"
+                line = "\(path.searchPhase): \(fraction) | \(RunDurationFormat.share(duration, of: phase.elapsed)) | \(areas) | \(counts)"
             } else {
                 line = "Vorbereitung | \(areas) | \(counts)"
             }
@@ -59,7 +60,7 @@ private actor CLIProgress {
         let sorted = bricks.sorted()
         writeOutput(incomplete ? "\nErgebnis unvollständig (\(reason))\n" : "\nErgebnis vollständig\n")
         writeSettings(options)
-        if options.profile.addOns.enabled && options.profile.addOns.path.tripletCount && options.configuration.path.addOns.contains(.tripletCount) {
+        if let tripletCount {
             writeOutput("Tripel: \(tripletCount.formatted(.number))\n")
         }
         if let filterStatistics {
@@ -73,11 +74,6 @@ private actor CLIProgress {
             writeOutput("  Brick(a: \(brick.a.formatted(.number)), b: \(brick.b.formatted(.number)), c: \(brick.c.formatted(.number)))\n")
         }
     }
-}
-
-private func timeText(_ duration: Duration, total: Duration) -> String {
-    let fraction = total > .zero ? duration / total : 0
-    return "\(duration.formatted(RunDurationFormat.style)) (\(fraction.formatted(.percent.precision(.fractionLength(0)))))"
 }
 
 /// Gibt die Einstellungen vor und nach der Suche gegliedert nach Suchweg, Lauf und Add-ons aus.
@@ -98,7 +94,7 @@ private func writeSettings(_ options: CLIOptions) {
 /// Gruppierte Kurzhilfe der Argumente.
 private let usage = """
     Verwendung: eulerziegel [Optionen] | --profile <Datei.json> [Ausgabe- und Add-on-Optionen]
-      Suchweg:              --algo euclid|brute-force|gaussian  --mode direct|side-pairs
+      Suchweg:              --algo \(BrickSearchAlgorithm.allCases.map(\.rawValue).joined(separator: "|"))  --mode \(BrickSearchMode.allCases.map(\.rawValue).joined(separator: "|"))
                             --option <Achse>=<Wert> (mehrfach; Achsen je Suchweg: --capabilities)
       Lauf:                 --start <Int>  --end <Int>  --workers <Int>  --range-size <Int>
       Add-ons allgemein:    --add-ons on|off  \(AddOnCatalog.helpLine(AddOnCatalog.general))

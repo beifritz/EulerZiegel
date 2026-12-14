@@ -14,7 +14,7 @@ struct LegPair: Hashable, Sendable {
     ///   - low: Die andere Kathete.
     /// - Precondition: Beide Katheten sind positiv.
     init(high: Edge, low: Edge) {
-		assert(high > 0 && low > 0)
+        assert(high > 0 && low > 0)
         self.high = Side(max(high, low))
         self.low = Side(min(high, low))
     }

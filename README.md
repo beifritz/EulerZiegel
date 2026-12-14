@@ -225,8 +225,8 @@ Eine fehlende `note` ist leer; sie lässt sich in der GUI mehrzeilig bearbeiten.
 Fehlende `options` bzw. Achsen erhalten ihren Standard, fehlende `workers` und `rangeSize` 1 und 100.000.
 Ein fehlender Block `addOns` und fehlende Felder darin bedeuten `true`;
 `sidePairCapacity` erhält 4, `filterStatistics` und `signposts` erhalten `false`.
-Frühere Formate (Felder auf oberster Ebene, ein flacher `addOns`-Block oder
-`search.filters`) werden mit einer Fehlermeldung abgelehnt.
+Unbekannte Felder in einem Block, etwa Tippfehler oder Felder früherer Formate,
+werden mit einer Fehlermeldung abgelehnt, die die erlaubten Felder nennt.
 
 Welche Optionen und wegabhängigen Add-ons ein Suchweg hat, beschreibt der Core
 (`BrickSearchPath.all`); die Fähigkeiten folgen aus den Protokollen der
