@@ -35,7 +35,7 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - Ergebnisablage: Ablage von Läufen, abgeschlossenen Bereichen und primitiven Ziegeln einer Ergebnisreihe über das Core-Protokoll `BrickSearchStore`; Umsetzung `BrickStoreSQLite` (SQLite, CLI `--store`).
 - Ergebnisreihe: Suchweg, vollständige Optionen und globale Untergrenze (`BrickSearchContract.series`); Läufe derselben Reihe setzen einen Bestand fort, die Obergrenze darf wachsen (`canContinue`).
 - Abdeckung: Abgeschlossene Bereiche größter Kanten (`BrickSearchCoverage`); Lücken ergeben sich aus diesen Grenzen, nicht aus einer Sortierung.
-- Lauf: Einzelne Ausführung mit Kennung, Profilname, Suchvertrag, Start, Dauer und Status (`BrickSearchRun`); abgelegte Bereiche verweisen darauf.
+- Lauf: Einzelne Ausführung mit Kennung, Profilname, Suchvertrag, Git-Stand des Builds (`EulerCore.gitRevision`), Start, Dauer und Status (`BrickSearchRun`); abgelegte Bereiche verweisen darauf.
 - Paritätsfilter (`parity`): Vermeidet bei Brute Force zwei ungerade Kanten; der direkte Weg verwendet Paritätsschritte.
 - Residuenfilter (`residues`): Optionaler Modulo-16-Vorfilter für Brute Force, unabhängig von `parity` kombinierbar; anschließend folgt die exakte Quadratprüfung.
 

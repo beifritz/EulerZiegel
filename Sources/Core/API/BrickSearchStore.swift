@@ -57,7 +57,7 @@ public enum BrickSearchRunStatus: String, Codable, Sendable {
     case failed
 }
 
-/// Metadaten eines Suchlaufs in einer Ergebnisablage.
+/// Metadaten eines Suchlaufs in einer Ergebnisablage: Herkunft (Profil, Suchvertrag, Git-Stand) und Verlauf.
 public struct BrickSearchRun: Sendable, Codable, Equatable, Identifiable {
     /// Laufkennung; abgelegte Bereiche verweisen darauf.
     public let id: UUID
@@ -67,6 +67,8 @@ public struct BrickSearchRun: Sendable, Codable, Equatable, Identifiable {
     public let contract: BrickSearchContract
     /// Startzeitpunkt.
     public let startedAt: Date
+    /// Git-Stand des ausführenden Builds; nil, wenn unbekannt.
+    public let gitRevision: String?
     /// Dauer in Sekunden; nil, solange der Lauf nicht abgeschlossen ist.
     public var seconds: Double?
     /// Abschlussstatus.
@@ -78,11 +80,14 @@ public struct BrickSearchRun: Sendable, Codable, Equatable, Identifiable {
     ///   - profileName: Profilname.
     ///   - contract: Suchvertrag des Laufs.
     ///   - startedAt: Startzeitpunkt.
-    public init(id: UUID = UUID(), profileName: String, contract: BrickSearchContract, startedAt: Date = .now) {
+    ///   - gitRevision: Git-Stand des Builds; standardmäßig `EulerCore.gitRevision`.
+    public init(id: UUID = UUID(), profileName: String, contract: BrickSearchContract, startedAt: Date = .now,
+                gitRevision: String? = EulerCore.gitRevision) {
         self.id = id
         self.profileName = profileName
         self.contract = contract
         self.startedAt = startedAt
+        self.gitRevision = gitRevision
         self.seconds = nil
         self.status = .running
     }

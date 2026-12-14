@@ -49,11 +49,12 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 ### Daten und Speicherung
 
-- Ergebnisablage erweitern: Git-Stand je Lauf, Profilfeld statt nur CLI `--store`,
-  GUI-Anbindung (Bestand erkunden, Lücken anzeigen), unabhängige Prüfläufe gegen den
-  Bestand, Umgang mit Tripeln und skalierten Ziegeln.
-- MariaDB als zweite Umsetzung von `BrickSearchStore`, wenn Dauerlauf oder Datenmenge
-  es verlangen (Client-Bibliothek und Serverbetrieb klären).
+- Ergebnisablage erweitern, Reihenfolge [VI]: zuerst Prüfläufe gegen den Bestand
+  (unabhängiges Verfahren rechnet abgelegte Bereiche nach, Tabelle `checks`), danach
+  Profilfeld statt nur CLI `--store` und GUI-Anbindung (Bestand erkunden, Lücken
+  anzeigen) nach Bedarf; Umgang mit Tripeln und skalierten Ziegeln.
+- Entscheidung [VI]: Bis auf Weiteres nur SQLite. MariaDB (läuft auf dem NAS) erst als
+  zweite Umsetzung von `BrickSearchStore`, wenn das Schema zur Ruhe gekommen ist.
 - Offen aus dem Speicherexperiment (`archive/datenspeicherung`): Handhabung großer
   Such- und Prüfbereiche, Dauerlauf, mehrere Schreiber, Stromausfall, verlässliche
   Testreferenz.

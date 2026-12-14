@@ -52,5 +52,17 @@ extension EulerCore {
     }()
 }
 
+extension EulerCore {
+    /// Git-Stand des Quellbaums beim Bauen, z. B. `v0.3.0-25-g1234abcd5678-dirty`; nil ohne Git.
+    ///
+    /// Die Build-Phase „Git-Stand“ des Core schreibt ihn als `EZGitRevision` in das
+    /// Info.plist des Frameworks (`git describe --tags --always --dirty`).
+    /// Gehört nicht zum Suchvertrag, weil er Ergebnisse nicht ändert.
+    public static let gitRevision: String? = {
+        let value = Bundle(for: BundleToken.self).infoDictionary?["EZGitRevision"] as? String ?? ""
+        return value.isEmpty ? nil : value
+    }()
+}
+
 /// Anker für das Framework-Bundle.
 private final class BundleToken {}

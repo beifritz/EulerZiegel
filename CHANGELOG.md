@@ -4,6 +4,19 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Git-Stand je Lauf [VI]:
+  - Build-Phase „Git-Stand“ im Core-Target schreibt `git describe --tags --always
+    --dirty` als `EZGitRevision` in das Info.plist des Frameworks (nach dessen
+    Erzeugung, als Eingabe deklariert); `ENABLE_USER_SCRIPT_SANDBOXING` ist dafür nur im
+    Core-Target aus. Ein erzeugtes Swift-Quellfile als Skriptausgabe übersetzte Xcode
+    nicht mit; daher der Weg über das Info.plist wie bei `EulerCore.version`.
+  - `EulerCore.gitRevision` und `BrickSearchRun.gitRevision`; SQLite-Schema 2 mit Spalte
+    `runs.git_revision` und schrittweiser Migration beim Öffnen (1 → 2, alte Läufe leer).
+  - Entscheidungen [VI]: Bis auf Weiteres nur SQLite, MariaDB erst bei ruhigem Schema;
+    als Nächstes Prüfläufe gegen den Bestand.
+  - Prüfung: Tests für Git-Stand und Migration; reale Ablage aus Schema 1 (bis 10 Mio.)
+    migriert und auf 20 Mio. fortgesetzt, `PRAGMA integrity_check` ok; App-Signatur gültig.
+
 - Ergebnisablage in SQLite [VI]:
   - Entscheidung [VI]: SQLite statt JSON, weil sich der Bestand mit Datenbankbetrachtern
     (TablePro) ansehen lässt und ein späterer Wechsel zu MariaDB naheliegt. Die

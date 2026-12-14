@@ -4,12 +4,13 @@ import SQLite3
 
 /// Ergebnisablage als SQLite-Datenbank für genau eine Ergebnisreihe.
 ///
-/// Tabellen (Schemaversion 1, Spaltennamen auch in MariaDB gültig):
+/// Tabellen (Schemaversion 2, Spaltennamen auch in MariaDB gültig):
 /// - `meta(key, value)`: `series` = Ergebnisreihe, z. B. `euclid/side-pairs generator=mn ab 1`.
-/// - `runs`: Lauf mit Kennung, Profilname, Suchvertrag, Start, Dauer und Status.
+/// - `runs`: Lauf mit Kennung, Profilname, Suchvertrag, Git-Stand, Start, Dauer und Status.
 /// - `ranges(start_edge, end_edge, run_id)`: abgeschlossene Bereiche größter Kanten.
 /// - `bricks(a, b, c, range_start)`: primitive Ziegel, kanonisch `a > b > c`.
 ///
+/// Ältere Schemaversionen werden beim Öffnen schrittweise migriert (`migrations`).
 /// Jeder Bereich wird mit seinen Ziegeln in einer Transaktion geschrieben; im WAL-Modus
 /// können andere Programme (z. B. ein Datenbankbetrachter) während eines Laufs lesen.
 /// Für einen Schreiber gedacht. Die Verbindung wird serialisiert geöffnet
@@ -18,7 +19,13 @@ final class BrickStoreSQLite: BrickSearchStore, @unchecked Sendable {
     /// Kennung im Dateikopf (`PRAGMA application_id`), ASCII „EZbr“.
     static let applicationID: Int32 = 0x455A_6272
     /// Aktuelle Schemaversion (`PRAGMA user_version`).
-    static let schemaVersion: Int32 = 1
+    static let schemaVersion: Int32 = 2
+
+    /// Migrationen je Ausgangsversion; Eintrag `n` hebt Version `n` auf `n + 1`.
+    private static let migrations: [Int: [String]] = [
+        // 1 → 2: Git-Stand je Lauf; ältere Läufe bleiben ohne Angabe (NULL).
+        1: ["ALTER TABLE runs ADD COLUMN git_revision TEXT"]
+    ]
 
     let url: URL
     private let db: OpaquePointer
@@ -77,6 +84,7 @@ final class BrickStoreSQLite: BrickSearchStore, @unchecked Sendable {
                         lower_edge BIGINT NOT NULL,
                         upper_edge BIGINT NOT NULL,
                         core_version TEXT NOT NULL,
+                        git_revision TEXT,
                         started_at TEXT NOT NULL,
                         seconds DOUBLE,
                         status VARCHAR(16) NOT NULL CHECK (status IN ('running', 'finished', 'cancelled', 'failed'))
@@ -107,8 +115,17 @@ final class BrickStoreSQLite: BrickSearchStore, @unchecked Sendable {
         guard applicationID == Int(Self.applicationID) else {
             throw BrickSearchStoreError.inconsistent("keine EulerZiegel-Ablage (application_id \(applicationID))")
         }
-        guard version == Int(Self.schemaVersion) else {
-            throw BrickSearchStoreError.inconsistent("Schemaversion \(version), erwartet \(Self.schemaVersion)")
+        guard (1...Int(Self.schemaVersion)).contains(version) else {
+            throw BrickSearchStoreError.inconsistent("Schemaversion \(version), unterstützt bis \(Self.schemaVersion)")
+        }
+        for from in version..<Int(Self.schemaVersion) {
+            guard let statements = Self.migrations[from] else {
+                throw BrickSearchStoreError.inconsistent("keine Migration von Schemaversion \(from)")
+            }
+            try transaction {
+                for statement in statements { try execute(statement) }
+                try execute("PRAGMA user_version = \(from + 1)")
+            }
         }
     }
 
@@ -156,11 +173,13 @@ final class BrickStoreSQLite: BrickSearchStore, @unchecked Sendable {
                 try execute("INSERT INTO meta (key, value) VALUES ('series', ?)", [.text(run.contract.series)])
             }
             try execute("""
-                INSERT INTO runs (id, profile_name, path, options, lower_edge, upper_edge, core_version, started_at, seconds, status)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
+                INSERT INTO runs (id, profile_name, path, options, lower_edge, upper_edge, core_version, git_revision,
+                                  started_at, seconds, status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
                 """, [.text(run.id.uuidString), .text(run.profileName), .text(run.contract.path),
                       .text(Self.optionsText(run.contract.options)), .int(run.contract.lowerEdge), .int(run.contract.upperEdge),
-                      .text(run.contract.coreVersion), .text(run.startedAt.formatted(.iso8601)), .text(run.status.rawValue)])
+                      .text(run.contract.coreVersion), run.gitRevision.map(Value.text) ?? .null,
+                      .text(run.startedAt.formatted(.iso8601)), .text(run.status.rawValue)])
         }
     }
 
@@ -205,7 +224,7 @@ final class BrickStoreSQLite: BrickSearchStore, @unchecked Sendable {
     /// Läufe in Startreihenfolge.
     func runs() throws -> [BrickSearchRun] {
         try query("""
-            SELECT id, profile_name, path, options, lower_edge, upper_edge, core_version, started_at, seconds, status
+            SELECT id, profile_name, path, options, lower_edge, upper_edge, core_version, started_at, seconds, status, git_revision
             FROM runs ORDER BY started_at, rowid
             """) { row in
             guard let id = UUID(uuidString: row.text(0)), let started = try? Date(row.text(7), strategy: .iso8601),
@@ -214,7 +233,8 @@ final class BrickStoreSQLite: BrickSearchStore, @unchecked Sendable {
             }
             let contract = BrickSearchContract(path: row.text(2), options: Self.options(row.text(3)),
                                                edges: row.int(4)...row.int(5), coreVersion: row.text(6))
-            var run = BrickSearchRun(id: id, profileName: row.text(1), contract: contract, startedAt: started)
+            var run = BrickSearchRun(id: id, profileName: row.text(1), contract: contract, startedAt: started,
+                                     gitRevision: row.isNull(10) ? nil : row.text(10))
             run.seconds = row.isNull(8) ? nil : row.double(8)
             run.status = status
             return run
@@ -253,6 +273,7 @@ final class BrickStoreSQLite: BrickSearchStore, @unchecked Sendable {
         case int(Int)
         case real(Double)
         case text(String)
+        case null
     }
 
     /// Lesezugriff auf eine Ergebniszeile.
@@ -280,6 +301,7 @@ final class BrickStoreSQLite: BrickSearchStore, @unchecked Sendable {
             case .int(let number): sqlite3_bind_int64(statement, position, sqlite3_int64(number))
             case .real(let number): sqlite3_bind_double(statement, position, number)
             case .text(let string): sqlite3_bind_text(statement, position, string, -1, Self.transient)
+            case .null: sqlite3_bind_null(statement, position)
             }
             guard code == SQLITE_OK else {
                 sqlite3_finalize(statement)

@@ -217,18 +217,19 @@ Die Datei gehört zu einer Ergebnisreihe aus Suchweg, vollständigen Optionen un
 globaler Untergrenze (z. B. `euclid/side-pairs generator=mn ab 1`). Eine größere
 Obergrenze setzt den Bestand fort; anderer Suchweg, andere Optionen oder eine andere
 Untergrenze werden abgelehnt. Je Lauf stehen Kennung, Profilname, Suchvertrag (mit
-Core-Version), Start, Dauer und Status (`running`, `finished`, `cancelled`, `failed`)
+Core-Version), Git-Stand des Builds, Start, Dauer und Status (`running`, `finished`, `cancelled`, `failed`)
 in der Datei; jeder Bereich verweist auf seinen Lauf. Nach einem Abbruch (Ctrl-C)
 bleiben gelieferte Bereiche gültig, der nächste Aufruf ergänzt die Lücken. `--store`
 lässt sich nicht mit `--ranges` kombinieren. Skalierte Ziegel werden nicht abgelegt.
 
-Schema (Version 1 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
-Spaltennamen und Typen auch für MariaDB gewählt):
+Schema (Version 2 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
+Spaltennamen und Typen auch für MariaDB gewählt). Ältere Versionen werden beim Öffnen
+migriert (1 → 2: Spalte `git_revision`, bei alten Läufen leer):
 
 | Tabelle | Inhalt |
 |---|---|
 | `meta(key, value)` | `series` = Ergebnisreihe |
-| `runs(id, profile_name, path, options, lower_edge, upper_edge, core_version, started_at, seconds, status)` | Läufe |
+| `runs(id, profile_name, path, options, lower_edge, upper_edge, core_version, git_revision, started_at, seconds, status)` | Läufe |
 | `ranges(start_edge, end_edge, run_id)` | abgeschlossene Bereiche größter Kanten |
 | `bricks(a, b, c, range_start)` | primitive Ziegel, `a > b > c`, eindeutig |
 
@@ -243,6 +244,12 @@ Der Core legt dafür nur den Vertrag fest (`BrickSearchStore`, `BrickSearchCover
 (`BrickStoreSQLite`, über das in macOS enthaltene `SQLite3`) und der gemeinsame Ablauf
 (`StoredSearch`) liegen in `Sources/Configuration`. Weitere Speichertechniken, etwa
 MariaDB, setzen dasselbe Protokoll um.
+
+Den Git-Stand (`EulerCore.gitRevision`, z. B. `v0.2.2-119-gbd00f6dabe52-dirty`) schreibt
+die Build-Phase „Git-Stand“ des Core-Targets per `git describe --tags --always --dirty`
+als `EZGitRevision` in das Info.plist des Frameworks. Dafür ist im Core-Target
+`ENABLE_USER_SCRIPT_SANDBOXING` aus, weil das Skript `.git` lesen muss. Ohne Git bleibt
+der Wert leer.
 
 ### Profilformat und Aufbau
 

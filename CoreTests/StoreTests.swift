@@ -153,7 +153,7 @@ struct StoreSQLiteTests {
         "INSERT INTO bricks (a, b, c, range_start) VALUES (480, 234, 88, 401)",
         "INSERT INTO ranges (start_edge, end_edge, run_id) VALUES (2000, 2100, '00000000-0000-0000-0000-000000000000')",
         "UPDATE meta SET value = 'brute-force/direct - ab 1' WHERE key = 'series'",
-        "PRAGMA user_version = 2",
+        "PRAGMA user_version = 3",
         "PRAGMA application_id = 1"
     ])
     func rejectsInconsistentStores(sql: String) async throws {
@@ -164,6 +164,39 @@ struct StoreSQLiteTests {
         _ = try BrickStoreSQLite(url: url)
         try manipulate(url, sql)
         #expect(throws: BrickSearchStoreError.self) { try BrickStoreSQLite(url: url) }
+    }
+
+    @Test("Läufe tragen den Git-Stand des Builds")
+    func gitRevision() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let revision = try #require(EulerCore.gitRevision)
+        #expect(!revision.isEmpty)
+        let stored = try StoredSearch(url: url, configuration: BrickSearchConfiguration(from: 1, to: 300, rangeSize: 100))
+        let run = try #require(try await stored.run(profileName: "git", addOns: .init()) { _ in })
+        #expect(run.gitRevision == revision)
+        #expect(try BrickStoreSQLite(url: url).runs().map(\.gitRevision) == [revision])
+    }
+
+    @Test("Schemaversion 1 wird auf 2 migriert; alte Läufe bleiben ohne Git-Stand")
+    func migrationFromVersion1() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let small = try BrickSearchConfiguration(from: 1, to: 500, rangeSize: 100)
+        try await StoredSearch(url: url, configuration: small).run(profileName: "alt", addOns: .init()) { _ in }
+        // Stand einer Ablage aus Schemaversion 1 herstellen.
+        try manipulate(url, "ALTER TABLE runs DROP COLUMN git_revision; PRAGMA user_version = 1")
+
+        let large = try BrickSearchConfiguration(from: 1, to: 1_000, rangeSize: 100)
+        let resumed = try StoredSearch(url: url, configuration: large)
+        #expect(resumed.missing == [501...1_000])
+        try await resumed.run(profileName: "neu", addOns: .init()) { _ in }
+        let store = try BrickStoreSQLite(url: url)
+        let runs = try store.runs()
+        #expect(runs.map(\.profileName) == ["alt", "neu"])
+        #expect(runs.first?.gitRevision == nil)
+        #expect(runs.last?.gitRevision == EulerCore.gitRevision)
+        #expect(try store.bricks().count == 5)
     }
 
     @Test("Schema erzwingt kanonische, eindeutige Ziegel")
