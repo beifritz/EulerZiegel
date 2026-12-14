@@ -4,6 +4,27 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Aufräumen, Teil C (Projektkonfiguration) [VI]:
+  - CLI-Target synchronisiert nur noch `Sources/`; `docs/`, `misc/` und
+    `GUI/Assets.xcassets` gehören keinem Target mehr an. Leere CopyFiles-Phase
+    (man1) und veralteter Ausschluss `IntBrick64.c` entfernt.
+  - Template-Reste entfernt (Module Verifier, `MTL_*`, iOS/visionOS-Einstellungen);
+    `BUILD_LIBRARY_FOR_DISTRIBUTION` aus (keine externen Abnehmer; Playgrounds
+    nutzen weiter die öffentliche API).
+  - Einstellungen zentral auf Projektebene: macOS 27.0, Debug `-Onone` mit
+    `DEBUG`, Release `-O`. Zuvor übersetzte das CLI-Target im Debug den eigenen
+    Code mit `-O` und ohne `DEBUG`. Die App behält `$(CONFIGURATION)` als
+    Bedingung, `#if Debug` in `ScanView` bleibt daher gültig.
+  - PerformanceTests wie die übrigen Targets: Swift 6, strikte Concurrency,
+    Build 7. Produktnamen an die Targets angeglichen; CoreTests hängen nicht
+    mehr von der App ab.
+  - Schemata: Profiling-Profil über `$(PROJECT_DIR)` statt `$HOME`-Pfad;
+    CoreTests im App-Schema nur für Tests gebaut; veraltete xcbaseline entfernt.
+  - Prüfung: Tests grün; App (Debug/Release), Core und Performance-Target bauen
+    ohne Warnungen. Release-CLI gegenüber dem Stand vor Teil C mit identischen
+    Ergebnissen für alle sechs Suchwege, Laufzeit −0,4 % bis +0,4 %;
+    Performance-Schema −5,1 % bis +3,9 %.
+
 - Aufräumen, Teil B (Code und Tests) [VI]:
   - Zombies: Code, den nur Tests oder niemand nutzten, entfernt bzw. in die Tests
     verschoben: `GaussianSidePairSearch.partners(of:…)`, der Typ `Partner` mit
