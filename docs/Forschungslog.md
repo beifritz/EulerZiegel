@@ -8,6 +8,13 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-15 – Deployment-Ziel macOS 15 (Release)
+
+- Release-CLI, 1 Worker, Add-ons aus, Median aus 5 Läufen alt (Ziel 27.0) / neu (15.0):
+  Euklid side-pairs bis 10 Mio. 2,670 / 2,630 s; Euklid direct bis 3 Mio. 9,697 / 9,667 s;
+  Gauß side-pairs bis 3 Mio. 1,775 / 1,787 s; Gauß direct 1,502 / 1,509 s; Brute Force
+  side-pairs bis 20.000 0,218 / 0,218 s, direct 0,274 / 0,273 s. Unterschiede im Rauschen.
+
 ## 2026-12-14 – Filterstatistik der Gauß-Suche (Release)
 
 - Bis 1 Mio., `masks=half`: Skalierungen 13.970.034, davon unbrauchbar 4.492.491 (32 %);

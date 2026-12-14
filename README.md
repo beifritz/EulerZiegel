@@ -36,6 +36,9 @@ Die Ergebnisse liegen im Speicher; die dauerhafte Speicherung ist noch offen.
 
 ## Nutzung
 
+Voraussetzungen: macOS 15 oder neuer; Entwicklung mit aktuellem Xcode. Xcode 16.4
+(Swift 6.1) soll ebenfalls bauen, ist aber nicht regelmäßig geprüft.
+
 CLI und GUI verwenden dasselbe Profilformat. Ein Beispiel liegt in
 [Profiles/CoreTests/vergleich.json](Profiles/CoreTests/vergleich.json).
 

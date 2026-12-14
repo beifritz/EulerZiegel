@@ -1,9 +1,17 @@
+#if compiler(>=6.2)
+/// Basis von `SearchPath`: Suchweg-Typen werden als Metatyp an Worker übergeben.
+typealias SearchPathMetatype = SendableMetatype
+#else
+/// Basis von `SearchPath` für Swift 6.1 (Xcode 16), das `SendableMetatype` noch nicht kennt.
+protocol SearchPathMetatype {}
+#endif
+
 /// Ein Suchweg: Verfahren und Ausführungsart mit eigener Bereichsfunktion.
 ///
 /// Was ein Suchweg kann, steht nicht in einer handgeschriebenen Tabelle, sondern
 /// folgt aus seinen Konformitäten zu den Fähigkeitsprotokollen. `BrickSearchPath`
 /// beschreibt das öffentlich für Prüfung, CLI, GUI und Profil.
-protocol SearchPath: SendableMetatype {
+protocol SearchPath: SearchPathMetatype {
     /// Mathematisches Verfahren.
     static var algorithm: BrickSearchAlgorithm { get }
     /// Ausführungsart.

@@ -4,6 +4,13 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Deployment-Ziel macOS 15.0 statt 27.0 [VI], damit das Projekt auch auf älteren Macs
+  (z. B. iMac mit macOS 15 und Xcode 16.4) läuft. Der Code nutzt keine neueren APIs;
+  Testbau mit Ziel 15.0 ohne Fehler und Warnungen. `SearchPath` erbt über
+  `SearchPathMetatype` von `SendableMetatype` nur ab Swift 6.2; Swift 6.1 kennt den Typ
+  nicht. Laufzeit unverändert (siehe Forschungslog), 401 Tests grün, Kontrollwerte bis
+  10 Mio. unverändert. Bau mit Xcode 16.4 hier nicht prüfbar.
+
 - Perf-Baselines gesetzt [VI]: `testBruteForceDirectFilterStatistics`,
   `testGaussianDirectFilterStatistics`, `testGaussianSidePairsFilterStatistics` und alle
   `BruteForceVariantPerformanceTests`; bestehende Werte unverändert (nur von Xcode neu formatiert).
