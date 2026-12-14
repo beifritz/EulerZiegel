@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Aufräumen, Teil D (Repo-Hygiene) [VI]: `.gitignore` um `*.profraw`, `*.trace`,
+  `__pycache__/`, `*.pyc` und `*.sqlite` ergänzt; die vier noch getrackten
+  Dateien unter `misc/` aus dem Index genommen (lokal erhalten, wie im Kanon
+  vorgesehen); leerer Ordner `EulerZiegelCoreTests/` entfernt; Profilnotizen
+  verweisen nicht mehr auf den gelöschten Branch `experiment/addons`.
+
 - Aufräumen, Teil C (Projektkonfiguration) [VI]:
   - CLI-Target synchronisiert nur noch `Sources/`; `docs/`, `misc/` und
     `GUI/Assets.xcassets` gehören keinem Target mehr an. Leere CopyFiles-Phase
