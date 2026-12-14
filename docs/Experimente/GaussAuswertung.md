@@ -54,6 +54,8 @@ Häufigste Erzeuger der Ziegelflächen bis 1 Mio.: `22+17i` (14×), `59+40i` (9�
 
 ## Offene Fragen
 
+Aktueller Stand der Aufgaben: `docs/ProjectNotes.md`, Abschnitt „Mathematik und Forschung“.
+
 - Grundlinie nach Erzeugernorm gewichten, bevor Beobachtung 3 bewertet wird.
 - Warum treten gerade `22+17i`, `59+40i`, `88+7i` gehäuft auf? Zusammenhang mit
   den bekannten parametrischen Ziegelfamilien (z. B. Saunderson) prüfen.

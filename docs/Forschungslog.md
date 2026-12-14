@@ -1,0 +1,63 @@
+# Forschungslog
+
+Datierte Kurzeinträge zu Experimenten, Messungen und mathematischen Beobachtungen,
+neueste oben. Ausführliche Auswertungen und Skripte liegen unter `docs/Experimente/`;
+Codeänderungen und Entscheidungen stehen im [Changelog](../CHANGELOG.md), offene
+Aufgaben in den [ProjectNotes](ProjectNotes.md).
+
+Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
+Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
+
+## 2026-12-14 – Identität, Bereichsabdeckung, Wiederaufnahme
+
+- Primitive Ziegel sind über die kanonischen Kanten eindeutig; Abdeckung wird über
+  abgeschlossene Bereichsgrenzen festgehalten, nicht über eine Sortierung.
+- Wiederaufnahme braucht die globale Untergrenze: Für `1...240` liegt `(240, 117, 44)`
+  im Bereich `200...240`, ein eigener Suchvertrag `200...240` fände ihn nicht.
+- SQLite-Prototyp bis 100.000: 65 primitive Ziegel, Datei 32.768 Byte.
+- Auswertung: [DatenspeicherungStand](Experimente/DatenspeicherungStand.md).
+
+## 2026-12-14 – Laufzeitniveaus Euklid SidePairs
+
+- Euklid SidePairs (10 Mio., ein Worker) liegt je Build bei ≈ 2,4 s oder ≈ 2,6 s,
+  ohne Änderung am Suchcode. Ursache: Registerbelegung der äußeren Skalierschleife;
+  `@inline`-Attribute ändern das Niveau nicht.
+- Folgerung: Euklid SidePairs nur vorher/nachher unter gleichen Bedingungen vergleichen.
+- Auswertung: [EuclidSidePairsLaufzeitniveaus](Experimente/EuclidSidePairsLaufzeitniveaus.md).
+
+## 2026-12-13 – Optionen als Typen (`experiment/addon-modules`)
+
+- Brute-Force-Filter, Gauß-Masken/-Zerlegung und Euklid-Erzeugung als Typen; alle
+  Varianten liefern bis 10 Mio. 180.953 Ziegel und 26.809.924 Tripel.
+- Euklid `mn-step` ohne messbaren Vorteil; `berggren` bei SidePairs langsamer
+  (+11 % im Performance-Schema, +28 % bis 10 Mio.).
+- Auswertung: [AddonModulesAuswertung](Experimente/AddonModulesAuswertung.md).
+
+## 2026-12-12 – Gauß ohne Seitenpaartabelle (`experiment/gauss-direct`)
+
+- `gaussian/direct` liefert dieselben Ziegel wie `gaussian/side-pairs`, ist schneller
+  und braucht bis 100 Mio. 62 % weniger Speicher (318 statt 842 MB).
+- Auswertung: [GaussDirektAuswertung](Experimente/GaussDirektAuswertung.md).
+
+## 2026-12-12 – Generisch gegen existenziell (Lernbeispiel)
+
+- Vereinfachtes Modell, n = 6.000: generisch ≈ 0,026 s, mit `any` und Laufzeitwahl
+  ≈ 0,047 s. Grundlage der Regel „keine Existentials in inneren Schleifen“.
+- Beispiele: [ProtocolLesson.swift](Experimente/ProtocolLesson.swift),
+  [CapabilityLesson.swift](Experimente/CapabilityLesson.swift).
+
+## 2026-12-11 – Add-ons über Hooks (`experiment/addons`)
+
+- Add-ons als Hook-Typen mit eigener Spezialisierung ohne Add-ons (`NoHooks`);
+  Filterstatistik kostet etwa das 2,5-Fache der Laufzeit und bekommt eine eigene
+  Spezialisierung.
+- Auswertung: [AddonsAuswertung](Experimente/AddonsAuswertung.md).
+
+## 2026-12-10 – Flächenerzeuger primitiver Ziegel (Gauß)
+
+- Jede Fläche als `k · w²` mit primitivem Gaußschen Erzeuger `w`; einige Erzeuger
+  (z. B. `22+17i`, `59+40i`, `88+7i`) treten gehäuft auf. Grundlinie nach
+  Erzeugernorm noch nicht gewichtet.
+- Auswertung: [GaussAuswertung](Experimente/GaussAuswertung.md), Programme
+  [GaussAuswertung.swift](Experimente/GaussAuswertung.swift) und
+  [GaussMessung.swift](Experimente/GaussMessung.swift).

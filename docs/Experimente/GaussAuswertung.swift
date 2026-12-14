@@ -56,7 +56,7 @@ struct Statistics {
 // Primitive Ziegel über die Gauß-Suche.
 let configuration = try BrickSearchConfiguration(from: 1, to: upper)
 let bricks = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 1...upper,
-                                                        countTriplets: false).bricks.filter(\.isPrimitive).sorted()
+                                                        hooks: NoHooks()).bricks.filter(\.isPrimitive).sorted()
 var brickStatistics = Statistics()
 var scales: [Int: Int] = [:]
 var sharedNorms = 0

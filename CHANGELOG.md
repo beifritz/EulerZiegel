@@ -4,6 +4,17 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Aufräumen, Teil A (Regeln und Doku) [VI]: AGENTS.md mit einheitlicher DocC-Regel
+  (öffentliche APIs und nicht offensichtliche interne Algorithmen), Regel für
+  pausierte Experimente, CHANGELOG-Format und Rolle [CA]; Doku-Kanon um
+  `docs/Forschungslog.md` und `docs/Experimente/` ergänzt. Forschungslog neu
+  angelegt. README (Ziele, Verfahren, Phasen, Performance-Tests, Add-on-Hauptschalter,
+  Golden/Release), Glossar (Pfade, Gauß nicht mehr experimentell, `SearchPath`,
+  `SidePairTable`, `SidePairSource`, `…Work`-Muster) und ProjectNotes („Nächstes“:
+  Bereichsauswahl im Core; offene Entscheidung Gauß-Standardmodus) angeglichen.
+  `GaussAuswertung.swift` und `GaussMessung.swift` kompilieren wieder (Hooks statt
+  `countTriplets:`); veraltete „Offen“-Abschnitte verweisen auf die ProjectNotes.
+
 - Core-Diagramme unter `docs/diagramme/core/` in Übersicht, Suchwege, Hooks,
   SidePairs und Gauß direkt aufgeteilt. Der Diagrammindex verlinkt alle fünf Ansichten.
 

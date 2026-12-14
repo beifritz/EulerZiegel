@@ -46,5 +46,5 @@ Release-CLI, Median aus 3 abwechselnden Läufen.
 
 `gaussian/direct` ist bei gleichem Ergebnis schneller und braucht deutlich
 weniger Speicher als `gaussian/side-pairs`. Ob der Seitenpaar-Modus für Gauß
-erhalten bleibt (Vergleich, gemeinsamer Collector) oder `direct` der Standard für
-Gauß wird, entscheidet [VI].
+erhalten bleibt (Vergleich, gemeinsames Gerüst `SidePairTable.scan`) oder `direct`
+der Standard für Gauß wird, entscheidet [VI] (offen in `docs/ProjectNotes.md`).

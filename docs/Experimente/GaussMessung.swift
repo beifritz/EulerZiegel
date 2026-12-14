@@ -42,11 +42,11 @@ for upper in [100_000, 1_000_000] {
     let euclid = try measure("Euklid") {
         let primitives = try EuclidSidePairSearch.primitivePairs(maxEdge: upper)
         return try EuclidSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 1...upper,
-                                                        primitives: primitives, countTriplets: false).bricks
+                                                        primitives: primitives, hooks: NoHooks()).bricks
     }
     let gauss = try measure("Gauß  ") {
         try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 1...upper,
-                                                  countTriplets: false).bricks
+                                                  hooks: NoHooks()).bricks
     }
     print("  Ziegellisten gleich: \(euclid == gauss)")
 }

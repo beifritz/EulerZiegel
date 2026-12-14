@@ -4,8 +4,8 @@ Offene Aufgaben und Prioritäten. Oben steht das Nächste, darunter der Backlog
 nach Themen, am Ende das Zielbild als Referenz.
 
 - Erledigtes und Entscheidungen: [Changelog](../CHANGELOG.md)
-- Experimente, Messungen und mathematische Beobachtungen: `docs/Experimente/`,
-  künftig im Forschungslog
+- Experimente, Messungen und mathematische Beobachtungen:
+  [Forschungslog](Forschungslog.md), ausführlich unter `docs/Experimente/`
 - Arbeitsregeln: [AGENTS.md](../AGENTS.md), Nutzung und API: [README.md](../README.md),
   Begriffe: [Glossar](Glossar.md)
 
@@ -13,7 +13,9 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 ## Nächstes
 
-Derzeit leer. Neue Punkte aus dem Backlog nach Priorität [VI] hierher holen.
+1. Öffentliche Bereichsauswahl im Core [VI]: nur gewählte Bereiche größter Kanten
+   bei fester globaler Untergrenze berechnen. Stand der Untersuchung:
+   `docs/Experimente/DatenspeicherungStand.md`.
 
 ## Backlog
 
@@ -40,6 +42,8 @@ Derzeit leer. Neue Punkte aus dem Backlog nach Priorität [VI] hierher holen.
 - Fortschrittsauswertung und Anzeige für CLI und GUI bei konkretem Bedarf
   weiterentwickeln; zusätzliche Core-Daten sind noch nicht festgelegt.
 - Signposts in Instruments sichtprüfen.
+- Entscheidung [VI]: `gaussian/direct` als Standard für Gauß oder beide Modi
+  gleichrangig behalten (`docs/Experimente/GaussDirektAuswertung.md`).
 - Optional: schnelleres Laufzeitniveau von Euklid SidePairs gezielt festhalten
   (Registerbelegung der Skalierschleife, siehe
   `docs/Experimente/EuclidSidePairsLaufzeitniveaus.md`). Bis dahin Euklid
@@ -47,10 +51,7 @@ Derzeit leer. Neue Punkte aus dem Backlog nach Priorität [VI] hierher holen.
 
 ### Daten und Speicherung
 
-- Erster Umsetzungsschritt [VI]: öffentliche Bereichsauswahl im Core – nur gewählte
-  Bereiche größter Kanten bei fester globaler Untergrenze berechnen. Stand der
-  Untersuchung: `docs/Experimente/DatenspeicherungStand.md`.
-- Danach Lauf-Metadaten, Identität und Abdeckung gemäß Zielbild „Datensammlung“.
+- Nach der Bereichsauswahl: Lauf-Metadaten, Identität und Abdeckung gemäß Zielbild „Datensammlung“.
 - Speicherexperiment `experiment/datenspeicherung` ist pausiert. Speicherung
   später über ein Protokoll anbinden, damit der Core unabhängig bleibt.
 
@@ -93,12 +94,13 @@ Der Core soll einen stabilen Stand erreichen, auf dem sich neue Suchideen wie
 Gauß mit wenigen, klaren Änderungen einbinden lassen. Jeder Suchweg soll seine
 Eigenheiten und Fähigkeiten nachvollziehbar beschreiben. Die gemeinsame
 Bereichsausführung und Ergebnisübergabe sollen von weiteren Suchwegen nutzbar
-sein. Die mit Teil B eingeführten Swift-Typen und Protokolle bilden dafür
-die Grundlage.
+sein. Grundlage sind die Suchweg-Typen mit `SearchPath`, Fähigkeitsprotokollen
+und dem gemeinsamen Gerüst `SidePairTable.scan` (siehe AGENTS.md, Architektur).
 
 Diese Core-Phase ist abgeschlossen, wenn der Einbau eines weiteren Suchwegs
 einen klaren Weg hat und GUI sowie CLI sich auf die dokumentierten Ergebnisdaten
-und Kennzahlen verlassen können. Danach gilt als Arbeitsfokus **60 % GUI,
+und Kennzahlen verlassen können. Den Einbauweg beschreibt AGENTS.md; ob die
+Phase abgeschlossen ist, entscheidet [VI]. Danach gilt als Arbeitsfokus **60 % GUI,
 30 % CLI und 10 % Core**. SQL-Speicherung ist ein eigener, zeitlich offener
 Arbeitsblock außerhalb dieser Aufteilung.
 

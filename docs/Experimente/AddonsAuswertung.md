@@ -179,8 +179,7 @@ kurzen Läufe zu stark schwankten [VI]; develop dafür lokal mit gleicher Grenze
   `sidePairCapacity`); Einzelschalter per CLI überschreibbar, daher genügt ein
   Messprofil für die gesamte Matrix.
 
-## Offen
+## Offen (Stand damals)
 
-- Entscheidung [VI]: Übernahme nach `develop` oder Archivierung.
-- Signposts in Instruments sichtprüfen.
-- Filterstatistik in der GUI darstellen.
+Übernommen nach `develop` (siehe `CHANGELOG.md`). Noch offene Punkte führt
+`docs/ProjectNotes.md` (Signposts sichtprüfen, Filterstatistik grafisch).
