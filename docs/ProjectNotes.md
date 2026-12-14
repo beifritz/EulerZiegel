@@ -13,10 +13,7 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 ## Nächstes
 
-1. **GUI prüfen:** Auswahlwerte und Menüverhalten der Suchoptionen in der App
-   manuell prüfen (Optionszeilen für alle sechs Suchwege bereits gesichtet);
-   Phasennamen während eines Laufs mit Fortschritt ansehen.
-2. **Identität, Bereichsabdeckung und Wiederaufnahme** an einem kleinen,
+1. **Identität, Bereichsabdeckung und Wiederaufnahme** an einem kleinen,
    überprüfbaren Beispiel untersuchen; danach einen ersten Umsetzungsschritt wählen.
 
 ## Backlog

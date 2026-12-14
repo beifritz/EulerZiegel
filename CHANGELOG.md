@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- GUI manuell geprüft [VI]: Auswahlwerte und Menüs der Suchoptionen aller sechs
+  Suchwege sowie die Phasennamen im Lauf sind in Ordnung.
+
 - Laufzeitniveaus von Euklid SidePairs untersucht: Ursache ist die
   Registerbelegung der äußeren Skalierschleife (Tabellenzeiger und Index im
   langsamen Build auf dem Stack), die der Optimierer je Build unterschiedlich
