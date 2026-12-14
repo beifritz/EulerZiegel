@@ -288,6 +288,10 @@ private struct ProfileEditor: View {
                 TextField("Ende", value: $viewModel.profile.run.end, format: .number)
                 TextField("Workerzahl", value: $viewModel.profile.run.workers, format: .number)
                 TextField("Bereichsgröße", value: $viewModel.profile.run.rangeSize, format: .number)
+                // Bereichsauswahl nur aus Profilen; die GUI bietet keine eigene Eingabe.
+                if let selection = viewModel.profile.run.selectionText {
+                    LabeledContent("Bereichsauswahl", value: selection)
+                }
             }
             Section("Add-ons allgemein") {
                 Toggle("Add-ons", isOn: $viewModel.profile.addOns.enabled)

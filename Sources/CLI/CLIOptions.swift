@@ -56,6 +56,9 @@ struct CLIOptions {
                 default: profile.run.rangeSize = number
                 }
                 hasSearchArguments = true
+            case "--ranges":
+                profile.run.ranges = value == "all" ? nil : try RunProfile.EdgeRange.list(value)
+                hasSearchArguments = true
             case "--algo":
                 guard let algorithm = BrickSearchAlgorithm(rawValue: value) else {
                     throw ProfileError(message: "Algorithmus muss einer von \(BrickSearchAlgorithm.allCases.map(\.rawValue).joined(separator: ", ")) sein.")

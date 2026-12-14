@@ -313,7 +313,8 @@ func storedProfiles(path: String) throws {
     #expect(Set(try #require(block["general"] as? [String: Any]).keys) == ["cancellation", "progress", "signposts"])
     #expect(Set(try #require(block["path"] as? [String: Any]).keys) == ["tripletCount", "sidePairCapacity", "filterStatistics"])
     #expect(Set(try #require(output["search"] as? [String: Any]).keys) == ["algorithm", "mode", "options"])
-    #expect(Set(try #require(output["run"] as? [String: Any]).keys) == ["start", "end", "workers", "rangeSize"])
+    let runKeys: Set<String> = ["start", "end", "workers", "rangeSize"]
+    #expect(Set(try #require(output["run"] as? [String: Any]).keys) == (profile.run.ranges == nil ? runKeys : runKeys.union(["ranges"])))
     #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)) == profile)
 }
 

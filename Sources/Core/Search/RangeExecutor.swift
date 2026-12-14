@@ -50,7 +50,7 @@ typealias RangeWorker = @Sendable (ClosedRange<Edge>) async throws -> RangeResul
 enum RangeExecutor {
     /// Erstellt die Folge abgeschlossener Bereiche.
     /// - Parameters:
-    ///   - configuration: Suchgrenzen und Parallelisierung.
+    ///   - configuration: Suchgrenzen, Bereichsauswahl und Parallelisierung.
     ///   - makeWorker: Bereitet die Bereichsfunktion für diesen Lauf vor.
     ///   - progress: Optionaler gemeinsam genutzter Fortschritt.
     ///   - signposter: Markiert Vorbereitung und Bereiche als Intervalle für Instruments.
@@ -68,14 +68,9 @@ enum RangeExecutor {
                     if let preparation { signposter?.endInterval("prepare", preparation) }
                     progress?.prepared()
                     try await withThrowingTaskGroup(of: RangeResult.self) { group in
-                        var next = configuration.edges.lowerBound
-                        let upper = configuration.edges.upperBound
-                        var hasMore = true
+                        var ranges = configuration.workRanges.makeIterator()
                         func addRange() {
-                            guard hasMore else { return }
-                            let end = next + min(configuration.rangeSize - 1, upper - next)
-                            let range = next...end
-                            if end == upper { hasMore = false } else { next = end + 1 }
+                            guard let range = ranges.next() else { return }
                             group.addTask {
                                 let interval = signposter?.beginInterval("range", id: signposter?.makeSignpostID() ?? .exclusive,
                                                                          "\(range.lowerBound)...\(range.upperBound)")
@@ -85,8 +80,7 @@ enum RangeExecutor {
                                 return result
                             }
                         }
-                        for _ in 0..<min(configuration.workers, upper - next + 1) {
-                            guard hasMore else { break }
+                        for _ in 0..<min(configuration.workers, configuration.workRangeCount) {
                             addRange()
                         }
                         while let result = try await group.next() {

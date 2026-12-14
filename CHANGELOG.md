@@ -4,6 +4,27 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Öffentliche Bereichsauswahl [VI]:
+  - `BrickSearchConfiguration(…, selection:)` sucht nur ausgewählte Bereiche
+    größter Kanten, bei fester globaler Untergrenze. Ungültige Auswahlen werfen
+    `BrickSearchError.invalidSelection`.
+  - Suchvertrag und Vorbereitung bleiben global. `RangeExecutor` und
+    `BrickSearchProgress` arbeiten auf denselben Arbeitsbereichen (`WorkRanges`,
+    schrittweise je Auswahl in Stücken zu `rangeSize`).
+  - Profilfeld `run.ranges`, CLI-Option `--ranges 201-300,801-1000` bzw. `all`.
+    Die GUI zeigt die Auswahl an, ihr Fortschritt bezieht sich auf die
+    ausgewählten Kanten. Beispielprofil `Profiles/Misc/Bereichsauswahl.json`.
+  - Entscheidung [VI]: Die Auswahl liegt in der Konfiguration, nicht als
+    Parameter von `batches`; die GUI bietet vorerst keine eigene Eingabe.
+  - Prüfung: neue Tests `SelectionTests` (alle sechs Suchwege mit allen
+    Optionskombinationen, Untergrenzen 1 und 44, `rangeSize` 37, `(240, 117, 44)`
+    enthalten); Release-CLI mit Auswahl gleich dem gefilterten Gesamtlauf für
+    alle Suchwege. Ohne Auswahl identische Ergebnisse (u. a. 180.953 / 26.809.924
+    bis 10 Mio.), Laufzeit −0,2 % bis +2,6 %.
+  - Eine erste Fassung mit faulem `flatMap`/`stride` hing im Release-Build
+    trotz grüner Debug-Tests; ersetzt durch einen expliziten Iterator. Release-CLI-
+    Läufe gehören daher zur Prüfung von Änderungen am Bereichsablauf.
+
 - Aufräumen, Teil D (Repo-Hygiene) [VI]: `.gitignore` um `*.profraw`, `*.trace`,
   `__pycache__/`, `*.pyc` und `*.sqlite` ergänzt; die vier noch getrackten
   Dateien unter `misc/` aus dem Index genommen (lokal erhalten, wie im Kanon

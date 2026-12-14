@@ -59,6 +59,8 @@ public enum BrickSearchError: LocalizedError, Equatable, Sendable {
     case invalidEdgeRange
     /// Workerzahl oder Bereichsgröße ist nicht positiv.
     case invalidParallelConfiguration
+    /// Die Bereichsauswahl ist leer, liegt außerhalb der Grenzen oder ist nicht aufsteigend disjunkt.
+    case invalidSelection
     /// Die Reservierungsgröße ist negativ.
     case invalidSidePairCapacity
     /// Für Verfahren und Ausführungsart gibt es keinen Suchweg.
@@ -73,6 +75,7 @@ public enum BrickSearchError: LocalizedError, Equatable, Sendable {
         switch self {
         case .invalidEdgeRange: "Kanten müssen zwischen 1 und \(EulerCore.maximumEdge) liegen; Ende muss mindestens Start sein."
         case .invalidParallelConfiguration: "Workerzahl und Bereichsgröße müssen größer als null sein."
+        case .invalidSelection: "Ausgewählte Bereiche müssen innerhalb von Start und Ende liegen, aufsteigend sortiert sein und dürfen sich nicht überlappen."
         case .invalidSidePairCapacity: "Die Seitenpaar-Reservierung darf nicht negativ sein."
         case .unsupportedPath(let path): "Suchweg \(path) existiert nicht."
         case .unknownOption(let key, let path):

@@ -367,7 +367,7 @@ struct SearchHookTests {
     }
 
     /// Alle Kombinationen der Optionswerte eines Suchwegs.
-    private static func optionCombinations(_ axes: [BrickSearchOptionAxis]) -> [BrickSearchOptions] {
+    static func optionCombinations(_ axes: [BrickSearchOptionAxis]) -> [BrickSearchOptions] {
         axes.reduce([[:]]) { partial, axis in
             partial.flatMap { options in
                 axis.values.map { value in

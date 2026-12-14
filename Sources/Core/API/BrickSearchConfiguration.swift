@@ -44,6 +44,11 @@ public struct BrickSearchConfiguration: Sendable {
 
     /// Globale Grenzen für alle drei Kanten.
     public let edges: ClosedRange<Edge>
+    /// Ausgewählte Bereiche größter Kanten, aufsteigend und disjunkt; ohne Auswahl `[edges]`.
+    ///
+    /// Die globale Untergrenze gilt weiter für alle Kanten: Im Bereich `200...240`
+    /// von `1...240` liegt z. B. der Ziegel `(240, 117, 44)`.
+    public let selection: [ClosedRange<Edge>]
     /// Gewähltes mathematisches Verfahren.
     public let algorithm: BrickSearchAlgorithm
     /// Gewählte Ausführungsart.
@@ -56,6 +61,9 @@ public struct BrickSearchConfiguration: Sendable {
     public var rangeSize: Int { parallel.rangeSize }
     let parallel: RangeConfiguration
 
+    /// Ob nur ein Teil der globalen Grenzen gesucht wird.
+    public var isPartial: Bool { selection != [edges] }
+
     /// Erstellt einen geprüften Suchauftrag, bevor ein geschlossener Bereich gebildet wird.
     /// - Parameters:
     ///   - start: Kleinste Kante, mindestens 1.
@@ -65,13 +73,16 @@ public struct BrickSearchConfiguration: Sendable {
     ///   - options: Gewählte Optionen; fehlende Achsen erhalten ihren Standard (siehe `BrickSearchPath.options`).
     ///   - workers: Positive maximale Anzahl gleichzeitig berechneter Bereiche.
     ///   - rangeSize: Positive Anzahl größter Kanten pro Bereich.
+    ///   - selection: Bereiche größter Kanten innerhalb von `start...end`, aufsteigend und
+    ///     disjunkt (angrenzend erlaubt); nil sucht den gesamten Bereich.
     /// - Throws: BrickSearchError bei ungültigen Werten, unbekannten Optionen oder fehlendem Suchweg.
     public init(
         from start: Edge, to end: Edge,
         algorithm: BrickSearchAlgorithm = Self.defaultAlgorithm,
         mode: BrickSearchMode = Self.defaultMode,
         options: BrickSearchOptions = [:],
-        workers: Int = Self.defaultWorkers, rangeSize: Int = Self.defaultRangeSize
+        workers: Int = Self.defaultWorkers, rangeSize: Int = Self.defaultRangeSize,
+        selection: [ClosedRange<Edge>]? = nil
     ) throws {
         guard start >= 1, end >= start, end <= EulerCore.maximumEdge else {
             throw BrickSearchError.invalidEdgeRange
@@ -80,7 +91,15 @@ public struct BrickSearchConfiguration: Sendable {
         guard let path = BrickSearchPath.find(algorithm: algorithm, mode: mode) else {
             throw BrickSearchError.unsupportedPath("\(algorithm.rawValue)/\(mode.rawValue)")
         }
-        self.edges = start...end
+        let edges = start...end
+        let selection = selection ?? [edges]
+        guard !selection.isEmpty,
+              selection.allSatisfy({ edges.contains($0.lowerBound) && edges.contains($0.upperBound) }),
+              zip(selection, selection.dropFirst()).allSatisfy({ $0.upperBound < $1.lowerBound }) else {
+            throw BrickSearchError.invalidSelection
+        }
+        self.edges = edges
+        self.selection = selection
         self.algorithm = algorithm
         self.mode = mode
         self.options = try path.resolve(options)
@@ -90,5 +109,47 @@ public struct BrickSearchConfiguration: Sendable {
     /// Gewählter Wert einer Achse; ohne Wert (z. B. Achse eines anderen Suchwegs) ihr Standard.
     func option(_ axis: BrickSearchOptionAxis) -> String {
         options[axis.key] ?? axis.defaultValue
+    }
+
+    /// Anzahl der Arbeitsbereiche: jeder ausgewählte Bereich in Stücken zu `rangeSize`.
+    var workRangeCount: Int {
+        selection.reduce(0) { $0 + ($1.count - 1) / rangeSize + 1 }
+    }
+
+    /// Arbeitsbereiche in aufsteigender Reihenfolge; jeder ausgewählte Bereich wird ab
+    /// seiner eigenen Untergrenze zerlegt, das letzte Stück kann kürzer sein.
+    var workRanges: WorkRanges { WorkRanges(selection: selection, size: rangeSize) }
+}
+
+/// Schrittweise erzeugte Arbeitsbereiche einer Bereichsauswahl.
+///
+/// Kein Array über alle Stücke, damit kleine Bereichsgrößen keinen großen Speicher belegen.
+struct WorkRanges: Sequence, IteratorProtocol, Sendable {
+    private let selection: [ClosedRange<Edge>]
+    private let size: Int
+    private var index = 0
+    private var nextStart: Edge?
+
+    /// - Parameters:
+    ///   - selection: Aufsteigende, disjunkte Bereiche.
+    ///   - size: Positive Bereichsgröße.
+    init(selection: [ClosedRange<Edge>], size: Int) {
+        self.selection = selection
+        self.size = size
+        nextStart = selection.first?.lowerBound
+    }
+
+    /// Nächstes Stück oder nil am Ende der Auswahl.
+    mutating func next() -> ClosedRange<Edge>? {
+        guard index < selection.count, let start = nextStart else { return nil }
+        let upper = selection[index].upperBound
+        let end = start + Swift.min(size - 1, upper - start)
+        if end < upper {
+            nextStart = end + 1
+        } else {
+            index += 1
+            nextStart = index < selection.count ? selection[index].lowerBound : nil
+        }
+        return start...end
     }
 }

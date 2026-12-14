@@ -36,12 +36,54 @@ struct RunProfile: Codable, Equatable, Sendable {
         }
     }
 
-    /// Suchbereich und Parallelisierung; Dateiblock `run`.
+    /// Ein ausgewählter Bereich größter Kanten, z. B. `{"start": 201, "end": 300}`.
+    struct EdgeRange: Codable, Equatable, Sendable, CustomStringConvertible {
+        var start: Edge
+        var end: Edge
+
+        init(start: Edge, end: Edge) {
+            self.start = start
+            self.end = end
+        }
+
+        enum CodingKeys: String, CodingKey, CaseIterable { case start, end }
+
+        /// Liest einen Bereich; `start` und `end` sind Pflicht.
+        /// - Parameter decoder: Decoder eines Eintrags in `run.ranges`.
+        /// - Throws: DecodingError bei fehlenden oder ungültigen Werten; ProfileError bei unbekannten Feldern.
+        init(from decoder: any Decoder) throws {
+            try decoder.rejectUnknownKeys(CodingKeys.self, block: "run.ranges")
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            start = try values.decode(Edge.self, forKey: .start)
+            end = try values.decode(Edge.self, forKey: .end)
+        }
+
+        /// Textform wie bei `--ranges`, z. B. `201-300`.
+        var description: String { "\(start)-\(end)" }
+
+        /// Liest eine Bereichsliste wie `201-300,801-1000`; ein einzelner Wert `500` steht für `500-500`.
+        /// - Parameter text: Durch Komma getrennte Bereiche.
+        /// - Returns: Bereiche in der angegebenen Reihenfolge; Grenzen prüft der Core.
+        /// - Throws: ProfileError bei unlesbaren Einträgen.
+        static func list(_ text: String) throws -> [EdgeRange] {
+            try text.split(separator: ",", omittingEmptySubsequences: false).map { item in
+                let bounds = item.trimmingCharacters(in: .whitespaces).split(separator: "-", omittingEmptySubsequences: false)
+                guard (1...2).contains(bounds.count), let start = Edge(bounds[0]), let end = Edge(bounds[bounds.count - 1]) else {
+                    throw ProfileError(message: "Ungültiger Bereich '\(item)'; erwartet z. B. 201-300,801-1000.")
+                }
+                return EdgeRange(start: start, end: end)
+            }
+        }
+    }
+
+    /// Suchbereich, Bereichsauswahl und Parallelisierung; Dateiblock `run`.
     struct Run: Codable, Equatable, Sendable {
         var start: Edge = 1
         var end: Edge = 1_000
         var workers = BrickSearchConfiguration.defaultWorkers
         var rangeSize = BrickSearchConfiguration.defaultRangeSize
+        /// Ausgewählte Bereiche größter Kanten innerhalb von `start...end`; nil sucht alles.
+        var ranges: [EdgeRange]?
 
         init(start: Edge = 1, end: Edge = 1_000,
              workers: Int = BrickSearchConfiguration.defaultWorkers, rangeSize: Int = BrickSearchConfiguration.defaultRangeSize) {
@@ -51,7 +93,7 @@ struct RunProfile: Codable, Equatable, Sendable {
             self.rangeSize = rangeSize
         }
 
-        enum CodingKeys: String, CodingKey, CaseIterable { case start, end, workers, rangeSize }
+        enum CodingKeys: String, CodingKey, CaseIterable { case start, end, workers, rangeSize, ranges }
 
         /// Liest den Block; `start` und `end` sind Pflicht.
         /// - Parameter decoder: Decoder des Blocks `run`.
@@ -64,6 +106,12 @@ struct RunProfile: Codable, Equatable, Sendable {
             // `contains` + `decode`: ein explizites null ist ungültig statt Default.
             workers = try values.contains(.workers) ? values.decode(Int.self, forKey: .workers) : BrickSearchConfiguration.defaultWorkers
             rangeSize = try values.contains(.rangeSize) ? values.decode(Int.self, forKey: .rangeSize) : BrickSearchConfiguration.defaultRangeSize
+            ranges = try values.decodeIfPresent([EdgeRange].self, forKey: .ranges)
+        }
+
+        /// Ausgewählte Bereiche für Anzeigen, z. B. `201...300, 801...1.000`; nil ohne Auswahl.
+        var selectionText: String? {
+            ranges.map { $0.map { "\($0.start.formatted(.number))...\($0.end.formatted(.number))" }.joined(separator: ", ") }
         }
     }
 
@@ -190,7 +238,11 @@ struct RunProfile: Codable, Equatable, Sendable {
         do {
             return try BrickSearchConfiguration(
                 from: run.start, to: run.end, algorithm: search.algorithm, mode: search.mode,
-                options: search.options, workers: run.workers, rangeSize: run.rangeSize
+                options: search.options, workers: run.workers, rangeSize: run.rangeSize,
+                selection: run.ranges?.map { range -> ClosedRange<Edge> in
+                    guard range.start <= range.end else { throw BrickSearchError.invalidSelection }
+                    return range.start...range.end
+                }
             )
         } catch {
             throw ProfileError(message: error.localizedDescription)

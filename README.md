@@ -96,7 +96,9 @@ CLI-Zahleneingaben werden mit dem regionalen Zahlenformat von Foundation gelesen
 einen gültigen Zahlenanfang übernehmen: `1x` wird beispielsweise als `1`
 gelesen. Zahlen in
 GUI und CLI werden entsprechend dem Regionsformat ausgegeben. JSON-Profile
-enthalten weiterhin unformatierte Zahlen. `--workers` und `--range-size` erwarten positive ganze Zahlen. Die Ausgabe nennt die Einstellungen und die Tripel-/Seitenpaaranzahl;
+enthalten weiterhin unformatierte Zahlen. `--workers` und `--range-size` erwarten positive ganze Zahlen. `--ranges 201-300,801-1000`
+sucht nur diese größten Kanten innerhalb von `--start`/`--end`, `--ranges all` wieder den
+gesamten Bereich (siehe Bereichsauswahl unten). Die Ausgabe nennt die Einstellungen und die Tripel-/Seitenpaaranzahl;
 nur direkte Brute Force liefert keinen Count. Seitenpaare entstehen pro Lauf,
 es gibt keinen dauerhaften Cache.
 
@@ -223,6 +225,9 @@ Suchweg (`search`), Lauf (`run`) und Add-ons (`addOns`), zum Beispiel:
 Pflichtfelder: `name`, `search.algorithm`, `search.mode`, `run.start`, `run.end`.
 Eine fehlende `note` ist leer; sie lässt sich in der GUI mehrzeilig bearbeiten.
 Fehlende `options` bzw. Achsen erhalten ihren Standard, fehlende `workers` und `rangeSize` 1 und 100.000.
+Das optionale Feld `run.ranges`, z. B. `[{ "start": 201, "end": 300 }, { "start": 801, "end": 1000 }]`,
+wählt Bereiche größter Kanten aus; ohne das Feld wird `start...end` vollständig gesucht.
+Die GUI zeigt eine solche Auswahl an, bietet aber keine eigene Eingabe.
 Ein fehlender Block `addOns` und fehlende Felder darin bedeuten `true`;
 `sidePairCapacity` erhält 4, `filterStatistics` und `signposts` erhalten `false`.
 Unbekannte Felder in einem Block, etwa Tippfehler oder Felder früherer Formate,
@@ -372,6 +377,16 @@ Der Bereich gilt für alle drei Kanten. Die maximale Kante ist
 vom Abschluss der Bereiche ab. `tripletCount` zählt erzeugte
 Tripel/Seitenpaare einschließlich Skalierungen; bei abgeschalteter Zählung und
 bei direkter Brute Force ist es `nil`.
+
+Bereichsauswahl: `BrickSearchConfiguration(…, selection: [201...300, 801...1000])`
+sucht nur diese Bereiche größter Kanten. Die Bereiche liegen innerhalb der
+globalen Grenzen, sind aufsteigend und überlappen nicht (angrenzend ist erlaubt);
+sonst folgt `BrickSearchError.invalidSelection`. Die globale Untergrenze gilt
+weiter für die kleineren Kanten: Bei `1...1000` liefert die Auswahl `201...300`
+auch `(240, 117, 44)`. Suchvertrag und Vorbereitung bleiben global; jeder
+ausgewählte Bereich wird ab seiner Untergrenze in Stücke zu `rangeSize` zerlegt,
+und der Fortschritt zählt nur diese Stücke. So lassen sich fehlende Bereiche
+eines Laufs mit demselben Suchvertrag nachrechnen.
 
 `SearchDispatcher` wählt die Bereichsfunktion und bereitet sie einmal pro Lauf vor.
 `RangeExecutor` verwaltet Bereiche, begrenzte Parallelität und Abbruch für `EulerCore.batches`;

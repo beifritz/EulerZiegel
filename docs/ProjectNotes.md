@@ -13,9 +13,8 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 ## Nächstes
 
-1. Öffentliche Bereichsauswahl im Core [VI]: nur gewählte Bereiche größter Kanten
-   bei fester globaler Untergrenze berechnen. Stand der Untersuchung:
-   `docs/Experimente/DatenspeicherungStand.md`.
+1. Nächsten Schritt festlegen [VI]. Vorschlag [CA]: Lauf-Metadaten, Identität und
+   Abdeckung (Backlog „Daten und Speicherung“) auf Basis der Bereichsauswahl.
 
 ## Backlog
 
@@ -51,7 +50,8 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 ### Daten und Speicherung
 
-- Nach der Bereichsauswahl: Lauf-Metadaten, Identität und Abdeckung gemäß Zielbild „Datensammlung“.
+- Lauf-Metadaten, Identität und Abdeckung gemäß Zielbild „Datensammlung“; fehlende Bereiche
+  über die Bereichsauswahl nachrechnen.
 - Speicherexperiment `experiment/datenspeicherung` ist pausiert. Speicherung
   später über ein Protokoll anbinden, damit der Core unabhängig bleibt.
 

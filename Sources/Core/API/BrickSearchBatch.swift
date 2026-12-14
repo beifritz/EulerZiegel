@@ -31,10 +31,9 @@ public final class BrickSearchProgress: @unchecked Sendable {
     private var endedAt: ContinuousClock.Instant?
 
     /// Erstellt einen Fortschrittsstand für eine geprüfte Konfiguration.
-    /// - Parameter configuration: Suchbereich und Bereichsgröße.
+    /// - Parameter configuration: Bereichsauswahl und Bereichsgröße.
     public init(configuration: BrickSearchConfiguration) {
-        let count = configuration.edges.upperBound - configuration.edges.lowerBound + 1
-        totalRanges = (count - 1) / configuration.rangeSize + 1
+        totalRanges = configuration.workRangeCount
     }
 
     /// Liest eine konsistente Momentaufnahme.

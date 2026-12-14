@@ -30,6 +30,7 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - Algorithmus: `euclid`, `brute-force` oder `gaussian`; unabhängig vom Ausführungsmodus; Optionen je Verfahren (Euklid `generator`, Brute Force `parity`/`residues`, Gauß `masks`/`factors`).
 - Ausführungsmodus: `direct` prüft je größter Kante die Partner unmittelbar ohne Seitenpaartabelle, `side-pairs` trägt Paare in eine Seitenpaartabelle mit integrierter Ziegelprüfung ein. Standard ist Euklid/SidePairs. Unabhängige Referenz ist `brute-force/direct`.
 - SidePair-Erzeugung: Euklid skaliert primitive Paare, Brute Force prüft Kathetenpaare direkt, Gauß bestimmt die Partner aus der Primfaktorzerlegung. Alle prüfen beim Eintragen eines Paars die dritte Fläche (`SidePairTable.add`).
+- Bereichsauswahl: Ausgewählte Bereiche größter Kanten innerhalb der globalen Grenzen (`BrickSearchConfiguration.selection`, Profil `run.ranges`, CLI `--ranges`). Die globale Untergrenze bleibt für alle Kanten maßgeblich; Suchvertrag und Vorbereitung sind dieselben wie beim Gesamtlauf.
 - Bereichsverarbeitung: Gemeinsamer Ablauf für disjunkte Bereiche größter Kanten. Kleinere Partner beachten die globalen Grenzen; alle sechs Suchwege unterstützen mehrere Worker und Bereichsgrößen.
 - Paritätsfilter (`parity`): Vermeidet bei Brute Force zwei ungerade Kanten; der direkte Weg verwendet Paritätsschritte.
 - Residuenfilter (`residues`): Optionaler Modulo-16-Vorfilter für Brute Force, unabhängig von `parity` kombinierbar; anschließend folgt die exakte Quadratprüfung.

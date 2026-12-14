@@ -211,6 +211,7 @@ final class ScanViewModel {
         rows = []
         selectedBrick = nil
         resultDescription = "\(profile.name): \(profile.run.start.formatted(.number))…\(profile.run.end.formatted(.number))"
+            + (profile.run.selectionText.map { " (Auswahl: \($0))" } ?? "")
         progress = nil
         filterStatistics = nil
         tripletCount = nil
@@ -243,6 +244,7 @@ final class ScanViewModel {
         activeRunID = runID
         let search = self.search
         let searchProgress = self.searchProgress
+        let totalEdges = configuration.selection.reduce(0) { $0 + $1.count }
         scanTask = Task { [weak self] in
             // Explizit außerhalb des MainActor rechnen und Abbruch weiterreichen.
             let worker = Task.detached(priority: .userInitiated) {
@@ -263,7 +265,7 @@ final class ScanViewModel {
                             self.flushPendingRowsInBackground()
                         }
                         self.completedEdges += range.upperBound - range.lowerBound + 1
-                        self.progress = Double(self.completedEdges) / Double(profile.run.end - profile.run.start + 1)
+                        self.progress = Double(self.completedEdges) / Double(totalEdges)
                     }
                 }
             }
