@@ -13,8 +13,7 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 ## Nächstes
 
-1. Nächsten Schritt festlegen [VI]. Vorschlag [CA]: Lauf-Metadaten, Identität und
-   Abdeckung (Backlog „Daten und Speicherung“) auf Basis der Bereichsauswahl.
+1. Nächsten Schritt festlegen [VI].
 
 ## Backlog
 
@@ -50,8 +49,9 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 ### Daten und Speicherung
 
-- Lauf-Metadaten, Identität und Abdeckung gemäß Zielbild „Datensammlung“; fehlende Bereiche
-  über die Bereichsauswahl nachrechnen.
+- Ergebnisablage erweitern: Git-Stand je Lauf, Profilfeld statt nur CLI `--store`,
+  GUI-Anbindung (Bestand erkunden, Lücken anzeigen), unabhängige Prüfläufe gegen den
+  Bestand, Umgang mit Tripeln und skalierten Ziegeln.
 - Speicherexperiment `experiment/datenspeicherung` ist pausiert. Speicherung
   später über ein Protokoll anbinden, damit der Core unabhängig bleibt.
 

@@ -12,6 +12,8 @@ flowchart TD
     Batch["BrickSearchBatch<br/>Ziegel, Tripelzahl, Filterstatistik und Suchvertrag"]
     Brick["Brick<br/>Kanten und Volumen"]
     Triplet["Triplet<br/>Flächendiagonale bei Zugriff berechnen"]
+    Store["BrickSearchStore<br/>Protokoll; Umsetzung außerhalb des Core"]
+    Coverage["BrickSearchCoverage<br/>abgeschlossene Bereiche, Lücken"]
 
     Paths -.->|gültige Suchwege und Optionen| Config
     Paths -.->|"Fähigkeiten für ineffective(for:)"| AddOns
@@ -26,3 +28,6 @@ flowchart TD
     Group --> Result --> Batch
     Contract --> Batch
     Batch --> Brick --> Triplet
+    Batch -.->|record| Store
+    Store -.->|coverage| Coverage
+    Coverage -.->|"remaining(after:) als Auswahl"| Config

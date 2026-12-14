@@ -101,6 +101,7 @@ private let usage = """
                             --option <Achse>=<Wert> (mehrfach; Achsen je Suchweg: --capabilities)
       Lauf:                 --start <Int>  --end <Int>  --workers <Int>  --range-size <Int>
                             --ranges <von>-<bis>,… (nur diese größten Kanten; all = gesamter Bereich)
+      Ablage:               --store <Datei.json> (primitive Ziegel ablegen, nur fehlende Bereiche rechnen)
       Add-ons allgemein:    --add-ons on|off  \(AddOnCatalog.helpLine(AddOnCatalog.general))
       Add-ons des Suchwegs: \(AddOnCatalog.helpLine(AddOnCatalog.path))
       Ausgabe:              --all  --help  --capabilities (Fähigkeiten je Suchweg)
@@ -138,16 +139,41 @@ struct CLIController {
 
         writeOutput("Suchlauf startet\n")
         writeSettings(options)
+        var storedSearch: StoredSearch?
+        if let storePath = options.storePath {
+            do {
+                let stored = try StoredSearch(url: URL(fileURLWithPath: storePath), configuration: options.configuration)
+                writeOutput("Ablage: \(storePath) | abgedeckt: \(stored.coverage.ranges.count.formatted(.number)) Bereiche"
+                    + " | fehlend: \(stored.missing.isEmpty ? "nichts" : stored.missing.map { "\($0.lowerBound.formatted(.number))...\($0.upperBound.formatted(.number))" }.joined(separator: ", "))\n")
+                guard stored.remaining != nil else {
+                    writeOutput("Ablage vollständig; nichts zu rechnen.\n")
+                    return 0
+                }
+                storedSearch = stored
+            } catch {
+                writeError("Fehler: \(error.localizedDescription)\n")
+                return 2
+            }
+        }
         writeOutput("\n")
 
         let progress = CLIProgress(options: options)
         let previousHandler = signal(SIGINT, SIG_IGN)
         let interrupt = DispatchSource.makeSignalSource(signal: SIGINT, queue: .global())
         let search = Task {
-            let configuration = options.configuration
+            // Mit Ablage nur die fehlenden Bereiche; der Fortschritt zählt dann genau diese.
+            let configuration = storedSearch?.remaining ?? options.configuration
             let phaseProgress = options.profile.collectsProgress ? BrickSearchProgress(configuration: configuration) : nil
             if let phaseProgress { await progress.setProgress(phaseProgress) }
             let addOns = options.profile.coreAddOns(progress: phaseProgress)
+            if var stored = storedSearch {
+                try await stored.run(profileName: options.profile.name, addOns: addOns) { batch in
+                    await progress.accept(batch)
+                }
+                let total = stored.store.bricks.count
+                writeOutput("Ablage: \(total.formatted(.number)) primitive Ziegel in \((stored.store.content?.ranges.count ?? 0).formatted(.number)) Bereichen\n")
+                return
+            }
             for try await batch in EulerCore.batches(configuration, addOns: addOns) {
                 try Task.checkCancellation()
                 await progress.accept(batch)

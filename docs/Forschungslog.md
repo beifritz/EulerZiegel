@@ -8,6 +8,15 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-14 – Ergebnisablage als JSON (Release-CLI, 8 Worker)
+
+- Euklid SidePairs bis 10 Mio. in zwei Etappen (5 Mio., dann 10 Mio.): 704 primitive
+  Ziegel in 100 Bereichen, identisch mit den primitiven Ziegeln des Gesamtlaufs
+  (180.953 Ziegel); Datei 26.109 Byte. Läufe 0,76 s und 0,48 s gegenüber 1,61 s für
+  den Gesamtlauf ohne Ablage.
+- Abbruch mit Ctrl-C bis 60 Mio.: 9 Bereiche abgelegt, Lauf `cancelled`; Fortsetzung
+  ergänzt 9.000.001...60.000.000, danach 1.512 primitive Ziegel in 60 Bereichen.
+
 ## 2026-12-14 – Identität, Bereichsabdeckung, Wiederaufnahme
 
 - Primitive Ziegel sind über die kanonischen Kanten eindeutig; Abdeckung wird über

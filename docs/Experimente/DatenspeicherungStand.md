@@ -30,6 +30,9 @@ Erster Umsetzungsschritt auf `develop`: öffentliche Bereichsauswahl im Core –
 nur gewählte Bereiche größter Kanten bei fester globaler Untergrenze berechnen.
 Unabhängig von der Speichertechnik; Grundlage jeder echten Fortsetzung.
 
+Umgesetzt auf `develop`: Bereichsauswahl und Ergebnisablage (JSON, CLI `--store`),
+siehe README „Ergebnisablage“.
+
 ## Offen (aus dem Experiment)
 
 - Handhabung und Laufzeit großer Such- und Prüfbereiche.

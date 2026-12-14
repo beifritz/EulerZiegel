@@ -110,6 +110,7 @@
 				Core/API/BrickSearchConfiguration.swift,
 				Core/API/BrickSearchContract.swift,
 				Core/API/BrickSearchPath.swift,
+				Core/API/BrickSearchStore.swift,
 				Core/API/EulerCore.swift,
 				Core/API/Triplet.swift,
 				Core/Math/CoreGlobal.swift,
@@ -130,6 +131,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Configuration/AddOnCatalog.swift,
+				Configuration/BrickStoreFile.swift,
 				Configuration/CapabilityText.swift,
 				Configuration/FilterStatisticsText.swift,
 				Configuration/RunDurationFormat.swift,
@@ -169,6 +171,7 @@
 				Core/API/BrickSearchConfiguration.swift,
 				Core/API/BrickSearchContract.swift,
 				Core/API/BrickSearchPath.swift,
+				Core/API/BrickSearchStore.swift,
 				Core/API/EulerCore.swift,
 				Core/API/Triplet.swift,
 				Core/Math/CoreGlobal.swift,
@@ -193,6 +196,7 @@
 			membershipExceptions = (
 				CLI/CLIOptions.swift,
 				Configuration/AddOnCatalog.swift,
+				Configuration/BrickStoreFile.swift,
 				Configuration/CapabilityText.swift,
 				Configuration/FilterStatisticsText.swift,
 				Configuration/RunDurationFormat.swift,

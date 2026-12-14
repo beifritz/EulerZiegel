@@ -203,6 +203,32 @@ und dort **Coverage** wählen; beim Öffnen einer Core-Datei zeigen die Markieru
 im Editor die Ausführungszahlen. Der Test läuft im Testprozess und startet kein
 separates CLI-Binary. Für Laufzeitvergleiche Coverage nicht verwenden.
 
+### Ergebnisablage
+
+`--store <Datei.json>` legt die primitiven Ziegel jedes abgeschlossenen Bereichs ab und
+rechnet beim nächsten Aufruf nur die fehlenden Bereiche:
+
+```sh
+eulerziegel --end 5000000 --store euklid.json    # legt 1...5.000.000 ab
+eulerziegel --end 10000000 --store euklid.json   # rechnet nur 5.000.001...10.000.000
+```
+
+Die Datei gehört zu einer Ergebnisreihe aus Suchweg, vollständigen Optionen und
+globaler Untergrenze (z. B. `euclid/side-pairs generator=mn ab 1`). Eine größere
+Obergrenze setzt den Bestand fort; anderer Suchweg, andere Optionen oder eine andere
+Untergrenze werden abgelehnt. Je Lauf stehen Kennung, Profilname, Suchvertrag (mit
+Core-Version), Start, Dauer und Status (`running`, `finished`, `cancelled`, `failed`)
+in der Datei; jeder Bereich verweist auf seinen Lauf. Nach einem Abbruch (Ctrl-C)
+bleiben gelieferte Bereiche gültig, der nächste Aufruf ergänzt die Lücken. Die Datei
+wird nach jedem Bereich atomar neu geschrieben und beim Laden auf disjunkte Bereiche,
+bekannte Läufe und primitive Ziegel innerhalb ihres Bereichs geprüft. `--store` lässt
+sich nicht mit `--ranges` kombinieren. Skalierte Ziegel werden nicht abgelegt.
+
+Der Core legt dafür nur den Vertrag fest (`BrickSearchStore`, `BrickSearchCoverage`,
+`BrickSearchRun`, `BrickSearchConfiguration.remaining(after:)`); die JSON-Ablage
+(`BrickStoreFile`) und der gemeinsame Ablauf (`StoredSearch`) liegen in
+`Sources/Configuration`. Weitere Speichertechniken setzen dasselbe Protokoll um.
+
 ### Profilformat und Aufbau
 
 Profile verwenden ein gemeinsames JSON-Format ohne Versionsfeld, gegliedert in
@@ -301,7 +327,7 @@ Sources/
 │   └── Math/    Gemeinsame Zahlentheorie: LegPair, Side, MathHelpers, SegmentedFactorSieve
 ├── CLI/        Kommandozeilenbedienung
 ├── GUI/        SwiftUI-Oberfläche und Ansichtsmodell
-└── Configuration/  Gemeinsame JSON-Profile für CLI und GUI
+└── Configuration/  Gemeinsame JSON-Profile und Ergebnisablage für CLI und GUI
 ```
 
 Die sechs Suchwege sind nach Algorithmus und Modus benannt: `EuclidDirectSearch`,

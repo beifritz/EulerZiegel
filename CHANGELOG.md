@@ -4,6 +4,26 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Ergebnisablage [VI]:
+  - Core: Protokoll `BrickSearchStore` (`coverage`, `begin`, `record`, `finish`),
+    `BrickSearchCoverage` (abgeschlossene Bereiche, Lücken), `BrickSearchRun`
+    (Kennung, Profilname, Suchvertrag, Start, Dauer, Status),
+    `BrickSearchContract.series`/`canContinue` und
+    `BrickSearchConfiguration.remaining(after:)`. Der Core speichert selbst nichts.
+  - Configuration: `BrickStoreFile` (eine JSON-Datei je Ergebnisreihe, atomar nach
+    jedem Bereich, Prüfung beim Laden) und `StoredSearch` als gemeinsamer Ablauf für
+    CLI und später GUI. CLI-Option `--store <Datei.json>` rechnet nur fehlende Bereiche.
+  - Entscheidungen [VI]: JSON-Datei als erste Ablage; nur primitive Ziegel; Metadaten
+    ohne Git-Stand.
+  - Festlegungen [CA]: Fortsetzbar bei gleichem Suchweg, gleichen Optionen und
+    gleicher Untergrenze, die Obergrenze darf wachsen; vorerst nur CLI, nicht mit
+    `--ranges` kombinierbar; abgebrochene Läufe behalten ihre Bereiche (`cancelled`).
+  - Prüfung: neue Tests `StoreTests` (Abdeckung, Fortsetzbarkeit, Teillauf und
+    Fortsetzung für alle sechs Suchwege gegen den Gesamtlauf, Abbruch, Ablehnung
+    widersprüchlicher Dateien, CLI). Release-CLI bis 10 Mio. in zwei Etappen gleich den
+    primitiven Ziegeln des Gesamtlaufs; Abbruch mit Ctrl-C und Fortsetzung bis 60 Mio.;
+    ohne Ablage unveränderte Kontrollwerte. Messwerte im Forschungslog.
+
 - Öffentliche Bereichsauswahl [VI]:
   - `BrickSearchConfiguration(…, selection:)` sucht nur ausgewählte Bereiche
     größter Kanten, bei fester globaler Untergrenze. Ungültige Auswahlen werfen

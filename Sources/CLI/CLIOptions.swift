@@ -6,6 +6,8 @@ struct CLIOptions {
     let profile: RunProfile
     let configuration: BrickSearchConfiguration
     let showAll: Bool
+    /// Pfad der Ergebnisablage (`--store`); nil ohne Ablage.
+    var storePath: String? = nil
 
     var start: Edge { profile.run.start }
     var end: Edge { profile.run.end }
@@ -19,6 +21,7 @@ struct CLIOptions {
         var profilePath: String?
         var hasSearchArguments = false
         var showAll = false
+        var storePath: String?
         var addOnsOverride: Bool?
         // Einzelne Add-ons aus dem Katalog; werden nach dem Laden eines Profils angewandt.
         var addOnOverrides: [(inout RunProfile.AddOns) -> Void] = []
@@ -56,6 +59,11 @@ struct CLIOptions {
                 default: profile.run.rangeSize = number
                 }
                 hasSearchArguments = true
+            case "--store":
+                guard storePath == nil, !value.isEmpty else {
+                    throw ProfileError(message: "Genau einen Ablagepfad angeben.")
+                }
+                storePath = value
             case "--ranges":
                 profile.run.ranges = value == "all" ? nil : try RunProfile.EdgeRange.list(value)
                 hasSearchArguments = true
@@ -118,6 +126,10 @@ struct CLIOptions {
         if let addOnsOverride { profile.addOns.enabled = addOnsOverride }
         for override in addOnOverrides { override(&profile.addOns) }
         let configuration = try profile.configuration()
-        return CLIOptions(profile: profile, configuration: configuration, showAll: showAll)
+        // Mit Ablage bestimmt die Abdeckung die Bereiche; eine eigene Auswahl wäre mehrdeutig.
+        guard storePath == nil || profile.run.ranges == nil else {
+            throw ProfileError(message: "--store kann nicht mit einer Bereichsauswahl kombiniert werden; die Ablage rechnet fehlende Bereiche selbst.")
+        }
+        return CLIOptions(profile: profile, configuration: configuration, showAll: showAll, storePath: storePath)
     }
 }
