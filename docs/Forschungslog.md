@@ -8,6 +8,58 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-15 – Indexzugriff in der Euklid-Schleife
+
+- Gegen 18be566 mit derselben A/B-Methode wie unten. Je fünf Release-Läufe bis
+  10 Mio., ein Worker, 100 Bereiche. Die drei Spalten vergleichen jeweils
+  Dauer und Instruktionen mit der unveränderten Schleife, negative Werte sind günstiger.
+
+| Variante | Standard | Ohne Add-ons | Mit Filterstatistik |
+|---|---:|---:|---:|
+| Paar per Index nach `step` | −0,1 % / +0,01 % | −7,2 % / −0,06 % | +0,2 % / −0,58 % |
+| Kleine Kathete erst bei gültigem Skalierungsintervall | −1,0 % / −0,89 % | +6,4 % / +2,15 % | +3,5 % / −0,98 % |
+| Vielfache per Addition, nur eine Division | +5,0 % / +0,37 % | +5,3 % / +1,25 % | −2,1 % / −0,77 % |
+| Index und Division mit `UInt` | +2,6 % / −3,37 % | −4,4 % / −3,20 % | −0,9 % / −3,59 % |
+
+- Der reine Indexzugriff verschiebt den Ladevorgang hinter `step`, der Compiler
+  legt die kleine Kathete aber weiterhin vor der Division auf dem Stack ab.
+  Erst das explizit spätere Laden spart diesen Zugriff bei leerem Intervall.
+  Die vorzeichenlose Division vermeidet Prüfungen auf den Sonderfall
+  `Int.min / -1`. Weniger Instruktionen allein garantieren hier keine kürzere Dauer.
+
+- Kontrolllauf mit vertauschter Startreihenfolge und zehn Läufen je Stand:
+  1,975 s für 18be566 und 2,074 s für die vorzeichenlose Variante (+5,0 %).
+  Keine Variante verbessert die Standardlaufzeit verlässlich. Die Schleife bleibt
+  unverändert. Die beobachteten Speicherzugriffe erklären einen Teil der
+  Mehrinstruktionen, die Ursache der Wandzeitschwankungen ist nicht isoliert.
+
+## 2026-12-15 – Euklid SidePairs nach einzelnen Add-ons
+
+- `v0.5.0` (93fc91e, eigener Worktree) gegen `develop` (18be566), jeweils
+  `EulerZiegelCLI (Release)`. `docs/Experimente/ab-messung.py`, fünf Läufe je Seite
+  in wechselnder Reihenfolge, `--algo euclid --mode side-pairs --ranges 1-10000000
+  --workers 1`, Bereichsgröße 100.000, Reservierung 0. Die Wrapper starteten jede
+  CLI mit `/usr/bin/time -l`. Median der CLI-Dauer und relative Änderung der
+  Prozesszähler. Bei Einzelmessungen waren alle anderen Schalter aus.
+
+| Add-ons | v0.5.0 (s) | develop (s) | Dauer | Instruktionen | Zyklen |
+|---|---:|---:|---:|---:|---:|
+| Standard | 2,036 | 2,074 | +1,9 % | +2,20 % | +1,68 % |
+| Hauptschalter an, alle einzeln aus | 2,066 | 1,972 | −4,5 % | +2,24 % | −3,34 % |
+| Fortschritt | 1,948 | 2,077 | +6,6 % | +2,21 % | +5,79 % |
+| Tripelzahl | 1,763 | 1,785 | +1,2 % | +2,29 % | +1,29 % |
+| Abbruch | 1,929 | 2,083 | +8,0 % | +2,28 % | +6,43 % |
+| Filterstatistik | 2,072 | 2,178 | +5,1 % | −1,16 % | +4,59 % |
+| Hauptschalter aus | 2,134 | 1,993 | −6,6 % | −1,32 % | −6,60 % |
+| Signposts | 1,985 | 1,969 | −0,8 % | +2,25 % | −0,24 % |
+
+- Kein einzelner Schalter erklärt die Mehrinstruktionen. Sie treten in der
+  Spezialisierung für `RuntimeHooks` auf. `NoHooks` und `FilterCountingHooks`
+  haben eigene Schleifen. Im arm64-Code (`otool -tvV`) von `scan` liegt die kleine
+  Kathete vor `step` auf dem Stack und die Bereichsobergrenze wird für Vergleich
+  und Division wiederholt geladen. Bei `primitiveScan` in v0.5.0 bleibt die Grenze
+  im Register. Die Wandzeit allein belegt keinen konstanten Rückstand von 5–7 %.
+
 ## 2026-12-15 – Core nur mit primitiven Ziegeln (`experiment/primitive-core`)
 
 - Release bis 10 Mio.: Euklid direct/side-pairs und Gauß direct/side-pairs je 704

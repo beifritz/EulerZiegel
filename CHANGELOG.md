@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Euklid SidePairs mit v0.5.0 je Add-on verglichen. Die zusätzlichen Instruktionen
+  betreffen die gemeinsame Schleife mit `RuntimeHooks`. Vier Varianten des
+  Indexzugriffs brachten keinen verlässlichen Zeitgewinn im Standardlauf.
+  Messwerte und Kontrolllauf stehen im Forschungslog.
+
 - Produktivcode nur für Tests entfernt [VI]: `BrickSearchContract.canContinue`
   (Tests vergleichen `series`), `EuclidSidePairSearch.primitivePairs(maxEdge:)` ohne
   Quelle, `BrickStoreSQLite.allBricks()` (Test liest `bricks` per SQL),
