@@ -54,7 +54,7 @@ struct CoverageTests {
         #expect(try !BrickSearchConfiguration(from: 2, to: 1_000).contract.canContinue(base))
         #expect(try !BrickSearchConfiguration(from: 1, to: 1_000, options: ["generator": "berggren"]).contract.canContinue(base))
         #expect(try !BrickSearchConfiguration(from: 1, to: 1_000, mode: .direct).contract.canContinue(base))
-        #expect(base.series == "euclid/side-pairs generator=mn ab 1")
+        #expect(base.series == "euclid/side-pairs bricks=all,generator=mn ab 1")  // Experiment: Achse bricks
     }
 
     @Test("Fehlende Bereiche werden zur Auswahl")

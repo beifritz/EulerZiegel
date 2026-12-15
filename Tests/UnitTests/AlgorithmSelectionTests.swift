@@ -136,7 +136,7 @@ struct AlgorithmSelectionTests {
         }
         let gauss = try BrickSearchConfiguration(from: 1, to: 240, algorithm: .gaussian, options: ["masks": "all"])
         #expect(gauss.options == ["masks": "all", "factors": "sieve"])
-        #expect(try BrickSearchConfiguration(from: 1, to: 240).options == ["generator": "mn"])
+        #expect(try BrickSearchConfiguration(from: 1, to: 240).options == ["generator": "mn", "bricks": "all"])
     }
 
     @Test(arguments: [1, 3]) func explicitAlgorithmCancellation(workers: Int) async throws {
@@ -222,7 +222,7 @@ struct CapabilityTests {
         let general: Set<BrickSearchAddOn> = [.cancellation, .progress, .signposts]
         let expected: [(BrickSearchAlgorithm, BrickSearchMode, [String], Set<BrickSearchAddOn>)] = [
             (.euclid, .direct, ["generator"], general.union([.tripletCount])),
-            (.euclid, .sidePairs, ["generator"], general.union([.tripletCount, .sidePairCapacity])),
+            (.euclid, .sidePairs, ["generator", "bricks"], general.union([.tripletCount, .sidePairCapacity])),
             (.bruteForce, .direct, ["parity", "residues"], general.union([.filterStatistics])),
             (.bruteForce, .sidePairs, ["parity", "residues"], general.union([.tripletCount, .sidePairCapacity, .filterStatistics])),
             (.gaussian, .direct, ["masks", "factors", "bricks"], general.union([.tripletCount, .filterStatistics])),
