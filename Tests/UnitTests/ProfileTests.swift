@@ -447,19 +447,9 @@ struct AddOnCatalogTests {
     }
 }
 
-@Test("Nur primitive Ziegel ist Standard, gilt für alle Suchwege und wird nur abweichend geschrieben")
-func primitiveOnlyDefault() throws {
-    let minimal = #"{"name":"Minimal","search":{"algorithm":"brute-force","mode":"direct"},"run":{"ranges":[{"start":1,"end":240}]}}"#
-    let profile = try RunProfileStore.decode(Data(minimal.utf8))
-    #expect(profile.search.primitiveOnly)
-    #expect(try profile.configuration().primitiveOnly)
-    #expect(!String(decoding: try RunProfileStore.encode(profile), as: UTF8.self).contains("primitiveOnly"))
-    var all = profile
-    all.search.primitiveOnly = false
-    let encoded = try RunProfileStore.encode(all)
-    #expect(String(decoding: encoded, as: UTF8.self).contains(#""primitiveOnly" : false"#))
-    #expect(try RunProfileStore.decode(encoded).search.primitiveOnly == false)
-    #expect(try CLIOptions.parse(["--ranges", "1-240"]).configuration.primitiveOnly)
-    #expect(try !CLIOptions.parse(["--ranges", "1-240", "--primitive", "off"]).configuration.primitiveOnly)
-    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--primitive", "ja"]) }
+@Test("Primitivsuche ist fest: Profilfeld und CLI-Schalter gibt es nicht mehr")
+func primitiveOnlyRemoved() throws {
+    let legacy = #"{"name":"Alt","search":{"algorithm":"brute-force","mode":"direct","primitiveOnly":false},"run":{"ranges":[{"start":1,"end":240}]}}"#
+    #expect(throws: (any Error).self) { try RunProfileStore.decode(Data(legacy.utf8)) }
+    #expect(throws: (any Error).self) { try CLIOptions.parse(["--ranges", "1-240", "--primitive", "off"]) }
 }

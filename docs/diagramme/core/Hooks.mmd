@@ -18,7 +18,7 @@ flowchart TD
     Worker -->|Hauptschalter an| Runtime
     NoHooks & Runtime & Counting --> Scan
     Scan --> Result
-    Result --> Fallback["Ohne Schnellpfad bei primitiveOnly<br/>onlyPrimitive filtert und ergänzt verworfene Treffer bei aktiver Statistik"]
+    Result --> Fallback["Ohne Schnellpfad (Euklid direkt, Brute Force direkt)<br/>onlyPrimitive filtert und ergänzt verworfene Treffer bei aktiver Statistik"]
 
     Scan -.-> Step["step<br/>Abbruch und Fortschritt alle 256 Schritte"]
     Scan -.-> Checkpoint["checkpoint<br/>Abbruchprüfung in Euklid direkt und Gauß direkt"]

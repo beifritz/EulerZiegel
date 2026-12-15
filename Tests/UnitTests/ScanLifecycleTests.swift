@@ -97,12 +97,11 @@ struct ScanLifecycleTests {
     func tableSorting() async throws {
         let model = ScanViewModel()
         model.profile.run.ranges = [.init(start: 1, end: 1000)]
-        model.profile.search.primitiveOnly = false
         model.scan()
         await model.scanTask?.value
-        let expected = try BruteForceDirectSearch.scan(from: 1, to: 1000, filters: [])
+        let expected = try BruteForceDirectSearch.scan(from: 1, to: 1000, filters: []).filter(\.isPrimitive)
         #expect(model.rows.map(\.brick) == expected)
-        #expect(model.brickCount == 10)
+        #expect(model.brickCount == 5)
         let ids = Set(model.rows.map(\.id))
         for key in [\BrickRow.a, \BrickRow.b, \BrickRow.c] {
             for order in [SortOrder.forward, .reverse] {
@@ -110,7 +109,7 @@ struct ScanLifecycleTests {
                 let values = model.rows.map { $0[keyPath: key] }
                 #expect(values == (order == .forward ? values.sorted() : values.sorted(by: >)))
                 #expect(Set(model.rows.map(\.id)) == ids)
-                #expect(model.brickCount == 10)
+                #expect(model.brickCount == 5)
             }
         }
         let savedOrder = model.sortOrder

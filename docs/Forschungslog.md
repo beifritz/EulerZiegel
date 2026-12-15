@@ -8,6 +8,22 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-15 – Core nur mit primitiven Ziegeln (`experiment/primitive-core`)
+
+- Release bis 10 Mio.: Euklid direct/side-pairs und Gauß direct/side-pairs je 704
+  primitive Ziegel und 20.107.366 Tripel (Seitenpaare ohne Kathete ≡ 2 mod 4). Brute
+  Force direct/side-pairs bis 20.000 je 29 Ziegel, side-pairs 23.569 Tripel.
+- Vielfache der 10 primitiven Ziegel bis 3.000 ergeben genau die 39 Ziegel der vollen
+  Brute-Force-Suche (Unit-Test).
+- A/B gegen v0.5.0 bis 10 Mio., ein Worker, Median aus 5: Gauß direct und side-pairs
+  sowie Euklid side-pairs mit `--add-ons off` unverändert (−0,5 bis +0,7 %). Euklid
+  side-pairs mit Add-ons +5 bis +7 % Wandzeit bei +0,9 % Instruktionen und gleicher
+  Zyklenzahl; ohne `reserve`-Aufruf ebenfalls +5,6 %, also nicht die Reservierung.
+  Ursache offen, vermutlich Codeanordnung.
+- Perf-Suite (Messbereiche wie bisher, jetzt primitiv): Brute Force side-pairs 22–28 %,
+  Gauß 11–21 % schneller als die bisherigen Baselines der vollen Suche; Euklid direct
+  2–10 % langsamer (Streuung 3–4 %).
+
 ## 2026-12-15 – Euklid SidePairs mit Add-ons
 
 - Release, `--algo euclid --mode side-pairs --ranges 1-10000000 --workers 1 --primitive on --add-ons on --filter-stats off`.

@@ -55,10 +55,9 @@ struct AlgorithmSelectionTests {
     @Test("Alle Suchwege liefern für begrenzte und schmale Bereiche dieselben Ergebnisse",
           arguments: [1...1, 3...4, 100...1000, 34_567...45_987, 100_000...100_000, 100_000...100_002])
     func boundedAndNarrowRanges(bounds: ClosedRange<Edge>) async throws {
-        let expected = try BruteForceDirectSearch.scan(from: bounds.lowerBound, to: bounds.upperBound, filters: []).sorted()
+        let expected = try BruteForceDirectSearch.scan(from: bounds.lowerBound, to: bounds.upperBound, filters: []).filter(\.isPrimitive).sorted()
         if bounds == 100...1000 {
-            let known = [(275, 252, 240), (550, 504, 480), (693, 480, 140),
-                         (720, 351, 132), (792, 231, 160), (825, 756, 720), (960, 468, 176)]
+            let known = [(275, 252, 240), (693, 480, 140), (792, 231, 160)]
             #expect(expected == known.compactMap { Brick(a: $0.0, b: $0.1, c: $0.2) }.sorted())
         }
         var referenceCount: Int?
@@ -91,10 +90,8 @@ struct AlgorithmSelectionTests {
 
     @Test(arguments: [(1, 3), (1, 240), (44, 240), (45, 240), (88, 480), (100, 300), (240, 240), (239, 240), (1, 1000)])
     func algorithmsAgree(bounds: (Edge, Edge)) async throws {
-        let reference = try BruteForceDirectSearch.scan(from: bounds.0, to: bounds.1, filters: [])
-        let expectedCount = try EuclidDirectSearch.generateLegPairs(
-            aStart: bounds.0, aEnd: bounds.1
-        ).count
+        let reference = try BruteForceDirectSearch.scan(from: bounds.0, to: bounds.1, filters: []).filter(\.isPrimitive)
+        let expectedCount = try EuclidDirectSearch.generateLegPairs(aStart: bounds.0, aEnd: bounds.1).filter(\.fitsPrimitiveBrick).count
         for algorithm in [BrickSearchAlgorithm.euclid, .bruteForce, .gaussian] {
             for mode in [BrickSearchMode.direct, .sidePairs] {
                 let workers = [1, 3]
@@ -186,8 +183,8 @@ extension AlgorithmSelectionTests {
       arguments: BrickSearchAlgorithm.allCases)
 func directRangeCoverage(algorithm: BrickSearchAlgorithm) async throws {
     for bounds in [1...480, 44...240, 45...240, 88...480, 240...240] {
-        let expected = try BruteForceDirectSearch.scan(from: bounds.lowerBound, to: bounds.upperBound, filters: [])
-        let count = try EuclidDirectSearch.generateLegPairs(aStart: bounds.lowerBound, aEnd: bounds.upperBound).count
+        let expected = try BruteForceDirectSearch.scan(from: bounds.lowerBound, to: bounds.upperBound, filters: []).filter(\.isPrimitive)
+        let count = try EuclidDirectSearch.generateLegPairs(aStart: bounds.lowerBound, aEnd: bounds.upperBound).filter(\.fitsPrimitiveBrick).count
         for size in [1, 71, 1000] {
             let config = try BrickSearchConfiguration(from: bounds.lowerBound, to: bounds.upperBound,
                 algorithm: algorithm, mode: .direct, workers: 3, rangeSize: size)
@@ -293,4 +290,9 @@ struct CapabilityTests {
         let off = BrickSearchAddOns(enabled: false, tripletCount: true, filterStatistics: true)
         #expect(off.ineffective(for: euclidDirect).isEmpty)
     }
+}
+
+extension LegPair {
+    /// Ob das Paar in einem primitiven Ziegel vorkommen kann: keine Kathete `≡ 2 (mod 4)`.
+    var fitsPrimitiveBrick: Bool { high.value & 3 != 2 && low.value & 3 != 2 }
 }

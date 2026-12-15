@@ -277,11 +277,6 @@ private struct ProfileEditor: View {
                     }
                     .help(axis.summary)
                 }
-                // Gilt für alle Suchwege; ohne Schnellpfad filtert der Core die volle Suche.
-                Toggle("Nur primitive Ziegel", isOn: $viewModel.profile.search.primitiveOnly)
-                    .help(path?.searchesPrimitiveBricks == false
-                          ? "Dieser Suchweg sucht alle Ziegel und filtert die primitiven heraus."
-                          : "Überspringt Kanten und Paare, die keinen primitiven Ziegel ergeben können.")
             }
             // Optionen gelten je Suchweg; beim Wechsel gelten wieder die Standards.
             // Ein neues Verfahren startet mit seinem bevorzugten Weg.

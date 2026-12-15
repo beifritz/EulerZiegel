@@ -4,6 +4,28 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Der Core meldet nur noch primitive Ziegel [VI]. Wer Vielfache braucht, bildet sie
+  selbst (neu `Brick.multiples(upTo:)`). Entfallen: `BrickSearchConfiguration.primitiveOnly`,
+  Profilfeld `search.primitiveOnly` (alte Profile mit dem Feld werden abgelehnt),
+  CLI `--primitive`, GUI-Schalter „Nur primitive Ziegel“, der Zweig „alle Ziegel“ in
+  Gauß direct und den SidePairs-Wegen, `BrickSelectionRule`, `SidePairSource`,
+  `SidePairTable.scan` und die zeilenweise Tripelzählung.
+- Es gibt nur noch eine Seitenpaartabelle (`SidePairTable`, bisher
+  `PrimitiveSidePairTable`) mit nach Parität getrennten Partnern; `add` ruft
+  `hooks.reserve`, `sidePairCapacity` bleibt wirksam.
+- Brute Force side-pairs nutzt den Primitiv-Schnellpfad (Kanten und Partner
+  `≡ 2 (mod 4)` entfallen) und zählt Paarprüfungen und Treffer der Tabelle. Euklid direct
+  und Brute Force direct suchen weiter alle Ziegel und filtern; sie bleiben die
+  unabhängige Gegenprobe.
+- Die Tripelzahl zählt auf allen Suchwegen die Seitenpaare ohne Kathete `≡ 2 (mod 4)`.
+  Kontrollwerte bis 10 Mio.: 704 Ziegel, 20.107.366 Tripel (bisher 180.953 bzw.
+  26.809.924 für alle Ziegel).
+- Tests auf primitive Referenzen umgestellt; neu prüft ein Test, dass die Vielfachen der
+  primitiven Ziegel bis 3.000 alle 39 Ziegel ergeben. Perf-Tests: Ziegelzahlen in
+  `MeasurementRange` primitiv, Baselines neu eingemessen [VI].
+- Bekannt [CA]: Euklid side-pairs mit Add-ons ist gegenüber v0.5.0 5–7 % langsamer
+  (+0,9 % Instruktionen, gleiche Zyklen); ohne Add-ons und alle Gauß-Wege unverändert.
+
 ## [0.5.0] - 2026-12-15
 
 - Version 0.5.0 (Build 9) für den geprüften Meilenstein vorbereitet [VI]. Minor-Sprung,

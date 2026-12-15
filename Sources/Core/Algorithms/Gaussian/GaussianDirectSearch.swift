@@ -32,21 +32,19 @@ enum GaussianDirectSearch: CountsTriplets, CountsFilterSteps, SearchesPrimitiveB
         let hooks: H
 
         func run<S: GaussianStrategy>(_ strategy: S.Type) throws -> RangeResult {
-            configuration.primitiveOnly
-                ? try scan(configuration: configuration, largestEdges: largestEdges, hooks: hooks, strategy: strategy, selection: PrimitiveBricks.self)
-                : try scan(configuration: configuration, largestEdges: largestEdges, hooks: hooks, strategy: strategy, selection: AllBricks.self)
+            try scan(configuration: configuration, largestEdges: largestEdges, hooks: hooks, strategy: strategy)
         }
     }
 
-    /// Direktsuche mit der Strategie als Typ `S` und der Ziegelauswahl als Typ `P`.
+    /// Direktsuche primitiver Ziegel mit der Strategie als Typ `S`.
     ///
-    /// Mit `PrimitiveBricks` gelten zwei Eigenschaften primitiver Ziegel: genau eine Kante
+    /// Es gelten zwei Eigenschaften primitiver Ziegel: genau eine Kante
     /// ist ungerade, und beide geraden Kanten sind durch 4 teilbar (jede teilt sich eine
     /// Fläche mit der ungeraden Kante, deren Skalierung daher ungerade ist). Kanten
     /// `a ≡ 2 (mod 4)` entfallen ganz; bei geradem `a` wird nur ein ungerader mit einem durch
     /// 4 teilbaren Partner geprüft. Treffer mit gemeinsamem ungeraden Faktor werden verworfen.
-    private static func scan<H: SearchHooks, S: GaussianStrategy, P: BrickSelectionRule>(
-        configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, hooks: H, strategy: S.Type, selection: P.Type
+    private static func scan<H: SearchHooks, S: GaussianStrategy>(
+        configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, hooks: H, strategy: S.Type
     ) throws -> RangeResult {
         var bricks: [Brick] = []
         var count = 0
@@ -61,9 +59,9 @@ enum GaussianDirectSearch: CountsTriplets, CountsFilterSteps, SearchesPrimitiveB
             let source = S.Factors(block: blockStart...blockEnd, primes: primes)
             for a in blockStart...blockEnd {
                 try hooks.step(a - largestEdges.lowerBound, of: largestEdges.count)
-                if P.primitiveOnly && a & 3 == 2 { hooks.countFilter(.primitiveSkippedEdge); continue }
+                if a & 3 == 2 { hooks.countFilter(.primitiveSkippedEdge); continue }
                 partners.removeAll(keepingCapacity: true)
-                if P.primitiveOnly && a & 1 == 0 {
+                if a & 1 == 0 {
                     try primitivePairs(of: a, source: source, minimum: minimum, workspace: &workspace, odd: &partners, even: &evenPartners,
                                        bricks: &bricks, count: &count, hooks: hooks, strategy: S.self)
                     continue
@@ -74,12 +72,12 @@ enum GaussianDirectSearch: CountsTriplets, CountsFilterSteps, SearchesPrimitiveB
                 if hooks.countsTriplets { count += partners.count }
                 hooks.countFilter(.pairCheck, times: partners.count * (partners.count - 1) / 2)
                 guard partners.count >= 2 else { continue }
-                // Gleiche Reihenfolge wie SidePairTable.add: neuer Partner gegen alle früheren.
+                // Ungerades a: alle Partner gerade; neuer Partner gegen alle früheren.
                 for i in 1..<partners.count {
                     try hooks.checkpoint(i)
                     for j in 0..<i where partners[i].perfectFaceDiagonal(with: partners[j]) != nil {
                         let brick = Brick(uncheckedPair: LegPair(high: a, low: partners[i].value), c: partners[j])
-                        if !P.primitiveOnly || brick.isPrimitive { bricks.append(brick) } else { hooks.countFilter(.nonPrimitiveHit) }
+                        if brick.isPrimitive { bricks.append(brick) } else { hooks.countFilter(.nonPrimitiveHit) }
                     }
                 }
             }
@@ -107,13 +105,11 @@ enum GaussianDirectSearch: CountsTriplets, CountsFilterSteps, SearchesPrimitiveB
         odd: inout [Side], even: inout [Side], bricks: inout [Brick], count: inout Int, hooks: H, strategy: S.Type
     ) throws {
         even.removeAll(keepingCapacity: true)
-        var total = 0
         GaussianSidePairSearch.forEachPartner(of: a, factors: source.factors(of: a), minimum: minimum, workspace: &workspace, masks: S.Masks.self, hooks: hooks) { partner in
-            total += 1
             if partner.value & 1 == 1 { odd.append(partner) } else if partner.value & 3 == 0 { even.append(partner) } else { hooks.countFilter(.primitiveSkippedPair) }
         }
-        if hooks.countsTriplets { count += total }
         let kept = odd.count + even.count
+        if hooks.countsTriplets { count += kept }
         hooks.countFilter(.pairCheck, times: odd.count * even.count)
         hooks.countFilter(.primitiveSavedPairCheck, times: kept * (kept - 1) / 2 - odd.count * even.count)
         guard !odd.isEmpty && !even.isEmpty else { return }

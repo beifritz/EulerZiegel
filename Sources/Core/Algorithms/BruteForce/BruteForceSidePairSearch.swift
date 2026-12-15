@@ -1,5 +1,5 @@
 /// Seitenpaarsuche durch direkte Prüfung der Flächendiagonalen.
-enum BruteForceSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps, PreferredSearchPath {
+enum BruteForceSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps, SearchesPrimitiveBricks, PreferredSearchPath {
     static let algorithm = BrickSearchAlgorithm.bruteForce
     static let mode = BrickSearchMode.sidePairs
     static let summary = "Brute-Force-Seitenpaare mit gemeinsamer Ziegelsuche"
@@ -24,22 +24,16 @@ enum BruteForceSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSt
         let largestEdges: ClosedRange<Edge>
         let hooks: H
 
+        /// Prüft je Kante alle kleineren Partner direkt auf eine ganzzahlige Flächendiagonale.
+        ///
+        /// Primitiv wie bei Gauß: Kanten `a ≡ 2 (mod 4)` entfallen, Partner `≡ 2 (mod 4)`
+        /// werden nicht eingetragen.
         func run<F: BruteForceFilter>(_ filter: F.Type) throws -> (sidePairCount: Int?, bricks: [Brick]) {
-            try SidePairTable.scan(largestEdges, source: BruteForcePairs<F>(minimum: configuration.edges.lowerBound, largestEdges: largestEdges), hooks: hooks)
-        }
-    }
-
-    /// Paarquelle: findet Seitenpaare durch direkte Prüfung ihrer Flächendiagonale; Filter als Typ `F`.
-    struct BruteForcePairs<F: BruteForceFilter>: SidePairSource {
-        /// Kleinste erlaubte Kathete.
-        let minimum: Edge
-        /// Bereich der größten Kante.
-        let largestEdges: ClosedRange<Edge>
-
-        @inline(__always)
-        func collect<H: SearchHooks>(into table: inout SidePairTable, hooks: H) throws {
+            let minimum = configuration.edges.lowerBound
+            var table = SidePairTable(range: largestEdges)
             for a in largestEdges {
                 try hooks.step(a - largestEdges.lowerBound, of: largestEdges.count)
+                if a & 3 == 2 { hooks.countFilter(.primitiveSkippedEdge); continue }
                 guard minimum < a else { continue }
                 let high = Side(a)
                 let square = high.square
@@ -52,10 +46,12 @@ enum BruteForceSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSt
                     hooks.countFilter(.squareCheck)
                     if perfectSquareRoot(sum) != nil {
                         hooks.countFilter(.hit)
-                        table.add(LegPair(high: a, low: b), hooks: hooks)
+                        if b & 3 == 2 { hooks.countFilter(.primitiveSkippedPair) } else { table.add(LegPair(high: a, low: b), hooks: hooks) }
                     }
                 }
             }
+            table.countFilterSteps(hooks)
+            return (hooks.finish(count: table.count), table.bricks)
         }
     }
 

@@ -9,7 +9,7 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - Overflow-Sicherheit: Zwischenwerte (z. B. `b*b + c*c`) dürfen Typ nicht überlaufen; bei Bedarf lokal `UInt128`.
 - Leg-Sharing: Brick-Konstruktion mit geteilter Kathete `a` aus zwei pythagoräischen Tripeln; Suche via fixem `a`.
 - Euclid-Tripel: Primitive Tripel aus `m>n`, `gcd(m,n)=1`, unterschiedliche Parität: `a=m²−n²`, `b=2mn`, `h=m²+n²`.
-- Golden-Run: Referenzlauf mit bekannter Trefferzahl für Regressionstests, z. B. `Profiles/CLI-Debug/Golden.json` (Euklid direkt bis 1.000, 10 Ziegel). Kontrollwerte bis 10 Mio.: 180.953 Ziegel, 26.809.924 Tripel.
+- Golden-Run: Referenzlauf mit bekannter Trefferzahl für Regressionstests, z. B. `Profiles/CLI-Debug/Golden.json` (Euklid direkt bis 1.000, 5 primitive Ziegel). Kontrollwerte bis 10 Mio.: 704 primitive Ziegel, 20.107.366 Tripel (ohne Kathete ≡ 2 mod 4); bis 20.000: 29 Ziegel.
 - ns/op: Nanosekunden pro Operation. Mikrometrik für Hotpath-Optimierungen.
 - mn: Euclid-Parametrisierung (m>n≥1, gcd=1, (m−n) ungerade); optional Skalierung `k`.
 - Option (`BrickSearchOptionAxis`, `BrickSearchOptions`): Achse eines Suchwegs mit festen Werten und Standard, z. B. `parity=off|on`; gehört zum Suchvertrag, ändert nie die Ziegel. Brute-Force-Filter prüfen nur notwendige Bedingungen; die anschließende Quadratprüfung ist exakt.
@@ -30,10 +30,10 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - Algorithmus: `euclid`, `brute-force` oder `gaussian`; unabhängig vom Ausführungsmodus; Optionen je Verfahren (Euklid `generator`, Brute Force `parity`/`residues`, Gauß `masks`/`factors`).
 - Ausführungsmodus: `direct` prüft je größter Kante die Partner unmittelbar ohne Seitenpaartabelle, `side-pairs` trägt Paare in eine Seitenpaartabelle mit integrierter Ziegelprüfung ein. Standard ist Gauß direkt. Ohne Modus gilt der bevorzugte Weg (`PreferredSearchPath`), bei Euklid und Brute Force jeweils SidePairs. Unabhängige Referenz ist `brute-force/direct`.
 - Primitiver Ziegel: Der ggT aller drei Kanten ist 1. Einzelne Flächen dürfen nichtprimitive Tripel sein. Genau eine Kante ist ungerade, die beiden geraden sind durch 4 teilbar.
-- Nur primitive Ziegel (`primitiveOnly`): Globale Sucheinstellung, standardmäßig aktiv. Die Ergebnisreihe bleibt gleich, da die Ablage nur primitive Ziegel speichert.
-- Schnellpfad (`SearchesPrimitiveBricks`): Euklid SidePairs und beide Gauß-Wege nutzen die Parität vor der Diagonalprüfung und testen den ggT bei Treffern. Sonst filtert der Dispatcher das Bereichsergebnis.
-- PrimitiveSidePairTable: Getrennte Partnerlisten je größter Kante. Bei ungerader größter Kante werden zwei gerade Partner kombiniert, sonst ein ungerader und ein gerader. Die Reservierung der normalen Tabelle entfällt.
-- SidePair-Erzeugung: Euklid skaliert primitive Paare, Brute Force prüft Kathetenpaare direkt, Gauß bestimmt die Partner aus der Primfaktorzerlegung. Alle prüfen beim Eintragen eines Paars die dritte Fläche (`SidePairTable.add` oder `PrimitiveSidePairTable.add`).
+- Nur primitive Ziegel: Der Core meldet ausschließlich primitive Ziegel; Vielfache bildet der Aufrufer selbst (`Brick.multiples(upTo:)`).
+- Schnellpfad (`SearchesPrimitiveBricks`): Alle SidePairs-Wege und Gauß direkt nutzen die Parität vor der Diagonalprüfung und testen den ggT bei Treffern. Euklid direkt und Brute Force direkt suchen alle Ziegel; der Dispatcher filtert ihr Bereichsergebnis (unabhängige Gegenprobe).
+- Tripelzahl: Anzahl der Seitenpaare ohne Kathete `≡ 2 (mod 4)`, d. h. der Paare, die in einem primitiven Ziegel vorkommen können; auf allen Suchwegen gleich.
+- SidePair-Erzeugung: Euklid skaliert primitive Paare, Brute Force prüft Kathetenpaare direkt, Gauß bestimmt die Partner aus der Primfaktorzerlegung. Alle prüfen beim Eintragen eines Paars die dritte Fläche (`SidePairTable.add`).
 - Bereichsauswahl: Ausgewählte Bereiche größter Kanten `a` (`BrickSearchConfiguration.selection`, CLI `--ranges`, Profil `run.ranges`); einziger Weg, Bereiche zu wählen.
 - Kleinste Kante (`minEdge`): Globale Untergrenze aller Kanten, d. h. `c ≥ minEdge` (CLI `--min-edge`, Profil `run.minEdge`, Core `from:`); Standard 1. Ein Wert über 1 bildet eine eigene Ergebnisreihe. Die globale Untergrenze bleibt für alle Kanten maßgeblich; Suchvertrag und Vorbereitung sind dieselben wie beim Gesamtlauf.
 - Bereichsverarbeitung: Gemeinsamer Ablauf für disjunkte Bereiche größter Kanten. Kleinere Partner beachten die globalen Grenzen; alle sechs Suchwege unterstützen mehrere Worker und Bereichsgrößen.
@@ -54,8 +54,7 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 
 - SearchDispatcher: Interne Auswahl und Vorbereitung der Bereichsfunktion.
 - SearchPath: Internes Protokoll je Suchweg-Typ (Name, Optionsachsen, Phasennamen, `prepareRun`, `scanRange`); Fähigkeiten über Markerprotokolle. Liste aller Typen: `SearchPaths.all`.
-- SidePairTable: Interne Seitenpaartabelle je Bereich (eine Zeile je größter Kante); `scan` ist das gemeinsame Gerüst der SidePairs-Wege außerhalb der Schnellpfade, `add` trägt ein Paar ein und prüft dabei auf Ziegel.
-- SidePairSource: Internes Protokoll der Paarquelle je Verfahren für `SidePairTable.scan` (`EuclidScaledPairs`, `BruteForcePairs<F>`, `GaussianPartners<S>`).
+- SidePairTable: Interne Seitenpaartabelle je Bereich mit getrennten ungeraden und geraden Partnerlisten je größter Kante. Bei ungerader größter Kante werden zwei gerade Partner kombiniert, sonst ein ungerader und ein gerader; `add` trägt ein Paar ein und prüft dabei auf primitive Ziegel.
 - `…Work`-Muster: Ein Typ wie `BruteForceFilterWork` oder `GaussianStrategyWork` wird einmal zur Laufzeit gewählt und ruft eine generische Funktion mit konkreten Typen auf; so bleiben innere Schleifen spezialisiert.
 - Suchweg: Kombination aus Algorithmus und Ausführungsart, z. B. `brute-force/side-pairs`; derzeit sechs Suchwege.
 - Suchweg-Beschreibung (`BrickSearchPath`): Öffentliche Beschreibung je Suchweg mit Optionsachsen, wirksamen Add-ons und Phasennamen (`preparationPhase`, `searchPhase`); einzige Quelle für Prüfung, CLI (`--capabilities`, `--option`), GUI und Profil. Entsteht aus den internen Suchweg-Typen (`SearchPath`) und ihren Fähigkeitsprotokollen (`CountsTriplets`, `UsesSidePairTable`, `CountsFilterSteps`, `SearchesPrimitiveBricks`, `PreferredSearchPath`); `SearchPaths.all` ist die Liste aller Suchwege.
