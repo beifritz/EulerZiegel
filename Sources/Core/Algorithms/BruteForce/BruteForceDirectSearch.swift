@@ -10,6 +10,9 @@
 /// Die Schleifen erzeugen ausschließlich kanonische Kombinationen
 /// `a > b > c`. Dadurch entstehen keine Duplikate.
 enum BruteForceDirectSearch: CountsFilterSteps {
+    static let filterGroups: [BrickSearchFilterGroup] = [
+        .bruteForce, .init(title: "Primitiv", counters: [.init("ggT > 1 verworfen", \.nonPrimitiveHits)])
+    ]
     static let algorithm = BrickSearchAlgorithm.bruteForce
     static let mode = BrickSearchMode.direct
     static let summary = "Direkte Kantenkombinationen"

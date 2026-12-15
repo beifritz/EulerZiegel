@@ -94,6 +94,8 @@ public struct BrickSearchPath: Sendable, Hashable, Identifiable {
     public let summary: String
     /// Optionsachsen in fester Reihenfolge.
     public let options: [BrickSearchOptionAxis]
+    /// Geordnete Zählergruppen, leer bei Suchwegen ohne Filterstatistik.
+    public let filterGroups: [BrickSearchFilterGroup]
     /// Wirksame Add-ons.
     public let addOns: Set<BrickSearchAddOn>
     /// Ob der Suchweg nur primitive Ziegel erzeugt (Schnellpfad); sonst werden die

@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Die Suchwege beschreiben ihre Filterzähler über `BrickSearchPath.filterGroups`.
+  CLI und GUI verwenden die Gruppen, Bezugsgrößen und Fortschrittszähler des
+  gestarteten Laufs. Brute Force SidePairs unterscheidet Flächentreffer und Ziegel,
+  Euklid SidePairs benennt die übersprungenen Skalierungen.
+
 - Die Laufzeitregression bei Euklid SidePairs mit Add-ons gegenüber v0.5.0
   ist vorläufig akzeptiert [VI]. Die Suchschleife bleibt unverändert.
 

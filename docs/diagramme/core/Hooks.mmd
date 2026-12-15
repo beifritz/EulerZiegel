@@ -9,6 +9,8 @@ flowchart TD
     Executor["RangeExecutor<br/>Optionale Signposts prepare und range"]
     Result["RangeResult<br/>Filterstatistik bei aktivem FilterCountingHooks"]
 
+    Metadata["CountsFilterSteps.filterGroups<br/>Zähler, Bezugsgrößen und Fortschrittsauswahl"]
+    Metadata -.-> Descriptor["BrickSearchPath.filterGroups<br/>Beschreibung für CLI und GUI"]
     Executor --> Prepare
     Prepare -->|Euklid direkt| Worker
     Prepare -->|CountsFilterSteps| FilterWorker

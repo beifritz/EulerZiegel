@@ -1,5 +1,8 @@
 /// Seitenpaarsuche durch Skalieren primitiver Euklid-Paare.
 enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps, SearchesPrimitiveBricks, PreferredSearchPath {
+    static let filterGroups: [BrickSearchFilterGroup] = [
+        .pairs, .primitive([.init("Skalierungen ≡ 2 (mod 4)", \.primitiveSkippedPairs)])
+    ]
     static let algorithm = BrickSearchAlgorithm.euclid
     static let mode = BrickSearchMode.sidePairs
     static let summary = "MN-Seitenpaare mit gemeinsamer Ziegelsuche"
