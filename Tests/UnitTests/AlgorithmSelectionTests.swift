@@ -225,7 +225,7 @@ struct CapabilityTests {
             (.euclid, .sidePairs, ["generator"], general.union([.tripletCount, .sidePairCapacity])),
             (.bruteForce, .direct, ["parity", "residues"], general.union([.filterStatistics])),
             (.bruteForce, .sidePairs, ["parity", "residues"], general.union([.tripletCount, .sidePairCapacity, .filterStatistics])),
-            (.gaussian, .direct, ["masks", "factors"], general.union([.tripletCount, .filterStatistics])),
+            (.gaussian, .direct, ["masks", "factors", "bricks"], general.union([.tripletCount, .filterStatistics])),
             (.gaussian, .sidePairs, ["masks", "factors"], general.union([.tripletCount, .sidePairCapacity, .filterStatistics]))
         ]
         #expect(BrickSearchPath.all.map(\.id) == expected.map { "\($0.0.rawValue)/\($0.1.rawValue)" })
@@ -260,7 +260,7 @@ struct CapabilityTests {
         let configuration = try BrickSearchConfiguration(from: 44, to: 500, algorithm: .gaussian, mode: .direct, options: ["factors": "trial"], workers: 2, rangeSize: 100)
         let contract = configuration.contract
         #expect(contract.path == "gaussian/direct")
-        #expect(contract.options == ["masks": "half", "factors": "trial"])
+        #expect(contract.options == ["masks": "half", "factors": "trial", "bricks": "all"])
         #expect(contract.edges == 44...500)
         #expect(!contract.coreVersion.isEmpty)
         let decoded = try JSONDecoder().decode(BrickSearchContract.self, from: JSONEncoder().encode(contract))

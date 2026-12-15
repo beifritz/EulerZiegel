@@ -278,3 +278,20 @@ struct GaussianFilterStatisticsTests {
     }
 }
 
+@Suite("Nur primitive Ziegel (Experiment)")
+struct PrimitiveBrickTests {
+    @Test("bricks=primitive liefert genau die primitiven Ziegel der vollen Suche",
+          arguments: [(1, 1...60_000), (500, 500...80_000), (1, 30_001...90_000)] as [(Edge, ClosedRange<Edge>)])
+    func matchesFilteredSearch(minEdge: Edge, ranges: ClosedRange<Edge>) async throws {
+        func bricks(_ selection: String) async throws -> [Brick] {
+            let configuration = try BrickSearchConfiguration(from: minEdge, to: ranges.upperBound, algorithm: .gaussian, mode: .direct,
+                                                             options: ["bricks": selection], workers: 3, rangeSize: 7_777, selection: [ranges])
+            return try await searchAll(configuration).bricks
+        }
+        let expected = try await bricks("all").filter(\.isPrimitive)
+        let primitive = try await bricks("primitive")
+        #expect(!expected.isEmpty)
+        #expect(primitive == expected)
+    }
+}
+
