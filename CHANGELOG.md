@@ -4,6 +4,17 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-15
+
+- Version 0.6.0 (Build 10) für den geprüften Meilenstein vorbereitet [VI]. Minor-Sprung,
+  weil öffentliche API (`primitiveOnly` entfällt), CLI (`--primitive` entfällt),
+  Profilformat (`search.primitiveOnly` wird abgelehnt) und die Bedeutung der Tripelzahl
+  sich ändern. Diagramme unter `docs/diagramme/core/` mit dem Code abgeglichen und
+  aktualisiert (Übersicht, Suchwege, SidePairs, Gauß direkt, Hooks).
+- Prüfung 0.6.0: Alle vier App- und CLI-Schemes bauen ohne Warnungen; Unit-Tests grün;
+  Perf-Suite mit neuen Baselines grün. Kontrollwerte bis 10 Mio. für Euklid und Gauß
+  (je direct und side-pairs) 704 Ziegel und 20.107.366 Tripel; Brute Force bis 20.000
+  29 Ziegel in beiden Modi.
 - Der Core meldet nur noch primitive Ziegel [VI]. Wer Vielfache braucht, bildet sie
   selbst (neu `Brick.multiples(upTo:)`). Entfallen: `BrickSearchConfiguration.primitiveOnly`,
   Profilfeld `search.primitiveOnly` (alte Profile mit dem Feld werden abgelehnt),
