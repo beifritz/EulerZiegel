@@ -67,6 +67,9 @@ protocol CountsFilterSteps: SearchPath {}
 /// Fähigkeit: sucht bei `primitiveOnly` selbst nur primitive Ziegel (Schnellpfad);
 /// sonst filtert `SearchDispatcher` die Treffer je Bereich.
 protocol SearchesPrimitiveBricks: SearchPath {}
+/// Fähigkeit: bevorzugter Weg seines Verfahrens (Standard bei fehlender Ausführungsart);
+/// gemessen der schnellste, genau ein Suchweg je Verfahren.
+protocol PreferredSearchPath: SearchPath {}
 
 extension SearchPath {
     static var optionAxes: [BrickSearchOptionAxis] { [] }
@@ -100,6 +103,7 @@ extension SearchPath {
         if Self.self is any CountsFilterSteps.Type { addOns.insert(.filterStatistics) }
         return BrickSearchPath(algorithm: algorithm, mode: mode, summary: summary, options: optionAxes, addOns: addOns,
                                searchesPrimitiveBricks: Self.self is any SearchesPrimitiveBricks.Type,
+                               isPreferred: Self.self is any PreferredSearchPath.Type,
                                preparationPhase: preparationPhase, searchPhase: searchPhase)
     }
 }

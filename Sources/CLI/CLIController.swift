@@ -98,6 +98,7 @@ private func writeSettings(_ options: CLIOptions) {
 private let usage = """
     Verwendung: eulerziegel [Optionen] | --profile <Datei.json> [Ausgabe- und Add-on-Optionen]
       Suchweg:              --algo \(BrickSearchAlgorithm.allCases.map(\.rawValue).joined(separator: "|"))  --mode \(BrickSearchMode.allCases.map(\.rawValue).joined(separator: "|"))
+                            (Standard \(BrickSearchConfiguration.defaultAlgorithm.rawValue)/\(BrickSearchConfiguration.defaultMode.rawValue); ohne --mode der bevorzugte Weg: \(BrickSearchAlgorithm.allCases.map { "\($0.rawValue) \($0.preferredMode.rawValue)" }.joined(separator: ", ")))
                             --option <Achse>=<Wert> (mehrfach; Achsen je Suchweg: --capabilities)
                             --primitive on|off (nur primitive Ziegel, Standard on; Schnellpfad je Suchweg: --capabilities)
       Lauf:                 --ranges <von>-<bis>,… (Bereiche der größten Kante a, z. B. 1-1000000)

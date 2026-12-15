@@ -320,8 +320,12 @@ extension ProfileTests {
     @Test("CLI und Profil erhalten alle zulässigen Algorithmus-, Modus- und Filterkombinationen")
     func cliAlgorithms() throws {
         let defaults = try CLIOptions.parse([])
-        #expect(defaults.profile.search.algorithm == .euclid)
-        #expect(defaults.profile.search.mode == .sidePairs)
+        #expect(defaults.profile.search.algorithm == .gaussian)
+        #expect(defaults.profile.search.mode == .direct)
+        // Ohne --mode der bevorzugte Weg des Verfahrens.
+        #expect(try CLIOptions.parse(["--algo", "brute-force"]).profile.search.mode == .sidePairs)
+        #expect(try CLIOptions.parse(["--algo", "euclid"]).profile.search.mode == .sidePairs)
+        #expect(try CLIOptions.parse(["--mode", "side-pairs"]).profile.search.mode == .sidePairs)
         #expect(defaults.profile.run.workers == 1)
         #expect(defaults.profile.run.rangeSize == 100_000)
         for algorithm in ["euclid", "brute-force", "gaussian"] {
@@ -386,14 +390,15 @@ func capabilityText() {
     let table = CapabilityText.table()
     #expect(table.contains("| brute-force/direct | parity=off/on, residues=off/on | Filter | – | – | ja |"))
     #expect(table.contains("| gaussian/side-pairs | masks=half/all, factors=sieve/trial | schnell | ja | ja | ja |"))
-    #expect(table.contains("| gaussian/direct | masks=half/all, factors=sieve/trial | schnell | ja | – | ja |"))
-    #expect(table.contains("| euclid/side-pairs | generator=mn/mn-step/berggren | schnell | ja | ja | – |"))
+    #expect(table.contains("| gaussian/direct (bevorzugt) | masks=half/all, factors=sieve/trial | schnell | ja | – | ja |"))
+    #expect(table.contains("| euclid/side-pairs (bevorzugt) | generator=mn/mn-step/berggren | schnell | ja | ja | – |"))
     var profile = RunProfile(algorithm: .bruteForce, mode: .direct)
     #expect(CapabilityText.ineffectiveHint(profile) == "wirkungslos bei brute-force/direct: tripletCount, sidePairCapacity")
     profile.addOns.enabled = false
     #expect(CapabilityText.ineffectiveHint(profile) == nil)
-    let euclid = RunProfile()
-    #expect(CapabilityText.ineffective(euclid).isEmpty)
+    #expect(CapabilityText.ineffective(RunProfile(algorithm: .euclid, mode: .sidePairs)).isEmpty)
+    // Standard gaussian/direct hat keine Seitenpaartabelle.
+    #expect(CapabilityText.ineffective(RunProfile()) == [.sidePairCapacity])
 }
 
 @Suite("Add-on-Katalog")

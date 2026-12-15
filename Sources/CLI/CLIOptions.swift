@@ -34,6 +34,7 @@ struct CLIOptions {
         var listSeries = false
         var hasExplicitRange = false
         var addOnsOverride: Bool?
+        var modeGiven = false
         // Einzelne Add-ons aus dem Katalog; werden nach dem Laden eines Profils angewandt.
         var addOnOverrides: [(inout RunProfile.AddOns) -> Void] = []
         var index = 0
@@ -104,6 +105,7 @@ struct CLIOptions {
                     throw ProfileError(message: "Modus muss einer von \(BrickSearchMode.allCases.map(\.rawValue).joined(separator: ", ")) sein.")
                 }
                 profile.search.mode = mode
+                modeGiven = true
                 hasSearchArguments = true
             case "--option":
                 let parts = value.split(separator: "=", maxSplits: 1).map(String.init)
@@ -143,6 +145,8 @@ struct CLIOptions {
             }
             index += 2
         }
+        // Ohne --mode gilt der bevorzugte Weg des gewählten Verfahrens.
+        if !modeGiven { profile.search.mode = profile.search.algorithm.preferredMode }
 
         if let profilePath {
             guard !hasSearchArguments else {

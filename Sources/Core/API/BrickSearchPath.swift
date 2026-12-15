@@ -99,6 +99,8 @@ public struct BrickSearchPath: Sendable, Hashable, Identifiable {
     /// Ob der Suchweg bei `primitiveOnly` einen eigenen Schnellpfad hat; sonst werden die
     /// Treffer der vollen Suche gefiltert.
     public let searchesPrimitiveBricks: Bool
+    /// Ob dies der bevorzugte (schnellste) Weg seines Verfahrens ist; genau einer je Verfahren.
+    public let isPreferred: Bool
     /// Name der Vorbereitungsphase für Fortschrittsanzeigen, z. B. „Tripelgraph erzeugen“.
     public let preparationPhase: String
     /// Name der Suchphase für Fortschrittsanzeigen, z. B. „Skalieren und Suchen“.

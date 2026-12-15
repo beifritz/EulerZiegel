@@ -15,6 +15,14 @@ public enum BrickSearchAlgorithm: String, Codable, Sendable, CaseIterable {
         case .gaussian: "Gauß"
         }
     }
+
+    /// Bevorzugte Ausführungsart des Verfahrens (schnellster Suchweg), Standard bei fehlender Wahl.
+    public var preferredMode: BrickSearchMode {
+        guard let path = BrickSearchPath.all.first(where: { $0.algorithm == self && $0.isPreferred }) else {
+            preconditionFailure("Verfahren \(rawValue) ohne bevorzugten Suchweg")
+        }
+        return path.mode
+    }
 }
 
 /// Direkte Referenz oder Suche über Seitenpaare.
@@ -34,9 +42,9 @@ public enum BrickSearchMode: String, Codable, Sendable, CaseIterable {
 /// Unveränderliche, geprüfte Einstellungen für einen vollständigen Suchlauf.
 public struct BrickSearchConfiguration: Sendable {
     /// Standardverfahren, wenn keines gewählt ist.
-    public static let defaultAlgorithm: BrickSearchAlgorithm = .euclid
-    /// Standardausführungsart, wenn keine gewählt ist.
-    public static let defaultMode: BrickSearchMode = .sidePairs
+    public static let defaultAlgorithm: BrickSearchAlgorithm = .gaussian
+    /// Standardausführungsart: bevorzugter Weg des Standardverfahrens.
+    public static var defaultMode: BrickSearchMode { defaultAlgorithm.preferredMode }
     /// Standardzahl gleichzeitiger Worker.
     public static let defaultWorkers = 1
     /// Standardbereichsgröße größter Kanten je Worker-Aufgabe.
@@ -73,7 +81,7 @@ public struct BrickSearchConfiguration: Sendable {
     ///   - start: Kleinste Kante, mindestens 1.
     ///   - end: Größte Kante, mindestens start und höchstens EulerCore.maximumEdge.
     ///   - algorithm: Euklid, Brute Force oder Gauß.
-    ///   - mode: Direkte Suche oder Seitenpaare.
+    ///   - mode: Direkte Suche oder Seitenpaare; nil wählt den bevorzugten Weg des Verfahrens.
     ///   - options: Gewählte Optionen; fehlende Achsen erhalten ihren Standard (siehe `BrickSearchPath.options`).
     ///   - workers: Positive maximale Anzahl gleichzeitig berechneter Bereiche.
     ///   - rangeSize: Positive Anzahl größter Kanten pro Bereich.
@@ -84,7 +92,7 @@ public struct BrickSearchConfiguration: Sendable {
     public init(
         from start: Edge, to end: Edge,
         algorithm: BrickSearchAlgorithm = Self.defaultAlgorithm,
-        mode: BrickSearchMode = Self.defaultMode,
+        mode: BrickSearchMode? = nil,
         options: BrickSearchOptions = [:],
         workers: Int = Self.defaultWorkers, rangeSize: Int = Self.defaultRangeSize,
         selection: [ClosedRange<Edge>]? = nil,
@@ -94,6 +102,7 @@ public struct BrickSearchConfiguration: Sendable {
             throw BrickSearchError.invalidEdgeRange
         }
         let parallel = try RangeConfiguration(rangeSize: rangeSize, maximumConcurrentTasks: workers)
+        let mode = mode ?? algorithm.preferredMode
         guard let path = BrickSearchPath.find(algorithm: algorithm, mode: mode) else {
             throw BrickSearchError.unsupportedPath("\(algorithm.rawValue)/\(mode.rawValue)")
         }

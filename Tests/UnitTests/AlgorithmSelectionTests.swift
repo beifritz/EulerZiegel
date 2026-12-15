@@ -136,7 +136,18 @@ struct AlgorithmSelectionTests {
         }
         let gauss = try BrickSearchConfiguration(from: 1, to: 240, algorithm: .gaussian, options: ["masks": "all"])
         #expect(gauss.options == ["masks": "all", "factors": "sieve"])
-        #expect(try BrickSearchConfiguration(from: 1, to: 240).options == ["generator": "mn"])
+        #expect(try BrickSearchConfiguration(from: 1, to: 240).options == ["masks": "half", "factors": "sieve"])
+    }
+
+    @Test("Genau ein bevorzugter Weg je Verfahren; Standard gaussian/direct")
+    func preferredPaths() throws {
+        for algorithm in BrickSearchAlgorithm.allCases {
+            #expect(BrickSearchPath.all.filter { $0.algorithm == algorithm && $0.isPreferred }.count == 1)
+        }
+        #expect(BrickSearchAlgorithm.allCases.map(\.preferredMode) == [.sidePairs, .sidePairs, .direct])
+        let standard = try BrickSearchConfiguration(from: 1, to: 240)
+        #expect((standard.algorithm, standard.mode) == (.gaussian, .direct))
+        #expect(try BrickSearchConfiguration(from: 1, to: 240, algorithm: .bruteForce).mode == .sidePairs)
     }
 
     @Test(arguments: [1, 3]) func explicitAlgorithmCancellation(workers: Int) async throws {
@@ -275,7 +286,7 @@ struct CapabilityTests {
         #expect(all.ineffective(for: bruteForceDirect) == [.tripletCount, .sidePairCapacity])
         let euclidDirect = try BrickSearchConfiguration(from: 1, to: 100, algorithm: .euclid, mode: .direct)
         #expect(all.ineffective(for: euclidDirect) == [.sidePairCapacity, .filterStatistics])
-        let gauss = try BrickSearchConfiguration(from: 1, to: 100, algorithm: .gaussian)
+        let gauss = try BrickSearchConfiguration(from: 1, to: 100, algorithm: .gaussian, mode: .sidePairs)
         #expect(all.ineffective(for: gauss).isEmpty)
         let bruteForceSidePairs = try BrickSearchConfiguration(from: 1, to: 100, algorithm: .bruteForce)
         #expect(all.ineffective(for: bruteForceSidePairs).isEmpty)

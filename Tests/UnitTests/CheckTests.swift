@@ -32,7 +32,7 @@ struct BrickSearchCheckTests {
 struct StoredCheckTests {
     /// Legt Euklid-Seitenpaare bis `upper` in Bereichen zu 100 ab.
     private func storeEuclid(_ url: URL, to upper: Edge) async throws -> String {
-        let configuration = try BrickSearchConfiguration(from: 1, to: upper, rangeSize: 100)
+        let configuration = try BrickSearchConfiguration(from: 1, to: upper, algorithm: .euclid, rangeSize: 100)
         try await StoredSearch(url: url, configuration: configuration).run(profileName: "Bestand", addOns: .init()) { _ in }
         return configuration.contract.series
     }
@@ -103,7 +103,7 @@ struct StoredCheckTests {
         defer { removeStore(url) }
         let series = try await storeEuclid(url, to: 300)
         let same = try StoredCheck(store: BrickStoreSQLite(url: url), reference: series,
-                                   checker: BrickSearchConfiguration(from: 1, to: 300))
+                                   checker: BrickSearchConfiguration(from: 1, to: 300, algorithm: .euclid))
         #expect(same.isSelfCheck && same.ranges.count == 3)
         let other = try StoredCheck(store: BrickStoreSQLite(url: url), reference: series,
                                     checker: BrickSearchConfiguration(from: 1, to: 300, algorithm: .gaussian))

@@ -39,10 +39,11 @@ enum CapabilityText {
                      "| --- | --- | --- | " + pathAddOns.map { _ in "---" }.joined(separator: " | ") + " |"]
         for path in BrickSearchPath.all {
             let cells = pathAddOns.map { path.addOns.contains($0) ? "ja" : "–" }
-            lines.append("| \(path.id) | \(axes(path)) | \(path.searchesPrimitiveBricks ? "schnell" : "Filter") | " + cells.joined(separator: " | ") + " |")
+            lines.append("| \(path.id)\(path.isPreferred ? " (bevorzugt)" : "") | \(axes(path)) | \(path.searchesPrimitiveBricks ? "schnell" : "Filter") | " + cells.joined(separator: " | ") + " |")
         }
         let general = BrickSearchAddOn.allCases.filter(\.isGeneral).map(\.rawValue).joined(separator: ", ")
         lines.append("Allgemein (alle Suchwege): \(general)")
+        lines.append("Standard: \(BrickSearchConfiguration.defaultAlgorithm.rawValue)/\(BrickSearchConfiguration.defaultMode.rawValue); ohne Ausführungsart gilt der bevorzugte Weg des Verfahrens")
         lines.append("Standardwerte: " + BrickSearchPath.all.flatMap(\.options).reduce(into: [String: String]()) { $0[$1.key] = $1.defaultValue }
             .sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ", "))
         return lines.joined(separator: "\n")

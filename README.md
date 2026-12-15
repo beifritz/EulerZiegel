@@ -67,8 +67,11 @@ eulerziegel --ranges 1-1000 --algo brute-force --mode direct --option parity=on 
 eulerziegel --ranges 1-1000 --algo gaussian --mode direct --option masks=all
 ```
 
-Standard: `--algo euclid --mode side-pairs`, alle Optionen auf Standard, ein Worker,
-Bereichsgröße 100.000 und CLI-Suchbereich `1...100`.
+Standard: `--algo gaussian --mode direct`, alle Optionen auf Standard, nur primitive
+Ziegel, ein Worker, Bereichsgröße 100.000 und CLI-Suchbereich `1...100`. Ohne `--mode`
+gilt der bevorzugte (schnellste) Weg des Verfahrens: Euklid und Brute Force `side-pairs`,
+Gauß `direct`; die GUI wählt ihn beim Wechsel des Algorithmus. `--capabilities` markiert
+ihn mit „(bevorzugt)“.
 
 | Algorithmus | `direct` | `side-pairs` |
 | --- | --- | --- |

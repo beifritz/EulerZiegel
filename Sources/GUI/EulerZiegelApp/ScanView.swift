@@ -284,7 +284,11 @@ private struct ProfileEditor: View {
                           : "Überspringt Kanten und Paare, die keinen primitiven Ziegel ergeben können.")
             }
             // Optionen gelten je Suchweg; beim Wechsel gelten wieder die Standards.
-            .onChange(of: viewModel.profile.search.algorithm) { viewModel.profile.search.options = [:] }
+            // Ein neues Verfahren startet mit seinem bevorzugten Weg.
+            .onChange(of: viewModel.profile.search.algorithm) { _, algorithm in
+                viewModel.profile.search.options = [:]
+                viewModel.profile.search.mode = algorithm.preferredMode
+            }
             .onChange(of: viewModel.profile.search.mode) { viewModel.profile.search.options = [:] }
             Section("Lauf") {
                 // Bereiche der größten Kante a wie bei `--ranges`; ungültige Eingaben werden verworfen.
