@@ -22,7 +22,7 @@ flowchart TD
     Skip -->|ja| Edge
     Skip -->|nein| Parity
     Parity -->|nein| Partners --> Outer
-    Parity -->|ja| Split["forEachPartner nach Parität aufteilen<br/>Rest 2 modulo 4 auslassen<br/>Prüfungen und Ersparnis zählen"]
+    Parity -->|ja| Split["forEachPartner nach Parität aufteilen<br/>Rest 2 modulo 4 auslassen<br/>Verbleibende Partner optional als Tripel zählen<br/>Prüfungen und Ersparnis zählen"]
     Split --> Odd{"Weiterer ungerader Partner?"}
     Odd -->|nein| Edge
     Odd -->|ja| CP["hooks.checkpoint"] --> Even{"Weiterer gerader Partner?"}

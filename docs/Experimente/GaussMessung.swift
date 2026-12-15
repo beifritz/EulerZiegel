@@ -40,7 +40,7 @@ for upper in [100_000, 1_000_000] {
     let configuration = try BrickSearchConfiguration(from: 1, to: upper)
     print("1...\(upper)")
     let euclid = try measure("Euklid") {
-        let primitives = try EuclidSidePairSearch.primitivePairs(maxEdge: upper)
+        let primitives = try EuclidSidePairSearch.primitivePairs(maxEdge: upper, source: EuclidAllN.self)
         return try EuclidSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 1...upper,
                                                         primitives: primitives, hooks: NoHooks()).bricks
     }

@@ -69,8 +69,6 @@ public struct BrickSearchConfiguration: Sendable {
     public var rangeSize: Int { parallel.rangeSize }
     let parallel: RangeConfiguration
 
-    /// Ob nur ein Teil der globalen Grenzen gesucht wird.
-    public var isPartial: Bool { selection != [edges] }
 
     /// Erstellt einen geprüften Suchauftrag, bevor ein geschlossener Bereich gebildet wird.
     /// - Parameters:
@@ -93,7 +91,7 @@ public struct BrickSearchConfiguration: Sendable {
         selection: [ClosedRange<Edge>]? = nil
     ) throws {
         guard start >= 1, end >= start, end <= EulerCore.maximumEdge else {
-            throw BrickSearchError.invalidEdgeRange
+            throw BrickSearchError.invalidEdgeRange(start: start, end: end)
         }
         let parallel = try RangeConfiguration(rangeSize: rangeSize, maximumConcurrentTasks: workers)
         let mode = mode ?? algorithm.preferredMode
@@ -102,10 +100,12 @@ public struct BrickSearchConfiguration: Sendable {
         }
         let edges = start...end
         let selection = selection ?? [edges]
-        guard !selection.isEmpty,
-              selection.allSatisfy({ edges.contains($0.lowerBound) && edges.contains($0.upperBound) }),
-              zip(selection, selection.dropFirst()).allSatisfy({ $0.upperBound < $1.lowerBound }) else {
-            throw BrickSearchError.invalidSelection
+        guard !selection.isEmpty else { throw BrickSearchError.emptySelection }
+        if let outside = selection.first(where: { !edges.contains($0.lowerBound) || !edges.contains($0.upperBound) }) {
+            throw BrickSearchError.selectionOutsideEdges(outside, edges: edges)
+        }
+        if let (first, second) = zip(selection, selection.dropFirst()).first(where: { $0.upperBound >= $1.lowerBound }) {
+            throw BrickSearchError.overlappingSelection(first, second)
         }
         self.edges = edges
         self.selection = selection

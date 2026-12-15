@@ -130,7 +130,7 @@ func addOnsBlock() throws {
     model.scan()
     await model.scanTask?.value
     #expect(model.phaseProgress == nil)
-    #expect(model.totalBrickCount == 1)
+    #expect(model.receivedBrickCount == 1)
     model.profile.addOns.enabled = true
     #expect(model.profile.addOns.general.progress && model.profile.addOns.path.tripletCount)
 }
@@ -376,9 +376,26 @@ func sidePairCapacitySetting() throws {
     profile.addOns.path.sidePairCapacity = 12
     #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)).addOns.path.sidePairCapacity == 12)
     #expect(try CLIOptions.parse(["--side-pair-capacity", "0"]).profile.addOns.path.sidePairCapacity == 0)
-    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--side-pair-capacity", "-1"]) }
+    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--side-pair-capacity", "abc"]) }
+    do {
+        _ = try CLIOptions.parse(["--side-pair-capacity", "-1"])
+        Issue.record("Negative Reservierung in der CLI akzeptiert")
+    } catch let error as ProfileError {
+        #expect(error.message == BrickSearchError.invalidSidePairCapacity.localizedDescription)
+    }
     profile.addOns.path.sidePairCapacity = -1
-    #expect(throws: ProfileError.self) { try profile.validate() }
+    for enabled in [true, false] {
+        profile.addOns.enabled = enabled
+        #expect(throws: BrickSearchError.invalidSidePairCapacity) {
+            try profile.coreAddOns().validate()
+        }
+        do {
+            try profile.validate()
+            Issue.record("Negative Reservierung im Profil akzeptiert")
+        } catch let error as ProfileError {
+            #expect(error.message == BrickSearchError.invalidSidePairCapacity.localizedDescription)
+        }
+    }
     let old = """
     {"name":"Alt","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"ranges":[{"start":1,"end":100}]}}
     """
@@ -416,8 +433,8 @@ struct AddOnCatalogTests {
         let encoded = try RunProfileStore.encode(RunProfile())
         let output = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
         let block = try #require(output["addOns"] as? [String: Any])
-        #expect(Set(try #require(block["general"] as? [String: Any]).keys) == Set(AddOnCatalog.general.map(\.jsonKey)))
-        #expect(Set(try #require(block["path"] as? [String: Any]).keys) == Set(AddOnCatalog.path.map(\.jsonKey)))
+        #expect(Set(try #require(block["general"] as? [String: Any]).keys) == Set(AddOnCatalog.general.map(\.addOn.rawValue)))
+        #expect(Set(try #require(block["path"] as? [String: Any]).keys) == Set(AddOnCatalog.path.map(\.addOn.rawValue)))
     }
 
     @Test("Jede Katalog-Option wird von der CLI gelesen und überschreibt das Profil", arguments: AddOnCatalog.all.map(\.cliOption))

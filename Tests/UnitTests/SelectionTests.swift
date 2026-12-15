@@ -34,7 +34,7 @@ struct SelectionTests {
         let selected = try BrickSearchConfiguration(from: test.edges.lowerBound, to: test.edges.upperBound,
                                                     algorithm: test.path.algorithm, mode: test.path.mode, options: test.options,
                                                     rangeSize: 37, selection: test.selection)
-        #expect(selected.isPartial)
+        #expect(selected.selection != [selected.edges])
         #expect(selected.contract == full.contract)
 
         var bricks: [Brick] = []
@@ -65,18 +65,39 @@ struct SelectionTests {
     func defaultSelection() throws {
         let configuration = try BrickSearchConfiguration(from: 5, to: 250, rangeSize: 100)
         #expect(configuration.selection == [5...250])
-        #expect(!configuration.isPartial)
         #expect(Array(configuration.workRanges) == [5...104, 105...204, 205...250])
-        #expect(try BrickSearchConfiguration(from: 5, to: 250, selection: [5...250]).isPartial == false)
+        #expect(try BrickSearchConfiguration(from: 5, to: 250, selection: [5...250]).selection == [5...250])
     }
 
-    @Test("Ungültige Auswahl wird abgelehnt", arguments: [
-        [], [0...10], [1...1_001], [300...400, 100...200], [100...200, 200...300]
-    ] as [[ClosedRange<Edge>]])
-    func invalidSelection(_ selection: [ClosedRange<Edge>]) {
-        #expect(throws: BrickSearchError.invalidSelection) {
+    @Test("Ungültige Auswahl wird mit verletzter Regel und Bereich abgelehnt", arguments: [
+        ([], .emptySelection),
+        ([0...10], .selectionOutsideEdges(0...10, edges: 1...1_000)),
+        ([1...1_001], .selectionOutsideEdges(1...1_001, edges: 1...1_000)),
+        ([300...400, 100...200], .overlappingSelection(300...400, 100...200)),
+        ([100...200, 200...300], .overlappingSelection(100...200, 200...300)),
+    ] as [([ClosedRange<Edge>], BrickSearchError)])
+    func invalidSelection(_ selection: [ClosedRange<Edge>], expected: BrickSearchError) {
+        #expect(throws: expected) {
             try BrickSearchConfiguration(from: 1, to: 1_000, selection: selection)
         }
+    }
+
+    @Test("Profil reicht die Bereichsprüfung an den Core weiter")
+    func profileSelectionErrors() throws {
+        /// Meldung der Profilprüfung oder nil, wenn kein `ProfileError` entsteht.
+        func message(_ profile: RunProfile) -> String? {
+            do { _ = try profile.configuration(); return nil } catch { return (error as? ProfileError)?.message }
+        }
+        var profile = RunProfile()
+        profile.run.ranges = [.init(start: 300, end: 400), .init(start: 100, end: 200)]
+        #expect(message(profile) == BrickSearchError.overlappingSelection(300...400, 100...200).localizedDescription)
+        profile.run.minEdge = 150
+        profile.run.ranges = [.init(start: 100, end: 200)]
+        #expect(message(profile) == BrickSearchError.selectionOutsideEdges(100...200, edges: 150...200).localizedDescription)
+        profile.run.ranges = []
+        #expect(message(profile) == BrickSearchError.emptySelection.localizedDescription)
+        profile.run.ranges = [.init(start: 300, end: 200)]
+        #expect(message(profile) == "Bereich 300-200: Anfang liegt über dem Ende.")
     }
 }
 

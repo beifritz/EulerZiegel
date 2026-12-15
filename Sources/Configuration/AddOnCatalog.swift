@@ -26,8 +26,6 @@ struct AddOnDescriptor {
     /// Art und Profilfeld.
     let kind: Kind
 
-    /// JSON-Schlüssel im Block `addOns.general` bzw. `addOns.path`.
-    var jsonKey: String { addOn.rawValue }
     /// Ob das Add-on für alle Suchwege gilt (Block `general`).
     var isGeneral: Bool { addOn.isGeneral }
 

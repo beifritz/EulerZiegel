@@ -102,7 +102,7 @@ struct GaussianSidePairSearchTests {
     func multipleBlocks() async throws {
         let range = 50_000...(50_000 + 2 * GaussianSidePairSearch.blockSize + 17)
         let configuration = try BrickSearchConfiguration(from: 1, to: range.upperBound)
-        let primitives = try EuclidSidePairSearch.primitivePairs(maxEdge: range.upperBound)
+        let primitives = try EuclidSidePairSearch.primitivePairs(maxEdge: range.upperBound, source: EuclidAllN.self)
         let euclid = try EuclidSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: range, primitives: primitives, hooks: RuntimeHooks())
         let gauss = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: range, hooks: RuntimeHooks())
         #expect(gauss.bricks.sorted() == euclid.bricks.sorted())

@@ -288,7 +288,7 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
             guard overlapping == 0 else { throw BrickSearchStoreError.overlappingRange(batch.edges) }
             try execute("INSERT INTO ranges (series_id, start_edge, end_edge, run_id) VALUES (?, ?, ?, ?)",
                         [.int(series), .int(batch.edges.lowerBound), .int(batch.edges.upperBound), .text(run.uuidString)])
-            for brick in batch.bricks where brick.isPrimitive {
+            for brick in batch.bricks {
                 try execute("INSERT OR IGNORE INTO bricks (a, b, c) VALUES (?, ?, ?)", [.int(brick.a), .int(brick.b), .int(brick.c)])
                 try execute("INSERT INTO findings (series_id, a, b, c, range_start) VALUES (?, ?, ?, ?, ?)",
                             [.int(series), .int(brick.a), .int(brick.b), .int(brick.c), .int(batch.edges.lowerBound)])
@@ -417,28 +417,6 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
     func bricks(series name: String) throws -> [Brick] {
         guard let id = try seriesID(name) else { return [] }
         return try brickRows("SELECT a, b, c FROM findings WHERE series_id = ? ORDER BY a, b, c", [.int(id)])
-    }
-
-    /// Alle verschiedenen primitiven Ziegel der Ablage, aufsteigend.
-    func allBricks() throws -> [Brick] {
-        try brickRows("SELECT a, b, c FROM bricks ORDER BY a, b, c")
-    }
-
-    /// Prüfergebnisse einer Reihe in Ablagereihenfolge.
-    func checks(series name: String) throws -> [(run: UUID, check: BrickSearchCheck)] {
-        guard let id = try seriesID(name) else { return [] }
-        let rows = try query("""
-            SELECT id, run_id, start_edge, end_edge FROM checks WHERE series_id = ? ORDER BY id
-            """, [.int(id)]) { ($0.int(0), $0.text(1), $0.int(2)...$0.int(3)) }
-        return try rows.map { checkID, run, edges in
-            let stored = try brickRows("SELECT a, b, c FROM findings WHERE series_id = ? AND range_start = ?", [.int(id), .int(edges.lowerBound)])
-            let missing = try brickRows("SELECT a, b, c FROM check_differences WHERE check_id = ? AND kind = 'missing'", [.int(checkID)])
-            let extra = Set(try brickRows("SELECT a, b, c FROM check_differences WHERE check_id = ? AND kind = 'extra'", [.int(checkID)]))
-            // Prüfergebnis aus Bestand und Abweichungen wiederherstellen.
-            let found = stored.filter { !extra.contains($0) } + missing
-            guard let runID = UUID(uuidString: run) else { throw BrickSearchStoreError.inconsistent("Laufkennung \(run)") }
-            return (runID, BrickSearchCheck(edges: edges, stored: stored, found: found))
-        }
     }
 
     private func brickRows(_ sql: String, _ values: [Value] = []) throws -> [Brick] {

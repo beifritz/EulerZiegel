@@ -10,8 +10,8 @@ struct BrickRow: Identifiable, Equatable, Sendable {
     var b: Edge { brick.b }
     var c: Edge { brick.c }
 
-    /// Volumen des Suchergebnisses.
-    var volume: Decimal { brick.volume }
+    /// Exaktes Volumen; `Decimal`, weil das Kantenprodukt `Int` überschreiten kann.
+    var volume: Decimal { Decimal(a) * Decimal(b) * Decimal(c) }
     /// Form, normiert auf die größte Kante; nur für positive Suchergebnisse.
     var relativeB: Double { Double(b) / Double(a) }
     var relativeC: Double { Double(c) / Double(a) }
@@ -57,7 +57,6 @@ final class ScanViewModel {
     @ObservationIgnored private var rowsUpdateTask: Task<Void, Never>?
     @ObservationIgnored private var rowsUpdateRevision = 0
     private(set) var rows: [BrickRow] = []
-    var totalBrickCount: Int { allRows.count }
     /// Alle empfangenen Ziegel einschließlich noch nicht in die Tabelle übernommener Ergebnisse.
     var receivedBrickCount: Int { allRows.count + pendingRows.count }
     var selectedBrick: Brick?

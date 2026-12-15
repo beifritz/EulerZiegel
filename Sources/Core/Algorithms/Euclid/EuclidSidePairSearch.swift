@@ -1,5 +1,8 @@
 /// Seitenpaarsuche durch Skalieren primitiver Euklid-Paare.
 enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps, SearchesPrimitiveBricks, PreferredSearchPath {
+    static let filterGroups: [BrickSearchFilterGroup] = [
+        .pairs, .primitive([.init("Skalierungen ≡ 2 (mod 4)", \.primitiveSkippedPairs)])
+    ]
     static let algorithm = BrickSearchAlgorithm.euclid
     static let mode = BrickSearchMode.sidePairs
     static let summary = "MN-Seitenpaare mit gemeinsamer Ziegelsuche"
@@ -15,15 +18,7 @@ enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps,
         }
     }
 
-    /// Sammelt primitive Kathetenpaare über den gemeinsamen Tripelgenerator.
-    /// - Parameter maxEdge: Größte erlaubte Kathete.
-    /// - Returns: Primitive Paare ohne Skalierungen; beide Katheten liegen innerhalb der Grenze.
-    /// - Throws: CancellationError bei Task-Abbruch während der Parametersuche.
-    static func primitivePairs(maxEdge: Edge) throws -> [LegPair] {
-        try primitivePairs(maxEdge: maxEdge, source: EuclidAllN.self)
-    }
-
-    /// Wie oben, mit der Erzeugungsquelle als Typ `S`.
+    /// Sammelt primitive Kathetenpaare aus einer Erzeugungsquelle `S`.
     /// - Parameters:
     ///   - maxEdge: Größte erlaubte Kathete.
     ///   - source: Quelle der primitiven Paare.

@@ -42,6 +42,17 @@ Voraussetzungen: macOS 15 oder neuer; Entwicklung mit aktuellem Xcode. Xcode 16.
 CLI und GUI verwenden dasselbe Profilformat. Ein Beispiel liegt in
 [Profiles/CoreTests/vergleich.json](Profiles/CoreTests/vergleich.json).
 
+### App mit CLI archivieren
+
+In Xcode das Scheme `EulerZiegelApp (Release)` und „Any Mac“ wählen und über
+„Product → Archive“ archivieren. Die App enthält GUI, CLI und das gemeinsame
+Core-Framework für Intel und Apple Silicon. Die komplette App übertragen.
+Liegt sie in `/Applications`, startet die CLI im Terminal so:
+
+```sh
+/Applications/EulerZiegelApp.app/Contents/MacOS/eulerziegel --ranges 1-3000
+```
+
 ### CLI
 
 Nach dem Build das CLI-Binary mit einem Profilpfad starten:
@@ -189,21 +200,21 @@ Erste, Zurück, Weiter und Letzte blättern durch alle Ergebnisse.
 Die Sortierung gilt für das gesamte Ergebnis. Beim Seitenwechsel
 wird die Auswahl aufgehoben; ein neuer Lauf leert Ergebnisse und Auswahl.
 Eine ausgewählte Zeile zeigt
-Primitivität, Kantenverhältnisse und Volumen (exakt mit `Decimal` im zulässigen
-Suchbereich). Aufklappbare Diagonalen sind Näherungswerte, keine Prüfung auf
+Kantenverhältnisse und Volumen (in der GUI exakt mit `Decimal` berechnet). Aufklappbare Diagonalen sind Näherungswerte, keine Prüfung auf
 ganzzahlige Raumdiagonalen.
-Die GUI startet mit Euklid/SidePairs und dem Bereich `1...1000`.
+Die GUI startet mit Gauß direkt und dem Bereich `1...1000`.
 
 ### Performance-Messungen
 
 Für Laufzeitvergleiche das Schema `EulerZiegelPerformance` auswählen und die
-Tests ausführen. Die 21 XCTest-Messungen laufen in Release ohne Code Coverage
+Tests ausführen. Die 30 XCTest-Messungen laufen in Release ohne Code Coverage
 mit einem Worker und einem einzigen Bereich; jede Iteration dauert etwa 0,2 s:
 
 - `SearchPathPerformanceTests`: die sechs Suchwege mit Standardoptionen, ohne Add-ons.
-- `EuclidVariantPerformanceTests`, `GaussianVariantPerformanceTests`: Optionsvarianten.
-- `AddOnPerformanceTests`: die sechs Suchwege mit allen Add-ons außer Signposts,
-  dazu Brute Force SidePairs mit Filterstatistik.
+- `EuclidVariantPerformanceTests`, `GaussianVariantPerformanceTests` und
+  `BruteForceVariantPerformanceTests` prüfen die Optionsvarianten.
+- `AddOnPerformanceTests`: die sechs Suchwege mit Add-ons, zusätzlich beide
+  Modi von Brute Force und Gauß mit Filterstatistik.
 
 Die Bereiche stammen aus `MeasurementRange` (Grenze und erwartete Ziegelzahl) und
 unterscheiden sich je Suchweg; Vergleiche zwischen Suchwegen daher je Ziegel bzw. Kante.
@@ -287,11 +298,13 @@ Bereiche je Reihe, Funde außerhalb ihres Bereichs, Prüfungen passend zu Bereic
 Prüflauf, fehlende Verweise und ob jeder Ziegel ein primitiver Euler-Ziegel ist;
 Änderungen von Hand, die diese Regeln verletzen, werden so erkannt.
 
-Der Core legt dafür nur den Vertrag fest (`BrickSearchStore`, `BrickSearchCheckStore`,
-`BrickSearchCoverage`, `BrickSearchRun`, `BrickSearchCheck`,
-`BrickSearchConfiguration.remaining(after:)`); die SQLite-Ablage (`BrickStoreSQLite`,
-über das in macOS enthaltene `SQLite3`), der Ablageort (`StoreLocation`) und die
-gemeinsamen Abläufe (`StoredSearch`, `StoredCheck`) liegen in `Sources/Configuration`. Weitere Speichertechniken, etwa
+Der Core liefert dafür nur Suchvertrag, Reihenname, Abdeckung und Vergleich
+(`BrickSearchContract.series`, `BrickSearchCoverage`, `BrickSearchCheck`,
+`BrickSearchConfiguration.remaining(after:)`). Die Ablage-Protokolle
+(`BrickSearchStore`, `BrickSearchCheckStore`), die Laufdaten (`BrickSearchRun`), die
+SQLite-Ablage (`BrickStoreSQLite`, über das in macOS enthaltene `SQLite3`), der
+Ablageort (`StoreLocation`) und die gemeinsamen Abläufe (`StoredSearch`, `StoredCheck`)
+liegen in `Sources/Configuration`. Weitere Speichertechniken, etwa
 MariaDB, setzen dasselbe Protokoll um.
 
 Den Git-Stand (`EulerCore.gitRevision`, z. B. `v0.2.2-119-gbd00f6dabe52-dirty`) schreibt
@@ -353,9 +366,10 @@ wirkungslos: Das Profil bleibt gültig, CLI und GUI zeigen „wirkungslos bei �
 - `cancellation`: Abbruch innerhalb eines Bereichs; zwischen Bereichen und in den
   Euklid-Vorbereitungen wird stets geprüft, die GUI schaltet ihn bei
   eingeschalteten Add-ons immer ein.
-- `sidePairCapacity`: reservierte Plätze pro belegter Seitenpaarzeile; 0 (Standard)
-  deaktiviert die Reservierung, negative Werte sind ungültig. Die getrennten Partnerlisten
-  der Schnellpfade verwenden diese Reservierung nicht.
+- `sidePairCapacity`: reservierte Plätze je erstmals belegter gerader oder ungerader
+  Partnerliste bei SidePairs. 0 (Standard) deaktiviert die Reservierung. Negative Werte
+  weist der Core auch bei ausgeschalteten Add-ons zurück. Eine höhere Kapazität kann
+  Laufzeit sparen und erhöht den Speicherbedarf (siehe [Messungen](docs/Forschungslog.md)).
 - `filterStatistics`: zählt die Arbeitsschritte des Suchwegs (CLI: laufend in der
   Statuszeile, am Ende als Zeile „Filter:“ mit Anteilen). Brute Force: Kandidaten,
   Paritäts- und Residuen-Ablehnungen, Quadratprüfungen und Treffer; kostet etwa das
@@ -365,6 +379,10 @@ wirkungslos: Das Profil bleibt gültig, CLI und GUI zeigen „wirkungslos bei �
   kostet etwa 10 %. Euklid und Brute Force SidePairs zählen zusätzlich Paarprüfungen
   und Treffer der Seitenpaartabelle.
   Die laufende CLI-Zeile zeigt Kandidaten oder Paarprüfungen mit den jeweiligen Treffern.
+  Bei Brute Force SidePairs bezeichnet „Treffer“ ganzzahlige Flächendiagonalen,
+  „Ziegel“ die gemeldeten primitiven Ziegel. Bei Euklid SidePairs zählt die
+  Primitivgruppe übersprungene Skalierungen. Die Anzeige folgt den Zählergruppen
+  des gestarteten Suchwegs (`BrickSearchPath.filterGroups`).
   Die Abschlusszeile weist zusätzlich übersprungene Kanten und Paare,
   durch Paritätsaufteilung gesparte Prüfungen und wegen ggT > 1 verworfene Treffer aus,
   sofern solche Einsparungen oder Ablehnungen auftreten.
@@ -401,7 +419,7 @@ Sources/
 │   ├── Algorithms/  Suchwege je Verfahren mit eigener Mathematik und Optionsachsen
 │   │   ├── Euclid/      direkt, SidePairs, Erzeugungsquellen, EuclidParameters, EuclidLegPairGenerator
 │   │   ├── BruteForce/  direkt, SidePairs, Filter
-│   │   └── Gaussian/    direkt, SidePairs, Strategien, GaussInt, GaussianFaceGenerator
+│   │   └── Gaussian/    direkt, SidePairs, Strategien, GaussInt
 │   ├── Search/  SearchPath, SearchDispatcher, RangeExecutor, SearchHooks und SidePairTable
 │   ├── AddOns/  Add-ons und RuntimeHooks
 │   └── Math/    Gemeinsame Zahlentheorie: LegPair, Side, MathHelpers, SegmentedFactorSieve
@@ -426,9 +444,27 @@ an; große Bereichsgrößen und viele Worker können entsprechend viel Speicher 
 Die Vorbereitung erfolgt beim Start der Batch-Folge; die Suchwege werden nicht
 vorab ausgeführt. `batches` liefert die Ergebnisse bereichsweise.
 
-`Triplet` beschreibt zwei geprüfte Katheten und ihre ganzzahlige Hypotenuse.
-Ein `Brick` prüft bei öffentlicher Initialisierung seine Flächen und stellt ihre
-Tripel in der Reihenfolge AB, AC, BC als Liste bereit.
+Ein `Brick` prüft bei öffentlicher Initialisierung Kantengrenzen und seine drei Flächen.
+Kantengrenzen `1 ≤ Kante ≤ maximumEdge` prüft der Core nur an der Grenze
+(`BrickSearchConfiguration`, `Brick(a:b:c:)`); innen gelten sie als Vorbedingung.
+
+### Vertrag des Core
+
+Der Core rechnet nur, was Suche und Ergebnisreihe brauchen; Darstellung, Auswertung
+und Speicherung liegen außerhalb.
+
+| Richtung | Inhalt |
+| --- | --- |
+| Eingang | `BrickSearchConfiguration` (Kantengrenzen, Auswahl, Suchweg, Optionen, Worker, Bereichsgröße) und `BrickSearchAddOns` |
+| Ergebnis | `EulerCore.batches`: je Bereich primitive `Brick` (a > b > c), optional Tripelzahl und Filterzähler als Rohzahlen, Suchvertrag |
+| Laufzeit | `BrickSearchProgress.Snapshot`: Anteile, Bereichszahlen, Dauern |
+| Beschreibung | `BrickSearchPath.all`: Kennung, Optionsachsen, Add-ons, Fähigkeiten, Kurzbeschreibung, Phasennamen und Filterzählergruppen |
+| Prüfung | `BrickSearchError`, `EulerCore.maximumEdge`, `version`, `gitRevision` |
+| Reihen | `BrickSearchContract` mit `series`, `BrickSearchCoverage`, `remaining(after:)`, `BrickSearchCheck` |
+
+Außerhalb berechnet: Vielfache (`Brick.multiples(upTo:)` als Hilfe), Volumen,
+Diagonal-Näherungen, Anteile und formatierte Ausgabe der Filterstatistik, Formatierung, Profile,
+Laufdaten und Ablage.
 
 `Edge` bezeichnet Kantenwerte und ist ein öffentlicher Alias für `Int`;
 `SquareSum` bezeichnet intern Flächenquadrate und ist ein Alias für `UInt64`.
@@ -466,8 +502,8 @@ Jedes Element enthält Bereichsgrenzen, Ziegel und den zugehörigen optionalen
 Tripelcount; die Ziegel innerhalb eines Batches haben keine garantierte Reihenfolge.
 Ohne Add-on-Einstellungen werden weder Fortschritt noch Tripelzahl erfasst;
 `tripletCount` ist dann `nil`. Ein optionales Fortschrittsobjekt wird über
-`BrickSearchAddOns` übergeben. `sidePairCapacity` reserviert in der normalen Seitenpaartabelle Plätze
-pro belegter Zeile; standardmäßig ist der Wert 0. `cancellation` prüft innerhalb
+`BrickSearchAddOns` übergeben. `sidePairCapacity` reserviert in der Seitenpaartabelle Plätze
+je belegter Partnerliste; standardmäßig ist der Wert 0. `cancellation` prüft innerhalb
 eines Bereichs auf Abbruch. `filterStatistics` liefert bei Brute Force, Gauß und Euklid SidePairs je Batch
 `BrickSearchFilterStatistics`; `signposts` markiert Bereiche für Instruments.
 Der Hauptschalter deaktiviert alle Zusatzleistungen. Jeder Batch trägt den
@@ -489,7 +525,10 @@ bei direkter Brute Force ist es `nil`.
 Bereichsauswahl: `BrickSearchConfiguration(…, selection: [201...300, 801...1000])`
 sucht nur diese Bereiche größter Kanten. Die Bereiche liegen innerhalb der
 globalen Grenzen, sind aufsteigend und überlappen nicht (angrenzend ist erlaubt);
-sonst folgt `BrickSearchError.invalidSelection`. Die globale Untergrenze gilt
+sonst folgt `BrickSearchError.emptySelection`, `.selectionOutsideEdges` oder
+`.overlappingSelection` mit den betroffenen Bereichen. Profil und CLI prüfen die Auswahl
+nicht selbst, sondern geben diese Meldungen weiter (nur `start ≤ end` je Bereich
+prüft das Profil, weil sonst kein Bereich entsteht). Die globale Untergrenze gilt
 weiter für die kleineren Kanten: Bei `1...1000` liefert die Auswahl `201...300`
 auch `(240, 117, 44)`. Suchvertrag und Vorbereitung bleiben global; jeder
 ausgewählte Bereich wird ab seiner Untergrenze in Stücke zu `rangeSize` zerlegt,

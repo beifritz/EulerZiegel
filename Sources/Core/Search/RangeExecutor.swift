@@ -38,7 +38,7 @@ struct RangeResult: Sendable {
     /// Dasselbe Ergebnis mit Filterstatistik.
     /// - Parameter statistics: Statistik des Bereichs.
     /// - Returns: Ergebnis mit gesetzter Statistik.
-    func with(filterStatistics statistics: BrickSearchFilterStatistics?) -> RangeResult {
+    func with(filterStatistics statistics: BrickSearchFilterStatistics) -> RangeResult {
         RangeResult(largestEdgeRange: largestEdgeRange, bricks: bricks, sidePairCount: sidePairCount, filterStatistics: statistics)
     }
 

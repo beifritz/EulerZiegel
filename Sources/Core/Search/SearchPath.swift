@@ -63,7 +63,10 @@ protocol CountsTriplets: SearchPath {}
 /// Fähigkeit: arbeitet mit einer Seitenpaartabelle (Add-on `sidePairCapacity`).
 protocol UsesSidePairTable: SearchPath {}
 /// Fähigkeit: meldet Filterschritte (Add-on `filterStatistics`).
-protocol CountsFilterSteps: SearchPath {}
+protocol CountsFilterSteps: SearchPath {
+    /// Zähler und Bezugsgrößen für diesen Suchweg.
+    static var filterGroups: [BrickSearchFilterGroup] { get }
+}
 /// Fähigkeit: sucht selbst nur primitive Ziegel (Schnellpfad); sonst sucht der Weg alle
 /// Ziegel und `SearchDispatcher` filtert die primitiven je Bereich.
 protocol SearchesPrimitiveBricks: SearchPath {}
@@ -100,8 +103,10 @@ extension SearchPath {
         var addOns: Set<BrickSearchAddOn> = Set(BrickSearchAddOn.allCases.filter(\.isGeneral))
         if Self.self is any CountsTriplets.Type { addOns.insert(.tripletCount) }
         if Self.self is any UsesSidePairTable.Type { addOns.insert(.sidePairCapacity) }
-        if Self.self is any CountsFilterSteps.Type { addOns.insert(.filterStatistics) }
-        return BrickSearchPath(algorithm: algorithm, mode: mode, summary: summary, options: optionAxes, addOns: addOns,
+        let counting = Self.self as? any CountsFilterSteps.Type
+        if counting != nil { addOns.insert(.filterStatistics) }
+        return BrickSearchPath(algorithm: algorithm, mode: mode, summary: summary, options: optionAxes,
+                               filterGroups: counting?.filterGroups ?? [], addOns: addOns,
                                searchesPrimitiveBricks: Self.self is any SearchesPrimitiveBricks.Type,
                                isPreferred: Self.self is any PreferredSearchPath.Type,
                                preparationPhase: preparationPhase, searchPhase: searchPhase)
@@ -152,4 +157,26 @@ enum SearchPaths {
     static func type(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode) -> (any SearchPath.Type)? {
         all.first { $0.algorithm == algorithm && $0.mode == mode }
     }
+}
+
+extension BrickSearchFilterGroup {
+    /// Paarprüfungen der dritten Fläche und gemeldete Ziegel.
+    static let pairs = Self(title: nil, counters: [
+        .init("Paarprüfungen", \.pairChecks, progress: true),
+        .init("Treffer", \.pairHits, progress: true)
+    ])
+
+    /// Gemeinsame Zähler der Paritätsaufteilung, ergänzt um die Schritte der Paarquelle.
+    static func primitive(_ skipped: [Counter]) -> Self {
+        Self(title: "Primitiv", counters: skipped + [
+            .init("Paarprüfungen gespart", \.primitiveSavedPairChecks, shareOf: [\.pairChecks, \.primitiveSavedPairChecks]),
+            .init("ggT > 1 verworfen", \.nonPrimitiveHits)
+        ])
+    }
+
+    /// Suchwege, die sowohl größte Kanten als auch einzelne Partner überspringen.
+    static let skippedEdgesAndPairs = primitive([
+        .init("Kanten übersprungen", \.primitiveSkippedEdges),
+        .init("Paare ≡ 2 (mod 4)", \.primitiveSkippedPairs)
+    ])
 }

@@ -8,6 +8,103 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-15 – Brute Force direkt und Universal-Archiv für 0.7.0
+
+- Release-A/B mit positiver Untergrenze als Vorbedingung statt Debug-Assert
+  verkürzte die Laufzeit von 0,190 auf 0,172 s. Der isolierte XCTest maß
+  0,168 s bei 0,166 s Baseline. [VI] Vorbedingung übernommen.
+- Im ersten Gesamtlauf streute eine Einzelmessung von `testBruteForceDirectParity`
+  zu stark. Im zweiten bestanden alle 30 Performance-Tests ohne Baseline-Änderung.
+- CLI aus der entpackten App auf arm64 und unter Rosetta bis 3.000 jeweils
+  10 primitive Ziegel und 2.769 Tripel. Nativ alle sechs Suchwege bis 20.000
+  mit 29 Ziegeln, Euklid und Gauß in beiden Modi bis 10 Mio. mit 704 Ziegeln
+  und 20.107.366 Tripeln.
+
+## 2026-12-15 – Coverage nach Bereinigung der vier Testhilfen
+
+- 430 Unit-Tests grün. Dieselben 144 CLI-Aufrufe ergaben 53 von 1.484 Testtreffern
+  ohne CLI-Treffer. Die vier identifizierten Stellen sind entfallen.
+  [Kontrolllauf](Experimente/CoverageZweige.md).
+
+## 2026-12-15 – Coverage der Unit-Tests und der CLI
+
+- Stand 380329b, 429 Unit-Tests grün. Zwei Durchläufe mit je 144 CLI-Aufrufen
+  ergaben dieselben 67 von 1.499 durch Tests erreichten Quellpositionen ohne
+  CLI-Treffer. Die Aufruferprüfung ergab vier interne Kandidaten.
+  [Auswertung und Skript](Experimente/CoverageZweige.md).
+
+## 2026-12-15 – Vorabbelegung der Seitenpaarlisten
+
+- `develop` 18be566, `EulerZiegelCLI (Release)`, `--mode side-pairs --workers 1
+  --progress off`, sonst Standardwerte. Je fünf Läufe mit rotierender Startkapazität
+  (0, 2, 4, 8, 16), Median der CLI-Dauer in Sekunden. Spitzenspeicher aus
+  `/usr/bin/time -l` (peak memory footprint, dezimale MB).
+
+| Verfahren und Obergrenze | 0 | 2 | 4 | 8 | 16 | MB bei 0 / 8 / 16 |
+|---|---:|---:|---:|---:|---:|---:|
+| Euklid 10 Mio. | 1,966 | 1,987 | 1,805 | 1,732 | 1,738 | 55,7 / 57,4 / 60,5 |
+| Gauß 3 Mio. | 1,479 | 1,482 | 1,434 | 1,415 | 1,404 | 21,6 / 23,3 / 26,4 |
+| Brute Force 20.000 | 0,171 | 0,172 | 0,171 | 0,173 | 0,173 | 4,3 / 4,6 / 5,2 |
+
+- Mit Kapazität 8 gegenüber 0 sinken bei Euklid Dauer, Instruktionen und Zyklen um
+  11,9 %, 13,5 % und 11,8 %, bei Gauß um 4,3 %, 3,3 % und 4,4 %. Bei Brute Force
+  ist kein Zeitgewinn erkennbar. Je Verfahren identische Ziegel- und Tripelzahlen
+  für alle Kapazitäten (704 / 20.107.366, 409 / 5.548.480, 29 / 23.569).
+
+## 2026-12-15 – Indexzugriff in der Euklid-Schleife
+
+- Gegen 18be566 mit derselben A/B-Methode wie unten. Je fünf Release-Läufe bis
+  10 Mio., ein Worker, 100 Bereiche. Die drei Spalten vergleichen jeweils
+  Dauer und Instruktionen mit der unveränderten Schleife, negative Werte sind günstiger.
+
+| Variante | Standard | Ohne Add-ons | Mit Filterstatistik |
+|---|---:|---:|---:|
+| Paar per Index nach `step` | −0,1 % / +0,01 % | −7,2 % / −0,06 % | +0,2 % / −0,58 % |
+| Kleine Kathete erst bei gültigem Skalierungsintervall | −1,0 % / −0,89 % | +6,4 % / +2,15 % | +3,5 % / −0,98 % |
+| Vielfache per Addition, nur eine Division | +5,0 % / +0,37 % | +5,3 % / +1,25 % | −2,1 % / −0,77 % |
+| Index und Division mit `UInt` | +2,6 % / −3,37 % | −4,4 % / −3,20 % | −0,9 % / −3,59 % |
+
+- Der reine Indexzugriff verschiebt den Ladevorgang hinter `step`, der Compiler
+  legt die kleine Kathete aber weiterhin vor der Division auf dem Stack ab.
+  Erst das explizit spätere Laden spart diesen Zugriff bei leerem Intervall.
+  Die vorzeichenlose Division vermeidet Prüfungen auf den Sonderfall
+  `Int.min / -1`. Weniger Instruktionen allein garantieren hier keine kürzere Dauer.
+
+- Kontrolllauf mit vertauschter Startreihenfolge und zehn Läufen je Stand:
+  1,975 s für 18be566 und 2,074 s für die vorzeichenlose Variante (+5,0 %).
+  Keine Variante verbessert die Standardlaufzeit verlässlich. Die Schleife bleibt
+  unverändert. Die beobachteten Speicherzugriffe erklären einen Teil der
+  Mehrinstruktionen, die Ursache der Wandzeitschwankungen ist nicht isoliert.
+- [VI] Die Laufzeitregression gegenüber v0.5.0 bei Euklid SidePairs mit Add-ons
+  ist vorläufig akzeptiert. Die Untersuchung ruht.
+
+## 2026-12-15 – Euklid SidePairs nach einzelnen Add-ons
+
+- `v0.5.0` (93fc91e, eigener Worktree) gegen `develop` (18be566), jeweils
+  `EulerZiegelCLI (Release)`. `docs/Experimente/ab-messung.py`, fünf Läufe je Seite
+  in wechselnder Reihenfolge, `--algo euclid --mode side-pairs --ranges 1-10000000
+  --workers 1`, Bereichsgröße 100.000, Reservierung 0. Die Wrapper starteten jede
+  CLI mit `/usr/bin/time -l`. Median der CLI-Dauer und relative Änderung der
+  Prozesszähler. Bei Einzelmessungen waren alle anderen Schalter aus.
+
+| Add-ons | v0.5.0 (s) | develop (s) | Dauer | Instruktionen | Zyklen |
+|---|---:|---:|---:|---:|---:|
+| Standard | 2,036 | 2,074 | +1,9 % | +2,20 % | +1,68 % |
+| Hauptschalter an, alle einzeln aus | 2,066 | 1,972 | −4,5 % | +2,24 % | −3,34 % |
+| Fortschritt | 1,948 | 2,077 | +6,6 % | +2,21 % | +5,79 % |
+| Tripelzahl | 1,763 | 1,785 | +1,2 % | +2,29 % | +1,29 % |
+| Abbruch | 1,929 | 2,083 | +8,0 % | +2,28 % | +6,43 % |
+| Filterstatistik | 2,072 | 2,178 | +5,1 % | −1,16 % | +4,59 % |
+| Hauptschalter aus | 2,134 | 1,993 | −6,6 % | −1,32 % | −6,60 % |
+| Signposts | 1,985 | 1,969 | −0,8 % | +2,25 % | −0,24 % |
+
+- Kein einzelner Schalter erklärt die Mehrinstruktionen. Sie treten in der
+  Spezialisierung für `RuntimeHooks` auf. `NoHooks` und `FilterCountingHooks`
+  haben eigene Schleifen. Im arm64-Code (`otool -tvV`) von `scan` liegt die kleine
+  Kathete vor `step` auf dem Stack und die Bereichsobergrenze wird für Vergleich
+  und Division wiederholt geladen. Bei `primitiveScan` in v0.5.0 bleibt die Grenze
+  im Register. Die Wandzeit allein belegt keinen konstanten Rückstand von 5–7 %.
+
 ## 2026-12-15 – Core nur mit primitiven Ziegeln (`experiment/primitive-core`)
 
 - Release bis 10 Mio.: Euklid direct/side-pairs und Gauß direct/side-pairs je 704

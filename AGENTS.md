@@ -42,6 +42,18 @@
   4. Den Stand bauen und die relevanten Tests ausführen.
   5. Einen annotierten Git-Tag im Format `vMAJOR.MINOR.PATCH` setzen.
 - Während der Aufbau- und Forschungsphase Versionen unter `1.0.0` verwenden.
+- Pushen nur durch [VI] oder nach ausdrücklicher Freigabe.
+
+## Commit-Messages
+- Aufbau nach Git-Konvention: Betreffzeile, Leerzeile, optional Rumpf, Leerzeile, Trailer.
+- Betreff auf Deutsch, knapp (Richtwert ≤ 72 Zeichen, inhaltlich vor Länge),
+  Muster `<Bereich/Experiment>: <was> [VI|CA]`, z. B.
+  `Experiment test-zombies: Testcode aus Produktivcode entfernen [VI]`;
+  Merge eines Experiments: `Experiment <name> übernehmen`.
+- Rumpf bei Bedarf: was und warum, wichtige Zahlen/Messwerte, Offenes; Zeilen ≤ ~90 Zeichen.
+- Trailer: der ausführende Agent als `Co-Authored-By: <Agent/Modell> <Adresse>`,
+  z. B. `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`; andere Agenten
+  mit eigener Kennung, damit die Herkunft erkennbar bleibt.
 
 ## Kommentare (Swift‑DocC)
 - „///“-Kommentare über öffentlichen APIs und über internen Typen bzw. Funktionen mit

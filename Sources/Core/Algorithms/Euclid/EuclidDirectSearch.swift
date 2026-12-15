@@ -39,7 +39,8 @@ enum EuclidDirectSearch: CountsTriplets {
         aEnd: Edge,
         source: S.Type
     ) throws -> [LegPair] {
-        guard aStart > 0, aStart <= aEnd else { return [] }
+        // Grenzen prüft BrickSearchConfiguration.
+        assert(aStart >= 1 && aStart <= aEnd)
         var result: Set<LegPair> = []
 
         try S.forEachPrimitive(maxEdge: aEnd) { primitive in

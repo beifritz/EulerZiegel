@@ -256,7 +256,7 @@ func bufferedRowsArePublished() async throws {
     model.scan()
     await model.scanTask?.value
     #expect(model.rows.map(\.brick) == [first, second, third])
-    #expect(model.totalBrickCount == 3)
+    #expect(model.receivedBrickCount == 3)
     #expect(model.progress == 1)
 }
 
@@ -340,12 +340,15 @@ func guiFilterStatistics() async throws {
         await deliver(1...100, [], first, nil)
         await deliver(101...200, [], second, nil)
     })
+    model.profile.search.algorithm = .bruteForce
     model.profile.run.ranges = [.init(start: 1, end: 200)]
     model.scan()
     await model.scanTask?.value
     let total = try #require(model.filterStatistics)
     #expect(total == first + second)
-    #expect(FilterStatisticsText.summary(total).contains("Kandidaten 160"))
+    model.profile.search.algorithm = .gaussian
+    let path = try #require(model.progressPath)
+    #expect(FilterStatisticsText.summary(total, for: path).contains("Kandidaten 160"))
     let empty = ScanViewModel(batchSearch: { _, deliver in await deliver(1...200, [], nil, nil) })
     empty.profile.run.ranges = [.init(start: 1, end: 200)]
     empty.scan()
@@ -353,11 +356,46 @@ func guiFilterStatistics() async throws {
     #expect(empty.filterStatistics == nil)
 }
 
+@Test("Filtergruppen passen zum Suchweg und verwenden jeden Zähler nur einmal", arguments: BrickSearchPath.all)
+func filterGroupsMatchPath(_ path: BrickSearchPath) {
+    let counters = path.filterGroups.flatMap(\.counters)
+    #expect(!counters.isEmpty == path.addOns.contains(.filterStatistics))
+    #expect(Set(counters.map(\.field)).count == counters.count)
+    #expect(counters.filter(\.showsProgress).count == (counters.isEmpty ? 0 : 2))
+    let empty = BrickSearchFilterStatistics()
+    #expect(FilterStatisticsText.summary(empty, for: path) == "keine Schritte")
+    #expect(FilterStatisticsText.progress(empty, for: path) == nil)
+}
+
+@Test("Der Suchweg bestimmt die Bedeutung gemischter Rohwerte und die Basis gesparter Prüfungen")
+func filterGroupsSelectCounters() throws {
+    let brute = try #require(BrickSearchPath.find(algorithm: .bruteForce, mode: .sidePairs))
+    let euclid = try #require(BrickSearchPath.find(algorithm: .euclid, mode: .sidePairs))
+    var values = BrickSearchFilterStatistics()
+    values.candidates = 100
+    values.hits = 7
+    values.pairChecks = 30
+    values.pairHits = 2
+    values.primitiveSavedPairChecks = 10
+    values.primitiveSkippedPairs = 5
+    let text = FilterStatisticsText.summary(values, for: brute)
+    #expect(text.contains("Treffer 7 | Paarprüfungen 30 | Ziegel 2"))
+    #expect(text.contains("Paarprüfungen gespart 10 (25"))
+    #expect(FilterStatisticsText.progress(values, for: brute) == "Kandidaten 100 | Treffer 7")
+    #expect(FilterStatisticsText.progress(values, for: euclid) == "Paarprüfungen 30 | Treffer 2")
+    let pairs = FilterStatisticsText.summary(values, for: euclid)
+    #expect(!pairs.contains("Kandidaten") && !pairs.contains("Kanten übersprungen"))
+    #expect(pairs.contains("Skalierungen ≡ 2 (mod 4) 5"))
+}
+
 @Test("Text der Filterstatistik mit Anteilen und Hinweis für andere Suchwege")
-func filterStatisticsText() {
+func filterStatisticsText() throws {
+    let brute = try #require(BrickSearchPath.find(algorithm: .bruteForce, mode: .direct))
+    let gaussian = try #require(BrickSearchPath.find(algorithm: .gaussian, mode: .direct))
+    let euclid = try #require(BrickSearchPath.find(algorithm: .euclid, mode: .sidePairs))
     var statistics = BrickSearchFilterStatistics()
     statistics.candidates = 200; statistics.parityRejected = 50; statistics.residueRejected = 62; statistics.squareChecks = 88; statistics.hits = 3
-    let text = FilterStatisticsText.summary(statistics)
+    let text = FilterStatisticsText.summary(statistics, for: brute)
     #expect(text.contains("Kandidaten 200"))
     #expect(text.contains("Parität 50 (25"))
     #expect(text.contains("Quadratprüfungen 88 (44"))
@@ -365,14 +403,14 @@ func filterStatisticsText() {
     #expect(!text.contains("Skalierungen"))
     var gauss = BrickSearchFilterStatistics()
     gauss.scales = 40; gauss.unusableScales = 10; gauss.masks = 30; gauss.partners = 12; gauss.largerPartners = 18; gauss.pairChecks = 20; gauss.pairHits = 1
-    #expect(FilterStatisticsText.progress(statistics) == "Kandidaten 200 | Treffer 3")
-    #expect(FilterStatisticsText.progress(gauss) == "Paarprüfungen 20 | Treffer 1")
+    #expect(FilterStatisticsText.progress(statistics, for: brute) == "Kandidaten 200 | Treffer 3")
+    #expect(FilterStatisticsText.progress(gauss, for: gaussian) == "Paarprüfungen 20 | Treffer 1")
     var pairs = BrickSearchFilterStatistics()
-    #expect(FilterStatisticsText.progress(pairs) == nil)
+    #expect(FilterStatisticsText.progress(pairs, for: euclid) == nil)
     pairs.pairChecks = 42
     pairs.pairHits = 2
-    #expect(FilterStatisticsText.progress(pairs) == "Paarprüfungen 42 | Treffer 2")
-    let gaussText = FilterStatisticsText.summary(gauss)
+    #expect(FilterStatisticsText.progress(pairs, for: euclid) == "Paarprüfungen 42 | Treffer 2")
+    let gaussText = FilterStatisticsText.summary(gauss, for: gaussian)
     #expect(gaussText.hasPrefix("Skalierungen 40 | unbrauchbar 10 (25"))
     #expect(gaussText.contains("größer als a 18") && gaussText.hasSuffix("Treffer 1"))
     #expect(!gaussText.contains("Kandidaten"))

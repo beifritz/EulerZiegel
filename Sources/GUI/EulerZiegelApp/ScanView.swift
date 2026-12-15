@@ -138,8 +138,8 @@ private struct ScanStatus: View {
                 Text("Tripel: \(tripletCount, format: .number)")
                     .monospacedDigit()
             }
-            if let statistics = viewModel.filterStatistics {
-                Text("Filter: \(FilterStatisticsText.summary(statistics))")
+            if let statistics = viewModel.filterStatistics, let path = viewModel.progressPath {
+                Text("Filter: \(FilterStatisticsText.summary(statistics, for: path))")
                     .monospacedDigit()
                     .textSelection(.enabled)
             } else if let hint = FilterStatisticsText.unavailableHint(for: viewModel.profile) {
@@ -214,7 +214,6 @@ private struct BrickDetails: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Kanten: \(row.a, format: .number) × \(row.b, format: .number) × \(row.c, format: .number)")
-                    Text(row.brick.isPrimitive ? "Primitiv (ggT = 1)" : "Skalierung (ggT > 1)")
                     Text("Form a:b:c ≈ 1 : \(row.relativeB.formatted(.number.precision(.fractionLength(6)))) : \(row.relativeC.formatted(.number.precision(.fractionLength(6))))")
                     Text("Volumen: \(row.volume.formatted(.number.precision(.fractionLength(0))))")
                     DisclosureGroup("Diagonalen (Näherungswerte)") {

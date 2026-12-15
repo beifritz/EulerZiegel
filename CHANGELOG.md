@@ -4,6 +4,77 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-15
+
+- Version 0.7.0 (Build 11) bündelt die Änderungen an der öffentlichen Core-API,
+  die Filterzähler je Suchweg und die Bereinigung der Testhilfen.
+
+- Das App-Archiv enthält GUI und CLI für Intel und Apple Silicon. Beide verwenden
+  das Core-Framework in der App.
+- Vier interne Testhilfen bereinigt [VI]. Brute Force direkt erhält immer einen
+  Bereich. Tests mit eigenen Workern verwenden `RangeExecutor.batches` direkt.
+  Nur `FilterCountingHooks` liefert die Statistik. Die SQLite-Tests lesen
+  Prüfergebnisse und Abweichungen unabhängig vom produktiven Speicherzugriff.
+
+- Coverage der 429 Unit-Tests mit 144 CLI-Aufrufen verglichen. Vier interne Stellen
+  mit ausschließlich Testaufrufern identifiziert. [Befund und Skript](docs/Experimente/CoverageZweige.md)
+  dokumentieren die Abgrenzung zu GUI, öffentlicher API und Fehlerpfaden.
+
+- Die Suchwege beschreiben ihre Filterzähler über `BrickSearchPath.filterGroups`.
+  CLI und GUI verwenden die Gruppen, Bezugsgrößen und Fortschrittszähler des
+  gestarteten Laufs. Brute Force SidePairs unterscheidet Flächentreffer und Ziegel,
+  Euklid SidePairs benennt die übersprungenen Skalierungen.
+
+- Die Laufzeitregression bei Euklid SidePairs mit Add-ons gegenüber v0.5.0
+  ist vorläufig akzeptiert [VI]. Die Suchschleife bleibt unverändert.
+
+- Die Seitenpaar-Reservierung bleibt mit Standard 0 erhalten [VI]. Euklid und Gauß
+  profitieren in den Messläufen von vorab reservierten Plätzen. CLI, Profil und Suche
+  verwenden dieselbe Prüfung in `BrickSearchAddOns.validate()` im Core.
+
+- Euklid SidePairs mit v0.5.0 je Add-on verglichen. Die zusätzlichen Instruktionen
+  betreffen die gemeinsame Schleife mit `RuntimeHooks`. Vier Varianten des
+  Indexzugriffs brachten keinen verlässlichen Zeitgewinn im Standardlauf.
+  Messwerte und Kontrolllauf stehen im Forschungslog.
+
+- Produktivcode nur für Tests entfernt [VI]: `BrickSearchContract.canContinue`
+  (Tests vergleichen `series`), `EuclidSidePairSearch.primitivePairs(maxEdge:)` ohne
+  Quelle, `BrickStoreSQLite.allBricks()` (Test liest `bricks` per SQL),
+  `AddOnCatalog.jsonKey` und `ScanViewModel.totalBrickCount`.
+- Gauß-Analysewerkzeug ins Test-Target verschoben [VI]: `GaussianFaceGenerator`,
+  `Brick.gaussianFaceGenerators`, `GaussianPrimePower` und die `GaussInt`-Teile
+  `conjugate`, `norm`, `legPair(scale:)`, `dividedExactly`, `generator(of:)`,
+  `primeFactors()` liegen in `Tests/UnitTests/GaussianAnalysis.swift`; im Core bleiben
+  Produkt, Quadrat und `isPrimitiveGenerator`. `docs/Experimente/GaussAuswertung.swift`
+  bindet die Datei beim Bau ein.
+
+- `BrickSearchConfiguration` und `Brick(a:b:c:)` prüfen die Kantengrenzen [VI].
+  Brute Force direkt behält die positive Untergrenze als Vorbedingung für die
+  optimierte Schleife. Die Obergrenze und beide Grenzen bei Euklid direkt werden
+  intern nur im Debug-Build geprüft. `Brick.isPrimitive` und `multiples` setzen
+  positive Kanten voraus.
+- `Triplet` und `Brick.triplets` entfallen; `Brick(a:b:c:)` prüft Grenzen und Flächen
+  direkt über `Side.perfectFaceDiagonal`.
+- Bereichsauswahl nur noch im Core geprüft [VI]: `BrickSearchError.invalidSelection`
+  wird zu `emptySelection`, `selectionOutsideEdges(_:edges:)` und
+  `overlappingSelection(_:_:)` mit den betroffenen Bereichen; `invalidEdgeRange` nennt
+  Start und Ende. Das Profil prüft nur noch `start ≤ end` je Bereich und gibt die
+  Core-Meldungen weiter.
+
+- Core-Vertrag festgelegt und in der README beschrieben [VI]: Der Core nimmt Konfiguration
+  und Add-ons an und liefert Bereichsergebnisse mit primitiven Ziegeln, Rohzahlen,
+  Fortschritt, Suchweg-Beschreibungen, Suchvertrag, Abdeckung und Vergleich.
+- Ablage-Protokolle `BrickSearchStore` und `BrickSearchCheckStore` sowie die Laufdaten
+  `BrickSearchRun` und `BrickSearchRunStatus` liegen jetzt in `Sources/Configuration`
+  (`BrickSearchStore.swift`); der Core nutzte sie nie selbst. Im Core bleiben
+  `BrickSearchCoverage`, `BrickSearchCheck`, `BrickSearchStoreError`, `series` und
+  `remaining(after:)` (Datei `BrickSearchCoverage.swift`).
+- `Brick.volume` entfällt; die GUI berechnet das Volumen selbst (`BrickRow.volume`).
+  Die Detailzeile „Primitiv/Skalierung“ entfällt, weil alle Ziegel primitiv sind; ebenso
+  der Primitiv-Filter beim Ablegen und in `BrickSearchCheck`.
+- `BrickSearchCoverage.missing(in:)` und `BrickSearchAddOns.isSwitchedOn` sind
+  intern. `BrickSearchConfiguration.isPartial` entfällt.
+
 ## [0.6.0] - 2026-12-15
 
 - Version 0.6.0 (Build 10) für den geprüften Meilenstein vorbereitet [VI]. Minor-Sprung,

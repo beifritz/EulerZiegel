@@ -31,7 +31,11 @@ public struct Brick: Comparable, Hashable, Sendable, CustomStringConvertible {
     ///   - c: Dritte Kante.
     /// - Returns: Ein gültiger Euler-Ziegel oder `nil`.
     public init?(a: Edge, b: Edge, c: Edge) {
-        guard Triplet(a, b) != nil, Triplet(a, c) != nil, Triplet(b, c) != nil else { return nil }
+        let range = 1...EulerCore.maximumEdge
+        guard range.contains(a), range.contains(b), range.contains(c),
+              Side(a).perfectFaceDiagonal(with: Side(b)) != nil,
+              Side(a).perfectFaceDiagonal(with: Side(c)) != nil,
+              Side(b).perfectFaceDiagonal(with: Side(c)) != nil else { return nil }
         self.init(uncheckedA: a, b: b, c: c)
     }
 
@@ -60,8 +64,7 @@ public struct Brick: Comparable, Hashable, Sendable, CustomStringConvertible {
 
     /// Ob positive Kanten keinen gemeinsamen Skalierungsfaktor größer als 1 haben.
     public var isPrimitive: Bool {
-        guard c > 0 else { return false }
-        return gcd(gcd(a, b), c) == 1
+        gcd(gcd(a, b), c) == 1
     }
 
     /// Vielfache `k · (a, b, c)` für `k = 1, 2, …`, solange die größte Kante höchstens
@@ -70,19 +73,8 @@ public struct Brick: Comparable, Hashable, Sendable, CustomStringConvertible {
     /// - Parameter maxEdge: Obergrenze der größten Kante.
     /// - Returns: Vielfache aufsteigend nach `k`; leer, wenn `a > maxEdge`.
     public func multiples(upTo maxEdge: Edge) -> [Brick] {
-        guard a > 0, a <= maxEdge else { return [] }
+        guard a <= maxEdge else { return [] }
         return (1...(maxEdge / a)).map { Brick(uncheckedA: a * $0, b: b * $0, c: c * $0) }
-    }
-
-    /// Exaktes Kantenprodukt für gültige Ziegel innerhalb der Suchgrenze.
-    public var volume: Decimal { Decimal(a) * Decimal(b) * Decimal(c) }
-
-    /// Die drei Flächentripel in der Reihenfolge AB, AC, BC.
-    public var triplets: [Triplet] {
-        guard let ab = Triplet(a, b), let ac = Triplet(a, c), let bc = Triplet(b, c) else {
-            preconditionFailure("Brick enthält ungültige Flächen")
-        }
-        return [ab, ac, bc]
     }
 
     /// Vergleicht kanonische Ziegel lexikographisch nach a, dann b und c.

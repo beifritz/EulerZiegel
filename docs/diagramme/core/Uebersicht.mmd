@@ -1,18 +1,17 @@
 flowchart TD
-    Paths["BrickSearchPath<br/>Öffentliche Beschreibung aus SearchPaths.all<br/>Optionen, Add-ons und Phasennamen"]
+    Paths["BrickSearchPath<br/>Öffentliche Beschreibung aus SearchPaths.all<br/>Optionen, Add-ons, Phasennamen und Filterzählergruppen"]
     Config["BrickSearchConfiguration<br/>Suchweg, Grenzen und Optionen"]
     AddOns["BrickSearchAddOns"]
     Contract["BrickSearchContract<br/>Suchweg, Optionen, Grenzen und Core-Version"]
-    Entry["EulerCore.batches"]
+    Entry["EulerCore.batches<br/>BrickSearchAddOns.validate vor dem Start"]
     Executor["RangeExecutor"]
     Dispatcher["SearchDispatcher.prepare<br/>Suchweg vorbereiten<br/>Ohne Schnellpfad primitive Ziegel je Bereich filtern"]
     Worker["RangeWorker"]
     Group["Task-Gruppe<br/>Arbeitsbereiche der Auswahl begrenzt parallel ausführen"]
     Result["RangeResult"]
     Batch["BrickSearchBatch<br/>Ziegel, Tripelzahl, Filterstatistik und Suchvertrag"]
-    Brick["Brick<br/>Primitiver Ziegel: Kanten, Volumen, multiples(upTo:)"]
-    Triplet["Triplet<br/>Flächendiagonale bei Zugriff berechnen"]
-    Store["BrickSearchStore / BrickSearchCheckStore<br/>Protokolle; Umsetzung außerhalb des Core"]
+    Brick["Brick<br/>Primitiver Ziegel: Kanten, multiples(upTo:)"]
+    Store["Ablage außerhalb des Core<br/>BrickSearchStore / BrickSearchCheckStore in Configuration"]
     Coverage["BrickSearchCoverage<br/>abgeschlossene Bereiche, Lücken"]
 
     Paths -.->|gültige Suchwege und Optionen| Config
@@ -27,7 +26,7 @@ flowchart TD
     Worker --> Group
     Group --> Result --> Batch
     Contract --> Batch
-    Batch --> Brick --> Triplet
+    Batch --> Brick
     Batch -.->|record| Store
     Store -.->|coverage| Coverage
     Coverage -.->|"remaining(after:) als Auswahl"| Config

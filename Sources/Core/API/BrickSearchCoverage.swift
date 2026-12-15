@@ -32,7 +32,7 @@ public struct BrickSearchCoverage: Sendable, Equatable {
     /// Fehlende Bereiche innerhalb globaler Grenzen.
     /// - Parameter edges: Globale Grenzen der größten Kante.
     /// - Returns: Lücken aufsteigend; leer, wenn `edges` vollständig abgedeckt ist.
-    public func missing(in edges: ClosedRange<Edge>) -> [ClosedRange<Edge>] {
+    func missing(in edges: ClosedRange<Edge>) -> [ClosedRange<Edge>] {
         var next = edges.lowerBound
         var result: [ClosedRange<Edge>] = []
         for range in ranges where range.upperBound >= next {
@@ -42,60 +42,6 @@ public struct BrickSearchCoverage: Sendable, Equatable {
         }
         if next <= edges.upperBound { result.append(next...edges.upperBound) }
         return result
-    }
-}
-
-/// Abschlussstatus eines Laufs.
-public enum BrickSearchRunStatus: String, Codable, Sendable {
-    /// Der Lauf ist begonnen und noch nicht abgeschlossen (oder unerwartet beendet).
-    case running
-    /// Alle ausgewählten Bereiche wurden abgelegt.
-    case finished
-    /// Der Lauf wurde abgebrochen; gelieferte Bereiche bleiben gültig.
-    case cancelled
-    /// Der Lauf endete mit einem Fehler; gelieferte Bereiche bleiben gültig.
-    case failed
-}
-
-/// Metadaten eines Suchlaufs in einer Ergebnisablage: Herkunft (Profil, Suchvertrag, Git-Stand) und Verlauf.
-public struct BrickSearchRun: Sendable, Codable, Equatable, Identifiable {
-    /// Laufkennung; abgelegte Bereiche verweisen darauf.
-    public let id: UUID
-    /// Name des verwendeten Profils.
-    public let profileName: String
-    /// Suchvertrag dieses Laufs einschließlich Core-Version.
-    public let contract: BrickSearchContract
-    /// Startzeitpunkt.
-    public let startedAt: Date
-    /// Git-Stand des ausführenden Builds; nil, wenn unbekannt.
-    public let gitRevision: String?
-    /// Bei einem Prüflauf die geprüfte Ergebnisreihe; nil bei einem Suchlauf.
-    ///
-    /// Ein Prüflauf trägt den Vertrag des Prüfverfahrens und legt keine Funde ab.
-    public let checkedSeries: String?
-    /// Dauer in Sekunden; nil, solange der Lauf nicht abgeschlossen ist.
-    public var seconds: Double?
-    /// Abschlussstatus.
-    public var status: BrickSearchRunStatus
-
-    /// Erstellt einen begonnenen Lauf.
-    /// - Parameters:
-    ///   - id: Laufkennung.
-    ///   - profileName: Profilname.
-    ///   - contract: Suchvertrag des Laufs.
-    ///   - startedAt: Startzeitpunkt.
-    ///   - gitRevision: Git-Stand des Builds; standardmäßig `EulerCore.gitRevision`.
-    ///   - checkedSeries: Geprüfte Ergebnisreihe bei einem Prüflauf; nil bei einem Suchlauf.
-    public init(id: UUID = UUID(), profileName: String, contract: BrickSearchContract, startedAt: Date = .now,
-                gitRevision: String? = EulerCore.gitRevision, checkedSeries: String? = nil) {
-        self.id = id
-        self.profileName = profileName
-        self.contract = contract
-        self.startedAt = startedAt
-        self.gitRevision = gitRevision
-        self.checkedSeries = checkedSeries
-        self.seconds = nil
-        self.status = .running
     }
 }
 
@@ -129,16 +75,6 @@ extension BrickSearchContract {
         let options = options.values.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ",")
         return "\(path) \(options.isEmpty ? "-" : options) ab \(lowerEdge)"
     }
-
-    /// Ob ein Lauf mit diesem Vertrag einen Bestand des anderen fortsetzen kann.
-    ///
-    /// Ein Bereich größter Kanten hängt nur von Suchweg, Optionen und Untergrenze ab;
-    /// die Obergrenze darf daher wachsen, die Core-Version wird je Lauf festgehalten.
-    /// - Parameter other: Vertrag des Bestands.
-    /// - Returns: Ob Suchweg, Optionen und Untergrenze übereinstimmen.
-    public func canContinue(_ other: BrickSearchContract) -> Bool {
-        path == other.path && options == other.options && lowerEdge == other.lowerEdge
-    }
 }
 
 extension BrickSearchConfiguration {
@@ -152,38 +88,6 @@ extension BrickSearchConfiguration {
         return try BrickSearchConfiguration(from: edges.lowerBound, to: edges.upperBound, algorithm: algorithm, mode: mode,
                                             options: options, workers: workers, rangeSize: rangeSize, selection: missing)
     }
-}
-
-/// Ergebnisablage für Läufe, abgeschlossene Bereiche und primitive Ziegel.
-///
-/// Der Core legt nur diesen Vertrag fest; Speichertechniken (Datei, SQL) liegen außerhalb.
-/// Eine Ablage kann mehrere Ergebnisreihen enthalten (`BrickSearchContract.series`).
-public protocol BrickSearchStore {
-    /// Abgeschlossene Bereiche für einen Lauf mit diesem Vertrag.
-    /// - Parameter contract: Vertrag des geplanten Laufs.
-    /// - Returns: Abdeckung des Bestands; leer bei neuer Ablage.
-    /// - Throws: Lesefehler der Ablage.
-    func coverage(for contract: BrickSearchContract) throws -> BrickSearchCoverage
-
-    /// Hält einen begonnenen Lauf fest.
-    /// - Parameter run: Lauf mit Status `running`.
-    /// - Throws: Bei nicht fortsetzbarem Vertrag oder Schreibfehlern.
-    mutating func begin(_ run: BrickSearchRun) throws
-
-    /// Legt einen abgeschlossenen Bereich mit seinen primitiven Ziegeln ab.
-    /// - Parameters:
-    ///   - batch: Bereichsergebnis aus `EulerCore.batches`.
-    ///   - run: Kennung des laufenden Laufs.
-    /// - Throws: Bei Überlappung, unbekanntem Lauf oder Schreibfehlern.
-    mutating func record(_ batch: BrickSearchBatch, run: UUID) throws
-
-    /// Schließt einen Lauf mit Dauer und Status ab.
-    /// - Parameters:
-    ///   - run: Laufkennung.
-    ///   - seconds: Dauer in Sekunden.
-    ///   - status: Abschlussstatus.
-    /// - Throws: Bei unbekanntem Lauf oder Schreibfehlern.
-    mutating func finish(run: UUID, seconds: Double, status: BrickSearchRunStatus) throws
 }
 
 /// Ergebnis der Prüfung eines abgelegten Bereichs durch ein anderes Verfahren.
@@ -207,38 +111,13 @@ public struct BrickSearchCheck: Sendable, Equatable {
     /// - Parameters:
     ///   - edges: Geprüfter Bereich.
     ///   - stored: Primitive Ziegel im Bestand.
-    ///   - found: Ziegel des Prüfers; skalierte werden ignoriert.
+    ///   - found: Primitive Ziegel des Prüfers.
     public init(edges: ClosedRange<Edge>, stored: [Brick], found: [Brick]) {
         let storedSet = Set(stored)
-        let foundSet = Set(found.filter(\.isPrimitive))
+        let foundSet = Set(found)
         self.edges = edges
         self.stored = storedSet.count
         self.missing = foundSet.subtracting(storedSet).sorted()
         self.extra = storedSet.subtracting(foundSet).sorted()
     }
 }
-
-/// Ergebnisablage, die Prüfläufe gegen ihren Bestand unterstützt.
-public protocol BrickSearchCheckStore: BrickSearchStore {
-    /// Abgelegte Bereiche einer Reihe ohne bestandene Prüfung durch dieses Prüfverfahren.
-    /// - Parameters:
-    ///   - series: Geprüfte Ergebnisreihe.
-    ///   - checker: Vertrag des Prüfverfahrens; Suchweg und Optionen bestimmen „dieselbe Prüfung“.
-    /// - Returns: Bereiche aufsteigend.
-    /// - Throws: Bei unbekannter Reihe.
-    func uncheckedRanges(series: String, checker: BrickSearchContract) throws -> [ClosedRange<Edge>]
-
-    /// Primitive Ziegel einer Reihe in einem abgelegten Bereich.
-    /// - Parameters:
-    ///   - series: Ergebnisreihe.
-    ///   - range: Abgelegter Bereich.
-    /// - Returns: Ziegel aufsteigend.
-    func storedBricks(series: String, in range: ClosedRange<Edge>) throws -> [Brick]
-
-    /// Legt das Ergebnis eines geprüften Bereichs ab.
-    /// - Parameters:
-    ///   - check: Prüfergebnis.
-    ///   - run: Kennung des laufenden Prüflaufs.
-    mutating func record(_ check: BrickSearchCheck, run: UUID) throws
-}
-

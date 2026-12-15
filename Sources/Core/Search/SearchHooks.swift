@@ -44,9 +44,6 @@ protocol SearchHooks {
     ///   - times: Anzahl, nicht negativ.
     func countFilter(_ event: FilterEvent, times: Int)
 
-    /// Gesammelte Filterstatistik, sofern eingeschaltet.
-    var filterStatistics: BrickSearchFilterStatistics? { get }
-
     /// Ob die Filterstatistik zählt. Nachträgliche Zählungen über ganze Tabellen fragen dies
     /// vorher ab, weil der Compiler solche Schleifen trotz leerem `countFilter` nicht streicht.
     var countsFilterSteps: Bool { get }
@@ -68,6 +65,5 @@ struct NoHooks: SearchHooks {
     @inline(__always) func finish(count: Int) -> Int? { nil }
     @inline(__always) func countFilter(_ event: FilterEvent) {}
     @inline(__always) func countFilter(_ event: FilterEvent, times: Int) {}
-    @inline(__always) var filterStatistics: BrickSearchFilterStatistics? { nil }
     @inline(__always) var countsFilterSteps: Bool { false }
 }

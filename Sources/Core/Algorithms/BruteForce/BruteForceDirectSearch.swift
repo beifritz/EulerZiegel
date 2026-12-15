@@ -10,6 +10,9 @@
 /// Die Schleifen erzeugen ausschließlich kanonische Kombinationen
 /// `a > b > c`. Dadurch entstehen keine Duplikate.
 enum BruteForceDirectSearch: CountsFilterSteps {
+    static let filterGroups: [BrickSearchFilterGroup] = [
+        .bruteForce, .init(title: "Primitiv", counters: [.init("ggT > 1 verworfen", \.nonPrimitiveHits)])
+    ]
     static let algorithm = BrickSearchAlgorithm.bruteForce
     static let mode = BrickSearchMode.direct
     static let summary = "Direkte Kantenkombinationen"
@@ -20,15 +23,15 @@ enum BruteForceDirectSearch: CountsFilterSteps {
     ///   - lowerBound: Kleinste positive Kante.
     ///   - upperBound: Größte Kante.
     ///   - options: Optionen `parity` und `residues`; fehlende Achsen gelten als `off`.
-    ///   - largestEdges: Optionaler Teilbereich für a; b und c behalten die globalen Grenzen.
-    ///   - hooks: Add-ons; `NoHooks` ergibt die Grundfunktion. Enthält danach die Filterstatistik.
+    ///   - largestEdges: Teilbereich für a; b und c behalten die globalen Grenzen.
+    ///   - hooks: Add-ons des Bereichs. Nur `FilterCountingHooks` liefert die Filterstatistik.
     /// - Returns: Kanonisch sortierte Ziegel.
     /// - Throws: `CancellationError` bei Task-Abbruch, sofern die Hooks ihn prüfen.
     static func scan<H: SearchHooks>(
         from lowerBound: Edge,
         to upperBound: Edge,
         options: BrickSearchOptions = [:],
-        largestEdges: ClosedRange<Edge>? = nil,
+        largestEdges: ClosedRange<Edge>,
         hooks: H
     ) throws -> [Brick] {
         // Filtertyp einmal je Bereich wählen; die Schleifen werden je Typ spezialisiert.
@@ -39,7 +42,7 @@ enum BruteForceDirectSearch: CountsFilterSteps {
     private struct Scan<H: SearchHooks>: BruteForceFilterWork {
         let lowerBound: Edge
         let upperBound: Edge
-        let largestEdges: ClosedRange<Edge>?
+        let largestEdges: ClosedRange<Edge>
         let hooks: H
 
         func run<F: BruteForceFilter>(_ filter: F.Type) throws -> [Brick] {
@@ -51,17 +54,19 @@ enum BruteForceDirectSearch: CountsFilterSteps {
     private static func scan<H: SearchHooks, F: BruteForceFilter>(
         from lowerBound: Edge,
         to upperBound: Edge,
-        largestEdges: ClosedRange<Edge>?,
+        largestEdges: ClosedRange<Edge>,
         hooks: H,
         filter: F.Type
     ) throws -> [Brick] {
-        guard lowerBound > 0, lowerBound < upperBound, upperBound <= EulerCore.maximumEdge,
-              upperBound - lowerBound >= 2 else { return [] }
+        // Grenzen prüft BrickSearchConfiguration; ein Ziegel braucht drei verschiedene Kanten.
+        precondition(lowerBound >= 1)
+        assert(upperBound <= EulerCore.maximumEdge)
+        guard upperBound - lowerBound >= 2 else { return [] }
 
         var bricks: [Brick] = []
 
-        let first = max(lowerBound + 2, largestEdges?.lowerBound ?? lowerBound)
-        let last = min(upperBound, largestEdges?.upperBound ?? upperBound)
+        let first = max(lowerBound + 2, largestEdges.lowerBound)
+        let last = min(upperBound, largestEdges.upperBound)
         guard first <= last else { return [] }
         for a in first...last {
             try hooks.step(a - first, of: last - first + 1)

@@ -6,7 +6,7 @@ flowchart TD
     subgraph Euclid["Euklid"]
         EOptions["generator<br/>EuclidAllN, EuclidOddStep oder BerggrenTree"]
         EGenerator["EuclidLegPairGenerator<br/>Primitive Kathetenpaare"]
-        EDirect["EuclidDirectSearch<br/>Tripelgraph vorbereiten und kombinieren"]
+        EDirect["EuclidDirectSearch<br/>Tripelgraph vorbereiten und kombinieren<br/>Tripel nur ohne Kathete mit Rest 2 modulo 4 zählen"]
         EPairs["EuclidSidePairSearch<br/>Skaliert primitive Paare"]
         EOptions --> EGenerator
         EGenerator --> EDirect & EPairs
@@ -14,7 +14,7 @@ flowchart TD
 
     subgraph BruteForce["Brute Force"]
         BOptions["parity und residues<br/>CombinedFilter&lt;Parity, Residue&gt;"]
-        BDirect["BruteForceDirectSearch<br/>Kantenkombinationen prüfen"]
+        BDirect["BruteForceDirectSearch<br/>Größte Kante im übergebenen Bereich<br/>Kleinere Kanten ab globaler Untergrenze"]
         BPairs["BruteForceSidePairSearch<br/>Prüft Kathetenpaare"]
         BOptions --> BDirect & BPairs
     end

@@ -8,6 +8,7 @@
 /// Primzahlpotenz ganz an einen Faktor (unitäre Zerlegung); so entstehen genau
 /// `2^(ω(a') − 1)` Erzeuger ohne Probieren.
 enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps, SearchesPrimitiveBricks {
+    static let filterGroups: [BrickSearchFilterGroup] = [.gaussian, .skippedEdgesAndPairs]
     static let algorithm = BrickSearchAlgorithm.gaussian
     static let mode = BrickSearchMode.sidePairs
     static let summary = "Partner je Kante aus Gaußschen Zahlen mit gemeinsamer Ziegelsuche"
@@ -196,4 +197,17 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterStep
     static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
         try makeFilterCountingWorker(configuration, addOns: addOns)
     }
+}
+
+extension BrickSearchFilterGroup {
+    /// Zerlegung und Partnererzeugung beider Gauß-Wege.
+    static let gaussian = Self(title: nil, counters: [
+        .init("Skalierungen", \.scales),
+        .init("unbrauchbar", \.unusableScales, shareOf: [\.scales]),
+        .init("Masken", \.masks),
+        .init("verworfen", \.rejectedMasks, shareOf: [\.masks]),
+        .init("Partner", \.partners),
+        .init("größer als a", \.largerPartners),
+        .init("unter Untergrenze", \.rejectedPartners)
+    ] + Self.pairs.counters)
 }
