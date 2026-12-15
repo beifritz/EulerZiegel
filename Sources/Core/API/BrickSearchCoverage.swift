@@ -75,16 +75,6 @@ extension BrickSearchContract {
         let options = options.values.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ",")
         return "\(path) \(options.isEmpty ? "-" : options) ab \(lowerEdge)"
     }
-
-    /// Ob ein Lauf mit diesem Vertrag einen Bestand des anderen fortsetzen kann.
-    ///
-    /// Ein Bereich größter Kanten hängt nur von Suchweg, Optionen und Untergrenze ab;
-    /// die Obergrenze darf daher wachsen, die Core-Version wird je Lauf festgehalten.
-    /// - Parameter other: Vertrag des Bestands.
-    /// - Returns: Ob Suchweg, Optionen und Untergrenze übereinstimmen.
-    func canContinue(_ other: BrickSearchContract) -> Bool {
-        path == other.path && options == other.options && lowerEdge == other.lowerEdge
-    }
 }
 
 extension BrickSearchConfiguration {

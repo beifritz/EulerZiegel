@@ -25,6 +25,24 @@ func manipulate(_ url: URL, _ sql: String) throws {
     }
 }
 
+/// Alle verschiedenen Ziegel der Tabelle `bricks`, aufsteigend.
+func storedBricks(_ url: URL) throws -> [Brick] {
+    var db: OpaquePointer?
+    guard sqlite3_open(url.path, &db) == SQLITE_OK else { throw BrickSearchStoreError.inconsistent("öffnen") }
+    defer { sqlite3_close(db) }
+    var statement: OpaquePointer?
+    guard sqlite3_prepare_v2(db, "SELECT a, b, c FROM bricks ORDER BY a, b, c", -1, &statement, nil) == SQLITE_OK else {
+        throw BrickSearchStoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
+    }
+    defer { sqlite3_finalize(statement) }
+    var bricks: [Brick] = []
+    while sqlite3_step(statement) == SQLITE_ROW {
+        let edges = (0..<3).map { Edge(sqlite3_column_int64(statement, $0)) }
+        bricks.append(try #require(Brick(a: edges[0], b: edges[1], c: edges[2])))
+    }
+    return bricks
+}
+
 @Suite("Abdeckung und Fortsetzbarkeit")
 struct CoverageTests {
     @Test("Lücken bei leerem, unregelmäßigem und überstehendem Bestand")
@@ -48,12 +66,12 @@ struct CoverageTests {
     }
 
     @Test("Fortsetzbar bei gleichem Suchweg, Optionen und Untergrenze; Obergrenze darf wachsen")
-    func canContinue() throws {
+    func continuation() throws {
         let base = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .euclid).contract
-        #expect(try BrickSearchConfiguration(from: 1, to: 5_000, algorithm: .euclid).contract.canContinue(base))
-        #expect(try !BrickSearchConfiguration(from: 2, to: 1_000, algorithm: .euclid).contract.canContinue(base))
-        #expect(try !BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .euclid, options: ["generator": "berggren"]).contract.canContinue(base))
-        #expect(try !BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .euclid, mode: .direct).contract.canContinue(base))
+        #expect(try BrickSearchConfiguration(from: 1, to: 5_000, algorithm: .euclid).contract.series == base.series)
+        #expect(try BrickSearchConfiguration(from: 2, to: 1_000, algorithm: .euclid).contract.series != base.series)
+        #expect(try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .euclid, options: ["generator": "berggren"]).contract.series != base.series)
+        #expect(try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .euclid, mode: .direct).contract.series != base.series)
         #expect(base.series == "euclid/side-pairs generator=mn ab 1")
     }
 
@@ -106,7 +124,7 @@ struct StoreSQLiteTests {
         #expect(runs.map(\.id) == [firstRun.id, secondRun.id])
         #expect(runs.map(\.status) == [.finished, .finished])
         #expect(runs.map(\.profileName) == ["Teil", "Rest"])
-        #expect(runs.allSatisfy { $0.contract.canContinue(full.contract) && $0.seconds != nil })
+        #expect(runs.allSatisfy { $0.contract.series == full.contract.series && $0.seconds != nil })
         #expect(runs.first?.contract == partial.contract)
         let firstRanges = try reopened.ranges(series: full.contract.series).filter { $0.run == firstRun.id }.map(\.edges)
         #expect(firstRanges.allSatisfy { range in [200...300, 500...600].contains { $0.lowerBound <= range.lowerBound && range.upperBound <= $0.upperBound } })
@@ -140,7 +158,7 @@ struct StoreSQLiteTests {
         #expect(try store.bricks(series: berggren.contract.series) == expected)
         #expect(try store.bricks(series: gauss.contract.series) == expected)
         // Jeder Ziegel steht einmal in `bricks`, die Funde je Reihe getrennt.
-        #expect(try store.allBricks() == expected)
+        #expect(try storedBricks(url) == expected)
         #expect(try store.series("2") == series[1])
         #expect(try store.series(gauss.contract.series) == series[2])
         #expect(try store.series("9") == nil)

@@ -4,6 +4,17 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Produktivcode nur für Tests entfernt [VI]: `BrickSearchContract.canContinue`
+  (Tests vergleichen `series`), `EuclidSidePairSearch.primitivePairs(maxEdge:)` ohne
+  Quelle, `BrickStoreSQLite.allBricks()` (Test liest `bricks` per SQL),
+  `AddOnCatalog.jsonKey` und `ScanViewModel.totalBrickCount`.
+- Gauß-Analysewerkzeug ins Test-Target verschoben [VI]: `GaussianFaceGenerator`,
+  `Brick.gaussianFaceGenerators`, `GaussianPrimePower` und die `GaussInt`-Teile
+  `conjugate`, `norm`, `legPair(scale:)`, `dividedExactly`, `generator(of:)`,
+  `primeFactors()` liegen in `Tests/UnitTests/GaussianAnalysis.swift`; im Core bleiben
+  Produkt, Quadrat und `isPrimitiveGenerator`. `docs/Experimente/GaussAuswertung.swift`
+  bindet die Datei beim Bau ein.
+
 - Kantengrenzen prüft der Core nur an der Grenze (`BrickSearchConfiguration`,
   `Brick(a:b:c:)`) [VI]: Doppelte Guards in Brute Force direct und Euklid direct sind
   Debug-Asserts, `Brick.isPrimitive` und `multiples` prüfen keine positiven Kanten mehr.

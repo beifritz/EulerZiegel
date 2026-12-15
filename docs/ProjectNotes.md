@@ -62,7 +62,7 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 ### Mathematik und Forschung
 
-- Gauß-Erzeuger (`Brick.gaussianFaceGenerators`, erste Beobachtungen in
+- Gauß-Erzeuger (`Brick.gaussianFaceGenerators` im Test-Target, erste Beobachtungen in
   `docs/Experimente/GaussAuswertung.md`): faire, nach Erzeugernorm gewichtete
   Grundlinie; gehäufte Erzeuger wie `22+17i` mit bekannten Ziegelfamilien
   abgleichen; Nutzung für GUI und Speicherung.

@@ -57,7 +57,6 @@ final class ScanViewModel {
     @ObservationIgnored private var rowsUpdateTask: Task<Void, Never>?
     @ObservationIgnored private var rowsUpdateRevision = 0
     private(set) var rows: [BrickRow] = []
-    var totalBrickCount: Int { allRows.count }
     /// Alle empfangenen Ziegel einschließlich noch nicht in die Tabelle übernommener Ergebnisse.
     var receivedBrickCount: Int { allRows.count + pendingRows.count }
     var selectedBrick: Brick?
