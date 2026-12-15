@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Coverage der 429 Unit-Tests mit 144 CLI-Aufrufen verglichen. Vier interne Stellen
+  mit ausschließlich Testaufrufern identifiziert. [Befund und Skript](docs/Experimente/CoverageZweige.md)
+  dokumentieren die Abgrenzung zu GUI, öffentlicher API und Fehlerpfaden.
+
 - Die Suchwege beschreiben ihre Filterzähler über `BrickSearchPath.filterGroups`.
   CLI und GUI verwenden die Gruppen, Bezugsgrößen und Fortschrittszähler des
   gestarteten Laufs. Brute Force SidePairs unterscheidet Flächentreffer und Ziegel,

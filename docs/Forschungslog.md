@@ -8,6 +8,13 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-15 – Coverage der Unit-Tests und der CLI
+
+- Stand 380329b, 429 Unit-Tests grün. Zwei Durchläufe mit je 144 CLI-Aufrufen
+  ergaben dieselben 67 von 1.499 durch Tests erreichten Quellpositionen ohne
+  CLI-Treffer. Die Aufruferprüfung ergab vier interne Kandidaten.
+  [Auswertung und Skript](Experimente/CoverageZweige.md).
+
 ## 2026-12-15 – Vorabbelegung der Seitenpaarlisten
 
 - `develop` 18be566, `EulerZiegelCLI (Release)`, `--mode side-pairs --workers 1
