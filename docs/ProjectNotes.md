@@ -13,7 +13,19 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 ## Nächstes
 
-1. Nächsten Schritt festlegen [VI].
+Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
+
+1. Regression Euklid/SidePairs mit Add-ons (+5–7 % gegenüber v0.5.0) eingrenzen;
+   `reserve` ist als Ursache ausgeschlossen. Messung mit `/usr/bin/time -l`
+   (Instruktionen, Zyklen), Median aus 5, ein Worker, bis 10 Mio.
+2. `sidePairCapacity` (Add-on und Profilfeld) messen: Bringt die Vorabbelegung
+   noch etwas? Sonst entfernen. Dabei die doppelte Prüfung `≥ 0` in Profil und
+   Core auflösen (nur der Core prüft).
+3. Filterzähler-Beschreibungen je Suchweg: Bedeutung der Zähler im Suchweg-Typ
+   statt in `FilterStatisticsText`.
+4. Coverage-Lauf über die Unit-Tests: Zweige finden, die nur Tests durchlaufen
+   (Ergänzung zur Symbolanalyse „Zombies“).
+5. Danach Meilenstein 0.7.0 nach `main` (Ablauf laut AGENTS.md).
 
 ## Backlog
 
