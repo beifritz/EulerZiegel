@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Testordner unter `Tests/` [VI]: `CoreTests` → `Tests/UnitTests`,
+  `EulerZiegelPerformanceTests` → `Tests/PerformanceTests`; Target- und Scheme-Namen
+  unverändert. Tests, die den Projektordner über `#filePath` bestimmen, gehen eine Ebene
+  weiter hinauf. Prüfung: 401 Tests grün, Perf-Tests, CLI und App bauen.
+
 - Zentrale Datenbank standardmäßig unter `~/Library/Application Support/EulerZiegel/
   EulerZiegel.sqlite` [VI]: Bisher lag sie im Projektordner, den die Build-Phase als
   `EZProjectDirectory` ins Binary schrieb; auf einem anderen Rechner (z. B. hier gebaut,

@@ -188,7 +188,7 @@ struct ProfileTests {
 
     @Test("Hinterlegtes Vergleichsprofil ist gültig")
     func exampleProfile() throws {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let profile = try RunProfileStore.load(from: root.appendingPathComponent("Profiles/CoreTests/vergleich.json"))
         #expect(profile.name == "Vergleich bis 1000")
         #expect(profile.run.ranges == [.init(start: 1, end: 1_000)])
@@ -281,7 +281,7 @@ struct ProfileTests {
 
 /// Alle Profildateien unter `Profiles/`, relativ zu diesem Ordner; neue Dateien werden automatisch geprüft.
 private let storedProfilePaths: [String] = {
-    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("Profiles")
     let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?
         .compactMap { $0 as? URL }.filter { $0.pathExtension == "json" } ?? []
@@ -295,7 +295,7 @@ func storedProfilesFound() {
 
 @Test("Alle hinterlegten Profile verwenden das aktuelle Format", arguments: storedProfilePaths)
 func storedProfiles(path: String) throws {
-    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     let url = root.appendingPathComponent("Profiles/\(path)")
     let data = try Data(contentsOf: url)
     let profile = try RunProfileStore.decode(data)

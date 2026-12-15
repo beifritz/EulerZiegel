@@ -393,6 +393,9 @@ Sources/
 ├── CLI/        Kommandozeilenbedienung
 ├── GUI/        SwiftUI-Oberfläche und Ansichtsmodell
 └── Configuration/  Gemeinsame JSON-Profile und SQLite-Ergebnisablage für CLI und GUI
+Tests/
+├── UnitTests/         Target EulerZiegelCoreTests (Swift Testing)
+└── PerformanceTests/  Target EulerZiegelPerformanceTests (XCTest-Messungen)
 ```
 
 Die sechs Suchwege sind nach Algorithmus und Modus benannt: `EuclidDirectSearch`,
