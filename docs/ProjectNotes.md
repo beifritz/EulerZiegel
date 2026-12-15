@@ -19,14 +19,11 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
    v0.5.0 bewerten [VI]. [CA] Vorläufig akzeptieren oder die Speicherzugriffe
    der Spezialisierung für `RuntimeHooks` weiter untersuchen
    (siehe [Messungen](Forschungslog.md)).
-2. `sidePairCapacity` (Add-on und Profilfeld) messen: Bringt die Vorabbelegung
-   noch etwas? Sonst entfernen. Dabei die doppelte Prüfung `≥ 0` in Profil und
-   Core auflösen (nur der Core prüft).
-3. Filterzähler-Beschreibungen je Suchweg: Bedeutung der Zähler im Suchweg-Typ
+2. Filterzähler-Beschreibungen je Suchweg: Bedeutung der Zähler im Suchweg-Typ
    statt in `FilterStatisticsText`.
-4. Coverage-Lauf über die Unit-Tests: Zweige finden, die nur Tests durchlaufen
+3. Coverage-Lauf über die Unit-Tests: Zweige finden, die nur Tests durchlaufen
    (Ergänzung zur Symbolanalyse „Zombies“).
-5. Danach Meilenstein 0.7.0 nach `main` (Ablauf laut AGENTS.md).
+4. Danach Meilenstein 0.7.0 nach `main` (Ablauf laut AGENTS.md).
 
 ## Backlog
 

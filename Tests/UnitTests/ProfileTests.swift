@@ -376,9 +376,26 @@ func sidePairCapacitySetting() throws {
     profile.addOns.path.sidePairCapacity = 12
     #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)).addOns.path.sidePairCapacity == 12)
     #expect(try CLIOptions.parse(["--side-pair-capacity", "0"]).profile.addOns.path.sidePairCapacity == 0)
-    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--side-pair-capacity", "-1"]) }
+    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--side-pair-capacity", "abc"]) }
+    do {
+        _ = try CLIOptions.parse(["--side-pair-capacity", "-1"])
+        Issue.record("Negative Reservierung in der CLI akzeptiert")
+    } catch let error as ProfileError {
+        #expect(error.message == BrickSearchError.invalidSidePairCapacity.localizedDescription)
+    }
     profile.addOns.path.sidePairCapacity = -1
-    #expect(throws: ProfileError.self) { try profile.validate() }
+    for enabled in [true, false] {
+        profile.addOns.enabled = enabled
+        #expect(throws: BrickSearchError.invalidSidePairCapacity) {
+            try profile.coreAddOns().validate()
+        }
+        do {
+            try profile.validate()
+            Issue.record("Negative Reservierung im Profil akzeptiert")
+        } catch let error as ProfileError {
+            #expect(error.message == BrickSearchError.invalidSidePairCapacity.localizedDescription)
+        }
+    }
     let old = """
     {"name":"Alt","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"ranges":[{"start":1,"end":100}]}}
     """

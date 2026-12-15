@@ -279,11 +279,9 @@ struct RunProfile: Codable, Equatable, Sendable {
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw ProfileError(message: "Bitte einen Profilnamen angeben.")
         }
-        guard addOns.path.sidePairCapacity >= 0 else {
-            throw ProfileError(message: "Die Seitenpaar-Reservierung darf nicht negativ sein.")
-        }
-        let selection = try run.selection
         do {
+            try coreAddOns().validate()
+            let selection = try run.selection
             // Untergrenze aller Kanten ist `minEdge`; die Obergrenze folgt aus der Auswahl.
             return try BrickSearchConfiguration(
                 from: run.minEdge, to: selection.map(\.upperBound).max() ?? run.minEdge,

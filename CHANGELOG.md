@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Die Seitenpaar-Reservierung bleibt mit Standard 0 erhalten [VI]. Euklid und Gauß
+  profitieren in den Messläufen von vorab reservierten Plätzen. CLI, Profil und Suche
+  verwenden dieselbe Prüfung in `BrickSearchAddOns.validate()` im Core.
+
 - Euklid SidePairs mit v0.5.0 je Add-on verglichen. Die zusätzlichen Instruktionen
   betreffen die gemeinsame Schleife mit `RuntimeHooks`. Vier Varianten des
   Indexzugriffs brachten keinen verlässlichen Zeitgewinn im Standardlauf.
