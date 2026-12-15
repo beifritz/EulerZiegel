@@ -1,7 +1,7 @@
 # Gauß-Auswertung: Flächenerzeuger primitiver Euler-Ziegel
 
 Stand 2026-12-10, entstanden auf `experiment/gauss` (nach `develop` übernommen). Programm:
-[`GaussAuswertung.swift`](GaussAuswertung.swift) (Core-Quellen mit `swiftc -O`).
+[`GaussAuswertung.swift`](GaussAuswertung.swift) (Core-Quellen und `Tests/UnitTests/GaussianAnalysis.swift` mit `swiftc -O`).
 Alle Aussagen sind **Beobachtungen** für die genannten Grenzen, keine Beweise.
 
 ## Vorgehen

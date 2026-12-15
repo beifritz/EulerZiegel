@@ -402,7 +402,7 @@ Sources/
 │   ├── Algorithms/  Suchwege je Verfahren mit eigener Mathematik und Optionsachsen
 │   │   ├── Euclid/      direkt, SidePairs, Erzeugungsquellen, EuclidParameters, EuclidLegPairGenerator
 │   │   ├── BruteForce/  direkt, SidePairs, Filter
-│   │   └── Gaussian/    direkt, SidePairs, Strategien, GaussInt, GaussianFaceGenerator
+│   │   └── Gaussian/    direkt, SidePairs, Strategien, GaussInt
 │   ├── Search/  SearchPath, SearchDispatcher, RangeExecutor, SearchHooks und SidePairTable
 │   ├── AddOns/  Add-ons und RuntimeHooks
 │   └── Math/    Gemeinsame Zahlentheorie: LegPair, Side, MathHelpers, SegmentedFactorSieve

@@ -5,8 +5,9 @@
 // Bau und Lauf aus dem Repository-Wurzelverzeichnis:
 //   mkdir -p /tmp/gauss-auswertung
 //   cp docs/Experimente/GaussAuswertung.swift /tmp/gauss-auswertung/main.swift
+//   grep -v '@testable import' Tests/UnitTests/GaussianAnalysis.swift > /tmp/gauss-auswertung/analyse.swift
 //   swiftc -O -module-name EulerZiegelCore $(find Sources/Core -name '*.swift') \
-//       /tmp/gauss-auswertung/main.swift -o /tmp/gauss-auswertung/auswertung
+//       /tmp/gauss-auswertung/analyse.swift /tmp/gauss-auswertung/main.swift -o /tmp/gauss-auswertung/auswertung
 //   /tmp/gauss-auswertung/auswertung [obergrenze]
 
 import Foundation
@@ -87,7 +88,7 @@ for (index, brick) in bricks.enumerated() {
 
 // Grundlinie: alle primitiven Kathetenpaare mit größerer Kathete bis zur Grenze.
 var baseline = Statistics()
-for pair in try EuclidSidePairSearch.primitivePairs(maxEdge: upper) {
+for pair in try EuclidSidePairSearch.primitivePairs(maxEdge: upper, source: EuclidAllN.self) {
     guard let face = GaussianFaceGenerator(legs: pair) else { preconditionFailure() }
     precondition(face.scale == 1)
     baseline.add(face.generator, face.primeFactors)

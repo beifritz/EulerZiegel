@@ -333,7 +333,7 @@ func directEuclidParameterUpperBound() throws {
                 if squares.contains(high * high + low * low) { expected.insert([high, low]) }
             }
         }
-        let actual = try EuclidSidePairSearch.primitivePairs(maxEdge: maximum)
+        let actual = try EuclidSidePairSearch.primitivePairs(maxEdge: maximum, source: EuclidAllN.self)
         #expect(Set(actual.map { [$0.high.value, $0.low.value] }) == expected)
         #expect(actual.count == expected.count)
     }

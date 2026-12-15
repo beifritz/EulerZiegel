@@ -256,7 +256,7 @@ func bufferedRowsArePublished() async throws {
     model.scan()
     await model.scanTask?.value
     #expect(model.rows.map(\.brick) == [first, second, third])
-    #expect(model.totalBrickCount == 3)
+    #expect(model.receivedBrickCount == 3)
     #expect(model.progress == 1)
 }
 

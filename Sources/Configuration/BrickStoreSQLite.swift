@@ -419,11 +419,6 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
         return try brickRows("SELECT a, b, c FROM findings WHERE series_id = ? ORDER BY a, b, c", [.int(id)])
     }
 
-    /// Alle verschiedenen primitiven Ziegel der Ablage, aufsteigend.
-    func allBricks() throws -> [Brick] {
-        try brickRows("SELECT a, b, c FROM bricks ORDER BY a, b, c")
-    }
-
     /// Prüfergebnisse einer Reihe in Ablagereihenfolge.
     func checks(series name: String) throws -> [(run: UUID, check: BrickSearchCheck)] {
         guard let id = try seriesID(name) else { return [] }

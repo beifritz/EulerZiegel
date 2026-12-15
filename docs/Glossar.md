@@ -25,7 +25,7 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - SegmentedFactorSieve: Internes segmentiertes Sieb des Eratosthenes mit vollständiger Primfaktorzerlegung je Wert eines Bereichs.
 - Gaußsche Primzahl: Unzerlegbare Gaußsche Zahl; über 2 liegt `1 + i`, `p ≡ 3 mod 4` bleibt prim, `p ≡ 1 mod 4` zerfällt in `x + y·i` und `y + x·i` mit `x² + y² = p`.
 - Einheit: Gaußsche Zahl der Norm 1 (`1, i, −1, −i`); Zerlegungen gelten bis auf eine Einheit `u`.
-- GaussianFaceGenerator: Interne Herkunft einer Ziegelfläche: Kathetenpaar, `k`, Erzeuger `w`, Einheit und Gaußsche Primzerlegung von `w`; `Brick.gaussianFaceGenerators` liefert sie für alle drei Flächen.
+- GaussianFaceGenerator: Interne Herkunft einer Ziegelfläche: Kathetenpaar, `k`, Erzeuger `w`, Einheit und Gaußsche Primzerlegung von `w`; `Brick.gaussianFaceGenerators` liefert sie für alle drei Flächen (Analysewerkzeug im Test-Target, `Tests/UnitTests/GaussianAnalysis.swift`).
 
 - Algorithmus: `euclid`, `brute-force` oder `gaussian`; unabhängig vom Ausführungsmodus; Optionen je Verfahren (Euklid `generator`, Brute Force `parity`/`residues`, Gauß `masks`/`factors`).
 - Ausführungsmodus: `direct` prüft je größter Kante die Partner unmittelbar ohne Seitenpaartabelle, `side-pairs` trägt Paare in eine Seitenpaartabelle mit integrierter Ziegelprüfung ein. Standard ist Gauß direkt. Ohne Modus gilt der bevorzugte Weg (`PreferredSearchPath`), bei Euklid und Brute Force jeweils SidePairs. Unabhängige Referenz ist `brute-force/direct`.
@@ -42,7 +42,7 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - Dev-Datenbank: `<Projekt>/Daten/dev.sqlite` für `develop` und Experimente ohne Schemaänderung; von git ausgenommen, von den CLI-Schemes über `EULERZIEGEL_STORE` gesetzt.
 - Fund: Zuordnung eines primitiven Ziegels zu der Reihe und dem Bereich, in dem ein Suchlauf ihn gefunden hat (Tabelle `findings`); jeder Ziegel steht einmal in `bricks`.
 - Prüflauf: Lauf eines Prüfverfahrens, das abgelegte Bereiche einer Reihe nachrechnet und je Bereich mit dem Bestand vergleicht (`StoredCheck`, CLI `--check`); abgelegt wird nur das Ergebnis (`BrickSearchCheck`: übereinstimmend oder fehlende/überzählige Ziegel), nicht die Funde des Prüfers.
-- Ergebnisreihe: Suchweg, vollständige Optionen und globale Untergrenze (`BrickSearchContract.series`); Läufe derselben Reihe setzen einen Bestand fort, die Obergrenze darf wachsen (`canContinue`).
+- Ergebnisreihe: Suchweg, vollständige Optionen und globale Untergrenze (`BrickSearchContract.series`); Läufe derselben Reihe setzen einen Bestand fort, die Obergrenze darf wachsen.
 - Abdeckung: Abgeschlossene Bereiche größter Kanten (`BrickSearchCoverage`); Lücken ergeben sich aus diesen Grenzen, nicht aus einer Sortierung.
 - Lauf: Einzelne Ausführung mit Kennung, Profilname, Suchvertrag, Git-Stand des Builds (`EulerCore.gitRevision`), Start, Dauer und Status (`BrickSearchRun`); abgelegte Bereiche verweisen darauf.
 - Paritätsfilter (`parity`): Vermeidet bei Brute Force zwei ungerade Kanten; der direkte Weg verwendet Paritätsschritte, die Filterstatistik zählt die dabei übersprungenen Paare als Kandidat und Paritätsablehnung.
