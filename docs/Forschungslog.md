@@ -50,6 +50,8 @@ Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Bewei
   Keine Variante verbessert die Standardlaufzeit verlässlich. Die Schleife bleibt
   unverändert. Die beobachteten Speicherzugriffe erklären einen Teil der
   Mehrinstruktionen, die Ursache der Wandzeitschwankungen ist nicht isoliert.
+- [VI] Die Laufzeitregression gegenüber v0.5.0 bei Euklid SidePairs mit Add-ons
+  ist vorläufig akzeptiert. Die Untersuchung ruht.
 
 ## 2026-12-15 – Euklid SidePairs nach einzelnen Add-ons
 

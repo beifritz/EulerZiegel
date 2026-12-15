@@ -15,15 +15,11 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
-1. Euklid/SidePairs mit Add-ons: verbleibenden Laufzeitunterschied gegenüber
-   v0.5.0 bewerten [VI]. [CA] Vorläufig akzeptieren oder die Speicherzugriffe
-   der Spezialisierung für `RuntimeHooks` weiter untersuchen
-   (siehe [Messungen](Forschungslog.md)).
-2. Filterzähler-Beschreibungen je Suchweg: Bedeutung der Zähler im Suchweg-Typ
+1. Filterzähler-Beschreibungen je Suchweg: Bedeutung der Zähler im Suchweg-Typ
    statt in `FilterStatisticsText`.
-3. Coverage-Lauf über die Unit-Tests: Zweige finden, die nur Tests durchlaufen
+2. Coverage-Lauf über die Unit-Tests: Zweige finden, die nur Tests durchlaufen
    (Ergänzung zur Symbolanalyse „Zombies“).
-4. Danach Meilenstein 0.7.0 nach `main` (Ablauf laut AGENTS.md).
+3. Danach Meilenstein 0.7.0 nach `main` (Ablauf laut AGENTS.md).
 
 ## Backlog
 
