@@ -9,12 +9,11 @@ private func brick(_ a: Edge, _ b: Edge, _ c: Edge) throws -> Brick {
 
 @Suite("Prüfergebnis je Bereich")
 struct BrickSearchCheckTests {
-    @Test("Übereinstimmung, fehlende und überzählige Ziegel; Reihenfolge und Skalierungen ohne Einfluss")
+    @Test("Übereinstimmung, fehlende und überzählige Ziegel; Reihenfolge ohne Einfluss")
     func compare() throws {
         let first = try brick(240, 117, 44)
         let second = try brick(275, 252, 240)
-        let scaled = try brick(480, 234, 88)
-        let match = BrickSearchCheck(edges: 1...300, stored: [first, second], found: [second, scaled, first])
+        let match = BrickSearchCheck(edges: 1...300, stored: [first, second], found: [second, first])
         #expect(match.isMatch && match.stored == 2)
 
         let missing = BrickSearchCheck(edges: 1...300, stored: [first], found: [second, first])

@@ -214,7 +214,6 @@ private struct BrickDetails: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Kanten: \(row.a, format: .number) × \(row.b, format: .number) × \(row.c, format: .number)")
-                    Text(row.brick.isPrimitive ? "Primitiv (ggT = 1)" : "Skalierung (ggT > 1)")
                     Text("Form a:b:c ≈ 1 : \(row.relativeB.formatted(.number.precision(.fractionLength(6)))) : \(row.relativeC.formatted(.number.precision(.fractionLength(6))))")
                     Text("Volumen: \(row.volume.formatted(.number.precision(.fractionLength(0))))")
                     DisclosureGroup("Diagonalen (Näherungswerte)") {

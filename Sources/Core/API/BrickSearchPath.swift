@@ -167,7 +167,7 @@ extension BrickSearchAddOns {
     /// Der vollständige `switch` erzwingt beim Kompilieren einen Fall für jedes neue Add-on.
     /// - Parameter addOn: Add-on.
     /// - Returns: Schalterwert, Fortschrittsobjekt vorhanden bzw. Reservierung größer 0.
-    public func isSwitchedOn(_ addOn: BrickSearchAddOn) -> Bool {
+    func isSwitchedOn(_ addOn: BrickSearchAddOn) -> Bool {
         switch addOn {
         case .cancellation: cancellation
         case .progress: progress != nil

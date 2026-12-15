@@ -4,6 +4,21 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Core-Vertrag festgelegt und in der README beschrieben [VI]: Der Core nimmt Konfiguration
+  und Add-ons an und liefert Bereichsergebnisse mit primitiven Ziegeln, Rohzahlen,
+  Fortschritt, Suchweg-Beschreibungen, Suchvertrag, Abdeckung und Vergleich.
+- Ablage-Protokolle `BrickSearchStore` und `BrickSearchCheckStore` sowie die Laufdaten
+  `BrickSearchRun` und `BrickSearchRunStatus` liegen jetzt in `Sources/Configuration`
+  (`BrickSearchStore.swift`); der Core nutzte sie nie selbst. Im Core bleiben
+  `BrickSearchCoverage`, `BrickSearchCheck`, `BrickSearchStoreError`, `series` und
+  `remaining(after:)` (Datei `BrickSearchCoverage.swift`).
+- `Brick.volume` entfällt; die GUI berechnet das Volumen selbst (`BrickRow.volume`).
+  Die Detailzeile „Primitiv/Skalierung“ entfällt, weil alle Ziegel primitiv sind; ebenso
+  der Primitiv-Filter beim Ablegen und in `BrickSearchCheck`.
+- Intern statt öffentlich: `Triplet`, `Brick.triplets`, `BrickSearchCoverage.missing(in:)`,
+  `BrickSearchContract.canContinue`, `BrickSearchAddOns.isSwitchedOn`. Entfernt:
+  `BrickSearchConfiguration.isPartial` (nur von Tests genutzt).
+
 ## [0.6.0] - 2026-12-15
 
 - Version 0.6.0 (Build 10) für den geprüften Meilenstein vorbereitet [VI]. Minor-Sprung,

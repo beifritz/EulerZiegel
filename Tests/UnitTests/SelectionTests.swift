@@ -34,7 +34,7 @@ struct SelectionTests {
         let selected = try BrickSearchConfiguration(from: test.edges.lowerBound, to: test.edges.upperBound,
                                                     algorithm: test.path.algorithm, mode: test.path.mode, options: test.options,
                                                     rangeSize: 37, selection: test.selection)
-        #expect(selected.isPartial)
+        #expect(selected.selection != [selected.edges])
         #expect(selected.contract == full.contract)
 
         var bricks: [Brick] = []
@@ -65,9 +65,8 @@ struct SelectionTests {
     func defaultSelection() throws {
         let configuration = try BrickSearchConfiguration(from: 5, to: 250, rangeSize: 100)
         #expect(configuration.selection == [5...250])
-        #expect(!configuration.isPartial)
         #expect(Array(configuration.workRanges) == [5...104, 105...204, 205...250])
-        #expect(try BrickSearchConfiguration(from: 5, to: 250, selection: [5...250]).isPartial == false)
+        #expect(try BrickSearchConfiguration(from: 5, to: 250, selection: [5...250]).selection == [5...250])
     }
 
     @Test("Ungültige Auswahl wird abgelehnt", arguments: [

@@ -288,7 +288,7 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
             guard overlapping == 0 else { throw BrickSearchStoreError.overlappingRange(batch.edges) }
             try execute("INSERT INTO ranges (series_id, start_edge, end_edge, run_id) VALUES (?, ?, ?, ?)",
                         [.int(series), .int(batch.edges.lowerBound), .int(batch.edges.upperBound), .text(run.uuidString)])
-            for brick in batch.bricks where brick.isPrimitive {
+            for brick in batch.bricks {
                 try execute("INSERT OR IGNORE INTO bricks (a, b, c) VALUES (?, ?, ?)", [.int(brick.a), .int(brick.b), .int(brick.c)])
                 try execute("INSERT INTO findings (series_id, a, b, c, range_start) VALUES (?, ?, ?, ?, ?)",
                             [.int(series), .int(brick.a), .int(brick.b), .int(brick.c), .int(batch.edges.lowerBound)])

@@ -189,8 +189,7 @@ Erste, Zurück, Weiter und Letzte blättern durch alle Ergebnisse.
 Die Sortierung gilt für das gesamte Ergebnis. Beim Seitenwechsel
 wird die Auswahl aufgehoben; ein neuer Lauf leert Ergebnisse und Auswahl.
 Eine ausgewählte Zeile zeigt
-Primitivität, Kantenverhältnisse und Volumen (exakt mit `Decimal` im zulässigen
-Suchbereich). Aufklappbare Diagonalen sind Näherungswerte, keine Prüfung auf
+Kantenverhältnisse und Volumen (in der GUI exakt mit `Decimal` berechnet). Aufklappbare Diagonalen sind Näherungswerte, keine Prüfung auf
 ganzzahlige Raumdiagonalen.
 Die GUI startet mit Euklid/SidePairs und dem Bereich `1...1000`.
 
@@ -287,11 +286,13 @@ Bereiche je Reihe, Funde außerhalb ihres Bereichs, Prüfungen passend zu Bereic
 Prüflauf, fehlende Verweise und ob jeder Ziegel ein primitiver Euler-Ziegel ist;
 Änderungen von Hand, die diese Regeln verletzen, werden so erkannt.
 
-Der Core legt dafür nur den Vertrag fest (`BrickSearchStore`, `BrickSearchCheckStore`,
-`BrickSearchCoverage`, `BrickSearchRun`, `BrickSearchCheck`,
-`BrickSearchConfiguration.remaining(after:)`); die SQLite-Ablage (`BrickStoreSQLite`,
-über das in macOS enthaltene `SQLite3`), der Ablageort (`StoreLocation`) und die
-gemeinsamen Abläufe (`StoredSearch`, `StoredCheck`) liegen in `Sources/Configuration`. Weitere Speichertechniken, etwa
+Der Core liefert dafür nur Suchvertrag, Reihenname, Abdeckung und Vergleich
+(`BrickSearchContract.series`, `BrickSearchCoverage`, `BrickSearchCheck`,
+`BrickSearchConfiguration.remaining(after:)`). Die Ablage-Protokolle
+(`BrickSearchStore`, `BrickSearchCheckStore`), die Laufdaten (`BrickSearchRun`), die
+SQLite-Ablage (`BrickStoreSQLite`, über das in macOS enthaltene `SQLite3`), der
+Ablageort (`StoreLocation`) und die gemeinsamen Abläufe (`StoredSearch`, `StoredCheck`)
+liegen in `Sources/Configuration`. Weitere Speichertechniken, etwa
 MariaDB, setzen dasselbe Protokoll um.
 
 Den Git-Stand (`EulerCore.gitRevision`, z. B. `v0.2.2-119-gbd00f6dabe52-dirty`) schreibt
@@ -426,9 +427,26 @@ an; große Bereichsgrößen und viele Worker können entsprechend viel Speicher 
 Die Vorbereitung erfolgt beim Start der Batch-Folge; die Suchwege werden nicht
 vorab ausgeführt. `batches` liefert die Ergebnisse bereichsweise.
 
-`Triplet` beschreibt zwei geprüfte Katheten und ihre ganzzahlige Hypotenuse.
-Ein `Brick` prüft bei öffentlicher Initialisierung seine Flächen und stellt ihre
-Tripel in der Reihenfolge AB, AC, BC als Liste bereit.
+Ein `Brick` prüft bei öffentlicher Initialisierung seine drei Flächen (intern über
+`Triplet`: zwei Katheten mit ganzzahliger Hypotenuse).
+
+### Vertrag des Core
+
+Der Core rechnet nur, was Suche und Ergebnisreihe brauchen; Darstellung, Auswertung
+und Speicherung liegen außerhalb.
+
+| Richtung | Inhalt |
+| --- | --- |
+| Eingang | `BrickSearchConfiguration` (Kantengrenzen, Auswahl, Suchweg, Optionen, Worker, Bereichsgröße) und `BrickSearchAddOns` |
+| Ergebnis | `EulerCore.batches`: je Bereich primitive `Brick` (a > b > c), optional Tripelzahl und Filterzähler als Rohzahlen, Suchvertrag |
+| Laufzeit | `BrickSearchProgress.Snapshot`: Anteile, Bereichszahlen, Dauern |
+| Beschreibung | `BrickSearchPath.all`: Kennung, Optionsachsen, Add-ons, Fähigkeiten, Kurzbeschreibung und Phasennamen |
+| Prüfung | `BrickSearchError`, `EulerCore.maximumEdge`, `version`, `gitRevision` |
+| Reihen | `BrickSearchContract` mit `series`, `BrickSearchCoverage`, `remaining(after:)`, `BrickSearchCheck` |
+
+Außerhalb berechnet: Vielfache (`Brick.multiples(upTo:)` als Hilfe), Volumen,
+Diagonal-Näherungen, Anteile und Texte der Filterstatistik, Formatierung, Profile,
+Laufdaten und Ablage.
 
 `Edge` bezeichnet Kantenwerte und ist ein öffentlicher Alias für `Int`;
 `SquareSum` bezeichnet intern Flächenquadrate und ist ein Alias für `UInt64`.

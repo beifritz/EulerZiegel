@@ -69,8 +69,6 @@ public struct BrickSearchConfiguration: Sendable {
     public var rangeSize: Int { parallel.rangeSize }
     let parallel: RangeConfiguration
 
-    /// Ob nur ein Teil der globalen Grenzen gesucht wird.
-    public var isPartial: Bool { selection != [edges] }
 
     /// Erstellt einen geprüften Suchauftrag, bevor ein geschlossener Bereich gebildet wird.
     /// - Parameters:
