@@ -4,6 +4,19 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-15
+
+- Version 0.4.0 (Build 8) für den geprüften Meilenstein vorbereitet [VI]. Minor-Sprung,
+  weil CLI und Profilformat inkompatibel geändert sind (`--start`/`--end` entfallen,
+  `run.ranges` Pflicht). Diagramme unter `docs/diagramme/core/` mit dem Code abgeglichen,
+  keine Änderung nötig.
+- Prüfung 0.4.0: Alle vier App- und CLI-Schemes bauen ohne Warnungen; 401 Unit-Tests
+  grün; Kontrollwerte bis 10 Mio. für Euklid und Gauß (je direct und side-pairs) 180.953
+  Ziegel und 26.809.924 Tripel, Brute Force bis 20.000 320 Ziegel wie Euklid.
+  Perf-Suite: alle Tests in ihrer Toleranz außer `testEuclidSidePairsBerggren` (+16 %,
+  erlaubt 15 %); die Release-CLI ist gegenüber dem Baseline-Stand `22398fb` bei allen drei
+  Euklid-Erzeugern bis 10 Mio. gleich schnell (±0,5 %), also Messstreuung im Testlauf.
+
 - Testordner unter `Tests/` [VI]: `CoreTests` → `Tests/UnitTests`,
   `EulerZiegelPerformanceTests` → `Tests/PerformanceTests`; Target- und Scheme-Namen
   unverändert. Tests, die den Projektordner über `#filePath` bestimmen, gehen eine Ebene
