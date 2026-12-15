@@ -16,7 +16,7 @@ import Testing
     #expect(perfectSquareRoot(root * root) == Int(root))
     #expect(perfectSquareRoot(root * root - 1) == nil)
     #expect(perfectSquareRoot(root * root + 1) == nil)
-    #expect(throws: BrickSearchError.invalidEdgeRange) {
+    #expect(throws: BrickSearchError.invalidEdgeRange(start: 1, end: maximum + 1)) {
         try BrickSearchConfiguration(from: 1, to: maximum + 1)
     }
 }
@@ -143,7 +143,7 @@ struct CoreIntegrationTests {
     @Test("Ungültige Grenzen werden geworfen statt einen Range-Trap auszulösen",
           arguments: [(0, 10), (10, 1), (1, Int.max)])
     func invalidBounds(bounds: (Edge, Edge)) {
-        #expect(throws: BrickSearchError.invalidEdgeRange) {
+        #expect(throws: BrickSearchError.invalidEdgeRange(start: bounds.0, end: bounds.1)) {
             try BrickSearchConfiguration(from: bounds.0, to: bounds.1)
         }
     }
@@ -315,8 +315,8 @@ struct SearchCountTests {
         #expect(result.tripletCount == usableTriplets.count)
     }
 
-    @Test("Leere und ungültige Euclid-Bereiche liefern null Tripel",
-          arguments: [(1, 2), (0, 10), (10, 1)])
+    @Test("Leere Euclid-Bereiche liefern null Tripel",
+          arguments: [(1, 2), (1, 1), (4, 4)])
     func emptyCounts(bounds: (Edge, Edge)) throws {
         let result = try EuclidDirectSearch.buildBricks(aStart: bounds.0, aEnd: bounds.1)
         #expect(result.bricks.isEmpty)
@@ -326,29 +326,13 @@ struct SearchCountTests {
 
 @Suite("Euler-Ziegel")
 struct BrickTests {
-    @Test("Flächentripel eines bekannten Ziegels")
-    func faceTriplets() throws {
-        let brick = try #require(Brick(a: 44, b: 240, c: 117))
-        let triplets = brick.triplets
-        #expect(triplets.count == 3)
-        #expect(triplets[0].high == 240 && triplets[0].low == 117 && triplets[0].hypotenuse == 267)
-        #expect(triplets[1].high == 240 && triplets[1].low == 44 && triplets[1].hypotenuse == 244)
-        #expect(triplets[2].high == 117 && triplets[2].low == 44 && triplets[2].hypotenuse == 125)
-    }
-
-    @Test("Tripel prüfen Eingaben und ordnen Katheten")
-    func tripletValidation() throws {
-        let triple = try #require(Triplet(3, 4))
-        #expect(triple == Triplet(4, 3))
-        #expect(triple.high == 4 && triple.low == 3 && triple.hypotenuse == 5)
-        #expect(Triplet(1, 1) == nil)
-        #expect(Triplet(0, 4) == nil)
-        #expect(Triplet(-3, 4) == nil)
-        #expect(Triplet(Int.min, Int.max) == nil)
-        #expect(Triplet(EulerCore.maximumEdge + 1, 1) == nil)
-        #expect(Triplet(EulerCore.maximumEdge, EulerCore.maximumEdge) == nil)
-        let scale = EulerCore.maximumEdge / 4
-        #expect(Triplet(3 * scale, 4 * scale)?.hypotenuse == 5 * scale)
+    @Test("Öffentlicher Initializer prüft Kantengrenzen")
+    func brickBounds() {
+        #expect(Brick(a: 44, b: 240, c: 117) == Brick(a: 240, b: 117, c: 44))
+        #expect(Brick(a: 0, b: 240, c: 117) == nil)
+        #expect(Brick(a: -44, b: 240, c: 117) == nil)
+        #expect(Brick(a: Int.min, b: Int.max, c: 1) == nil)
+        #expect(Brick(a: EulerCore.maximumEdge + 1, b: 240, c: 117) == nil)
     }
 
     @Test("Öffentlicher Initializer lehnt ungültige Ziegel ab")

@@ -55,12 +55,16 @@ public struct BrickSearchAddOns: Sendable {
 
 /// Konfigurationsfehler der asynchronen Suche; Abbruch wirft separat CancellationError.
 public enum BrickSearchError: LocalizedError, Equatable, Sendable {
-    /// Die globalen Kantengrenzen sind ungültig.
-    case invalidEdgeRange
+    /// Die globalen Kantengrenzen sind ungültig (`start < 1`, `end < start` oder `end > maximumEdge`).
+    case invalidEdgeRange(start: Edge, end: Edge)
     /// Workerzahl oder Bereichsgröße ist nicht positiv.
     case invalidParallelConfiguration
-    /// Die Bereichsauswahl ist leer, liegt außerhalb der Grenzen oder ist nicht aufsteigend disjunkt.
-    case invalidSelection
+    /// Die Bereichsauswahl ist leer.
+    case emptySelection
+    /// Ein ausgewählter Bereich liegt nicht innerhalb der globalen Grenzen.
+    case selectionOutsideEdges(ClosedRange<Edge>, edges: ClosedRange<Edge>)
+    /// Zwei aufeinanderfolgende Bereiche sind nicht aufsteigend oder überlappen sich.
+    case overlappingSelection(ClosedRange<Edge>, ClosedRange<Edge>)
     /// Die Reservierungsgröße ist negativ.
     case invalidSidePairCapacity
     /// Für Verfahren und Ausführungsart gibt es keinen Suchweg.
@@ -73,9 +77,14 @@ public enum BrickSearchError: LocalizedError, Equatable, Sendable {
     /// Verständliche Erklärung einer ungültigen Suchkonfiguration.
     public var errorDescription: String? {
         switch self {
-        case .invalidEdgeRange: "Kanten müssen zwischen 1 und \(EulerCore.maximumEdge) liegen; Ende muss mindestens Start sein."
+        case .invalidEdgeRange(let start, let end):
+            "Kanten \(start)...\(end): Kanten müssen zwischen 1 und \(EulerCore.maximumEdge) liegen; Ende muss mindestens Start sein."
         case .invalidParallelConfiguration: "Workerzahl und Bereichsgröße müssen größer als null sein."
-        case .invalidSelection: "Ausgewählte Bereiche müssen innerhalb von Start und Ende liegen, aufsteigend sortiert sein und dürfen sich nicht überlappen."
+        case .emptySelection: "Mindestens einen Bereich angeben."
+        case .selectionOutsideEdges(let range, let edges):
+            "Bereich \(range.lowerBound)...\(range.upperBound) liegt außerhalb der Kantengrenzen \(edges.lowerBound)...\(edges.upperBound) (kleinste Kante bis Obergrenze)."
+        case .overlappingSelection(let first, let second):
+            "Bereiche \(first.lowerBound)...\(first.upperBound) und \(second.lowerBound)...\(second.upperBound) müssen aufsteigend sein und dürfen sich nicht überlappen."
         case .invalidSidePairCapacity: "Die Seitenpaar-Reservierung darf nicht negativ sein."
         case .unsupportedPath(let path): "Suchweg \(path) existiert nicht."
         case .unknownOption(let key, let path):

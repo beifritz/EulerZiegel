@@ -427,8 +427,9 @@ an; große Bereichsgrößen und viele Worker können entsprechend viel Speicher 
 Die Vorbereitung erfolgt beim Start der Batch-Folge; die Suchwege werden nicht
 vorab ausgeführt. `batches` liefert die Ergebnisse bereichsweise.
 
-Ein `Brick` prüft bei öffentlicher Initialisierung seine drei Flächen (intern über
-`Triplet`: zwei Katheten mit ganzzahliger Hypotenuse).
+Ein `Brick` prüft bei öffentlicher Initialisierung Kantengrenzen und seine drei Flächen.
+Kantengrenzen `1 ≤ Kante ≤ maximumEdge` prüft der Core nur an der Grenze
+(`BrickSearchConfiguration`, `Brick(a:b:c:)`); innen gelten sie als Vorbedingung.
 
 ### Vertrag des Core
 
@@ -507,7 +508,10 @@ bei direkter Brute Force ist es `nil`.
 Bereichsauswahl: `BrickSearchConfiguration(…, selection: [201...300, 801...1000])`
 sucht nur diese Bereiche größter Kanten. Die Bereiche liegen innerhalb der
 globalen Grenzen, sind aufsteigend und überlappen nicht (angrenzend ist erlaubt);
-sonst folgt `BrickSearchError.invalidSelection`. Die globale Untergrenze gilt
+sonst folgt `BrickSearchError.emptySelection`, `.selectionOutsideEdges` oder
+`.overlappingSelection` mit den betroffenen Bereichen. Profil und CLI prüfen die Auswahl
+nicht selbst, sondern geben diese Meldungen weiter (nur `start ≤ end` je Bereich
+prüft das Profil, weil sonst kein Bereich entsteht). Die globale Untergrenze gilt
 weiter für die kleineren Kanten: Bei `1...1000` liefert die Auswahl `201...300`
 auch `(240, 117, 44)`. Suchvertrag und Vorbereitung bleiben global; jeder
 ausgewählte Bereich wird ab seiner Untergrenze in Stücke zu `rangeSize` zerlegt,
