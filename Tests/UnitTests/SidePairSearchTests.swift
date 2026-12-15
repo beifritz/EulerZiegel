@@ -86,9 +86,9 @@ private func reference(_ range: ClosedRange<Edge>) -> [Brick] {
 }
 
 @Test func inputValidation() throws {
-    #expect(throws: BrickSearchError.invalidEdgeRange) { try BrickSearchConfiguration(from: 0, to: 10) }
+    #expect(throws: BrickSearchError.invalidEdgeRange(start: 0, end: 10)) { try BrickSearchConfiguration(from: 0, to: 10) }
     #expect(throws: Never.self) { try BrickSearchConfiguration(from: 1, to: Int(Int32.max)) }
-    #expect(throws: BrickSearchError.invalidEdgeRange) { try BrickSearchConfiguration(from: 1, to: EulerCore.maximumEdge + 1) }
+    #expect(throws: BrickSearchError.invalidEdgeRange(start: 1, end: EulerCore.maximumEdge + 1)) { try BrickSearchConfiguration(from: 1, to: EulerCore.maximumEdge + 1) }
     #expect(throws: BrickSearchError.invalidParallelConfiguration) { try RangeConfiguration(rangeSize: 0, maximumConcurrentTasks: 1) }
     #expect(throws: BrickSearchError.invalidParallelConfiguration) { try RangeConfiguration(rangeSize: 1, maximumConcurrentTasks: 0) }
 }
@@ -98,7 +98,7 @@ func sharedEdgeLimit() throws {
     let maximum = CoreGlobal.maximumEdge
     #expect(EulerCore.maximumEdge == maximum)
     #expect(try BrickSearchConfiguration(from: maximum, to: maximum).edges == maximum...maximum)
-    #expect(throws: BrickSearchError.invalidEdgeRange) {
+    #expect(throws: BrickSearchError.invalidEdgeRange(start: maximum, end: maximum + 1)) {
         try BrickSearchConfiguration(from: maximum, to: maximum + 1)
     }
 }
@@ -352,7 +352,7 @@ func coreNumericBounds() throws {
     let configuration = try BrickSearchConfiguration(from: edge, to: edge, workers: Int.max, rangeSize: Int.max)
     #expect(configuration.edges == edge...edge)
     #expect(BrickSearchProgress(configuration: configuration).snapshot().totalRanges == 1)
-    #expect(throws: BrickSearchError.invalidEdgeRange) {
+    #expect(throws: BrickSearchError.invalidEdgeRange(start: 1, end: edge + 1)) {
         try BrickSearchConfiguration(from: 1, to: edge + 1)
     }
 }

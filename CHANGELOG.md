@@ -4,6 +4,17 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Kantengrenzen prüft der Core nur an der Grenze (`BrickSearchConfiguration`,
+  `Brick(a:b:c:)`) [VI]: Doppelte Guards in Brute Force direct und Euklid direct sind
+  Debug-Asserts, `Brick.isPrimitive` und `multiples` prüfen keine positiven Kanten mehr.
+- `Triplet` und `Brick.triplets` entfallen; `Brick(a:b:c:)` prüft Grenzen und Flächen
+  direkt über `Side.perfectFaceDiagonal`.
+- Bereichsauswahl nur noch im Core geprüft [VI]: `BrickSearchError.invalidSelection`
+  wird zu `emptySelection`, `selectionOutsideEdges(_:edges:)` und
+  `overlappingSelection(_:_:)` mit den betroffenen Bereichen; `invalidEdgeRange` nennt
+  Start und Ende. Das Profil prüft nur noch `start ≤ end` je Bereich und gibt die
+  Core-Meldungen weiter.
+
 - Core-Vertrag festgelegt und in der README beschrieben [VI]: Der Core nimmt Konfiguration
   und Add-ons an und liefert Bereichsergebnisse mit primitiven Ziegeln, Rohzahlen,
   Fortschritt, Suchweg-Beschreibungen, Suchvertrag, Abdeckung und Vergleich.

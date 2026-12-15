@@ -84,7 +84,7 @@ struct RunProfile: Codable, Equatable, Sendable {
             value.map(\.description).joined(separator: ",")
         }
 
-        /// Liest die Liste über `EdgeRange.list`; Reihenfolge und Grenzen prüft `Run.selection`.
+        /// Liest die Liste über `EdgeRange.list`; Reihenfolge und Grenzen prüft der Core.
         struct Strategy: ParseStrategy {
             func parse(_ value: String) throws -> [EdgeRange] { try EdgeRange.list(value) }
         }
@@ -141,19 +141,14 @@ struct RunProfile: Codable, Equatable, Sendable {
             (ranges.first?.start ?? minEdge)...(ranges.last?.end ?? minEdge)
         }
 
-        /// Gewählte Bereiche größter Kanten, geprüft auf Reihenfolge und `minEdge`.
+        /// Gewählte Bereiche größter Kanten; Reihenfolge, Überlappung und Grenzen prüft der Core.
+        ///
+        /// Nur `start ≤ end` wird hier geprüft, weil sonst kein `ClosedRange` entsteht.
         var selection: [ClosedRange<Edge>] {
             get throws {
-                guard !ranges.isEmpty else { throw ProfileError(message: "Mindestens einen Bereich angeben.") }
-                for (previous, next) in zip(ranges, ranges.dropFirst()) where previous.end >= next.start {
-                    throw ProfileError(message: "Bereiche \(previous) und \(next) müssen aufsteigend sein und dürfen sich nicht überlappen.")
-                }
-                return try ranges.map { range in
+                try ranges.map { range in
                     guard range.start <= range.end else {
                         throw ProfileError(message: "Bereich \(range): Anfang liegt über dem Ende.")
-                    }
-                    guard range.start >= minEdge else {
-                        throw ProfileError(message: "Bereich \(range) beginnt unter der kleinsten Kante \(minEdge).")
                     }
                     return range.start...range.end
                 }
