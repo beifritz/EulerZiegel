@@ -15,9 +15,10 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
-1. Regression Euklid/SidePairs mit Add-ons (+5–7 % gegenüber v0.5.0) eingrenzen;
-   `reserve` ist als Ursache ausgeschlossen. Messung mit `/usr/bin/time -l`
-   (Instruktionen, Zyklen), Median aus 5, ein Worker, bis 10 Mio.
+1. Euklid/SidePairs mit Add-ons: verbleibenden Laufzeitunterschied gegenüber
+   v0.5.0 bewerten [VI]. [CA] Vorläufig akzeptieren oder die Speicherzugriffe
+   der Spezialisierung für `RuntimeHooks` weiter untersuchen
+   (siehe [Messungen](Forschungslog.md)).
 2. `sidePairCapacity` (Add-on und Profilfeld) messen: Bringt die Vorabbelegung
    noch etwas? Sonst entfernen. Dabei die doppelte Prüfung `≥ 0` in Profil und
    Core auflösen (nur der Core prüft).
