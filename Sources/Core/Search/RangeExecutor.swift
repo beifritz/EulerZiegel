@@ -42,10 +42,14 @@ struct RangeResult: Sendable {
         RangeResult(largestEdgeRange: largestEdgeRange, bricks: bricks, sidePairCount: sidePairCount, filterStatistics: statistics)
     }
 
-    /// Dasselbe Ergebnis nur mit primitiven Ziegeln; Zählungen bleiben die der vollen Suche.
+    /// Dasselbe Ergebnis nur mit primitiven Ziegeln; Zählungen bleiben die der vollen Suche,
+    /// eine vorhandene Filterstatistik zählt zusätzlich die verworfenen Ziegel.
     /// - Returns: Ergebnis mit gefilterten Ziegeln.
     func onlyPrimitive() -> RangeResult {
-        RangeResult(largestEdgeRange: largestEdgeRange, bricks: bricks.filter(\.isPrimitive), sidePairCount: sidePairCount, filterStatistics: filterStatistics)
+        let primitive = bricks.filter(\.isPrimitive)
+        var statistics = filterStatistics
+        statistics?.nonPrimitiveHits += bricks.count - primitive.count
+        return RangeResult(largestEdgeRange: largestEdgeRange, bricks: primitive, sidePairCount: sidePairCount, filterStatistics: statistics)
     }
 }
 

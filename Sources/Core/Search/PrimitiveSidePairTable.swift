@@ -15,6 +15,8 @@ struct PrimitiveSidePairTable {
     var bricks: [Brick] = []
     /// Anzahl eingetragener Seitenpaare.
     var count = 0
+    /// Verworfene Treffer mit ggT > 1 (Filterstatistik).
+    var nonPrimitiveHits = 0
 
     /// Legt eine leere Tabelle für einen Bereich größter Kanten an.
     /// - Parameter range: Bereich der größten Kante.
@@ -44,7 +46,7 @@ struct PrimitiveSidePairTable {
     private mutating func check(_ pair: LegPair, against partners: [Side]) {
         for partner in partners where pair.low.perfectFaceDiagonal(with: partner) != nil {
             let brick = Brick(uncheckedPair: pair, c: partner)
-            if brick.isPrimitive { bricks.append(brick) }
+            if brick.isPrimitive { bricks.append(brick) } else { nonPrimitiveHits += 1 }
         }
     }
 
@@ -56,6 +58,28 @@ struct PrimitiveSidePairTable {
             total += (firstEdge + index) & 1 == 1 ? evenCount * (evenCount - 1) / 2 : odd[index].count * evenCount
         }
         return total
+    }
+
+    /// Durch die Paritätsaufteilung gesparte Paarprüfungen: `n(n−1)/2` je Zeile mit `n`
+    /// Partnern abzüglich `pairCheckCount`.
+    var savedPairCheckCount: Int {
+        var all = 0
+        for index in odd.indices {
+            let n = odd[index].count + even[index].count
+            all += n * (n - 1) / 2
+        }
+        return all - pairCheckCount
+    }
+
+    /// Meldet Paarprüfungen, gesparte Prüfungen, Treffer und verworfene Treffer an die Statistik;
+    /// ohne Statistik wirkungslos.
+    /// - Parameter hooks: Add-ons des Bereichs.
+    func countFilterSteps<H: SearchHooks>(_ hooks: H) {
+        guard hooks.countsFilterSteps else { return }
+        hooks.countFilter(.pairCheck, times: pairCheckCount)
+        hooks.countFilter(.primitiveSavedPairCheck, times: savedPairCheckCount)
+        hooks.countFilter(.pairHit, times: bricks.count)
+        hooks.countFilter(.nonPrimitiveHit, times: nonPrimitiveHits)
     }
 }
 

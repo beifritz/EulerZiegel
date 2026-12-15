@@ -1,5 +1,5 @@
 /// Seitenpaarsuche durch Skalieren primitiver Euklid-Paare.
-enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable, SearchesPrimitiveBricks, PreferredSearchPath {
+enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps, SearchesPrimitiveBricks, PreferredSearchPath {
     static let algorithm = BrickSearchAlgorithm.euclid
     static let mode = BrickSearchMode.sidePairs
     static let summary = "MN-Seitenpaare mit gemeinsamer Ziegelsuche"
@@ -75,7 +75,14 @@ enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable, SearchesPrimitiveB
                 guard low >= minimum else { continue }
                 table.add(LegPair(high: pair.high.value * scale, low: low))
             }
+            // Übersprungene Skalierungen k ≡ 2 (mod 4) mit k · low ≥ minimum, rechnerisch statt
+            // in der Schleife; ohne Statistik entfällt die Rechnung mit dem leeren Hook.
+            let lowest = max(first, (minimum + pair.low.value - 1) / pair.low.value)
+            if lowest <= last {
+                hooks.countFilter(.primitiveSkippedPair, times: (last + 2) / 4 - (lowest + 1) / 4)
+            }
         }
+        table.countFilterSteps(hooks)
         return (hooks.finish(count: table.count), table.bricks)
     }
 
@@ -104,6 +111,9 @@ enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable, SearchesPrimitiveB
                     table.add(LegPair(high: high, low: low), hooks: hooks)
                 }
             }
+            // Paarprüfungen nachträglich wie bei Gauß: n(n − 1)/2 je Zeile.
+            if hooks.countsFilterSteps { hooks.countFilter(.pairCheck, times: table.rows.reduce(0) { $0 + $1.count * ($1.count - 1) / 2 }) }
+            hooks.countFilter(.pairHit, times: table.bricks.count)
         }
     }
 
@@ -118,6 +128,6 @@ enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable, SearchesPrimitiveB
     }
 
     static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
-        try makeWorker(configuration, addOns: addOns)
+        try makeFilterCountingWorker(configuration, addOns: addOns)
     }
 }

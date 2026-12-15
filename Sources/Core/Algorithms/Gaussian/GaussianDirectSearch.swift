@@ -61,7 +61,7 @@ enum GaussianDirectSearch: CountsTriplets, CountsFilterSteps, SearchesPrimitiveB
             let source = S.Factors(block: blockStart...blockEnd, primes: primes)
             for a in blockStart...blockEnd {
                 try hooks.step(a - largestEdges.lowerBound, of: largestEdges.count)
-                if P.primitiveOnly && a & 3 == 2 { continue }
+                if P.primitiveOnly && a & 3 == 2 { hooks.countFilter(.primitiveSkippedEdge); continue }
                 partners.removeAll(keepingCapacity: true)
                 if P.primitiveOnly && a & 1 == 0 {
                     try primitivePairs(of: a, source: source, minimum: minimum, workspace: &workspace, odd: &partners, even: &evenPartners,
@@ -79,7 +79,7 @@ enum GaussianDirectSearch: CountsTriplets, CountsFilterSteps, SearchesPrimitiveB
                     try hooks.checkpoint(i)
                     for j in 0..<i where partners[i].perfectFaceDiagonal(with: partners[j]) != nil {
                         let brick = Brick(uncheckedPair: LegPair(high: a, low: partners[i].value), c: partners[j])
-                        if !P.primitiveOnly || brick.isPrimitive { bricks.append(brick) }
+                        if !P.primitiveOnly || brick.isPrimitive { bricks.append(brick) } else { hooks.countFilter(.nonPrimitiveHit) }
                     }
                 }
             }
@@ -110,16 +110,18 @@ enum GaussianDirectSearch: CountsTriplets, CountsFilterSteps, SearchesPrimitiveB
         var total = 0
         GaussianSidePairSearch.forEachPartner(of: a, factors: source.factors(of: a), minimum: minimum, workspace: &workspace, masks: S.Masks.self, hooks: hooks) { partner in
             total += 1
-            if partner.value & 1 == 1 { odd.append(partner) } else if partner.value & 3 == 0 { even.append(partner) }
+            if partner.value & 1 == 1 { odd.append(partner) } else if partner.value & 3 == 0 { even.append(partner) } else { hooks.countFilter(.primitiveSkippedPair) }
         }
         if hooks.countsTriplets { count += total }
+        let kept = odd.count + even.count
         hooks.countFilter(.pairCheck, times: odd.count * even.count)
+        hooks.countFilter(.primitiveSavedPairCheck, times: kept * (kept - 1) / 2 - odd.count * even.count)
         guard !odd.isEmpty && !even.isEmpty else { return }
         for i in odd.indices {
             try hooks.checkpoint(i)
             for e in even where odd[i].perfectFaceDiagonal(with: e) != nil {
                 let brick = Brick(uncheckedA: a, b: odd[i].value, c: e.value)
-                if brick.isPrimitive { bricks.append(brick) }
+                if brick.isPrimitive { bricks.append(brick) } else { hooks.countFilter(.nonPrimitiveHit) }
             }
         }
     }

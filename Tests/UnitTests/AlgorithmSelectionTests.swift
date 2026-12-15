@@ -233,7 +233,7 @@ struct CapabilityTests {
         let general: Set<BrickSearchAddOn> = [.cancellation, .progress, .signposts]
         let expected: [(BrickSearchAlgorithm, BrickSearchMode, [String], Set<BrickSearchAddOn>)] = [
             (.euclid, .direct, ["generator"], general.union([.tripletCount])),
-            (.euclid, .sidePairs, ["generator"], general.union([.tripletCount, .sidePairCapacity])),
+            (.euclid, .sidePairs, ["generator"], general.union([.tripletCount, .sidePairCapacity, .filterStatistics])),
             (.bruteForce, .direct, ["parity", "residues"], general.union([.filterStatistics])),
             (.bruteForce, .sidePairs, ["parity", "residues"], general.union([.tripletCount, .sidePairCapacity, .filterStatistics])),
             (.gaussian, .direct, ["masks", "factors"], general.union([.tripletCount, .filterStatistics])),

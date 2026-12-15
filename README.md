@@ -338,7 +338,7 @@ Suchweg-Typen. `eulerziegel --capabilities` gibt sie aus:
 | Suchweg | Optionen | primitiv | tripletCount | sidePairCapacity | filterStatistics |
 | --- | --- | --- | --- | --- | --- |
 | euclid/direct | generator=mn/mn-step/berggren | Filter | ja | – | – |
-| euclid/side-pairs (bevorzugt) | generator=mn/mn-step/berggren | schnell | ja | ja | – |
+| euclid/side-pairs (bevorzugt) | generator=mn/mn-step/berggren | schnell | ja | ja | ja |
 | brute-force/direct | parity=off/on, residues=off/on | Filter | – | – | ja |
 | brute-force/side-pairs (bevorzugt) | parity=off/on, residues=off/on | Filter | ja | ja | ja |
 | gaussian/direct (bevorzugt) | masks=half/all, factors=sieve/trial | schnell | ja | – | ja |
