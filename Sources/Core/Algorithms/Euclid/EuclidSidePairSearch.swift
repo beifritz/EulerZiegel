@@ -48,13 +48,11 @@ enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps,
     /// - Returns: Anzahl der Seitenpaare, sofern gezählt, und Ziegel ohne festgelegte Reihenfolge.
     /// - Throws: CancellationError bei Task-Abbruch, sofern die Hooks ihn prüfen.
     static func searchSidePairs<H: SearchHooks>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, primitives: [LegPair], hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
-        configuration.primitiveOnly
-            ? try primitiveScan(minimum: configuration.edges.lowerBound, largestEdges: largestEdges, primitives: primitives, hooks: hooks)
-            : try SidePairTable.scan(largestEdges, source: EuclidScaledPairs(minimum: configuration.edges.lowerBound, largestEdges: largestEdges, primitives: primitives), hooks: hooks)
+        try scan(minimum: configuration.edges.lowerBound, largestEdges: largestEdges, primitives: primitives, hooks: hooks)
     }
 
-    /// Primitive Suche (`primitiveOnly`): skaliert die primitiven Paare in den Bereich;
-    /// Skalierungen `k ≡ 2 (mod 4)` erzeugen eine Kathete `≡ 2 (mod 4)` und entfallen.
+    /// Skaliert die primitiven Paare in den Bereich der größten Kante; Skalierungen
+    /// `k ≡ 2 (mod 4)` erzeugen eine Kathete `≡ 2 (mod 4)` und entfallen.
     /// - Parameters:
     ///   - minimum: Kleinste erlaubte Kathete.
     ///   - largestEdges: Bereich der größten Kante.
@@ -62,8 +60,8 @@ enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps,
     ///   - hooks: Add-ons; die Tripelzahl zählt die eingetragenen Paare.
     /// - Returns: Anzahl eingetragener Paare, sofern gezählt, und primitive Ziegel.
     /// - Throws: `CancellationError` bei Task-Abbruch, sofern die Hooks ihn prüfen.
-    private static func primitiveScan<H: SearchHooks>(minimum: Edge, largestEdges: ClosedRange<Edge>, primitives: [LegPair], hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
-        var table = PrimitiveSidePairTable(range: largestEdges)
+    private static func scan<H: SearchHooks>(minimum: Edge, largestEdges: ClosedRange<Edge>, primitives: [LegPair], hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
+        var table = SidePairTable(range: largestEdges)
         for (index, pair) in primitives.enumerated() {
             try hooks.step(index, of: primitives.count)
             guard pair.high.value <= largestEdges.upperBound else { continue }
@@ -73,7 +71,7 @@ enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps,
             for scale in first...last where scale & 3 != 2 {
                 let low = pair.low.value * scale
                 guard low >= minimum else { continue }
-                table.add(LegPair(high: pair.high.value * scale, low: low))
+                table.add(LegPair(high: pair.high.value * scale, low: low), hooks: hooks)
             }
             // Nur die Statistik benötigt die zusätzliche Division für die Untergrenze.
             if hooks.countsFilterSteps {
@@ -86,37 +84,6 @@ enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps,
         }
         table.countFilterSteps(hooks)
         return (hooks.finish(count: table.count), table.bricks)
-    }
-
-    /// Paarquelle: skaliert primitive Kathetenpaare in den Bereich der größten Kante.
-    struct EuclidScaledPairs: SidePairSource {
-        /// Kleinste erlaubte Kathete.
-        let minimum: Edge
-        /// Bereich der größten Kante.
-        let largestEdges: ClosedRange<Edge>
-        /// Einmalig vorbereitete primitive Kathetenpaare.
-        let primitives: [LegPair]
-
-        @inline(__always)
-        func collect<H: SearchHooks>(into table: inout SidePairTable, hooks: H) throws {
-            for (index, pair) in primitives.enumerated() {
-                try hooks.step(index, of: primitives.count)
-                // Oberhalb des Bereichs gibt es keinen positiven Skalierungsfaktor.
-                guard pair.high.value <= largestEdges.upperBound else { continue }
-                let first = (largestEdges.lowerBound - 1) / pair.high.value + 1
-                let last = largestEdges.upperBound / pair.high.value
-                guard first <= last else { continue }
-                for scale in first...last {
-                    let low = pair.low.value * scale
-                    guard low >= minimum else { continue }
-                    let high = pair.high.value * scale
-                    table.add(LegPair(high: high, low: low), hooks: hooks)
-                }
-            }
-            // Paarprüfungen nachträglich wie bei Gauß: n(n − 1)/2 je Zeile.
-            if hooks.countsFilterSteps { hooks.countFilter(.pairCheck, times: table.rows.reduce(0) { $0 + $1.count * ($1.count - 1) / 2 }) }
-            hooks.countFilter(.pairHit, times: table.bricks.count)
-        }
     }
 
     /// Primitive Paare einmal je Lauf, mit fester Abbruchprüfung.

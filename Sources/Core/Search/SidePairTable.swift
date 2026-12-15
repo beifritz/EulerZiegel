@@ -1,71 +1,95 @@
-/// Seitenpaartabelle eines Suchbereichs mit den daraus gefundenen Ziegeln.
+/// Seitenpaartabelle eines Suchbereichs mit den daraus gefundenen primitiven Ziegeln.
 ///
-/// Gemeinsames Gerüst aller SidePairs-Suchwege: Eine `SidePairSource` trägt jedes
-/// Seitenpaar genau einmal ein; `add` prüft es sofort gegen alle bisherigen
-/// Partner derselben größten Kante.
+/// Gemeinsames Gerüst aller SidePairs-Suchwege: Die Paarquelle trägt jedes Seitenpaar
+/// genau einmal ein, `add` prüft es sofort gegen die bisherigen Partner derselben größten
+/// Kante. In einem primitiven Ziegel ist genau eine Kante ungerade, beide geraden sind
+/// durch 4 teilbar. Die Paarquelle trägt deshalb keine Kathete `≡ 2 (mod 4)` ein. Jede
+/// Zeile führt ungerade und gerade Partner getrennt; ein neuer Partner wird nur gegen die
+/// Unterzeile geprüft, mit der genau eine ungerade Kante entsteht. Treffer mit gemeinsamem
+/// ungeradem Faktor werden verworfen.
 struct SidePairTable {
-    /// Partnerlisten je größter Kante des Bereichs.
-    typealias Rows = [[Side]]
-
     /// Untergrenze des Bereichs für die Array-Indizierung.
     let firstEdge: Edge
-    /// Kleinere Katheten je größter Kante, Index `a − firstEdge`.
-    var rows: Rows
-    /// Bisher gefundene Ziegel ohne festgelegte Reihenfolge.
+    /// Ungerade bzw. gerade Partner je größter Kante, Index `a − firstEdge`.
+    var odd: [[Side]]
+    var even: [[Side]]
+    /// Gefundene primitive Ziegel ohne festgelegte Reihenfolge.
     var bricks: [Brick] = []
+    /// Anzahl eingetragener Seitenpaare.
+    var count = 0
+    /// Verworfene Treffer mit ggT > 1 (Filterstatistik).
+    var nonPrimitiveHits = 0
 
     /// Legt eine leere Tabelle für einen Bereich größter Kanten an.
     /// - Parameter range: Bereich der größten Kante.
     init(range: ClosedRange<Edge>) {
         firstEdge = range.lowerBound
-        rows = Rows(repeating: [], count: range.count)
+        odd = [[Side]](repeating: [], count: range.count)
+        even = [[Side]](repeating: [], count: range.count)
     }
 
-    /// Ergänzt ein Seitenpaar und prüft es mit allen bisherigen Partnern auf Ziegel;
-    /// die Zeilenvorbereitung übernehmen die Hooks.
+    /// Ergänzt ein Seitenpaar und prüft es gegen die passende Unterzeile; die
+    /// Zeilenvorbereitung übernehmen die Hooks.
     /// - Parameters:
-    ///   - pair: Gültiges Seitenpaar, dessen größere Kathete im Bereich liegt.
+    ///   - pair: Gültiges Seitenpaar ohne Kathete `≡ 2 (mod 4)`, größere Kathete im Bereich.
     ///   - hooks: Add-ons des Suchwegs.
-    /// - Precondition: Das Paar ist gültig und `pair.high` liegt im Bereich.
     @inline(__always)
     mutating func add<H: SearchHooks>(_ pair: LegPair, hooks: H) {
         let index = pair.high.value - firstEdge
-        hooks.reserve(&rows[index])
-        for partner in rows[index] {
-            if pair.low.perfectFaceDiagonal(with: partner) != nil {
-                bricks.append(Brick(uncheckedPair: pair, c: partner))
-            }
+        count += 1
+        let lowIsOdd = pair.low.value & 1 == 1
+        // Ungerades a oder ungerader neuer Partner: Gegenstück gerade; sonst ungerade.
+        if pair.high.value & 1 == 1 || lowIsOdd {
+            check(pair, against: even[index])
+        } else {
+            check(pair, against: odd[index])
         }
-        rows[index].append(pair.low)
+        if lowIsOdd {
+            hooks.reserve(&odd[index])
+            odd[index].append(pair.low)
+        } else {
+            hooks.reserve(&even[index])
+            even[index].append(pair.low)
+        }
     }
 
-    /// Gemeinsamer Ablauf eines SidePairs-Bereichs: Tabelle anlegen, Paare der
-    /// Quelle eintragen, Seitenpaare über die Hooks zählen.
-    ///
-    /// Quelle und Hooks sind Typparameter, damit die innerste Schleife je
-    /// Kombination spezialisiert wird.
-    /// - Parameters:
-    ///   - range: Bereich der größten Kante.
-    ///   - source: Paarquelle des Verfahrens.
-    ///   - hooks: Add-ons; `NoHooks` ergibt die Grundfunktion.
-    /// - Returns: Anzahl der Seitenpaare, sofern gezählt, und Ziegel ohne festgelegte Reihenfolge.
-    /// - Throws: `CancellationError` bei Task-Abbruch, sofern die Hooks ihn prüfen.
     @inline(__always)
-    static func scan<P: SidePairSource, H: SearchHooks>(_ range: ClosedRange<Edge>, source: P, hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
-        var table = SidePairTable(range: range)
-        try source.collect(into: &table, hooks: hooks)
-        return (try hooks.finish(pairs: table.rows), table.bricks)
+    private mutating func check(_ pair: LegPair, against partners: [Side]) {
+        for partner in partners where pair.low.perfectFaceDiagonal(with: partner) != nil {
+            let brick = Brick(uncheckedPair: pair, c: partner)
+            if brick.isPrimitive { bricks.append(brick) } else { nonPrimitiveHits += 1 }
+        }
     }
-}
 
-/// Paarquelle eines SidePairs-Suchwegs für einen Bereich größter Kanten.
-protocol SidePairSource {
-    /// Trägt jedes gültige Seitenpaar mit größerer Kathete im Bereich genau einmal ein.
-    ///
-    /// Die Quelle meldet ihren Fortschritt selbst über `hooks.step`.
-    /// - Parameters:
-    ///   - table: Tabelle des Bereichs.
-    ///   - hooks: Add-ons des Suchwegs.
-    /// - Throws: `CancellationError` bei Task-Abbruch, sofern die Hooks ihn prüfen.
-    func collect<H: SearchHooks>(into table: inout SidePairTable, hooks: H) throws
+    /// Anzahl der Paarprüfungen: bei ungeradem `a` je Paar gerader Partner, sonst ungerade × gerade.
+    var pairCheckCount: Int {
+        var total = 0
+        for index in odd.indices {
+            let evenCount = even[index].count
+            total += (firstEdge + index) & 1 == 1 ? evenCount * (evenCount - 1) / 2 : odd[index].count * evenCount
+        }
+        return total
+    }
+
+    /// Durch die Paritätsaufteilung gesparte Paarprüfungen: `n(n−1)/2` je Zeile mit `n`
+    /// Partnern abzüglich `pairCheckCount`.
+    var savedPairCheckCount: Int {
+        var all = 0
+        for index in odd.indices {
+            let n = odd[index].count + even[index].count
+            all += n * (n - 1) / 2
+        }
+        return all - pairCheckCount
+    }
+
+    /// Meldet Paarprüfungen, gesparte Prüfungen, Treffer und verworfene Treffer an die Statistik;
+    /// ohne Statistik wirkungslos.
+    /// - Parameter hooks: Add-ons des Bereichs.
+    func countFilterSteps<H: SearchHooks>(_ hooks: H) {
+        guard hooks.countsFilterSteps else { return }
+        hooks.countFilter(.pairCheck, times: pairCheckCount)
+        hooks.countFilter(.primitiveSavedPairCheck, times: savedPairCheckCount)
+        hooks.countFilter(.pairHit, times: bricks.count)
+        hooks.countFilter(.nonPrimitiveHit, times: nonPrimitiveHits)
+    }
 }

@@ -196,6 +196,17 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		9F7B3D012E7EDBF700C40888 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				A1242026101900000000D003 /* Core */,
+				A1242026101900000000D001 /* CLI */,
+				A1242026101900000000D004 /* GUI */,
+				A1242026101900000000D002 /* Configuration */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
 		9FF7BCC52E24129300648410 = {
 			isa = PBXGroup;
 			children = (
@@ -221,17 +232,6 @@
 				9F1288F230C6386F00128311 /* EulerZiegelPerformanceTests.xctest */,
 			);
 			name = Products;
-			sourceTree = "<group>";
-		};
-		9F7B3D012E7EDBF700C40888 /* Sources */ = {
-			isa = PBXGroup;
-			children = (
-				A1242026101900000000D003 /* Core */,
-				A1242026101900000000D001 /* CLI */,
-				A1242026101900000000D004 /* GUI */,
-				A1242026101900000000D002 /* Configuration */,
-			);
-			path = Sources;
 			sourceTree = "<group>";
 		};
 		A1242026101900000000F001 /* Tests */ = {
@@ -342,8 +342,8 @@
 				9F0F11CD307D61800086ED38 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				A1242026101900000000D004 /* GUI */,
 				A1242026101900000000D002 /* Configuration */,
+				A1242026101900000000D004 /* GUI */,
 			);
 			name = EulerZiegelApp;
 			packageProductDependencies = (

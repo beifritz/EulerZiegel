@@ -311,7 +311,7 @@ struct SearchCountTests {
         let result = try EuclidDirectSearch.buildBricks(aStart: 1, aEnd: 240)
         #expect(result.bricks == [Brick(uncheckedA: 44, b: 117, c: 240)])
         let usableTriplets = try EuclidDirectSearch.generateLegPairs(aStart: 1, aEnd: 240)
-            .filter { $0.low.value >= 1 && $0.high.value <= 240 }
+            .filter { $0.low.value >= 1 && $0.high.value <= 240 && $0.fitsPrimitiveBrick }
         #expect(result.tripletCount == usableTriplets.count)
     }
 

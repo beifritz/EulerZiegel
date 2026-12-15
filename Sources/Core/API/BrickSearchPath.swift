@@ -96,7 +96,7 @@ public struct BrickSearchPath: Sendable, Hashable, Identifiable {
     public let options: [BrickSearchOptionAxis]
     /// Wirksame Add-ons.
     public let addOns: Set<BrickSearchAddOn>
-    /// Ob der Suchweg bei `primitiveOnly` einen eigenen Schnellpfad hat; sonst werden die
+    /// Ob der Suchweg nur primitive Ziegel erzeugt (Schnellpfad); sonst werden die
     /// Treffer der vollen Suche gefiltert.
     public let searchesPrimitiveBricks: Bool
     /// Ob dies der bevorzugte (schnellste) Weg seines Verfahrens ist; genau einer je Verfahren.

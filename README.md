@@ -67,8 +67,7 @@ eulerziegel --ranges 1-1000 --algo brute-force --mode direct --option parity=on 
 eulerziegel --ranges 1-1000 --algo gaussian --mode direct --option masks=all
 ```
 
-Standard: `--algo gaussian --mode direct`, alle Optionen auf Standard, nur primitive
-Ziegel, ein Worker, Bereichsgröße 100.000 und CLI-Suchbereich `1...100`. Ohne `--mode`
+Standard: `--algo gaussian --mode direct`, alle Optionen auf Standard, ein Worker, Bereichsgröße 100.000 und CLI-Suchbereich `1...100`. Ohne `--mode`
 gilt der bevorzugte (schnellste) Weg des Verfahrens: Euklid und Brute Force `side-pairs`,
 Gauß `direct`; die GUI wählt ihn beim Wechsel des Algorithmus. `--capabilities` markiert
 ihn mit „(bevorzugt)“.
@@ -90,12 +89,14 @@ Verfahren hat eigene Achsen; der Core beschreibt sie (`BrickSearchPath`), und
 - Gauß: `masks=half|all` (eine Maske je Komplementpaar oder alle) und
   `factors=sieve|trial` (segmentiertes Sieb oder Probedivision).
 
-`--primitive on|off` (Standard `on`) gilt für alle Suchwege: nur primitive Ziegel
-(ggT der Kanten 1). Euklid side-pairs und beide Gauß-Wege haben dafür einen Schnellpfad:
-Sie überspringen Katheten `≡ 2 (mod 4)` und prüfen je Kante nur Paare mit genau einer
-ungeraden Kante. Die übrigen Wege suchen alle Ziegel und filtern; `--capabilities` zeigt
-das in der Spalte `primitiv`. Die Einstellung gehört nicht zur Ergebnisreihe, weil die
-Ablage ohnehin nur primitive Ziegel speichert.
+Alle Suchwege melden nur primitive Ziegel (ggT der Kanten 1); jeder Ziegel ist ein
+Vielfaches genau eines primitiven. Wer skalierte Ziegel braucht, bildet sie selbst
+(`Brick.multiples(upTo:)`). Alle SidePairs-Wege und Gauß direct haben dafür einen
+Schnellpfad: Sie überspringen Katheten `≡ 2 (mod 4)` und prüfen je Kante nur Paare mit
+genau einer ungeraden Kante. Euklid direct und Brute Force direct suchen alle Ziegel und
+filtern; sie bleiben so die unabhängige Gegenprobe. `--capabilities` zeigt das in der
+Spalte `primitiv`. Die Tripelzahl zählt auf allen Wegen nur Seitenpaare ohne Kathete
+`≡ 2 (mod 4)`, also die, die in einem primitiven Ziegel vorkommen können.
 
 Optionen verändern nie die gefundenen Ziegel, nur den Weg dorthin. Eine Option,
 die der Suchweg nicht kennt, ist ein Fehler. `gaussian/direct` braucht weniger
@@ -187,8 +188,7 @@ Lauf. Ab mehr als 1.000 sichtbaren Ziegeln wird die Tabelle seitenweise angezeig
 Erste, Zurück, Weiter und Letzte blättern durch alle Ergebnisse.
 Die Sortierung gilt für das gesamte Ergebnis. Beim Seitenwechsel
 wird die Auswahl aufgehoben; ein neuer Lauf leert Ergebnisse und Auswahl.
-„Nur primitive Ziegel“ steht bei den Sucheinstellungen (Profilfeld
-`search.primitiveOnly`, wie `--primitive`). Eine ausgewählte Zeile zeigt
+Eine ausgewählte Zeile zeigt
 Primitivität, Kantenverhältnisse und Volumen (exakt mit `Decimal` im zulässigen
 Suchbereich). Aufklappbare Diagonalen sind Näherungswerte, keine Prüfung auf
 ganzzahlige Raumdiagonalen.
@@ -324,7 +324,6 @@ größten Kante, z. B. `[{ "start": 201, "end": 300 }, { "start": 801, "end": 10
 Das optionale `run.minEdge` (Standard 1) begrenzt die kleinste Kante.
 Eine fehlende `note` ist leer; sie lässt sich in der GUI mehrzeilig bearbeiten.
 Fehlende `options` bzw. Achsen erhalten ihren Standard, fehlende `workers` und `rangeSize` 1 und 100.000.
-Ein fehlendes `search.primitiveOnly` bedeutet `true`; geschrieben wird es nur als `false`.
 Die GUI bearbeitet die Bereiche als Text wie bei `--ranges` (`1-1000,5001-6000`).
 Ein fehlender Block `addOns` und fehlende Felder darin bedeuten `true`;
 `sidePairCapacity` erhält 0, `filterStatistics` und `signposts` erhalten `false`.
@@ -363,9 +362,10 @@ wirkungslos: Das Profil bleibt gültig, CLI und GUI zeigen „wirkungslos bei �
   2-Fache der Laufzeit. Gauß: Skalierungen `k | a` (davon unbrauchbar, ohne
   Erzeuger), Masken (davon verworfen), Partner, erzeugte Gegenkatheten größer als `a`
   bzw. unter der Untergrenze, Paarprüfungen der dritten Flächendiagonale und Treffer;
-  kostet etwa 10 %. Euklid SidePairs zählt Paarprüfungen und Treffer.
+  kostet etwa 10 %. Euklid und Brute Force SidePairs zählen zusätzlich Paarprüfungen
+  und Treffer der Seitenpaartabelle.
   Die laufende CLI-Zeile zeigt Kandidaten oder Paarprüfungen mit den jeweiligen Treffern.
-  Bei „nur primitive“ weist die Abschlusszeile zusätzlich übersprungene Kanten und Paare,
+  Die Abschlusszeile weist zusätzlich übersprungene Kanten und Paare,
   durch Paritätsaufteilung gesparte Prüfungen und wegen ggT > 1 verworfene Treffer aus,
   sofern solche Einsparungen oder Ablehnungen auftreten.
 - `signposts`: markiert Vorbereitung und Bereiche als Intervalle
@@ -418,10 +418,9 @@ Die sechs Suchwege sind nach Algorithmus und Modus benannt: `EuclidDirectSearch`
 `GaussianDirectSearch` und `GaussianSidePairSearch`. Jeder Suchweg ist ein Typ, der
 `SearchPath` erfüllt; Fähigkeiten, Optionsachsen und Phasennamen für Fortschrittsanzeigen
 beschreibt er selbst, `BrickSearchPath` veröffentlicht sie für CLI, GUI und Profil.
-Die Seitenpaarsuchen teilen das Gerüst `SidePairTable.scan`: Je Verfahren liefert
-eine `SidePairSource` die Paare (`EuclidScaledPairs`, `BruteForcePairs<F>`,
-`GaussianPartners<S>`), `SidePairTable.add` verwaltet sie und prüft beim Eintragen
-auf Ziegel.
+Die Seitenpaarsuchen teilen die `SidePairTable`: Je Verfahren erzeugt der Suchweg die
+Paare, `SidePairTable.add` trägt sie getrennt nach ungeraden und geraden Partnern ein und
+prüft beim Eintragen nur gegen die Partner, mit denen genau eine Kante ungerade ist.
 Dabei legt jeder aktive Bereich für jede mögliche größte Kante eine Array-Zeile
 an; große Bereichsgrößen und viele Worker können entsprechend viel Speicher belegen.
 Die Vorbereitung erfolgt beim Start der Batch-Folge; die Suchwege werden nicht

@@ -93,7 +93,8 @@ enum EuclidDirectSearch: CountsTriplets {
     ///   - prepared: Einmal vorbereiteter globaler Tripelgraph.
     ///   - largestEdges: Disjunkter Teilbereich für die größte Ziegelkante.
     ///   - hooks: Add-ons; `NoHooks` ergibt die Grundfunktion.
-    /// - Returns: Eindeutige Ziegel und Tripelcount, sofern gezählt, zugeordnet nach größter Kathete.
+    /// - Returns: Alle Ziegel (der Dispatcher filtert die primitiven) und Tripelzahl ohne Kathete
+    ///   `≡ 2 (mod 4)`, sofern gezählt, zugeordnet nach größter Kathete.
     /// - Throws: `CancellationError` bei Task-Abbruch, sofern die Hooks ihn prüfen.
     static func scan<H: SearchHooks>(_ prepared: Prepared, largestEdges: ClosedRange<Edge>, hooks: H) throws -> RangeResult {
         var bricks: [Brick] = []
@@ -102,7 +103,8 @@ enum EuclidDirectSearch: CountsTriplets {
             let (a, connected) = entry
             try hooks.step(index, of: prepared.connectedLegs.count)
             guard largestEdges.contains(a.value) else { continue }
-            if hooks.countsTriplets { count += connected.count }
+            // Tripel wie bei den Schnellpfaden: ohne Kathete ≡ 2 (mod 4), die kein primitiver Ziegel enthält.
+            if hooks.countsTriplets && a.value & 3 != 2 { count += connected.reduce(0) { $0 + ($1.value & 3 != 2 ? 1 : 0) } }
             let partners = connected.filter { $0 < a }.sorted(by: >)
             guard partners.count >= 2 else { continue }
             for i in 0..<(partners.count - 1) {

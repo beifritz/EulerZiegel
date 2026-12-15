@@ -20,7 +20,6 @@ struct FilterCountingHooks<Base: SearchHooks>: SearchHooks {
     @inline(__always) func checkpoint(_ index: Int) throws { try base.checkpoint(index) }
     @inline(__always) var countsTriplets: Bool { base.countsTriplets }
     @inline(__always) func reserve(_ row: inout [Side]) { base.reserve(&row) }
-    func finish(pairs: SidePairTable.Rows) throws -> Int? { try base.finish(pairs: pairs) }
     func finish(count: Int) -> Int? { base.finish(count: count) }
     @inline(__always) func countFilter(_ event: FilterEvent) { counter.record(event) }
     @inline(__always) func countFilter(_ event: FilterEvent, times: Int) { counter.record(event, times: times) }

@@ -64,8 +64,8 @@ protocol CountsTriplets: SearchPath {}
 protocol UsesSidePairTable: SearchPath {}
 /// Fähigkeit: meldet Filterschritte (Add-on `filterStatistics`).
 protocol CountsFilterSteps: SearchPath {}
-/// Fähigkeit: sucht bei `primitiveOnly` selbst nur primitive Ziegel (Schnellpfad);
-/// sonst filtert `SearchDispatcher` die Treffer je Bereich.
+/// Fähigkeit: sucht selbst nur primitive Ziegel (Schnellpfad); sonst sucht der Weg alle
+/// Ziegel und `SearchDispatcher` filtert die primitiven je Bereich.
 protocol SearchesPrimitiveBricks: SearchPath {}
 /// Fähigkeit: bevorzugter Weg seines Verfahrens (Standard bei fehlender Ausführungsart);
 /// gemessen der schnellste, genau ein Suchweg je Verfahren.
