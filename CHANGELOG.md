@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Xcode-Projekt: `Sources` ist eine normale Gruppe mit vier synchronisierten Ordnern und
+  festen Standard-Targets (`Core` → Core, `CLI` → CLI, `GUI` → App, `Configuration` →
+  CLI/App/CoreTests); CoreTests erhält zusätzlich `CLIOptions.swift` und `ScanViewModel.swift`.
+  Neue Dateien landen damit ohne Ausnahmelisten im richtigen Target.
+
 ## [0.4.0] - 2026-12-15
 
 - Version 0.4.0 (Build 8) für den geprüften Meilenstein vorbereitet [VI]. Minor-Sprung,
