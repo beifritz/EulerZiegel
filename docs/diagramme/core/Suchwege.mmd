@@ -1,13 +1,13 @@
 flowchart TD
-    Paths["SearchPaths.all<br/>Standard Gauß direkt, primitiveOnly aktiv"]
-    Table["SidePairTable.scan<br/>SidePairSource sammelt Paare und prüft Ziegel"]
+    Paths["SearchPaths.all<br/>Standard Gauß direkt, nur primitive Ziegel"]
+    Table["SidePairTable<br/>Partner nach Parität trennen, ggT prüfen"]
     Result["RangeResult"]
 
     subgraph Euclid["Euklid"]
         EOptions["generator<br/>EuclidAllN, EuclidOddStep oder BerggrenTree"]
         EGenerator["EuclidLegPairGenerator<br/>Primitive Kathetenpaare"]
         EDirect["EuclidDirectSearch<br/>Tripelgraph vorbereiten und kombinieren"]
-        EPairs["EuclidSidePairSearch<br/>EuclidScaledPairs skaliert primitive Paare"]
+        EPairs["EuclidSidePairSearch<br/>Skaliert primitive Paare"]
         EOptions --> EGenerator
         EGenerator --> EDirect & EPairs
     end
@@ -15,7 +15,7 @@ flowchart TD
     subgraph BruteForce["Brute Force"]
         BOptions["parity und residues<br/>CombinedFilter&lt;Parity, Residue&gt;"]
         BDirect["BruteForceDirectSearch<br/>Kantenkombinationen prüfen"]
-        BPairs["BruteForceSidePairSearch<br/>BruteForcePairs prüft Kathetenpaare"]
+        BPairs["BruteForceSidePairSearch<br/>Prüft Kathetenpaare"]
         BOptions --> BDirect & BPairs
     end
 
@@ -23,14 +23,12 @@ flowchart TD
         GOptions["masks und factors<br/>HalfMasks oder AllMasks<br/>SieveFactors oder TrialFactors"]
         GPartners["forEachPartner<br/>Primfaktoren und Gaußsche Zahlen"]
         GDirect["GaussianDirectSearch<br/>Gepufferte Partner paarweise prüfen"]
-        GPairs["GaussianSidePairSearch<br/>GaussianPartners liefert Paare an die Tabelle"]
+        GPairs["GaussianSidePairSearch<br/>Liefert Partner an die Tabelle"]
         GOptions --> GPartners
         GPartners --> GDirect & GPairs
     end
 
     Paths -.-> EDirect & EPairs & BDirect & BPairs & GDirect & GPairs
-    EPairs & GPairs -->|alle Ziegel| Table
-    BPairs --> Table
-    EPairs & GPairs -->|nur primitive| PTable["PrimitiveSidePairTable<br/>Partner nach Parität trennen, ggT prüfen"]
-    EDirect & BDirect & Table --> Select["Ohne Schnellpfad bei primitiveOnly<br/>RangeResult.onlyPrimitive"]
-    Select & GDirect & PTable --> Result
+    EPairs & BPairs & GPairs --> Table
+    EDirect & BDirect --> Select["Alle Ziegel, ohne Schnellpfad<br/>RangeResult.onlyPrimitive"]
+    Select & GDirect & Table --> Result

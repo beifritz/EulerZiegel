@@ -58,11 +58,12 @@ private func configured(_ configuration: BrickSearchConfiguration, parallel: Ran
     }
 }
 
+/// Seitenpaare im Bereich, die in einem primitiven Ziegel vorkommen können (keine Kathete ≡ 2 mod 4).
 private func referencePairCount(_ range: ClosedRange<Edge>) -> Int {
     let squares = Set((1...(range.upperBound * 2)).map { $0 * $0 })
     var count = 0
-    for high in range {
-        for low in range where low < high && squares.contains(high * high + low * low) {
+    for high in range where high % 4 != 2 {
+        for low in range where low < high && low % 4 != 2 && squares.contains(high * high + low * low) {
             count += 1
         }
     }
@@ -81,7 +82,7 @@ private func reference(_ range: ClosedRange<Edge>) -> [Brick] {
             }
         }
     }
-    return result.sorted()
+    return result.filter(\.isPrimitive).sorted()
 }
 
 @Test func inputValidation() throws {
@@ -119,7 +120,7 @@ func sharedEdgeLimit() throws {
         for range in [1...1000, 100...300, 240...240] {
             let config = try BrickSearchConfiguration(from: range.lowerBound, to: range.upperBound, algorithm: method)
             let serial = try await searchAll(config).bricks
-            if range == 1...1000 { #expect(serial.count == 10) }
+            if range == 1...1000 { #expect(serial.count == 5) }
             for size in [1, 71, 1000] {
                 let parallel = try RangeConfiguration(rangeSize: size, maximumConcurrentTasks: 3)
                 #expect(try await searchAll(try configured(config, parallel: parallel)).bricks == serial)
@@ -265,7 +266,7 @@ func batchWorkerError() async throws {
         }
     }
     let config = try BrickSearchConfiguration(from: 1, to: 1000, algorithm: .bruteForce, options: FilterSet([.parity, .residues]).options)
-    #expect(try await searchAll(config).bricks.count == 10)
+    #expect(try await searchAll(config).bricks.count == 5)
 }
 
 @Test func upperEdgeArithmeticAndSmallBoundaryRange() async throws {
@@ -458,7 +459,7 @@ struct FilterStatisticsTests {
         let statistics = try #require(counting.filterStatistics)
         #expect(result.bricks.sorted() == base.bricks.sorted())
         #expect(statistics.candidates == statistics.parityRejected + statistics.residueRejected + statistics.squareChecks)
-        #expect(statistics.hits == result.sidePairCount)
+        #expect(statistics.hits - statistics.primitiveSkippedPairs == result.sidePairCount)
         #expect((statistics.parityRejected > 0) == filters.contains(.parity))
         #expect((statistics.residueRejected > 0) == filters.contains(.residues))
     }
@@ -501,7 +502,7 @@ struct FilterStatisticsTests {
             total = total + (try #require(batch.filterStatistics))
             tripletCount += batch.tripletCount ?? 0
         }
-        #expect(total.hits == tripletCount)
+        #expect(total.hits - total.primitiveSkippedPairs == tripletCount)
         for try await batch in EulerCore.batches(configuration, addOns: .init(enabled: true, tripletCount: true)) {
             #expect(batch.filterStatistics == nil)
         }
@@ -523,7 +524,7 @@ func signpostsKeepResults(algorithm: BrickSearchAlgorithm) async throws {
     let plain = try await collect(.init(enabled: true, tripletCount: true))
     let marked = try await collect(.init(enabled: true, tripletCount: true, signposts: true))
     #expect(plain.0 == marked.0 && plain.1 == marked.1)
-    #expect(plain.0.count == 10)
+    #expect(plain.0.count == 5)
 }
 
 @Suite("Brute-Force-Filter als Typen")

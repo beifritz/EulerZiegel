@@ -153,14 +153,12 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterStep
         let hooks: H
 
         func run<S: GaussianStrategy>(_ strategy: S.Type) throws -> (sidePairCount: Int?, bricks: [Brick]) {
-            configuration.primitiveOnly
-                ? try primitiveScan(minimum: configuration.edges.lowerBound, largestEdges: largestEdges, hooks: hooks, strategy: S.self)
-                : try SidePairTable.scan(largestEdges, source: GaussianPartners<S>(minimum: configuration.edges.lowerBound, largestEdges: largestEdges), hooks: hooks)
+            try scan(minimum: configuration.edges.lowerBound, largestEdges: largestEdges, hooks: hooks, strategy: S.self)
         }
     }
 
-    /// Primitive Suche (`primitiveOnly`): Kanten `a ≡ 2 (mod 4)` und Partner `≡ 2 (mod 4)`
-    /// entfallen; die Tabelle prüft nur Paare mit genau einer ungeraden Kante.
+    /// Primitive Suche: Kanten `a ≡ 2 (mod 4)` und Partner `≡ 2 (mod 4)` entfallen;
+    /// die Tabelle prüft nur Paare mit genau einer ungeraden Kante.
     /// - Parameters:
     ///   - minimum: Kleinste erlaubte Kathete.
     ///   - largestEdges: Bereich der größten Kante.
@@ -168,9 +166,9 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterStep
     ///   - strategy: Gauß-Strategie.
     /// - Returns: Anzahl eingetragener Paare, sofern gezählt, und primitive Ziegel.
     /// - Throws: `CancellationError` bei Task-Abbruch, sofern die Hooks ihn prüfen.
-    private static func primitiveScan<H: SearchHooks, S: GaussianStrategy>(minimum: Edge, largestEdges: ClosedRange<Edge>, hooks: H,
+    private static func scan<H: SearchHooks, S: GaussianStrategy>(minimum: Edge, largestEdges: ClosedRange<Edge>, hooks: H,
                                                                            strategy: S.Type) throws -> (sidePairCount: Int?, bricks: [Brick]) {
-        var table = PrimitiveSidePairTable(range: largestEdges)
+        var table = SidePairTable(range: largestEdges)
         let primes = S.Factors.needsPrimes ? SegmentedFactorSieve.primes(upTo: Int(integerSquareRoot(UInt64(largestEdges.upperBound)))) : []
         var workspace = PartnerWorkspace()
         var blockStart = largestEdges.lowerBound
@@ -181,43 +179,13 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterStep
                 try hooks.step(a - largestEdges.lowerBound, of: largestEdges.count)
                 if a & 3 == 2 { hooks.countFilter(.primitiveSkippedEdge); continue }
                 forEachPartner(of: a, factors: source.factors(of: a), minimum: minimum, workspace: &workspace, masks: S.Masks.self, hooks: hooks) { partner in
-                    if partner.value & 3 != 2 { table.add(LegPair(high: a, low: partner.value)) } else { hooks.countFilter(.primitiveSkippedPair) }
+                    if partner.value & 3 != 2 { table.add(LegPair(high: a, low: partner.value), hooks: hooks) } else { hooks.countFilter(.primitiveSkippedPair) }
                 }
             }
             blockStart = blockEnd + 1
         }
         table.countFilterSteps(hooks)
         return (hooks.finish(count: table.count), table.bricks)
-    }
-
-    /// Paarquelle: Partner je größter Kante aus der Primfaktorzerlegung; Strategie als Typ `S`.
-    struct GaussianPartners<S: GaussianStrategy>: SidePairSource {
-        /// Kleinste erlaubte Kathete.
-        let minimum: Edge
-        /// Bereich der größten Kante.
-        let largestEdges: ClosedRange<Edge>
-
-        @inline(__always)
-        func collect<H: SearchHooks>(into table: inout SidePairTable, hooks: H) throws {
-            let primes = S.Factors.needsPrimes ? SegmentedFactorSieve.primes(upTo: Int(integerSquareRoot(UInt64(largestEdges.upperBound)))) : []
-            var workspace = PartnerWorkspace()
-            var blockStart = largestEdges.lowerBound
-            while blockStart <= largestEdges.upperBound {
-                let blockEnd = blockStart + min(blockSize - 1, largestEdges.upperBound - blockStart)
-                let source = S.Factors(block: blockStart...blockEnd, primes: primes)
-                for a in blockStart...blockEnd {
-                    try hooks.step(a - largestEdges.lowerBound, of: largestEdges.count)
-                    forEachPartner(of: a, factors: source.factors(of: a), minimum: minimum, workspace: &workspace, masks: S.Masks.self, hooks: hooks) { partner in
-                        table.add(LegPair(high: a, low: partner.value), hooks: hooks)
-                    }
-                }
-                blockStart = blockEnd + 1
-            }
-            // Paarprüfungen nachträglich: Jeder neue Partner einer Kante wird gegen alle
-            // früheren geprüft (`SidePairTable.add`), also n(n − 1)/2 je Zeile.
-            if hooks.countsFilterSteps { hooks.countFilter(.pairCheck, times: table.rows.reduce(0) { $0 + $1.count * ($1.count - 1) / 2 }) }
-            hooks.countFilter(.pairHit, times: table.bricks.count)
-        }
     }
 
     static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: BrickSearchConfiguration, prepared: Void, hooks: H) throws -> RangeResult {

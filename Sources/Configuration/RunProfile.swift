@@ -9,21 +9,17 @@ struct RunProfile: Codable, Equatable, Sendable {
         var mode = BrickSearchConfiguration.defaultMode
         /// Optionen des Suchwegs, z. B. `{"parity": "on"}`; fehlende Achsen nehmen den Standard.
         var options = BrickSearchOptions()
-        /// Nur primitive Ziegel suchen; Standard `true`, gilt für alle Suchwege.
-        var primitiveOnly = true
 
         init(algorithm: BrickSearchAlgorithm = BrickSearchConfiguration.defaultAlgorithm,
-             mode: BrickSearchMode = BrickSearchConfiguration.defaultMode, options: BrickSearchOptions = [:],
-             primitiveOnly: Bool = true) {
+             mode: BrickSearchMode = BrickSearchConfiguration.defaultMode, options: BrickSearchOptions = [:]) {
             self.algorithm = algorithm
             self.mode = mode
             self.options = options
-            self.primitiveOnly = primitiveOnly
         }
 
-        enum CodingKeys: String, CodingKey, CaseIterable { case algorithm, mode, options, primitiveOnly }
+        enum CodingKeys: String, CodingKey, CaseIterable { case algorithm, mode, options }
 
-        /// Liest den Block; `algorithm` und `mode` sind Pflicht, `primitiveOnly` fehlt = `true`.
+        /// Liest den Block; `algorithm` und `mode` sind Pflicht.
         /// - Parameter decoder: Decoder des Blocks `search`.
         /// - Throws: DecodingError bei fehlenden oder ungültigen Werten; ProfileError bei unbekannten Feldern.
         init(from decoder: any Decoder) throws {
@@ -32,18 +28,6 @@ struct RunProfile: Codable, Equatable, Sendable {
             algorithm = try values.decode(BrickSearchAlgorithm.self, forKey: .algorithm)
             mode = try values.decode(BrickSearchMode.self, forKey: .mode)
             options = try values.decodeIfPresent(BrickSearchOptions.self, forKey: .options) ?? [:]
-            primitiveOnly = try values.decodeIfPresent(Bool.self, forKey: .primitiveOnly) ?? true
-        }
-
-        /// Schreibt `primitiveOnly` nur abweichend vom Standard.
-        /// - Parameter encoder: Encoder des Blocks `search`.
-        /// - Throws: EncodingError.
-        func encode(to encoder: any Encoder) throws {
-            var values = encoder.container(keyedBy: CodingKeys.self)
-            try values.encode(algorithm, forKey: .algorithm)
-            try values.encode(mode, forKey: .mode)
-            try values.encode(options, forKey: .options)
-            if !primitiveOnly { try values.encode(primitiveOnly, forKey: .primitiveOnly) }
         }
 
         /// Beschreibung des gewählten Suchwegs; nil, wenn er nicht existiert.
@@ -310,7 +294,7 @@ struct RunProfile: Codable, Equatable, Sendable {
                 from: run.minEdge, to: selection.map(\.upperBound).max() ?? run.minEdge,
                 algorithm: search.algorithm, mode: search.mode,
                 options: search.options, workers: run.workers, rangeSize: run.rangeSize,
-                selection: selection, primitiveOnly: search.primitiveOnly
+                selection: selection
             )
         } catch {
             throw ProfileError(message: error.localizedDescription)

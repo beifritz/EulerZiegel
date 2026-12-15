@@ -104,9 +104,10 @@ public final class BrickSearchProgress: @unchecked Sendable {
 public struct BrickSearchBatch: Sendable {
     /// Bereich der bearbeiteten größten Kanten.
     public let edges: ClosedRange<Edge>
-    /// In diesem Bereich gefundene Ziegel ohne garantierte Reihenfolge.
+    /// In diesem Bereich gefundene primitive Ziegel ohne garantierte Reihenfolge.
     public let bricks: [Brick]
-    /// Zugeordnete Tripelanzahl; nil bei abgeschalteter oder nicht verfügbarer Zählung.
+    /// Zugeordnete Tripelanzahl: Seitenpaare ohne Kathete `≡ 2 (mod 4)`, die in einem
+    /// primitiven Ziegel vorkommen können; nil bei abgeschalteter oder nicht verfügbarer Zählung.
     public let tripletCount: Int?
     /// Zählwerte der Brute-Force-Filter; nil bei abgeschalteter Statistik oder anderen Suchwegen.
     public let filterStatistics: BrickSearchFilterStatistics?
@@ -127,16 +128,19 @@ public struct BrickSearchBatch: Sendable {
 /// Die Statistik verändert weder Filter noch Ergebnisse. Jeder Suchweg füllt nur seine Gruppe.
 ///
 /// **Brute Force:** `candidates == parityRejected + residueRejected + squareChecks`; bei
-/// SidePairs entspricht `hits` der Tripelzahl. Die Direktsuche überspringt Paritätsfälle per
+/// SidePairs ist `hits − primitiveSkippedPairs` die Tripelzahl. Die Direktsuche überspringt Paritätsfälle per
 /// Schrittweite und zählt die übersprungenen Paare als Kandidat und Paritätsablehnung.
 ///
-/// **Gauß:** `scales` ist die Teilerzahl aller Kanten, `partners` die Tripelzahl,
+/// **Gauß:** `scales` ist die Teilerzahl aller Kanten `a ≢ 2 (mod 4)`,
+/// `partners − primitiveSkippedPairs` die Tripelzahl,
 /// `pairChecks` die Prüfungen der dritten Flächendiagonale (`n(n−1)/2` je Kante mit `n`
-/// Partnern) und `pairHits` die Ziegelzahl. Euklid side-pairs zählt nur `pairChecks` und `pairHits`.
+/// Partnern) und `pairHits` die Ziegelzahl. Euklid und Brute Force side-pairs zählen
+/// `pairChecks` und `pairHits` über die gemeinsame Seitenpaartabelle.
 ///
-/// **Nur primitive Ziegel** (`primitiveOnly`): Schnellpfade zählen übersprungene Kanten und
-/// Paare sowie die durch die Paritätsaufteilung gesparten Paarprüfungen; verworfene Treffer
-/// mit ggT > 1 zählen alle Suchwege mit Statistik, auch die mit gefilterter voller Suche.
+/// **Primitiv:** Die Suche meldet nur primitive Ziegel. Schnellpfade zählen übersprungene
+/// Kanten und Paare sowie die durch die Paritätsaufteilung gesparten Paarprüfungen;
+/// verworfene Treffer mit ggT > 1 zählen alle Suchwege mit Statistik, auch die mit
+/// gefilterter voller Suche.
 public struct BrickSearchFilterStatistics: Sendable, Equatable {
     /// Betrachtete Kantenpaare.
     public var candidates = 0
@@ -163,9 +167,9 @@ public struct BrickSearchFilterStatistics: Sendable, Equatable {
     public var largerPartners = 0
     /// Gauß: erzeugte Partner unter der Untergrenze (`b < minimum`).
     public var rejectedPartners = 0
-    /// Gauß: Prüfungen der dritten Flächendiagonale.
+    /// Gauß und SidePairs: Prüfungen der dritten Flächendiagonale.
     public var pairChecks = 0
-    /// Gauß, Euklid side-pairs: erfolgreiche Prüfungen, d. h. gemeldete Ziegel.
+    /// Gauß und SidePairs: erfolgreiche Prüfungen, d. h. gemeldete Ziegel.
     public var pairHits = 0
 
     /// Primitiv: übersprungene größte Kanten `a ≡ 2 (mod 4)`.

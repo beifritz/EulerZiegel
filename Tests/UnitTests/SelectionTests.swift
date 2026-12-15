@@ -120,10 +120,11 @@ struct SelectionProfileTests {
 
     @Test("--ranges 1000-2000 findet auch Ziegel mit kleineren Kanten b und c")
     func smallEdges() async throws {
-        let options = try CLIOptions.parse(["--ranges", "1000-2000", "--primitive", "off"])
+        let options = try CLIOptions.parse(["--ranges", "1000-2000"])
         let bricks = try await searchAll(options.configuration).bricks
-        #expect(bricks.count == 13)
-        #expect(bricks.contains { $0.a == 1_440 && $0.b == 264 && $0.c == 170 })
+        let expected = try BruteForceDirectSearch.scan(from: 1, to: 2_000, filters: []).filter { $0.a >= 1_000 && $0.isPrimitive }
+        #expect(bricks == expected && !bricks.isEmpty)
+        #expect(bricks.contains { $0.c < 1_000 })
         #expect(bricks.allSatisfy { (1_000...2_000).contains($0.a) })
     }
 
