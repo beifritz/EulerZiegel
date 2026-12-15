@@ -3,11 +3,11 @@ flowchart TD
     Block{"Weiterer Block?"}
     Factors["S.Factors für den Block vorbereiten"]
     Edge{"Weitere Kante a im Block?"}
-    Partners["hooks.step aufrufen, Partnerpuffer leeren<br/>forEachPartner sammelt Partner von a<br/>Partnerzahl optional mitzählen<br/>countFilter: Skalierungen, Masken, Partner; Paarprüfungen n(n−1)/2"]
+    Partners["Partnerpuffer leeren<br/>forEachPartner sammelt Partner von a<br/>Partnerzahl optional mitzählen<br/>countFilter: Skalierungen, Masken, Partner; Paarprüfungen n(n−1)/2"]
     Outer{"Weiterer Partner i ab Index 1?"}
     Checkpoint["hooks.checkpoint(i)<br/>Abbruchprüfung alle 256 Indizes"]
     Inner{"Weiterer früherer Partner j?"}
-    Match{"Side.perfectFaceDiagonal<br/>für Partner i und j erfolgreich?"}
+    Match{"Side.perfectFaceDiagonal<br/>für i und j erfolgreich?<br/>Bei primitiveOnly zusätzlich ggT 1?"}
     Brick["Ziegel mit größter Kante a übernehmen"]
     Hits["countFilter(.pairHit, Ziegelzahl)"]
     Finish["hooks.finish(count:)<br/>Fortschritt abschließen, Tripelzahl liefern falls aktiv"]
@@ -15,7 +15,18 @@ flowchart TD
 
     Strategy --> Block
     Block -->|ja| Factors --> Edge
-    Edge -->|ja| Partners --> Outer
+    Edge -->|ja| Step{"hooks.step<br/>Nur primitive und a gerade?"}
+    Step -->|nein| Partners --> Outer
+    Step -->|ja| Skip{"a mit Rest 2 modulo 4?"}
+    Skip -->|ja| Edge
+    Skip -->|nein| Split["forEachPartner nach Parität aufteilen<br/>Rest 2 modulo 4 auslassen<br/>Prüfungen und Ersparnis zählen"]
+    Split --> Odd{"Weiterer ungerader Partner?"}
+    Odd -->|nein| Edge
+    Odd -->|ja| CP["hooks.checkpoint"] --> Even{"Weiterer gerader Partner?"}
+    Even -->|nein| Odd
+    Even -->|ja| Valid{"Ganzzahlige dritte Diagonale und ggT 1?"}
+    Valid -->|ja| Keep["Ziegel übernehmen"] --> Even
+    Valid -->|nein| Even
     Outer -->|ja| Checkpoint --> Inner
     Inner -->|ja| Match
     Match -->|ja| Brick --> Inner

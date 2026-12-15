@@ -33,8 +33,8 @@ private actor CLIProgress {
         let phase = phaseProgress?.snapshot()
         let elapsed = phase?.elapsed ?? started.duration(to: .now)
         var counts = "Ziegel: \(bricks.count.formatted(.number)) | Laufzeit: \(elapsed.formatted(RunDurationFormat.style))"
-        if let filterStatistics {
-            counts += " | Filter: Kandidaten \(filterStatistics.candidates.formatted(.number)) | Treffer \(filterStatistics.hits.formatted(.number))"
+        if let filterStatistics, let progress = FilterStatisticsText.progress(filterStatistics) {
+            counts += " | Filter: \(progress)"
         }
         var line: String
         if let phase {

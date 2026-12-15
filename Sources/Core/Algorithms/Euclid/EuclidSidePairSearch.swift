@@ -75,11 +75,13 @@ enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps,
                 guard low >= minimum else { continue }
                 table.add(LegPair(high: pair.high.value * scale, low: low))
             }
-            // Übersprungene Skalierungen k ≡ 2 (mod 4) mit k · low ≥ minimum, rechnerisch statt
-            // in der Schleife; ohne Statistik entfällt die Rechnung mit dem leeren Hook.
-            let lowest = max(first, (minimum + pair.low.value - 1) / pair.low.value)
-            if lowest <= last {
-                hooks.countFilter(.primitiveSkippedPair, times: (last + 2) / 4 - (lowest + 1) / 4)
+            // Nur die Statistik benötigt die zusätzliche Division für die Untergrenze.
+            if hooks.countsFilterSteps {
+                let lowest = max(first, (minimum - 1) / pair.low.value + 1)
+                if lowest <= last {
+                    // Anzahl der k ≡ 2 (mod 4) im geschlossenen Intervall.
+                    hooks.countFilter(.primitiveSkippedPair, times: (last + 2) / 4 - (lowest + 1) / 4)
+                }
             }
         }
         table.countFilterSteps(hooks)

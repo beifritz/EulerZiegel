@@ -8,6 +8,32 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-15 – Euklid SidePairs mit Add-ons
+
+- Release, `--algo euclid --mode side-pairs --ranges 1-10000000 --workers 1 --primitive on --add-ons on --filter-stats off`.
+  Je neun Läufe in rotierender Reihenfolge, stets 704 Ziegel. Median der vorhandenen
+  Vergleichsbuilds vor und nach Erweiterung der Filterstatistik 1,994 s bzw. 2,033 s.
+  Mit expliziter Prüfung von `hooks.countsFilterSteps` vor der Untergrenzenrechnung
+  1,983 s (−2,5 % gegenüber 2,033 s). Kein messbarer Rückstand zur Ausgangsversion
+  in dieser Reihe. Die Messung isoliert keine einzelne Maschineninstruktion als Ursache.
+- Mit Statistik bis 20.000 ergeben sich 37.846 Paarprüfungen, 29 primitive Treffer,
+  7.858 ausgelassene Skalierungen, 35.179 durch Parität gesparte Prüfungen und
+  140 wegen ggT > 1 verworfene Treffer. Direkte Aufzählung bis 400 bestätigt die
+  ausgelassenen Skalierungen für Untergrenzen 1, 6, 7, 50, 123 und 399 bei Bereichsgröße 37.
+
+## 2026-12-15 – Euklid SidePairs mit Add-ons
+
+- Release, `--algo euclid --mode side-pairs --ranges 1-10000000 --workers 1 --primitive on --add-ons on --filter-stats off`.
+  Je neun Läufe in rotierender Reihenfolge, stets 704 Ziegel. Median der vorhandenen
+  Vergleichsbuilds vor und nach Erweiterung der Filterstatistik 1,994 s bzw. 2,033 s.
+  Mit expliziter Prüfung von `hooks.countsFilterSteps` vor der Untergrenzenrechnung
+  1,983 s (−2,5 % gegenüber 2,033 s). Kein messbarer Rückstand zur Ausgangsversion
+  in dieser Reihe. Die Messung isoliert keine einzelne Maschineninstruktion als Ursache.
+- Mit Statistik bis 20.000 ergeben sich 37.846 Paarprüfungen, 29 primitive Treffer,
+  7.858 ausgelassene Skalierungen, 35.179 durch Parität gesparte Prüfungen und
+  140 wegen ggT > 1 verworfene Treffer. Direkte Aufzählung bis 400 bestätigt die
+  ausgelassenen Skalierungen für Untergrenzen 1, 6, 7, 50, 123 und 399 bei Bereichsgröße 37.
+
 ## 2026-12-15 – Nur primitive Ziegel (`experiment/primitive-bricks`)
 
 - Bis 10 Mio. sind 704 von 180.953 Ziegeln primitiv. Bei allen 704 ist genau eine Kante

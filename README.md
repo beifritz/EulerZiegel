@@ -355,14 +355,19 @@ wirkungslos: Das Profil bleibt gültig, CLI und GUI zeigen „wirkungslos bei �
   Euklid-Vorbereitungen wird stets geprüft, die GUI schaltet ihn bei
   eingeschalteten Add-ons immer ein.
 - `sidePairCapacity`: reservierte Plätze pro belegter Seitenpaarzeile; 0 (Standard)
-  deaktiviert die Reservierung, negative Werte sind ungültig.
+  deaktiviert die Reservierung, negative Werte sind ungültig. Die getrennten Partnerlisten
+  der Schnellpfade verwenden diese Reservierung nicht.
 - `filterStatistics`: zählt die Arbeitsschritte des Suchwegs (CLI: laufend in der
   Statuszeile, am Ende als Zeile „Filter:“ mit Anteilen). Brute Force: Kandidaten,
   Paritäts- und Residuen-Ablehnungen, Quadratprüfungen und Treffer; kostet etwa das
   2-Fache der Laufzeit. Gauß: Skalierungen `k | a` (davon unbrauchbar, ohne
   Erzeuger), Masken (davon verworfen), Partner, erzeugte Gegenkatheten größer als `a`
   bzw. unter der Untergrenze, Paarprüfungen der dritten Flächendiagonale und Treffer;
-  kostet etwa 10 %.
+  kostet etwa 10 %. Euklid SidePairs zählt Paarprüfungen und Treffer.
+  Die laufende CLI-Zeile zeigt Kandidaten oder Paarprüfungen mit den jeweiligen Treffern.
+  Bei „nur primitive“ weist die Abschlusszeile zusätzlich übersprungene Kanten und Paare,
+  durch Paritätsaufteilung gesparte Prüfungen und wegen ggT > 1 verworfene Treffer aus,
+  sofern solche Einsparungen oder Ablehnungen auftreten.
 - `signposts`: markiert Vorbereitung und Bereiche als Intervalle
   (`de.beifritz.EulerZiegel`, Kategorie „Points of Interest“) für die gleichnamige
   Spur im Time-Profiler-Template.
@@ -462,9 +467,9 @@ Jedes Element enthält Bereichsgrenzen, Ziegel und den zugehörigen optionalen
 Tripelcount; die Ziegel innerhalb eines Batches haben keine garantierte Reihenfolge.
 Ohne Add-on-Einstellungen werden weder Fortschritt noch Tripelzahl erfasst;
 `tripletCount` ist dann `nil`. Ein optionales Fortschrittsobjekt wird über
-`BrickSearchAddOns` übergeben. `sidePairCapacity` reserviert bei SidePairs Plätze
+`BrickSearchAddOns` übergeben. `sidePairCapacity` reserviert in der normalen Seitenpaartabelle Plätze
 pro belegter Zeile; standardmäßig ist der Wert 0. `cancellation` prüft innerhalb
-eines Bereichs auf Abbruch. `filterStatistics` liefert bei Brute Force und Gauß je Batch
+eines Bereichs auf Abbruch. `filterStatistics` liefert bei Brute Force, Gauß und Euklid SidePairs je Batch
 `BrickSearchFilterStatistics`; `signposts` markiert Bereiche für Instruments.
 Der Hauptschalter deaktiviert alle Zusatzleistungen. Jeder Batch trägt den
 Suchvertrag des Laufs (`BrickSearchContract`: Suchweg, vollständige Optionen,

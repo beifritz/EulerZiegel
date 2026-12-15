@@ -366,6 +366,13 @@ func filterStatisticsText() {
     #expect(!text.contains("Skalierungen"))
     var gauss = BrickSearchFilterStatistics()
     gauss.scales = 40; gauss.unusableScales = 10; gauss.masks = 30; gauss.partners = 12; gauss.largerPartners = 18; gauss.pairChecks = 20; gauss.pairHits = 1
+    #expect(FilterStatisticsText.progress(statistics) == "Kandidaten 200 | Treffer 3")
+    #expect(FilterStatisticsText.progress(gauss) == "Paarprüfungen 20 | Treffer 1")
+    var pairs = BrickSearchFilterStatistics()
+    #expect(FilterStatisticsText.progress(pairs) == nil)
+    pairs.pairChecks = 42
+    pairs.pairHits = 2
+    #expect(FilterStatisticsText.progress(pairs) == "Paarprüfungen 42 | Treffer 2")
     let gaussText = FilterStatisticsText.summary(gauss)
     #expect(gaussText.hasPrefix("Skalierungen 40 | unbrauchbar 10 (25"))
     #expect(gaussText.contains("größer als a 18") && gaussText.hasSuffix("Treffer 1"))

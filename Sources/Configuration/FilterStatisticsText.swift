@@ -3,6 +3,17 @@ import Foundation
 
 /// Gemeinsame Textdarstellung der Filterstatistik für CLI und GUI.
 enum FilterStatisticsText {
+    /// Verdichtet die belegte Zählergruppe für die laufende Fortschrittszeile.
+    /// - Parameter statistics: Summe der abgeschlossenen Bereiche.
+    /// - Returns: Prüfungen und Treffer oder nil, solange keine Schritte vorliegen.
+    static func progress(_ statistics: BrickSearchFilterStatistics) -> String? {
+        if statistics.candidates > 0 {
+            return "Kandidaten \(statistics.candidates.formatted(.number)) | Treffer \(statistics.hits.formatted(.number))"
+        }
+        guard statistics.pairChecks > 0 || statistics.pairHits > 0 || statistics.scales > 0 else { return nil }
+        return "Paarprüfungen \(statistics.pairChecks.formatted(.number)) | Treffer \(statistics.pairHits.formatted(.number))"
+    }
+
     /// Fasst die Statistik zusammen; gezeigt wird jede Gruppe, die der Suchweg gefüllt hat
     /// (Brute Force: Kandidaten, Gauß: Skalierungen, sonst Paarprüfungen; Primitivsuche),
     /// ohne nach Verfahren zu unterscheiden.

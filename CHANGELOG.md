@@ -4,6 +4,16 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Die CLI zeigt im Fortschritt für Euklid SidePairs und Gauß Paarprüfungen und Treffer.
+  Euklid berechnet die Untergrenze für übersprungene Skalierungen nur bei aktiver Filterstatistik.
+- Die Filterstatistik erfasst auch Euklid SidePairs und weist bei der Primitivsuche
+  übersprungene Kanten und Paare, gesparte Paarprüfungen und verworfene Treffer aus.
+- Gauß direkt ist Standard. Euklid und Brute Force bevorzugen SidePairs.
+  Die Seitenpaar-Reservierung ist standardmäßig aus.
+- „Nur primitive Ziegel“ ist für alle Suchwege standardmäßig aktiv (`--primitive on|off`,
+  `search.primitiveOnly`). Gauß und Euklid SidePairs nutzen Parität und ggT direkt
+  in der Suche. Die übrigen Wege filtern je Bereich. Ergebnisreihen bleiben unverändert.
+
 - Xcode-Projekt: `Sources` ist eine normale Gruppe mit vier synchronisierten Ordnern und
   festen Standard-Targets (`Core` → Core, `CLI` → CLI, `GUI` → App, `Configuration` →
   CLI/App/CoreTests); CoreTests erhält zusätzlich `CLIOptions.swift` und `ScanViewModel.swift`.
