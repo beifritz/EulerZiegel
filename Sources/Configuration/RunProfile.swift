@@ -213,8 +213,9 @@ struct RunProfile: Codable, Equatable, Sendable {
         struct Path: Codable, Equatable, Sendable {
             /// Tripel- bzw. Seitenpaarzählung.
             var tripletCount = true
-            /// Reservierte Plätze je neu belegter Seitenpaarzeile.
-            var sidePairCapacity = 4
+            /// Reservierte Plätze je neu belegter Seitenpaarzeile; Standard 0 (aus), weil der
+            /// Standardsuchweg gaussian/direct keine Seitenpaartabelle hat.
+            var sidePairCapacity = 0
             /// Filterstatistik; standardmäßig aus.
             var filterStatistics = false
 
@@ -229,7 +230,7 @@ struct RunProfile: Codable, Equatable, Sendable {
                 try decoder.rejectUnknownKeys(CodingKeys.self, block: "addOns.path")
                 let values = try decoder.container(keyedBy: CodingKeys.self)
                 tripletCount = try values.decodeIfPresent(Bool.self, forKey: .tripletCount) ?? true
-                sidePairCapacity = try values.decodeIfPresent(Int.self, forKey: .sidePairCapacity) ?? 4
+                sidePairCapacity = try values.decodeIfPresent(Int.self, forKey: .sidePairCapacity) ?? 0
                 filterStatistics = try values.decodeIfPresent(Bool.self, forKey: .filterStatistics) ?? false
             }
         }

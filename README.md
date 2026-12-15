@@ -314,7 +314,7 @@ Suchweg (`search`), Lauf (`run`) und Add-ons (`addOns`), zum Beispiel:
   "addOns": {
     "enabled": true,
     "general": { "cancellation": true, "progress": true, "signposts": false },
-    "path": { "tripletCount": true, "sidePairCapacity": 4, "filterStatistics": false }
+    "path": { "tripletCount": true, "sidePairCapacity": 0, "filterStatistics": false }
   }
 }
 ```
@@ -327,7 +327,7 @@ Fehlende `options` bzw. Achsen erhalten ihren Standard, fehlende `workers` und `
 Ein fehlendes `search.primitiveOnly` bedeutet `true`; geschrieben wird es nur als `false`.
 Die GUI bearbeitet die Bereiche als Text wie bei `--ranges` (`1-1000,5001-6000`).
 Ein fehlender Block `addOns` und fehlende Felder darin bedeuten `true`;
-`sidePairCapacity` erhält 4, `filterStatistics` und `signposts` erhalten `false`.
+`sidePairCapacity` erhält 0, `filterStatistics` und `signposts` erhalten `false`.
 Unbekannte Felder in einem Block, etwa Tippfehler oder Felder früherer Formate,
 werden mit einer Fehlermeldung abgelehnt, die die erlaubten Felder nennt.
 
@@ -335,14 +335,14 @@ Welche Optionen und wegabhängigen Add-ons ein Suchweg hat, beschreibt der Core
 (`BrickSearchPath.all`); die Fähigkeiten folgen aus den Protokollen der
 Suchweg-Typen. `eulerziegel --capabilities` gibt sie aus:
 
-| Suchweg | Optionen | tripletCount | sidePairCapacity | filterStatistics |
-| --- | --- | --- | --- | --- |
-| euclid/direct | generator=mn/mn-step/berggren | ja | – | – |
-| euclid/side-pairs | generator=mn/mn-step/berggren | ja | ja | – |
-| brute-force/direct | parity=off/on, residues=off/on | – | – | ja |
-| brute-force/side-pairs | parity=off/on, residues=off/on | ja | ja | ja |
-| gaussian/direct | masks=half/all, factors=sieve/trial | ja | – | ja |
-| gaussian/side-pairs | masks=half/all, factors=sieve/trial | ja | ja | ja |
+| Suchweg | Optionen | primitiv | tripletCount | sidePairCapacity | filterStatistics |
+| --- | --- | --- | --- | --- | --- |
+| euclid/direct | generator=mn/mn-step/berggren | Filter | ja | – | – |
+| euclid/side-pairs (bevorzugt) | generator=mn/mn-step/berggren | schnell | ja | ja | – |
+| brute-force/direct | parity=off/on, residues=off/on | Filter | – | – | ja |
+| brute-force/side-pairs (bevorzugt) | parity=off/on, residues=off/on | Filter | ja | ja | ja |
+| gaussian/direct (bevorzugt) | masks=half/all, factors=sieve/trial | schnell | ja | – | ja |
+| gaussian/side-pairs | masks=half/all, factors=sieve/trial | schnell | ja | ja | ja |
 
 Standardwerte: `factors=sieve, generator=mn, masks=half, parity=off, residues=off`.
 
@@ -354,7 +354,7 @@ wirkungslos: Das Profil bleibt gültig, CLI und GUI zeigen „wirkungslos bei �
 - `cancellation`: Abbruch innerhalb eines Bereichs; zwischen Bereichen und in den
   Euklid-Vorbereitungen wird stets geprüft, die GUI schaltet ihn bei
   eingeschalteten Add-ons immer ein.
-- `sidePairCapacity`: reservierte Plätze pro belegter Seitenpaarzeile; 0
+- `sidePairCapacity`: reservierte Plätze pro belegter Seitenpaarzeile; 0 (Standard)
   deaktiviert die Reservierung, negative Werte sind ungültig.
 - `filterStatistics`: zählt die Arbeitsschritte des Suchwegs (CLI: laufend in der
   Statuszeile, am Ende als Zeile „Filter:“ mit Anteilen). Brute Force: Kandidaten,

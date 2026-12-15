@@ -103,7 +103,7 @@ func addOnsBlock() throws {
     let base = #"{"name":"Block","search":{"algorithm":"gaussian","mode":"side-pairs"},"run":{"ranges":[{"start":1,"end":100}]}"#
     let partial = try RunProfileStore.decode(Data((base + #","addOns":{"enabled":false,"general":{"progress":false}}}"#).utf8))
     #expect(!partial.addOns.enabled && !partial.addOns.general.progress)
-    #expect(partial.addOns.general.cancellation && partial.addOns.path.tripletCount && partial.addOns.path.sidePairCapacity == 4)
+    #expect(partial.addOns.general.cancellation && partial.addOns.path.tripletCount && partial.addOns.path.sidePairCapacity == 0)
     #expect(!partial.addOns.path.filterStatistics)
     let counting = try RunProfileStore.decode(Data((base + #","addOns":{"path":{"filterStatistics":true}}}"#).utf8))
     #expect(counting.addOns.path.filterStatistics)
@@ -372,7 +372,7 @@ extension ProfileTests {
 @Test("Seitenpaar-Reservierung in Profil und CLI")
 func sidePairCapacitySetting() throws {
     var profile = RunProfile()
-    #expect(profile.addOns.path.sidePairCapacity == 4)
+    #expect(profile.addOns.path.sidePairCapacity == 0)
     profile.addOns.path.sidePairCapacity = 12
     #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)).addOns.path.sidePairCapacity == 12)
     #expect(try CLIOptions.parse(["--side-pair-capacity", "0"]).profile.addOns.path.sidePairCapacity == 0)
@@ -382,7 +382,7 @@ func sidePairCapacitySetting() throws {
     let old = """
     {"name":"Alt","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"ranges":[{"start":1,"end":100}]}}
     """
-    #expect(try RunProfileStore.decode(Data(old.utf8)).addOns.path.sidePairCapacity == 4)
+    #expect(try RunProfileStore.decode(Data(old.utf8)).addOns.path.sidePairCapacity == 0)
 }
 
 @Test("Fähigkeitstabelle und Hinweis auf wirkungslose Add-ons")
@@ -393,12 +393,14 @@ func capabilityText() {
     #expect(table.contains("| gaussian/direct (bevorzugt) | masks=half/all, factors=sieve/trial | schnell | ja | – | ja |"))
     #expect(table.contains("| euclid/side-pairs (bevorzugt) | generator=mn/mn-step/berggren | schnell | ja | ja | – |"))
     var profile = RunProfile(algorithm: .bruteForce, mode: .direct)
+    #expect(CapabilityText.ineffectiveHint(profile) == "wirkungslos bei brute-force/direct: tripletCount")
+    profile.addOns.path.sidePairCapacity = 4
     #expect(CapabilityText.ineffectiveHint(profile) == "wirkungslos bei brute-force/direct: tripletCount, sidePairCapacity")
     profile.addOns.enabled = false
     #expect(CapabilityText.ineffectiveHint(profile) == nil)
     #expect(CapabilityText.ineffective(RunProfile(algorithm: .euclid, mode: .sidePairs)).isEmpty)
-    // Standard gaussian/direct hat keine Seitenpaartabelle.
-    #expect(CapabilityText.ineffective(RunProfile()) == [.sidePairCapacity])
+    // Standard gaussian/direct ohne Hinweis: Reservierung standardmäßig 0.
+    #expect(CapabilityText.ineffective(RunProfile()).isEmpty)
 }
 
 @Suite("Add-on-Katalog")
@@ -441,7 +443,7 @@ struct AddOnCatalogTests {
         #expect(AddOnCatalog.helpLine(AddOnCatalog.path) == "--triplet-count on|off  --side-pair-capacity <Int>  --filter-stats on|off")
         let addOns = RunProfile.AddOns()
         #expect(AddOnCatalog.summary(AddOnCatalog.general, in: addOns) == "Abbruch an, Fortschritt an, Signposts aus")
-        #expect(AddOnCatalog.summary(AddOnCatalog.path, in: addOns) == "Tripelzahl an, Seitenpaar-Reservierung 4, Filterstatistik aus")
+        #expect(AddOnCatalog.summary(AddOnCatalog.path, in: addOns) == "Tripelzahl an, Seitenpaar-Reservierung 0, Filterstatistik aus")
     }
 }
 
