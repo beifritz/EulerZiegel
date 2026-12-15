@@ -8,6 +8,26 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-15 – Nur primitive Ziegel (`experiment/primitive-bricks`)
+
+- Bis 10 Mio. sind 704 von 180.953 Ziegeln primitiv. Bei allen 704 ist genau eine Kante
+  ungerade, genau zwei durch 3 und genau zwei durch 4 teilbar, mindestens eine durch 5, 9,
+  11 und 16; keine hat drei primitive Flächen, 514 keine einzige. Bewiesen sind: genau eine
+  ungerade Kante, beide geraden Kanten ≡ 0 (mod 4); damit enthalten Zeilen mit
+  `a ≡ 2 (mod 4)` keinen primitiven Ziegel.
+- Paarprüfungen bis 10 Mio. (Modell, exakt wie die Gauß-Zählung): alle 333.396.507;
+  genau eine ungerade Kante 43,8 %; zusätzlich gerade Kanten ≡ 0 (mod 4) 31,5 %;
+  zusätzlich ggT der Skalierungen `gcd(k_b, k_c) = 1` 11,5 %. Es gilt
+  `gcd(a,b,c) = gcd(k_b, k_c)` mit `k_b = gcd(a,b)`, der Skalierung der Fläche.
+- Gauß direct mit `bricks=primitive` (Zeilen `a ≡ 2 mod 4` überspringen, je gerader Kante
+  nur ungerade × durch 4 teilbare Partner, Treffer mit ggT > 1 verwerfen): genau die 704
+  primitiven Ziegel, auch mit `--min-edge`. Release, 1 Worker, Add-ons aus, Median aus 5:
+  5,884 → 4,640 s (−21,1 %); Skalierungen 162,7 → 120,3 Mio., Paarprüfungen 333 → 105 Mio.
+- Anteil der Paarprüfungen an der Laufzeit (Variante ohne Paarschleife): `all` 5,875 /
+  5,298 s (9,8 %), `primitive` 4,656 / 4,454 s (4,3 %), etwa 1,7 ns je Prüfung. Der Gewinn
+  stammt vor allem aus den übersprungenen Zeilen. Eine Skalierungsmaske für den ggT spart
+  höchstens etwa 3 % und wird nicht umgesetzt.
+
 ## 2026-12-15 – Deployment-Ziel macOS 15 (Release)
 
 - Release-CLI, 1 Worker, Add-ons aus, Median aus 5 Läufen alt (Ziel 27.0) / neu (15.0):
