@@ -326,15 +326,6 @@ struct SearchCountTests {
 
 @Suite("Euler-Ziegel")
 struct BrickTests {
-    @Test("Brick berechnet das Volumen auch nahe der Suchgrenze exakt")
-    func volume() throws {
-        let small = try #require(Brick(a: 240, b: 117, c: 44))
-        #expect(small.volume == 1_235_520)
-        let scale = EulerCore.maximumEdge / 240
-        let large = try #require(Brick(a: 240 * scale, b: 117 * scale, c: 44 * scale))
-        #expect(large.volume == Decimal(1_235_520) * Decimal(scale) * Decimal(scale) * Decimal(scale))
-    }
-
     @Test("Flächentripel eines bekannten Ziegels")
     func faceTriplets() throws {
         let brick = try #require(Brick(a: 44, b: 240, c: 117))

@@ -10,9 +10,9 @@ flowchart TD
     Group["Task-Gruppe<br/>Arbeitsbereiche der Auswahl begrenzt parallel ausführen"]
     Result["RangeResult"]
     Batch["BrickSearchBatch<br/>Ziegel, Tripelzahl, Filterstatistik und Suchvertrag"]
-    Brick["Brick<br/>Primitiver Ziegel: Kanten, Volumen, multiples(upTo:)"]
-    Triplet["Triplet<br/>Flächendiagonale bei Zugriff berechnen"]
-    Store["BrickSearchStore / BrickSearchCheckStore<br/>Protokolle; Umsetzung außerhalb des Core"]
+    Brick["Brick<br/>Primitiver Ziegel: Kanten, multiples(upTo:)"]
+    Triplet["Triplet (intern)<br/>Flächenprüfung"]
+    Store["Ablage außerhalb des Core<br/>BrickSearchStore / BrickSearchCheckStore in Configuration"]
     Coverage["BrickSearchCoverage<br/>abgeschlossene Bereiche, Lücken"]
 
     Paths -.->|gültige Suchwege und Optionen| Config

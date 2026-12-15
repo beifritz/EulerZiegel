@@ -74,11 +74,8 @@ public struct Brick: Comparable, Hashable, Sendable, CustomStringConvertible {
         return (1...(maxEdge / a)).map { Brick(uncheckedA: a * $0, b: b * $0, c: c * $0) }
     }
 
-    /// Exaktes Kantenprodukt für gültige Ziegel innerhalb der Suchgrenze.
-    public var volume: Decimal { Decimal(a) * Decimal(b) * Decimal(c) }
-
     /// Die drei Flächentripel in der Reihenfolge AB, AC, BC.
-    public var triplets: [Triplet] {
+    var triplets: [Triplet] {
         guard let ab = Triplet(a, b), let ac = Triplet(a, c), let bc = Triplet(b, c) else {
             preconditionFailure("Brick enthält ungültige Flächen")
         }
