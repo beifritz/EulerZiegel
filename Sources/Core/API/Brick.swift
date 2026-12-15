@@ -17,20 +17,20 @@ import Foundation
 ///
 /// Der öffentliche Initializer prüft Kanten und Flächendiagonalen.
 public struct Brick: Comparable, Hashable, Sendable, CustomStringConvertible {
-		/// Die größte Kante.
-		public private(set) var a: Edge
-		/// Die mittlere Kante.
-		public private(set) var b: Edge
-		/// Die kleinste Kante.
-		public private(set) var c: Edge
+    /// Die größte Kante.
+    public private(set) var a: Edge
+    /// Die mittlere Kante.
+    public private(set) var b: Edge
+    /// Die kleinste Kante.
+    public private(set) var c: Edge
 
-	/// Prüft die Flächen und ordnet die Kanten absteigend.
-	/// - Parameters:
-	///   - a: Erste Kante.
-	///   - b: Zweite Kante.
-	///   - c: Dritte Kante.
+    /// Prüft die Flächen und ordnet die Kanten absteigend.
+    /// - Parameters:
+    ///   - a: Erste Kante.
+    ///   - b: Zweite Kante.
+    ///   - c: Dritte Kante.
     /// - Returns: Ein gültiger Euler-Ziegel oder `nil`.
-	public init?(a: Edge, b: Edge, c: Edge) {
+    public init?(a: Edge, b: Edge, c: Edge) {
         guard Triplet(a, b) != nil, Triplet(a, c) != nil, Triplet(b, c) != nil else { return nil }
         self.init(uncheckedA: a, b: b, c: c)
     }
@@ -38,16 +38,16 @@ public struct Brick: Comparable, Hashable, Sendable, CustomStringConvertible {
     /// Übernimmt Kanten, deren drei Flächendiagonalen bereits geprüft wurden.
     /// - Precondition: Positive Kanten bis `EulerCore.maximumEdge` mit ganzzahligen Flächendiagonalen.
     init(uncheckedA a: Edge, b: Edge, c: Edge) {
-		var x = a
-		var y = b
-		var z = c
-		if y > x { swap(&x, &y) }
-		if z > x { swap(&x, &z) }
-		if z > y { swap(&y, &z) }
-		self.a = x
-		self.b = y
-		self.c = z
-	}
+        var x = a
+        var y = b
+        var z = c
+        if y > x { swap(&x, &y) }
+        if z > x { swap(&x, &z) }
+        if z > y { swap(&y, &z) }
+        self.a = x
+        self.b = y
+        self.c = z
+    }
 
     /// Übernimmt ein geprüftes Kathetenpaar und eine dritte Kante.
     /// - Parameters:
@@ -84,7 +84,7 @@ public struct Brick: Comparable, Hashable, Sendable, CustomStringConvertible {
         (lhs.a, lhs.b, lhs.c) < (rhs.a, rhs.b, rhs.c)
     }
 
-		/// Eine lesbare Darstellung der drei kanonisch sortierten Kanten.
-		public var description: String { "Brick(a: \(a), b: \(b), c: \(c))" }
+    /// Eine lesbare Darstellung der drei kanonisch sortierten Kanten.
+    public var description: String { "Brick(a: \(a), b: \(b), c: \(c))" }
 
 }

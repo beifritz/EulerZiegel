@@ -1,0 +1,26 @@
+flowchart TD
+    Strategy["withGaussianStrategy<br/>Masken und Faktorisierung einmal je Bereich wählen"]
+    Block{"Weiterer Block?"}
+    Factors["S.Factors für den Block vorbereiten"]
+    Edge{"Weitere Kante a im Block?"}
+    Partners["hooks.step aufrufen, Partnerpuffer leeren<br/>forEachPartner sammelt Partner von a<br/>Partnerzahl optional mitzählen<br/>countFilter: Skalierungen, Masken, Partner; Paarprüfungen n(n−1)/2"]
+    Outer{"Weiterer Partner i ab Index 1?"}
+    Checkpoint["hooks.checkpoint(i)<br/>Abbruchprüfung alle 256 Indizes"]
+    Inner{"Weiterer früherer Partner j?"}
+    Match{"Side.perfectFaceDiagonal<br/>für Partner i und j erfolgreich?"}
+    Brick["Ziegel mit größter Kante a übernehmen"]
+    Hits["countFilter(.pairHit, Ziegelzahl)"]
+    Finish["hooks.finish(count:)<br/>Fortschritt abschließen, Tripelzahl liefern falls aktiv"]
+    Result["RangeResult"]
+
+    Strategy --> Block
+    Block -->|ja| Factors --> Edge
+    Edge -->|ja| Partners --> Outer
+    Outer -->|ja| Checkpoint --> Inner
+    Inner -->|ja| Match
+    Match -->|ja| Brick --> Inner
+    Match -->|nein| Inner
+    Inner -->|nein| Outer
+    Outer -->|nein| Edge
+    Edge -->|nein| Block
+    Block -->|nein| Hits --> Finish --> Result

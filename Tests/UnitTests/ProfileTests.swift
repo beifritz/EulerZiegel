@@ -1,0 +1,441 @@
+import Foundation
+import Testing
+import EulerZiegelCore
+
+extension RunProfileStore {
+    /// Schreibt ein Profil für Tests; die GUI speichert über `encode` und den Dateidialog.
+    static func save(_ profile: RunProfile, to url: URL) throws {
+        try encode(profile).write(to: url, options: .atomic)
+    }
+}
+
+@Test("Laufzeitformat folgt der Locale", arguments: ["de_DE", "en_US"])
+func localizedRunDuration(identifier: String) {
+    let style = RunDurationFormat.style.locale(Locale(identifier: identifier))
+    let separator = identifier == "de_DE" ? "," : "."
+    #expect(Duration.zero.formatted(style) == "0\(separator)000s")
+    #expect(Duration.milliseconds(125).formatted(style) == "0\(separator)125s")
+    let minutes = identifier == "de_DE" ? "1min" : "1m"
+    #expect(Duration.seconds(61.125).formatted(style) == "\(minutes) 1\(separator)125s")
+}
+
+@Test("CLI verwendet den regionalen Foundation-Zahlenparser")
+func groupedIntegerInput() throws {
+    let formatted = 1_234_567.formatted(.number)
+    #expect(try CLIOptions.parse(["--range-size", formatted]).profile.run.rangeSize == 1_234_567)
+    #expect(try CLIOptions.parse(["--range-size", " 1234567 "]).profile.run.rangeSize == 1_234_567)
+    #expect(try CLIOptions.parse(["--range-size", "1x"]).profile.run.rangeSize == 1)
+    for invalid in ["abc", "999999999999999999999999"] {
+        #expect(throws: ProfileError.self) { try CLIOptions.parse(["--range-size", invalid]) }
+    }
+}
+
+@Test @MainActor func groupedGuiAndCLIInput() throws {
+    let value = 1_000.formatted(.number)
+    let model = ScanViewModel()
+    model.profile.run.ranges = [.init(start: 1, end: 1_000)]
+    model.profile.run.rangeSize = 1_000
+    #expect(try model.makeProfile().run.span == 1...1_000)
+    #expect(try model.makeProfile().run.rangeSize == 1_000)
+    let cli = try CLIOptions.parse(["--min-edge", value, "--range-size", value, "--ranges", "1000-2000"])
+    #expect(cli.profile.run.minEdge == 1_000)
+    #expect(cli.profile.run.rangeSize == 1_000)
+    let encoded = try RunProfileStore.encode(model.makeProfile())
+    let decoded = try RunProfileStore.decode(encoded)
+    #expect(decoded.run.span == 1...1_000)
+    #expect(decoded.run.rangeSize == 1_000)
+}
+
+@Test func profileDefaults() throws {
+    let minimal = #"{"name":"Minimal","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"ranges":[{"start":1,"end":240}]}}"#
+    let profile = try RunProfileStore.decode(Data(minimal.utf8))
+    #expect(profile.note.isEmpty)
+    #expect(profile.addOns.general.progress)
+    #expect(profile.addOns.enabled && profile.addOns.path.tripletCount)
+    #expect(profile.run.workers == 1)
+    #expect(profile.run.rangeSize == 100_000)
+    for field in ["workers", "rangeSize"] {
+        for value in ["0", "-1", "null", #""falsch""#] {
+            let json = minimal.replacingOccurrences(of: #""end":240}]}"#, with: "\"end\":240}],\"\(field)\":\(value)}")
+            #expect(throws: (any Error).self) { try RunProfileStore.decode(Data(json.utf8)) }
+        }
+    }
+    let configured = RunProfile(name: "Parallel", ranges: [.init(start: 1, end: 240)], workers: 3, rangeSize: 71)
+    #expect(try RunProfileStore.decode(RunProfileStore.encode(configured)) == configured)
+    let options = try configured.configuration()
+    #expect(options.rangeSize == 71)
+    #expect(options.workers == 3)
+}
+
+@Test("Fortschrittseinstellung im Profil und in der CLI")
+func progressSetting() throws {
+    var profile = RunProfile()
+    profile.addOns.general.progress = false
+    #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)).addOns.general.progress == false)
+    #expect(try CLIOptions.parse(["--progress", "off"]).profile.addOns.general.progress == false)
+    #expect(try CLIOptions.parse(["--progress", "on"]).profile.addOns.general.progress)
+    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--progress", "invalid"]) }
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+    defer { try? FileManager.default.removeItem(at: url) }
+    try RunProfileStore.save(profile, to: url)
+    #expect(!(try CLIOptions.parse(["--profile", url.path]).profile.addOns.general.progress))
+    #expect(try CLIOptions.parse(["--profile", url.path, "--progress", "on"]).profile.addOns.general.progress)
+    let overridden = try CLIOptions.parse(["--profile", url.path, "--add-ons", "off", "--triplet-count", "off", "--progress", "on"])
+    #expect(!overridden.profile.addOns.enabled && !overridden.profile.addOns.path.tripletCount && overridden.profile.addOns.general.progress)
+    #expect(try CLIOptions.parse(["--cancellation", "off"]).profile.addOns.general.cancellation == false)
+    #expect(try CLIOptions.parse(["--profile", url.path, "--cancellation", "off"]).profile.addOns.general.cancellation == false)
+    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--cancellation", "invalid"]) }
+}
+
+@Test("Unbekannte Felder werden in jedem Block abgelehnt, auch aus früheren Formaten")
+func unknownFields() throws {
+    let flat = #"{"name":"Alt","start":1,"end":100,"algorithm":"euclid","mode":"side-pairs"}"#
+    #expect(throws: ProfileError.self) { try RunProfileStore.decode(Data(flat.utf8)) }
+    let typo = #"{"name":"T","search":{"algorithm":"euclid","mode":"direct"},"run":{"ranges":[{"start":1,"end":100}],"worker":2}}"#
+    let error = try #require(throws: ProfileError.self) { try RunProfileStore.decode(Data(typo.utf8)) }
+    #expect(error.message.contains("'run'") && error.message.contains("worker"))
+    let nested = #"{"name":"T","search":{"algorithm":"euclid","mode":"direct"},"run":{"ranges":[{"start":1,"end":100}]},"addOns":{"general":{"progres":true}}}"#
+    #expect(throws: ProfileError.self) { try RunProfileStore.decode(Data(nested.utf8)) }
+}
+
+@Test("Add-on-Block: Defaults, Teilangaben und Ablehnung unbekannter Felder")
+func addOnsBlock() throws {
+    let base = #"{"name":"Block","search":{"algorithm":"gaussian","mode":"side-pairs"},"run":{"ranges":[{"start":1,"end":100}]}"#
+    let partial = try RunProfileStore.decode(Data((base + #","addOns":{"enabled":false,"general":{"progress":false}}}"#).utf8))
+    #expect(!partial.addOns.enabled && !partial.addOns.general.progress)
+    #expect(partial.addOns.general.cancellation && partial.addOns.path.tripletCount && partial.addOns.path.sidePairCapacity == 4)
+    #expect(!partial.addOns.path.filterStatistics)
+    let counting = try RunProfileStore.decode(Data((base + #","addOns":{"path":{"filterStatistics":true}}}"#).utf8))
+    #expect(counting.addOns.path.filterStatistics)
+    #expect(try CLIOptions.parse(["--filter-stats", "on"]).profile.addOns.path.filterStatistics)
+    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--filter-stats", "invalid"]) }
+    #expect(!partial.addOns.general.signposts)
+    #expect(try CLIOptions.parse(["--signposts", "on"]).profile.addOns.general.signposts)
+    for legacy in [#","addOns":true}"#, #","progress":false}"#, #","tripletCount":true}"#, #","sidePairCapacity":4}"#,
+                   #","addOns":{"progress":false}}"#, #","addOns":{"filterStatistics":true}}"#, #","start":1}"#] {
+        #expect(throws: ProfileError.self) { try RunProfileStore.decode(Data((base + legacy).utf8)) }
+    }
+}
+
+@Test("GUI behält Einzeleinstellungen bei ausgeschalteten Add-ons")
+@MainActor func guiAddOnSettings() async throws {
+    let model = ScanViewModel()
+    model.profile.run.ranges = [.init(start: 1, end: 240)]
+    model.profile.addOns.enabled = false
+    model.profile.addOns.general.progress = true
+    model.profile.addOns.path.tripletCount = true
+    model.profile.addOns.path.sidePairCapacity = 7
+    let decoded = try RunProfileStore.decode(RunProfileStore.encode(model.makeProfile()))
+    #expect(!decoded.addOns.enabled && decoded.addOns.general.progress && decoded.addOns.path.tripletCount && decoded.addOns.path.sidePairCapacity == 7)
+    model.scan()
+    await model.scanTask?.value
+    #expect(model.phaseProgress == nil)
+    #expect(model.totalBrickCount == 1)
+    model.profile.addOns.enabled = true
+    #expect(model.profile.addOns.general.progress && model.profile.addOns.path.tripletCount)
+}
+
+@Test @MainActor func guiPreservesParallelProfile() async throws {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+    defer { try? FileManager.default.removeItem(at: url) }
+    let profile = RunProfile(name: "Parallel", ranges: [.init(start: 1, end: 240)], workers: 3, rangeSize: 71)
+    try RunProfileStore.save(profile, to: url)
+    let model = ScanViewModel { received in
+        #expect(received.run.workers == 3)
+        #expect(received.run.rangeSize == 71)
+        return []
+    }
+    model.loadProfile(from: url)
+    #expect(model.profile.run.workers == 3)
+    #expect(model.profile.run.rangeSize == 71)
+    #expect(try model.makeProfile() == profile)
+    model.profile.run.workers = 4
+    model.profile.run.rangeSize = 23
+    #expect(try model.makeProfile().run.workers == 4)
+    #expect(try RunProfileStore.decode(RunProfileStore.encode(model.makeProfile())).run.rangeSize == 23)
+    for invalid in [0, -1] {
+        model.profile.run.workers = invalid
+        #expect(throws: (any Error).self) { try model.makeProfile() }
+        model.profile.run.workers = 3
+        model.profile.run.rangeSize = invalid
+        #expect(throws: (any Error).self) { try model.makeProfile() }
+    }
+    model.profile.run.rangeSize = 71
+    model.scan()
+    await model.scanTask?.value
+    #expect(model.errorMessage == nil)
+}
+
+@Suite("Laufprofile und CLI")
+struct ProfileTests {
+    private func temporaryURL() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+    }
+
+    @Test("Speichern, Laden und CLI verwenden dasselbe Profil")
+    func roundTrip() async throws {
+        let profile = RunProfile(name: "Vergleich", note: "Erste Zeile\nZweite Zeile", ranges: [.init(start: 1, end: 240)], algorithm: .bruteForce)
+        let url = temporaryURL()
+        defer { try? FileManager.default.removeItem(at: url) }
+        try RunProfileStore.save(profile, to: url)
+        #expect(try RunProfileStore.load(from: url) == profile)
+        let options = try CLIOptions.parse(["--profile", url.path, "--all"])
+        #expect(options.profile == profile)
+        #expect(options.showAll)
+        #expect(try await searchAll(options.profile.configuration()).bricks
+            == [Brick(a: 44, b: 117, c: 240)].compactMap { $0 })
+    }
+
+    @Test("Hinterlegtes Vergleichsprofil ist gültig")
+    func exampleProfile() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let profile = try RunProfileStore.load(from: root.appendingPathComponent("Profiles/CoreTests/vergleich.json"))
+        #expect(profile.name == "Vergleich bis 1000")
+        #expect(profile.run.ranges == [.init(start: 1, end: 1_000)])
+        #expect(profile.search.mode == .sidePairs)
+        #expect(profile.search.algorithm == .bruteForce)
+        #expect(profile.search.options == ["parity": "on"])
+    }
+
+    @Test("Ungültige Profile werden zurückgewiesen", arguments: [
+        #"{"name":" ","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"ranges":[{"start":1,"end":100}]}}"#,
+        #"{"name":"Test","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"ranges":[{"start":0,"end":100}]}}"#,
+        #"{"name":"Test","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"ranges":[{"start":100,"end":1}]}}"#,
+        #"{"name":"Test","search":{"algorithm":"unknown","mode":"side-pairs"},"run":{"ranges":[{"start":1,"end":100}]}}"#,
+        #"{"name":"Test","search":{"algorithm":"euclid","mode":"unknown"},"run":{"ranges":[{"start":1,"end":100}]}}"#,
+        #"{"name":"Test","search":{"algorithm":"brute-force","mode":"side-pairs","filters":"parity"},"run":{"ranges":[{"start":1,"end":100}]}}"#,
+        #"{"name":"Test","search":{"algorithm":"gaussian","mode":"side-pairs","options":{"parity":"on"}},"run":{"ranges":[{"start":1,"end":100}]}}"#,
+        #"{"name":"Test","search":{"algorithm":"gaussian","mode":"side-pairs","options":{"masks":"none"}},"run":{"ranges":[{"start":1,"end":100}]}}"#,
+        #"{"name":"Test","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"ranges":[{"start":"1","end":100}]}}"#,
+        #"{"name":"Test"}"#,
+        "not json"
+    ])
+    func invalidProfiles(json: String) {
+        #expect(throws: ProfileError.self) {
+            try RunProfileStore.decode(Data(json.utf8))
+        }
+    }
+
+    @Test("Ungültige Profile werden nicht kodiert")
+    func invalidProfileIsNotEncoded() {
+        #expect(throws: ProfileError.self) {
+            try RunProfileStore.encode(RunProfile(ranges: [.init(start: 0, end: 1_000)]))
+        }
+    }
+
+    @Test("CLI übernimmt Grenzen, Modus und Ausgabeoptionen")
+    func directArguments() throws {
+        let defaults = try CLIOptions.parse([])
+        #expect(defaults.configuration.selection == [1...100])
+        let options = try CLIOptions.parse([
+            "--ranges", "10-300", "--algo", "brute-force", "--mode", "direct", "--option", "parity=on", "--all"
+        ])
+        #expect(options.configuration.selection == [10...300])
+        #expect(options.configuration.path.id == "brute-force/direct")
+        #expect(CapabilityText.selectedOptions(options.profile) == "parity=on, residues=off")
+        #expect(options.showAll)
+    }
+
+    @Test("Widersprüchliche oder unvollständige CLI-Argumente werden abgelehnt", arguments: [
+        ["--profile"],
+        ["--profile", "x.json", "--profile", "y.json"],
+        ["--profile", "x.json", "--ranges", "1-100"],
+        ["--ranges", "1-100", "--profile", "x.json"],
+        ["--ranges", "abc"],
+        ["--start", "1"],
+        ["--end", "100"],
+        ["--unknown", "123"]
+    ])
+    func invalidArguments(arguments: [String]) {
+        #expect(throws: ProfileError.self) { try CLIOptions.parse(arguments) }
+    }
+
+    @Test("Fehlende Datei wird als Fehler gemeldet")
+    func missingFile() {
+        #expect(throws: (any Error).self) {
+            try CLIOptions.parse(["--profile", temporaryURL().path])
+        }
+    }
+
+    @Test("GUI übernimmt Profile und behält Eingaben bei Ladefehlern")
+    @MainActor
+    func guiProfile() throws {
+        let url = temporaryURL()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let profile = RunProfile(name: "GUI", note: "Notiz\nmit zweiter Zeile", ranges: [.init(start: 5, end: 240)], algorithm: .bruteForce)
+        try RunProfileStore.save(profile, to: url)
+        let model = ScanViewModel()
+        model.loadProfile(from: url)
+        #expect(try model.makeProfile() == profile)
+        try Data("invalid".utf8).write(to: url)
+        model.loadProfile(from: url)
+        #expect(model.errorMessage != nil)
+        #expect(try model.makeProfile() == profile)
+        model.profile.run.ranges = [.init(start: 0, end: 240)]
+        model.scan()
+        #expect(!model.isScanning)
+        #expect(model.errorMessage != nil)
+    }
+
+}
+
+/// Alle Profildateien unter `Profiles/`, relativ zu diesem Ordner; neue Dateien werden automatisch geprüft.
+private let storedProfilePaths: [String] = {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("Profiles")
+    let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?
+        .compactMap { $0 as? URL }.filter { $0.pathExtension == "json" } ?? []
+    return files.map { String($0.standardizedFileURL.path.dropFirst(root.standardizedFileURL.path.count + 1)) }.sorted()
+}()
+
+@Test("Profilordner wird gefunden")
+func storedProfilesFound() {
+    #expect(storedProfilePaths.contains("CoreTests/vergleich.json"))
+}
+
+@Test("Alle hinterlegten Profile verwenden das aktuelle Format", arguments: storedProfilePaths)
+func storedProfiles(path: String) throws {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    let url = root.appendingPathComponent("Profiles/\(path)")
+    let data = try Data(contentsOf: url)
+    let profile = try RunProfileStore.decode(data)
+    let expectedKeys: Set<String> = ["name", "note", "search", "run", "addOns"]
+    let requiredKeys: Set<String> = ["name", "search", "run"]
+    let input = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    #expect(requiredKeys.isSubset(of: Set(input.keys)))
+    #expect(Set(input.keys).isSubset(of: expectedKeys))
+    let encoded = try RunProfileStore.encode(profile)
+    let output = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+    #expect(Set(output.keys) == expectedKeys)
+    let block = try #require(output["addOns"] as? [String: Any])
+    #expect(Set(block.keys) == ["enabled", "general", "path"])
+    #expect(Set(try #require(block["general"] as? [String: Any]).keys) == ["cancellation", "progress", "signposts"])
+    #expect(Set(try #require(block["path"] as? [String: Any]).keys) == ["tripletCount", "sidePairCapacity", "filterStatistics"])
+    #expect(Set(try #require(output["search"] as? [String: Any]).keys) == ["algorithm", "mode", "options"])
+    #expect(Set(try #require(output["run"] as? [String: Any]).keys) == ["ranges", "workers", "rangeSize"])
+    #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)) == profile)
+}
+
+extension ProfileTests {
+    @Test("CLI und Profil erhalten alle zulässigen Algorithmus-, Modus- und Filterkombinationen")
+    func cliAlgorithms() throws {
+        let defaults = try CLIOptions.parse([])
+        #expect(defaults.profile.search.algorithm == .euclid)
+        #expect(defaults.profile.search.mode == .sidePairs)
+        #expect(defaults.profile.run.workers == 1)
+        #expect(defaults.profile.run.rangeSize == 100_000)
+        for algorithm in ["euclid", "brute-force", "gaussian"] {
+            for mode in ["direct", "side-pairs"] {
+                let algorithmValue = try #require(BrickSearchAlgorithm(rawValue: algorithm))
+                let modeValue = try #require(BrickSearchMode(rawValue: mode))
+                let path = try #require(BrickSearchPath.find(algorithm: algorithmValue, mode: modeValue))
+                // Jede Achse mit jedem Wert einzeln über --option.
+                for (key, value) in [("", "")] + path.options.flatMap({ axis in axis.values.map { (axis.key, $0) } }) {
+                    let optionArguments = key.isEmpty ? [] : ["--option", "\(key)=\(value)"]
+                    let options = try CLIOptions.parse([
+                        "--algo", algorithm, "--mode", mode,
+                        "--workers", "3", "--range-size", "71"
+                    ] + optionArguments)
+                    #expect(options.profile.search.algorithm.rawValue == algorithm)
+                    #expect(options.profile.search.mode.rawValue == mode)
+                    if !key.isEmpty { #expect(options.configuration.options[key] == value) }
+                    #expect(options.profile.run.workers == 3)
+                    #expect(options.profile.run.rangeSize == 71)
+                    #expect(try RunProfileStore.decode(RunProfileStore.encode(options.profile)) == options.profile)
+                }
+            }
+        }
+        #expect(throws: ProfileError.self) {
+            try CLIOptions.parse(["--algo", "euclid", "--option", "parity=on"])
+        }
+    }
+
+    @Test(arguments: [
+        ["--workers"], ["--mode"], ["--workers", "0"], ["--range-size", "-1"],
+        ["--workers", "abc"], ["--range-size", "999999999999999999999999"],
+        ["--algo", "unknown"], ["--mode", "unknown"],
+        ["--parity", "odd-stride"],
+        ["--algo", "brute-force", "--option", "parity=unknown"], ["--option", "parity"],
+        ["--strategy", "side-pair"], ["--generator", "mn"],
+        ["--workers", "2", "--profile", "x.json"],
+        ["--profile", "x.json", "--range-size", "71"]
+    ])
+    func invalidCLI(arguments: [String]) {
+        #expect(throws: ProfileError.self) { try CLIOptions.parse(arguments) }
+    }
+}
+
+@Test("Seitenpaar-Reservierung in Profil und CLI")
+func sidePairCapacitySetting() throws {
+    var profile = RunProfile()
+    #expect(profile.addOns.path.sidePairCapacity == 4)
+    profile.addOns.path.sidePairCapacity = 12
+    #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)).addOns.path.sidePairCapacity == 12)
+    #expect(try CLIOptions.parse(["--side-pair-capacity", "0"]).profile.addOns.path.sidePairCapacity == 0)
+    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--side-pair-capacity", "-1"]) }
+    profile.addOns.path.sidePairCapacity = -1
+    #expect(throws: ProfileError.self) { try profile.validate() }
+    let old = """
+    {"name":"Alt","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"ranges":[{"start":1,"end":100}]}}
+    """
+    #expect(try RunProfileStore.decode(Data(old.utf8)).addOns.path.sidePairCapacity == 4)
+}
+
+@Test("Fähigkeitstabelle und Hinweis auf wirkungslose Add-ons")
+func capabilityText() {
+    let table = CapabilityText.table()
+    #expect(table.contains("| brute-force/direct | parity=off/on, residues=off/on | – | – | ja |"))
+    #expect(table.contains("| gaussian/side-pairs | masks=half/all, factors=sieve/trial | ja | ja | ja |"))
+    #expect(table.contains("| gaussian/direct | masks=half/all, factors=sieve/trial | ja | – | ja |"))
+    #expect(table.contains("| euclid/side-pairs | generator=mn/mn-step/berggren | ja | ja | – |"))
+    var profile = RunProfile(algorithm: .bruteForce, mode: .direct)
+    #expect(CapabilityText.ineffectiveHint(profile) == "wirkungslos bei brute-force/direct: tripletCount, sidePairCapacity")
+    profile.addOns.enabled = false
+    #expect(CapabilityText.ineffectiveHint(profile) == nil)
+    let euclid = RunProfile()
+    #expect(CapabilityText.ineffective(euclid).isEmpty)
+}
+
+@Suite("Add-on-Katalog")
+struct AddOnCatalogTests {
+    @Test("Katalog deckt alle Core-Add-ons in fester Reihenfolge ab")
+    func coversCore() {
+        #expect(AddOnCatalog.all.map(\.addOn) == BrickSearchAddOn.allCases)
+        #expect(Set(AddOnCatalog.all.map(\.cliOption)).count == AddOnCatalog.all.count)
+    }
+
+    @Test("JSON-Schlüssel der Blöcke general und path stimmen mit dem Katalog überein")
+    func jsonKeysMatch() throws {
+        let encoded = try RunProfileStore.encode(RunProfile())
+        let output = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        let block = try #require(output["addOns"] as? [String: Any])
+        #expect(Set(try #require(block["general"] as? [String: Any]).keys) == Set(AddOnCatalog.general.map(\.jsonKey)))
+        #expect(Set(try #require(block["path"] as? [String: Any]).keys) == Set(AddOnCatalog.path.map(\.jsonKey)))
+    }
+
+    @Test("Jede Katalog-Option wird von der CLI gelesen und überschreibt das Profil", arguments: AddOnCatalog.all.map(\.cliOption))
+    func cliOptionsParse(option: String) throws {
+        let descriptor = try #require(AddOnCatalog.descriptor(cliOption: option))
+        let defaults = RunProfile.AddOns()
+        switch descriptor.kind {
+        case .toggle(let keyPath):
+            let value = !defaults[keyPath: keyPath]
+            let parsed = try CLIOptions.parse([option, value ? "on" : "off"])
+            #expect(parsed.profile.addOns[keyPath: keyPath] == value)
+            #expect(throws: ProfileError.self) { try CLIOptions.parse([option, "maybe"]) }
+        case .count(let keyPath):
+            let parsed = try CLIOptions.parse([option, "9"])
+            #expect(parsed.profile.addOns[keyPath: keyPath] == 9)
+            #expect(throws: ProfileError.self) { try CLIOptions.parse([option, "-1"]) }
+        }
+    }
+
+    @Test("Hilfe- und Übersichtstexte aus dem Katalog")
+    func texts() {
+        #expect(AddOnCatalog.helpLine(AddOnCatalog.general) == "--cancellation on|off  --progress on|off  --signposts on|off")
+        #expect(AddOnCatalog.helpLine(AddOnCatalog.path) == "--triplet-count on|off  --side-pair-capacity <Int>  --filter-stats on|off")
+        let addOns = RunProfile.AddOns()
+        #expect(AddOnCatalog.summary(AddOnCatalog.general, in: addOns) == "Abbruch an, Fortschritt an, Signposts aus")
+        #expect(AddOnCatalog.summary(AddOnCatalog.path, in: addOns) == "Tripelzahl an, Seitenpaar-Reservierung 4, Filterstatistik aus")
+    }
+}

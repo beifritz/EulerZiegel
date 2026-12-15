@@ -28,7 +28,7 @@ public struct BrickSearchAddOns: Sendable {
 
     /// Reservierte Plätze pro belegter Seitenpaarzeile; 0 deaktiviert die Reservierung.
     public let sidePairCapacity: Int
-    /// Ob Brute Force die Arbeit ihrer Filter zählt; beobachtend, ohne Einfluss auf Ergebnisse.
+    /// Ob Brute Force und Gauß ihre Arbeitsschritte zählen; beobachtend, ohne Einfluss auf Ergebnisse.
     public let filterStatistics: Bool
     /// Ob Vorbereitung und Bereiche als Signpost-Intervalle für Instruments markiert werden.
     public let signposts: Bool
@@ -40,7 +40,7 @@ public struct BrickSearchAddOns: Sendable {
     ///   - progress: Optionaler Arbeitsstand für diesen Suchlauf.
     ///   - tripletCount: Erfasst die Tripelzahl, sofern der Suchweg sie unterstützt.
     ///   - sidePairCapacity: Nichtnegative Anzahl reservierter Plätze je Seitenpaarzeile.
-    ///   - filterStatistics: Zählt bei Brute Force die Arbeit der Filter.
+    ///   - filterStatistics: Zählt bei Brute Force die Filter-, bei Gauß die Zerlegungs- und Prüfschritte.
     ///   - signposts: Markiert Vorbereitung und Bereiche für Instruments.
     public init(enabled: Bool = false, cancellation: Bool = false, progress: BrickSearchProgress? = nil, tripletCount: Bool = false, sidePairCapacity: Int = 0, filterStatistics: Bool = false, signposts: Bool = false) {
         self.enabled = enabled
@@ -59,31 +59,41 @@ public enum BrickSearchError: LocalizedError, Equatable, Sendable {
     case invalidEdgeRange
     /// Workerzahl oder Bereichsgröße ist nicht positiv.
     case invalidParallelConfiguration
-    /// Die Filtermenge enthält unbekannte Optionen.
-    case invalidFilters
-    /// Für Euklid wurde ein derzeit nicht unterstützter Filter gewählt.
-    case unsupportedEuclidFilters
+    /// Die Bereichsauswahl ist leer, liegt außerhalb der Grenzen oder ist nicht aufsteigend disjunkt.
+    case invalidSelection
     /// Die Reservierungsgröße ist negativ.
     case invalidSidePairCapacity
-    /// Für Gauß wurde ein Filter gewählt.
-    case unsupportedGaussianConfiguration
+    /// Für Verfahren und Ausführungsart gibt es keinen Suchweg.
+    case unsupportedPath(String)
+    /// Der Suchweg kennt die Optionsachse nicht.
+    case unknownOption(key: String, path: String)
+    /// Der Wert ist für die Achse nicht zulässig.
+    case invalidOptionValue(key: String, value: String, allowed: [String])
 
     /// Verständliche Erklärung einer ungültigen Suchkonfiguration.
     public var errorDescription: String? {
         switch self {
         case .invalidEdgeRange: "Kanten müssen zwischen 1 und \(EulerCore.maximumEdge) liegen; Ende muss mindestens Start sein."
         case .invalidParallelConfiguration: "Workerzahl und Bereichsgröße müssen größer als null sein."
-        case .invalidFilters: "Gültige Filter sind parity und residues."
-        case .unsupportedEuclidFilters: "Euklid unterstützt derzeit nur Filter none."
+        case .invalidSelection: "Ausgewählte Bereiche müssen innerhalb von Start und Ende liegen, aufsteigend sortiert sein und dürfen sich nicht überlappen."
         case .invalidSidePairCapacity: "Die Seitenpaar-Reservierung darf nicht negativ sein."
-        case .unsupportedGaussianConfiguration: "Gauß unterstützt keine Filter."
+        case .unsupportedPath(let path): "Suchweg \(path) existiert nicht."
+        case .unknownOption(let key, let path):
+            "Option \(key) gibt es bei \(path) nicht; zulässig: \(Self.optionKeys(of: path))."
+        case .invalidOptionValue(let key, let value, let allowed): "Option \(key)=\(value) ist ungültig; zulässig: \(allowed.joined(separator: ", "))."
         }
+    }
+
+    /// Achsenschlüssel eines Suchwegs für Fehlermeldungen.
+    private static func optionKeys(of path: String) -> String {
+        let keys = BrickSearchPath.all.first { $0.id == path }?.options.map(\.key) ?? []
+        return keys.isEmpty ? "keine" : keys.joined(separator: ", ")
     }
 }
 
 /// Die öffentliche Fassade für die Euler-Ziegel-Suche.
 ///
-/// Implementierungsdetails bleiben im internen Bereich `Search` und `Math` verborgen.
+/// Implementierungsdetails bleiben intern (`Algorithms`, `Search`, `AddOns`, `Math`).
 public enum EulerCore {
     /// Größte Suchkante; begrenzt Quadratsummen und Int-Zwischenwerte.
     public static let maximumEdge: Edge = CoreGlobal.maximumEdge

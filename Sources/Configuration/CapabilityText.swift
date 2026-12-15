@@ -2,11 +2,6 @@ import EulerZiegelCore
 
 /// Textdarstellung der Fähigkeiten je Suchweg für CLI und GUI.
 enum CapabilityText {
-    /// Alle existierenden Suchwege in fester Reihenfolge.
-    static let paths: [(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode)] = [
-        (.euclid, .direct), (.euclid, .sidePairs), (.bruteForce, .direct), (.bruteForce, .sidePairs), (.gaussian, .direct), (.gaussian, .sidePairs)
-    ]
-
     /// Kurzname eines Suchwegs, z. B. `brute-force/direct`.
     /// - Parameters:
     ///   - algorithm: Verfahren.
@@ -16,24 +11,46 @@ enum CapabilityText {
         "\(algorithm.rawValue)/\(mode.rawValue)"
     }
 
-    /// Tabelle aller Suchwege mit Filtern und wegabhängigen Add-ons.
+    /// Optionsachsen eines Suchwegs, z. B. `parity=off/on, residues=off/on`.
+    /// - Parameter path: Suchweg.
+    /// - Returns: Achsen mit zulässigen Werten; `–` ohne Achsen.
+    static func axes(_ path: BrickSearchPath) -> String {
+        path.options.isEmpty ? "–" : path.options.map { "\($0.key)=\($0.values.joined(separator: "/"))" }.joined(separator: ", ")
+    }
+
+    /// Gewählte Optionen eines Profils mit Standards, z. B. `parity=on, residues=off`.
+    /// - Parameter profile: Laufprofil.
+    /// - Returns: Optionen oder `–` ohne Achsen; bei ungültiger Auswahl die Rohwerte.
+    static func selectedOptions(_ profile: RunProfile) -> String {
+        guard let path = profile.search.path else { return "–" }
+        guard let resolved = try? path.resolve(profile.search.options) else {
+            return profile.search.options.values.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ", ")
+        }
+        return path.options.isEmpty ? "–" : path.options.map { "\($0.key)=\(resolved[$0.key] ?? $0.defaultValue)" }.joined(separator: ", ")
+    }
+
+    /// Tabelle aller Suchwege mit Optionen und wegabhängigen Add-ons.
     /// - Returns: Mehrzeiliger Text im Markdown-Tabellenformat.
     static func table() -> String {
         let pathAddOns = BrickSearchAddOn.allCases.filter { !$0.isGeneral }
-        var lines = ["| Suchweg | Filter | " + pathAddOns.map(\.rawValue).joined(separator: " | ") + " |",
+        var lines = ["| Suchweg | Optionen | " + pathAddOns.map(\.rawValue).joined(separator: " | ") + " |",
                      "| --- | --- | " + pathAddOns.map { _ in "---" }.joined(separator: " | ") + " |"]
-        for path in paths {
-            guard let capabilities = BrickSearchCapabilities.of(algorithm: path.algorithm, mode: path.mode) else { continue }
-            var filters: [String] = []
-            if capabilities.filters.contains(.parity) { filters.append("parity") }
-            if capabilities.filters.contains(.residues) { filters.append("residues") }
-            let cells = pathAddOns.map { capabilities.addOns.contains($0) ? "ja" : "–" }
-            lines.append("| \(pathName(path.algorithm, path.mode)) | \(filters.isEmpty ? "–" : filters.joined(separator: ", ")) | "
-                         + cells.joined(separator: " | ") + " |")
+        for path in BrickSearchPath.all {
+            let cells = pathAddOns.map { path.addOns.contains($0) ? "ja" : "–" }
+            lines.append("| \(path.id) | \(axes(path)) | " + cells.joined(separator: " | ") + " |")
         }
         let general = BrickSearchAddOn.allCases.filter(\.isGeneral).map(\.rawValue).joined(separator: ", ")
         lines.append("Allgemein (alle Suchwege): \(general)")
+        lines.append("Standardwerte: " + BrickSearchPath.all.flatMap(\.options).reduce(into: [String: String]()) { $0[$1.key] = $1.defaultValue }
+            .sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ", "))
         return lines.joined(separator: "\n")
+    }
+
+    /// Suchwege, die ein Add-on unterstützen, z. B. für Hinweistexte.
+    /// - Parameter addOn: Add-on.
+    /// - Returns: Kennungen der Suchwege, durch Komma getrennt.
+    static func paths(supporting addOn: BrickSearchAddOn) -> String {
+        BrickSearchPath.all.filter { $0.addOns.contains(addOn) }.map(\.id).joined(separator: ", ")
     }
 
     /// Eingeschaltete Add-ons des Profils, die beim gewählten Suchweg wirkungslos sind.

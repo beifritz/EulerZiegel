@@ -1,7 +1,7 @@
 # Gauß-Auswertung: Flächenerzeuger primitiver Euler-Ziegel
 
 Stand 2026-12-10, entstanden auf `experiment/gauss` (nach `develop` übernommen). Programm:
-[`GaussAuswertung.swift.txt`](GaussAuswertung.swift.txt) (Core-Quellen mit `swiftc -O`).
+[`GaussAuswertung.swift`](GaussAuswertung.swift) (Core-Quellen mit `swiftc -O`).
 Alle Aussagen sind **Beobachtungen** für die genannten Grenzen, keine Beweise.
 
 ## Vorgehen
@@ -53,6 +53,8 @@ Häufigste Erzeuger der Ziegelflächen bis 1 Mio.: `22+17i` (14×), `59+40i` (9�
    (3–5 %).
 
 ## Offene Fragen
+
+Aktueller Stand der Aufgaben: `docs/ProjectNotes.md`, Abschnitt „Mathematik und Forschung“.
 
 - Grundlinie nach Erzeugernorm gewichten, bevor Beobachtung 3 bewertet wird.
 - Warum treten gerade `22+17i`, `59+40i`, `88+7i` gehäuft auf? Zusammenhang mit

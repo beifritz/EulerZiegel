@@ -127,9 +127,11 @@ final class ScanViewModel {
     private(set) var progress: Double?
     /// Aufsummierte Brute-Force-Filterstatistik des laufenden oder letzten Suchlaufs.
     private(set) var filterStatistics: BrickSearchFilterStatistics?
+    /// Aufsummierte Tripelzahl; nil, solange kein Bereich eine Zählung liefert.
+    private(set) var tripletCount: Int?
     private(set) var phaseProgress: BrickSearchProgress.Snapshot?
-    private(set) var progressAlgorithm = BrickSearchConfiguration.defaultAlgorithm
-    private(set) var progressMode = BrickSearchConfiguration.defaultMode
+    /// Suchweg des laufenden oder letzten Suchlaufs; liefert die Phasennamen der Anzeige.
+    private(set) var progressPath: BrickSearchPath?
     @ObservationIgnored private var searchProgress: BrickSearchProgress?
     private var completedEdges = 0
     private(set) var elapsed: Duration = .zero
@@ -137,7 +139,8 @@ final class ScanViewModel {
     @ObservationIgnored private var timer: Timer?
 
     /// Austauschbare Suche für deterministische Tests.
-    typealias BatchHandler = @Sendable (ClosedRange<Edge>, [Brick], BrickSearchFilterStatistics?) async -> Void
+    /// Parameter: Bereich, Ziegel, Filterstatistik und Tripelzahl des Bereichs (je nil, wenn nicht erfasst).
+    typealias BatchHandler = @Sendable (ClosedRange<Edge>, [Brick], BrickSearchFilterStatistics?, Int?) async -> Void
     typealias Search = @Sendable (RunProfile, BrickSearchConfiguration, BrickSearchProgress?, @escaping BatchHandler) async throws -> Void
 
     @ObservationIgnored private let search: Search
@@ -150,21 +153,12 @@ final class ScanViewModel {
             let addOns = profile.coreAddOns(progress: progress, forceCancellation: true)
             for try await batch in EulerCore.batches(configuration, addOns: addOns) {
                 try Task.checkCancellation()
-                await deliver(batch.edges, batch.bricks, batch.filterStatistics)
+                await deliver(batch.edges, batch.bricks, batch.filterStatistics, batch.tripletCount)
             }
         }
     }
 
-    /// Erstellt das Modell mit einer austauschbaren Suche für Tests.
-    /// - Parameter search: Suche mit unveränderlichem Profil.
-    init(search: @escaping @Sendable (RunProfile) async throws -> [Brick]) {
-        self.search = { profile, _, _, deliver in
-            let bricks = try await search(profile)
-            await deliver(profile.run.start...profile.run.end, bricks, nil)
-        }
-    }
-
-    /// Erstellt das Modell mit einer austauschbaren Bereichssuche für Tests.
+    /// Erstellt das Modell mit einer austauschbaren Bereichssuche für Tests und Vorschauen.
     /// - Parameter batchSearch: Suche mit Rückmeldung abgeschlossener Bereiche.
     init(batchSearch: @escaping @Sendable (RunProfile, @escaping BatchHandler) async throws -> Void) {
         self.search = { profile, _, _, deliver in try await batchSearch(profile, deliver) }
@@ -216,12 +210,12 @@ final class ScanViewModel {
         lastRowsUpdate = nil
         rows = []
         selectedBrick = nil
-        resultDescription = "\(profile.name): \(profile.run.start.formatted(.number))…\(profile.run.end.formatted(.number))"
+        resultDescription = "\(profile.name): \(profile.run.rangesText)"
         progress = nil
         filterStatistics = nil
+        tripletCount = nil
         searchProgress = profile.collectsProgress ? BrickSearchProgress(configuration: configuration) : nil
-        progressAlgorithm = profile.search.algorithm
-        progressMode = profile.search.mode
+        progressPath = configuration.path
         phaseProgress = nil
         if let snapshot = searchProgress?.snapshotIfAvailable() {
             phaseProgress = snapshot
@@ -249,16 +243,20 @@ final class ScanViewModel {
         activeRunID = runID
         let search = self.search
         let searchProgress = self.searchProgress
+        let totalEdges = configuration.selection.reduce(0) { $0 + $1.count }
         scanTask = Task { [weak self] in
             // Explizit außerhalb des MainActor rechnen und Abbruch weiterreichen.
             let worker = Task.detached(priority: .userInitiated) {
                 try Task.checkCancellation()
-                try await search(profile, configuration, searchProgress) { [weak self] range, bricks, statistics in
+                try await search(profile, configuration, searchProgress) { [weak self] range, bricks, statistics, triplets in
                     await MainActor.run {
                         guard let self, self.activeRunID == runID else { return }
                         self.pendingRows.append(contentsOf: bricks.map { BrickRow(brick: $0) })
                         if let statistics {
                             self.filterStatistics = (self.filterStatistics ?? BrickSearchFilterStatistics()) + statistics
+                        }
+                        if let triplets {
+                            self.tripletCount = (self.tripletCount ?? 0) + triplets
                         }
                         if !self.receivedFirstBatch {
                             self.receivedFirstBatch = true
@@ -266,7 +264,7 @@ final class ScanViewModel {
                             self.flushPendingRowsInBackground()
                         }
                         self.completedEdges += range.upperBound - range.lowerBound + 1
-                        self.progress = Double(self.completedEdges) / Double(profile.run.end - profile.run.start + 1)
+                        self.progress = Double(self.completedEdges) / Double(totalEdges)
                     }
                 }
             }

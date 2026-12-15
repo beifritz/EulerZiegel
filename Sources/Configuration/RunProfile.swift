@@ -3,78 +3,166 @@ import Foundation
 
 /// Gemeinsames Laufprofil; fachliche Suchregeln gehören dem Core.
 struct RunProfile: Codable, Equatable, Sendable {
-    /// Dateidarstellung der unabhängig kombinierbaren Brute-Force-Filter.
-    enum Filters: String, Codable, Sendable {
-        case none
-        case parity
-        case residues
-        case parityAndResidues = "parity,residues"
-
-        var coreFilters: BrickSearchFilters {
-            switch self {
-            case .none: []
-            case .parity: .parity
-            case .residues: .residues
-            case .parityAndResidues: [.parity, .residues]
-            }
-        }
-    }
-
     /// Suchweg und Suchvertrag; Dateiblock `search`.
     struct Search: Codable, Equatable, Sendable {
         var algorithm = BrickSearchConfiguration.defaultAlgorithm
         var mode = BrickSearchConfiguration.defaultMode
-        /// Nur bei Brute Force; andere Suchwege verlangen `none`.
-        var filters: Filters = .none
+        /// Optionen des Suchwegs, z. B. `{"parity": "on"}`; fehlende Achsen nehmen den Standard.
+        var options = BrickSearchOptions()
 
         init(algorithm: BrickSearchAlgorithm = BrickSearchConfiguration.defaultAlgorithm,
-             mode: BrickSearchMode = BrickSearchConfiguration.defaultMode, filters: Filters = .none) {
+             mode: BrickSearchMode = BrickSearchConfiguration.defaultMode, options: BrickSearchOptions = [:]) {
             self.algorithm = algorithm
             self.mode = mode
-            self.filters = filters
+            self.options = options
         }
+
+        enum CodingKeys: String, CodingKey, CaseIterable { case algorithm, mode, options }
 
         /// Liest den Block; `algorithm` und `mode` sind Pflicht.
         /// - Parameter decoder: Decoder des Blocks `search`.
-        /// - Throws: DecodingError bei fehlenden oder ungültigen Werten.
+        /// - Throws: DecodingError bei fehlenden oder ungültigen Werten; ProfileError bei unbekannten Feldern.
         init(from decoder: any Decoder) throws {
+            try decoder.rejectUnknownKeys(CodingKeys.self, block: "search")
             let values = try decoder.container(keyedBy: CodingKeys.self)
             algorithm = try values.decode(BrickSearchAlgorithm.self, forKey: .algorithm)
             mode = try values.decode(BrickSearchMode.self, forKey: .mode)
-            filters = try values.contains(.filters) ? values.decode(Filters.self, forKey: .filters) : .none
+            options = try values.decodeIfPresent(BrickSearchOptions.self, forKey: .options) ?? [:]
         }
 
-        /// Fähigkeiten des gewählten Suchwegs; nil, wenn er nicht existiert.
-        var capabilities: BrickSearchCapabilities? {
-            BrickSearchCapabilities.of(algorithm: algorithm, mode: mode)
+        /// Beschreibung des gewählten Suchwegs; nil, wenn er nicht existiert.
+        var path: BrickSearchPath? {
+            BrickSearchPath.find(algorithm: algorithm, mode: mode)
         }
     }
 
-    /// Suchbereich und Parallelisierung; Dateiblock `run`.
+    /// Ein ausgewählter Bereich größter Kanten, z. B. `{"start": 201, "end": 300}`.
+    struct EdgeRange: Codable, Equatable, Sendable, CustomStringConvertible {
+        var start: Edge
+        var end: Edge
+
+        init(start: Edge, end: Edge) {
+            self.start = start
+            self.end = end
+        }
+
+        enum CodingKeys: String, CodingKey, CaseIterable { case start, end }
+
+        /// Liest einen Bereich; `start` und `end` sind Pflicht.
+        /// - Parameter decoder: Decoder eines Eintrags in `run.ranges`.
+        /// - Throws: DecodingError bei fehlenden oder ungültigen Werten; ProfileError bei unbekannten Feldern.
+        init(from decoder: any Decoder) throws {
+            try decoder.rejectUnknownKeys(CodingKeys.self, block: "run.ranges")
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            start = try values.decode(Edge.self, forKey: .start)
+            end = try values.decode(Edge.self, forKey: .end)
+        }
+
+        /// Textform wie bei `--ranges`, z. B. `201-300`.
+        var description: String { "\(start)-\(end)" }
+
+        /// Liest eine Bereichsliste wie `201-300,801-1000`; ein einzelner Wert `500` steht für `500-500`.
+        /// - Parameter text: Durch Komma getrennte Bereiche.
+        /// - Returns: Bereiche in der angegebenen Reihenfolge; Grenzen prüft der Core.
+        /// - Throws: ProfileError bei unlesbaren Einträgen.
+        static func list(_ text: String) throws -> [EdgeRange] {
+            try text.split(separator: ",", omittingEmptySubsequences: false).map { item in
+                let bounds = item.trimmingCharacters(in: .whitespaces).split(separator: "-", omittingEmptySubsequences: false)
+                guard (1...2).contains(bounds.count), let start = Edge(bounds[0]), let end = Edge(bounds[bounds.count - 1]) else {
+                    throw ProfileError(message: "Ungültiger Bereich '\(item)'; erwartet z. B. 201-300,801-1000.")
+                }
+                return EdgeRange(start: start, end: end)
+            }
+        }
+    }
+
+    /// Eingabeformat einer Bereichsliste wie bei `--ranges`, z. B. `201-300,801-1000`.
+    struct EdgeRangeListFormat: ParseableFormatStyle {
+        var parseStrategy: Strategy { Strategy() }
+
+        func format(_ value: [EdgeRange]) -> String {
+            value.map(\.description).joined(separator: ",")
+        }
+
+        /// Liest die Liste über `EdgeRange.list`; Reihenfolge und Grenzen prüft `Run.selection`.
+        struct Strategy: ParseStrategy {
+            func parse(_ value: String) throws -> [EdgeRange] { try EdgeRange.list(value) }
+        }
+    }
+
+    /// Bereiche, kleinste Kante und Parallelisierung; Dateiblock `run`.
+    ///
+    /// `ranges` wählt Bereiche der größten Kante `a`; die übrigen Kanten sind nur durch
+    /// `minEdge` (kleinste Kante `c`, Standard 1) begrenzt.
     struct Run: Codable, Equatable, Sendable {
-        var start: Edge = 1
-        var end: Edge = 1_000
+        /// Bereiche größter Kanten, aufsteigend und ohne Überlappung.
+        var ranges: [EdgeRange] = [EdgeRange(start: 1, end: 1_000)]
+        /// Untergrenze aller Kanten (`c ≥ minEdge`); bestimmt die Ergebnisreihe, Standard 1.
+        var minEdge: Edge = 1
         var workers = BrickSearchConfiguration.defaultWorkers
         var rangeSize = BrickSearchConfiguration.defaultRangeSize
 
-        init(start: Edge = 1, end: Edge = 1_000,
+        init(ranges: [EdgeRange] = [EdgeRange(start: 1, end: 1_000)], minEdge: Edge = 1,
              workers: Int = BrickSearchConfiguration.defaultWorkers, rangeSize: Int = BrickSearchConfiguration.defaultRangeSize) {
-            self.start = start
-            self.end = end
+            self.ranges = ranges
+            self.minEdge = minEdge
             self.workers = workers
             self.rangeSize = rangeSize
         }
 
-        /// Liest den Block; `start` und `end` sind Pflicht.
+        enum CodingKeys: String, CodingKey, CaseIterable { case ranges, minEdge, workers, rangeSize }
+
+        /// Liest den Block; `ranges` ist Pflicht.
         /// - Parameter decoder: Decoder des Blocks `run`.
-        /// - Throws: DecodingError bei fehlenden oder ungültigen Werten.
+        /// - Throws: DecodingError bei fehlenden oder ungültigen Werten; ProfileError bei unbekannten Feldern.
         init(from decoder: any Decoder) throws {
+            try decoder.rejectUnknownKeys(CodingKeys.self, block: "run")
             let values = try decoder.container(keyedBy: CodingKeys.self)
-            start = try values.decode(Edge.self, forKey: .start)
-            end = try values.decode(Edge.self, forKey: .end)
+            ranges = try values.decode([EdgeRange].self, forKey: .ranges)
             // `contains` + `decode`: ein explizites null ist ungültig statt Default.
+            minEdge = try values.contains(.minEdge) ? values.decode(Edge.self, forKey: .minEdge) : 1
             workers = try values.contains(.workers) ? values.decode(Int.self, forKey: .workers) : BrickSearchConfiguration.defaultWorkers
             rangeSize = try values.contains(.rangeSize) ? values.decode(Int.self, forKey: .rangeSize) : BrickSearchConfiguration.defaultRangeSize
+        }
+
+        /// Schreibt `minEdge` nur abweichend von 1.
+        /// - Parameter encoder: Encoder des Blocks `run`.
+        /// - Throws: EncodingError.
+        func encode(to encoder: any Encoder) throws {
+            var values = encoder.container(keyedBy: CodingKeys.self)
+            try values.encode(ranges, forKey: .ranges)
+            if minEdge != 1 { try values.encode(minEdge, forKey: .minEdge) }
+            try values.encode(workers, forKey: .workers)
+            try values.encode(rangeSize, forKey: .rangeSize)
+        }
+
+        /// Umschließender Bereich größter Kanten für Anzeigen und Testmodelle.
+        var span: ClosedRange<Edge> {
+            (ranges.first?.start ?? minEdge)...(ranges.last?.end ?? minEdge)
+        }
+
+        /// Gewählte Bereiche größter Kanten, geprüft auf Reihenfolge und `minEdge`.
+        var selection: [ClosedRange<Edge>] {
+            get throws {
+                guard !ranges.isEmpty else { throw ProfileError(message: "Mindestens einen Bereich angeben.") }
+                for (previous, next) in zip(ranges, ranges.dropFirst()) where previous.end >= next.start {
+                    throw ProfileError(message: "Bereiche \(previous) und \(next) müssen aufsteigend sein und dürfen sich nicht überlappen.")
+                }
+                return try ranges.map { range in
+                    guard range.start <= range.end else {
+                        throw ProfileError(message: "Bereich \(range): Anfang liegt über dem Ende.")
+                    }
+                    guard range.start >= minEdge else {
+                        throw ProfileError(message: "Bereich \(range) beginnt unter der kleinsten Kante \(minEdge).")
+                    }
+                    return range.start...range.end
+                }
+            }
+        }
+
+        /// Bereiche für Anzeigen, z. B. `201...300, 801...1.000`.
+        var rangesText: String {
+            ranges.map { "\($0.start.formatted(.number))...\($0.end.formatted(.number))" }.joined(separator: ", ")
         }
     }
 
@@ -90,10 +178,13 @@ struct RunProfile: Codable, Equatable, Sendable {
 
             init() {}
 
+            enum CodingKeys: String, CodingKey, CaseIterable { case cancellation, progress, signposts }
+
             /// Liest den Block mit Defaults für fehlende Felder.
             /// - Parameter decoder: Decoder des Blocks `general`.
-            /// - Throws: DecodingError bei ungültigen Werten.
+            /// - Throws: DecodingError bei ungültigen Werten; ProfileError bei unbekannten Feldern.
             init(from decoder: any Decoder) throws {
+                try decoder.rejectUnknownKeys(CodingKeys.self, block: "addOns.general")
                 let values = try decoder.container(keyedBy: CodingKeys.self)
                 cancellation = try values.decodeIfPresent(Bool.self, forKey: .cancellation) ?? true
                 progress = try values.decodeIfPresent(Bool.self, forKey: .progress) ?? true
@@ -102,20 +193,24 @@ struct RunProfile: Codable, Equatable, Sendable {
         }
 
         /// Add-ons, die nur bestimmte Suchwege nutzen; Block `path`.
+        /// Welche Suchwege sie unterstützen, beschreibt `BrickSearchPath.addOns`.
         struct Path: Codable, Equatable, Sendable {
-            /// Alle Wege außer Brute Force/Direkt.
+            /// Tripel- bzw. Seitenpaarzählung.
             var tripletCount = true
-            /// Nur SidePairs.
+            /// Reservierte Plätze je neu belegter Seitenpaarzeile.
             var sidePairCapacity = 4
-            /// Nur Brute Force; standardmäßig aus.
+            /// Filterstatistik; standardmäßig aus.
             var filterStatistics = false
 
             init() {}
 
+            enum CodingKeys: String, CodingKey, CaseIterable { case tripletCount, sidePairCapacity, filterStatistics }
+
             /// Liest den Block mit Defaults für fehlende Felder.
             /// - Parameter decoder: Decoder des Blocks `path`.
-            /// - Throws: DecodingError bei ungültigen Werten.
+            /// - Throws: DecodingError bei ungültigen Werten; ProfileError bei unbekannten Feldern.
             init(from decoder: any Decoder) throws {
+                try decoder.rejectUnknownKeys(CodingKeys.self, block: "addOns.path")
                 let values = try decoder.container(keyedBy: CodingKeys.self)
                 tripletCount = try values.decodeIfPresent(Bool.self, forKey: .tripletCount) ?? true
                 sidePairCapacity = try values.decodeIfPresent(Int.self, forKey: .sidePairCapacity) ?? 4
@@ -131,18 +226,13 @@ struct RunProfile: Codable, Equatable, Sendable {
         /// Erstellt die Standardeinstellungen.
         init() {}
 
-        /// Frühere flache Felder im Block `addOns`.
-        private enum LegacyKeys: String, CodingKey {
-            case cancellation, progress, tripletCount, sidePairCapacity, filterStatistics, signposts
-        }
+        enum CodingKeys: String, CodingKey, CaseIterable { case enabled, general, path }
 
         /// Liest den Block mit Defaults für fehlende Felder.
         /// - Parameter decoder: Decoder des Blocks `addOns`.
-        /// - Throws: DecodingError bei ungültigen Werten; ProfileError beim früheren flachen Block.
+        /// - Throws: DecodingError bei ungültigen Werten; ProfileError bei unbekannten Feldern.
         init(from decoder: any Decoder) throws {
-            guard try decoder.container(keyedBy: LegacyKeys.self).allKeys.isEmpty else {
-                throw ProfileError(message: "Veraltetes Profilformat: Add-ons gehören in 'addOns.general' (cancellation, progress, signposts) und 'addOns.path' (tripletCount, sidePairCapacity, filterStatistics).")
-            }
+            try decoder.rejectUnknownKeys(CodingKeys.self, block: "addOns")
             let values = try decoder.container(keyedBy: CodingKeys.self)
             enabled = try values.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
             general = try values.decodeIfPresent(General.self, forKey: .general) ?? General()
@@ -156,16 +246,18 @@ struct RunProfile: Codable, Equatable, Sendable {
     var run = Run()
     var addOns = AddOns()
 
+    enum CodingKeys: String, CodingKey, CaseIterable { case name, note, search, run, addOns }
+
     /// Erstellt ein Profil aus Einzelwerten; fehlende Werte erhalten die Standards.
-    init(name: String = "Standard", note: String = "", start: Edge = 1, end: Edge = 1_000,
+    init(name: String = "Standard", note: String = "", ranges: [EdgeRange] = [EdgeRange(start: 1, end: 1_000)],
          algorithm: BrickSearchAlgorithm = BrickSearchConfiguration.defaultAlgorithm,
          mode: BrickSearchMode = BrickSearchConfiguration.defaultMode,
          workers: Int = BrickSearchConfiguration.defaultWorkers, rangeSize: Int = BrickSearchConfiguration.defaultRangeSize,
-         filters: Filters = .none, addOns: AddOns = AddOns()) {
+         options: BrickSearchOptions = [:], addOns: AddOns = AddOns()) {
         self.name = name
         self.note = note
-        self.search = Search(algorithm: algorithm, mode: mode, filters: filters)
-        self.run = Run(start: start, end: end, workers: workers, rangeSize: rangeSize)
+        self.search = Search(algorithm: algorithm, mode: mode, options: options)
+        self.run = Run(ranges: ranges, workers: workers, rangeSize: rangeSize)
         self.addOns = addOns
     }
 
@@ -194,10 +286,14 @@ struct RunProfile: Codable, Equatable, Sendable {
         guard addOns.path.sidePairCapacity >= 0 else {
             throw ProfileError(message: "Die Seitenpaar-Reservierung darf nicht negativ sein.")
         }
+        let selection = try run.selection
         do {
+            // Untergrenze aller Kanten ist `minEdge`; die Obergrenze folgt aus der Auswahl.
             return try BrickSearchConfiguration(
-                from: run.start, to: run.end, algorithm: search.algorithm, mode: search.mode,
-                filters: search.filters.coreFilters, workers: run.workers, rangeSize: run.rangeSize
+                from: run.minEdge, to: selection.map(\.upperBound).max() ?? run.minEdge,
+                algorithm: search.algorithm, mode: search.mode,
+                options: search.options, workers: run.workers, rangeSize: run.rangeSize,
+                selection: selection
             )
         } catch {
             throw ProfileError(message: error.localizedDescription)
@@ -212,26 +308,42 @@ struct RunProfile: Codable, Equatable, Sendable {
 }
 
 extension RunProfile {
-    /// Felder früherer Formate auf oberster Ebene.
-    private enum LegacyKeys: String, CodingKey {
-        case start, end, algorithm, mode, filters, workers, rangeSize, progress, tripletCount, sidePairCapacity
-    }
-
-    /// Liest das aktuelle Profilformat mit Blöcken `search`, `run` und `addOns`.
+    /// Liest das Profilformat mit Blöcken `search`, `run` und `addOns`.
     /// - Parameter decoder: Decoder der Profildatei.
     /// - Throws: DecodingError bei fehlenden Pflichtfeldern oder ungültigen Werten;
-    ///   ProfileError bei früheren Formaten.
+    ///   ProfileError bei unbekannten Feldern, z. B. aus früheren Formaten.
     init(from decoder: any Decoder) throws {
-        let legacy = try decoder.container(keyedBy: LegacyKeys.self)
-        guard legacy.allKeys.isEmpty else {
-            throw ProfileError(message: "Veraltetes Profilformat: Suchweg gehört in 'search' (algorithm, mode, filters), Bereich in 'run' (start, end, workers, rangeSize).")
-        }
+        try decoder.rejectUnknownKeys(CodingKeys.self, block: "Profil")
         let values = try decoder.container(keyedBy: CodingKeys.self)
         name = try values.decode(String.self, forKey: .name)
         note = try values.decodeIfPresent(String.self, forKey: .note) ?? ""
         search = try values.decode(Search.self, forKey: .search)
         run = try values.decode(Run.self, forKey: .run)
         addOns = try values.decodeIfPresent(AddOns.self, forKey: .addOns) ?? AddOns()
+    }
+}
+
+/// Beliebiger Feldname, um unbekannte Felder eines Blocks zu finden.
+private struct AnyCodingKey: CodingKey {
+    let stringValue: String
+    var intValue: Int? { nil }
+    init(stringValue: String) { self.stringValue = stringValue }
+    init?(intValue: Int) { nil }
+}
+
+extension Decoder {
+    /// Lehnt Felder ab, die der Block nicht kennt; Tippfehler und frühere Formate fallen so auf.
+    /// - Parameters:
+    ///   - keys: Bekannte Felder des Blocks.
+    ///   - block: Name des Blocks für die Fehlermeldung.
+    /// - Throws: ProfileError mit den unbekannten und den erlaubten Feldern.
+    func rejectUnknownKeys<Keys: CodingKey & CaseIterable>(_ keys: Keys.Type, block: String) throws {
+        let known = keys.allCases.map(\.stringValue)
+        let unknown = try container(keyedBy: AnyCodingKey.self).allKeys.map(\.stringValue)
+            .filter { !known.contains($0) }.sorted()
+        guard unknown.isEmpty else {
+            throw ProfileError(message: "Unbekanntes Feld in '\(block)': \(unknown.joined(separator: ", ")); erlaubt: \(known.joined(separator: ", ")).")
+        }
     }
 }
 

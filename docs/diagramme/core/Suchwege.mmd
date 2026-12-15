@@ -1,0 +1,33 @@
+flowchart TD
+    Paths["SearchPaths.all"]
+    Table["SidePairTable.scan<br/>SidePairSource sammelt Paare und prüft Ziegel"]
+    Result["RangeResult"]
+
+    subgraph Euclid["Euklid"]
+        EOptions["generator<br/>EuclidAllN, EuclidOddStep oder BerggrenTree"]
+        EGenerator["EuclidLegPairGenerator<br/>Primitive Kathetenpaare"]
+        EDirect["EuclidDirectSearch<br/>Tripelgraph vorbereiten und kombinieren"]
+        EPairs["EuclidSidePairSearch<br/>EuclidScaledPairs skaliert primitive Paare"]
+        EOptions --> EGenerator
+        EGenerator --> EDirect & EPairs
+    end
+
+    subgraph BruteForce["Brute Force"]
+        BOptions["parity und residues<br/>CombinedFilter&lt;Parity, Residue&gt;"]
+        BDirect["BruteForceDirectSearch<br/>Kantenkombinationen prüfen"]
+        BPairs["BruteForceSidePairSearch<br/>BruteForcePairs prüft Kathetenpaare"]
+        BOptions --> BDirect & BPairs
+    end
+
+    subgraph Gaussian["Gauß"]
+        GOptions["masks und factors<br/>HalfMasks oder AllMasks<br/>SieveFactors oder TrialFactors"]
+        GPartners["forEachPartner<br/>Primfaktoren und Gaußsche Zahlen"]
+        GDirect["GaussianDirectSearch<br/>Gepufferte Partner paarweise prüfen"]
+        GPairs["GaussianSidePairSearch<br/>GaussianPartners liefert Paare an die Tabelle"]
+        GOptions --> GPartners
+        GPartners --> GDirect & GPairs
+    end
+
+    Paths -.-> EDirect & EPairs & BDirect & BPairs & GDirect & GPairs
+    EPairs & BPairs & GPairs --> Table
+    EDirect & BDirect & GDirect & Table --> Result

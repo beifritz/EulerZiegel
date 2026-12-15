@@ -1,0 +1,256 @@
+import Foundation
+import SQLite3
+import Testing
+@testable import EulerZiegelCore
+
+/// Temporäre Datenbankdatei für einen Test.
+func temporaryStoreURL() -> URL {
+    FileManager.default.temporaryDirectory.appendingPathComponent("euler-store-\(UUID().uuidString).sqlite")
+}
+
+/// Entfernt die Datenbank samt WAL-Dateien.
+func removeStore(_ url: URL) {
+    for suffix in ["", "-wal", "-shm"] {
+        try? FileManager.default.removeItem(at: URL(fileURLWithPath: url.path + suffix))
+    }
+}
+
+/// Führt SQL direkt aus, z. B. um einen widersprüchlichen Bestand wie nach einer Handbearbeitung herzustellen.
+func manipulate(_ url: URL, _ sql: String) throws {
+    var db: OpaquePointer?
+    guard sqlite3_open(url.path, &db) == SQLITE_OK else { throw BrickSearchStoreError.inconsistent("öffnen") }
+    defer { sqlite3_close(db) }
+    guard sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK else {
+        throw BrickSearchStoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
+    }
+}
+
+@Suite("Abdeckung und Fortsetzbarkeit")
+struct CoverageTests {
+    @Test("Lücken bei leerem, unregelmäßigem und überstehendem Bestand")
+    func missing() throws {
+        #expect(BrickSearchCoverage().missing(in: 1...100) == [1...100])
+        let coverage = try BrickSearchCoverage([301...375, 120...199, 1...43, 501...600])
+        #expect(coverage.ranges == [1...43, 120...199, 301...375, 501...600])
+        #expect(coverage.missing(in: 44...500) == [44...119, 200...300, 376...500])
+        #expect(coverage.missing(in: 1...1_000) == [44...119, 200...300, 376...500, 601...1_000])
+        #expect(coverage.missing(in: 130...140).isEmpty)
+        #expect(coverage.missing(in: 150...250) == [200...250])
+    }
+
+    @Test("Überlappende Bereiche werden abgelehnt, angrenzende angenommen")
+    func overlap() throws {
+        var coverage = try BrickSearchCoverage([1...100, 101...200])
+        #expect(throws: BrickSearchStoreError.overlappingRange(150...250)) { try coverage.insert(150...250) }
+        #expect(throws: BrickSearchStoreError.overlappingRange(50...50)) { try coverage.insert(50...50) }
+        try coverage.insert(201...300)
+        #expect(coverage.missing(in: 1...300).isEmpty)
+    }
+
+    @Test("Fortsetzbar bei gleichem Suchweg, Optionen und Untergrenze; Obergrenze darf wachsen")
+    func canContinue() throws {
+        let base = try BrickSearchConfiguration(from: 1, to: 1_000).contract
+        #expect(try BrickSearchConfiguration(from: 1, to: 5_000).contract.canContinue(base))
+        #expect(try !BrickSearchConfiguration(from: 2, to: 1_000).contract.canContinue(base))
+        #expect(try !BrickSearchConfiguration(from: 1, to: 1_000, options: ["generator": "berggren"]).contract.canContinue(base))
+        #expect(try !BrickSearchConfiguration(from: 1, to: 1_000, mode: .direct).contract.canContinue(base))
+        #expect(base.series == "euclid/side-pairs generator=mn ab 1")
+    }
+
+    @Test("Fehlende Bereiche werden zur Auswahl")
+    func remaining() throws {
+        let configuration = try BrickSearchConfiguration(from: 1, to: 1_000, rangeSize: 50)
+        let coverage = try BrickSearchCoverage([1...300, 501...700])
+        let remaining = try #require(try configuration.remaining(after: coverage))
+        #expect(remaining.selection == [301...500, 701...1_000])
+        #expect(remaining.contract == configuration.contract)
+        #expect(remaining.rangeSize == 50)
+        #expect(try configuration.remaining(after: BrickSearchCoverage([1...1_000])) == nil)
+    }
+}
+
+@Suite("Ergebnisablage in SQLite")
+struct StoreSQLiteTests {
+    /// Alle Suchwege mit Standardoptionen; die direkte Brute Force mit kleinerer Grenze.
+    static let paths = BrickSearchPath.all
+
+    @Test("Teillauf und Fortsetzung ergeben die primitiven Ziegel des Gesamtlaufs", arguments: paths)
+    func resume(path: BrickSearchPath) async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let upper = path.algorithm == .bruteForce && path.mode == .direct ? 700 : 1_000
+        let full = try BrickSearchConfiguration(from: 44, to: upper, algorithm: path.algorithm, mode: path.mode, rangeSize: 37)
+
+        // Lauf 1 deckt nur einen Teil ab, wie nach einem Abbruch.
+        let partial = try BrickSearchConfiguration(from: 44, to: upper, algorithm: path.algorithm, mode: path.mode,
+                                                   rangeSize: 37, selection: [200...300, 500...600])
+        let first = try StoredSearch(url: url, configuration: partial)
+        #expect(first.missing == [200...300, 500...600])
+        let firstRun = try #require(try await first.run(profileName: "Teil", addOns: .init()) { _ in })
+        #expect(firstRun.status == .finished)
+
+        let second = try StoredSearch(url: url, configuration: full)
+        #expect(second.coverage.ranges.count == 6)
+        #expect(second.missing == [44...199, 301...499, 601...upper])
+        var delivered: [ClosedRange<Edge>] = []
+        let secondRun = try #require(try await second.run(profileName: "Rest", addOns: .init()) { delivered.append($0.edges) })
+        #expect(delivered.allSatisfy { range in second.missing.contains { $0.lowerBound <= range.lowerBound && range.upperBound <= $0.upperBound } })
+
+        let reopened = try BrickStoreSQLite(url: url)
+        #expect(try reopened.coverage(for: full.contract).missing(in: full.edges).isEmpty)
+        let expected = try await searchAll(full).bricks.filter(\.isPrimitive)
+        let stored = try reopened.bricks(series: full.contract.series)
+        #expect(stored == expected)
+        #expect(stored.contains { $0.a == 240 && $0.b == 117 && $0.c == 44 })
+        let runs = try reopened.runs()
+        #expect(runs.map(\.id) == [firstRun.id, secondRun.id])
+        #expect(runs.map(\.status) == [.finished, .finished])
+        #expect(runs.map(\.profileName) == ["Teil", "Rest"])
+        #expect(runs.allSatisfy { $0.contract.canContinue(full.contract) && $0.seconds != nil })
+        #expect(runs.first?.contract == partial.contract)
+        let firstRanges = try reopened.ranges(series: full.contract.series).filter { $0.run == firstRun.id }.map(\.edges)
+        #expect(firstRanges.allSatisfy { range in [200...300, 500...600].contains { $0.lowerBound <= range.lowerBound && range.upperBound <= $0.upperBound } })
+        #expect(try StoredSearch(url: url, configuration: full).remaining == nil)
+    }
+
+    @Test("Größere Obergrenze ergänzt nur neue Bereiche; anderer Vertrag bildet eine eigene Reihe")
+    func extendAndSeparateSeries() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let small = try StoredSearch(url: url, configuration: BrickSearchConfiguration(from: 1, to: 500, rangeSize: 100))
+        try await small.run(profileName: "klein", addOns: .init()) { _ in }
+        let large = try StoredSearch(url: url, configuration: BrickSearchConfiguration(from: 1, to: 1_000, rangeSize: 100))
+        #expect(large.missing == [501...1_000])
+
+        // Andere Optionen bzw. ein anderer Suchweg: neue Reihe, unabhängig von der ersten.
+        let berggren = try BrickSearchConfiguration(from: 1, to: 1_000, options: ["generator": "berggren"], rangeSize: 250)
+        let other = try StoredSearch(url: url, configuration: berggren)
+        #expect(other.missing == [1...1_000])
+        try await other.run(profileName: "berggren", addOns: .init()) { _ in }
+        let gauss = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .gaussian, mode: .direct, rangeSize: 1_000)
+        try await StoredSearch(url: url, configuration: gauss).run(profileName: "gauss", addOns: .init()) { _ in }
+
+        let store = try BrickStoreSQLite(url: url)
+        let series = try store.series()
+        #expect(series.map(\.name) == [small.configuration.contract.series, berggren.contract.series, gauss.contract.series])
+        #expect(series.map(\.ranges) == [5, 4, 1])
+        #expect(series.map(\.upperEdge) == [500, 1_000, 1_000])
+        #expect(try store.ranges(series: berggren.contract.series).map(\.edges) == [1...250, 251...500, 501...750, 751...1_000])
+        let expected = try await searchAll(gauss).bricks.filter(\.isPrimitive)
+        #expect(try store.bricks(series: berggren.contract.series) == expected)
+        #expect(try store.bricks(series: gauss.contract.series) == expected)
+        // Jeder Ziegel steht einmal in `bricks`, die Funde je Reihe getrennt.
+        #expect(try store.allBricks() == expected)
+        #expect(try store.series("2") == series[1])
+        #expect(try store.series(gauss.contract.series) == series[2])
+        #expect(try store.series("9") == nil)
+    }
+
+    @Test("Abbruch schließt den Lauf mit Status cancelled; Bereiche bleiben erhalten")
+    func cancellation() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let stored = try StoredSearch(url: url, configuration: BrickSearchConfiguration(from: 1, to: 1_000, rangeSize: 100))
+        var count = 0
+        await #expect(throws: CancellationError.self) {
+            try await stored.run(profileName: "Abbruch", addOns: .init()) { _ in
+                count += 1
+                if count == 3 { throw CancellationError() }
+            }
+        }
+        let reopened = try BrickStoreSQLite(url: url)
+        #expect(try reopened.runs().map(\.status) == [.cancelled])
+        #expect(try reopened.ranges(series: stored.configuration.contract.series).count == 3)
+        #expect(try StoredSearch(url: url, configuration: BrickSearchConfiguration(from: 1, to: 1_000, rangeSize: 100)).missing.count >= 1)
+    }
+
+    @Test("Widersprüchliche oder fremde Datenbanken werden abgelehnt", arguments: [
+        "INSERT INTO ranges (series_id, start_edge, end_edge, run_id) SELECT series_id, 150, 160, id FROM runs",
+        "UPDATE findings SET range_start = 1 WHERE a = 240",
+        "INSERT INTO bricks (a, b, c) VALUES (480, 234, 88)",
+        "INSERT INTO ranges (series_id, start_edge, end_edge, run_id) VALUES (1, 2000, 2100, '00000000-0000-0000-0000-000000000000')",
+        "INSERT INTO findings (series_id, a, b, c, range_start) VALUES (7, 240, 117, 44, 201)",
+        "UPDATE series SET name = 'brute-force/direct - ab 1'",
+        "UPDATE runs SET options = 'generator=berggren'",
+        "PRAGMA user_version = 2",
+        "PRAGMA user_version = 4",
+        "PRAGMA application_id = 1"
+    ])
+    func rejectsInconsistentStores(sql: String) async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let stored = try StoredSearch(url: url, configuration: BrickSearchConfiguration(from: 1, to: 1_000, rangeSize: 100))
+        try await stored.run(profileName: "gültig", addOns: .init()) { _ in }
+        _ = try BrickStoreSQLite(url: url)
+        try manipulate(url, sql)
+        #expect(throws: BrickSearchStoreError.self) { try BrickStoreSQLite(url: url) }
+    }
+
+    @Test("Läufe tragen den Git-Stand des Builds")
+    func gitRevision() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let revision = try #require(EulerCore.gitRevision)
+        #expect(!revision.isEmpty)
+        let stored = try StoredSearch(url: url, configuration: BrickSearchConfiguration(from: 1, to: 300, rangeSize: 100))
+        let run = try #require(try await stored.run(profileName: "git", addOns: .init()) { _ in })
+        #expect(run.gitRevision == revision)
+        #expect(try BrickStoreSQLite(url: url).runs().map(\.gitRevision) == [revision])
+    }
+
+    @Test("Einzelablagen früherer Schemaversionen werden mit Hinweis auf Neurechnen abgelehnt")
+    func rejectsOldSchema() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        try await StoredSearch(url: url, configuration: BrickSearchConfiguration(from: 1, to: 300, rangeSize: 100))
+            .run(profileName: "alt", addOns: .init()) { _ in }
+        try manipulate(url, "PRAGMA user_version = 2")
+        #expect { try BrickStoreSQLite(url: url) } throws: { error in
+            (error as? BrickSearchStoreError)?.errorDescription?.contains("neu rechnen") == true
+        }
+    }
+
+    @Test("Schema erzwingt kanonische, eindeutige Ziegel")
+    func schemaConstraints() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let stored = try StoredSearch(url: url, configuration: BrickSearchConfiguration(from: 1, to: 1_000, rangeSize: 100))
+        try await stored.run(profileName: "gültig", addOns: .init()) { _ in }
+        #expect(throws: (any Error).self) { try manipulate(url, "INSERT INTO bricks (a, b, c) VALUES (44, 117, 240)") }
+        #expect(throws: (any Error).self) { try manipulate(url, "INSERT INTO bricks (a, b, c) VALUES (240, 117, 44)") }
+        #expect(throws: (any Error).self) {
+            try manipulate(url, "INSERT INTO findings (series_id, a, b, c, range_start) VALUES (1, 240, 117, 44, 201)")
+        }
+        #expect(throws: (any Error).self) {
+            try manipulate(url, "INSERT INTO checks (run_id, series_id, start_edge, end_edge, result, stored, missing, extra) SELECT id, 1, 1, 100, 'ok', 0, 0, 0 FROM runs")
+        }
+        #expect(try BrickStoreSQLite(url: url).bricks(series: stored.configuration.contract.series).count == 5)
+    }
+
+    @Test("CLI: --store mit und ohne Pfad, ohne Angabe keine Ablage; Bereichsauswahl erlaubt")
+    func cliStore() throws {
+        let plain = try CLIOptions.parse(["--ranges", "1-500"])
+        #expect(!plain.usesStore && plain.storePath == nil)
+        let file = try CLIOptions.parse(["--ranges", "1-500", "--store", "/tmp/x.sqlite"])
+        #expect(file.usesStore && file.storePath == "/tmp/x.sqlite")
+        let central = try CLIOptions.parse(["--store", "--ranges", "1-500"])
+        #expect(central.usesStore && central.storePath == nil && central.configuration.selection == [1...500])
+        let last = try CLIOptions.parse(["--ranges", "1-500", "--store"])
+        #expect(last.usesStore && last.storePath == nil)
+        #expect(try CLIOptions.parse(["--ranges", "1-10,50-60", "--store", "/tmp/x.sqlite"]).configuration.selection == [1...10, 50...60])
+        #expect(throws: ProfileError.self) { try CLIOptions.parse(["--store", "a.sqlite", "--store", "b.sqlite"]) }
+        #expect(throws: ProfileError.self) { try CLIOptions.parse(["--store", "--store"]) }
+    }
+
+    @Test("Ablageort: zentrale Datenbank unter Application Support, Umgebungsvariable ersetzt den Ort")
+    func location() throws {
+        let central = try StoreLocation.central(environment: [:])
+        #expect(central.path.hasSuffix("/Library/Application Support/EulerZiegel/EulerZiegel.sqlite"))
+        #expect(try StoreLocation.central(environment: [StoreLocation.environmentKey: "/tmp/a.sqlite"]).path == "/tmp/a.sqlite")
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("euler-location-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = try StoreLocation.resolve(path: folder.appendingPathComponent("x.sqlite").path)
+        #expect(FileManager.default.fileExists(atPath: folder.path))
+        #expect(url.lastPathComponent == "x.sqlite")
+    }
+}

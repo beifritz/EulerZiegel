@@ -4,6 +4,470 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-15
+
+- Version 0.4.0 (Build 8) für den geprüften Meilenstein vorbereitet [VI]. Minor-Sprung,
+  weil CLI und Profilformat inkompatibel geändert sind (`--start`/`--end` entfallen,
+  `run.ranges` Pflicht). Diagramme unter `docs/diagramme/core/` mit dem Code abgeglichen,
+  keine Änderung nötig.
+- Prüfung 0.4.0: Alle vier App- und CLI-Schemes bauen ohne Warnungen; 401 Unit-Tests
+  grün; Kontrollwerte bis 10 Mio. für Euklid und Gauß (je direct und side-pairs) 180.953
+  Ziegel und 26.809.924 Tripel, Brute Force bis 20.000 320 Ziegel wie Euklid.
+  Perf-Suite: alle Tests in ihrer Toleranz außer `testEuclidSidePairsBerggren` (+16 %,
+  erlaubt 15 %); die Release-CLI ist gegenüber dem Baseline-Stand `22398fb` bei allen drei
+  Euklid-Erzeugern bis 10 Mio. gleich schnell (±0,5 %), also Messstreuung im Testlauf.
+
+- Testordner unter `Tests/` [VI]: `CoreTests` → `Tests/UnitTests`,
+  `EulerZiegelPerformanceTests` → `Tests/PerformanceTests`; Target- und Scheme-Namen
+  unverändert. Tests, die den Projektordner über `#filePath` bestimmen, gehen eine Ebene
+  weiter hinauf. Prüfung: 401 Tests grün, Perf-Tests, CLI und App bauen.
+
+- Zentrale Datenbank standardmäßig unter `~/Library/Application Support/EulerZiegel/
+  EulerZiegel.sqlite` [VI]: Bisher lag sie im Projektordner, den die Build-Phase als
+  `EZProjectDirectory` ins Binary schrieb; auf einem anderen Rechner (z. B. hier gebaut,
+  auf dem iMac ausgeführt) zeigte das ins Leere. `EZProjectDirectory` entfällt. Für
+  `develop` setzen die CLI-Schemes `EULERZIEGEL_STORE=$(PROJECT_DIR)/Daten/dev.sqlite`;
+  im Terminal muss die Variable selbst gesetzt werden.
+
+- Deployment-Ziel macOS 15.0 statt 27.0 [VI], damit das Projekt auch auf älteren Macs
+  (z. B. iMac mit macOS 15 und Xcode 16.4) läuft. Der Code nutzt keine neueren APIs;
+  Testbau mit Ziel 15.0 ohne Fehler und Warnungen. `SearchPath` erbt über
+  `SearchPathMetatype` von `SendableMetatype` nur ab Swift 6.2; Swift 6.1 kennt den Typ
+  nicht. Laufzeit unverändert (siehe Forschungslog), 401 Tests grün, Kontrollwerte bis
+  10 Mio. unverändert. Bau mit Xcode 16.4 hier nicht prüfbar.
+
+- Perf-Baselines gesetzt [VI]: `testBruteForceDirectFilterStatistics`,
+  `testGaussianDirectFilterStatistics`, `testGaussianSidePairsFilterStatistics` und alle
+  `BruteForceVariantPerformanceTests`; bestehende Werte unverändert (nur von Xcode neu formatiert).
+
+- Filterstatistik auch für Gauß (direct und side-pairs) [VI]:
+  - Dasselbe Add-on (`--filter-stats`, GUI „Filterstatistik“), eigene Felder in
+    `BrickSearchFilterStatistics`: Skalierungen `k | a` und davon unbrauchbare, Masken und
+    davon verworfene, Partner, erzeugte Gegenkatheten `b > a` („größer als a“), Partner unter
+    der Untergrenze, Paarprüfungen der dritten Flächendiagonale und Treffer. Die Ausgabe zeigt
+    jede Gruppe, die der Suchweg gefüllt hat; CLI/GUI unterscheiden nicht nach Verfahren.
+  - Paarprüfungen und Treffer werden nach dem Bereich gezählt (`n(n−1)/2` je Kante bzw.
+    Ziegelzahl), nicht in `SidePairTable.add`, damit der gemeinsame Hotpath mit Euklid
+    unverändert bleibt. Invarianten: Skalierungen = Σ τ(a), Partner = Tripel,
+    Treffer = Ziegel; direct und side-pairs liefern dieselbe Statistik.
+  - `FilterCounter` zählt in einem Feld je `FilterEvent` (Index `rawValue`) statt per
+    `switch`: Mit 14 Fällen wurde der `switch` zur indirekten Sprungtabelle, und
+    Brute-Force-SidePairs mit Statistik lief ~20 % langsamer. Mit dem Feld sind
+    Brute-Force-Direct mit Statistik ~10 % und SidePairs ~3 % schneller als zuvor.
+  - Ohne Statistik bleibt die Laufzeit gleich (Gauß bis 10 Mio. ±0,3 %); mit Statistik
+    kostet Gauß etwa 8–11 %. Neue Tests in `GaussianSearchTests`, Perf-Tests
+    `testGaussianDirectFilterStatistics` und `testGaussianSidePairsFilterStatistics`.
+
+- Filterstatistik der direkten Brute Force zählt Paritätsablehnungen [VI]:
+  - Bisher stand bei `brute-force/direct` mit `parity=on` immer „Parität 0“, weil die
+    Schrittweite ungerade Partner überspringt, statt sie zu prüfen. Jetzt zählen die
+    übersprungenen Paare als Kandidat und Paritätsablehnung (Hook `countFilter(_:times:)`);
+    Kandidaten = Parität + Residuen + Quadratprüfungen wie bei SidePairs.
+  - Ungerade `b` werden nach der Suche in einer eigenen Schleife gezählt; im ersten Versuch
+    innerhalb der Hauptschleife kostete die Änderung ohne Statistik ~1,7 % (Codeerzeugung,
+    nicht die Zählung). `FilterCounter.record(_:)` bleibt ein einzelner Aufruf (eine
+    Weiterleitung an `record(_:times:)` kostete mit Statistik +18 %).
+  - Neue `BruteForceVariantPerformanceTests` (parity/residues je Modus) und
+    `testBruteForceDirectFilterStatistics`. Prüfung: 396 Tests grün; Laufzeit unverändert
+    (siehe Forschungslog).
+
+- `--start`/`--end` entfallen [VI]: `--ranges` deckt sie ab (`--ranges 1-1000000` statt
+  `--end 1000000`). Profile nennen nur noch `run.ranges` (Pflicht) und optional
+  `run.minEdge`; alle Profile unter `Profiles/` umgestellt, alte Felder `start`/`end` im
+  Block `run` werden als unbekannt abgelehnt. GUI: Textfeld „Bereiche (größte Kante)“ im
+  Format von `--ranges`. Prüfung: 395 Tests grün, Kontrollwerte bis 10 Mio. unverändert.
+
+- `--start`/`--end` beziehen sich auf die größte Kante [VI]:
+  - Bisher begrenzten `--start`/`--end` alle Kanten; `--start 1000 --end 2000` lieferte nur
+    Ziegel mit `c ≥ 1000` (4 statt 13). Jetzt wählen sie den Bereich von `a`; die
+    Untergrenze aller Kanten heißt `--min-edge` bzw. `run.minEdge` (Standard 1).
+  - `--ranges` steht statt `--start`/`--end` (beides zusammen ist ein Fehler, `--ranges all`
+    entfällt); die Obergrenze folgt aus der Auswahl. Profile nennen entweder
+    `run.start`/`run.end` oder `run.ranges`; `Bereichsauswahl.json` angepasst.
+  - Genauere Meldungen für überlappende oder unter `minEdge` liegende Bereiche.
+  - `--store` und `--check` arbeiten mit beliebigen Bereichen von `a` (bisher nur mit
+    `--end`); `StoredCheck` begrenzt über `within:`.
+  - GUI: Start/Ende als größte Kante beschriftet, bei Bereichsauswahl gesperrt.
+  - Core unverändert: Profil und CLI bilden `minEdge` auf `from:` und den Bereich auf
+    `selection` ab. Prüfung: 393 Tests grün, Kontrollwerte bis 10 Mio. unverändert.
+
+- Zentrale Dev-Datenbank (Schema 3) und Prüfläufe [VI]:
+  - Entscheidungen [VI]: eine zentrale Datenbank für `develop` und Experimente im
+    Projektordner, nicht in git; bestehende Einzelablagen werden nicht übernommen, sondern
+    neu gerechnet; ein Prüfverfahren rechnet abgelegte Bereiche nach und vergleicht direkt
+    mit dem Bestand, nur das Ergebnis wird abgelegt; ohne `--store` läuft alles ohne
+    Datenbank.
+  - Festlegungen [CA]: Ort `<Projekt>/Daten/dev.sqlite` (`/Daten/` in `.gitignore`); die
+    Build-Phase heißt jetzt „Build-Info“ und schreibt zusätzlich `EZProjectDirectory`;
+    `EULERZIEGEL_STORE` ersetzt nur den Ort. Geprüft werden Bereiche ohne bestandene
+    Prüfung durch dasselbe Verfahren mit denselben Optionen; die Untergrenze stammt von
+    der Reihe. Prüfung der eigenen Reihe ist erlaubt und wird als Hinweis gemeldet.
+  - Core: `BrickSearchCheck` (Vergleich je Bereich: fehlende/überzählige primitive Ziegel),
+    Protokoll `BrickSearchCheckStore`, `BrickSearchRun.checkedSeries`.
+    `BrickSearchStore` bleibt unverändert.
+  - SQLite-Schema 3: Tabellen `series`, `runs` (mit `kind`), `ranges` je Reihe, `bricks`
+    (jeder Ziegel einmal), `findings`, `checks`, `check_differences`; Fremdschlüssel aktiv;
+    erweiterte Prüfung beim Öffnen. Schema 1 und 2 werden abgelehnt; die Migration 1 → 2
+    entfällt, das Migrationsgerüst bleibt.
+  - Configuration: `StoreLocation`, `StoredCheck`; CLI `--store` mit optionalem Pfad,
+    `--check <id|Name>` (Exit-Code 1 bei Abweichung), `--series`.
+  - AGENTS.md: Regel zur zentralen Dev-Datenbank und zu Schema-Experimenten.
+  - Prüfung: 389 Tests grün (u. a. neue `CheckTests`: Abweichung nach gelöschtem Fund,
+    Abbruch und Fortsetzung, Ablehnungen); Release-Kontrollwerte bis 10 Mio. unverändert;
+    zentrale Datenbank bis 20 Mio. mit zwei Reihen gefüllt und gegenseitig geprüft
+    (siehe Forschungslog). Brute Force als Prüfer ist bei Bereichen zu 1 Mio. zu
+    langsam; in den Tests prüft Brute Force direkt bis 700.
+
+- Git-Stand je Lauf [VI]:
+  - Build-Phase „Git-Stand“ im Core-Target schreibt `git describe --tags --always
+    --dirty` als `EZGitRevision` in das Info.plist des Frameworks (nach dessen
+    Erzeugung, als Eingabe deklariert); `ENABLE_USER_SCRIPT_SANDBOXING` ist dafür nur im
+    Core-Target aus. Ein erzeugtes Swift-Quellfile als Skriptausgabe übersetzte Xcode
+    nicht mit; daher der Weg über das Info.plist wie bei `EulerCore.version`.
+  - `EulerCore.gitRevision` und `BrickSearchRun.gitRevision`; SQLite-Schema 2 mit Spalte
+    `runs.git_revision` und schrittweiser Migration beim Öffnen (1 → 2, alte Läufe leer).
+  - Entscheidungen [VI]: Bis auf Weiteres nur SQLite, MariaDB erst bei ruhigem Schema;
+    als Nächstes Prüfläufe gegen den Bestand.
+  - Prüfung: Tests für Git-Stand und Migration; reale Ablage aus Schema 1 (bis 10 Mio.)
+    migriert und auf 20 Mio. fortgesetzt, `PRAGMA integrity_check` ok; App-Signatur gültig.
+
+- Ergebnisablage in SQLite [VI]:
+  - Entscheidung [VI]: SQLite statt JSON, weil sich der Bestand mit Datenbankbetrachtern
+    (TablePro) ansehen lässt und ein späterer Wechsel zu MariaDB naheliegt. Die
+    JSON-Ablage `BrickStoreFile` entfällt; es gibt nur eine Speicherart.
+  - `BrickStoreSQLite` setzt `BrickSearchStore` über das in macOS enthaltene `SQLite3` um:
+    Tabellen `meta`, `runs`, `ranges`, `bricks` (Schemaversion 1, MariaDB-taugliche
+    Spaltennamen), eine Transaktion je Bereich, WAL-Modus, Prüfung beim Öffnen.
+    `StoredSearch` liegt in eigener Datei und nutzt die SQLite-Ablage.
+  - Speicherexperiment abgeschlossen: Branch `experiment/datenspeicherung` als Tag
+    `archive/datenspeicherung` gesichert und gelöscht; offene Punkte in den ProjectNotes.
+  - Prüfung: `StoreTests` gegen SQLite (u. a. Ablehnung manipulierter Datenbanken,
+    Schemaregeln); Release-CLI bis 10 Mio. gleich dem Gesamtlauf, Abbruch und
+    Fortsetzung bis 60 Mio., Lesen während eines Laufs. Messwerte im Forschungslog.
+
+- Ergebnisablage [VI]:
+  - Core: Protokoll `BrickSearchStore` (`coverage`, `begin`, `record`, `finish`),
+    `BrickSearchCoverage` (abgeschlossene Bereiche, Lücken), `BrickSearchRun`
+    (Kennung, Profilname, Suchvertrag, Start, Dauer, Status),
+    `BrickSearchContract.series`/`canContinue` und
+    `BrickSearchConfiguration.remaining(after:)`. Der Core speichert selbst nichts.
+  - Configuration: `BrickStoreFile` (eine JSON-Datei je Ergebnisreihe, atomar nach
+    jedem Bereich, Prüfung beim Laden) und `StoredSearch` als gemeinsamer Ablauf für
+    CLI und später GUI. CLI-Option `--store <Datei.json>` rechnet nur fehlende Bereiche.
+  - Entscheidungen [VI]: JSON-Datei als erste Ablage; nur primitive Ziegel; Metadaten
+    ohne Git-Stand.
+  - Festlegungen [CA]: Fortsetzbar bei gleichem Suchweg, gleichen Optionen und
+    gleicher Untergrenze, die Obergrenze darf wachsen; vorerst nur CLI, nicht mit
+    `--ranges` kombinierbar; abgebrochene Läufe behalten ihre Bereiche (`cancelled`).
+  - Prüfung: neue Tests `StoreTests` (Abdeckung, Fortsetzbarkeit, Teillauf und
+    Fortsetzung für alle sechs Suchwege gegen den Gesamtlauf, Abbruch, Ablehnung
+    widersprüchlicher Dateien, CLI). Release-CLI bis 10 Mio. in zwei Etappen gleich den
+    primitiven Ziegeln des Gesamtlaufs; Abbruch mit Ctrl-C und Fortsetzung bis 60 Mio.;
+    ohne Ablage unveränderte Kontrollwerte. Messwerte im Forschungslog.
+
+- Öffentliche Bereichsauswahl [VI]:
+  - `BrickSearchConfiguration(…, selection:)` sucht nur ausgewählte Bereiche
+    größter Kanten, bei fester globaler Untergrenze. Ungültige Auswahlen werfen
+    `BrickSearchError.invalidSelection`.
+  - Suchvertrag und Vorbereitung bleiben global. `RangeExecutor` und
+    `BrickSearchProgress` arbeiten auf denselben Arbeitsbereichen (`WorkRanges`,
+    schrittweise je Auswahl in Stücken zu `rangeSize`).
+  - Profilfeld `run.ranges`, CLI-Option `--ranges 201-300,801-1000` bzw. `all`.
+    Die GUI zeigt die Auswahl an, ihr Fortschritt bezieht sich auf die
+    ausgewählten Kanten. Beispielprofil `Profiles/Misc/Bereichsauswahl.json`.
+  - Entscheidung [VI]: Die Auswahl liegt in der Konfiguration, nicht als
+    Parameter von `batches`; die GUI bietet vorerst keine eigene Eingabe.
+  - Prüfung: neue Tests `SelectionTests` (alle sechs Suchwege mit allen
+    Optionskombinationen, Untergrenzen 1 und 44, `rangeSize` 37, `(240, 117, 44)`
+    enthalten); Release-CLI mit Auswahl gleich dem gefilterten Gesamtlauf für
+    alle Suchwege. Ohne Auswahl identische Ergebnisse (u. a. 180.953 / 26.809.924
+    bis 10 Mio.), Laufzeit −0,2 % bis +2,6 %.
+  - Eine erste Fassung mit faulem `flatMap`/`stride` hing im Release-Build
+    trotz grüner Debug-Tests; ersetzt durch einen expliziten Iterator. Release-CLI-
+    Läufe gehören daher zur Prüfung von Änderungen am Bereichsablauf.
+
+- Aufräumen, Teil D (Repo-Hygiene) [VI]: `.gitignore` um `*.profraw`, `*.trace`,
+  `__pycache__/`, `*.pyc` und `*.sqlite` ergänzt; die vier noch getrackten
+  Dateien unter `misc/` aus dem Index genommen (lokal erhalten, wie im Kanon
+  vorgesehen); leerer Ordner `EulerZiegelCoreTests/` entfernt; Profilnotizen
+  verweisen nicht mehr auf den gelöschten Branch `experiment/addons`.
+
+- Aufräumen, Teil C (Projektkonfiguration) [VI]:
+  - CLI-Target synchronisiert nur noch `Sources/`; `docs/` und `misc/` gehören
+    keinem Target mehr an (das CLI-Target hat ohnehin keine Ressourcenphase).
+    Leere CopyFiles-Phase (man1) und veralteter Ausschluss `IntBrick64.c` entfernt.
+  - Template-Reste entfernt (Module Verifier, `MTL_*`, iOS/visionOS-Einstellungen);
+    `BUILD_LIBRARY_FOR_DISTRIBUTION` aus (keine externen Abnehmer; Playgrounds
+    nutzen weiter die öffentliche API).
+  - Einstellungen zentral auf Projektebene: macOS 27.0, Debug `-Onone` mit
+    `DEBUG`, Release `-O`. Zuvor übersetzte das CLI-Target im Debug den eigenen
+    Code mit `-O` und ohne `DEBUG`. Die App behält `$(CONFIGURATION)` als
+    Bedingung, `#if Debug` in `ScanView` bleibt daher gültig.
+  - PerformanceTests wie die übrigen Targets: Swift 6, strikte Concurrency,
+    Build 7. Produktnamen an die Targets angeglichen; CoreTests hängen nicht
+    mehr von der App ab.
+  - Schemata: Profiling-Profil über `$(PROJECT_DIR)` statt `$HOME`-Pfad;
+    CoreTests im App-Schema nur für Tests gebaut; veraltete xcbaseline entfernt.
+  - Prüfung: Tests grün; App (Debug/Release), Core und Performance-Target bauen
+    ohne Warnungen. Release-CLI gegenüber dem Stand vor Teil C mit identischen
+    Ergebnissen für alle sechs Suchwege, Laufzeit −0,4 % bis +0,4 %;
+    Performance-Schema −5,1 % bis +3,9 %.
+
+- Aufräumen, Teil B (Code und Tests) [VI]:
+  - Zombies: Code, den nur Tests oder niemand nutzten, entfernt bzw. in die Tests
+    verschoben: `GaussianSidePairSearch.partners(of:…)`, der Typ `Partner` mit
+    `scale`/`generator` (im Hotpath mitgeführt, nur von Tests gelesen;
+    `forEachPartner` liefert jetzt `Side`, die Erzeugerprüfung bleibt als
+    `assert`), die `forEachPartner`-Überladung ohne Maskentyp, die Euklid-
+    Überladungen ohne Erzeugungsquelle, `ScanViewModel.init(search:)`,
+    `RunProfileStore.save` und `CLIOptions.strategyName`.
+  - Profilformat: Die drei `LegacyKeys`-Listen und `--filters` entfallen. Jeder
+    Profilblock lehnt unbekannte Felder mit den erlaubten Feldern ab
+    (`Decoder.rejectUnknownKeys`); zuvor wurden unbekannte Felder still ignoriert.
+  - Ohne Handwissen: GUI-Picker, CLI-Hilfe und -Fehlermeldungen leiten
+    Verfahren und Ausführungsarten aus `allCases` ab (neu `title` an
+    `BrickSearchAlgorithm`/`BrickSearchMode`); die CLI gibt die Tripelzahl aus,
+    wenn Bereiche sie liefern. Options-Weichen nennen jeden Wert ausdrücklich
+    (`preconditionFailure` statt stillem Rückfall). `RunDurationFormat.share`
+    ersetzt zwei `timeText`-Kopien.
+  - Tests: Hilfen über `SearchPath` statt Fallunterscheidung je Verfahren;
+    Fähigkeiten über `path.addOns` statt `bruteForce && direct`; Hook-Tests über
+    alle Suchwege und Optionskombinationen; Gauß in Add-on-, Fortschritts- und
+    Direktbereichstests; Profiltest liest alle Dateien unter `Profiles/`
+    (jetzt auch `Addons-GaussDirect.json`). `mnUpperBoundary` und doppelte
+    Residuenprüfungen entfernt.
+  - Kommentare: falsche Verweise, Historie (Commits, „bisher“), veraltete
+    Dateiköpfe und Tabs bereinigt; fehlende DocC an öffentlichen APIs ergänzt.
+  - Prüfung: Core-Tests grün; Release-CLI gegen den Stand vor Teil B mit
+    identischen Ziegeln und Tripeln für alle sechs Suchwege (u. a. 180.953 /
+    26.809.924 bis 10 Mio.); Laufzeit (fünf abwechselnde Läufe, Median)
+    −1,0 % bis +0,7 %.
+
+- Aufräumen, Teil A (Regeln und Doku) [VI]: AGENTS.md mit einheitlicher DocC-Regel
+  (öffentliche APIs und nicht offensichtliche interne Algorithmen), Regel für
+  pausierte Experimente, CHANGELOG-Format und Rolle [CA]; Doku-Kanon um
+  `docs/Forschungslog.md` und `docs/Experimente/` ergänzt. Forschungslog neu
+  angelegt. README (Ziele, Verfahren, Phasen, Performance-Tests, Add-on-Hauptschalter,
+  Golden/Release), Glossar (Pfade, Gauß nicht mehr experimentell, `SearchPath`,
+  `SidePairTable`, `SidePairSource`, `…Work`-Muster) und ProjectNotes („Nächstes“:
+  Bereichsauswahl im Core; offene Entscheidung Gauß-Standardmodus) angeglichen.
+  `GaussAuswertung.swift` und `GaussMessung.swift` kompilieren wieder (Hooks statt
+  `countTriplets:`); veraltete „Offen“-Abschnitte verweisen auf die ProjectNotes.
+
+- Core-Diagramme unter `docs/diagramme/core/` in Übersicht, Suchwege, Hooks,
+  SidePairs und Gauß direkt aufgeteilt. Der Diagrammindex verlinkt alle fünf Ansichten.
+
+- Identität, Bereichsabdeckung und Wiederaufnahme: Ergebnisse aus dem pausierten
+  `experiment/datenspeicherung` in `docs/Experimente/DatenspeicherungStand.md`
+  zusammengefasst. Entscheidung [VI]: erster Umsetzungsschritt ist eine
+  öffentliche Bereichsauswahl im Core bei fester globaler Untergrenze.
+
+- GUI manuell geprüft [VI]: Auswahlwerte und Menüs der Suchoptionen aller sechs
+  Suchwege sowie die Phasennamen im Lauf sind in Ordnung.
+
+- Laufzeitniveaus von Euklid SidePairs untersucht: Ursache ist die
+  Registerbelegung der äußeren Skalierschleife (Tabellenzeiger und Index im
+  langsamen Build auf dem Stack), die der Optimierer je Build unterschiedlich
+  wählt; kein Ausrichtungseffekt. `@inline(__always)`/`@inline(never)` an
+  `SidePairTable.init` ändern das Niveau nicht (Experiment verworfen).
+  Auswertung in `docs/Experimente/EuclidSidePairsLaufzeitniveaus.md`.
+
+- `docs/ProjectNotes.md` neu gegliedert [VI]: oben „Nächstes“ (nummeriert),
+  dann Backlog nach Themen (GUI, CLI und Ausgabe, Core und Performance, Daten und
+  Speicherung, Mathematik und Forschung), „Zurückgestellt“ und am Ende das
+  Zielbild. Rückblicke auf übernommene Experimente entfallen (stehen hier im
+  Changelog); Experimente und Messungen gehören künftig in ein eigenes
+  Forschungslog.
+
+- `experiment/search-structure` nach `develop` übernommen [VI]. Abschlussprüfung
+  gegen `develop` (`2f1fab7`): Core-Tests grün, CLI und App (Release) bauen;
+  Euklid/Gauß SidePairs und Euklid direkt bis 10 Mio. mit identischen Ziegeln
+  (180.953) und Tripeln (26.809.924), Brute Force SidePairs bis 30.000 identisch.
+  CLI-Laufzeit (ein Worker, fünf Läufe, Median): Euklid SidePairs +0,4 %,
+  Gauß +0,0 %, Brute Force −0,2 %. Performance-Schema (je zwei abwechselnde
+  Läufe): Standardwege −1,1 % bis +1,8 %, Varianten bis +3,2 %
+  (Euklid direkt Berggren), Euklid SidePairs Berggren −8,3 %.
+  Core-Framework 530.048 → 535.008 Byte (+0,9 %), Spezialisierungen 172 → 169.
+  Laufzeitniveaus von Euklid SidePairs als eigene Untersuchung offen.
+  Hotpath-Diagramm um `GaussianPartners<S>.collect` ergänzt.
+
+- Aufräumen nach „Protokolle im Core, Daten an der Grenze“ [VI]:
+  Phasennamen für Fortschrittsanzeigen beschreibt jeder Suchweg selbst
+  (`SearchPath.preparationPhase`/`searchPhase`, öffentlich über
+  `BrickSearchPath`); die doppelte Fallunterscheidung nach Verfahren und Modus
+  in CLI und GUI entfällt, die GUI merkt sich `progressPath`.
+  `BrickSearchAddOns.isSwitchedOn(_:)` ersetzt das handgeschriebene Wörterbuch
+  in `ineffective(for:)`; der vollständige `switch` erzwingt einen Fall je neuem
+  Add-on. Veralteter Verweis auf `BrickSearchCapabilities` im Add-on-Katalog
+  korrigiert, README nennt sechs statt vier Suchwege. Neuer Test `phaseNames`.
+
+- `experiment/search-structure`, Stammordner [VI]: Verfahren liegen unter
+  `Core/Algorithms/` (`Euclid`, `BruteForce`, `Gaussian`), einschließlich der
+  verfahrensspezifischen Mathematik (`EuclidParameters`, `EuclidLegPairGenerator`,
+  `GaussInt`, `GaussianFaceGenerator`). `AddOns/` liegt direkt unter `Core/`.
+  `Search/` enthält nur noch Gemeinsames, `Math/` nur verfahrensübergreifende
+  Zahlentheorie (`SegmentedFactorSieve` bleibt dort). AGENTS.md und README angepasst.
+  Core-Tests grün, CLI und App bauen, Ergebnisse unverändert.
+  Beobachtung: Euklid SidePairs zeigt je Build zwei stabile Laufzeitniveaus
+  (bis 10 Mio., ein Worker: ≈ 2,4 s bzw. ≈ 2,6 s). Schritt 2 und 3 lagen
+  zufällig auf dem schnelleren, der neue Stand liegt wie `develop` vor dem
+  Experiment bei 2,61 s. Reine Dateiverschiebungen verändern also die
+  Codeanordnung bzw. das Inlining (eine Spezialisierung mehr: 171 → 172).
+  Der Vorteil von −8,8 % aus Schritt 2 ist damit nicht dem Gerüst zuzuschreiben.
+
+- `experiment/search-structure`, Schritt 3: Suchwege in Ordnern je Verfahren
+  (`Search/Euclid/`, `Search/BruteForce/`, `Search/Gaussian/`), jeweils
+  Direkt, SidePairs und Optionsachsen; `Search/Filters/` entfällt. Gemeinsames
+  bleibt in `Search/`. Nur Dateien verschoben, `project.pbxproj` nachgezogen.
+  Core-Tests grün, CLI und App bauen; Ergebnisse und Laufzeit gegenüber
+  Schritt 2 unverändert, gleiche Spezialisierungen und Segmentgrößen.
+
+- `experiment/search-structure`, Schritt 2: Gemeinsames SidePairs-Gerüst
+  `SidePairTable.scan` mit Paarquelle je Verfahren (`SidePairSource`:
+  `EuclidScaledPairs`, `BruteForcePairs<F>`, `GaussianPartners<S>`).
+  `SidePairCollector` geht in `SidePairTable` auf (`Rows`, `add`).
+  Core-Tests grün; Ergebnisse vor/nach identisch (Euklid und Gauß SidePairs
+  bis 10 Mio.: 180.953 Ziegel, 26.809.924 Tripel; Brute Force bis 30.000).
+  Release-Performance-Schema (je zwei abwechselnde Läufe) für alle
+  SidePairs-Tests innerhalb ±3,5 %. CLI-Vergleich (ein Worker, fünf Läufe,
+  Median): Euklid −8,8 %, Gauß −0,2 %, Brute Force +0,2 %.
+  Core-Framework 533.792 → 531.808 Byte, 173 → 171 Spezialisierungen.
+
+- `experiment/search-structure`, Schritt 5.1: Die Hook-Auswahl für
+  `NoHooks` und `RuntimeHooks` ist gemeinsam. Nur Suchwege mit
+  `CountsFilterSteps` erzeugen einen Worker mit `FilterCountingHooks`.
+  Euklid direkt hat damit wieder zwei statt drei Hook-Spezialisierungen.
+  `SearchPath` verwendet `SendableMetatype` für die Bereichs-Closures.
+  Core-Tests grün; bis 10 Mio. stimmen die 180.953 sortierten Ziegel
+  und 26.809.924 Tripel von Euklid direkt mit `develop` überein.
+  Gezielte Release-XCTest-Nachmessung für `mn-step` mit deterministischem
+  Hashing: im Mittel −0,1 % gegenüber `develop` (30 Iterationen je Stand).
+
+- GUI und CLI zeigen Gesamt- und Phasenlaufzeiten mit Swifts lokalisiertem
+  `Duration.UnitsFormatStyle` und drei Nachkommastellen an. SwiftUI formatiert
+  Dauer und Prozentanteil direkt in `Text`.
+- Teil B (`experiment/addon-modules`) nach `develop` übernommen [VI].
+  Die gemessene Zunahme der Core-Framework-Dateigröße um 59,4 % ist akzeptiert.
+
+- Baselines der vier `testEuclidSidePairs…`-Tests mit `maxPercentRegression` 15 %
+  statt 10 %: Euklid SidePairs streut mit 2–6 % (Gauß 0,3 %), unabhängig von
+  Bereich (600.000, 1 Mio.) und Bereichsgröße (100.000). Unter `xcodebuild`
+  liegen diese Tests zusätzlich 16–27 % über den in Xcode gesetzten Baselines.
+
+- Performance-Tests auf etwa 0,2 s je Iteration eingestellt (gemessen 0,16–0,23 s,
+  `xcodebuild`, Release): Euklid direkt 150.000, Euklid SidePairs 600.000,
+  Brute Force direkt 15.000, Brute Force SidePairs 20.000, Filterstatistik 10.000,
+  Gauß direkt 500.000, Gauß SidePairs 400.000, Gauß-Varianten 300.000/400.000.
+  `MeasurementRange` um 15.000, 150.000, 400.000, 500.000 ergänzt; 50.000 und
+  2 Mio. entfallen (15 Zeilen). Varianten und Standard liegen teils auf
+  verschiedenen Bereichen, Vergleiche dann je Ziegel bzw. Kante. Baselines
+  neu setzen [VI].
+
+- Performance-Tests: Messbereiche als Tabelle `MeasurementRange` (13 Zeilen
+  1.000 … 10 Mio. mit Ziegelzahl, ermittelt mit `euclid/side-pairs`, bis 1 Mio.
+  gegengeprüft mit `gaussian/direct`). Jeder Test wählt seine Zeile per Verweis
+  (z. B. `.upTo600k`); die losen Tupel entfallen, Zuordnungen unverändert.
+  Baselines für `EuclidVariantPerformanceTests` gesetzt [VI].
+
+- `experiment/addon-modules` Schritt 4 [VI: ohne Rücksicht auf bestehende API]:
+  Suchwege als Typen mit `SearchPath` und Fähigkeitsprotokollen
+  (`CountsTriplets`, `UsesSidePairTable`, `CountsFilterSteps`), Liste
+  `SearchPaths.all`. Öffentlich `BrickSearchPath` mit Optionsachsen je Verfahren
+  (Euklid `generator`, Brute Force `parity`/`residues`, Gauß `masks`/`factors`),
+  `BrickSearchOptions` und Suchvertrag `BrickSearchContract` (Codable, an jedem
+  Batch). Entfallen: `BrickSearchCapabilities`, `BrickSearchFilters`, SPI
+  `GaussianVariant`. CLI `--option <Achse>=<Wert>` statt `--filters`, GUI-Auswahl
+  je Achse, Profil `search.options` (18 Profile konvertiert, `filters` wird mit
+  Meldung abgelehnt). Alle Varianten bis 10 Mio. mit gleichem Hash; Standardwege
+  unverändert. Binärgröße kumuliert +59 % (Schwelle +50 % überschritten),
+  Entscheidung [VI]. Neue `EuclidVariantPerformanceTests` (Baselines setzt [VI]).
+
+- `experiment/addon-modules` Schritt 3e: Euklid-Erzeugung als Typen
+  (`EuclidAllN`, `EuclidOddStep`, `BerggrenTree`); gleiche primitive Paare.
+
+- Baselines gesetzt [VI]: `GaussianVariantPerformanceTests` (DirectAllMasks 0,305 s,
+  DirectTrialFactors 0,376 s, SidePairsAllMasks 0,361 s, SidePairsTrialFactors
+  0,421 s); `testEuclidSidePairs` 0,149 → 0,169 s. In Xcode gemessen; unter
+  `xcodebuild` liegt derselbe Test bei ~0,19 s.
+
+- `experiment/addon-modules` Schritt 3b/3c: Gauß-Masken (`HalfMasks`/`AllMasks`)
+  und Zerlegung (`SieveFactors`/`TrialFactors`) als Typen, Auswahl je Bereich über
+  `GaussianVariant.withStrategy`; von außen nur per `@_spi(Experiments)`.
+  Standardwege unverändert (0,239/0,286 s), AllMasks +29–31 %, Probedivision
+  +50–60 %. Neue Tests (Partner je Maskenregel, 4 Varianten × 2 Modi gegen
+  Euklid) und `GaussianVariantPerformanceTests` (Baselines setzt [VI]).
+  Explosionsmaß kumuliert: Zeilen +25 %, Binary +38 %, Build unverändert.
+
+- `experiment/addon-modules` Schritt 3a: Brute-Force-Filter als Typen
+  (`ParityRule` × `ResidueRule` → `CombinedFilter`), Auswahl je Bereich über
+  `withBruteForceFilter`. Gleiche Ziegel (Hash, alle 4 Filter × 2 Modi bis
+  30.000); Performance-Schema BF direct −46 %, BF side-pairs −30 %,
+  Filterstatistik −16 %. Lehre: geöffnete Existentials spezialisieren nicht.
+
+- `experiment/addon-modules` Schritt 2: Add-ons je Datei unter
+  `Sources/Core/Search/AddOns/`; `RuntimeHooks` setzt sich aus
+  `CancellationAddOn`, `ProgressAddOn`, `TripletCountAddOn` und
+  `SidePairCapacityAddOn` zusammen, die Filterstatistik liegt in
+  `FilterStatisticsAddOn.swift`. Verhalten und Laufzeit unverändert
+  (Performance-Schema vorher/nachher ±3 %).
+- Euklid/SidePairs 31–33 % über der Baseline geklärt: Sechs Stände von
+  `5a6e37d` (Baseline gesetzt) bis `ff86fb3` messen unter gleichen Bedingungen
+  alle 0,190–0,202 s. Keine Code-Regression, sondern abweichende
+  Messbedingungen; neue Baseline setzt [VI].
+
+- `experiment/addon-modules`, Vorarbeit und Schritt 1: Kennzahlen und „Kandidat“
+  je Suchweg in `docs/Experimente/AddonModulesAuswertung.md`;
+  `Sources/Configuration/AddOnCatalog.swift` beschreibt alle Add-ons einmal.
+  CLI-Einlesen, `--help`, Einstellungsübersicht und GUI-Abschnitte leiten sich
+  daraus ab; Profilformat und Ausgaben unverändert, Core unberührt. Tests
+  `AddOnCatalogTests` (Abdeckung, JSON-Schlüssel, CLI-Optionen, Texte).
+
+- Experiment `experiment/rename-sieve`: Das segmentierte Sieb des Eratosthenes
+  heißt `SegmentedFactorSieve` (bisher `GaussianFactorSieve`). 233 Core-Tests
+  bestanden. Beide Gauß-Wege liefern für `1…10.000.000` wie auf `develop`
+  180.953 Ziegel mit identischem SHA-256 der sortierten Ziegellisten und
+  26.809.924 Tripel. Release ohne Add-ons, ein Worker, Bereichsgröße 100.000,
+  je drei abwechselnde Läufe pro Stand: Median direkt 5,867 → 5,846 s,
+  Seitenpaare 6,773 → 6,773 s. Die Abweichungen liegen in der beobachteten Streuung.
+  In `experiment/addon-modules` heißt auch das Protokoll für die
+  Faktorisierungsquelle `FactorSource` (bisher `GaussianFactorSource`).
+
+- Teil A abgeschlossen und aus `docs/ProjectNotes.md` entfernt; die Erkenntnis
+  zu den Gauß-„Filtern“ steht in der Einleitung von `experiment/addon-modules` [VI].
+
+- GUI: Die Tripelzahl der Batches wird summiert und im Statusbereich als
+  „Tripel:“ angezeigt; bisher verwarf der `BatchHandler` sie. Test
+  `guiTripletCount` ergänzt.
+
+- Eigenständige Optimierung `experiment/gauss-bounds` ab `develop` (`1f49b22`):
+  Beide Gauß-Wege berechnen bei der unitären Zerlegung nur eine Maske pro
+  Komplementpaar. 233 Xcode-Tests bestanden. Für `1…10.000.000` stimmen die
+  180.953 sortierten Ziegel und 26.809.924 Tripel beider Modi mit `develop`
+  überein, für `44…500` ebenso (3 Ziegel, 382 Tripel).
+  Release-CLI, `1…10.000.000`, 1 Worker, Bereichsgröße 100.000, Add-ons aus,
+  je fünf abwechselnde Läufe pro Stand:
+  direkt 7,647 → 5,831 s (−23,7 %; Spannen 7,642–7,746 → 5,792–6,192 s),
+  Seitenpaare 8,685 → 6,750 s (−22,3 %; 8,661–8,775 → 6,728–6,785 s).
+  `docs/Hotpath.mmd` nachgezogen (beide Gauß-Knoten). `docs/EulerCore.mmd`
+  um die Kanten `GAUSS → DIRECT_G` und `DIRECT_G → PAIRS_G` (gemeinsame
+  Partnererzeugung) ergänzt.
+  Nach erfolgreichem Release-Build und 233 bestandenen Core-Tests in `develop`
+  übernommen [VI].
+
+- Teil A `experiment/gauss-filter` [VI]: `parity`, `residues` und
+  `filterStatistics` für die dritte Fläche beider Gauß-Wege erprobt. Bis 10 Mio.
+  identische Ziegel, mit Filtern 3–6 % längere Laufzeit. Verworfen und unter
+  `archive/gauss-filter` archiviert. Die Übertragung der Brute-Force-Filter
+  beruhte auf einem Missverständnis. Die Filterorganisation für Teil B,
+  Schritt 3, geht von der Struktur jedes Algorithmus aus [VI].
+
+- Plan für `experiment/gauss-filter` und die Lernübung `experiment/addon-modules`
+  in `docs/ProjectNotes.md` unter „Nächstes“ festgehalten [VI].
+
+- Experiment-Skripte `docs/Experimente/GaussAuswertung.swift` und `GaussMessung.swift`
+  von `.swift.txt` nach `.swift` umbenannt [VI] und aus dem CLI-Target ausgenommen;
+  Verweise angepasst.
+
 ## [0.3.0] - 2026-12-12
 
 - Version 0.3.0 (Build 7) für den geprüften Meilenstein vorbereitet.

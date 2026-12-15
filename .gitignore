@@ -13,7 +13,8 @@ ehthumbs.db
 Thumbs.db
 
 # === Xcode ===
-default.profraw
+*.profraw
+*.trace
 build/
 DerivedData/
 *.xcuserstate
@@ -63,6 +64,14 @@ playground.xcworkspace
 .idea/
 .vscode/
 *.code-workspace
+
+# === Python (Auswertungsskripte) ===
+__pycache__/
+*.pyc
+
+# === Lokale Datenbanken (zentrale Dev-Datenbank, Experimente) ===
+/Daten/
+*.sqlite
 
 # === Logs & Archives ===
 *.log

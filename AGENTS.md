@@ -27,19 +27,28 @@
 - Für Experimente Ausgangsstand auf `develop` committen und `experiment/...` erstellen.
 - Erfolgreiche Experimente geprüft nach `develop` übernehmen und den Branch löschen.
 - Verworfene Experimente löschen oder bei weiterem Nutzen unter `archive/...` erhalten.
+- Pausierte Experimente bleiben als `experiment/...` bestehen; ihr Stand wird unter
+  `docs/Experimente/` zusammengefasst und in `docs/ProjectNotes.md` als offen geführt.
 - Nur geprüfte Meilensteine nach `main` übernehmen.
+- Ergebnisdaten: Die Dev-Datenbank (`Daten/dev.sqlite`, nicht in git; von den CLI-Schemes
+  über `EULERZIEGEL_STORE` gesetzt) gilt für `develop` und Experimente ohne Schemaänderung. Experimente, die das Schema ändern,
+  nutzen eine eigene Datei (`--store <Datei>` bzw. `EULERZIEGEL_STORE`). Referenzdaten
+  kommen später aus geprüften `main`-Ständen.
 - Beim Merge nach `main`:
   1. `MARKETING_VERSION` und `CURRENT_PROJECT_VERSION` prüfen.
   2. `CHANGELOG.md` aktualisieren.
-  3. Die Diagramme `docs/EulerCore.mmd` und `docs/Hotpath.mmd` mit dem Code abgleichen
+  3. Die Diagramme unter `docs/diagramme/core/` mit dem Code abgleichen
      (alle Suchwege, Add-ons/Hooks, Hotpath-Schleifen) und bei Bedarf aktualisieren.
   4. Den Stand bauen und die relevanten Tests ausführen.
   5. Einen annotierten Git-Tag im Format `vMAJOR.MINOR.PATCH` setzen.
 - Während der Aufbau- und Forschungsphase Versionen unter `1.0.0` verwenden.
 
 ## Kommentare (Swift‑DocC)
-- „///“-Kommentare über öffentlichen/internal APIs.
+- „///“-Kommentare über öffentlichen APIs und über internen Typen bzw. Funktionen mit
+  nicht offensichtlichem Algorithmus oder Vertrag.
 - Struktur: kurzer Überblick; - Parameters; - Returns (und - Throws bei Bedarf).
+- Kommentare beschreiben den aktuellen Stand; Historie (frühere Namen, Commits,
+  „bisher“) gehört in den `CHANGELOG.md`.
 
 ## Kernregeln für Code
 -  Minimal‑invasive Änderungen; Kommentare mitziehen.
@@ -54,6 +63,8 @@
 
 ## CA – Chat-Assistent in Xcode
 - Kürzel: **[CA]**
+- Nutzung: markiert in Notizen oder Commit-Messages Vorschläge und Festlegungen des Assistenten,
+  die [VI] noch nicht ausdrücklich entschieden hat.
 
 ## Projekt – EulerZiegel
 - Rahmen: Lern- und Forschungsprojekt für Swift, Algorithmik, Zahlentheorie und Performance.
@@ -62,22 +73,46 @@
 - Der Core bleibt unabhängig von CLI und GUI.
 - Quellstruktur und Zuständigkeiten:
   - `Sources/Core/API`: öffentliche Core-Typen und Sucheinstieg.
-  - `Sources/Core/Search`: interne Suchverfahren, Auswahl und Bereichsverarbeitung.
-  - `Sources/Core/Math`: interne Zahlentheorie, Tripel und mathematische Helfer.
+  - `Sources/Core/Algorithms`: Suchwege je Verfahren (`Euclid`, `BruteForce`, `Gaussian`)
+    mit verfahrensspezifischer Mathematik und Optionsachsen.
+  - `Sources/Core/Search`: gemeinsame Suchwegbeschreibung, Auswahl, Bereichsverarbeitung und Hooks.
+  - `Sources/Core/AddOns`: optionale Add-ons der Suchläufe.
+  - `Sources/Core/Math`: verfahrensübergreifende Zahlentheorie, Tripel und mathematische Helfer.
   - `Sources/CLI` und `Sources/GUI`: jeweilige Bedienung und Darstellung.
   - `Sources/Configuration`: gemeinsames Profilformat und Dateiverwaltung für CLI/GUI, außerhalb des Core.
+  - `Tests/UnitTests` (Target `EulerZiegelCoreTests`) und `Tests/PerformanceTests`
+    (Target `EulerZiegelPerformanceTests`).
 - `SearchDispatcher` wählt die Bereichsfunktion und bereitet sie vor; `RangeExecutor` verwaltet deren Ausführung ohne Kenntnis der Suchverfahren.
-- Öffentliche Core-Typen und nicht offensichtliche Algorithmen mit DocC dokumentieren.
 - Bestehende Suchstrategien müssen für denselben Suchvertrag vergleichbare Ergebnisse liefern.
 - Performance nur in optimierten Builds mit reproduzierbaren Eingaben bewerten.
+- Architektur: protokollorientiert im Core, Daten an der Grenze [VI]:
+  - Core intern (Suchwege, Paarquellen, Filter/Strategien, Hooks, Add-ons): Protokolle und
+    generische Typen; Fähigkeiten folgen aus Konformitäten, nicht aus Hand-Tabellen.
+  - Hotpath: außen einmal zur Laufzeit wählen (`…Work`-Muster), innen konkrete Typen;
+    keine geöffneten Existentials (`any`) in inneren Schleifen.
+  - Öffentliche API (`BrickSearchPath`, Optionen, Suchvertrag): Daten, aus den Typen abgeleitet;
+    Protokolle bleiben intern.
+  - Suchweg-Wissen (Name, Fähigkeiten, Optionsachsen, Phasennamen) liegt im Suchweg-Typ;
+    CLI/GUI unterscheiden nie nach Verfahren oder Modus.
+  - Aufzählungen über Fälle als vollständiger `switch`, nicht als Wörterbuch.
+  - Configuration (`AddOnCatalog`, Profil): beschreibende Tabellen für Anzeige und JSON.
+  - Neuer Suchweg: Typ in `Core/Algorithms/<Verfahren>/` mit `SearchPath` und
+    Fähigkeitsprotokollen, Eintrag in `SearchPaths.all`; SidePairs-Wege liefern
+    eine `SidePairSource` an `SidePairTable.scan`.
+  - Später: Speicherung über ein Protokoll, damit der Core unabhängig bleibt.
 - Doku-Kanon:
   - `AGENTS.md`: dauerhafte Arbeits-, Git- und Versionsregeln
   - `README.md`: Projektzweck, Aufbau und Nutzung
   - `docs/Glossar.md`: Begriffe und verbindliche Benennungen
-  - `docs/ProjectNotes.md`: offene Aufgaben und Prioritäten
-  - `CHANGELOG.md`: abgeschlossene Arbeiten und Entscheidungen
-  - `docs/EulerCore.mmd`: Core-Struktur, Suchwege, Add-ons und Hooks (Mermaid)
-  - `docs/Hotpath.mmd`: innere Schleifen der schnellen Suchwege mit Einhängepunkten (Mermaid);
-    beide bei neuen oder geänderten Suchwegen, Hooks oder Hotpath-Schritten mitziehen
+  - `docs/ProjectNotes.md`: offene Aufgaben und Prioritäten (oben Nächstes, dann Backlog nach Themen,
+    Zurückgestellt, unten Zielbild; keine Rückblicke)
+  - `CHANGELOG.md`: abgeschlossene Arbeiten und Entscheidungen; je Version `## [x.y.z] - Datum`,
+    darin flache deutsche Spiegelstriche, neueste oben (ältere Abschnitte bleiben unverändert)
+  - `docs/Forschungslog.md`: datierte Kurzeinträge zu Experimenten, Messungen und mathematischen
+    Beobachtungen, neueste oben
+  - `docs/Experimente/`: ausführliche Auswertungen und Skripte, auf die das Forschungslog verweist
+  - `docs/diagramme/README.md`: Einstieg zu den Mermaid-Diagrammen
+  - `docs/diagramme/core/`: Core-Struktur, Suchwege, Add-ons, Hooks und innere Schleifen;
+    betroffene Diagramme bei Änderungen an Suchwegen, Hooks oder Hotpath-Schritten mitziehen
   - `misc/Archiv/docs/`: lokal aufbewahrte historische Notizen und Recherchen
 

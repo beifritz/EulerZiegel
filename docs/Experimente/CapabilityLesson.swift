@@ -5,7 +5,7 @@
 // Kernaussage: Eine Eigenheit wie "gaussian/direct hat keine Seitenpaartabelle, also ist
 // sidePairCapacity wirkungslos" folgt aus der fehlenden Konformität zu `UsesSidePairTable`;
 // `reserveRows(GaussianDirect.self, …)` scheitert bereits beim Kompilieren.
-// Variante für Schritt 4 der Lernübung `addon-modules` (siehe docs/ProjectNotes.md).
+// Variante für Schritt 4 der Lernübung `addon-modules` (siehe CHANGELOG.md, Einträge zu `experiment/addon-modules`).
 
 
 enum Filter: CaseIterable { case parity, residues }

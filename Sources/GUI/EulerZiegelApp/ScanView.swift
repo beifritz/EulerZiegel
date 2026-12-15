@@ -97,30 +97,22 @@ private struct ScanStatus: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            if let phase = viewModel.phaseProgress {
-                let preparation = viewModel.progressAlgorithm == .euclid
-                    ? (viewModel.progressMode == .sidePairs ? "Primitive Seitenpaare erzeugen" : "Tripelgraph erzeugen")
-                    : "Suche vorbereiten"
+            if let phase = viewModel.phaseProgress, let path = viewModel.progressPath {
+                let preparation = path.preparationPhase
                 if phase.isPreparing {
                     Text(viewModel.isScanning ? "Vorbereitung: \(preparation)…" : "Vorbereitung nicht abgeschlossen: \(preparation)")
                 } else {
                     Text("Vorbereitung abgeschlossen: \(preparation)")
                 }
-                Text("Vorbereitung: \(timeText(phase.preparationDuration, total: phase.elapsed))")
+                Text("Vorbereitung: \(RunDurationFormat.share(phase.preparationDuration, of: phase.elapsed))")
                 if !phase.isPreparing {
-                    let label: String = switch (viewModel.progressMode, viewModel.progressAlgorithm) {
-                    case (.sidePairs, .euclid): "Skalieren und Suchen"
-                    case (.sidePairs, .bruteForce): "Seitenpaare und Suche"
-                    case (.sidePairs, .gaussian): "Zerlegen und Suchen"
-                    default: "Suche"
-                    }
                     if let duration = phase.searchDuration {
-                        Text("\(label): \(phase.searchFraction, format: .percent.precision(.fractionLength(0))) | \(timeText(duration, total: phase.elapsed))")
+                        Text("\(path.searchPhase): \(phase.searchFraction, format: .percent.precision(.fractionLength(0))) | \(RunDurationFormat.share(duration, of: phase.elapsed))")
                     }
                     Text("Bereiche: \(phase.completedRanges) von \(phase.totalRanges) abgeschlossen")
                 }
             }
-            if viewModel.profile.addOns.enabled, viewModel.profile.addOns.general.progress, let progress = viewModel.progress {
+            if viewModel.profile.collectsProgress, let progress = viewModel.progress {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Fortschritt: \(progress, format: .percent.precision(.fractionLength(0))) | Ziegel: \(viewModel.receivedBrickCount, format: .number)")
                         .monospacedDigit()
@@ -128,7 +120,7 @@ private struct ScanStatus: View {
                         .progressViewStyle(.linear)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-            } else if viewModel.profile.addOns.enabled && viewModel.profile.addOns.general.progress && viewModel.isScanning && viewModel.phaseProgress?.isPreparing != true {
+            } else if viewModel.profile.collectsProgress && viewModel.isScanning && viewModel.phaseProgress?.isPreparing != true {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Erster Bereich läuft…")
                     ProgressView()
@@ -137,12 +129,16 @@ private struct ScanStatus: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             if viewModel.isScanning || !viewModel.resultDescription.isEmpty {
-                Text("Laufzeit: \(viewModel.elapsed.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated)))")
+                Text("Laufzeit: \(viewModel.elapsed, format: RunDurationFormat.style)")
                     .monospacedDigit()
             }
             Toggle("Nur primitive Ziegel", isOn: $viewModel.onlyPrimitive)
             Text("Ziegel: \(viewModel.brickCount, format: .number) sichtbar / \(viewModel.totalBrickCount, format: .number) insgesamt")
                 .monospacedDigit()
+            if let tripletCount = viewModel.tripletCount {
+                Text("Tripel: \(tripletCount, format: .number)")
+                    .monospacedDigit()
+            }
             if let statistics = viewModel.filterStatistics {
                 Text("Filter: \(FilterStatisticsText.summary(statistics))")
                     .monospacedDigit()
@@ -157,17 +153,6 @@ private struct ScanStatus: View {
                     .foregroundStyle(.secondary)
             }
         }
-    }
-
-    private func timeText(_ duration: Duration, total: Duration) -> String {
-        func seconds(_ value: Duration) -> Double {
-            let parts = value.components
-            return Double(parts.seconds) + Double(parts.attoseconds) / 1e18
-        }
-        let value = seconds(duration)
-        let overall = seconds(total)
-        let fraction = overall > 0 ? value / overall : 0
-        return "\(value.formatted(.number.precision(.fractionLength(1)))) s (\(fraction.formatted(.percent.precision(.fractionLength(0)))))"
     }
 }
 
@@ -257,8 +242,8 @@ private struct BrickDetails: View {
 private struct ProfileEditor: View {
     @Bindable var viewModel: ScanViewModel
 
-    /// Fähigkeiten des gewählten Suchwegs; nil bei nicht existierender Kombination.
-    private var capabilities: BrickSearchCapabilities? { viewModel.profile.search.capabilities }
+    /// Beschreibung des gewählten Suchwegs; nil bei nicht existierender Kombination.
+    private var path: BrickSearchPath? { viewModel.profile.search.path }
 
     private var pathName: String {
         CapabilityText.pathName(viewModel.profile.search.algorithm, viewModel.profile.search.mode)
@@ -273,55 +258,74 @@ private struct ProfileEditor: View {
             }
             Section("Suchweg") {
                 Picker("Algorithmus", selection: $viewModel.profile.search.algorithm) {
-                    Text("Euklid").tag(BrickSearchAlgorithm.euclid)
-                    Text("Brute Force").tag(BrickSearchAlgorithm.bruteForce)
-                    Text("Gauß").tag(BrickSearchAlgorithm.gaussian)
-                }
-                Picker("Ausführung", selection: $viewModel.profile.search.mode) {
-                    Text("Direkt").tag(BrickSearchMode.direct)
-                        .disabled(BrickSearchCapabilities.of(algorithm: viewModel.profile.search.algorithm, mode: .direct) == nil)
-                    Text("SidePairs").tag(BrickSearchMode.sidePairs)
-                }
-                .pickerStyle(.segmented)
-                Picker("Filter", selection: $viewModel.profile.search.filters) {
-                    ForEach([RunProfile.Filters.none, .parity, .residues, .parityAndResidues], id: \.self) { filter in
-                        Text(filterLabel(filter)).tag(filter)
-                            .disabled(!(capabilities.map { filter.coreFilters.isSubset(of: $0.filters) } ?? false))
+                    ForEach(BrickSearchAlgorithm.allCases, id: \.self) { algorithm in
+                        Text(algorithm.title).tag(algorithm)
                     }
                 }
+                // Ausführungsarten ohne Suchweg für das gewählte Verfahren sind gesperrt.
+                Picker("Ausführung", selection: $viewModel.profile.search.mode) {
+                    ForEach(BrickSearchMode.allCases, id: \.self) { mode in
+                        Text(mode.title).tag(mode)
+                            .disabled(BrickSearchPath.find(algorithm: viewModel.profile.search.algorithm, mode: mode) == nil)
+                    }
+                }
+                .pickerStyle(.segmented)
+                // Optionen kommen aus dem Core; jede Achse wird ein eigener Picker.
+                ForEach(path?.options ?? []) { axis in
+                    Picker(axis.key, selection: optionBinding(axis)) {
+                        ForEach(axis.values, id: \.self) { value in
+                            Text(value).tag(value)
+                        }
+                    }
+                    .help(axis.summary)
+                }
             }
+            // Optionen gelten je Suchweg; beim Wechsel gelten wieder die Standards.
+            .onChange(of: viewModel.profile.search.algorithm) { viewModel.profile.search.options = [:] }
+            .onChange(of: viewModel.profile.search.mode) { viewModel.profile.search.options = [:] }
             Section("Lauf") {
-                TextField("Start", value: $viewModel.profile.run.start, format: .number)
-                TextField("Ende", value: $viewModel.profile.run.end, format: .number)
+                // Bereiche der größten Kante a wie bei `--ranges`; ungültige Eingaben werden verworfen.
+                TextField("Bereiche (größte Kante)", value: $viewModel.profile.run.ranges,
+                          format: RunProfile.EdgeRangeListFormat(), prompt: Text("1-1000,5001-6000"))
+                if viewModel.profile.run.minEdge != 1 {
+                    LabeledContent("Kleinste Kante ab", value: viewModel.profile.run.minEdge.formatted(.number))
+                }
                 TextField("Workerzahl", value: $viewModel.profile.run.workers, format: .number)
                 TextField("Bereichsgröße", value: $viewModel.profile.run.rangeSize, format: .number)
             }
             Section("Add-ons allgemein") {
                 Toggle("Add-ons", isOn: $viewModel.profile.addOns.enabled)
-                Toggle("Fortschritt erfassen", isOn: $viewModel.profile.addOns.general.progress)
-                    .disabled(!viewModel.profile.addOns.enabled)
-                Toggle("Signposts für Instruments", isOn: $viewModel.profile.addOns.general.signposts)
-                    .disabled(!viewModel.profile.addOns.enabled)
+                ForEach(AddOnCatalog.general.filter(\.showsInGUI), id: \.addOn) { descriptor in
+                    addOnControl(descriptor)
+                        .disabled(!viewModel.profile.addOns.enabled)
+                }
             }
             Section("Add-ons des Suchwegs") {
-                pathAddOn(.tripletCount, isOn: viewModel.profile.addOns.path.tripletCount) {
-                    Toggle("Tripelzahl erfassen", isOn: $viewModel.profile.addOns.path.tripletCount)
-                }
-                pathAddOn(.sidePairCapacity, isOn: viewModel.profile.addOns.path.sidePairCapacity > 0) {
-                    TextField("Seitenpaar-Reservierung", value: $viewModel.profile.addOns.path.sidePairCapacity, format: .number)
-                }
-                pathAddOn(.filterStatistics, isOn: viewModel.profile.addOns.path.filterStatistics) {
-                    Toggle("Filterstatistik erfassen", isOn: $viewModel.profile.addOns.path.filterStatistics)
+                ForEach(AddOnCatalog.path.filter(\.showsInGUI), id: \.addOn) { descriptor in
+                    pathAddOn(descriptor.addOn, isOn: descriptor.isActive(in: viewModel.profile.addOns)) {
+                        addOnControl(descriptor)
+                    }
                 }
             }
         }
         .textFieldStyle(.roundedBorder)
     }
 
+    /// Bedienelement eines Add-ons aus dem Katalog: Schalter oder Zahlenfeld.
+    @ViewBuilder
+    private func addOnControl(_ descriptor: AddOnDescriptor) -> some View {
+        switch descriptor.kind {
+        case .toggle(let keyPath):
+            Toggle(descriptor.guiLabel, isOn: $viewModel.profile.addOns[dynamicMember: keyPath])
+        case .count(let keyPath):
+            TextField(descriptor.guiLabel, value: $viewModel.profile.addOns[dynamicMember: keyPath], format: .number)
+        }
+    }
+
     /// Wegabhängiges Add-on: nicht unterstützt und aus → deaktiviert; eingeschaltet → Wert bleibt mit Hinweis.
     @ViewBuilder
     private func pathAddOn<Content: View>(_ addOn: BrickSearchAddOn, isOn: Bool, @ViewBuilder control: () -> Content) -> some View {
-        let supported = capabilities?.addOns.contains(addOn) ?? false
+        let supported = path?.addOns.contains(addOn) ?? false
         VStack(alignment: .leading, spacing: 2) {
             control()
                 .disabled(!viewModel.profile.addOns.enabled || (!supported && !isOn))
@@ -333,13 +337,12 @@ private struct ProfileEditor: View {
         }
     }
 
-    private func filterLabel(_ filter: RunProfile.Filters) -> String {
-        switch filter {
-        case .none: "Keine"
-        case .parity: "Parität"
-        case .residues: "Residuen"
-        case .parityAndResidues: "Parität + Residuen"
-        }
+    /// Bindung an den Wert einer Achse; ohne Auswahl gilt der Standard.
+    private func optionBinding(_ axis: BrickSearchOptionAxis) -> Binding<String> {
+        Binding(
+            get: { viewModel.profile.search.options[axis.key] ?? axis.defaultValue },
+            set: { viewModel.profile.search.options[axis.key] = $0 == axis.defaultValue ? nil : $0 }
+        )
     }
 }
 
@@ -357,9 +360,10 @@ private struct ProfileExport: Transferable {
 }
 
 #Preview("Ergebnisse und Details") {
-    let model = ScanViewModel { _ in
-        [Brick(a: 240, b: 117, c: 44), Brick(a: 480, b: 234, c: 88)].compactMap { $0 }
-    }
+    let model = ScanViewModel(batchSearch: { profile, deliver in
+        let bricks = [Brick(a: 240, b: 117, c: 44), Brick(a: 480, b: 234, c: 88)].compactMap { $0 }
+        await deliver(profile.run.span, bricks, nil, nil)
+    })
     ScanView(viewModel: model)
         .task {
             model.scan()

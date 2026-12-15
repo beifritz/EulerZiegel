@@ -1,10 +1,79 @@
 # ProjectNotes
 
-Diese Datei hält das Zielbild und mögliche spätere Arbeiten fest.
-Arbeitsregeln stehen in [AGENTS.md](../AGENTS.md), Nutzung und API in
-[README.md](../README.md), Begriffe im [Glossar](Glossar.md).
-Abgeschlossene Arbeiten und Entscheidungen stehen im [Changelog](../CHANGELOG.md);
-frühere Planungsstände bleiben über Git nachvollziehbar.
+Offene Aufgaben und Prioritäten. Oben steht das Nächste, darunter der Backlog
+nach Themen, am Ende das Zielbild als Referenz.
+
+- Erledigtes und Entscheidungen: [Changelog](../CHANGELOG.md)
+- Experimente, Messungen und mathematische Beobachtungen:
+  [Forschungslog](Forschungslog.md), ausführlich unter `docs/Experimente/`
+- Arbeitsregeln: [AGENTS.md](../AGENTS.md), Nutzung und API: [README.md](../README.md),
+  Begriffe: [Glossar](Glossar.md)
+
+Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git nachvollziehbar.
+
+## Nächstes
+
+1. Nächsten Schritt festlegen [VI].
+
+## Backlog
+
+### GUI
+
+- Filterstatistik grafisch darstellen.
+- Zusätzliche Eigenschaften oder Sortierungen zum Erkunden der Ziegel bei
+  konkretem Bedarf auswählen.
+- Exakte Raumdiagonalenprüfung für die Darstellung bei Bedarf ergänzen; die
+  angezeigten Näherungswerte erlauben keine solche Klassifikation.
+
+### CLI und Ausgabe
+
+- Für größere Ergebnismengen bereichsweise Ausgabe oder Export prüfen. GUI und
+  CLI sammeln derzeit sämtliche Ziegel im Speicher; die öffentliche
+  Bereichsfolge allein beseitigt diese Speichergrenze nicht.
+
+### Core und Performance
+
+- Fortschrittskosten bei vielen Workern (Euklid ~12 %) mit dem vorhandenen
+  Schalter erneut vergleichen und Verringerung prüfen. Bei Hotpath-Vergleichen
+  bleibt Fortschritt eingeschaltet; Messungen ohne Fortschritt ordnen seinen
+  Anteil ein.
+- Fortschrittsauswertung und Anzeige für CLI und GUI bei konkretem Bedarf
+  weiterentwickeln; zusätzliche Core-Daten sind noch nicht festgelegt.
+- Signposts in Instruments sichtprüfen.
+- Entscheidung [VI]: `gaussian/direct` als Standard für Gauß oder beide Modi
+  gleichrangig behalten (`docs/Experimente/GaussDirektAuswertung.md`).
+- Optional: schnelleres Laufzeitniveau von Euklid SidePairs gezielt festhalten
+  (Registerbelegung der Skalierschleife, siehe
+  `docs/Experimente/EuclidSidePairsLaufzeitniveaus.md`). Bis dahin Euklid
+  SidePairs nur vorher/nachher unter gleichen Bedingungen vergleichen.
+
+### Daten und Speicherung
+
+- Ergebnisablage erweitern nach Bedarf [VI]: Profilfeld statt nur CLI `--store`,
+  GUI-Anbindung (Bestand und Prüfstand erkunden, Lücken anzeigen); Umgang mit Tripeln
+  und skalierten Ziegeln.
+- Prüfläufe mit langsamen Verfahren (Brute Force) brauchen kleine Bereiche; Prüfung
+  großer abgelegter Bereiche in Teilstücken bei Bedarf klären.
+- Entscheidung [VI]: Bis auf Weiteres nur SQLite. MariaDB (läuft auf dem NAS) erst als
+  zweite Umsetzung von `BrickSearchStore`, wenn das Schema zur Ruhe gekommen ist.
+- Offen aus dem Speicherexperiment (`archive/datenspeicherung`): Handhabung großer
+  Such- und Prüfbereiche, Dauerlauf, mehrere Schreiber, Stromausfall, verlässliche
+  Testreferenz.
+
+### Mathematik und Forschung
+
+- Gauß-Erzeuger (`Brick.gaussianFaceGenerators`, erste Beobachtungen in
+  `docs/Experimente/GaussAuswertung.md`): faire, nach Erzeugernorm gewichtete
+  Grundlinie; gehäufte Erzeuger wie `22+17i` mit bekannten Ziegelfamilien
+  abgleichen; Nutzung für GUI und Speicherung.
+- Zählreihen primitiver Ziegel bis zur größten Kante X aufbauen; daraus
+  Formvergleiche, Zählkurven und überprüfbare Vermutungen entwickeln.
+- Ausblick: Die Raumdiagonale ist eine Summe dreier Quadrate; dafür wären
+  Quaternionen statt Gaußscher Zahlen der passende Rahmen.
+
+## Zurückgestellt
+
+- GPU-Ansätze und Rechenzentrumsbetrieb.
 
 ## Zielbild [VI]
 
@@ -20,8 +89,27 @@ frühere Planungsstände bleiben über Git nachvollziehbar.
 - Die Anzahl primitiver Ziegel mit größter Kante höchstens X untersuchen:
   exakte Zählwerte, vermutetes Wachstum sowie obere und untere Schranken.
   Beobachtung, Vermutung und Beweis ausdrücklich unterscheiden.
+- Performance wird in optimierten Builds mit reproduzierbaren Eingaben
+  verglichen; ältere Experimentmessungen sind nicht automatisch Messwerte des
+  aktuellen Core.
 
-## Zielbild: nachvollziehbare Datensammlung
+### Übergang vom Core zu GUI und CLI
+
+Der Core soll einen stabilen Stand erreichen, auf dem sich neue Suchideen wie
+Gauß mit wenigen, klaren Änderungen einbinden lassen. Jeder Suchweg soll seine
+Eigenheiten und Fähigkeiten nachvollziehbar beschreiben. Die gemeinsame
+Bereichsausführung und Ergebnisübergabe sollen von weiteren Suchwegen nutzbar
+sein. Grundlage sind die Suchweg-Typen mit `SearchPath`, Fähigkeitsprotokollen
+und dem gemeinsamen Gerüst `SidePairTable.scan` (siehe AGENTS.md, Architektur).
+
+Diese Core-Phase ist abgeschlossen, wenn der Einbau eines weiteren Suchwegs
+einen klaren Weg hat und GUI sowie CLI sich auf die dokumentierten Ergebnisdaten
+und Kennzahlen verlassen können. Den Einbauweg beschreibt AGENTS.md; ob die
+Phase abgeschlossen ist, entscheidet [VI]. Danach gilt als Arbeitsfokus **60 % GUI,
+30 % CLI und 10 % Core**. SQL-Speicherung ist ein eigener, zeitlich offener
+Arbeitsblock außerhalb dieser Aufteilung.
+
+### Nachvollziehbare Datensammlung
 
 - Primitive pythagoräische Tripel und Euler-Ziegel lokal und schrittweise
   sammeln. Ob skalierte Daten dauerhaft gespeichert oder bei Bedarf abgeleitet
@@ -35,93 +123,14 @@ frühere Planungsstände bleiben über Git nachvollziehbar.
 - Einen späteren Dauerlauf so gestalten, dass abgeschlossene Bereiche dauerhaft
   gesichert und nach Unterbrechungen fortgesetzt werden können. Der Bestand soll
   sich schrittweise der jeweils gültigen maximalen Suchkante nähern.
-- Einstellungen, Versionsstände und Laufzeiten für nachvollziehbare Vergleiche
-  erfassen; Hotpath-Untersuchungen bleiben eigenständige Messungen. Unabhängige
-  Ergebnisvergleiche und Prüfungen sollen Vertrauen in eine spätere Testreferenz
-  schaffen. Beobachtungen und nachgewiesene Vollständigkeit unterscheiden.
-- Speicherformat, Sortierreihenfolge und konkrete Speichertechnik sind offen.
-  Der vorhandene Core bleibt unabhängig von der Speicherung.
-
-## Gauß-Strategie
-
-- Das Experiment `experiment/gauss` ist nach `develop` übernommen. `gaussian` ist
-  die dritte wählbare Strategie (nur `side-pairs`, keine Filter; Euklid bleibt
-  Standard): Partner je größter Kante aus ihrer per Sieb bestimmten Primfaktorzerlegung
-  (unitäre Zerlegung), mit Erzeuger `(k, w)`. Ergebnisse stimmen in Tests mit
-  Euklid und Brute Force überein. Die Laufzeit ist zweitrangig; eine Einordnung
-  (`swiftc -O`, ein Worker) ergab bis 1 Mio. 0,69 s gegenüber 0,38 s für Euklid,
-  bei identischen Ziegellisten (siehe Changelog).
-- Das Speicherexperiment ist auf `experiment/datenspeicherung` pausiert.
-
-Offen für die Fortsetzung:
-
-- `Brick.gaussianFaceGenerators` liefert Erzeuger und Gaußsche Primzerlegung je Fläche;
-  erste Beobachtungen in `docs/Experimente/GaussAuswertung.md`. Offen: faire,
-  nach Erzeugernorm gewichtete Grundlinie, gehäufte Erzeuger wie `22+17i` mit
-  bekannten Ziegelfamilien abgleichen, Nutzung für GUI und Speicherung.
-- Ausblick: Die Raumdiagonale ist eine Summe dreier Quadrate; dafür wären
-  Quaternionen statt Gaußscher Zahlen der passende Rahmen.
-
-## Add-ons über Hooks
-
-- Experiment `experiment/addons` am 2026-12-12 nach `develop` übernommen [VI]:
-  alle fünf Suchwege über Hooks, Filterstatistik
-  (Brute Force), Signposts je Bereich; gemessen mit einem und 100 Workern, siehe
-  `docs/Experimente/AddonsAuswertung.md`. Filter bleiben Suchvertrag [VI].
-  Fähigkeiten je Suchweg als Core-Tabelle, Profil in Blöcken search/run/addOns.
-  Offen: Signposts in Instruments
-  sichtprüfen; Filterstatistik in der GUI grafisch darstellen; Fortschrittskosten bei
-  vielen Workern (Euklid ~12 %) unabhängig vom Experiment.
-- Lernbeispiel `docs/Experimente/ProtocolLesson.swift` (kein Target, eigenständig mit
-  `swiftc` ausführbar): Pflicht-Eigenschaften und -Funktionen, Standardverhalten per
-  Erweiterung, `associatedtype`, Zusammensetzen, generisch gegenüber `any`
-  (Filter zur Laufzeit gewählt: ~1,8× langsamer).
-- Option [VI, vorgemerkt, Lernübung]: Modulare Add-ons und Filter, später als
-  `experiment/addon-modules` von `experiment/addons`. Schritte, je einzeln messen:
-  1. Beschreibende Daten je Add-on (JSON-Schlüssel, CLI-Option, GUI-Beschriftung,
-     Standard, allgemein/wegabhängig); JSON, CLI und GUI daraus ableiten, ohne
-     Hotpath-Risiko.
-  2. Je Add-on eine Datei; `RuntimeHooks` aus kleinen Typen zusammensetzen
-     (nur äußere Add-ons mit Laufzeitschaltern).
-  3. Filter als Typen für Brute Force, inklusive Schrittweite der Direktsuche.
-  4. Protokoll `SearchPath`, das die Fähigkeiten zu den Suchwegen verlagert.
-     Variante: Fähigkeitsprotokolle (`CountsTriplets`, `UsesSidePairTable`,
-     `AcceptsFilters`) statt der handgeschriebenen Tabelle; die Tabelle entsteht aus
-     den Konformitäten, und z. B. die Reservierung ist für Wege ohne Tabelle nicht
-     aufrufbar. Lernbeispiel `docs/Experimente/CapabilityLesson.swift`.
-  Leitregel aus den Messungen: außen Laufzeitschalter, in der innersten Schleife
-  eigene Typen (sonst bis zu 50 % Mehrkosten).
-
-## Gauß direkt
-
-- Experiment `experiment/gauss-direct` am 2026-12-12 nach `develop` übernommen [VI]:
-  `gaussian/direct` ohne Seitenpaartabelle,
-  schneller und mit deutlich weniger Speicher als `gaussian/side-pairs`, siehe
-  `docs/Experimente/GaussDirektAuswertung.md`. Standard bleibt
-  Euklid/side-pairs; `gaussian/direct` ist explizit wählbar [VI]. Offen: Baselines
-  der neuen Performance-Tests.
-
-## Nächstes
-
-- Identität, Bereichsabdeckung und Wiederaufnahme zunächst an einem kleinen,
-  überprüfbaren Beispiel untersuchen; danach einen ersten Umsetzungsschritt wählen.
-
-- Fortschrittskosten bei vielen Workern mit dem vorhandenen Schalter erneut
-  vergleichen und Möglichkeiten zur Verringerung prüfen. Bei Hotpath-Vergleichen
-  bleibt Fortschritt standardmäßig eingeschaltet; Messungen ohne Fortschritt
-  dienen zur Einordnung seines Anteils.
-- Fortschrittsauswertung und Anzeige für CLI und GUI bei konkretem Bedarf
-  weiterentwickeln; zusätzliche Core-Daten sind noch nicht festgelegt.
-- Zusätzliche Eigenschaften oder Sortierungen zum Erkunden der Ziegel bei
-  konkretem Bedarf auswählen.
-- Eine exakte Raumdiagonalenprüfung für die Darstellung bei Bedarf ergänzen;
-  die angezeigten Näherungswerte erlauben keine solche Klassifikation.
-- Zählreihen primitiver Ziegel bis zur größten Kante X aufbauen; daraus
-  Formvergleiche, Zählkurven und überprüfbare Vermutungen entwickeln.
-- Für größere Ergebnismengen bereichsweise Ausgabe oder Export prüfen.
-  Die GUI und die CLI sammeln derzeit sämtliche Ziegel im Speicher;
-  die öffentliche Bereichsfolge allein beseitigt diese Speichergrenze nicht.
-
-GPU-Ansätze und Rechenzentrumsbetrieb bleiben zurückgestellt. Performance wird
-in optimierten Builds mit reproduzierbaren Eingaben verglichen; ältere
-Experimentmessungen sind nicht automatisch Messwerte des aktuellen Core.
+- Je Suchlauf Lauf-ID, Profilname, effektiv angewandte Konfiguration
+  einschließlich Überschreibungen, Softwareversion und Git-Stand erfassen.
+  Dauer und Abschlussstatus beim Ende des Laufs ergänzen. Funde und
+  abgeschlossene Bereiche über die Lauf-ID zuordnen. Damit lassen sich Messungen
+  vergleichen und später in SQL gespeicherte Ergebnisse nachvollziehen.
+- Hotpath-Untersuchungen bleiben eigenständige Messungen. Unabhängige
+  Ergebnisvergleiche und Prüfungen sollen Vertrauen in eine spätere
+  Testreferenz schaffen. Beobachtungen und nachgewiesene Vollständigkeit
+  unterscheiden.
+- SQL-Schema und konkrete Speichertechnik bleiben offen. Der Core bleibt
+  unabhängig von der Speicherung.
