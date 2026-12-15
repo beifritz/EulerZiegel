@@ -59,7 +59,8 @@ enum BruteForceDirectSearch: CountsFilterSteps {
         filter: F.Type
     ) throws -> [Brick] {
         // Grenzen prüft BrickSearchConfiguration; ein Ziegel braucht drei verschiedene Kanten.
-        assert(lowerBound >= 1 && upperBound <= EulerCore.maximumEdge)
+        precondition(lowerBound >= 1)
+        assert(upperBound <= EulerCore.maximumEdge)
         guard upperBound - lowerBound >= 2 else { return [] }
 
         var bricks: [Brick] = []

@@ -8,6 +8,18 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-15 – Brute Force direkt und Universal-Archiv für 0.7.0
+
+- Release-A/B mit positiver Untergrenze als Vorbedingung statt Debug-Assert
+  verkürzte die Laufzeit von 0,190 auf 0,172 s. Der isolierte XCTest maß
+  0,168 s bei 0,166 s Baseline. [VI] Vorbedingung übernommen.
+- Im ersten Gesamtlauf streute eine Einzelmessung von `testBruteForceDirectParity`
+  zu stark. Im zweiten bestanden alle 30 Performance-Tests ohne Baseline-Änderung.
+- CLI aus der entpackten App auf arm64 und unter Rosetta bis 3.000 jeweils
+  10 primitive Ziegel und 2.769 Tripel. Nativ alle sechs Suchwege bis 20.000
+  mit 29 Ziegeln, Euklid und Gauß in beiden Modi bis 10 Mio. mit 704 Ziegeln
+  und 20.107.366 Tripeln.
+
 ## 2026-12-15 – Coverage nach Bereinigung der vier Testhilfen
 
 - 430 Unit-Tests grün. Dieselben 144 CLI-Aufrufe ergaben 53 von 1.484 Testtreffern

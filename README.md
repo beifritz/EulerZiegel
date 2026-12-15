@@ -42,6 +42,17 @@ Voraussetzungen: macOS 15 oder neuer; Entwicklung mit aktuellem Xcode. Xcode 16.
 CLI und GUI verwenden dasselbe Profilformat. Ein Beispiel liegt in
 [Profiles/CoreTests/vergleich.json](Profiles/CoreTests/vergleich.json).
 
+### App mit CLI archivieren
+
+In Xcode das Scheme `EulerZiegelApp (Release)` und „Any Mac“ wählen und über
+„Product → Archive“ archivieren. Die App enthält GUI, CLI und das gemeinsame
+Core-Framework für Intel und Apple Silicon. Die komplette App übertragen.
+Liegt sie in `/Applications`, startet die CLI im Terminal so:
+
+```sh
+/Applications/EulerZiegelApp.app/Contents/MacOS/eulerziegel --ranges 1-3000
+```
+
 ### CLI
 
 Nach dem Build das CLI-Binary mit einem Profilpfad starten:
@@ -191,18 +202,19 @@ wird die Auswahl aufgehoben; ein neuer Lauf leert Ergebnisse und Auswahl.
 Eine ausgewählte Zeile zeigt
 Kantenverhältnisse und Volumen (in der GUI exakt mit `Decimal` berechnet). Aufklappbare Diagonalen sind Näherungswerte, keine Prüfung auf
 ganzzahlige Raumdiagonalen.
-Die GUI startet mit Euklid/SidePairs und dem Bereich `1...1000`.
+Die GUI startet mit Gauß direkt und dem Bereich `1...1000`.
 
 ### Performance-Messungen
 
 Für Laufzeitvergleiche das Schema `EulerZiegelPerformance` auswählen und die
-Tests ausführen. Die 21 XCTest-Messungen laufen in Release ohne Code Coverage
+Tests ausführen. Die 30 XCTest-Messungen laufen in Release ohne Code Coverage
 mit einem Worker und einem einzigen Bereich; jede Iteration dauert etwa 0,2 s:
 
 - `SearchPathPerformanceTests`: die sechs Suchwege mit Standardoptionen, ohne Add-ons.
-- `EuclidVariantPerformanceTests`, `GaussianVariantPerformanceTests`: Optionsvarianten.
-- `AddOnPerformanceTests`: die sechs Suchwege mit allen Add-ons außer Signposts,
-  dazu Brute Force SidePairs mit Filterstatistik.
+- `EuclidVariantPerformanceTests`, `GaussianVariantPerformanceTests` und
+  `BruteForceVariantPerformanceTests` prüfen die Optionsvarianten.
+- `AddOnPerformanceTests`: die sechs Suchwege mit Add-ons, zusätzlich beide
+  Modi von Brute Force und Gauß mit Filterstatistik.
 
 Die Bereiche stammen aus `MeasurementRange` (Grenze und erwartete Ziegelzahl) und
 unterscheiden sich je Suchweg; Vergleiche zwischen Suchwegen daher je Ziegel bzw. Kante.

@@ -15,8 +15,6 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
-1. Meilenstein 0.7.0 nach `main` (Ablauf laut AGENTS.md).
-
 ## Backlog
 
 ### GUI

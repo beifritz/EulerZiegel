@@ -111,4 +111,3 @@ protocol BrickSearchCheckStore: BrickSearchStore {
     ///   - run: Kennung des laufenden Prüflaufs.
     mutating func record(_ check: BrickSearchCheck, run: UUID) throws
 }
-

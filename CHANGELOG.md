@@ -4,6 +4,13 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-15
+
+- Version 0.7.0 (Build 11) bündelt die Änderungen an der öffentlichen Core-API,
+  die Filterzähler je Suchweg und die Bereinigung der Testhilfen.
+
+- Das App-Archiv enthält GUI und CLI für Intel und Apple Silicon. Beide verwenden
+  das Core-Framework in der App.
 - Vier interne Testhilfen bereinigt [VI]. Brute Force direkt erhält immer einen
   Bereich. Tests mit eigenen Workern verwenden `RangeExecutor.batches` direkt.
   Nur `FilterCountingHooks` liefert die Statistik. Die SQLite-Tests lesen
@@ -41,9 +48,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   Produkt, Quadrat und `isPrimitiveGenerator`. `docs/Experimente/GaussAuswertung.swift`
   bindet die Datei beim Bau ein.
 
-- Kantengrenzen prüft der Core nur an der Grenze (`BrickSearchConfiguration`,
-  `Brick(a:b:c:)`) [VI]: Doppelte Guards in Brute Force direct und Euklid direct sind
-  Debug-Asserts, `Brick.isPrimitive` und `multiples` prüfen keine positiven Kanten mehr.
+- `BrickSearchConfiguration` und `Brick(a:b:c:)` prüfen die Kantengrenzen [VI].
+  Brute Force direkt behält die positive Untergrenze als Vorbedingung für die
+  optimierte Schleife. Die Obergrenze und beide Grenzen bei Euklid direkt werden
+  intern nur im Debug-Build geprüft. `Brick.isPrimitive` und `multiples` setzen
+  positive Kanten voraus.
 - `Triplet` und `Brick.triplets` entfallen; `Brick(a:b:c:)` prüft Grenzen und Flächen
   direkt über `Side.perfectFaceDiagonal`.
 - Bereichsauswahl nur noch im Core geprüft [VI]: `BrickSearchError.invalidSelection`
@@ -63,9 +72,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 - `Brick.volume` entfällt; die GUI berechnet das Volumen selbst (`BrickRow.volume`).
   Die Detailzeile „Primitiv/Skalierung“ entfällt, weil alle Ziegel primitiv sind; ebenso
   der Primitiv-Filter beim Ablegen und in `BrickSearchCheck`.
-- Intern statt öffentlich: `Triplet`, `Brick.triplets`, `BrickSearchCoverage.missing(in:)`,
-  `BrickSearchContract.canContinue`, `BrickSearchAddOns.isSwitchedOn`. Entfernt:
-  `BrickSearchConfiguration.isPartial` (nur von Tests genutzt).
+- `BrickSearchCoverage.missing(in:)` und `BrickSearchAddOns.isSwitchedOn` sind
+  intern. `BrickSearchConfiguration.isPartial` entfällt.
 
 ## [0.6.0] - 2026-12-15
 
