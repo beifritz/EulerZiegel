@@ -8,6 +8,74 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-15 – Euklid SidePairs mit Add-ons
+
+- Release, `--algo euclid --mode side-pairs --ranges 1-10000000 --workers 1 --primitive on --add-ons on --filter-stats off`.
+  Je neun Läufe in rotierender Reihenfolge, stets 704 Ziegel. Median der vorhandenen
+  Vergleichsbuilds vor und nach Erweiterung der Filterstatistik 1,994 s bzw. 2,033 s.
+  Mit expliziter Prüfung von `hooks.countsFilterSteps` vor der Untergrenzenrechnung
+  1,983 s (−2,5 % gegenüber 2,033 s). Kein messbarer Rückstand zur Ausgangsversion
+  in dieser Reihe. Die Messung isoliert keine einzelne Maschineninstruktion als Ursache.
+- Mit Statistik bis 20.000 ergeben sich 37.846 Paarprüfungen, 29 primitive Treffer,
+  7.858 ausgelassene Skalierungen, 35.179 durch Parität gesparte Prüfungen und
+  140 wegen ggT > 1 verworfene Treffer. Direkte Aufzählung bis 400 bestätigt die
+  ausgelassenen Skalierungen für Untergrenzen 1, 6, 7, 50, 123 und 399 bei Bereichsgröße 37.
+
+## 2026-12-15 – Euklid SidePairs mit Add-ons
+
+- Release, `--algo euclid --mode side-pairs --ranges 1-10000000 --workers 1 --primitive on --add-ons on --filter-stats off`.
+  Je neun Läufe in rotierender Reihenfolge, stets 704 Ziegel. Median der vorhandenen
+  Vergleichsbuilds vor und nach Erweiterung der Filterstatistik 1,994 s bzw. 2,033 s.
+  Mit expliziter Prüfung von `hooks.countsFilterSteps` vor der Untergrenzenrechnung
+  1,983 s (−2,5 % gegenüber 2,033 s). Kein messbarer Rückstand zur Ausgangsversion
+  in dieser Reihe. Die Messung isoliert keine einzelne Maschineninstruktion als Ursache.
+- Mit Statistik bis 20.000 ergeben sich 37.846 Paarprüfungen, 29 primitive Treffer,
+  7.858 ausgelassene Skalierungen, 35.179 durch Parität gesparte Prüfungen und
+  140 wegen ggT > 1 verworfene Treffer. Direkte Aufzählung bis 400 bestätigt die
+  ausgelassenen Skalierungen für Untergrenzen 1, 6, 7, 50, 123 und 399 bei Bereichsgröße 37.
+
+## 2026-12-15 – Nur primitive Ziegel (`experiment/primitive-bricks`)
+
+- Bis 10 Mio. sind 704 von 180.953 Ziegeln primitiv. Bei allen 704 ist genau eine Kante
+  ungerade, genau zwei durch 3 und genau zwei durch 4 teilbar, mindestens eine durch 5, 9,
+  11 und 16; keine hat drei primitive Flächen, 514 keine einzige. Bewiesen sind: genau eine
+  ungerade Kante, beide geraden Kanten ≡ 0 (mod 4); damit enthalten Zeilen mit
+  `a ≡ 2 (mod 4)` keinen primitiven Ziegel.
+- Paarprüfungen bis 10 Mio. (Modell, exakt wie die Gauß-Zählung): alle 333.396.507;
+  genau eine ungerade Kante 43,8 %; zusätzlich gerade Kanten ≡ 0 (mod 4) 31,5 %;
+  zusätzlich ggT der Skalierungen `gcd(k_b, k_c) = 1` 11,5 %. Es gilt
+  `gcd(a,b,c) = gcd(k_b, k_c)` mit `k_b = gcd(a,b)`, der Skalierung der Fläche.
+- Gauß direct mit `bricks=primitive` (Zeilen `a ≡ 2 mod 4` überspringen, je gerader Kante
+  nur ungerade × durch 4 teilbare Partner, Treffer mit ggT > 1 verwerfen): genau die 704
+  primitiven Ziegel, auch mit `--min-edge`. Release, 1 Worker, Add-ons aus, Median aus 5:
+  5,884 → 4,640 s (−21,1 %); Skalierungen 162,7 → 120,3 Mio., Paarprüfungen 333 → 105 Mio.
+- Anteil der Paarprüfungen an der Laufzeit (Variante ohne Paarschleife): `all` 5,875 /
+  5,298 s (9,8 %), `primitive` 4,656 / 4,454 s (4,3 %), etwa 1,7 ns je Prüfung. Der Gewinn
+  stammt vor allem aus den übersprungenen Zeilen. Eine Skalierungsmaske für den ggT spart
+  höchstens etwa 3 % und wird nicht umgesetzt.
+- Euklid side-pairs mit `bricks=primitive` (Skalierungen `k ≡ 2 mod 4` überspringen, Zeilen
+  getrennt nach ungeraden und geraden Partnern, Treffer mit ggT > 1 verwerfen): genau die
+  704/375/141 primitiven Ziegel der Kontrollbereiche. Bis 10 Mio., 1 Worker: 2,617 → 2,049 s
+  (−21,7 %). Anteil der Paarschleife: `all` 39,4 %, `primitive` 32,2 %.
+- Euklid, Skalierungsmaske (Stufe B, verworfen): Primteilermaske 3 bis 53 der Skalierung
+  in den oberen 16 Bit jedes Eintrags, Paar übersprungen bei gemeinsamem Bit (Modell bis
+  1 Mio.: 75 → 49 % der Paarprüfungen). Median aus 5, bis 10 Mio.: Stufe A 2,079 s,
+  mit Maske 2,242 s (+8 %), gleiche Struktur mit Maske 0 2,034 s. Die Struktur kostet nichts,
+  der zusätzliche schlecht vorhersagbare Sprung kostet mehr als die eingesparten, gut
+  überlappenden Quadratprüfungen. Mit getrennten Maskenfeldern (zweites Array je Zeile)
+  waren es sogar +62 %.
+- Gauß side-pairs mit `bricks=primitive` (gemeinsame `PrimitiveSidePairTable` mit Euklid;
+  Kanten und Partner `≡ 2 (mod 4)` entfallen): genau die 704/375/141 primitiven Ziegel.
+  Bis 10 Mio., 1 Worker: 6,680 → 5,588 s (−16,3 %), langsamer als Gauß direct primitiv
+  (4,64 s), weil die Partner einer Kante ohnehin zusammen anfallen und die Tabelle nur
+  Aufwand hinzufügt. Euklid nach dem Auslagern der Tabelle unverändert (2,008 / 1,993 s).
+- Entscheidung [VI]: Statt der Suchweg-Option `bricks` gilt eine globale Sucheinstellung
+  `primitiveOnly` (Profil `search.primitiveOnly`, CLI `--primitive on|off`, GUI ein Schalter
+  bei den Sucheinstellungen), Standard `true`. Wege mit Schnellpfad (`SearchesPrimitiveBricks`)
+  suchen selbst primitiv, die übrigen filtern je Bereich im Dispatcher. Die Einstellung gehört
+  nicht zur Ergebnisreihe; der Ansichtsfilter der GUI und die Schema-Migration entfallen.
+  Bis 20.000 liefert Brute Force 29 primitive von 320 Ziegeln.
+
 ## 2026-12-15 – Deployment-Ziel macOS 15 (Release)
 
 - Release-CLI, 1 Worker, Add-ons aus, Median aus 5 Läufen alt (Ziel 27.0) / neu (15.0):

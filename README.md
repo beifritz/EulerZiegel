@@ -67,8 +67,11 @@ eulerziegel --ranges 1-1000 --algo brute-force --mode direct --option parity=on 
 eulerziegel --ranges 1-1000 --algo gaussian --mode direct --option masks=all
 ```
 
-Standard: `--algo euclid --mode side-pairs`, alle Optionen auf Standard, ein Worker,
-Bereichsgröße 100.000 und CLI-Suchbereich `1...100`.
+Standard: `--algo gaussian --mode direct`, alle Optionen auf Standard, nur primitive
+Ziegel, ein Worker, Bereichsgröße 100.000 und CLI-Suchbereich `1...100`. Ohne `--mode`
+gilt der bevorzugte (schnellste) Weg des Verfahrens: Euklid und Brute Force `side-pairs`,
+Gauß `direct`; die GUI wählt ihn beim Wechsel des Algorithmus. `--capabilities` markiert
+ihn mit „(bevorzugt)“.
 
 | Algorithmus | `direct` | `side-pairs` |
 | --- | --- | --- |
@@ -86,6 +89,13 @@ Verfahren hat eigene Achsen; der Core beschreibt sie (`BrickSearchPath`), und
   Direktsuche über Schrittweiten), `residues=off|on` (Quadratreste modulo 16).
 - Gauß: `masks=half|all` (eine Maske je Komplementpaar oder alle) und
   `factors=sieve|trial` (segmentiertes Sieb oder Probedivision).
+
+`--primitive on|off` (Standard `on`) gilt für alle Suchwege: nur primitive Ziegel
+(ggT der Kanten 1). Euklid side-pairs und beide Gauß-Wege haben dafür einen Schnellpfad:
+Sie überspringen Katheten `≡ 2 (mod 4)` und prüfen je Kante nur Paare mit genau einer
+ungeraden Kante. Die übrigen Wege suchen alle Ziegel und filtern; `--capabilities` zeigt
+das in der Spalte `primitiv`. Die Einstellung gehört nicht zur Ergebnisreihe, weil die
+Ablage ohnehin nur primitive Ziegel speichert.
 
 Optionen verändern nie die gefundenen Ziegel, nur den Weg dorthin. Eine Option,
 die der Suchweg nicht kennt, ist ein Fehler. `gaussian/direct` braucht weniger
@@ -174,12 +184,11 @@ Ergebnis erhalten. Ein sofortiger Neustart bleibt gegen verspätete Abschlüsse 
 Während der Suche sind Bearbeitung und Dateiaktionen gesperrt. Die Tabelle zeigt Kanten a/b/c,
 ist numerisch über Spaltenköpfe sortierbar und behält die Sortierwahl beim nächsten
 Lauf. Ab mehr als 1.000 sichtbaren Ziegeln wird die Tabelle seitenweise angezeigt;
-Erste, Zurück, Weiter und Letzte blättern durch alle gefilterten Ergebnisse.
-Sortierung und Primitivfilter gelten für das gesamte Ergebnis. Beim Seitenwechsel
+Erste, Zurück, Weiter und Letzte blättern durch alle Ergebnisse.
+Die Sortierung gilt für das gesamte Ergebnis. Beim Seitenwechsel
 wird die Auswahl aufgehoben; ein neuer Lauf leert Ergebnisse und Auswahl.
-„Nur primitive Ziegel“ filtert die Ansicht nach dem gemeinsamen ggT der drei
-Kanten; die Anzeige unterscheidet sichtbare und insgesamt gefundene Ziegel.
-Der Ansichtsfilter gehört nicht zum Suchprofil. Eine ausgewählte Zeile zeigt
+„Nur primitive Ziegel“ steht bei den Sucheinstellungen (Profilfeld
+`search.primitiveOnly`, wie `--primitive`). Eine ausgewählte Zeile zeigt
 Primitivität, Kantenverhältnisse und Volumen (exakt mit `Decimal` im zulässigen
 Suchbereich). Aufklappbare Diagonalen sind Näherungswerte, keine Prüfung auf
 ganzzahlige Raumdiagonalen.
@@ -305,7 +314,7 @@ Suchweg (`search`), Lauf (`run`) und Add-ons (`addOns`), zum Beispiel:
   "addOns": {
     "enabled": true,
     "general": { "cancellation": true, "progress": true, "signposts": false },
-    "path": { "tripletCount": true, "sidePairCapacity": 4, "filterStatistics": false }
+    "path": { "tripletCount": true, "sidePairCapacity": 0, "filterStatistics": false }
   }
 }
 ```
@@ -315,9 +324,10 @@ größten Kante, z. B. `[{ "start": 201, "end": 300 }, { "start": 801, "end": 10
 Das optionale `run.minEdge` (Standard 1) begrenzt die kleinste Kante.
 Eine fehlende `note` ist leer; sie lässt sich in der GUI mehrzeilig bearbeiten.
 Fehlende `options` bzw. Achsen erhalten ihren Standard, fehlende `workers` und `rangeSize` 1 und 100.000.
+Ein fehlendes `search.primitiveOnly` bedeutet `true`; geschrieben wird es nur als `false`.
 Die GUI bearbeitet die Bereiche als Text wie bei `--ranges` (`1-1000,5001-6000`).
 Ein fehlender Block `addOns` und fehlende Felder darin bedeuten `true`;
-`sidePairCapacity` erhält 4, `filterStatistics` und `signposts` erhalten `false`.
+`sidePairCapacity` erhält 0, `filterStatistics` und `signposts` erhalten `false`.
 Unbekannte Felder in einem Block, etwa Tippfehler oder Felder früherer Formate,
 werden mit einer Fehlermeldung abgelehnt, die die erlaubten Felder nennt.
 
@@ -325,14 +335,14 @@ Welche Optionen und wegabhängigen Add-ons ein Suchweg hat, beschreibt der Core
 (`BrickSearchPath.all`); die Fähigkeiten folgen aus den Protokollen der
 Suchweg-Typen. `eulerziegel --capabilities` gibt sie aus:
 
-| Suchweg | Optionen | tripletCount | sidePairCapacity | filterStatistics |
-| --- | --- | --- | --- | --- |
-| euclid/direct | generator=mn/mn-step/berggren | ja | – | – |
-| euclid/side-pairs | generator=mn/mn-step/berggren | ja | ja | – |
-| brute-force/direct | parity=off/on, residues=off/on | – | – | ja |
-| brute-force/side-pairs | parity=off/on, residues=off/on | ja | ja | ja |
-| gaussian/direct | masks=half/all, factors=sieve/trial | ja | – | ja |
-| gaussian/side-pairs | masks=half/all, factors=sieve/trial | ja | ja | ja |
+| Suchweg | Optionen | primitiv | tripletCount | sidePairCapacity | filterStatistics |
+| --- | --- | --- | --- | --- | --- |
+| euclid/direct | generator=mn/mn-step/berggren | Filter | ja | – | – |
+| euclid/side-pairs (bevorzugt) | generator=mn/mn-step/berggren | schnell | ja | ja | ja |
+| brute-force/direct | parity=off/on, residues=off/on | Filter | – | – | ja |
+| brute-force/side-pairs (bevorzugt) | parity=off/on, residues=off/on | Filter | ja | ja | ja |
+| gaussian/direct (bevorzugt) | masks=half/all, factors=sieve/trial | schnell | ja | – | ja |
+| gaussian/side-pairs | masks=half/all, factors=sieve/trial | schnell | ja | ja | ja |
 
 Standardwerte: `factors=sieve, generator=mn, masks=half, parity=off, residues=off`.
 
@@ -344,15 +354,20 @@ wirkungslos: Das Profil bleibt gültig, CLI und GUI zeigen „wirkungslos bei �
 - `cancellation`: Abbruch innerhalb eines Bereichs; zwischen Bereichen und in den
   Euklid-Vorbereitungen wird stets geprüft, die GUI schaltet ihn bei
   eingeschalteten Add-ons immer ein.
-- `sidePairCapacity`: reservierte Plätze pro belegter Seitenpaarzeile; 0
-  deaktiviert die Reservierung, negative Werte sind ungültig.
+- `sidePairCapacity`: reservierte Plätze pro belegter Seitenpaarzeile; 0 (Standard)
+  deaktiviert die Reservierung, negative Werte sind ungültig. Die getrennten Partnerlisten
+  der Schnellpfade verwenden diese Reservierung nicht.
 - `filterStatistics`: zählt die Arbeitsschritte des Suchwegs (CLI: laufend in der
   Statuszeile, am Ende als Zeile „Filter:“ mit Anteilen). Brute Force: Kandidaten,
   Paritäts- und Residuen-Ablehnungen, Quadratprüfungen und Treffer; kostet etwa das
   2-Fache der Laufzeit. Gauß: Skalierungen `k | a` (davon unbrauchbar, ohne
   Erzeuger), Masken (davon verworfen), Partner, erzeugte Gegenkatheten größer als `a`
   bzw. unter der Untergrenze, Paarprüfungen der dritten Flächendiagonale und Treffer;
-  kostet etwa 10 %.
+  kostet etwa 10 %. Euklid SidePairs zählt Paarprüfungen und Treffer.
+  Die laufende CLI-Zeile zeigt Kandidaten oder Paarprüfungen mit den jeweiligen Treffern.
+  Bei „nur primitive“ weist die Abschlusszeile zusätzlich übersprungene Kanten und Paare,
+  durch Paritätsaufteilung gesparte Prüfungen und wegen ggT > 1 verworfene Treffer aus,
+  sofern solche Einsparungen oder Ablehnungen auftreten.
 - `signposts`: markiert Vorbereitung und Bereiche als Intervalle
   (`de.beifritz.EulerZiegel`, Kategorie „Points of Interest“) für die gleichnamige
   Spur im Time-Profiler-Template.
@@ -452,9 +467,9 @@ Jedes Element enthält Bereichsgrenzen, Ziegel und den zugehörigen optionalen
 Tripelcount; die Ziegel innerhalb eines Batches haben keine garantierte Reihenfolge.
 Ohne Add-on-Einstellungen werden weder Fortschritt noch Tripelzahl erfasst;
 `tripletCount` ist dann `nil`. Ein optionales Fortschrittsobjekt wird über
-`BrickSearchAddOns` übergeben. `sidePairCapacity` reserviert bei SidePairs Plätze
+`BrickSearchAddOns` übergeben. `sidePairCapacity` reserviert in der normalen Seitenpaartabelle Plätze
 pro belegter Zeile; standardmäßig ist der Wert 0. `cancellation` prüft innerhalb
-eines Bereichs auf Abbruch. `filterStatistics` liefert bei Brute Force und Gauß je Batch
+eines Bereichs auf Abbruch. `filterStatistics` liefert bei Brute Force, Gauß und Euklid SidePairs je Batch
 `BrickSearchFilterStatistics`; `signposts` markiert Bereiche für Instruments.
 Der Hauptschalter deaktiviert alle Zusatzleistungen. Jeder Batch trägt den
 Suchvertrag des Laufs (`BrickSearchContract`: Suchweg, vollständige Optionen,

@@ -4,6 +4,33 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-15
+
+- Version 0.5.0 (Build 9) für den geprüften Meilenstein vorbereitet [VI]. Minor-Sprung,
+  weil sich Standard-Suchweg (`gaussian/direct`), CLI (`--primitive`) und Profilformat
+  (`search.primitiveOnly`) ändern. Diagramme unter `docs/diagramme/core/` mit dem Code
+  abgeglichen, keine Änderung nötig.
+- Prüfung 0.5.0: Alle vier App- und CLI-Schemes bauen ohne Warnungen; 421 Unit-Tests
+  grün; Perf-Suite grün. Kontrollwerte bis 10 Mio. für Euklid und Gauß (je direct und
+  side-pairs) mit `--primitive off` 180.953 Ziegel und 26.809.924 Tripel, mit
+  `--primitive on` 704 Ziegel; Brute Force bis 20.000 320 Ziegel, davon 29 primitiv.
+  Offen [CA]: Euklid side-pairs primitiv mit `--add-ons off` ist gegenüber `3891862`
+  6–9 % langsamer (+3,5 % Instruktionen), Ursache noch nicht geklärt.
+- Die CLI zeigt im Fortschritt für Euklid SidePairs und Gauß Paarprüfungen und Treffer.
+  Euklid berechnet die Untergrenze für übersprungene Skalierungen nur bei aktiver Filterstatistik.
+- Die Filterstatistik erfasst auch Euklid SidePairs und weist bei der Primitivsuche
+  übersprungene Kanten und Paare, gesparte Paarprüfungen und verworfene Treffer aus.
+- Gauß direkt ist Standard. Euklid und Brute Force bevorzugen SidePairs.
+  Die Seitenpaar-Reservierung ist standardmäßig aus.
+- „Nur primitive Ziegel“ ist für alle Suchwege standardmäßig aktiv (`--primitive on|off`,
+  `search.primitiveOnly`). Gauß und Euklid SidePairs nutzen Parität und ggT direkt
+  in der Suche. Die übrigen Wege filtern je Bereich. Ergebnisreihen bleiben unverändert.
+
+- Xcode-Projekt: `Sources` ist eine normale Gruppe mit vier synchronisierten Ordnern und
+  festen Standard-Targets (`Core` → Core, `CLI` → CLI, `GUI` → App, `Configuration` →
+  CLI/App/CoreTests); CoreTests erhält zusätzlich `CLIOptions.swift` und `ScanViewModel.swift`.
+  Neue Dateien landen damit ohne Ausnahmelisten im richtigen Target.
+
 ## [0.4.0] - 2026-12-15
 
 - Version 0.4.0 (Build 8) für den geprüften Meilenstein vorbereitet [VI]. Minor-Sprung,

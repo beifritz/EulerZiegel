@@ -9,17 +9,21 @@ struct RunProfile: Codable, Equatable, Sendable {
         var mode = BrickSearchConfiguration.defaultMode
         /// Optionen des Suchwegs, z. B. `{"parity": "on"}`; fehlende Achsen nehmen den Standard.
         var options = BrickSearchOptions()
+        /// Nur primitive Ziegel suchen; Standard `true`, gilt für alle Suchwege.
+        var primitiveOnly = true
 
         init(algorithm: BrickSearchAlgorithm = BrickSearchConfiguration.defaultAlgorithm,
-             mode: BrickSearchMode = BrickSearchConfiguration.defaultMode, options: BrickSearchOptions = [:]) {
+             mode: BrickSearchMode = BrickSearchConfiguration.defaultMode, options: BrickSearchOptions = [:],
+             primitiveOnly: Bool = true) {
             self.algorithm = algorithm
             self.mode = mode
             self.options = options
+            self.primitiveOnly = primitiveOnly
         }
 
-        enum CodingKeys: String, CodingKey, CaseIterable { case algorithm, mode, options }
+        enum CodingKeys: String, CodingKey, CaseIterable { case algorithm, mode, options, primitiveOnly }
 
-        /// Liest den Block; `algorithm` und `mode` sind Pflicht.
+        /// Liest den Block; `algorithm` und `mode` sind Pflicht, `primitiveOnly` fehlt = `true`.
         /// - Parameter decoder: Decoder des Blocks `search`.
         /// - Throws: DecodingError bei fehlenden oder ungültigen Werten; ProfileError bei unbekannten Feldern.
         init(from decoder: any Decoder) throws {
@@ -28,6 +32,18 @@ struct RunProfile: Codable, Equatable, Sendable {
             algorithm = try values.decode(BrickSearchAlgorithm.self, forKey: .algorithm)
             mode = try values.decode(BrickSearchMode.self, forKey: .mode)
             options = try values.decodeIfPresent(BrickSearchOptions.self, forKey: .options) ?? [:]
+            primitiveOnly = try values.decodeIfPresent(Bool.self, forKey: .primitiveOnly) ?? true
+        }
+
+        /// Schreibt `primitiveOnly` nur abweichend vom Standard.
+        /// - Parameter encoder: Encoder des Blocks `search`.
+        /// - Throws: EncodingError.
+        func encode(to encoder: any Encoder) throws {
+            var values = encoder.container(keyedBy: CodingKeys.self)
+            try values.encode(algorithm, forKey: .algorithm)
+            try values.encode(mode, forKey: .mode)
+            try values.encode(options, forKey: .options)
+            if !primitiveOnly { try values.encode(primitiveOnly, forKey: .primitiveOnly) }
         }
 
         /// Beschreibung des gewählten Suchwegs; nil, wenn er nicht existiert.
@@ -197,8 +213,9 @@ struct RunProfile: Codable, Equatable, Sendable {
         struct Path: Codable, Equatable, Sendable {
             /// Tripel- bzw. Seitenpaarzählung.
             var tripletCount = true
-            /// Reservierte Plätze je neu belegter Seitenpaarzeile.
-            var sidePairCapacity = 4
+            /// Reservierte Plätze je neu belegter Seitenpaarzeile; Standard 0 (aus), weil der
+            /// Standardsuchweg gaussian/direct keine Seitenpaartabelle hat.
+            var sidePairCapacity = 0
             /// Filterstatistik; standardmäßig aus.
             var filterStatistics = false
 
@@ -213,7 +230,7 @@ struct RunProfile: Codable, Equatable, Sendable {
                 try decoder.rejectUnknownKeys(CodingKeys.self, block: "addOns.path")
                 let values = try decoder.container(keyedBy: CodingKeys.self)
                 tripletCount = try values.decodeIfPresent(Bool.self, forKey: .tripletCount) ?? true
-                sidePairCapacity = try values.decodeIfPresent(Int.self, forKey: .sidePairCapacity) ?? 4
+                sidePairCapacity = try values.decodeIfPresent(Int.self, forKey: .sidePairCapacity) ?? 0
                 filterStatistics = try values.decodeIfPresent(Bool.self, forKey: .filterStatistics) ?? false
             }
         }
@@ -293,7 +310,7 @@ struct RunProfile: Codable, Equatable, Sendable {
                 from: run.minEdge, to: selection.map(\.upperBound).max() ?? run.minEdge,
                 algorithm: search.algorithm, mode: search.mode,
                 options: search.options, workers: run.workers, rangeSize: run.rangeSize,
-                selection: selection
+                selection: selection, primitiveOnly: search.primitiveOnly
             )
         } catch {
             throw ProfileError(message: error.localizedDescription)

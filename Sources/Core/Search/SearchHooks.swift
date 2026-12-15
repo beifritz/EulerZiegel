@@ -52,12 +52,17 @@ protocol SearchHooks {
 
     /// Gesammelte Filterstatistik, sofern eingeschaltet.
     var filterStatistics: BrickSearchFilterStatistics? { get }
+
+    /// Ob die Filterstatistik zählt. Nachträgliche Zählungen über ganze Tabellen fragen dies
+    /// vorher ab, weil der Compiler solche Schleifen trotz leerem `countFilter` nicht streicht.
+    var countsFilterSteps: Bool { get }
 }
 
-/// Beobachtbare Schritte der Filterstatistik (Brute Force und Gauß).
+/// Beobachtbare Schritte der Filterstatistik.
 enum FilterEvent: Int, CaseIterable {
     case candidate, parityRejected, residueRejected, squareCheck, hit
     case scale, unusableScale, mask, rejectedMask, partner, largerPartner, rejectedPartner, pairCheck, pairHit
+    case primitiveSkippedEdge, primitiveSkippedPair, primitiveSavedPairCheck, nonPrimitiveHit
 }
 
 /// Grundfunktion ohne Add-ons; alle Einhängepunkte entfallen nach dem Einbetten.
@@ -71,4 +76,5 @@ struct NoHooks: SearchHooks {
     @inline(__always) func countFilter(_ event: FilterEvent) {}
     @inline(__always) func countFilter(_ event: FilterEvent, times: Int) {}
     @inline(__always) var filterStatistics: BrickSearchFilterStatistics? { nil }
+    @inline(__always) var countsFilterSteps: Bool { false }
 }

@@ -3,8 +3,20 @@ import Foundation
 
 /// Gemeinsame Textdarstellung der Filterstatistik für CLI und GUI.
 enum FilterStatisticsText {
+    /// Verdichtet die belegte Zählergruppe für die laufende Fortschrittszeile.
+    /// - Parameter statistics: Summe der abgeschlossenen Bereiche.
+    /// - Returns: Prüfungen und Treffer oder nil, solange keine Schritte vorliegen.
+    static func progress(_ statistics: BrickSearchFilterStatistics) -> String? {
+        if statistics.candidates > 0 {
+            return "Kandidaten \(statistics.candidates.formatted(.number)) | Treffer \(statistics.hits.formatted(.number))"
+        }
+        guard statistics.pairChecks > 0 || statistics.pairHits > 0 || statistics.scales > 0 else { return nil }
+        return "Paarprüfungen \(statistics.pairChecks.formatted(.number)) | Treffer \(statistics.pairHits.formatted(.number))"
+    }
+
     /// Fasst die Statistik zusammen; gezeigt wird jede Gruppe, die der Suchweg gefüllt hat
-    /// (Brute Force: Kandidaten, Gauß: Skalierungen), ohne nach Verfahren zu unterscheiden.
+    /// (Brute Force: Kandidaten, Gauß: Skalierungen, sonst Paarprüfungen; Primitivsuche),
+    /// ohne nach Verfahren zu unterscheiden.
     /// - Parameter statistics: Aufsummierte Statistik.
     /// - Returns: Einzeilige Zusammenfassung, z. B. `Kandidaten 100 | Parität 25 (25 %) | …`.
     static func summary(_ statistics: BrickSearchFilterStatistics) -> String {
@@ -32,6 +44,19 @@ enum FilterStatisticsText {
                 + " | unter Untergrenze \(count(statistics.rejectedPartners))"
                 + " | Paarprüfungen \(count(statistics.pairChecks))"
                 + " | Treffer \(count(statistics.pairHits))")
+        } else if statistics.pairChecks > 0 || statistics.pairHits > 0 {
+            // Euklid side-pairs: nur Paarprüfungen und Treffer.
+            groups.append("Paarprüfungen \(count(statistics.pairChecks)) | Treffer \(count(statistics.pairHits))")
+        }
+        let primitive = statistics.primitiveSkippedEdges + statistics.primitiveSkippedPairs
+            + statistics.primitiveSavedPairChecks + statistics.nonPrimitiveHits
+        if primitive > 0 {
+            // Wirkungsgrad: gesparter Anteil an den Paarprüfungen ohne Paritätsaufteilung.
+            let saved = statistics.primitiveSavedPairChecks
+            groups.append("Primitiv: Kanten übersprungen \(count(statistics.primitiveSkippedEdges))"
+                + " | Paare ≡ 2 (mod 4) \(count(statistics.primitiveSkippedPairs))"
+                + " | Paarprüfungen gespart \(count(saved))\(share(saved, of: saved + statistics.pairChecks))"
+                + " | ggT > 1 verworfen \(count(statistics.nonPrimitiveHits))")
         }
         return groups.isEmpty ? "keine Schritte" : groups.joined(separator: " | ")
     }

@@ -1,4 +1,4 @@
-/// Ergänzt beliebige Hooks um die Filterstatistik (Brute Force und Gauß).
+/// Ergänzt beliebige Hooks um die Filterstatistik (Suchwege mit `CountsFilterSteps`).
 ///
 /// Als eigener Typ statt Laufzeitschalter: Schon eine nicht genommene
 /// Verzweigung je Kandidat verlangsamte die innerste Schleife messbar
@@ -25,6 +25,7 @@ struct FilterCountingHooks<Base: SearchHooks>: SearchHooks {
     @inline(__always) func countFilter(_ event: FilterEvent) { counter.record(event) }
     @inline(__always) func countFilter(_ event: FilterEvent, times: Int) { counter.record(event, times: times) }
     var filterStatistics: BrickSearchFilterStatistics? { counter.statistics }
+    @inline(__always) var countsFilterSteps: Bool { true }
 }
 
 /// Zähler der Filterstatistik eines Bereichs; gehört genau einem Worker.
@@ -79,6 +80,10 @@ final class FilterCounter {
             case .rejectedPartner: statistics.rejectedPartners = count
             case .pairCheck: statistics.pairChecks = count
             case .pairHit: statistics.pairHits = count
+            case .primitiveSkippedEdge: statistics.primitiveSkippedEdges = count
+            case .primitiveSkippedPair: statistics.primitiveSkippedPairs = count
+            case .primitiveSavedPairCheck: statistics.primitiveSavedPairChecks = count
+            case .nonPrimitiveHit: statistics.nonPrimitiveHits = count
             }
         }
         return statistics

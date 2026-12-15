@@ -1,7 +1,7 @@
 flowchart TD
     Prepare["SearchDispatcher.prepare<br/>Suchweg vorbereiten"]
     Worker["SearchPath.makeWorker"]
-    FilterWorker["CountsFilterSteps.makeFilterCountingWorker<br/>Brute-Force- und Gauß-Wege"]
+    FilterWorker["CountsFilterSteps.makeFilterCountingWorker<br/>Alle außer Euklid direkt"]
     NoHooks["NoHooks"]
     Runtime["RuntimeHooks<br/>Abbruch, Fortschritt, Tripelzahl, Reservierung"]
     Counting["FilterCountingHooks<br/>Umhüllt RuntimeHooks und zählt Filterschritte<br/>FilterCounter: Zählerfeld je FilterEvent"]
@@ -10,17 +10,18 @@ flowchart TD
     Result["RangeResult<br/>Filterstatistik bei aktivem FilterCountingHooks"]
 
     Executor --> Prepare
-    Prepare -->|Euklid| Worker
-    Prepare -->|Brute Force und Gauß| FilterWorker
+    Prepare -->|Euklid direkt| Worker
+    Prepare -->|CountsFilterSteps| FilterWorker
     FilterWorker -->|Filterstatistik aus oder Hauptschalter aus| Worker
     FilterWorker -->|Filterstatistik aktiv| Counting
     Worker -->|Hauptschalter aus| NoHooks
     Worker -->|Hauptschalter an| Runtime
     NoHooks & Runtime & Counting --> Scan
     Scan --> Result
+    Result --> Fallback["Ohne Schnellpfad bei primitiveOnly<br/>onlyPrimitive filtert und ergänzt verworfene Treffer bei aktiver Statistik"]
 
     Scan -.-> Step["step<br/>Abbruch und Fortschritt alle 256 Schritte"]
     Scan -.-> Checkpoint["checkpoint<br/>Abbruchprüfung in Euklid direkt und Gauß direkt"]
     Scan -.-> Reserve["reserve<br/>Zeilenkapazität in SidePairTable.add"]
     Scan -.-> Finish["finish<br/>Fortschritt abschließen, optional Tripelzahl liefern"]
-    Scan -.-> Filter["countFilter / countFilter(times:)<br/>Filterereignisse bei Brute Force und Gauß"]
+    Scan -.-> Filter["countFilter / countFilter(times:)<br/>Paarprüfungen, Treffer und Einsparungen<br/>Nachzählung nur bei countsFilterSteps"]

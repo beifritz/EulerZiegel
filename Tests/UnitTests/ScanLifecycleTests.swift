@@ -97,6 +97,7 @@ struct ScanLifecycleTests {
     func tableSorting() async throws {
         let model = ScanViewModel()
         model.profile.run.ranges = [.init(start: 1, end: 1000)]
+        model.profile.search.primitiveOnly = false
         model.scan()
         await model.scanTask?.value
         let expected = try BruteForceDirectSearch.scan(from: 1, to: 1000, filters: [])
@@ -260,48 +261,6 @@ func bufferedRowsArePublished() async throws {
     #expect(model.progress == 1)
 }
 
-@Test("Ansichtsfilter erhält Ergebnis, Profil und Sortierung und bereinigt die Auswahl")
-@MainActor
-func primitiveResultFilter() async throws {
-    let primitive = Brick(uncheckedA: 240, b: 117, c: 44)
-    let scaled = Brick(uncheckedA: 480, b: 234, c: 88)
-    let model = ScanViewModel { _ in [primitive, scaled] }
-    model.scan()
-    await model.scanTask?.value
-    let profile = try model.makeProfile()
-    model.sortOrder = [KeyPathComparator(\BrickRow.a, order: .reverse)]
-    model.selectedBrick = scaled
-    model.onlyPrimitive = true
-    #expect(model.rows.map(\.brick) == [primitive])
-    #expect(model.totalBrickCount == 2)
-    #expect(model.brickCount == 1)
-    #expect(model.selectedBrick == nil)
-    #expect(try model.makeProfile() == profile)
-    model.selectedBrick = primitive
-    model.onlyPrimitive = false
-    #expect(model.rows.map(\.brick) == [scaled, primitive])
-    #expect(model.selectedBrick == primitive)
-    model.onlyPrimitive = true
-    model.scan()
-    #expect(model.selectedBrick == nil)
-    #expect(model.totalBrickCount == 0)
-    await model.scanTask?.value
-    #expect(model.rows.map(\.brick) == [primitive])
-}
-
-@Test("Primitivfilter darf ein nichtleeres Gesamtergebnis vollständig ausblenden")
-@MainActor
-func primitiveFilterEmptyView() async {
-    let model = ScanViewModel { _ in [Brick(uncheckedA: 480, b: 234, c: 88)] }
-    model.onlyPrimitive = true
-    model.scan()
-    await model.scanTask?.value
-    #expect(model.rows.isEmpty)
-    #expect(model.totalBrickCount == 1)
-    model.onlyPrimitive = false
-    #expect(model.brickCount == 1)
-}
-
 @Test("Ziegeldetails berechnen Volumen ohne Int-Überlauf und endliche Diagonalen")
 func brickDetailsArithmetic() throws {
     let row = BrickRow(brick: Brick(uncheckedA: 240, b: 117, c: 44))
@@ -407,6 +366,13 @@ func filterStatisticsText() {
     #expect(!text.contains("Skalierungen"))
     var gauss = BrickSearchFilterStatistics()
     gauss.scales = 40; gauss.unusableScales = 10; gauss.masks = 30; gauss.partners = 12; gauss.largerPartners = 18; gauss.pairChecks = 20; gauss.pairHits = 1
+    #expect(FilterStatisticsText.progress(statistics) == "Kandidaten 200 | Treffer 3")
+    #expect(FilterStatisticsText.progress(gauss) == "Paarprüfungen 20 | Treffer 1")
+    var pairs = BrickSearchFilterStatistics()
+    #expect(FilterStatisticsText.progress(pairs) == nil)
+    pairs.pairChecks = 42
+    pairs.pairHits = 2
+    #expect(FilterStatisticsText.progress(pairs) == "Paarprüfungen 42 | Treffer 2")
     let gaussText = FilterStatisticsText.summary(gauss)
     #expect(gaussText.hasPrefix("Skalierungen 40 | unbrauchbar 10 (25"))
     #expect(gaussText.contains("größer als a 18") && gaussText.hasSuffix("Treffer 1"))

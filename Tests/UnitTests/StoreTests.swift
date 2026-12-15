@@ -49,11 +49,11 @@ struct CoverageTests {
 
     @Test("Fortsetzbar bei gleichem Suchweg, Optionen und Untergrenze; Obergrenze darf wachsen")
     func canContinue() throws {
-        let base = try BrickSearchConfiguration(from: 1, to: 1_000).contract
-        #expect(try BrickSearchConfiguration(from: 1, to: 5_000).contract.canContinue(base))
-        #expect(try !BrickSearchConfiguration(from: 2, to: 1_000).contract.canContinue(base))
-        #expect(try !BrickSearchConfiguration(from: 1, to: 1_000, options: ["generator": "berggren"]).contract.canContinue(base))
-        #expect(try !BrickSearchConfiguration(from: 1, to: 1_000, mode: .direct).contract.canContinue(base))
+        let base = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .euclid).contract
+        #expect(try BrickSearchConfiguration(from: 1, to: 5_000, algorithm: .euclid).contract.canContinue(base))
+        #expect(try !BrickSearchConfiguration(from: 2, to: 1_000, algorithm: .euclid).contract.canContinue(base))
+        #expect(try !BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .euclid, options: ["generator": "berggren"]).contract.canContinue(base))
+        #expect(try !BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .euclid, mode: .direct).contract.canContinue(base))
         #expect(base.series == "euclid/side-pairs generator=mn ab 1")
     }
 
@@ -117,13 +117,13 @@ struct StoreSQLiteTests {
     func extendAndSeparateSeries() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
-        let small = try StoredSearch(url: url, configuration: BrickSearchConfiguration(from: 1, to: 500, rangeSize: 100))
+        let small = try StoredSearch(url: url, configuration: BrickSearchConfiguration(from: 1, to: 500, algorithm: .euclid, rangeSize: 100))
         try await small.run(profileName: "klein", addOns: .init()) { _ in }
-        let large = try StoredSearch(url: url, configuration: BrickSearchConfiguration(from: 1, to: 1_000, rangeSize: 100))
+        let large = try StoredSearch(url: url, configuration: BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 100))
         #expect(large.missing == [501...1_000])
 
         // Andere Optionen bzw. ein anderer Suchweg: neue Reihe, unabhängig von der ersten.
-        let berggren = try BrickSearchConfiguration(from: 1, to: 1_000, options: ["generator": "berggren"], rangeSize: 250)
+        let berggren = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .euclid, options: ["generator": "berggren"], rangeSize: 250)
         let other = try StoredSearch(url: url, configuration: berggren)
         #expect(other.missing == [1...1_000])
         try await other.run(profileName: "berggren", addOns: .init()) { _ in }

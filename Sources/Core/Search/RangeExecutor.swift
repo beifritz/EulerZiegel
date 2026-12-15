@@ -41,6 +41,16 @@ struct RangeResult: Sendable {
     func with(filterStatistics statistics: BrickSearchFilterStatistics?) -> RangeResult {
         RangeResult(largestEdgeRange: largestEdgeRange, bricks: bricks, sidePairCount: sidePairCount, filterStatistics: statistics)
     }
+
+    /// Dasselbe Ergebnis nur mit primitiven Ziegeln; Zählungen bleiben die der vollen Suche,
+    /// eine vorhandene Filterstatistik zählt zusätzlich die verworfenen Ziegel.
+    /// - Returns: Ergebnis mit gefilterten Ziegeln.
+    func onlyPrimitive() -> RangeResult {
+        let primitive = bricks.filter(\.isPrimitive)
+        var statistics = filterStatistics
+        statistics?.nonPrimitiveHits += bricks.count - primitive.count
+        return RangeResult(largestEdgeRange: largestEdgeRange, bricks: primitive, sidePairCount: sidePairCount, filterStatistics: statistics)
+    }
 }
 
 /// Berechnet einen Bereich größter Kanten.

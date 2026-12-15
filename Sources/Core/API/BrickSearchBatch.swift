@@ -132,7 +132,11 @@ public struct BrickSearchBatch: Sendable {
 ///
 /// **Gauß:** `scales` ist die Teilerzahl aller Kanten, `partners` die Tripelzahl,
 /// `pairChecks` die Prüfungen der dritten Flächendiagonale (`n(n−1)/2` je Kante mit `n`
-/// Partnern) und `pairHits` die Ziegelzahl.
+/// Partnern) und `pairHits` die Ziegelzahl. Euklid side-pairs zählt nur `pairChecks` und `pairHits`.
+///
+/// **Nur primitive Ziegel** (`primitiveOnly`): Schnellpfade zählen übersprungene Kanten und
+/// Paare sowie die durch die Paritätsaufteilung gesparten Paarprüfungen; verworfene Treffer
+/// mit ggT > 1 zählen alle Suchwege mit Statistik, auch die mit gefilterter voller Suche.
 public struct BrickSearchFilterStatistics: Sendable, Equatable {
     /// Betrachtete Kantenpaare.
     public var candidates = 0
@@ -161,8 +165,18 @@ public struct BrickSearchFilterStatistics: Sendable, Equatable {
     public var rejectedPartners = 0
     /// Gauß: Prüfungen der dritten Flächendiagonale.
     public var pairChecks = 0
-    /// Gauß: erfolgreiche Prüfungen, d. h. gefundene Ziegel.
+    /// Gauß, Euklid side-pairs: erfolgreiche Prüfungen, d. h. gemeldete Ziegel.
     public var pairHits = 0
+
+    /// Primitiv: übersprungene größte Kanten `a ≡ 2 (mod 4)`.
+    public var primitiveSkippedEdges = 0
+    /// Primitiv: nicht eingetragene Seitenpaare mit einer Kathete `≡ 2 (mod 4)`.
+    public var primitiveSkippedPairs = 0
+    /// Primitiv: durch die Paritätsaufteilung gesparte Paarprüfungen, d. h. `n(n−1)/2` je
+    /// Kante abzüglich der tatsächlichen Prüfungen ungerade × gerade.
+    public var primitiveSavedPairChecks = 0
+    /// Primitiv: verworfene Treffer mit gemeinsamem Teiler (ggT > 1).
+    public var nonPrimitiveHits = 0
 
     /// Erstellt eine leere Statistik.
     public init() {}
@@ -188,6 +202,10 @@ public struct BrickSearchFilterStatistics: Sendable, Equatable {
         sum.rejectedPartners += rhs.rejectedPartners
         sum.pairChecks += rhs.pairChecks
         sum.pairHits += rhs.pairHits
+        sum.primitiveSkippedEdges += rhs.primitiveSkippedEdges
+        sum.primitiveSkippedPairs += rhs.primitiveSkippedPairs
+        sum.primitiveSavedPairChecks += rhs.primitiveSavedPairChecks
+        sum.nonPrimitiveHits += rhs.nonPrimitiveHits
         return sum
     }
 }

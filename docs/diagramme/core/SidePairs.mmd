@@ -1,7 +1,7 @@
 flowchart TD
     Init["SidePairTable.scan<br/>Eine Zeile je größter Kante im Bereich"]
     Source{"SidePairSource.collect<br/>Jede Quelle ruft hooks.step auf"}
-    Euclid["EuclidScaledPairs<br/>Primitive Paare skalieren und Grenzen prüfen"]
+    Euclid["EuclidScaledPairs<br/>Primitive Paare skalieren und Grenzen prüfen<br/>Statistik nach dem Bereich aus den Zeilen"]
     Brute["BruteForcePairs<br/>Kathetenpaare prüfen<br/>hooks.countFilter für Kandidaten und Prüfschritte"]
     Gaussian["GaussianPartners<br/>Faktoren blockweise bestimmen<br/>forEachPartner nutzt Teiler, unitäre Zerlegung und Masken<br/>countFilter je Skalierung, Maske, Partner;<br/>Paarprüfungen und Treffer nach dem Bereich aus der Tabelle"]
     Pair{"Weiteres gültiges Paar?"}
@@ -15,6 +15,18 @@ flowchart TD
     Finish["hooks.finish(pairs:)<br/>Fortschritt abschließen, Paare optional zählen"]
     Result["RangeResult"]
 
+    Start{"primitiveOnly und Schnellpfad?"}
+    Start -->|nein| Init
+    Start -->|Euklid| PE["hooks.step je Ausgangspaar<br/>Skalierungen mit Rest 2 modulo 4 auslassen<br/>Nur für Statistik ausgelassene Paare ab Untergrenze zählen"]
+    Start -->|Gauß| PG["hooks.step je Kante<br/>Kanten und Partner mit Rest 2 modulo 4 auslassen"]
+    PE & PG --> More{"Weiteres zulässiges Paar?"}
+    More -->|ja| Split["PrimitiveSidePairTable.add<br/>Bei ungeradem a oder ungeradem Partner gegen gerade prüfen<br/>sonst gegen ungerade"]
+    Split --> Loop{"Weiteres Gegenstück?"}
+    Loop -->|ja| Check{"Ganzzahlige dritte Diagonale<br/>und ggT der drei Kanten gleich 1?"}
+    Check -->|ja| Keep["Ziegel übernehmen"] --> Loop
+    Check -->|nein| Loop
+    Loop -->|nein| Save["Partner nach Parität eintragen"] --> More
+    More -->|nein| Done["Bei Statistik Prüfungen und Ersparnis aus Zeilen zählen<br/>hooks.finish(count:)"] --> Result
     Init --> Source
     Source -->|Euklid| Euclid
     Source -->|Brute Force| Brute

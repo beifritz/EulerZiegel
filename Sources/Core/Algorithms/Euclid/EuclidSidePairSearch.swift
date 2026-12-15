@@ -1,5 +1,5 @@
 /// Seitenpaarsuche durch Skalieren primitiver Euklid-Paare.
-enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable {
+enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps, SearchesPrimitiveBricks, PreferredSearchPath {
     static let algorithm = BrickSearchAlgorithm.euclid
     static let mode = BrickSearchMode.sidePairs
     static let summary = "MN-Seitenpaare mit gemeinsamer Ziegelsuche"
@@ -48,7 +48,44 @@ enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable {
     /// - Returns: Anzahl der Seitenpaare, sofern gezählt, und Ziegel ohne festgelegte Reihenfolge.
     /// - Throws: CancellationError bei Task-Abbruch, sofern die Hooks ihn prüfen.
     static func searchSidePairs<H: SearchHooks>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, primitives: [LegPair], hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
-        try SidePairTable.scan(largestEdges, source: EuclidScaledPairs(minimum: configuration.edges.lowerBound, largestEdges: largestEdges, primitives: primitives), hooks: hooks)
+        configuration.primitiveOnly
+            ? try primitiveScan(minimum: configuration.edges.lowerBound, largestEdges: largestEdges, primitives: primitives, hooks: hooks)
+            : try SidePairTable.scan(largestEdges, source: EuclidScaledPairs(minimum: configuration.edges.lowerBound, largestEdges: largestEdges, primitives: primitives), hooks: hooks)
+    }
+
+    /// Primitive Suche (`primitiveOnly`): skaliert die primitiven Paare in den Bereich;
+    /// Skalierungen `k ≡ 2 (mod 4)` erzeugen eine Kathete `≡ 2 (mod 4)` und entfallen.
+    /// - Parameters:
+    ///   - minimum: Kleinste erlaubte Kathete.
+    ///   - largestEdges: Bereich der größten Kante.
+    ///   - primitives: Primitive Kathetenpaare.
+    ///   - hooks: Add-ons; die Tripelzahl zählt die eingetragenen Paare.
+    /// - Returns: Anzahl eingetragener Paare, sofern gezählt, und primitive Ziegel.
+    /// - Throws: `CancellationError` bei Task-Abbruch, sofern die Hooks ihn prüfen.
+    private static func primitiveScan<H: SearchHooks>(minimum: Edge, largestEdges: ClosedRange<Edge>, primitives: [LegPair], hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
+        var table = PrimitiveSidePairTable(range: largestEdges)
+        for (index, pair) in primitives.enumerated() {
+            try hooks.step(index, of: primitives.count)
+            guard pair.high.value <= largestEdges.upperBound else { continue }
+            let first = (largestEdges.lowerBound - 1) / pair.high.value + 1
+            let last = largestEdges.upperBound / pair.high.value
+            guard first <= last else { continue }
+            for scale in first...last where scale & 3 != 2 {
+                let low = pair.low.value * scale
+                guard low >= minimum else { continue }
+                table.add(LegPair(high: pair.high.value * scale, low: low))
+            }
+            // Nur die Statistik benötigt die zusätzliche Division für die Untergrenze.
+            if hooks.countsFilterSteps {
+                let lowest = max(first, (minimum - 1) / pair.low.value + 1)
+                if lowest <= last {
+                    // Anzahl der k ≡ 2 (mod 4) im geschlossenen Intervall.
+                    hooks.countFilter(.primitiveSkippedPair, times: (last + 2) / 4 - (lowest + 1) / 4)
+                }
+            }
+        }
+        table.countFilterSteps(hooks)
+        return (hooks.finish(count: table.count), table.bricks)
     }
 
     /// Paarquelle: skaliert primitive Kathetenpaare in den Bereich der größten Kante.
@@ -76,6 +113,9 @@ enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable {
                     table.add(LegPair(high: high, low: low), hooks: hooks)
                 }
             }
+            // Paarprüfungen nachträglich wie bei Gauß: n(n − 1)/2 je Zeile.
+            if hooks.countsFilterSteps { hooks.countFilter(.pairCheck, times: table.rows.reduce(0) { $0 + $1.count * ($1.count - 1) / 2 }) }
+            hooks.countFilter(.pairHit, times: table.bricks.count)
         }
     }
 
@@ -90,6 +130,6 @@ enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable {
     }
 
     static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
-        try makeWorker(configuration, addOns: addOns)
+        try makeFilterCountingWorker(configuration, addOns: addOns)
     }
 }

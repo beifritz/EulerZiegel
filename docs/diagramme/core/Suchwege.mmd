@@ -1,5 +1,5 @@
 flowchart TD
-    Paths["SearchPaths.all"]
+    Paths["SearchPaths.all<br/>Standard Gauß direkt, primitiveOnly aktiv"]
     Table["SidePairTable.scan<br/>SidePairSource sammelt Paare und prüft Ziegel"]
     Result["RangeResult"]
 
@@ -29,5 +29,8 @@ flowchart TD
     end
 
     Paths -.-> EDirect & EPairs & BDirect & BPairs & GDirect & GPairs
-    EPairs & BPairs & GPairs --> Table
-    EDirect & BDirect & GDirect & Table --> Result
+    EPairs & GPairs -->|alle Ziegel| Table
+    BPairs --> Table
+    EPairs & GPairs -->|nur primitive| PTable["PrimitiveSidePairTable<br/>Partner nach Parität trennen, ggT prüfen"]
+    EDirect & BDirect & Table --> Select["Ohne Schnellpfad bei primitiveOnly<br/>RangeResult.onlyPrimitive"]
+    Select & GDirect & PTable --> Result

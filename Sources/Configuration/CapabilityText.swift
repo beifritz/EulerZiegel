@@ -29,18 +29,21 @@ enum CapabilityText {
         return path.options.isEmpty ? "–" : path.options.map { "\($0.key)=\(resolved[$0.key] ?? $0.defaultValue)" }.joined(separator: ", ")
     }
 
-    /// Tabelle aller Suchwege mit Optionen und wegabhängigen Add-ons.
+    /// Tabelle aller Suchwege mit Optionen, Art der Primitivsuche und wegabhängigen Add-ons.
+    ///
+    /// Spalte `primitiv`: `schnell` mit eigenem Schnellpfad, `Filter` mit gefilterter voller Suche.
     /// - Returns: Mehrzeiliger Text im Markdown-Tabellenformat.
     static func table() -> String {
         let pathAddOns = BrickSearchAddOn.allCases.filter { !$0.isGeneral }
-        var lines = ["| Suchweg | Optionen | " + pathAddOns.map(\.rawValue).joined(separator: " | ") + " |",
-                     "| --- | --- | " + pathAddOns.map { _ in "---" }.joined(separator: " | ") + " |"]
+        var lines = ["| Suchweg | Optionen | primitiv | " + pathAddOns.map(\.rawValue).joined(separator: " | ") + " |",
+                     "| --- | --- | --- | " + pathAddOns.map { _ in "---" }.joined(separator: " | ") + " |"]
         for path in BrickSearchPath.all {
             let cells = pathAddOns.map { path.addOns.contains($0) ? "ja" : "–" }
-            lines.append("| \(path.id) | \(axes(path)) | " + cells.joined(separator: " | ") + " |")
+            lines.append("| \(path.id)\(path.isPreferred ? " (bevorzugt)" : "") | \(axes(path)) | \(path.searchesPrimitiveBricks ? "schnell" : "Filter") | " + cells.joined(separator: " | ") + " |")
         }
         let general = BrickSearchAddOn.allCases.filter(\.isGeneral).map(\.rawValue).joined(separator: ", ")
         lines.append("Allgemein (alle Suchwege): \(general)")
+        lines.append("Standard: \(BrickSearchConfiguration.defaultAlgorithm.rawValue)/\(BrickSearchConfiguration.defaultMode.rawValue); ohne Ausführungsart gilt der bevorzugte Weg des Verfahrens")
         lines.append("Standardwerte: " + BrickSearchPath.all.flatMap(\.options).reduce(into: [String: String]()) { $0[$1.key] = $1.defaultValue }
             .sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ", "))
         return lines.joined(separator: "\n")

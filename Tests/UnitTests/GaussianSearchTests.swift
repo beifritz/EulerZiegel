@@ -278,3 +278,73 @@ struct GaussianFilterStatisticsTests {
     }
 }
 
+@Suite("Nur primitive Ziegel")
+struct PrimitiveBrickTests {
+    /// Sucht mit oder ohne `primitiveOnly`.
+    private func bricks(_ path: BrickSearchPath, minEdge: Edge, ranges: ClosedRange<Edge>, primitiveOnly: Bool) async throws -> [Brick] {
+        let configuration = try BrickSearchConfiguration(from: minEdge, to: ranges.upperBound, algorithm: path.algorithm, mode: path.mode,
+                                                         workers: 3, rangeSize: 7_777, selection: [ranges], primitiveOnly: primitiveOnly)
+        return try await searchAll(configuration).bricks
+    }
+
+    @Test("Schnellpfade liefern genau die primitiven Ziegel der vollen Suche",
+          arguments: BrickSearchPath.all.filter(\.searchesPrimitiveBricks),
+          [(1, 1...60_000), (500, 500...80_000), (1, 30_001...90_000)] as [(Edge, ClosedRange<Edge>)])
+    func fastPathMatchesFilteredSearch(path: BrickSearchPath, bounds: (minEdge: Edge, ranges: ClosedRange<Edge>)) async throws {
+        let expected = try await bricks(path, minEdge: bounds.minEdge, ranges: bounds.ranges, primitiveOnly: false).filter(\.isPrimitive)
+        #expect(!expected.isEmpty)
+        #expect(try await bricks(path, minEdge: bounds.minEdge, ranges: bounds.ranges, primitiveOnly: true) == expected)
+    }
+
+    @Test("Alle Suchwege liefern mit primitiveOnly dieselben primitiven Ziegel", arguments: BrickSearchPath.all)
+    func allPathsAgree(path: BrickSearchPath) async throws {
+        let full = try await bricks(path, minEdge: 1, ranges: 1...3_000, primitiveOnly: false)
+        let primitive = try await bricks(path, minEdge: 1, ranges: 1...3_000, primitiveOnly: true)
+        #expect(primitive == full.filter(\.isPrimitive))
+        #expect(primitive.count == 10)
+        #expect(full.count > primitive.count)
+    }
+
+    /// Aufsummierte Filterstatistik eines Laufs.
+    private func statistics(_ path: BrickSearchPath, to upper: Edge, primitiveOnly: Bool) async throws -> BrickSearchFilterStatistics {
+        let configuration = try BrickSearchConfiguration(from: 1, to: upper, algorithm: path.algorithm, mode: path.mode,
+                                                         workers: 2, rangeSize: 1_111, primitiveOnly: primitiveOnly)
+        var total = BrickSearchFilterStatistics()
+        for try await batch in EulerCore.batches(configuration, addOns: BrickSearchAddOns(enabled: true, filterStatistics: true)) {
+            total = total + (batch.filterStatistics ?? BrickSearchFilterStatistics())
+        }
+        return total
+    }
+
+    @Test("Filterstatistik der Primitivsuche: Schnellpfade zählen gleich, Wirkung gegenüber voller Suche",
+          arguments: BrickSearchPath.all.filter { $0.searchesPrimitiveBricks && $0.addOns.contains(.filterStatistics) })
+    func primitiveStatistics(path: BrickSearchPath) async throws {
+        let upper = 20_000
+        let primitive = try await statistics(path, to: upper, primitiveOnly: true)
+        let full = try await statistics(path, to: upper, primitiveOnly: false)
+        // Bis 20.000: 29 primitive von 320 Ziegeln.
+        #expect(primitive.pairHits == 29 && full.pairHits == 320)
+        #expect(primitive.pairChecks == 37_846 && primitive.primitiveSavedPairChecks == 35_179)
+        #expect(primitive.pairChecks < full.pairChecks)
+        #expect(primitive.nonPrimitiveHits == 140)
+        #expect(primitive.primitiveSkippedPairs > 0)
+        // Gauß überspringt jede Kante a ≡ 2 (mod 4), Euklid die Skalierungen.
+        #expect(primitive.primitiveSkippedEdges == (path.algorithm == .gaussian ? upper / 4 : 0))
+        #expect(full.primitiveSkippedEdges + full.primitiveSkippedPairs + full.primitiveSavedPairChecks + full.nonPrimitiveHits == 0)
+    }
+
+    @Test("Filter-Fallback zählt die verworfenen nicht-primitiven Ziegel")
+    func fallbackStatistics() async throws {
+        let path = try #require(BrickSearchPath.find(algorithm: .bruteForce, mode: .sidePairs))
+        let primitive = try await statistics(path, to: 3_000, primitiveOnly: true)
+        let full = try await statistics(path, to: 3_000, primitiveOnly: false)
+        #expect(primitive.nonPrimitiveHits == 39 - 10)
+        #expect(primitive.candidates == full.candidates && full.nonPrimitiveHits == 0)
+    }
+
+    @Test("Schnellpfad genau bei Euklid side-pairs und beiden Gauß-Wegen")
+    func fastPaths() {
+        #expect(BrickSearchPath.all.filter(\.searchesPrimitiveBricks).map(\.id) == ["euclid/side-pairs", "gaussian/direct", "gaussian/side-pairs"])
+    }
+}
+
