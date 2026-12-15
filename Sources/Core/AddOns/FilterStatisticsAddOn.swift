@@ -23,7 +23,7 @@ struct FilterCountingHooks<Base: SearchHooks>: SearchHooks {
     func finish(count: Int) -> Int? { base.finish(count: count) }
     @inline(__always) func countFilter(_ event: FilterEvent) { counter.record(event) }
     @inline(__always) func countFilter(_ event: FilterEvent, times: Int) { counter.record(event, times: times) }
-    var filterStatistics: BrickSearchFilterStatistics? { counter.statistics }
+    var filterStatistics: BrickSearchFilterStatistics { counter.statistics }
     @inline(__always) var countsFilterSteps: Bool { true }
 }
 

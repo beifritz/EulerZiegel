@@ -131,9 +131,4 @@ public enum EulerCore {
         return RangeExecutor.batches(configuration, makeWorker: { try SearchDispatcher.prepare(configuration, addOns: addOns) },
                                      progress: progress, signposter: signposter)
     }
-
-    static func batches(_ configuration: BrickSearchConfiguration, makeWorker: @escaping @Sendable () throws -> RangeWorker, progress: BrickSearchProgress? = nil) -> AsyncThrowingStream<BrickSearchBatch, any Error> {
-        RangeExecutor.batches(configuration, makeWorker: makeWorker, progress: progress)
-    }
-
 }

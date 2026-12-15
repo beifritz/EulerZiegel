@@ -419,23 +419,6 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
         return try brickRows("SELECT a, b, c FROM findings WHERE series_id = ? ORDER BY a, b, c", [.int(id)])
     }
 
-    /// Prüfergebnisse einer Reihe in Ablagereihenfolge.
-    func checks(series name: String) throws -> [(run: UUID, check: BrickSearchCheck)] {
-        guard let id = try seriesID(name) else { return [] }
-        let rows = try query("""
-            SELECT id, run_id, start_edge, end_edge FROM checks WHERE series_id = ? ORDER BY id
-            """, [.int(id)]) { ($0.int(0), $0.text(1), $0.int(2)...$0.int(3)) }
-        return try rows.map { checkID, run, edges in
-            let stored = try brickRows("SELECT a, b, c FROM findings WHERE series_id = ? AND range_start = ?", [.int(id), .int(edges.lowerBound)])
-            let missing = try brickRows("SELECT a, b, c FROM check_differences WHERE check_id = ? AND kind = 'missing'", [.int(checkID)])
-            let extra = Set(try brickRows("SELECT a, b, c FROM check_differences WHERE check_id = ? AND kind = 'extra'", [.int(checkID)]))
-            // Prüfergebnis aus Bestand und Abweichungen wiederherstellen.
-            let found = stored.filter { !extra.contains($0) } + missing
-            guard let runID = UUID(uuidString: run) else { throw BrickSearchStoreError.inconsistent("Laufkennung \(run)") }
-            return (runID, BrickSearchCheck(edges: edges, stored: stored, found: found))
-        }
-    }
-
     private func brickRows(_ sql: String, _ values: [Value] = []) throws -> [Brick] {
         try query(sql, values) { row in
             guard let brick = Brick(a: row.int(0), b: row.int(1), c: row.int(2)) else {

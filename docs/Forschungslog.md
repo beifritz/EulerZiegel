@@ -8,6 +8,12 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-15 – Coverage nach Bereinigung der vier Testhilfen
+
+- 430 Unit-Tests grün. Dieselben 144 CLI-Aufrufe ergaben 53 von 1.484 Testtreffern
+  ohne CLI-Treffer. Die vier identifizierten Stellen sind entfallen.
+  [Kontrolllauf](Experimente/CoverageZweige.md).
+
 ## 2026-12-15 – Coverage der Unit-Tests und der CLI
 
 - Stand 380329b, 429 Unit-Tests grün. Zwei Durchläufe mit je 144 CLI-Aufrufen

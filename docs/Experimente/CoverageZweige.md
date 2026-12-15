@@ -6,7 +6,18 @@ demselben Testprofil und je 144 separaten CLI-Aufrufen ergaben dieselben Positio
 ## Befund nach Prüfung der Aufrufer
 
 Vier interne Stellen haben im untersuchten Stand ausschließlich Testnutzer.
-Die Zeilen beziehen sich auf den genannten Commit. Die Vorschläge [CA] sind offen.
+Die Zeilen beziehen sich auf den genannten Commit. [VI] Alle vier Vorschläge
+wurden zur Umsetzung freigegeben.
+
+## Kontrolllauf nach der Bereinigung
+
+Alle 430 Unit-Tests bestanden. Dieselben 144 CLI-Aufrufe ergaben 1.631 vergleichbare
+Positionen. Von 1.484 Testtreffern blieben 53 ohne CLI-Treffer. Die vier unten
+aufgeführten Stellen sind im Produktivcode entfallen. Der SQLite-Test liest Status,
+Zähler und Differenzen direkt aus den Tabellen über eine schreibgeschützte Verbindung.
+Ein zusätzlicher Test prüft fehlende und überzählige Ziegel innerhalb derselben Prüfung.
+
+## Ausgangsbefund
 
 | Fundstelle unter `Sources/` | Aufrufer und Vorschlag [CA] |
 |---|---|
