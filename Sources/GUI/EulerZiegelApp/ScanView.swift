@@ -138,8 +138,8 @@ private struct ScanStatus: View {
                 Text("Tripel: \(tripletCount, format: .number)")
                     .monospacedDigit()
             }
-            if let statistics = viewModel.filterStatistics {
-                Text("Filter: \(FilterStatisticsText.summary(statistics))")
+            if let statistics = viewModel.filterStatistics, let path = viewModel.progressPath {
+                Text("Filter: \(FilterStatisticsText.summary(statistics, for: path))")
                     .monospacedDigit()
                     .textSelection(.enabled)
             } else if let hint = FilterStatisticsText.unavailableHint(for: viewModel.profile) {

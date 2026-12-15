@@ -100,3 +100,14 @@ extension BruteForceOptions {
         }
     }
 }
+
+extension BrickSearchFilterGroup {
+    /// Treffer sind hier ganzzahlige Flächendiagonalen.
+    static let bruteForce = Self(title: nil, counters: [
+        .init("Kandidaten", \.candidates, progress: true),
+        .init("Parität", \.parityRejected, shareOf: [\.candidates]),
+        .init("Residuen", \.residueRejected, shareOf: [\.candidates]),
+        .init("Quadratprüfungen", \.squareChecks, shareOf: [\.candidates]),
+        .init("Treffer", \.hits, progress: true)
+    ])
+}

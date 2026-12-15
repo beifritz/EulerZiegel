@@ -15,11 +15,9 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
-1. Filterzähler-Beschreibungen je Suchweg: Bedeutung der Zähler im Suchweg-Typ
-   statt in `FilterStatisticsText`.
-2. Coverage-Lauf über die Unit-Tests: Zweige finden, die nur Tests durchlaufen
+1. Coverage-Lauf über die Unit-Tests: Zweige finden, die nur Tests durchlaufen
    (Ergänzung zur Symbolanalyse „Zombies“).
-3. Danach Meilenstein 0.7.0 nach `main` (Ablauf laut AGENTS.md).
+2. Danach Meilenstein 0.7.0 nach `main` (Ablauf laut AGENTS.md).
 
 ## Backlog
 

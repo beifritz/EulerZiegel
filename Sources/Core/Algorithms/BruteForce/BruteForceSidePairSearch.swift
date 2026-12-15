@@ -1,5 +1,10 @@
 /// Seitenpaarsuche durch direkte Prüfung der Flächendiagonalen.
 enum BruteForceSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps, SearchesPrimitiveBricks, PreferredSearchPath {
+    static let filterGroups: [BrickSearchFilterGroup] = [
+        .bruteForce,
+        .init(title: nil, counters: [.init("Paarprüfungen", \.pairChecks), .init("Ziegel", \.pairHits)]),
+        .skippedEdgesAndPairs
+    ]
     static let algorithm = BrickSearchAlgorithm.bruteForce
     static let mode = BrickSearchMode.sidePairs
     static let summary = "Brute-Force-Seitenpaare mit gemeinsamer Ziegelsuche"

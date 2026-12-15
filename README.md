@@ -367,6 +367,10 @@ wirkungslos: Das Profil bleibt gültig, CLI und GUI zeigen „wirkungslos bei �
   kostet etwa 10 %. Euklid und Brute Force SidePairs zählen zusätzlich Paarprüfungen
   und Treffer der Seitenpaartabelle.
   Die laufende CLI-Zeile zeigt Kandidaten oder Paarprüfungen mit den jeweiligen Treffern.
+  Bei Brute Force SidePairs bezeichnet „Treffer“ ganzzahlige Flächendiagonalen,
+  „Ziegel“ die gemeldeten primitiven Ziegel. Bei Euklid SidePairs zählt die
+  Primitivgruppe übersprungene Skalierungen. Die Anzeige folgt den Zählergruppen
+  des gestarteten Suchwegs (`BrickSearchPath.filterGroups`).
   Die Abschlusszeile weist zusätzlich übersprungene Kanten und Paare,
   durch Paritätsaufteilung gesparte Prüfungen und wegen ggT > 1 verworfene Treffer aus,
   sofern solche Einsparungen oder Ablehnungen auftreten.
@@ -442,12 +446,12 @@ und Speicherung liegen außerhalb.
 | Eingang | `BrickSearchConfiguration` (Kantengrenzen, Auswahl, Suchweg, Optionen, Worker, Bereichsgröße) und `BrickSearchAddOns` |
 | Ergebnis | `EulerCore.batches`: je Bereich primitive `Brick` (a > b > c), optional Tripelzahl und Filterzähler als Rohzahlen, Suchvertrag |
 | Laufzeit | `BrickSearchProgress.Snapshot`: Anteile, Bereichszahlen, Dauern |
-| Beschreibung | `BrickSearchPath.all`: Kennung, Optionsachsen, Add-ons, Fähigkeiten, Kurzbeschreibung und Phasennamen |
+| Beschreibung | `BrickSearchPath.all`: Kennung, Optionsachsen, Add-ons, Fähigkeiten, Kurzbeschreibung, Phasennamen und Filterzählergruppen |
 | Prüfung | `BrickSearchError`, `EulerCore.maximumEdge`, `version`, `gitRevision` |
 | Reihen | `BrickSearchContract` mit `series`, `BrickSearchCoverage`, `remaining(after:)`, `BrickSearchCheck` |
 
 Außerhalb berechnet: Vielfache (`Brick.multiples(upTo:)` als Hilfe), Volumen,
-Diagonal-Näherungen, Anteile und Texte der Filterstatistik, Formatierung, Profile,
+Diagonal-Näherungen, Anteile und formatierte Ausgabe der Filterstatistik, Formatierung, Profile,
 Laufdaten und Ablage.
 
 `Edge` bezeichnet Kantenwerte und ist ein öffentlicher Alias für `Int`;

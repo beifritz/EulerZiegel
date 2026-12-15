@@ -6,6 +6,7 @@ import Foundation
 /// Sammelt Teilresultate und schreibt die laufende Terminalausgabe.
 private actor CLIProgress {
     private let options: CLIOptions
+    private let path: BrickSearchPath
     private let started = ContinuousClock.now
     private var bricks: [Brick] = []
     /// Summe der gelieferten Tripelzahlen; nil, solange kein Bereich eine Zählung liefert.
@@ -15,6 +16,7 @@ private actor CLIProgress {
 
     init(options: CLIOptions) {
         self.options = options
+        self.path = options.configuration.path
     }
 
     func setProgress(_ progress: BrickSearchProgress) {
@@ -33,12 +35,11 @@ private actor CLIProgress {
         let phase = phaseProgress?.snapshot()
         let elapsed = phase?.elapsed ?? started.duration(to: .now)
         var counts = "Ziegel: \(bricks.count.formatted(.number)) | Laufzeit: \(elapsed.formatted(RunDurationFormat.style))"
-        if let filterStatistics, let progress = FilterStatisticsText.progress(filterStatistics) {
+        if let filterStatistics, let progress = FilterStatisticsText.progress(filterStatistics, for: path) {
             counts += " | Filter: \(progress)"
         }
         var line: String
         if let phase {
-            let path = options.configuration.path
             let preparation = path.preparationPhase
             let areas = "Bereiche: \(phase.completedRanges)/\(phase.totalRanges)"
             if phase.isPreparing {
@@ -64,7 +65,7 @@ private actor CLIProgress {
             writeOutput("Tripel: \(tripletCount.formatted(.number))\n")
         }
         if let filterStatistics {
-            writeOutput("Filter: \(FilterStatisticsText.summary(filterStatistics))\n")
+            writeOutput("Filter: \(FilterStatisticsText.summary(filterStatistics, for: path))\n")
         } else if let hint = FilterStatisticsText.unavailableHint(for: options.profile) {
             writeOutput("Filter: \(hint)\n")
         }

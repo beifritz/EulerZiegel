@@ -7,6 +7,7 @@
 /// SidePairs-Suchwege für verstreut eintreffende Paare brauchen, entfällt; der
 /// Speicher je Bereich bleibt auf die Partner einer Kante begrenzt.
 enum GaussianDirectSearch: CountsTriplets, CountsFilterSteps, SearchesPrimitiveBricks, PreferredSearchPath {
+    static let filterGroups: [BrickSearchFilterGroup] = [.gaussian, .skippedEdgesAndPairs]
     static let algorithm = BrickSearchAlgorithm.gaussian
     static let mode = BrickSearchMode.direct
     static let summary = "Partner je Kante paarweise prüfen, ohne Seitenpaartabelle"
