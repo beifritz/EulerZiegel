@@ -4,6 +4,13 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Zentrale Datenbank standardmäßig unter `~/Library/Application Support/EulerZiegel/
+  EulerZiegel.sqlite` [VI]: Bisher lag sie im Projektordner, den die Build-Phase als
+  `EZProjectDirectory` ins Binary schrieb; auf einem anderen Rechner (z. B. hier gebaut,
+  auf dem iMac ausgeführt) zeigte das ins Leere. `EZProjectDirectory` entfällt. Für
+  `develop` setzen die CLI-Schemes `EULERZIEGEL_STORE=$(PROJECT_DIR)/Daten/dev.sqlite`;
+  im Terminal muss die Variable selbst gesetzt werden.
+
 - Deployment-Ziel macOS 15.0 statt 27.0 [VI], damit das Projekt auch auf älteren Macs
   (z. B. iMac mit macOS 15 und Xcode 16.4) läuft. Der Code nutzt keine neueren APIs;
   Testbau mit Ziel 15.0 ohne Fehler und Warnungen. `SearchPath` erbt über

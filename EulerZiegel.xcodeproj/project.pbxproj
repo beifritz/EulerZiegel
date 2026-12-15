@@ -554,7 +554,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Schreibt Git-Stand (EZGitRevision) und Projektordner (EZProjectDirectory) in das gebaute Info.plist; läuft nach dessen Erzeugung.\nset -e\nREVISION=$(git -C \"$SRCROOT\" describe --tags --always --dirty --abbrev=12 2>/dev/null || echo \"\")\nPLIST=\"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"\n/usr/libexec/PlistBuddy -c \"Delete :EZGitRevision\" \"$PLIST\" >/dev/null 2>&1 || true\n/usr/libexec/PlistBuddy -c \"Add :EZGitRevision string $REVISION\" \"$PLIST\"\n/usr/libexec/PlistBuddy -c \"Delete :EZProjectDirectory\" \"$PLIST\" >/dev/null 2>&1 || true\n/usr/libexec/PlistBuddy -c \"Add :EZProjectDirectory string $SRCROOT\" \"$PLIST\"\ntouch \"$DERIVED_FILE_DIR/BuildInfo.stamp\"\n";
+			shellScript = "# Schreibt den Git-Stand (EZGitRevision) in das gebaute Info.plist; läuft nach dessen Erzeugung.\nset -e\nREVISION=$(git -C \"$SRCROOT\" describe --tags --always --dirty --abbrev=12 2>/dev/null || echo \"\")\nPLIST=\"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"\n/usr/libexec/PlistBuddy -c \"Delete :EZGitRevision\" \"$PLIST\" >/dev/null 2>&1 || true\n/usr/libexec/PlistBuddy -c \"Add :EZGitRevision string $REVISION\" \"$PLIST\"\ntouch \"$DERIVED_FILE_DIR/BuildInfo.stamp\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

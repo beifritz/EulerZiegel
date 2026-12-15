@@ -242,13 +242,10 @@ struct StoreSQLiteTests {
         #expect(throws: ProfileError.self) { try CLIOptions.parse(["--store", "--store"]) }
     }
 
-    @Test("Ablageort: zentrale Datenbank im Projekt, Umgebungsvariable ersetzt den Ort")
+    @Test("Ablageort: zentrale Datenbank unter Application Support, Umgebungsvariable ersetzt den Ort")
     func location() throws {
         let central = try StoreLocation.central(environment: [:])
-        #expect(central.lastPathComponent == "dev.sqlite")
-        #expect(central.deletingLastPathComponent().lastPathComponent == "Daten")
-        #expect(FileManager.default.fileExists(atPath: central.deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("EulerZiegel.xcodeproj").path))
+        #expect(central.path.hasSuffix("/Library/Application Support/EulerZiegel/EulerZiegel.sqlite"))
         #expect(try StoreLocation.central(environment: [StoreLocation.environmentKey: "/tmp/a.sqlite"]).path == "/tmp/a.sqlite")
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("euler-location-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }

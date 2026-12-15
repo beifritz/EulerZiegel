@@ -227,10 +227,12 @@ eulerziegel --check 1 --algo gaussian               # Reihe 1 mit Gauß nachrech
 eulerziegel --ranges 1-500000 --store eigene.sqlite      # eigene Datei statt zentraler Datenbank
 ```
 
-`--store` ohne Pfad meint die zentrale Dev-Datenbank `<Projekt>/Daten/dev.sqlite`
-(von git ausgenommen; der Projektordner steht als `EZProjectDirectory` im Info.plist
-des Core). Die Umgebungsvariable `EULERZIEGEL_STORE` ersetzt diesen Ort, schaltet die
-Ablage aber nicht ein. Eine Datenbank enthält beliebig viele Ergebnisreihen aus
+`--store` ohne Pfad meint die zentrale Datenbank
+`~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite`. Die Umgebungsvariable
+`EULERZIEGEL_STORE` ersetzt diesen Ort, schaltet die Ablage aber nicht ein. Für `develop`
+setzen die Schemes `EulerZiegelCLI` und `EulerZiegelCLI (Release)` sie auf die
+Dev-Datenbank `$(PROJECT_DIR)/Daten/dev.sqlite` (von git ausgenommen); im Terminal z. B.
+`export EULERZIEGEL_STORE="$PWD/Daten/dev.sqlite"` im Projektordner. Eine Datenbank enthält beliebig viele Ergebnisreihen aus
 Suchweg, vollständigen Optionen und globaler Untergrenze (z. B.
 `euclid/side-pairs generator=mn ab 1`). Eine größere Obergrenze setzt eine Reihe
 fort; ein anderer Suchweg, andere Optionen oder eine andere Untergrenze bilden eine
@@ -284,7 +286,7 @@ gemeinsamen Abläufe (`StoredSearch`, `StoredCheck`) liegen in `Sources/Configur
 MariaDB, setzen dasselbe Protokoll um.
 
 Den Git-Stand (`EulerCore.gitRevision`, z. B. `v0.2.2-119-gbd00f6dabe52-dirty`) schreibt
-die Build-Phase „Git-Stand“ des Core-Targets per `git describe --tags --always --dirty`
+die Build-Phase „Build-Info“ des Core-Targets per `git describe --tags --always --dirty`
 als `EZGitRevision` in das Info.plist des Frameworks. Dafür ist im Core-Target
 `ENABLE_USER_SCRIPT_SANDBOXING` aus, weil das Skript `.git` lesen muss. Ohne Git bleibt
 der Wert leer.

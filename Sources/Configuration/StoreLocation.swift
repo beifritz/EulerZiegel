@@ -3,10 +3,10 @@ import Foundation
 
 /// Ort der Ergebnisablage für CLI und GUI.
 ///
-/// Die zentrale Dev-Datenbank liegt unter `<Projekt>/Daten/dev.sqlite` (von git
-/// ausgenommen). Den Projektordner schreibt die Build-Phase „Build-Info“ des Core als
-/// `EZProjectDirectory` in dessen Info.plist. Die Umgebungsvariable `EULERZIEGEL_STORE`
-/// ersetzt diesen Ort, schaltet die Ablage aber nicht ein.
+/// Die zentrale Datenbank liegt standardmäßig unter
+/// `~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite`. Die Umgebungsvariable
+/// `EULERZIEGEL_STORE` ersetzt diesen Ort, schaltet die Ablage aber nicht ein; die
+/// CLI-Schemes setzen sie für `develop` auf `<Projekt>/Daten/dev.sqlite`.
 enum StoreLocation {
     /// Umgebungsvariable, die den Ort der zentralen Datenbank ersetzt.
     static let environmentKey = "EULERZIEGEL_STORE"
@@ -14,17 +14,13 @@ enum StoreLocation {
     /// Pfad der zentralen Datenbank.
     /// - Parameter environment: Umgebung des Prozesses.
     /// - Returns: Dateipfad.
-    /// - Throws: `BrickSearchStoreError`, wenn weder Umgebungsvariable noch Projektordner bekannt sind.
+    /// - Throws: Fehler, wenn der Ordner „Application Support“ nicht bestimmt werden kann.
     static func central(environment: [String: String] = ProcessInfo.processInfo.environment) throws -> URL {
         if let path = environment[environmentKey], !path.isEmpty {
             return URL(fileURLWithPath: path)
         }
-        guard let project = Bundle(identifier: "de.beifritz.EulerZiegelCore")?.infoDictionary?["EZProjectDirectory"] as? String,
-              !project.isEmpty else {
-            throw BrickSearchStoreError.inconsistent(
-                "Projektordner unbekannt; Ablagepfad mit --store <Datei> oder \(environmentKey) angeben")
-        }
-        return URL(fileURLWithPath: project).appendingPathComponent("Daten/dev.sqlite")
+        return try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: false)
+            .appendingPathComponent("EulerZiegel/EulerZiegel.sqlite")
     }
 
     /// Bestimmt die Ablage und legt ihren Ordner bei Bedarf an.

@@ -102,7 +102,7 @@ private let usage = """
                             --min-edge <Int> (kleinste Kante c, Standard 1; bildet eine eigene Reihe)
                             --workers <Int>  --range-size <Int>
       Ablage:               --store [<Datei.sqlite>] (primitive Ziegel ablegen, nur fehlende Bereiche rechnen;
-                            ohne Pfad die zentrale Datenbank Daten/dev.sqlite bzw. $\(StoreLocation.environmentKey))
+                            ohne Pfad die zentrale Datenbank ~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite bzw. $\(StoreLocation.environmentKey))
                             --check <id|Name> (Reihe mit dem Suchweg der Suchargumente nachrechnen und vergleichen)
                             --series (Reihen der Ablage auflisten)
       Add-ons allgemein:    --add-ons on|off  \(AddOnCatalog.helpLine(AddOnCatalog.general))
