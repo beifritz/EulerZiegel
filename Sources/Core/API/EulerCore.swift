@@ -51,6 +51,12 @@ public struct BrickSearchAddOns: Sendable {
         self.filterStatistics = filterStatistics
         self.signposts = signposts
     }
+
+    /// Prüft die Add-on-Einstellungen unabhängig vom Hauptschalter.
+    /// - Throws: `BrickSearchError.invalidSidePairCapacity` bei negativer Reservierung.
+    public func validate() throws(BrickSearchError) {
+        guard sidePairCapacity >= 0 else { throw .invalidSidePairCapacity }
+    }
 }
 
 /// Konfigurationsfehler der asynchronen Suche; Abbruch wirft separat CancellationError.
@@ -114,8 +120,10 @@ public enum EulerCore {
     /// - Returns: Asynchrone Folge disjunkter Bereichsergebnisse; sie meldet
     ///   Fehler und `CancellationError` bei Abbruch während der Iteration.
     public static func batches(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) -> AsyncThrowingStream<BrickSearchBatch, any Error> {
-        guard addOns.sidePairCapacity >= 0 else {
-            return AsyncThrowingStream { $0.finish(throwing: BrickSearchError.invalidSidePairCapacity) }
+        do {
+            try addOns.validate()
+        } catch {
+            return AsyncThrowingStream { $0.finish(throwing: error) }
         }
         let progress = addOns.enabled ? addOns.progress : nil
         // Kategorie „Points of Interest“: erscheint im Time-Profiler-Template ohne zusätzliches Instrument.

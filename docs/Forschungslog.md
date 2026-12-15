@@ -8,6 +8,24 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-15 – Vorabbelegung der Seitenpaarlisten
+
+- `develop` 18be566, `EulerZiegelCLI (Release)`, `--mode side-pairs --workers 1
+  --progress off`, sonst Standardwerte. Je fünf Läufe mit rotierender Startkapazität
+  (0, 2, 4, 8, 16), Median der CLI-Dauer in Sekunden. Spitzenspeicher aus
+  `/usr/bin/time -l` (peak memory footprint, dezimale MB).
+
+| Verfahren und Obergrenze | 0 | 2 | 4 | 8 | 16 | MB bei 0 / 8 / 16 |
+|---|---:|---:|---:|---:|---:|---:|
+| Euklid 10 Mio. | 1,966 | 1,987 | 1,805 | 1,732 | 1,738 | 55,7 / 57,4 / 60,5 |
+| Gauß 3 Mio. | 1,479 | 1,482 | 1,434 | 1,415 | 1,404 | 21,6 / 23,3 / 26,4 |
+| Brute Force 20.000 | 0,171 | 0,172 | 0,171 | 0,173 | 0,173 | 4,3 / 4,6 / 5,2 |
+
+- Mit Kapazität 8 gegenüber 0 sinken bei Euklid Dauer, Instruktionen und Zyklen um
+  11,9 %, 13,5 % und 11,8 %, bei Gauß um 4,3 %, 3,3 % und 4,4 %. Bei Brute Force
+  ist kein Zeitgewinn erkennbar. Je Verfahren identische Ziegel- und Tripelzahlen
+  für alle Kapazitäten (704 / 20.107.366, 409 / 5.548.480, 29 / 23.569).
+
 ## 2026-12-15 – Indexzugriff in der Euklid-Schleife
 
 - Gegen 18be566 mit derselben A/B-Methode wie unten. Je fünf Release-Läufe bis

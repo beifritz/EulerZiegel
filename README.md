@@ -354,9 +354,10 @@ wirkungslos: Das Profil bleibt gültig, CLI und GUI zeigen „wirkungslos bei �
 - `cancellation`: Abbruch innerhalb eines Bereichs; zwischen Bereichen und in den
   Euklid-Vorbereitungen wird stets geprüft, die GUI schaltet ihn bei
   eingeschalteten Add-ons immer ein.
-- `sidePairCapacity`: reservierte Plätze pro belegter Seitenpaarzeile; 0 (Standard)
-  deaktiviert die Reservierung, negative Werte sind ungültig. Die getrennten Partnerlisten
-  der Schnellpfade verwenden diese Reservierung nicht.
+- `sidePairCapacity`: reservierte Plätze je erstmals belegter gerader oder ungerader
+  Partnerliste bei SidePairs. 0 (Standard) deaktiviert die Reservierung. Negative Werte
+  weist der Core auch bei ausgeschalteten Add-ons zurück. Eine höhere Kapazität kann
+  Laufzeit sparen und erhöht den Speicherbedarf (siehe [Messungen](docs/Forschungslog.md)).
 - `filterStatistics`: zählt die Arbeitsschritte des Suchwegs (CLI: laufend in der
   Statuszeile, am Ende als Zeile „Filter:“ mit Anteilen). Brute Force: Kandidaten,
   Paritäts- und Residuen-Ablehnungen, Quadratprüfungen und Treffer; kostet etwa das
@@ -485,8 +486,8 @@ Jedes Element enthält Bereichsgrenzen, Ziegel und den zugehörigen optionalen
 Tripelcount; die Ziegel innerhalb eines Batches haben keine garantierte Reihenfolge.
 Ohne Add-on-Einstellungen werden weder Fortschritt noch Tripelzahl erfasst;
 `tripletCount` ist dann `nil`. Ein optionales Fortschrittsobjekt wird über
-`BrickSearchAddOns` übergeben. `sidePairCapacity` reserviert in der normalen Seitenpaartabelle Plätze
-pro belegter Zeile; standardmäßig ist der Wert 0. `cancellation` prüft innerhalb
+`BrickSearchAddOns` übergeben. `sidePairCapacity` reserviert in der Seitenpaartabelle Plätze
+je belegter Partnerliste; standardmäßig ist der Wert 0. `cancellation` prüft innerhalb
 eines Bereichs auf Abbruch. `filterStatistics` liefert bei Brute Force, Gauß und Euklid SidePairs je Batch
 `BrickSearchFilterStatistics`; `signposts` markiert Bereiche für Instruments.
 Der Hauptschalter deaktiviert alle Zusatzleistungen. Jeder Batch trägt den

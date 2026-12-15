@@ -131,8 +131,8 @@ struct CLIOptions {
                     let isOn = value == "on"
                     addOnOverrides.append { $0[keyPath: keyPath] = isOn }
                 case .count(let keyPath):
-                    guard let number = try? Int(value, format: .number), number >= 0 else {
-                        throw ProfileError(message: "\(descriptor.guiLabel) erwartet eine nichtnegative ganze Zahl.")
+                    guard let number = try? Int(value, format: .number) else {
+                        throw ProfileError(message: "\(descriptor.guiLabel) erwartet eine ganze Zahl.")
                     }
                     addOnOverrides.append { $0[keyPath: keyPath] = number }
                 }
