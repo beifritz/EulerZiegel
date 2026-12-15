@@ -38,6 +38,11 @@ Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Bewei
   der zusätzliche schlecht vorhersagbare Sprung kostet mehr als die eingesparten, gut
   überlappenden Quadratprüfungen. Mit getrennten Maskenfeldern (zweites Array je Zeile)
   waren es sogar +62 %.
+- Gauß side-pairs mit `bricks=primitive` (gemeinsame `PrimitiveSidePairTable` mit Euklid;
+  Kanten und Partner `≡ 2 (mod 4)` entfallen): genau die 704/375/141 primitiven Ziegel.
+  Bis 10 Mio., 1 Worker: 6,680 → 5,588 s (−16,3 %), langsamer als Gauß direct primitiv
+  (4,64 s), weil die Partner einer Kante ohnehin zusammen anfallen und die Tabelle nur
+  Aufwand hinzufügt. Euklid nach dem Auslagern der Tabelle unverändert (2,008 / 1,993 s).
 
 ## 2026-12-15 – Deployment-Ziel macOS 15 (Release)
 

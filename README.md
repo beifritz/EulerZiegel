@@ -86,6 +86,9 @@ Verfahren hat eigene Achsen; der Core beschreibt sie (`BrickSearchPath`), und
   Direktsuche über Schrittweiten), `residues=off|on` (Quadratreste modulo 16).
 - Gauß: `masks=half|all` (eine Maske je Komplementpaar oder alle) und
   `factors=sieve|trial` (segmentiertes Sieb oder Probedivision).
+- Euklid side-pairs, Gauß direct und side-pairs: `bricks=all|primitive` (alle Ziegel
+  oder nur primitive; überspringt Katheten `≡ 2 (mod 4)` und prüft je Kante nur Paare
+  mit genau einer ungeraden Kante).
 
 Optionen verändern nie die gefundenen Ziegel, nur den Weg dorthin. Eine Option,
 die der Suchweg nicht kennt, ist ein Fehler. `gaussian/direct` braucht weniger
@@ -234,7 +237,7 @@ setzen die Schemes `EulerZiegelCLI` und `EulerZiegelCLI (Release)` sie auf die
 Dev-Datenbank `$(PROJECT_DIR)/Daten/dev.sqlite` (von git ausgenommen); im Terminal z. B.
 `export EULERZIEGEL_STORE="$PWD/Daten/dev.sqlite"` im Projektordner. Eine Datenbank enthält beliebig viele Ergebnisreihen aus
 Suchweg, vollständigen Optionen und globaler Untergrenze (z. B.
-`euclid/side-pairs generator=mn ab 1`). Eine größere Obergrenze setzt eine Reihe
+`euclid/side-pairs bricks=all,generator=mn ab 1`). Eine größere Obergrenze setzt eine Reihe
 fort; ein anderer Suchweg, andere Optionen oder eine andere Untergrenze bilden eine
 neue Reihe. Je Lauf stehen Kennung, Art (`search`/`check`), Profilname, Suchvertrag
 (mit Core-Version), Git-Stand des Builds, Start, Dauer und Status (`running`,
@@ -256,9 +259,11 @@ Bereich mit den Ziegeln, Zusammenfassung `Prüfung: X Bereiche, Y übereinstimme
 Z abweichend`; Exit-Code 1 bei Abweichung. Abgebrochene Prüfläufe lassen sich
 fortsetzen.
 
-Schema (Version 3 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
-Spaltennamen und Typen auch für MariaDB gewählt, Fremdschlüssel aktiv). Dateien der
-früheren Einzelablage (Schema 1 und 2) werden abgelehnt und neu gerechnet:
+Schema (Version 4 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
+Spaltennamen und Typen auch für MariaDB gewählt, Fremdschlüssel aktiv). Schema 3 wird
+beim Öffnen migriert (Option `bricks=all` in Reihen und Läufen der Wege mit dieser
+Achse). Dateien der früheren Einzelablage (Schema 1 und 2) werden abgelehnt und neu
+gerechnet:
 
 | Tabelle | Inhalt |
 |---|---|

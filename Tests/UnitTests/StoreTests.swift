@@ -173,7 +173,7 @@ struct StoreSQLiteTests {
         "UPDATE series SET name = 'brute-force/direct - ab 1'",
         "UPDATE runs SET options = 'generator=berggren'",
         "PRAGMA user_version = 2",
-        "PRAGMA user_version = 4",
+        "PRAGMA user_version = 5",
         "PRAGMA application_id = 1"
     ])
     func rejectsInconsistentStores(sql: String) async throws {
@@ -208,6 +208,23 @@ struct StoreSQLiteTests {
         #expect { try BrickStoreSQLite(url: url) } throws: { error in
             (error as? BrickSearchStoreError)?.errorDescription?.contains("neu rechnen") == true
         }
+    }
+
+    @Test("Schemaversion 3 erhält die Option bricks=all in Reihen und Läufen")
+    func migratesBrickSelection() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let configuration = try BrickSearchConfiguration(from: 1, to: 300, rangeSize: 100)
+        try await StoredSearch(url: url, configuration: configuration).run(profileName: "alt", addOns: .init()) { _ in }
+        try manipulate(url, """
+            UPDATE series SET options = replace(options, 'bricks=all,', ''), name = replace(name, 'bricks=all,', '');
+            UPDATE runs SET options = replace(options, 'bricks=all,', '');
+            PRAGMA user_version = 3;
+            """)
+        let store = try BrickStoreSQLite(url: url)
+        #expect(try store.series().map(\.name) == [configuration.contract.series])
+        #expect(try store.ranges(series: configuration.contract.series).count == 3)
+        #expect(try store.runs().map(\.contract) == [configuration.contract])
     }
 
     @Test("Schema erzwingt kanonische, eindeutige Ziegel")

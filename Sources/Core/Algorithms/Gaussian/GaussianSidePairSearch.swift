@@ -12,7 +12,7 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterStep
     static let mode = BrickSearchMode.sidePairs
     static let summary = "Partner je Kante aus Gaußschen Zahlen mit gemeinsamer Ziegelsuche"
     static let searchPhase = "Zerlegen und Suchen"
-    static var optionAxes: [BrickSearchOptionAxis] { GaussianOptions.axes }
+    static var optionAxes: [BrickSearchOptionAxis] { GaussianOptions.axes + [BrickSelection.axis] }
 
     /// Kanten je Siebblock; begrenzt den Speicher unabhängig von der Bereichsgröße.
     static let blockSize = 65_536
@@ -153,8 +153,46 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterStep
         let hooks: H
 
         func run<S: GaussianStrategy>(_ strategy: S.Type) throws -> (sidePairCount: Int?, bricks: [Brick]) {
-            try SidePairTable.scan(largestEdges, source: GaussianPartners<S>(minimum: configuration.edges.lowerBound, largestEdges: largestEdges), hooks: hooks)
+            switch configuration.option(BrickSelection.axis) {
+            case "all":
+                try SidePairTable.scan(largestEdges, source: GaussianPartners<S>(minimum: configuration.edges.lowerBound, largestEdges: largestEdges), hooks: hooks)
+            case "primitive":
+                try primitiveScan(minimum: configuration.edges.lowerBound, largestEdges: largestEdges, hooks: hooks, strategy: S.self)
+            case let value: preconditionFailure("Geprüfte Konfiguration mit unbekanntem bricks=\(value)")
+            }
         }
+    }
+
+    /// Primitive Suche (`bricks=primitive`): Kanten `a ≡ 2 (mod 4)` und Partner `≡ 2 (mod 4)`
+    /// entfallen; die Tabelle prüft nur Paare mit genau einer ungeraden Kante.
+    /// - Parameters:
+    ///   - minimum: Kleinste erlaubte Kathete.
+    ///   - largestEdges: Bereich der größten Kante.
+    ///   - hooks: Add-ons; die Tripelzahl zählt die eingetragenen Paare.
+    ///   - strategy: Gauß-Strategie.
+    /// - Returns: Anzahl eingetragener Paare, sofern gezählt, und primitive Ziegel.
+    /// - Throws: `CancellationError` bei Task-Abbruch, sofern die Hooks ihn prüfen.
+    private static func primitiveScan<H: SearchHooks, S: GaussianStrategy>(minimum: Edge, largestEdges: ClosedRange<Edge>, hooks: H,
+                                                                           strategy: S.Type) throws -> (sidePairCount: Int?, bricks: [Brick]) {
+        var table = PrimitiveSidePairTable(range: largestEdges)
+        let primes = S.Factors.needsPrimes ? SegmentedFactorSieve.primes(upTo: Int(integerSquareRoot(UInt64(largestEdges.upperBound)))) : []
+        var workspace = PartnerWorkspace()
+        var blockStart = largestEdges.lowerBound
+        while blockStart <= largestEdges.upperBound {
+            let blockEnd = blockStart + min(blockSize - 1, largestEdges.upperBound - blockStart)
+            let source = S.Factors(block: blockStart...blockEnd, primes: primes)
+            for a in blockStart...blockEnd {
+                try hooks.step(a - largestEdges.lowerBound, of: largestEdges.count)
+                if a & 3 == 2 { continue }
+                forEachPartner(of: a, factors: source.factors(of: a), minimum: minimum, workspace: &workspace, masks: S.Masks.self, hooks: hooks) { partner in
+                    if partner.value & 3 != 2 { table.add(LegPair(high: a, low: partner.value)) }
+                }
+            }
+            blockStart = blockEnd + 1
+        }
+        hooks.countFilter(.pairCheck, times: table.pairCheckCount)
+        hooks.countFilter(.pairHit, times: table.bricks.count)
+        return (hooks.finish(count: table.count), table.bricks)
     }
 
     /// Paarquelle: Partner je größter Kante aus der Primfaktorzerlegung; Strategie als Typ `S`.

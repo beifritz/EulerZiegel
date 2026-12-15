@@ -134,20 +134,3 @@ enum GaussianDirectSearch: CountsTriplets, CountsFilterSteps {
         try makeFilterCountingWorker(configuration, addOns: addOns)
     }
 }
-
-/// Auswahl der gemeldeten Ziegel als Typ (Option `bricks`).
-protocol BrickSelectionRule {
-    /// Ob nur primitive Ziegel gesucht werden.
-    static var primitiveOnly: Bool { get }
-}
-
-/// Alle Ziegel einschließlich Vielfacher (Standard, `bricks=all`).
-enum AllBricks: BrickSelectionRule { static let primitiveOnly = false }
-/// Nur primitive Ziegel (`bricks=primitive`); nutzt Paritätseigenschaften zum Überspringen.
-enum PrimitiveBricks: BrickSelectionRule { static let primitiveOnly = true }
-
-/// Optionsachse der Ziegelauswahl.
-enum BrickSelection {
-    static let axis = BrickSearchOptionAxis(key: "bricks", values: ["all", "primitive"], defaultValue: "all",
-                                            summary: "Alle Ziegel oder nur primitive (überspringt a ≡ 2 mod 4, prüft je Kante nur ungerade × gerade)")
-}

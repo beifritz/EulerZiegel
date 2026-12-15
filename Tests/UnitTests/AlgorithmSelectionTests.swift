@@ -135,7 +135,7 @@ struct AlgorithmSelectionTests {
             try BrickSearchConfiguration(from: 1, to: 240, algorithm: .bruteForce, options: ["parity": "maybe"])
         }
         let gauss = try BrickSearchConfiguration(from: 1, to: 240, algorithm: .gaussian, options: ["masks": "all"])
-        #expect(gauss.options == ["masks": "all", "factors": "sieve"])
+        #expect(gauss.options == ["masks": "all", "factors": "sieve", "bricks": "all"])
         #expect(try BrickSearchConfiguration(from: 1, to: 240).options == ["generator": "mn", "bricks": "all"])
     }
 
@@ -226,7 +226,7 @@ struct CapabilityTests {
             (.bruteForce, .direct, ["parity", "residues"], general.union([.filterStatistics])),
             (.bruteForce, .sidePairs, ["parity", "residues"], general.union([.tripletCount, .sidePairCapacity, .filterStatistics])),
             (.gaussian, .direct, ["masks", "factors", "bricks"], general.union([.tripletCount, .filterStatistics])),
-            (.gaussian, .sidePairs, ["masks", "factors"], general.union([.tripletCount, .sidePairCapacity, .filterStatistics]))
+            (.gaussian, .sidePairs, ["masks", "factors", "bricks"], general.union([.tripletCount, .sidePairCapacity, .filterStatistics]))
         ]
         #expect(BrickSearchPath.all.map(\.id) == expected.map { "\($0.0.rawValue)/\($0.1.rawValue)" })
         for (algorithm, mode, keys, addOns) in expected {

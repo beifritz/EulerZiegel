@@ -4,9 +4,9 @@ import SQLite3
 
 /// Ergebnisablage als SQLite-Datenbank für beliebig viele Ergebnisreihen.
 ///
-/// Tabellen (Schemaversion 3, Spaltennamen und Typen auch für MariaDB gewählt):
+/// Tabellen (Schemaversion 4, Spaltennamen und Typen auch für MariaDB gewählt):
 /// - `meta(key, value)`: Angaben zur Datenbank.
-/// - `series`: Ergebnisreihen (Suchweg, Optionen, Untergrenze), z. B. `euclid/side-pairs generator=mn ab 1`.
+/// - `series`: Ergebnisreihen (Suchweg, Optionen, Untergrenze), z. B. `euclid/side-pairs bricks=all,generator=mn ab 1`.
 /// - `runs`: Such- und Prüfläufe mit Vertrag, Git-Stand, Start, Dauer und Status.
 /// - `ranges`: abgeschlossene Bereiche größter Kanten je Reihe.
 /// - `bricks`: primitive Ziegel, kanonisch `a > b > c`, jeder genau einmal.
@@ -21,11 +21,23 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
     /// Kennung im Dateikopf (`PRAGMA application_id`), ASCII „EZbr“.
     static let applicationID: Int32 = 0x455A_6272
     /// Aktuelle Schemaversion (`PRAGMA user_version`).
-    static let schemaVersion: Int32 = 3
+    static let schemaVersion: Int32 = 4
 
     /// Migrationen je Ausgangsversion; Eintrag `n` hebt Version `n` auf `n + 1`.
     /// Versionen 1 und 2 (eine Datei je Reihe) werden nicht migriert, sondern neu gerechnet.
-    private static let migrations: [Int: [String]] = [:]
+    /// - 3 → 4: Option `bricks` (Standard `all`) bei `euclid/side-pairs`, `gaussian/direct` und
+    ///   `gaussian/side-pairs` in Reihen und Läufen ergänzt; Reihennamen neu gebildet.
+    private static let migrations: [Int: [String]] = [
+        3: {
+            let paths = "('euclid/side-pairs', 'gaussian/direct', 'gaussian/side-pairs')"
+            let options = "CASE options WHEN '' THEN 'bricks=all' ELSE 'bricks=all,' || options END"
+            return [
+                "UPDATE series SET options = \(options) WHERE path IN \(paths)",
+                "UPDATE series SET name = path || ' ' || options || ' ab ' || lower_edge WHERE path IN \(paths)",
+                "UPDATE runs SET options = \(options) WHERE path IN \(paths)"
+            ]
+        }()
+    ]
     /// Älteste Version, die noch migriert wird.
     private static let oldestSupportedVersion = 3
 

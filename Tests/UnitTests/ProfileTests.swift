@@ -385,7 +385,7 @@ func sidePairCapacitySetting() throws {
 func capabilityText() {
     let table = CapabilityText.table()
     #expect(table.contains("| brute-force/direct | parity=off/on, residues=off/on | – | – | ja |"))
-    #expect(table.contains("| gaussian/side-pairs | masks=half/all, factors=sieve/trial | ja | ja | ja |"))
+    #expect(table.contains("| gaussian/side-pairs | masks=half/all, factors=sieve/trial, bricks=all/primitive | ja | ja | ja |"))
     #expect(table.contains("| gaussian/direct | masks=half/all, factors=sieve/trial, bricks=all/primitive | ja | – | ja |"))
     #expect(table.contains("| euclid/side-pairs | generator=mn/mn-step/berggren, bricks=all/primitive | ja | ja | – |"))
     var profile = RunProfile(algorithm: .bruteForce, mode: .direct)
