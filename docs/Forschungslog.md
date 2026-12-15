@@ -27,6 +27,17 @@ Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Bewei
   5,298 s (9,8 %), `primitive` 4,656 / 4,454 s (4,3 %), etwa 1,7 ns je Prüfung. Der Gewinn
   stammt vor allem aus den übersprungenen Zeilen. Eine Skalierungsmaske für den ggT spart
   höchstens etwa 3 % und wird nicht umgesetzt.
+- Euklid side-pairs mit `bricks=primitive` (Skalierungen `k ≡ 2 mod 4` überspringen, Zeilen
+  getrennt nach ungeraden und geraden Partnern, Treffer mit ggT > 1 verwerfen): genau die
+  704/375/141 primitiven Ziegel der Kontrollbereiche. Bis 10 Mio., 1 Worker: 2,617 → 2,049 s
+  (−21,7 %). Anteil der Paarschleife: `all` 39,4 %, `primitive` 32,2 %.
+- Euklid, Skalierungsmaske (Stufe B, verworfen): Primteilermaske 3 bis 53 der Skalierung
+  in den oberen 16 Bit jedes Eintrags, Paar übersprungen bei gemeinsamem Bit (Modell bis
+  1 Mio.: 75 → 49 % der Paarprüfungen). Median aus 5, bis 10 Mio.: Stufe A 2,079 s,
+  mit Maske 2,242 s (+8 %), gleiche Struktur mit Maske 0 2,034 s. Die Struktur kostet nichts,
+  der zusätzliche schlecht vorhersagbare Sprung kostet mehr als die eingesparten, gut
+  überlappenden Quadratprüfungen. Mit getrennten Maskenfeldern (zweites Array je Zeile)
+  waren es sogar +62 %.
 
 ## 2026-12-15 – Deployment-Ziel macOS 15 (Release)
 
