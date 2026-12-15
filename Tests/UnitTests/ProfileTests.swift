@@ -384,10 +384,10 @@ func sidePairCapacitySetting() throws {
 @Test("Fähigkeitstabelle und Hinweis auf wirkungslose Add-ons")
 func capabilityText() {
     let table = CapabilityText.table()
-    #expect(table.contains("| brute-force/direct | parity=off/on, residues=off/on | – | – | ja |"))
-    #expect(table.contains("| gaussian/side-pairs | masks=half/all, factors=sieve/trial, bricks=all/primitive | ja | ja | ja |"))
-    #expect(table.contains("| gaussian/direct | masks=half/all, factors=sieve/trial, bricks=all/primitive | ja | – | ja |"))
-    #expect(table.contains("| euclid/side-pairs | generator=mn/mn-step/berggren, bricks=all/primitive | ja | ja | – |"))
+    #expect(table.contains("| brute-force/direct | parity=off/on, residues=off/on | Filter | – | – | ja |"))
+    #expect(table.contains("| gaussian/side-pairs | masks=half/all, factors=sieve/trial | schnell | ja | ja | ja |"))
+    #expect(table.contains("| gaussian/direct | masks=half/all, factors=sieve/trial | schnell | ja | – | ja |"))
+    #expect(table.contains("| euclid/side-pairs | generator=mn/mn-step/berggren | schnell | ja | ja | – |"))
     var profile = RunProfile(algorithm: .bruteForce, mode: .direct)
     #expect(CapabilityText.ineffectiveHint(profile) == "wirkungslos bei brute-force/direct: tripletCount, sidePairCapacity")
     profile.addOns.enabled = false
@@ -438,4 +438,21 @@ struct AddOnCatalogTests {
         #expect(AddOnCatalog.summary(AddOnCatalog.general, in: addOns) == "Abbruch an, Fortschritt an, Signposts aus")
         #expect(AddOnCatalog.summary(AddOnCatalog.path, in: addOns) == "Tripelzahl an, Seitenpaar-Reservierung 4, Filterstatistik aus")
     }
+}
+
+@Test("Nur primitive Ziegel ist Standard, gilt für alle Suchwege und wird nur abweichend geschrieben")
+func primitiveOnlyDefault() throws {
+    let minimal = #"{"name":"Minimal","search":{"algorithm":"brute-force","mode":"direct"},"run":{"ranges":[{"start":1,"end":240}]}}"#
+    let profile = try RunProfileStore.decode(Data(minimal.utf8))
+    #expect(profile.search.primitiveOnly)
+    #expect(try profile.configuration().primitiveOnly)
+    #expect(!String(decoding: try RunProfileStore.encode(profile), as: UTF8.self).contains("primitiveOnly"))
+    var all = profile
+    all.search.primitiveOnly = false
+    let encoded = try RunProfileStore.encode(all)
+    #expect(String(decoding: encoded, as: UTF8.self).contains(#""primitiveOnly" : false"#))
+    #expect(try RunProfileStore.decode(encoded).search.primitiveOnly == false)
+    #expect(try CLIOptions.parse(["--ranges", "1-240"]).configuration.primitiveOnly)
+    #expect(try !CLIOptions.parse(["--ranges", "1-240", "--primitive", "off"]).configuration.primitiveOnly)
+    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--primitive", "ja"]) }
 }

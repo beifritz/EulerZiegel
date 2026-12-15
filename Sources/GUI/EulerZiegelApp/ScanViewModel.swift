@@ -61,16 +61,13 @@ final class ScanViewModel {
     /// Alle empfangenen Ziegel einschließlich noch nicht in die Tabelle übernommener Ergebnisse.
     var receivedBrickCount: Int { allRows.count + pendingRows.count }
     var selectedBrick: Brick?
-    var onlyPrimitive = false {
-        didSet { updateVisibleRows() }
-    }
 
-    /// Filtert nur die Ansicht; Gesamtergebnis und Suchprofil bleiben erhalten.
+    /// Übernimmt das Gesamtergebnis sortiert in die Tabelle und bereinigt die Auswahl.
     private func updateVisibleRows() {
         rowsUpdateRevision += 1
         rowsUpdateTask?.cancel()
         rowsUpdateTask = nil
-        rows = onlyPrimitive ? allRows.filter { $0.brick.isPrimitive } : allRows
+        rows = allRows
         sortRows()
         if let selectedBrick, !rows.contains(where: { $0.id == selectedBrick }) {
             self.selectedBrick = nil
@@ -94,13 +91,10 @@ final class ScanViewModel {
         rowsUpdateRevision += 1
         let revision = rowsUpdateRevision
         let snapshot = allRows
-        let primitiveOnly = onlyPrimitive
         let comparators = sortOrder + [KeyPathComparator(\BrickRow.a), KeyPathComparator(\BrickRow.b), KeyPathComparator(\BrickRow.c)]
         rowsUpdateTask = Task { [weak self] in
             let worker = Task.detached(priority: .userInitiated) {
-                var visible = primitiveOnly ? snapshot.filter { $0.brick.isPrimitive } : snapshot
-                visible.sort(using: comparators)
-                return visible
+                snapshot.sorted(using: comparators)
             }
             let visible = await worker.value
             guard !Task.isCancelled, let self, self.rowsUpdateRevision == revision else { return }

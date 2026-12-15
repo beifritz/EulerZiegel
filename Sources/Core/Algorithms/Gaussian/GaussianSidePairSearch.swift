@@ -7,12 +7,12 @@
 /// `Im(w²) = 2mn` (durch 4 teilbar). Weil `m` und `n` teilerfremd sind, geht jede
 /// Primzahlpotenz ganz an einen Faktor (unitäre Zerlegung); so entstehen genau
 /// `2^(ω(a') − 1)` Erzeuger ohne Probieren.
-enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps {
+enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps, SearchesPrimitiveBricks {
     static let algorithm = BrickSearchAlgorithm.gaussian
     static let mode = BrickSearchMode.sidePairs
     static let summary = "Partner je Kante aus Gaußschen Zahlen mit gemeinsamer Ziegelsuche"
     static let searchPhase = "Zerlegen und Suchen"
-    static var optionAxes: [BrickSearchOptionAxis] { GaussianOptions.axes + [BrickSelection.axis] }
+    static var optionAxes: [BrickSearchOptionAxis] { GaussianOptions.axes }
 
     /// Kanten je Siebblock; begrenzt den Speicher unabhängig von der Bereichsgröße.
     static let blockSize = 65_536
@@ -153,17 +153,13 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterStep
         let hooks: H
 
         func run<S: GaussianStrategy>(_ strategy: S.Type) throws -> (sidePairCount: Int?, bricks: [Brick]) {
-            switch configuration.option(BrickSelection.axis) {
-            case "all":
-                try SidePairTable.scan(largestEdges, source: GaussianPartners<S>(minimum: configuration.edges.lowerBound, largestEdges: largestEdges), hooks: hooks)
-            case "primitive":
-                try primitiveScan(minimum: configuration.edges.lowerBound, largestEdges: largestEdges, hooks: hooks, strategy: S.self)
-            case let value: preconditionFailure("Geprüfte Konfiguration mit unbekanntem bricks=\(value)")
-            }
+            configuration.primitiveOnly
+                ? try primitiveScan(minimum: configuration.edges.lowerBound, largestEdges: largestEdges, hooks: hooks, strategy: S.self)
+                : try SidePairTable.scan(largestEdges, source: GaussianPartners<S>(minimum: configuration.edges.lowerBound, largestEdges: largestEdges), hooks: hooks)
         }
     }
 
-    /// Primitive Suche (`bricks=primitive`): Kanten `a ≡ 2 (mod 4)` und Partner `≡ 2 (mod 4)`
+    /// Primitive Suche (`primitiveOnly`): Kanten `a ≡ 2 (mod 4)` und Partner `≡ 2 (mod 4)`
     /// entfallen; die Tabelle prüft nur Paare mit genau einer ungeraden Kante.
     /// - Parameters:
     ///   - minimum: Kleinste erlaubte Kathete.

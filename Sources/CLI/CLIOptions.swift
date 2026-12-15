@@ -112,6 +112,12 @@ struct CLIOptions {
                 }
                 profile.search.options[parts[0]] = parts[1]
                 hasSearchArguments = true
+            case "--primitive":
+                guard value == "on" || value == "off" else {
+                    throw ProfileError(message: "'\(argument)' erwartet on oder off.")
+                }
+                profile.search.primitiveOnly = value == "on"
+                hasSearchArguments = true
             case "--add-ons":
                 guard value == "on" || value == "off" else {
                     throw ProfileError(message: "'\(argument)' erwartet on oder off.")

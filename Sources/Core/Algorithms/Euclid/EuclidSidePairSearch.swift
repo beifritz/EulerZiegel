@@ -1,11 +1,11 @@
 /// Seitenpaarsuche durch Skalieren primitiver Euklid-Paare.
-enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable {
+enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable, SearchesPrimitiveBricks {
     static let algorithm = BrickSearchAlgorithm.euclid
     static let mode = BrickSearchMode.sidePairs
     static let summary = "MN-Seitenpaare mit gemeinsamer Ziegelsuche"
     static let preparationPhase = "Primitive Seitenpaare erzeugen"
     static let searchPhase = "Skalieren und Suchen"
-    static var optionAxes: [BrickSearchOptionAxis] { EuclidOptions.axes + [BrickSelection.axis] }
+    static var optionAxes: [BrickSearchOptionAxis] { EuclidOptions.axes }
 
     /// Primitive Paare je Erzeugungsquelle.
     private struct PrimitivePairsWork: PrimitiveSourceWork {
@@ -48,16 +48,12 @@ enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable {
     /// - Returns: Anzahl der Seitenpaare, sofern gezählt, und Ziegel ohne festgelegte Reihenfolge.
     /// - Throws: CancellationError bei Task-Abbruch, sofern die Hooks ihn prüfen.
     static func searchSidePairs<H: SearchHooks>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, primitives: [LegPair], hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
-        switch configuration.option(BrickSelection.axis) {
-        case "all":
-            try SidePairTable.scan(largestEdges, source: EuclidScaledPairs(minimum: configuration.edges.lowerBound, largestEdges: largestEdges, primitives: primitives), hooks: hooks)
-        case "primitive":
-            try primitiveScan(minimum: configuration.edges.lowerBound, largestEdges: largestEdges, primitives: primitives, hooks: hooks)
-        case let value: preconditionFailure("Geprüfte Konfiguration mit unbekanntem bricks=\(value)")
-        }
+        configuration.primitiveOnly
+            ? try primitiveScan(minimum: configuration.edges.lowerBound, largestEdges: largestEdges, primitives: primitives, hooks: hooks)
+            : try SidePairTable.scan(largestEdges, source: EuclidScaledPairs(minimum: configuration.edges.lowerBound, largestEdges: largestEdges, primitives: primitives), hooks: hooks)
     }
 
-    /// Primitive Suche (`bricks=primitive`): skaliert die primitiven Paare in den Bereich;
+    /// Primitive Suche (`primitiveOnly`): skaliert die primitiven Paare in den Bereich;
     /// Skalierungen `k ≡ 2 (mod 4)` erzeugen eine Kathete `≡ 2 (mod 4)` und entfallen.
     /// - Parameters:
     ///   - minimum: Kleinste erlaubte Kathete.

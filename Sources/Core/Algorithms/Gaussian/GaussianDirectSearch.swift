@@ -6,11 +6,11 @@
 /// dritte Flächendiagonale zu prüfen. Die Tabelle mit einer Zeile je Kante, die die
 /// SidePairs-Suchwege für verstreut eintreffende Paare brauchen, entfällt; der
 /// Speicher je Bereich bleibt auf die Partner einer Kante begrenzt.
-enum GaussianDirectSearch: CountsTriplets, CountsFilterSteps {
+enum GaussianDirectSearch: CountsTriplets, CountsFilterSteps, SearchesPrimitiveBricks {
     static let algorithm = BrickSearchAlgorithm.gaussian
     static let mode = BrickSearchMode.direct
     static let summary = "Partner je Kante paarweise prüfen, ohne Seitenpaartabelle"
-    static var optionAxes: [BrickSearchOptionAxis] { GaussianOptions.axes + [BrickSelection.axis] }
+    static var optionAxes: [BrickSearchOptionAxis] { GaussianOptions.axes }
 
     /// Sucht in einem Bereich größter Kanten.
     /// - Parameters:
@@ -32,11 +32,9 @@ enum GaussianDirectSearch: CountsTriplets, CountsFilterSteps {
         let hooks: H
 
         func run<S: GaussianStrategy>(_ strategy: S.Type) throws -> RangeResult {
-            switch configuration.option(BrickSelection.axis) {
-            case "all": try scan(configuration: configuration, largestEdges: largestEdges, hooks: hooks, strategy: strategy, selection: AllBricks.self)
-            case "primitive": try scan(configuration: configuration, largestEdges: largestEdges, hooks: hooks, strategy: strategy, selection: PrimitiveBricks.self)
-            case let value: preconditionFailure("Geprüfte Konfiguration mit unbekanntem bricks=\(value)")
-            }
+            configuration.primitiveOnly
+                ? try scan(configuration: configuration, largestEdges: largestEdges, hooks: hooks, strategy: strategy, selection: PrimitiveBricks.self)
+                : try scan(configuration: configuration, largestEdges: largestEdges, hooks: hooks, strategy: strategy, selection: AllBricks.self)
         }
     }
 

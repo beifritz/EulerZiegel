@@ -132,8 +132,7 @@ private struct ScanStatus: View {
                 Text("Laufzeit: \(viewModel.elapsed, format: RunDurationFormat.style)")
                     .monospacedDigit()
             }
-            Toggle("Nur primitive Ziegel", isOn: $viewModel.onlyPrimitive)
-            Text("Ziegel: \(viewModel.brickCount, format: .number) sichtbar / \(viewModel.totalBrickCount, format: .number) insgesamt")
+            Text("Ziegel: \(viewModel.brickCount, format: .number)")
                 .monospacedDigit()
             if let tripletCount = viewModel.tripletCount {
                 Text("Tripel: \(tripletCount, format: .number)")
@@ -178,7 +177,7 @@ private struct BrickResultsTable: View {
             .frame(minHeight: 180)
             .overlay {
                 if viewModel.rows.isEmpty && !viewModel.isScanning {
-                    Text(viewModel.totalBrickCount == 0 ? "Keine Ergebnisse" : "Keine primitiven Ziegel im Ergebnis")
+                    Text("Keine Ergebnisse")
                         .foregroundStyle(.secondary)
                         .allowsHitTesting(false)
                 }
@@ -199,7 +198,6 @@ private struct BrickResultsTable: View {
             }
         }
         .onChange(of: pageIndex) { _, _ in viewModel.selectedBrick = nil }
-        .onChange(of: viewModel.onlyPrimitive) { _, _ in pageIndex = 0 }
         .onChange(of: viewModel.sortOrder) { _, _ in pageIndex = 0 }
         .onChange(of: viewModel.isScanning) { _, scanning in
             if scanning { pageIndex = 0 }
@@ -279,6 +277,11 @@ private struct ProfileEditor: View {
                     }
                     .help(axis.summary)
                 }
+                // Gilt für alle Suchwege; ohne Schnellpfad filtert der Core die volle Suche.
+                Toggle("Nur primitive Ziegel", isOn: $viewModel.profile.search.primitiveOnly)
+                    .help(path?.searchesPrimitiveBricks == false
+                          ? "Dieser Suchweg sucht alle Ziegel und filtert die primitiven heraus."
+                          : "Überspringt Kanten und Paare, die keinen primitiven Ziegel ergeben können.")
             }
             // Optionen gelten je Suchweg; beim Wechsel gelten wieder die Standards.
             .onChange(of: viewModel.profile.search.algorithm) { viewModel.profile.search.options = [:] }

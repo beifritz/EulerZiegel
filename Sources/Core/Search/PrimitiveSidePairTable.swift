@@ -1,4 +1,4 @@
-/// Seitenpaartabelle nur für primitive Ziegel (`bricks=primitive`).
+/// Seitenpaartabelle nur für primitive Ziegel (`primitiveOnly`).
 ///
 /// In einem primitiven Ziegel ist genau eine Kante ungerade, beide geraden sind durch 4
 /// teilbar. Die Paarquelle trägt deshalb keine Kathete `≡ 2 (mod 4)` ein. Jede Zeile führt
@@ -59,19 +59,13 @@ struct PrimitiveSidePairTable {
     }
 }
 
-/// Auswahl der gemeldeten Ziegel als Typ (Option `bricks`).
+/// Auswahl der gemeldeten Ziegel als Typ (`BrickSearchConfiguration.primitiveOnly`).
 protocol BrickSelectionRule {
     /// Ob nur primitive Ziegel gesucht werden.
     static var primitiveOnly: Bool { get }
 }
 
-/// Alle Ziegel einschließlich Vielfacher (Standard, `bricks=all`).
+/// Alle Ziegel einschließlich Vielfacher (Standard).
 enum AllBricks: BrickSelectionRule { static let primitiveOnly = false }
-/// Nur primitive Ziegel (`bricks=primitive`); nutzt Paritätseigenschaften zum Überspringen.
+/// Nur primitive Ziegel; nutzt Paritätseigenschaften zum Überspringen.
 enum PrimitiveBricks: BrickSelectionRule { static let primitiveOnly = true }
-
-/// Optionsachse der Ziegelauswahl.
-enum BrickSelection {
-    static let axis = BrickSearchOptionAxis(key: "bricks", values: ["all", "primitive"], defaultValue: "all",
-                                            summary: "Alle Ziegel oder nur primitive (überspringt a ≡ 2 mod 4, prüft je Kante nur ungerade × gerade)")
-}

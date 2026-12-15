@@ -64,6 +64,9 @@ protocol CountsTriplets: SearchPath {}
 protocol UsesSidePairTable: SearchPath {}
 /// Fähigkeit: meldet Filterschritte (Add-on `filterStatistics`).
 protocol CountsFilterSteps: SearchPath {}
+/// Fähigkeit: sucht bei `primitiveOnly` selbst nur primitive Ziegel (Schnellpfad);
+/// sonst filtert `SearchDispatcher` die Treffer je Bereich.
+protocol SearchesPrimitiveBricks: SearchPath {}
 
 extension SearchPath {
     static var optionAxes: [BrickSearchOptionAxis] { [] }
@@ -96,6 +99,7 @@ extension SearchPath {
         if Self.self is any UsesSidePairTable.Type { addOns.insert(.sidePairCapacity) }
         if Self.self is any CountsFilterSteps.Type { addOns.insert(.filterStatistics) }
         return BrickSearchPath(algorithm: algorithm, mode: mode, summary: summary, options: optionAxes, addOns: addOns,
+                               searchesPrimitiveBricks: Self.self is any SearchesPrimitiveBricks.Type,
                                preparationPhase: preparationPhase, searchPhase: searchPhase)
     }
 }

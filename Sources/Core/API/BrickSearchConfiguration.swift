@@ -55,6 +55,10 @@ public struct BrickSearchConfiguration: Sendable {
     public let mode: BrickSearchMode
     /// Vollständige Optionen des Suchwegs; jede Achse hat genau einen Wert.
     public let options: BrickSearchOptions
+    /// Ob nur primitive Ziegel (ggT = 1) gemeldet werden. Suchwege mit eigenem Schnellpfad
+    /// überspringen dafür Kanten und Paare; die übrigen filtern ihre Treffer je Bereich.
+    /// Gehört nicht zur Ergebnisreihe, weil die Ablage ohnehin nur primitive Ziegel speichert.
+    public let primitiveOnly: Bool
     /// Maximale Anzahl gleichzeitig berechneter Bereiche.
     public var workers: Int { parallel.maximumConcurrentTasks }
     /// Anzahl größter Kanten pro Bereich.
@@ -75,6 +79,7 @@ public struct BrickSearchConfiguration: Sendable {
     ///   - rangeSize: Positive Anzahl größter Kanten pro Bereich.
     ///   - selection: Bereiche größter Kanten innerhalb von `start...end`, aufsteigend und
     ///     disjunkt (angrenzend erlaubt); nil sucht den gesamten Bereich.
+    ///   - primitiveOnly: Nur primitive Ziegel melden.
     /// - Throws: BrickSearchError bei ungültigen Werten, unbekannten Optionen oder fehlendem Suchweg.
     public init(
         from start: Edge, to end: Edge,
@@ -82,7 +87,8 @@ public struct BrickSearchConfiguration: Sendable {
         mode: BrickSearchMode = Self.defaultMode,
         options: BrickSearchOptions = [:],
         workers: Int = Self.defaultWorkers, rangeSize: Int = Self.defaultRangeSize,
-        selection: [ClosedRange<Edge>]? = nil
+        selection: [ClosedRange<Edge>]? = nil,
+        primitiveOnly: Bool = false
     ) throws {
         guard start >= 1, end >= start, end <= EulerCore.maximumEdge else {
             throw BrickSearchError.invalidEdgeRange
@@ -103,6 +109,7 @@ public struct BrickSearchConfiguration: Sendable {
         self.algorithm = algorithm
         self.mode = mode
         self.options = try path.resolve(options)
+        self.primitiveOnly = primitiveOnly
         self.parallel = parallel
     }
 

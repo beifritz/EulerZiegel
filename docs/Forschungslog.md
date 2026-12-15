@@ -43,6 +43,12 @@ Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Bewei
   Bis 10 Mio., 1 Worker: 6,680 → 5,588 s (−16,3 %), langsamer als Gauß direct primitiv
   (4,64 s), weil die Partner einer Kante ohnehin zusammen anfallen und die Tabelle nur
   Aufwand hinzufügt. Euklid nach dem Auslagern der Tabelle unverändert (2,008 / 1,993 s).
+- Entscheidung [VI]: Statt der Suchweg-Option `bricks` gilt eine globale Sucheinstellung
+  `primitiveOnly` (Profil `search.primitiveOnly`, CLI `--primitive on|off`, GUI ein Schalter
+  bei den Sucheinstellungen), Standard `true`. Wege mit Schnellpfad (`SearchesPrimitiveBricks`)
+  suchen selbst primitiv, die übrigen filtern je Bereich im Dispatcher. Die Einstellung gehört
+  nicht zur Ergebnisreihe; der Ansichtsfilter der GUI und die Schema-Migration entfallen.
+  Bis 20.000 liefert Brute Force 29 primitive von 320 Ziegeln.
 
 ## 2026-12-15 – Deployment-Ziel macOS 15 (Release)
 

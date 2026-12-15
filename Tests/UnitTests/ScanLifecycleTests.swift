@@ -97,6 +97,7 @@ struct ScanLifecycleTests {
     func tableSorting() async throws {
         let model = ScanViewModel()
         model.profile.run.ranges = [.init(start: 1, end: 1000)]
+        model.profile.search.primitiveOnly = false
         model.scan()
         await model.scanTask?.value
         let expected = try BruteForceDirectSearch.scan(from: 1, to: 1000, filters: [])
@@ -258,48 +259,6 @@ func bufferedRowsArePublished() async throws {
     #expect(model.rows.map(\.brick) == [first, second, third])
     #expect(model.totalBrickCount == 3)
     #expect(model.progress == 1)
-}
-
-@Test("Ansichtsfilter erhält Ergebnis, Profil und Sortierung und bereinigt die Auswahl")
-@MainActor
-func primitiveResultFilter() async throws {
-    let primitive = Brick(uncheckedA: 240, b: 117, c: 44)
-    let scaled = Brick(uncheckedA: 480, b: 234, c: 88)
-    let model = ScanViewModel { _ in [primitive, scaled] }
-    model.scan()
-    await model.scanTask?.value
-    let profile = try model.makeProfile()
-    model.sortOrder = [KeyPathComparator(\BrickRow.a, order: .reverse)]
-    model.selectedBrick = scaled
-    model.onlyPrimitive = true
-    #expect(model.rows.map(\.brick) == [primitive])
-    #expect(model.totalBrickCount == 2)
-    #expect(model.brickCount == 1)
-    #expect(model.selectedBrick == nil)
-    #expect(try model.makeProfile() == profile)
-    model.selectedBrick = primitive
-    model.onlyPrimitive = false
-    #expect(model.rows.map(\.brick) == [scaled, primitive])
-    #expect(model.selectedBrick == primitive)
-    model.onlyPrimitive = true
-    model.scan()
-    #expect(model.selectedBrick == nil)
-    #expect(model.totalBrickCount == 0)
-    await model.scanTask?.value
-    #expect(model.rows.map(\.brick) == [primitive])
-}
-
-@Test("Primitivfilter darf ein nichtleeres Gesamtergebnis vollständig ausblenden")
-@MainActor
-func primitiveFilterEmptyView() async {
-    let model = ScanViewModel { _ in [Brick(uncheckedA: 480, b: 234, c: 88)] }
-    model.onlyPrimitive = true
-    model.scan()
-    await model.scanTask?.value
-    #expect(model.rows.isEmpty)
-    #expect(model.totalBrickCount == 1)
-    model.onlyPrimitive = false
-    #expect(model.brickCount == 1)
 }
 
 @Test("Ziegeldetails berechnen Volumen ohne Int-Überlauf und endliche Diagonalen")

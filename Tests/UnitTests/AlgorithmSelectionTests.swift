@@ -135,8 +135,8 @@ struct AlgorithmSelectionTests {
             try BrickSearchConfiguration(from: 1, to: 240, algorithm: .bruteForce, options: ["parity": "maybe"])
         }
         let gauss = try BrickSearchConfiguration(from: 1, to: 240, algorithm: .gaussian, options: ["masks": "all"])
-        #expect(gauss.options == ["masks": "all", "factors": "sieve", "bricks": "all"])
-        #expect(try BrickSearchConfiguration(from: 1, to: 240).options == ["generator": "mn", "bricks": "all"])
+        #expect(gauss.options == ["masks": "all", "factors": "sieve"])
+        #expect(try BrickSearchConfiguration(from: 1, to: 240).options == ["generator": "mn"])
     }
 
     @Test(arguments: [1, 3]) func explicitAlgorithmCancellation(workers: Int) async throws {
@@ -222,11 +222,11 @@ struct CapabilityTests {
         let general: Set<BrickSearchAddOn> = [.cancellation, .progress, .signposts]
         let expected: [(BrickSearchAlgorithm, BrickSearchMode, [String], Set<BrickSearchAddOn>)] = [
             (.euclid, .direct, ["generator"], general.union([.tripletCount])),
-            (.euclid, .sidePairs, ["generator", "bricks"], general.union([.tripletCount, .sidePairCapacity])),
+            (.euclid, .sidePairs, ["generator"], general.union([.tripletCount, .sidePairCapacity])),
             (.bruteForce, .direct, ["parity", "residues"], general.union([.filterStatistics])),
             (.bruteForce, .sidePairs, ["parity", "residues"], general.union([.tripletCount, .sidePairCapacity, .filterStatistics])),
-            (.gaussian, .direct, ["masks", "factors", "bricks"], general.union([.tripletCount, .filterStatistics])),
-            (.gaussian, .sidePairs, ["masks", "factors", "bricks"], general.union([.tripletCount, .sidePairCapacity, .filterStatistics]))
+            (.gaussian, .direct, ["masks", "factors"], general.union([.tripletCount, .filterStatistics])),
+            (.gaussian, .sidePairs, ["masks", "factors"], general.union([.tripletCount, .sidePairCapacity, .filterStatistics]))
         ]
         #expect(BrickSearchPath.all.map(\.id) == expected.map { "\($0.0.rawValue)/\($0.1.rawValue)" })
         for (algorithm, mode, keys, addOns) in expected {
@@ -260,7 +260,7 @@ struct CapabilityTests {
         let configuration = try BrickSearchConfiguration(from: 44, to: 500, algorithm: .gaussian, mode: .direct, options: ["factors": "trial"], workers: 2, rangeSize: 100)
         let contract = configuration.contract
         #expect(contract.path == "gaussian/direct")
-        #expect(contract.options == ["masks": "half", "factors": "trial", "bricks": "all"])
+        #expect(contract.options == ["masks": "half", "factors": "trial"])
         #expect(contract.edges == 44...500)
         #expect(!contract.coreVersion.isEmpty)
         let decoded = try JSONDecoder().decode(BrickSearchContract.self, from: JSONEncoder().encode(contract))

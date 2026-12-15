@@ -10,6 +10,9 @@ enum SearchDispatcher {
         guard let path = SearchPaths.type(algorithm: configuration.algorithm, mode: configuration.mode) else {
             preconditionFailure("Geprüfte Konfiguration ohne Suchweg")
         }
-        return try path.prepare(configuration, addOns: addOns)
+        let worker = try path.prepare(configuration, addOns: addOns)
+        // Ohne Schnellpfad: volle Suche, primitive Ziegel einmal je Bereich herausfiltern.
+        guard configuration.primitiveOnly && !(path is any SearchesPrimitiveBricks.Type) else { return worker }
+        return { range in try await worker(range).onlyPrimitive() }
     }
 }

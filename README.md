@@ -86,9 +86,13 @@ Verfahren hat eigene Achsen; der Core beschreibt sie (`BrickSearchPath`), und
   Direktsuche über Schrittweiten), `residues=off|on` (Quadratreste modulo 16).
 - Gauß: `masks=half|all` (eine Maske je Komplementpaar oder alle) und
   `factors=sieve|trial` (segmentiertes Sieb oder Probedivision).
-- Euklid side-pairs, Gauß direct und side-pairs: `bricks=all|primitive` (alle Ziegel
-  oder nur primitive; überspringt Katheten `≡ 2 (mod 4)` und prüft je Kante nur Paare
-  mit genau einer ungeraden Kante).
+
+`--primitive on|off` (Standard `on`) gilt für alle Suchwege: nur primitive Ziegel
+(ggT der Kanten 1). Euklid side-pairs und beide Gauß-Wege haben dafür einen Schnellpfad:
+Sie überspringen Katheten `≡ 2 (mod 4)` und prüfen je Kante nur Paare mit genau einer
+ungeraden Kante. Die übrigen Wege suchen alle Ziegel und filtern; `--capabilities` zeigt
+das in der Spalte `primitiv`. Die Einstellung gehört nicht zur Ergebnisreihe, weil die
+Ablage ohnehin nur primitive Ziegel speichert.
 
 Optionen verändern nie die gefundenen Ziegel, nur den Weg dorthin. Eine Option,
 die der Suchweg nicht kennt, ist ein Fehler. `gaussian/direct` braucht weniger
@@ -177,12 +181,11 @@ Ergebnis erhalten. Ein sofortiger Neustart bleibt gegen verspätete Abschlüsse 
 Während der Suche sind Bearbeitung und Dateiaktionen gesperrt. Die Tabelle zeigt Kanten a/b/c,
 ist numerisch über Spaltenköpfe sortierbar und behält die Sortierwahl beim nächsten
 Lauf. Ab mehr als 1.000 sichtbaren Ziegeln wird die Tabelle seitenweise angezeigt;
-Erste, Zurück, Weiter und Letzte blättern durch alle gefilterten Ergebnisse.
-Sortierung und Primitivfilter gelten für das gesamte Ergebnis. Beim Seitenwechsel
+Erste, Zurück, Weiter und Letzte blättern durch alle Ergebnisse.
+Die Sortierung gilt für das gesamte Ergebnis. Beim Seitenwechsel
 wird die Auswahl aufgehoben; ein neuer Lauf leert Ergebnisse und Auswahl.
-„Nur primitive Ziegel“ filtert die Ansicht nach dem gemeinsamen ggT der drei
-Kanten; die Anzeige unterscheidet sichtbare und insgesamt gefundene Ziegel.
-Der Ansichtsfilter gehört nicht zum Suchprofil. Eine ausgewählte Zeile zeigt
+„Nur primitive Ziegel“ steht bei den Sucheinstellungen (Profilfeld
+`search.primitiveOnly`, wie `--primitive`). Eine ausgewählte Zeile zeigt
 Primitivität, Kantenverhältnisse und Volumen (exakt mit `Decimal` im zulässigen
 Suchbereich). Aufklappbare Diagonalen sind Näherungswerte, keine Prüfung auf
 ganzzahlige Raumdiagonalen.
@@ -237,7 +240,7 @@ setzen die Schemes `EulerZiegelCLI` und `EulerZiegelCLI (Release)` sie auf die
 Dev-Datenbank `$(PROJECT_DIR)/Daten/dev.sqlite` (von git ausgenommen); im Terminal z. B.
 `export EULERZIEGEL_STORE="$PWD/Daten/dev.sqlite"` im Projektordner. Eine Datenbank enthält beliebig viele Ergebnisreihen aus
 Suchweg, vollständigen Optionen und globaler Untergrenze (z. B.
-`euclid/side-pairs bricks=all,generator=mn ab 1`). Eine größere Obergrenze setzt eine Reihe
+`euclid/side-pairs generator=mn ab 1`). Eine größere Obergrenze setzt eine Reihe
 fort; ein anderer Suchweg, andere Optionen oder eine andere Untergrenze bilden eine
 neue Reihe. Je Lauf stehen Kennung, Art (`search`/`check`), Profilname, Suchvertrag
 (mit Core-Version), Git-Stand des Builds, Start, Dauer und Status (`running`,
@@ -259,11 +262,9 @@ Bereich mit den Ziegeln, Zusammenfassung `Prüfung: X Bereiche, Y übereinstimme
 Z abweichend`; Exit-Code 1 bei Abweichung. Abgebrochene Prüfläufe lassen sich
 fortsetzen.
 
-Schema (Version 4 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
-Spaltennamen und Typen auch für MariaDB gewählt, Fremdschlüssel aktiv). Schema 3 wird
-beim Öffnen migriert (Option `bricks=all` in Reihen und Läufen der Wege mit dieser
-Achse). Dateien der früheren Einzelablage (Schema 1 und 2) werden abgelehnt und neu
-gerechnet:
+Schema (Version 3 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
+Spaltennamen und Typen auch für MariaDB gewählt, Fremdschlüssel aktiv). Dateien der
+früheren Einzelablage (Schema 1 und 2) werden abgelehnt und neu gerechnet:
 
 | Tabelle | Inhalt |
 |---|---|
@@ -320,6 +321,7 @@ größten Kante, z. B. `[{ "start": 201, "end": 300 }, { "start": 801, "end": 10
 Das optionale `run.minEdge` (Standard 1) begrenzt die kleinste Kante.
 Eine fehlende `note` ist leer; sie lässt sich in der GUI mehrzeilig bearbeiten.
 Fehlende `options` bzw. Achsen erhalten ihren Standard, fehlende `workers` und `rangeSize` 1 und 100.000.
+Ein fehlendes `search.primitiveOnly` bedeutet `true`; geschrieben wird es nur als `false`.
 Die GUI bearbeitet die Bereiche als Text wie bei `--ranges` (`1-1000,5001-6000`).
 Ein fehlender Block `addOns` und fehlende Felder darin bedeuten `true`;
 `sidePairCapacity` erhält 4, `filterStatistics` und `signposts` erhalten `false`.
