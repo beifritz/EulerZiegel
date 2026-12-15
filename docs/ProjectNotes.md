@@ -15,8 +15,8 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
-1. Coverage-Lauf über die Unit-Tests: Zweige finden, die nur Tests durchlaufen
-   (Ergänzung zur Symbolanalyse „Zombies“).
+1. [CA] Über die vier internen Kandidaten aus dem
+   [Coverage-Vergleich](Experimente/CoverageZweige.md) entscheiden.
 2. Danach Meilenstein 0.7.0 nach `main` (Ablauf laut AGENTS.md).
 
 ## Backlog
