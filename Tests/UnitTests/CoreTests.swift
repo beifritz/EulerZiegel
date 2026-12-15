@@ -43,7 +43,7 @@ func searchAll(_ configuration: BrickSearchConfiguration) async throws -> TestSe
 // Referenzaufruf der direkten Brute Force ohne Add-ons.
 extension BruteForceDirectSearch {
     static func scan(from lowerBound: Edge, to upperBound: Edge, filters: FilterSet) throws -> [Brick] {
-        try scan(from: lowerBound, to: upperBound, options: filters.options, hooks: NoHooks())
+        try scan(from: lowerBound, to: upperBound, options: filters.options, largestEdges: lowerBound...upperBound, hooks: NoHooks())
     }
 }
 
@@ -175,7 +175,7 @@ func streamingDoesNotWaitForGroup() async throws {
             return RangeResult(largestEdgeRange: range, bricks: [])
         }
     }
-    var iterator = EulerCore.batches(config, makeWorker: makeWorker).makeAsyncIterator()
+    var iterator = RangeExecutor.batches(config, makeWorker: makeWorker).makeAsyncIterator()
     let first = try await iterator.next()
     #expect(first?.edges == 2...2)
     await gate.release()

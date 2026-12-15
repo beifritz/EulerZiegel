@@ -58,6 +58,5 @@ struct RuntimeHooks: SearchHooks {
     /// Die Filterstatistik liegt in `FilterCountingHooks`; hier entfällt jede Prüfung.
     @inline(__always) func countFilter(_ event: FilterEvent) {}
     @inline(__always) func countFilter(_ event: FilterEvent, times: Int) {}
-    @inline(__always) var filterStatistics: BrickSearchFilterStatistics? { nil }
     @inline(__always) var countsFilterSteps: Bool { false }
 }

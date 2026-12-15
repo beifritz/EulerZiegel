@@ -15,7 +15,7 @@ enum BruteForceSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSt
     /// - Parameters:
     ///   - configuration: Globale Suchgrenzen und Einstellungen; Filter gehören zum Suchvertrag.
     ///   - largestEdges: Bereich der größten Kante.
-    ///   - hooks: Add-ons; `NoHooks` ergibt die Grundfunktion. Enthält danach die Filterstatistik.
+    ///   - hooks: Add-ons des Bereichs. Nur `FilterCountingHooks` liefert die Filterstatistik.
     /// - Returns: Anzahl der Seitenpaare, sofern gezählt, und Ziegel ohne festgelegte Reihenfolge.
     /// - Throws: CancellationError bei Task-Abbruch, sofern die Hooks ihn prüfen.
     static func searchSidePairs<H: SearchHooks>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {

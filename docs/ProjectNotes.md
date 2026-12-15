@@ -15,9 +15,7 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
-1. [CA] Über die vier internen Kandidaten aus dem
-   [Coverage-Vergleich](Experimente/CoverageZweige.md) entscheiden.
-2. Danach Meilenstein 0.7.0 nach `main` (Ablauf laut AGENTS.md).
+1. Meilenstein 0.7.0 nach `main` (Ablauf laut AGENTS.md).
 
 ## Backlog
 

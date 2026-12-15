@@ -4,7 +4,7 @@ flowchart TD
     FilterWorker["CountsFilterSteps.makeFilterCountingWorker<br/>Alle außer Euklid direkt"]
     NoHooks["NoHooks"]
     Runtime["RuntimeHooks<br/>Abbruch, Fortschritt, Tripelzahl, Reservierung"]
-    Counting["FilterCountingHooks<br/>Umhüllt RuntimeHooks und zählt Filterschritte<br/>FilterCounter: Zählerfeld je FilterEvent"]
+    Counting["FilterCountingHooks<br/>Umhüllt RuntimeHooks und liefert die Filterstatistik<br/>FilterCounter: Zählerfeld je FilterEvent"]
     Scan["scanRange&lt;H: SearchHooks&gt;<br/>Je Hook-Typ spezialisiert"]
     Executor["RangeExecutor<br/>Optionale Signposts prepare und range"]
     Result["RangeResult<br/>Filterstatistik bei aktivem FilterCountingHooks"]

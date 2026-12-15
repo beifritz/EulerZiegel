@@ -1,4 +1,5 @@
 import Foundation
+import SQLite3
 import Testing
 @testable import EulerZiegelCore
 
@@ -24,6 +25,69 @@ struct BrickSearchCheckTests {
 
         let both = BrickSearchCheck(edges: 1...300, stored: [first], found: [second])
         #expect(both.missing == [second] && both.extra == [first])
+    }
+}
+
+/// Gespeicherte Prüfdaten einschließlich der separat abgelegten Abweichungen.
+private struct CheckRecord {
+    let id: Int64
+    let edges: ClosedRange<Edge>
+    let result: String
+    let stored: Int
+    let missingCount: Int
+    let extraCount: Int
+    var missing: [Brick] = []
+    var extra: [Brick] = []
+}
+
+/// Liest Prüfläufe unabhängig vom produktiven Speicherzugriff.
+/// - Parameters:
+///   - url: Bestehende Testdatenbank.
+///   - series: Name der geprüften Reihe.
+/// - Returns: Ein Eintrag je Prüfung in Ablagereihenfolge.
+/// - Throws: Bei SQLite-Fehlern oder ungültigen Ziegeln.
+private func storedChecks(_ url: URL, series: String) throws -> [CheckRecord] {
+    var db: OpaquePointer?
+    defer { sqlite3_close(db) }
+    guard sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else {
+        throw BrickSearchStoreError.inconsistent("Prüfdatenbank nicht lesbar")
+    }
+    let sql = """
+        SELECT c.id, c.start_edge, c.end_edge, c.result, c.stored, c.missing, c.extra,
+               d.kind, d.a, d.b, d.c
+        FROM checks c JOIN series s ON s.id = c.series_id
+        LEFT JOIN check_differences d ON d.check_id = c.id
+        WHERE s.name = ? ORDER BY c.id, d.a, d.b, d.c
+        """
+    var statement: OpaquePointer?
+    defer { sqlite3_finalize(statement) }
+    guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK,
+          sqlite3_bind_text(statement, 1, series, -1, unsafeBitCast(-1, to: sqlite3_destructor_type.self)) == SQLITE_OK else {
+        throw BrickSearchStoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
+    }
+    func number(_ column: Int32) -> Int { Int(sqlite3_column_int64(statement, column)) }
+    var records: [CheckRecord] = []
+    while true {
+        switch sqlite3_step(statement) {
+        case SQLITE_DONE:
+            return records
+        case SQLITE_ROW:
+            let id = sqlite3_column_int64(statement, 0)
+            if records.last?.id != id {
+                records.append(CheckRecord(id: id, edges: number(1)...number(2),
+                                           result: String(cString: sqlite3_column_text(statement, 3)),
+                                           stored: number(4), missingCount: number(5), extraCount: number(6)))
+            }
+            guard let kind = sqlite3_column_text(statement, 7) else { continue }
+            let difference = try brick(number(8), number(9), number(10))
+            switch String(cString: kind) {
+            case "missing": records[records.count - 1].missing.append(difference)
+            case "extra": records[records.count - 1].extra.append(difference)
+            default: throw BrickSearchStoreError.inconsistent("Unbekannte Abweichung")
+            }
+        default:
+            throw BrickSearchStoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
+        }
     }
 }
 
@@ -74,7 +138,7 @@ struct StoredCheckTests {
         #expect(runs.filter { $0.checkedSeries == series }.count == 4)
         #expect(runs.allSatisfy { $0.status == .finished })
         #expect(try store.series().first?.checkedRanges == 15)
-        #expect(try store.checks(series: series).count == 25)
+        #expect(try storedChecks(url, series: series).count == 25)
     }
 
     @Test("Fehlender Fund im Bestand wird als Abweichung mit dem Ziegel abgelegt")
@@ -90,10 +154,40 @@ struct StoredCheckTests {
         #expect(results.filter { !$0.isMatch }.map(\.edges) == [201...300])
         #expect(results.first { !$0.isMatch }?.missing == [expected])
 
-        let stored = try BrickStoreSQLite(url: url).checks(series: series)
-        #expect(stored.map(\.check) == results)
+        let stored = try storedChecks(url, series: series)
+        #expect(stored.count == results.count)
+        for (row, result) in zip(stored, results) {
+            #expect(row.edges == result.edges)
+            #expect(row.result == (result.isMatch ? "matched" : "mismatch"))
+            #expect(row.stored == result.stored)
+            #expect(row.missingCount == result.missing.count && row.missing == result.missing)
+            #expect(row.extraCount == result.extra.count && row.extra == result.extra)
+        }
         // Der abweichende Bereich bleibt ungeprüft und wird beim nächsten Lauf erneut verglichen.
         #expect(try await check(url, series, gauss).map(\.edges) == [201...300])
+    }
+
+    @Test("Fehlende und überzählige Ziegel bleiben derselben Prüfung zugeordnet")
+    func mixedDifferences() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let series = try await storeEuclid(url, to: 300)
+        try manipulate(url, "DELETE FROM findings WHERE a = 275")
+        let store = try BrickStoreSQLite(url: url)
+        let checker = try BrickSearchConfiguration(from: 1, to: 300, algorithm: .gaussian)
+        let run = BrickSearchRun(profileName: "Prüfung", contract: checker.contract, checkedSeries: series)
+        let extra = try brick(240, 117, 44)
+        let missing = try brick(275, 252, 240)
+        try store.begin(run)
+        try store.record(BrickSearchCheck(edges: 201...300, stored: [extra], found: [missing]), run: run.id)
+        try store.finish(run: run.id, seconds: 0, status: .finished)
+
+        let rows = try storedChecks(url, series: series)
+        #expect(rows.count == 1)
+        let row = try #require(rows.first)
+        #expect(row.result == "mismatch" && row.stored == 1)
+        #expect(row.missingCount == 1 && row.missing == [missing])
+        #expect(row.extraCount == 1 && row.extra == [extra])
     }
 
     @Test("Prüfung derselben Reihe wird gekennzeichnet")
@@ -147,7 +241,7 @@ struct StoredCheckTests {
         }
         let store = try BrickStoreSQLite(url: url)
         #expect(try store.runs().last?.status == .cancelled)
-        #expect(try store.checks(series: series).count == 3)
+        #expect(try storedChecks(url, series: series).count == 3)
         #expect(try await check(url, series, gauss).count == 7)
     }
 

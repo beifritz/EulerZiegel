@@ -179,7 +179,7 @@ private actor WorkerProbe {
 func boundedWorkers() async throws {
     let config = try BrickSearchConfiguration(from: 1, to: 3, algorithm: .bruteForce, workers: 3, rangeSize: 1)
     let probe = WorkerProbe(threshold: 3)
-    let stream = EulerCore.batches(config, makeWorker: {
+    let stream = RangeExecutor.batches(config, makeWorker: {
         { range in
             await probe.enter()
             await probe.waitUntilStarted()
@@ -216,7 +216,7 @@ func batchCancellationStopsWorker() async throws {
     let config = try BrickSearchConfiguration(from: 1, to: 10, workers: 1, rangeSize: 1)
     let probe = BatchCancellationProbe()
     let task = Task {
-        let stream = EulerCore.batches(config, makeWorker: {
+        let stream = RangeExecutor.batches(config, makeWorker: {
             { range in
                 await probe.markStarted()
                 do {
@@ -243,7 +243,7 @@ private enum BatchTestError: Error { case workerFailed }
 @Test("Fehler eines Batch-Workers werden weitergegeben")
 func batchWorkerError() async throws {
     let config = try BrickSearchConfiguration(from: 1, to: 2, workers: 2, rangeSize: 1)
-    let stream = EulerCore.batches(config, makeWorker: {
+    let stream = RangeExecutor.batches(config, makeWorker: {
         { _ in throw BatchTestError.workerFailed }
     })
     await #expect(throws: BatchTestError.self) {
@@ -453,10 +453,9 @@ struct FilterStatisticsTests {
         let configuration = try BrickSearchConfiguration(from: 44, to: 1_200, algorithm: .bruteForce, options: filters.options)
         let plain = RuntimeHooks()
         let base = try BruteForceSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 300...1_200, hooks: plain)
-        #expect(plain.filterStatistics == nil)
         let counting = FilterCountingHooks(RuntimeHooks())
         let result = try BruteForceSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 300...1_200, hooks: counting)
-        let statistics = try #require(counting.filterStatistics)
+        let statistics = counting.filterStatistics
         #expect(result.bricks.sorted() == base.bricks.sorted())
         #expect(statistics.candidates == statistics.parityRejected + statistics.residueRejected + statistics.squareChecks)
         #expect(statistics.hits - statistics.primitiveSkippedPairs == result.sidePairCount)
@@ -468,8 +467,8 @@ struct FilterStatisticsTests {
     func direct(filters: FilterSet) throws {
         let base = try BruteForceDirectSearch.scan(from: 44, to: 700, filters: filters)
         let counting = FilterCountingHooks(RuntimeHooks())
-        let bricks = try BruteForceDirectSearch.scan(from: 44, to: 700, options: filters.options, hooks: counting)
-        let statistics = try #require(counting.filterStatistics)
+        let bricks = try BruteForceDirectSearch.scan(from: 44, to: 700, options: filters.options, largestEdges: 44...700, hooks: counting)
+        let statistics = counting.filterStatistics
         #expect(bricks.sorted() == base.sorted())
         // Per Schrittweite übersprungene Paare zählen als Kandidat und Paritätsablehnung.
         #expect(statistics.candidates == statistics.parityRejected + statistics.residueRejected + statistics.squareChecks)
@@ -482,8 +481,8 @@ struct FilterStatisticsTests {
     func directParityCandidates() throws {
         func statistics(_ options: BrickSearchOptions) throws -> BrickSearchFilterStatistics {
             let counting = FilterCountingHooks(RuntimeHooks())
-            _ = try BruteForceDirectSearch.scan(from: 1, to: 2_000, options: options, hooks: counting)
-            return try #require(counting.filterStatistics)
+            _ = try BruteForceDirectSearch.scan(from: 1, to: 2_000, options: options, largestEdges: 1...2_000, hooks: counting)
+            return counting.filterStatistics
         }
         // Zahlen wie mit der CLI: `--ranges 1-2000 --option residues=on [--option parity=on]`.
         let plain = try statistics(["residues": "on"])

@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Vier interne Testhilfen bereinigt [VI]. Brute Force direkt erhält immer einen
+  Bereich. Tests mit eigenen Workern verwenden `RangeExecutor.batches` direkt.
+  Nur `FilterCountingHooks` liefert die Statistik. Die SQLite-Tests lesen
+  Prüfergebnisse und Abweichungen unabhängig vom produktiven Speicherzugriff.
+
 - Coverage der 429 Unit-Tests mit 144 CLI-Aufrufen verglichen. Vier interne Stellen
   mit ausschließlich Testaufrufern identifiziert. [Befund und Skript](docs/Experimente/CoverageZweige.md)
   dokumentieren die Abgrenzung zu GUI, öffentlicher API und Fehlerpfaden.
