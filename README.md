@@ -154,10 +154,17 @@ Im Scheme `EulerZiegelApp` die App starten; `EulerZiegelApp (Release)` startet
 sie mit der optimierten Release-Konfiguration. In der Seitenleiste ist „Scan“
 vorausgewählt. Rechts erscheinen das Suchformular und die Ergebnisse.
 
-Unter „Reihen“ öffnet „Datenbank öffnen…“ eine vorhandene `.sqlite`-Datei.
-Die Tabelle zeigt je Reihe den Namen, die Anzahl der Bereiche, die größte
+Unter „Reihen“ und „Läufe“ lässt sich über „Datenbank öffnen…“ eine vorhandene
+`.sqlite`-Datei auswählen. Die Tabelle unter „Reihen“ zeigt je Reihe den Namen, die Anzahl der Bereiche, die größte
 abgedeckte Kante, die Anzahl der Ziegel und die Anzahl geprüfter Bereiche.
 Bei einer Reihe ohne abgedeckte Bereiche steht „–“ für die größte Kante.
+
+Unter „Läufe“ stehen die neuesten Such- und Prüfläufe oben. Die Tabelle zeigt
+Start, Profil, Reihe, Bereich, Dauer in Minuten und Sekunden, Status und Art.
+Die Symbole bedeuten abgeschlossen (✓), abgebrochen (⚠), fehlgeschlagen (✗)
+und laufend (…). Eine fehlende Dauer erscheint als „–“. Nach Auswahl einer
+Zeile lassen sich die Laufdetails unter der Tabelle lesen und kopieren.
+
 Die Datenbank bleibt beim Wechsel zu „Scan“ geöffnet. Scans laufen weiterhin
 unabhängig von der Ablage.
 

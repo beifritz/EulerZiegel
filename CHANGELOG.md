@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Die Mindestbreite des App-Fensters beträgt für die Tabellen 1.980 Punkte.
+
+- „Läufe“ zeigt gespeicherte Such- und Prüfläufe mit Status und Dauer an.
+  Die Auswahl einer Zeile zeigt UUID, Core-Version, Git-Stand, Suchweg,
+  Optionen und bei Prüfungen die geprüfte Reihe.
+
 - Die macOS-App öffnet unter „Reihen“ auf Anfrage eine SQLite-Ablage und zeigt
   Abdeckung, Ziegelzahl und Prüfstand je Reihe. Scheitert ein Wechsel, bleibt
   die bisherige Ablage mit ihren Daten erhalten.

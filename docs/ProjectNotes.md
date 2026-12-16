@@ -17,32 +17,10 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
 ### GUI-Umbau: NavigationSplitView-Cockpit [CA]
 
-**Schritt 3 – Läufe-Liste**
-
-Voraussetzungen lesen: `BrickSearchStore.swift` (`BrickSearchRun`, `BrickSearchRunStatus`),
-`BrickStoreSQLite.swift` (`runs()`).
-
-1. Sidebar erhält einen dritten Eintrag „Läufe" (neuer `AppDestination`-Case).
-2. Neuer View `RunsListView(viewModel: StoreViewModel)` in `Sources/GUI`:
-   - Tabelle mit einer Zeile je `BrickSearchRun` aus `storeViewModel.runs`,
-     neueste zuerst (nach `startedAt` absteigend):
-     Start (`startedAt`, formatiert), Profilname (`profileName`), Reihe
-     (aus `contract.series` gekürzt auf Suchweg und Optionen), Bereich
-     (`contract.edges`), Dauer (`seconds`, formatiert als `m:ss` oder `–`),
-     Status (`status`: `finished` ✓, `cancelled` ⚠, `failed` ✗, `running` …),
-     Art (`checkedSeries == nil` → „Suche", sonst „Prüfung").
-   - Leer-Zustand analog zu `SeriesListView`.
-   - Auswahl einer Zeile zeigt in einem `GroupBox`-Bereich darunter die vollständigen
-     Laufdetails: UUID, Core-Version, Git-Stand, vollständige Optionen.
-3. `StoreViewModel.reload()` lädt bereits `runs`; keine weiteren Core-Änderungen nötig.
-4. Bauen und manuell prüfen: Läufe aus `dev.sqlite` erscheinen mit korrekten Status-Symbolen.
-
-Noch nicht in diesem Schritt: Ziegel-Liste, DB-Stats, Scan-Anbindung.
-
 **Schritt 4 – Ziegel-Liste und DB-Stats**
 
 Voraussetzungen lesen: `BrickStoreSQLite.swift` (`bricks(series:)`, `series()`),
-`ScanViewModel.swift` (`BrickRow`, `BrickDetails`). Schritt 3 muss abgeschlossen sein.
+`ScanViewModel.swift` (`BrickRow`, `BrickDetails`).
 
 1. Sidebar erhält zwei weitere Einträge „Ziegel" und „DB-Stats" (neue `AppDestination`-Cases).
 2. Neuer View `BricksListView(viewModel: StoreViewModel)` in `Sources/GUI`:

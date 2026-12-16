@@ -1,0 +1,100 @@
+import SwiftUI
+import EulerZiegelCore
+
+/// Such- und Prüfläufe der geöffneten Ablage mit den Details der ausgewählten Zeile.
+struct RunsListView: View {
+    let viewModel: StoreViewModel
+    @State private var selection: UUID?
+
+    var body: some View {
+        StoreView(title: "Läufe", viewModel: viewModel) {
+            if viewModel.runs.isEmpty {
+                ContentUnavailableView("Keine Läufe vorhanden", systemImage: "clock")
+            } else {
+                runsTable
+                if let selection, let run = viewModel.runs.first(where: { $0.id == selection }) {
+                    details(for: run)
+                }
+            }
+        }
+        .onChange(of: viewModel.storeURL) { selection = nil }
+    }
+
+    private var runsTable: some View {
+        Table(viewModel.runs, selection: $selection) {
+            TableColumn("Start") { run in
+                Text(run.startedAt, format: .dateTime.day().month().year().hour().minute().second())
+            }
+            .width(min: 155, ideal: 175)
+            TableColumn("Profil", value: \.profileName)
+                .width(min: 100, ideal: 140)
+            TableColumn("Reihe") { run in
+                Text(verbatim: run.contract.path + " " + run.optionsText)
+                    .help(run.contract.series)
+            }
+            .width(min: 180, ideal: 320)
+            TableColumn("Bereich") { run in
+                Text("\(run.contract.lowerEdge)–\(run.contract.upperEdge)")
+            }
+            .width(min: 120, ideal: 155)
+            TableColumn("Dauer") { run in
+                if let seconds = run.seconds {
+                    Text(Duration.seconds(seconds), format: .time(pattern: .minuteSecond(padMinuteToLength: 1)))
+                        .monospacedDigit()
+                } else {
+                    Text("–")
+                }
+            }
+            .width(min: 62, ideal: 75)
+            TableColumn("Status") { run in
+                statusLabel(run.status)
+            }
+            .width(min: 55, ideal: 65)
+            TableColumn("Art") { run in
+                if run.checkedSeries == nil {
+                    Text("Suche")
+                } else {
+                    Text("Prüfung")
+                }
+            }
+            .width(min: 70, ideal: 80)
+        }
+    }
+
+    private func statusLabel(_ status: BrickSearchRunStatus) -> some View {
+        let symbol: String
+        let title: LocalizedStringKey
+        switch status {
+        case .finished: (symbol, title) = ("✓", "Abgeschlossen")
+        case .cancelled: (symbol, title) = ("⚠", "Abgebrochen")
+        case .failed: (symbol, title) = ("✗", "Fehlgeschlagen")
+        case .running: (symbol, title) = ("…", "Läuft")
+        }
+        return Text(verbatim: symbol).help(Text(title)).accessibilityLabel(Text(title))
+    }
+
+    private func details(for run: BrickSearchRun) -> some View {
+        GroupBox("Laufdetails") {
+            VStack(alignment: .leading, spacing: 6) {
+                LabeledContent("UUID", value: run.id.uuidString)
+                LabeledContent("Core-Version", value: run.contract.coreVersion)
+                LabeledContent("Git-Stand", value: run.gitRevision ?? "–")
+                LabeledContent("Suchweg", value: run.contract.path)
+                LabeledContent("Optionen", value: run.optionsText)
+                if let checked = run.checkedSeries {
+                    LabeledContent("Geprüfte Reihe", value: checked)
+                }
+            }
+            .textSelection(.enabled)
+            .padding(6)
+        }
+    }
+}
+
+private extension BrickSearchRun {
+    var optionsText: String {
+        let values = contract.options.values
+        return values.isEmpty ? "–" : values.sorted { $0.key < $1.key }
+            .map { "\($0.key)=\($0.value)" }.joined(separator: ", ")
+    }
+}

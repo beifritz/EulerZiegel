@@ -18,6 +18,7 @@ struct EulerZiegelApp: App {
 enum AppDestination: Hashable, CaseIterable {
     case scan
     case series
+    case runs
 
     var label: Label<Text, Image> {
         switch self {
@@ -25,6 +26,8 @@ enum AppDestination: Hashable, CaseIterable {
             Label("Scan", systemImage: "magnifyingglass")
         case .series:
             Label("Reihen", systemImage: "tablecells")
+        case .runs:
+            Label("Läufe", systemImage: "clock.arrow.circlepath")
         }
     }
 }
@@ -48,9 +51,11 @@ private struct AppNavigationView: View {
                 ScanView(viewModel: viewModel)
             case .series:
                 SeriesListView(viewModel: storeViewModel)
+            case .runs:
+                RunsListView(viewModel: storeViewModel)
             }
         }
-        .frame(minWidth: 660, minHeight: 1320)
+        .frame(minWidth: 1980, minHeight: 1320)
     }
 }
 #endif
