@@ -151,7 +151,9 @@ die gespeicherten Einzeleinstellungen bleiben erhalten.
 ### GUI
 
 Im Scheme `EulerZiegelApp` die App starten; `EulerZiegelApp (Release)` startet
-sie mit der optimierten Release-Konfiguration. Profilname, Start, Ende, Workerzahl,
+sie mit der optimierten Release-Konfiguration. In der Seitenleiste ist „Scan“
+vorausgewählt. Rechts erscheinen das Suchformular und die Ergebnisse.
+Profilname, Start, Ende, Workerzahl,
 Bereichsgröße, Algorithmus und Ausführung (Direkt/SidePairs) sind editierbar.
 Add-ons, Fortschrittserfassung und Tripelzählung lassen sich im Profil ein- und
 ausschalten; bei ausgeschalteten Add-ons bleiben die Einzeleinstellungen erhalten.

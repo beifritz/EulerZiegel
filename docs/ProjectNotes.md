@@ -17,29 +17,10 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
 ### GUI-Umbau: NavigationSplitView-Cockpit [CA]
 
-Ziel: Die GUI bekommt eine dauerhaft sichtbare Sidebar und einen Hauptbereich.
-Der bestehende Scan-Bereich bleibt erhalten, wird aber ein Bereich unter mehreren.
-Neue Bereiche folgen schrittweise in späteren Schritten (Reihen, Läufe, Ziegel, DB-Stats).
-
-**Schritt 1 – Rahmen und Navigation (dieser Schritt)**
-
-Voraussetzungen lesen: `ScanView.swift`, `ScanViewModel.swift`, `EulerZiegelApp.swift`.
-
-1. `EulerZiegelApp` erhält ein `NavigationSplitView` mit Sidebar und Detailbereich.
-   Die Sidebar zeigt zunächst nur einen Eintrag „Scan"; der Detailbereich zeigt `ScanView`.
-2. `ScanView` und `ScanViewModel` bleiben inhaltlich unverändert.
-3. Sidebar-Einträge als `enum AppDestination: Hashable` modellieren; erweiterbar für
-   spätere Bereiche (Reihen, Läufe, Ziegel, DB-Stats, Profile).
-4. Fenstermindestgröße und Padding an das neue Layout anpassen.
-5. Bauen und manuell prüfen: Scan startet, Ergebnisse erscheinen, Stop funktioniert.
-
-Noch nicht in diesem Schritt: DB-Anbindung, weitere Sidebar-Einträge, Store-Öffnen.
-Entscheidung [VI]: DB wird erst auf Anfrage geöffnet, nicht automatisch beim App-Start.
-
 **Schritt 2 – DB-Anbindung und Reihen-Liste**
 
 Voraussetzungen lesen: `BrickStoreSQLite.swift`, `StoreLocation.swift`, `BrickSearchStore.swift`,
-`StoredSearch.swift`. Schritt 1 muss abgeschlossen und die Entscheidung zur DB-Öffnung getroffen sein.
+`StoredSearch.swift`.
 
 1. `StoreViewModel` als `@Observable final class` in `Sources/GUI` anlegen.
    - Hält optional ein geöffnetes `BrickStoreSQLite` (`var store: BrickStoreSQLite?`).
@@ -49,8 +30,7 @@ Voraussetzungen lesen: `BrickStoreSQLite.swift`, `StoreLocation.swift`, `BrickSe
    - Fehler landen in `var errorMessage: String?`, analog zu `ScanViewModel`.
    - `StoreViewModel` kennt `ScanViewModel` nicht; beide bleiben unabhängig.
 2. `EulerZiegelApp` erstellt ein `@State private var storeViewModel = StoreViewModel()`
-   und öffnet die Ablage gemäß der Entscheidung aus Schritt 1
-   (automatisch aus `StoreLocation` oder auf Anfrage).
+   und öffnet die Ablage nur auf Anfrage [VI].
 3. Sidebar erhält einen zweiten Eintrag „Reihen" (neuer `AppDestination`-Case).
 4. Neuer View `SeriesListView(viewModel: StoreViewModel)` in `Sources/GUI`:
    - Tabelle mit einer Zeile je `BrickStoreSQLite.Series`:

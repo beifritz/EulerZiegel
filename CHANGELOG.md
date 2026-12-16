@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Die macOS-App zeigt „Scan“ in einer Seitenleiste und die bestehende
+  Suchoberfläche im Detailbereich. Jedes Fenster verwaltet seine eigene Auswahl.
+
 ## [0.7.0] - 2026-12-15
 
 - Version 0.7.0 (Build 11) bündelt die Änderungen an der öffentlichen Core-API,
