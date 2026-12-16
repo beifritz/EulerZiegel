@@ -24,6 +24,6 @@ flowchart TD
 
     Scan -.-> Step["step<br/>Abbruch und Fortschritt alle 256 Schritte"]
     Scan -.-> Checkpoint["checkpoint<br/>Abbruchprüfung in Euklid direkt und Gauß direkt"]
-    Scan -.-> Reserve["reserve<br/>Zeilenkapazität in SidePairTable.add"]
+    Scan -.-> Reserve["SidePairReservation.reserve<br/>Zeilenkapazität in SidePairTable.add"]
     Scan -.-> Finish["finish<br/>Fortschritt abschließen, optional Tripelzahl liefern"]
     Scan -.-> Filter["countFilter / countFilter(times:)<br/>Paarprüfungen, Treffer und Einsparungen<br/>Nachzählung nur bei countsFilterSteps"]

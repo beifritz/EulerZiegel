@@ -1,5 +1,5 @@
 /// Reserviert Plätze in neu belegten Seitenpaarzeilen.
-struct SidePairCapacityAddOn {
+struct SidePairCapacityAddOn: SidePairReservation {
     /// Reservierte Plätze je neu belegter Zeile; 0 deaktiviert die Reservierung.
     let capacity: Int
 

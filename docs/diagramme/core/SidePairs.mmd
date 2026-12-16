@@ -11,7 +11,7 @@ flowchart TD
     Root["perfectSquareRoot<br/>Bis 2^53: nicht ganzzahlige Double-Wurzeln verwerfen<br/>Übrige Wurzeln runden und Quadrat exakt prüfen"]
     Match{"Ganzzahlige Flächendiagonale<br/>und ggT der drei Kanten gleich 1?"}
     Brick["Ziegel übernehmen"]
-    Store["hooks.reserve bei positiver Kapazität für die leere Partnerliste<br/>Partner nach Parität eintragen"]
+    Store["SidePairReservation.reserve bei positiver Kapazität für die leere Partnerliste<br/>Partner nach Parität eintragen"]
     Finish["countFilterSteps: Prüfungen und Ersparnis nur bei Statistik aus Zeilen zählen<br/>hooks.finish(count:): Fortschritt abschließen, Tripelzahl liefern"]
     Result["RangeResult"]
 

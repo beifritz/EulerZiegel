@@ -51,7 +51,7 @@ enum BruteForceSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSt
                     hooks.countFilter(.squareCheck)
                     if perfectSquareRoot(sum) != nil {
                         hooks.countFilter(.hit)
-                        if b & 3 == 2 { hooks.countFilter(.primitiveSkippedPair) } else { table.add(LegPair(high: a, low: b), hooks: hooks) }
+                        if b & 3 == 2 { hooks.countFilter(.primitiveSkippedPair) } else { table.add(LegPair(high: a, low: b), reservation: hooks) }
                     }
                 }
             }

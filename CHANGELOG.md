@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- `SidePairTable.add` benötigt für die Reservierung nur noch das interne Protokoll
+  `SidePairReservation`. Die Such-Hooks und das Kapazitäts-Add-on erfüllen diesen Vertrag.
+
 - Die macOS-App zeigt „Scan“ in einer Seitenleiste und die bestehende
   Suchoberfläche im Detailbereich. Jedes Fenster verwaltet seine eigene Auswahl.
 

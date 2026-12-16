@@ -1,6 +1,19 @@
 import Testing
 @testable import EulerZiegelCore
 
+@Test("Seitenpaartabelle reserviert beide Partnerlisten ohne weitere Such-Hooks")
+func sidePairReservation() {
+    var table = SidePairTable(range: 240...240)
+    let reservation = SidePairCapacityAddOn(capacity: 32)
+    table.add(LegPair(high: 240, low: 117), reservation: reservation)
+    table.add(LegPair(high: 240, low: 44), reservation: reservation)
+
+    #expect(table.odd[0].capacity >= 32)
+    #expect(table.even[0].capacity >= 32)
+    #expect(table.odd[0] == [Side(117)])
+    #expect(table.even[0] == [Side(44)])
+}
+
 @Test("Side speichert gültige Kanten und ihre Quadrate")
 func sideValues() {
     let one = Side(1)

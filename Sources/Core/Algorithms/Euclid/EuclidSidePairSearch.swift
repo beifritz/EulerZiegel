@@ -66,7 +66,7 @@ enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps,
             for scale in first...last where scale & 3 != 2 {
                 let low = pair.low.value * scale
                 guard low >= minimum else { continue }
-                table.add(LegPair(high: pair.high.value * scale, low: low), hooks: hooks)
+                table.add(LegPair(high: pair.high.value * scale, low: low), reservation: hooks)
             }
             // Nur die Statistik benötigt die zusätzliche Division für die Untergrenze.
             if hooks.countsFilterSteps {

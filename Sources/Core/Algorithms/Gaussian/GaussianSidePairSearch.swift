@@ -180,7 +180,7 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterStep
                 try hooks.step(a - largestEdges.lowerBound, of: largestEdges.count)
                 if a & 3 == 2 { hooks.countFilter(.primitiveSkippedEdge); continue }
                 forEachPartner(of: a, factors: source.factors(of: a), minimum: minimum, workspace: &workspace, masks: S.Masks.self, hooks: hooks) { partner in
-                    if partner.value & 3 != 2 { table.add(LegPair(high: a, low: partner.value), hooks: hooks) } else { hooks.countFilter(.primitiveSkippedPair) }
+                    if partner.value & 3 != 2 { table.add(LegPair(high: a, low: partner.value), reservation: hooks) } else { hooks.countFilter(.primitiveSkippedPair) }
                 }
             }
             blockStart = blockEnd + 1
