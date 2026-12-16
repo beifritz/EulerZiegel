@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Für `testEuclidSidePairsAddOns` und `testEuclidSidePairsStep` steigt die
+  zulässige relative Standardabweichung von 10 auf 15 %. Die Vergleichszeiten
+  und die Grenzwerte für Laufzeitverschlechterungen bleiben unverändert.
+
 - `AGENTS.md` enthält eine projektweite Orientierung für Ablage, Namen und Stil.
   Die genaue Abgrenzung der sechs Bereiche und ihre Stilregeln bleiben offen.
 
