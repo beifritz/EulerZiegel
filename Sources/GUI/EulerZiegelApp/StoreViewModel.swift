@@ -14,12 +14,15 @@ final class StoreViewModel {
     var checkRunCount: Int { runs.count { $0.checkedSeries != nil } }
     var checkedRangeCount: Int { series.reduce(0) { $0 + $1.checkedRanges } }
     private(set) var isLoading = false
+    /// Verhindert einen Wechsel der Zielablage bis zum Abschluss des Schreibvorgangs.
+    var isSaving = false
     var errorMessage: String?
 
     /// Ersetzt die bisherige Ablage erst nach vollständigem Einlesen.
     /// - Parameter url: Vom Benutzer gewählte SQLite-Datei.
     /// - Throws: Fehler beim Öffnen, Prüfen oder Lesen der Ablage.
     func open(url: URL) async throws {
+        guard !isSaving else { return }
         try await load { try BrickStoreSQLite(url: url) }
     }
 

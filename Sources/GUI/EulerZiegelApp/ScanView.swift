@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 /// Suchoberfläche mit gemeinsamem JSON-Profil für CLI und GUI.
 struct ScanView: View {
     @Bindable var viewModel: ScanViewModel
+    let storeViewModel: StoreViewModel
     @State private var isImporting = false
     @State private var isExporting = false
     @State private var exportItem: ProfileExport?
@@ -29,7 +30,7 @@ struct ScanView: View {
                 #endif
             }
 
-            ProfileEditor(viewModel: viewModel)
+            ProfileEditor(viewModel: viewModel, storeURL: storeViewModel.storeURL)
                 .disabled(viewModel.isScanning)
 
             HStack {
@@ -62,10 +63,15 @@ struct ScanView: View {
                 if viewModel.isScanning {
                     viewModel.stop()
                 } else {
-                    viewModel.scan()
+                    if viewModel.storesResults {
+                        viewModel.scan(store: storeViewModel)
+                    } else {
+                        viewModel.scan()
+                    }
                 }
             }
             .buttonStyle(.borderedProminent)
+            .disabled(!viewModel.isScanning && viewModel.storesResults && storeViewModel.isLoading)
         }
         .padding()
         .frame(minWidth: 480, minHeight: 560)
@@ -85,7 +91,7 @@ struct ScanView: View {
                 viewModel.errorMessage = error.localizedDescription
             }
         }
-        .alert("Profil konnte nicht verwendet werden", isPresented: Binding(
+        .alert("Fehler beim Scan oder bei der Profilverwaltung", isPresented: Binding(
             get: { viewModel.errorMessage != nil },
             set: { if !$0 { viewModel.errorMessage = nil } }
         )) {
@@ -164,6 +170,8 @@ private struct ScanStatus: View {
 private struct ProfileEditor: View {
     @Bindable var viewModel: ScanViewModel
 
+    let storeURL: URL?
+
     /// Beschreibung des gewählten Suchwegs; nil bei nicht existierender Kombination.
     private var path: BrickSearchPath? { viewModel.profile.search.path }
 
@@ -210,6 +218,15 @@ private struct ProfileEditor: View {
             }
             .onChange(of: viewModel.profile.search.mode) { viewModel.profile.search.options = [:] }
             Section("Lauf") {
+                HStack {
+                    Toggle("In Datenbank ablegen", isOn: $viewModel.storesResults)
+                        .disabled(storeURL == nil)
+                    if let storeURL {
+                        Text(storeURL.lastPathComponent).help(storeURL.path)
+                    } else {
+                        Text("Keine Datenbank geöffnet").foregroundStyle(.secondary)
+                    }
+                }
                 // Bereiche der größten Kante a wie bei `--ranges`; ungültige Eingaben werden verworfen.
                 TextField("Bereiche (größte Kante)", value: $viewModel.profile.run.ranges,
                           format: RunProfile.EdgeRangeListFormat(), prompt: Text("1-1000,5001-6000"))
@@ -282,7 +299,7 @@ private struct ProfileExport: Transferable {
 }
 
 #Preview {
-    ScanView(viewModel: ScanViewModel())
+    ScanView(viewModel: ScanViewModel(), storeViewModel: StoreViewModel())
 }
 
 #Preview("Ergebnisse und Details") {
@@ -290,7 +307,7 @@ private struct ProfileExport: Transferable {
         let bricks = [Brick(a: 240, b: 117, c: 44), Brick(a: 480, b: 234, c: 88)].compactMap { $0 }
         await deliver(profile.run.span, bricks, nil, nil)
     })
-    ScanView(viewModel: model)
+    ScanView(viewModel: model, storeViewModel: StoreViewModel())
         .task {
             model.scan()
             await model.scanTask?.value

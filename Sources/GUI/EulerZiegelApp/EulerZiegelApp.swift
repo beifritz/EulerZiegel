@@ -54,7 +54,7 @@ private struct AppNavigationView: View {
         } detail: {
             switch selection {
             case .scan:
-                ScanView(viewModel: viewModel)
+                ScanView(viewModel: viewModel, storeViewModel: storeViewModel)
             case .series:
                 SeriesListView(viewModel: storeViewModel)
             case .runs:
@@ -65,6 +65,7 @@ private struct AppNavigationView: View {
                 StatsView(viewModel: storeViewModel)
             }
         }
+        .onChange(of: storeViewModel.storeURL) { viewModel.storesResults = false }
         .frame(minWidth: 1980, minHeight: 1320)
     }
 }

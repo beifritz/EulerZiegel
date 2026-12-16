@@ -48,6 +48,9 @@ struct ResultPage {
 @Observable
 final class ScanViewModel {
     var profile = RunProfile()
+    /// Bewusste Auswahl für die aktuelle GUI-Sitzung, unabhängig vom JSON-Profil.
+    var storesResults = false
+    private var isStoredScan = false
 
     var errorMessage: String?
     private var allRows: [BrickRow] = []
@@ -174,6 +177,7 @@ final class ScanViewModel {
         do {
             let profile = try RunProfileStore.load(from: url)
             self.profile = profile
+            storesResults = false
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
@@ -182,17 +186,32 @@ final class ScanViewModel {
 
     /// Startet die Suche mit einem unveränderlichen Abbild der aktuellen Einstellungen.
     func scan() {
+        startScan(storage: nil)
+    }
+
+    /// Startet einen fortsetzbaren Scan in der aktuell geöffneten Ablage.
+    /// - Parameter store: Geöffnete Ablage und ihre nach Laufende zu aktualisierenden Daten.
+    func scan(store: StoreViewModel) {
+        guard store.store != nil, !store.isLoading, !store.isSaving else { return }
+        startScan(storage: store)
+    }
+
+    /// Verwendet dieselbe Ergebnisanzeige für freie und gespeicherte Scans.
+    /// - Parameter storage: Bei nil wird der vollständige Auftrag ohne Ablage ausgeführt.
+    private func startScan(storage: StoreViewModel?) {
         guard !isScanning else { return }
         let profile = self.profile
         let configuration: BrickSearchConfiguration
         do {
             configuration = try profile.configuration()
-
         } catch {
             errorMessage = error.localizedDescription
             return
         }
         errorMessage = nil
+        let database = storage?.store
+        storage?.isSaving = true
+        isStoredScan = database != nil
         isScanning = true
         rowsUpdateRevision += 1
         rowsUpdateTask?.cancel()
@@ -207,7 +226,7 @@ final class ScanViewModel {
         progress = nil
         filterStatistics = nil
         tripletCount = nil
-        searchProgress = profile.collectsProgress ? BrickSearchProgress(configuration: configuration) : nil
+        searchProgress = database == nil && profile.collectsProgress ? BrickSearchProgress(configuration: configuration) : nil
         progressPath = configuration.path
         phaseProgress = nil
         if let snapshot = searchProgress?.snapshotIfAvailable() {
@@ -235,13 +254,22 @@ final class ScanViewModel {
         let runID = UUID()
         activeRunID = runID
         let search = self.search
-        let searchProgress = self.searchProgress
-        let totalEdges = configuration.selection.reduce(0) { $0 + $1.count }
+        let initialProgress = searchProgress
         scanTask = Task { [weak self] in
             // Explizit außerhalb des MainActor rechnen und Abbruch weiterreichen.
-            let worker = Task.detached(priority: .userInitiated) {
+            let worker = Task.detached(priority: .userInitiated) { [weak self] in
                 try Task.checkCancellation()
-                try await search(profile, configuration, searchProgress) { [weak self] range, bricks, statistics, triplets in
+                let stored = try database.map { try StoredSearch(store: $0, configuration: configuration) }
+                if let stored, stored.remaining == nil {
+                    await MainActor.run {
+                        guard let self, self.activeRunID == runID else { return }
+                        self.resultDescription += String(localized: " – bereits vollständig abgedeckt")
+                    }
+                    return
+                }
+                let requested = stored?.remaining ?? configuration
+                let totalEdges = requested.selection.reduce(0) { $0 + $1.count }
+                let deliver: BatchHandler = { [weak self] range, bricks, statistics, triplets in
                     await MainActor.run {
                         guard let self, self.activeRunID == runID else { return }
                         self.pendingRows.append(contentsOf: bricks.map { BrickRow(brick: $0) })
@@ -259,6 +287,20 @@ final class ScanViewModel {
                         self.completedEdges += range.upperBound - range.lowerBound + 1
                         self.progress = Double(self.completedEdges) / Double(totalEdges)
                     }
+                }
+                if let stored {
+                    let progress = profile.collectsProgress ? BrickSearchProgress(configuration: requested) : nil
+                    await MainActor.run {
+                        guard let self, self.activeRunID == runID else { return }
+                        self.searchProgress = progress
+                    }
+                    try Task.checkCancellation()
+                    let addOns = profile.coreAddOns(progress: progress, forceCancellation: true)
+                    try await stored.run(profileName: profile.name, addOns: addOns) { batch in
+                        await deliver(batch.edges, batch.bricks, batch.filterStatistics, batch.tripletCount)
+                    }
+                } else {
+                    try await search(profile, configuration, initialProgress, deliver)
                 }
             }
             do {
@@ -296,6 +338,15 @@ final class ScanViewModel {
             await self.rowsUpdateTask?.value
             guard self.activeRunID == runID else { return }
             self.finishTiming()
+            if let storage {
+                do {
+                    try await storage.reload()
+                } catch {
+                    self.errorMessage = self.errorMessage ?? error.localizedDescription
+                }
+                storage.isSaving = false
+                self.isStoredScan = false
+            }
             self.activeRunID = nil
             self.isScanning = false
             self.scanTask = nil
@@ -313,6 +364,11 @@ final class ScanViewModel {
     /// Bricht die Berechnung kooperativ ab und behält bisherige Teilergebnisse.
     func stop() {
         guard activeRunID != nil else { return }
+        // Erst nach dem Status-Update in SQLite einen neuen gespeicherten Lauf zulassen.
+        if isStoredScan {
+            scanTask?.cancel()
+            return
+        }
         activeRunID = nil
         if pendingRows.isEmpty { updateVisibleRows() } else { flushPendingRows() }
         if let snapshot = searchProgress?.snapshotIfAvailable() {

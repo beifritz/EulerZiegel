@@ -22,6 +22,7 @@ struct StatsView: View {
                 Button("Neu laden") {
                     Task { try? await viewModel.reload() }
                 }
+                .disabled(viewModel.isSaving)
             }
             .formStyle(.grouped)
         }

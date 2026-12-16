@@ -20,7 +20,7 @@ struct StoreView<Content: View>: View {
                         .help(url.path)
                 }
                 Button("Datenbank öffnen…") { isImporting = true }
-                    .disabled(viewModel.isLoading)
+                    .disabled(viewModel.isLoading || viewModel.isSaving)
             }
             if viewModel.isLoading {
                 ProgressView("Datenbank wird gelesen …")

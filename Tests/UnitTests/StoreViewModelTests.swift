@@ -89,3 +89,81 @@ struct StoreViewModelTests {
         #expect(model.errorMessage == nil)
     }
 }
+
+@Suite("GUI-Scan mit Ergebnisablage")
+@MainActor
+struct StoredScanTests {
+    @Test("Nur fehlende Bereiche werden berechnet und vollständig abgedeckte Läufe entfallen")
+    func continuation() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let storage = StoreViewModel()
+        try await storage.open(url: url)
+        let model = ScanViewModel()
+        model.profile.run.rangeSize = 250
+        model.profile.run.ranges = [.init(start: 1, end: 500)]
+        model.scan(store: storage)
+        await model.scanTask?.value
+        #expect(model.errorMessage == nil)
+        #expect(storage.series.first?.ranges == 2)
+        #expect(storage.runs.first?.status == .finished)
+        let first = model.rows
+
+        model.profile.run.ranges = [.init(start: 1, end: 1_000)]
+        model.scan(store: storage)
+        await model.scanTask?.value
+        #expect(storage.series.first?.ranges == 4)
+        #expect(storage.runs.count == 2)
+        #expect(model.phaseProgress?.totalRanges == 2)
+        #expect(first.count + model.rows.count == 5)
+        #expect(model.rows.allSatisfy { $0.a > 500 })
+        #expect(storage.brickCount == 5)
+
+        model.scan(store: storage)
+        await model.scanTask?.value
+        #expect(storage.runs.count == 2)
+        #expect(model.rows.isEmpty && model.progress == 1)
+        #expect(model.phaseProgress == nil && !storage.isSaving)
+        model.scan()
+        await model.scanTask?.value
+        #expect(model.rows.count == 5 && storage.runs.count == 2)
+    }
+
+    @Test("Stop erhält abgeschlossene Bereiche und aktualisiert den Laufstatus")
+    func stop() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let storage = StoreViewModel()
+        try await storage.open(url: url)
+        let model = ScanViewModel()
+        model.profile.run.workers = 1
+        model.profile.run.rangeSize = 500
+        model.profile.run.ranges = [.init(start: 1, end: 1_000_000)]
+        model.scan(store: storage)
+        let task = model.scanTask
+        let deadline = ContinuousClock.now + .seconds(5)
+        while model.isScanning && model.progress == nil && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        model.stop()
+        await task?.value
+        #expect(storage.runs.first?.status == .cancelled)
+        #expect((storage.series.first?.ranges ?? 0) > 0)
+        #expect(storage.brickCount == model.rows.count)
+        #expect(!model.isScanning && !storage.isSaving)
+    }
+
+    @Test("Die Ablageoption bleibt außerhalb des Profils")
+    func profileSwitch() throws {
+        let model = ScanViewModel()
+        #expect(!model.storesResults)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        model.storesResults = true
+        let data = try RunProfileStore.encode(model.makeProfile())
+        #expect(!String(decoding: data, as: UTF8.self).contains("storesResults"))
+        try data.write(to: url)
+        model.loadProfile(from: url)
+        #expect(model.errorMessage == nil && !model.storesResults)
+    }
+}

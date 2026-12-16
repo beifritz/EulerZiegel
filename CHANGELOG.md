@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- GUI-Scans können fehlende Bereiche in der geöffneten SQLite-Ablage speichern.
+  Die App aktualisiert den Bestand nach Abschluss oder Abbruch. Der Schalter
+  „In Datenbank ablegen“ wird beim Profil- und Datenbankwechsel zurückgesetzt.
+
 - „Ziegel“ zeigt gespeicherte Reihen mit derselben sortierbaren Tabelle,
   Seitennavigation und Detailansicht wie „Scan“. „DB-Stats“ zeigt den Bestand
   und lädt ihn auf Anfrage neu. Die Gesamtzahl stammt aus der Tabelle `bricks`,

@@ -21,7 +21,16 @@ struct StoredSearch {
     ///   - configuration: Gewünschte Suche; ihre Auswahl begrenzt die Bereiche.
     /// - Throws: Lese-, Konsistenz- oder Vertragsfehler.
     init(url: URL, configuration: BrickSearchConfiguration) throws {
-        store = try BrickStoreSQLite(url: url)
+        try self.init(store: BrickStoreSQLite(url: url), configuration: configuration)
+    }
+
+    /// Ermittelt die noch fehlenden Bereiche einer bereits geöffneten Ablage.
+    /// - Parameters:
+    ///   - store: Vom Benutzer gewählte Ablage.
+    ///   - configuration: Gewünschte Suche einschließlich Bereichsauswahl.
+    /// - Throws: Lese- oder Vertragsfehler.
+    init(store: BrickStoreSQLite, configuration: BrickSearchConfiguration) throws {
+        self.store = store
         self.configuration = configuration
         coverage = try store.coverage(for: configuration.contract)
         remaining = try configuration.remaining(after: coverage)

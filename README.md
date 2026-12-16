@@ -175,8 +175,17 @@ Läufe, Prüfläufe und übereinstimmende Prüfbereiche. Jeder Ziegel zählt ins
 einmal, jeder bestätigte Bereich einmal je Reihe. „Neu laden“ aktualisiert
 den Bestand der geöffneten Datenbank.
 
-Die Datenbank bleibt beim Wechsel zu „Scan“ geöffnet. Scans laufen weiterhin
-unabhängig von der Ablage.
+Die Datenbank bleibt beim Wechsel zu „Scan“ geöffnet. Unter „Lauf“ lässt sich
+„In Datenbank ablegen“ für diese Datei einschalten. Ohne geöffneten Bestand
+bleibt der Schalter deaktiviert. Beim Start der App, nach dem Laden eines Profils
+und beim Wechsel der Datenbank ist er ausgeschaltet. Das JSON-Profil enthält
+diese Einstellung nicht.
+
+Mit Ablage berechnet der Scan nur fehlende Bereiche der gewählten Reihe.
+Fortschritt und Ziegeltabelle beziehen sich auf die neu berechneten Bereiche.
+Ist alles abgedeckt, entsteht kein neuer Lauf. „Stop“ erhält bereits gespeicherte
+Bereiche. Nach dem Lauf aktualisiert die App die Datenbankansichten automatisch.
+Ohne Ablage wird die gesamte Auswahl unabhängig vom Bestand berechnet.
 
 Profilname, Start, Ende, Workerzahl,
 Bereichsgröße, Algorithmus und Ausführung (Direkt/SidePairs) sind editierbar.
