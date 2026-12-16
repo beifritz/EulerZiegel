@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- CLI-Ausgabe überarbeitet: Startblock einmal vor dem Lauf (mit Rechner, Ablage und
+  Abdeckung), Endblock nur mit Ergebnis, Dauer und Ablagebestand statt wiederholter
+  Einstellungen; Ablagezeilen erscheinen nicht mehr zwischen den Fortschrittszeilen.
+  Ziegelliste nummeriert, ohne `--all` die ersten und letzten drei. Der Prüflauf zeigt
+  die tatsächlich geprüften Bereiche und die angepasste Bereichsgröße.
 - Reproduzierbare Performancevergleiche abgeschlossen: CLI und GUI-Laufdetails zeigen
   Ausführungsparameter, Rechner und Rechenzeit der Bereiche (`BrickStoreSQLite.rangeTimes`).
   `--check … --recheck` prüft auch bestandene Bereiche erneut; Selbstprüfungen mit

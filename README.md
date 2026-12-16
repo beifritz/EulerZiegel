@@ -136,9 +136,13 @@ es gibt keinen dauerhaften Cache.
 `--profile` darf mit `--all`, `--add-ons on|off`, `--cancellation on|off`,
 `--progress on|off`, `--triplet-count on|off`, `--filter-stats on|off`,
 `--signposts on|off` und `--side-pair-capacity <zahl>` kombiniert werden. Die Optionen überschreiben für diesen
-Lauf die Profileinstellungen. Nach der Suche zeigt die CLI
-eine sortierte Abschlussliste: ohne `--all` die ersten drei Ziegel, mit `--all`
-alle. Fortschritt, Ziegelzahl und Laufzeit stehen auf stderr und werden etwa
+Lauf die Profileinstellungen. Die CLI gibt vor dem Lauf einen Startblock aus
+(Profil, Suchweg, Lauf, Add-ons, Rechner, bei Ablage Datei, Reihe und Abdeckung) und
+danach einen Endblock mit dem Ergebnis (Ziegelzahl, Tripel, Filter, Dauer, bei Ablage
+Bestand und Rechenzeit der Bereiche) und der sortierten, nummerierten Ziegelliste:
+ohne `--all` die ersten und letzten drei Ziegel, mit `--all` alle. Beim Prüflauf
+zeigt die Zeile „Lauf“ die tatsächlich geprüften Bereiche und die angepasste
+Bereichsgröße. Fortschritt, Ziegelzahl und Laufzeit stehen auf stderr und werden etwa
 sekündlich ausgegeben; jede Zeile zeigt die gerade aktive Phase. Prozentwerte zählen abgeschlossene
 Kantenbereiche, nicht die verbleibende Zeit. Ctrl-C bricht kooperativ ab, gibt empfangene Ergebnisse
 als unvollständig aus und liefert Exitcode 130. Ungültige Argumente oder Profile

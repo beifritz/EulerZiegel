@@ -56,11 +56,16 @@ private actor CLIProgress {
         writeError(line + "\n")
     }
 
-    func finish(incomplete: Bool, reason: String = "abgebrochen") {
+    /// Schreibt den Endblock: Ergebnis, Dauer, Angaben zur Ablage und eine Auswahl der Ziegel.
+    /// - Parameters:
+    ///   - incomplete: Ob der Lauf vorzeitig endete.
+    ///   - reason: Grund bei unvollständigem Ergebnis.
+    ///   - footer: Zusätzliche Zeilen, z. B. Bestand und Bereichszeiten der Ablage.
+    func finish(incomplete: Bool, reason: String = "abgebrochen", footer: [String] = []) {
         let duration = phaseProgress?.snapshot().elapsed ?? started.duration(to: .now)
         let sorted = bricks.sorted()
         writeOutput(incomplete ? "\nErgebnis unvollständig (\(reason))\n" : "\nErgebnis vollständig\n")
-        writeSettings(options)
+        writeOutput("Euler-Bricks: \(sorted.count.formatted(.number))\n")
         if let tripletCount {
             writeOutput("Tripel: \(tripletCount.formatted(.number))\n")
         }
@@ -69,45 +74,67 @@ private actor CLIProgress {
         } else if let hint = FilterStatisticsText.unavailableHint(for: options.profile) {
             writeOutput("Filter: \(hint)\n")
         }
-        writeOutput("Euler-Bricks: \(sorted.count.formatted(.number))\n")
         writeOutput("Dauer: \(duration.formatted(RunDurationFormat.style))\n")
-        for brick in options.showAll ? sorted[...] : sorted.prefix(3) {
-            writeOutput("  Brick(a: \(brick.a.formatted(.number)), b: \(brick.b.formatted(.number)), c: \(brick.c.formatted(.number)))\n")
-        }
+        for line in footer { writeOutput(line + "\n") }
+        writeBricks(sorted, all: options.showAll)
     }
 }
 
-/// Gibt die Einstellungen vor und nach der Suche gegliedert nach Suchweg, Lauf und Add-ons aus.
-private func writeSettings(_ options: CLIOptions) {
+/// Ziegel ohne `--all` gekürzt auf die ersten und letzten drei.
+/// - Parameters:
+///   - bricks: Sortierte Ziegel.
+///   - all: Alle Ziegel ausgeben (`--all`).
+private func writeBricks(_ bricks: [Brick], all: Bool) {
+    func line(_ index: Int) {
+        let brick = bricks[index]
+        writeOutput("  \((index + 1).formatted(.number)). Brick(a: \(brick.a.formatted(.number)), b: \(brick.b.formatted(.number)), c: \(brick.c.formatted(.number)))\n")
+    }
+    guard !all, bricks.count > 6 else {
+        bricks.indices.forEach(line)
+        return
+    }
+    (0..<3).forEach(line)
+    writeOutput("  … \((bricks.count - 6).formatted(.number)) weitere (alle mit --all)\n")
+    (bricks.count - 3..<bricks.count).forEach(line)
+}
+
+/// Gibt den Startblock aus: Einstellungen nach Suchweg, Lauf und Add-ons sowie den Rechner.
+/// - Parameters:
+///   - options: Such- und Ausgabeoptionen.
+///   - effective: Tatsächlich ausgeführte Konfiguration, falls sie vom Profil abweicht (Prüflauf).
+private func writeSettings(_ options: CLIOptions, effective: BrickSearchConfiguration? = nil) {
     let profile = options.profile
     func onOff(_ value: Bool) -> String { value ? "an" : "aus" }
     writeOutput("Profil: \(profile.name)\n")
     writeOutput("Suchweg: \(CapabilityText.pathName(profile.search.algorithm, profile.search.mode)) | Optionen: \(CapabilityText.selectedOptions(profile))\n")
     let edges = profile.run.rangesText
     let minEdge = profile.run.minEdge == 1 ? "" : " | kleinste Kante ab \(profile.run.minEdge.formatted(.number))"
-    writeOutput("Lauf: größte Kante \(edges)\(minEdge) | Worker: \(profile.run.workers.formatted(.number)) | Bereichsgröße: \(profile.run.rangeSize.formatted(.number))\n")
+    if let effective {
+        writeOutput("Lauf: größte Kante \(rangeText(effective.edges)) | Worker: \(effective.workers.formatted(.number))"
+            + " | Bereichsgröße: \(effective.rangeSize.formatted(.number)) (längster geprüfter Bereich)\n")
+    } else {
+        writeOutput("Lauf: größte Kante \(edges)\(minEdge) | Worker: \(profile.run.workers.formatted(.number)) | Bereichsgröße: \(profile.run.rangeSize.formatted(.number))\n")
+    }
     writeOutput("Add-ons: \(onOff(profile.addOns.enabled))"
         + " | allgemein: \(AddOnCatalog.summary(AddOnCatalog.general, in: profile.addOns))"
         + " | Suchweg: \(AddOnCatalog.summary(AddOnCatalog.path, in: profile.addOns))\n")
     if let hint = CapabilityText.ineffectiveHint(profile) {
         writeOutput("Hinweis: \(hint)\n")
     }
+    writeOutput("Rechner: \(BrickSearchRun.Host.current.summary)\n")
 }
 
-/// Gibt Rechner und Bereichszeiten eines abgelegten Laufs aus.
+/// Rechenzeit der Bereiche eines abgelegten Laufs als Zeile für den Endblock.
 /// - Parameters:
 ///   - run: Abgeschlossener Lauf.
 ///   - store: Ablage des Laufs.
-private func writeRunDetails(_ run: BrickSearchRun, store: BrickStoreSQLite) {
-    if let host = run.host {
-        writeOutput("Rechner: \(host.summary)\n")
-    }
-    if let times = try? store.rangeTimes(run: run.id) {
-        let style = RunDurationFormat.style
-        writeOutput("Rechenzeit der Bereiche: \(times.count.formatted(.number)) Bereiche"
-            + " | Summe \(Duration.seconds(times.total).formatted(style))"
-            + " | längster \(Duration.seconds(times.longest).formatted(style))\n")
-    }
+/// - Returns: Zeile oder nil ohne erfasste Zeiten.
+private func rangeTimesLine(_ run: BrickSearchRun, store: BrickStoreSQLite) -> String? {
+    guard let times = try? store.rangeTimes(run: run.id) else { return nil }
+    let style = RunDurationFormat.style
+    return "Rechenzeit der Bereiche: \(times.count.formatted(.number)) Bereiche"
+        + " | Summe \(Duration.seconds(times.total).formatted(style))"
+        + " | längster \(Duration.seconds(times.longest).formatted(style))"
 }
 
 /// Gruppierte Kurzhilfe der Argumente.
@@ -202,7 +229,7 @@ private func runCheck(_ options: CLIOptions) async -> Int {
                                 checker: options.configuration, recheck: options.recheck,
                                 within: options.hasExplicitRange ? options.configuration.selection : nil)
         writeOutput("Prüflauf startet\n")
-        writeSettings(options)
+        writeSettings(options, effective: check.configuration)
         writeOutput("Ablage: \(url.path)\n")
         let span = check.configuration.map { " (\(rangeText($0.edges)))" } ?? ""
         writeOutput("Geprüfte Reihe: \(check.series.id) | \(check.series.name) | zu prüfen: \(check.ranges.count.formatted(.number)) Bereiche\(span)\n")
@@ -238,7 +265,7 @@ private func runCheck(_ options: CLIOptions) async -> Int {
         if let seconds = run?.seconds {
             writeOutput("Dauer: \(Duration.seconds(seconds).formatted(RunDurationFormat.style))\n")
         }
-        if let run { writeRunDetails(run, store: check.store) }
+        if let run, let line = rangeTimesLine(run, store: check.store) { writeOutput(line + "\n") }
         return await tally.mismatched == 0 ? 0 : 1
     } catch is CancellationError {
         writeOutput("\nPrüfung abgebrochen; \(await tally.summary())\n")
@@ -299,7 +326,7 @@ struct CLIController {
         let progress = CLIProgress(options: options)
         let previousHandler = signal(SIGINT, SIG_IGN)
         let interrupt = DispatchSource.makeSignalSource(signal: SIGINT, queue: .global())
-        let search = Task {
+        let search = Task { () async throws -> [String] in
             // Mit Ablage nur die fehlenden Bereiche; der Fortschritt zählt dann genau diese.
             let configuration = storedSearch?.remaining ?? options.configuration
             let phaseProgress = options.profile.collectsProgress ? BrickSearchProgress(configuration: configuration) : nil
@@ -312,15 +339,15 @@ struct CLIController {
                 let series = stored.configuration.contract.series
                 let total = try stored.store.bricks(series: series).count
                 let ranges = try stored.store.ranges(series: series).count
-                writeOutput("Ablage: \(total.formatted(.number)) primitive Ziegel in \(ranges.formatted(.number)) Bereichen der Reihe\n")
-                if let run { writeRunDetails(run, store: stored.store) }
-                return
+                let footer = ["Ablage: \(total.formatted(.number)) primitive Ziegel in \(ranges.formatted(.number)) Bereichen der Reihe"]
+                return footer + (run.flatMap { rangeTimesLine($0, store: stored.store) }.map { [$0] } ?? [])
             }
             for try await batch in EulerCore.batches(configuration, addOns: addOns) {
                 try Task.checkCancellation()
                 await progress.accept(batch)
             }
             try Task.checkCancellation()
+            return []
         }
         interrupt.setEventHandler { search.cancel() }
         interrupt.resume()
@@ -338,11 +365,11 @@ struct CLIController {
         }
 
         do {
-            try await search.value
+            let footer = try await search.value
             timer.cancel()
             await timer.value
             if options.profile.collectsProgress { await progress.status() }
-            await progress.finish(incomplete: false)
+            await progress.finish(incomplete: false, footer: footer)
             return 0
         } catch is CancellationError {
             timer.cancel()
