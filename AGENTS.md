@@ -26,9 +26,30 @@
 
 - Ordne Änderungen in Code, Tests, Profilen und Dokumentation fachlich ein.
   Orientiere dich bei Ablage, Namen und Stil am jeweiligen Bereich.
-- Als Orientierung dienen vorläufig Core, Daten/SQL, GUI, CLI, Profile und Configuration.
+- Die Bereiche sind: `Core`, `Configuration`, `Storage`, `GUI`, `CLI`, `Profiles`.
   Wo Grenzen oder Konventionen unklar sind, beschreibe die offene Frage anhand
   eines Beispiels in `docs/ProjectNotes.md`.
+
+## Entwurfsprinzipien
+
+SOLID ist eine Orientierungshilfe, kein Selbstzweck. Wenige, gut begründete Regeln
+sind besser als ein vollständiges Regelwerk. Im Zweifel gilt: einfacher Code, der
+das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
+
+- **Korrektheit vor Struktur.** Erst wenn Ergebnisse stimmen und Checks grünen,
+  lohnt sich Aufräumen.
+- **Abstraktion nur mit konkretem Anlass.** Kein neues Protokoll, kein neuer Wrapper,
+  keine neue Schicht ohne nachgewiesenen Nutzen im vorliegenden Code. YAGNI.
+- **Außen flexibel, innen konkret.** Strategien und Suchwege einmal zur Laufzeit
+  wählen (`…Work`-Muster); in Hotpaths und inneren Schleifen konkrete Typen,
+  keine `any`, keine Laufzeit-Dispatch.
+- **Struktur folgt Fachlichkeit.** Ordner, Dateinamen und Typnamen sollen das
+  fachliche Konzept erkennen lassen – nicht den Implementierungsweg.
+- **Aufräumen gehört zur Aufgabe.** Nach einer Erkenntnis oder einem Umbau den
+  betroffenen Bereich hinterlassen wie man ihn vorgefunden haben möchte.
+  Tote Kommentare, veraltete Namen und leere Wrapper entfernen.
+- **Keine eigenmächtigen Umbauten.** Strukturänderungen (neue Protokolle, Dateien
+  verschieben, Typen umbenennen) nur nach Abstimmung mit [VI].
 
 ## Anweisungen in Markdown
 
@@ -116,7 +137,9 @@
   - `Sources/Core/AddOns`: optionale Add-ons der Suchläufe.
   - `Sources/Core/Math`: verfahrensübergreifende Zahlentheorie, Tripel und mathematische Helfer.
   - `Sources/CLI` und `Sources/GUI`: jeweilige Bedienung und Darstellung.
-  - `Sources/Configuration`: gemeinsames Profilformat, Dateiverwaltung und SQLite-Ergebnisablage für CLI/GUI.
+  - `Sources/Configuration`: gemeinsames Profilformat und Darstellungshilfen für CLI/GUI (kein SQL).
+  - `Sources/Storage`: SQLite-Ablage, Protokolle, Laufmetadaten und gemeinsame Such-/Prüfabläufe für CLI/GUI.
+  - `Abhängigkeitsrichtung`: `Storage → Configuration → Core`; `Configuration` kennt `Storage` nicht.
   - `Profiles/`: JSON-Laufprofile für CLI, Tests und Experimente.
   - `Tests/UnitTests` (Target `EulerZiegelCoreTests`) und `Tests/PerformanceTests`
     (Target `EulerZiegelPerformanceTests`).

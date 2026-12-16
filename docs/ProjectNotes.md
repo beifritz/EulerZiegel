@@ -15,31 +15,50 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
-### Projektordnung gemeinsam erarbeiten [CA]
+### `Sources/Configuration` aufteilen: Configuration und Storage [CA]
 
-**Ziel**
+`Sources/Configuration` enthält heute zwei fachlich verschiedene Gruppen.
+Entscheidung [VI]: Jetzt aufteilen, ohne MariaDB abzuwarten.
+Abhängigkeitsrichtung: `Storage → Configuration → Core`; `Configuration` kennt `Storage` nicht.
 
-Für neue und bestehende Dateien soll nachvollziehbar sein, wohin sie gehören,
-wie sie heißen und welche Stilregeln gelten.
+**Dateien nach `Sources/Storage/` verschieben**
 
-**Umfang**
+| Datei | Grund |
+|---|---|
+| `BrickStoreSQLite.swift` | SQLite-Implementierung |
+| `BrickSearchStore.swift` | Protokolle `BrickSearchStore`, `BrickSearchCheckStore` |
+| `BrickSearchRun.swift` | Laufmetadaten (Kennung, Status, Vertrag) |
+| `StoredSearch.swift` | Gemeinsamer Suchlauf-Ablauf |
+| `StoredCheck.swift` | Gemeinsamer Prüflauf-Ablauf |
+| `StoreLocation.swift` | Einstieg zur DB-Datei (Pfad, Umgebungsvariable) |
 
-Die vorläufigen Bereiche stehen in [AGENTS.md](../AGENTS.md#projektordnung).
-Die Bestandsaufnahme lässt Code und Ordnerstruktur unverändert.
+**In `Sources/Configuration/` verbleiben**
+
+`RunProfile`, `RunProfileStore`, `AddOnCatalog`, `CapabilityText`,
+`FilterStatisticsText`, `RunDurationFormat`, `StoreViewModelTests` bleibt
+wo er liegt (prüft `StoreViewModel`, der in GUI liegt).
 
 **Vorgehen**
 
-1. Je Bereich an einem Beispiel Zuständigkeit, Ablage, Benennung und Stil beschreiben.
-   Zugehörige Tests und Dokumentation einbeziehen.
-2. Überschneidungen zuerst an Profilen, Daten/SQL und Configuration klären.
-   Wo gehört etwa eine Änderung am JSON-Format hin, wo ein neues Laufprofil?
-3. Gemeinsame Regeln und nötige Ausnahmen mit [VI] abstimmen. Vereinbarte Regeln
-   in `AGENTS.md` festhalten und konkrete Aufräumarbeiten getrennt einplanen.
+1. Ordner `Sources/Storage/` anlegen.
+2. Die sechs Dateien in Xcode in das neue Verzeichnis verschieben
+   (Datei in Xcode ziehen oder Finder + „Add Files"); Target-Membership
+   für CLI, GUI und Tests wie bisher sicherstellen.
+3. Bauen – es sind keine Import- oder Typänderungen nötig,
+   da beide Gruppen kein eigenes Swift-Modul bilden.
+4. `AGENTS.md` anpassen: `Sources/Configuration` und `Sources/Storage`
+   je mit einem Satz beschreiben; Abhängigkeitsrichtung festhalten.
+5. `README.md` anpassen: Quellstruktur-Tabelle und den Satz
+   „`Sources/Configuration` enthält Dateiformat und Dateiverwaltung …"
+   auf die zwei Ordner aufteilen.
+6. Bauen und alle Tests ausführen; keine inhaltlichen Änderungen erwartet.
 
-**Prüfung**
+### Projektordnung gemeinsam erarbeiten ✓ [CA]
 
-Für jeden Bereich eine typische Änderung anhand der Regeln zuordnen.
-Offene Grenzfälle als Fragen festhalten.
+Abgeschlossen. Ergebnisse in `AGENTS.md` festgehalten:
+- Bereiche: `Core`, `Configuration`, `Storage`, `GUI`, `CLI`, `Profiles`.
+- Entwurfsprinzipien: Korrektheit vor Struktur, Abstraktion nur mit Anlass,
+  außen flexibel/innen konkret, Struktur folgt Fachlichkeit, Aufräumen gehört dazu.
 
 ## Backlog
 
@@ -58,7 +77,6 @@ Offene Grenzfälle als Fragen festhalten.
   Bereichsfolge allein beseitigt diese Speichergrenze nicht.
 
 ### Core und Performance
-
 - Fortschrittskosten bei vielen Workern (Euklid ~12 %) mit dem vorhandenen
   Schalter erneut vergleichen und Verringerung prüfen. Bei Hotpath-Vergleichen
   bleibt Fortschritt eingeschaltet; Messungen ohne Fortschritt ordnen seinen
@@ -75,8 +93,9 @@ Offene Grenzfälle als Fragen festhalten.
 
 ### Daten und Speicherung
 
-- Ergebnisablage bei Bedarf erweitern [VI]. Lücken in der GUI anzeigen und
-  den Umgang mit Tripeln und skalierten Ziegeln klären.
+- Ergebnisablage erweitern nach Bedarf [VI]: Profilfeld statt nur CLI `--store`,
+  GUI-Anbindung (Bestand und Prüfstand erkunden, Lücken anzeigen); Umgang mit Tripeln
+  und skalierten Ziegeln.
 - Prüfläufe mit langsamen Verfahren (Brute Force) brauchen kleine Bereiche; Prüfung
   großer abgelegter Bereiche in Teilstücken bei Bedarf klären.
 - Entscheidung [VI]: Bis auf Weiteres nur SQLite. MariaDB (läuft auf dem NAS) erst als

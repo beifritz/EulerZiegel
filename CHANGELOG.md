@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Der GUI-Umbau ist abgeschlossen. `AppDestination` steuert die Seitenleiste der
+  `NavigationSplitView`. Neben `ScanView` stehen `SeriesListView`, `RunsListView`,
+  `BricksListView` und `StatsView` bereit. Das beobachtbare `StoreViewModel`
+  verwaltet Öffnen, Neuladen, Reihen und Läufe unabhängig vom `ScanViewModel`.
+  Scan und Ziegelliste nutzen die ausgelagerte Ansicht `BrickDetails`.
+
 - GUI-Scans können fehlende Bereiche in der geöffneten SQLite-Ablage speichern.
   Die App aktualisiert den Bestand nach Abschluss oder Abbruch. Der Schalter
   „In Datenbank ablegen“ wird beim Profil- und Datenbankwechsel zurückgesetzt.
