@@ -55,5 +55,6 @@ protocol BrickSearchCheckStore: BrickSearchStore {
     /// - Parameters:
     ///   - check: Prüfergebnis.
     ///   - run: Kennung des laufenden Prüflaufs.
-    mutating func record(_ check: BrickSearchCheck, run: UUID) throws
+    ///   - elapsed: Rechenzeit des Prüfverfahrens für diesen Bereich (`BrickSearchBatch.elapsed`).
+    mutating func record(_ check: BrickSearchCheck, run: UUID, elapsed: Duration) throws
 }

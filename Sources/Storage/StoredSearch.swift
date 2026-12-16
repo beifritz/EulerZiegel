@@ -50,14 +50,12 @@ struct StoredSearch {
     func run(profileName: String, addOns: BrickSearchAddOns,
                       deliver: (BrickSearchBatch) async throws -> Void) async throws -> BrickSearchRun? {
         guard let remaining else { return nil }
-        let run = BrickSearchRun(profileName: profileName, contract: remaining.contract)
+        let run = BrickSearchRun(profileName: profileName, contract: remaining.contract,
+                                 execution: .init(configuration: remaining, addOns: addOns))
         try store.begin(run)
         let clock = ContinuousClock()
         let started = clock.now
-        func seconds() -> Double {
-            let duration = started.duration(to: clock.now)
-            return Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
-        }
+        func seconds() -> Double { started.duration(to: clock.now).inSeconds }
         do {
             for try await batch in EulerCore.batches(remaining, addOns: addOns) {
                 try store.record(batch, run: run.id)

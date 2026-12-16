@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Ablage-Schemaversion 4: `runs` speichert Workerzahl, Bereichsgröße, geplante Auswahl,
+  Add-ons, Build-Konfiguration, Mac-Modell, Kernzahl und macOS-Version
+  (`BrickSearchRun.Execution`, `BrickSearchRun.Host`); `ranges` und `checks` speichern die
+  Rechenzeit je Bereich. Migration 3 → 4 ergänzt die Spalten, ältere Läufe bleiben NULL.
+  `Daten/dev.sqlite` ist migriert.
 - `BrickSearchBatch.elapsed` liefert die Rechenzeit eines Bereichs im Worker; `RangeExecutor`
   misst sie ohne Wartezeit und ohne Verarbeitung beim Empfänger. Noch nicht abgelegt.
 - [VI] Performancevergleiche: Wiederholungen laufen als Selbstprüfung ohne neue Laufart;

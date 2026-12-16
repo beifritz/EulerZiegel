@@ -24,11 +24,9 @@ Einstellungen gemessen wurde. Der mathematische Suchvertrag bleibt unverändert.
 
 **Voraussetzungen**
 
-Heute speichert `runs` Suchvertrag, Core-Version, Git-Stand, Profilname, Status und
-`seconds` (Wanduhr einschließlich SQLite-Schreiben und Ausgabe). Es fehlen Workerzahl,
-Bereichsgröße, Add-ons, geplante Auswahl, Build-Konfiguration und Hardware. Bearbeitete
-Bereiche sind nur über `ranges.run_id` bzw. `checks` und nur für fertige Batches erkennbar.
-`StoredSearch` rechnet abgedeckte Bereiche nicht erneut.
+Schemaversion 4 speichert je Lauf Workerzahl, Bereichsgröße, geplante Auswahl, Add-ons,
+Build und Rechner sowie je Bereich bzw. Prüfbereich die Rechenzeit im Worker.
+Läufe vor Schemaversion 4 tragen NULL (unbekannt).
 
 **Umfang**
 
@@ -41,13 +39,10 @@ Entscheidungen [VI]:
 
 **Vorgehen**
 
-1. Schema planen: Dauer je Bereich (`BrickSearchBatch.elapsed`) an `ranges` und `checks`;
-   Laufparameter (Worker, Bereichsgröße, Add-ons, geplante Auswahl,
-   Build, Hardware) an `runs`. Ältere Läufe erhalten NULL
-   und gelten als unbekannt; Schemaversion und Migration festlegen.
-2. Umsetzung zunächst gegen eine eigene Datenbank (`--store`) prüfen, dann `Daten/dev.sqlite`
-   migrieren.
-3. CLI- und GUI-Laufdetails um die neuen Angaben ergänzen.
+1. CLI- und GUI-Laufdetails um Ausführungsparameter, Rechner und Dauer je Bereich ergänzen.
+2. Wiederholte Selbstprüfung ermöglichen: `uncheckedRanges` lässt Bereiche aus, die
+   dasselbe Prüfverfahren schon bestanden hat; eine zweite Messung mit anderer Workerzahl
+   rechnet daher nichts. Lösung mit [VI] abstimmen (z. B. Option zum erneuten Prüfen).
 
 **Prüfung**
 

@@ -4,14 +4,15 @@ import SQLite3
 
 /// Ergebnisablage als SQLite-Datenbank für beliebig viele Ergebnisreihen.
 ///
-/// Tabellen (Schemaversion 3, Spaltennamen und Typen auch für MariaDB gewählt):
+/// Tabellen (Schemaversion 4, Spaltennamen und Typen auch für MariaDB gewählt):
 /// - `meta(key, value)`: Angaben zur Datenbank.
 /// - `series`: Ergebnisreihen (Suchweg, Optionen, Untergrenze), z. B. `euclid/side-pairs generator=mn ab 1`.
-/// - `runs`: Such- und Prüfläufe mit Vertrag, Git-Stand, Start, Dauer und Status.
-/// - `ranges`: abgeschlossene Bereiche größter Kanten je Reihe.
+/// - `runs`: Such- und Prüfläufe mit Vertrag, Git-Stand, Start, Dauer, Status, Ausführungsparametern
+///   (Worker, Bereichsgröße, Auswahl, Add-ons) sowie Build und Rechner; NULL bei älteren Läufen.
+/// - `ranges`: abgeschlossene Bereiche größter Kanten je Reihe mit Rechenzeit (`seconds`, NULL bei älteren).
 /// - `bricks`: primitive Ziegel, kanonisch `a > b > c`, jeder genau einmal.
 /// - `findings`: welche Reihe welchen Ziegel in welchem Bereich gefunden hat.
-/// - `checks`, `check_differences`: Prüfergebnisse je Bereich und abweichende Ziegel.
+/// - `checks`, `check_differences`: Prüfergebnisse je Bereich mit Rechenzeit und abweichende Ziegel.
 ///
 /// Jeder Bereich bzw. Prüfbereich wird in einer Transaktion geschrieben; im WAL-Modus
 /// können andere Programme (z. B. ein Datenbankbetrachter) während eines Laufs lesen.
@@ -21,11 +22,21 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
     /// Kennung im Dateikopf (`PRAGMA application_id`), ASCII „EZbr“.
     static let applicationID: Int32 = 0x455A_6272
     /// Aktuelle Schemaversion (`PRAGMA user_version`).
-    static let schemaVersion: Int32 = 3
+    static let schemaVersion: Int32 = 4
 
     /// Migrationen je Ausgangsversion; Eintrag `n` hebt Version `n` auf `n + 1`.
     /// Versionen 1 und 2 (eine Datei je Reihe) werden nicht migriert, sondern neu gerechnet.
-    private static let migrations: [Int: [String]] = [:]
+    private static let migrations: [Int: [String]] = [
+        3: runColumns.map { "ALTER TABLE runs ADD COLUMN \($0)" } + [
+            "ALTER TABLE ranges ADD COLUMN seconds DOUBLE",
+            "ALTER TABLE checks ADD COLUMN seconds DOUBLE",
+        ],
+    ]
+    /// Spalten der Ausführungsparameter und des Rechners in `runs` (ab Schemaversion 4).
+    private static let runColumns = [
+        "workers INTEGER", "range_size BIGINT", "selection TEXT", "add_ons TEXT",
+        "build VARCHAR(8)", "host_model TEXT", "host_cores INTEGER", "os_version TEXT",
+    ]
     /// Älteste Version, die noch migriert wird.
     private static let oldestSupportedVersion = 3
 
@@ -142,7 +153,8 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
             git_revision TEXT,
             started_at VARCHAR(32) NOT NULL,
             seconds DOUBLE,
-            status VARCHAR(16) NOT NULL CHECK (status IN ('running', 'finished', 'cancelled', 'failed'))
+            status VARCHAR(16) NOT NULL CHECK (status IN ('running', 'finished', 'cancelled', 'failed')),
+            \(runColumns.joined(separator: ",\n    "))
         )
         """,
         """
@@ -151,6 +163,7 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
             start_edge BIGINT NOT NULL,
             end_edge BIGINT NOT NULL CHECK (end_edge >= start_edge),
             run_id CHAR(36) NOT NULL REFERENCES runs(id),
+            seconds DOUBLE,
             PRIMARY KEY (series_id, start_edge)
         )
         """,
@@ -186,6 +199,7 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
             stored INTEGER NOT NULL,
             missing INTEGER NOT NULL,
             extra INTEGER NOT NULL,
+            seconds DOUBLE,
             FOREIGN KEY (series_id, start_edge) REFERENCES ranges(series_id, start_edge)
         )
         """,
@@ -267,13 +281,19 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
             }
             try execute("""
                 INSERT INTO runs (id, kind, series_id, path, options, lower_edge, upper_edge, profile_name, core_version,
-                                  git_revision, started_at, seconds, status)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
+                                  git_revision, started_at, seconds, status, workers, range_size, selection, add_ons,
+                                  build, host_model, host_cores, os_version)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, [.text(run.id.uuidString), .text(run.checkedSeries == nil ? "search" : "check"), .int(series),
                       .text(run.contract.path), .text(Self.optionsText(run.contract.options)),
                       .int(run.contract.lowerEdge), .int(run.contract.upperEdge), .text(run.profileName),
                       .text(run.contract.coreVersion), run.gitRevision.map(Value.text) ?? .null,
-                      .text(run.startedAt.formatted(.iso8601)), .text(run.status.rawValue)])
+                      .text(run.startedAt.formatted(.iso8601)), .text(run.status.rawValue),
+                      run.execution.map { .int($0.workers) } ?? .null, run.execution.map { .int($0.rangeSize) } ?? .null,
+                      run.execution.map { .text(Self.selectionText($0.selection)) } ?? .null,
+                      run.execution.map { .text($0.addOns) } ?? .null,
+                      run.host.map { .text($0.build) } ?? .null, run.host.map { .text($0.model) } ?? .null,
+                      run.host.map { .int($0.cores) } ?? .null, run.host.map { .text($0.osVersion) } ?? .null])
         }
     }
 
@@ -286,8 +306,9 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
                 SELECT COUNT(*) FROM ranges WHERE series_id = ? AND start_edge <= ? AND end_edge >= ?
                 """, [.int(series), .int(batch.edges.upperBound), .int(batch.edges.lowerBound)]) ?? 0
             guard overlapping == 0 else { throw BrickSearchStoreError.overlappingRange(batch.edges) }
-            try execute("INSERT INTO ranges (series_id, start_edge, end_edge, run_id) VALUES (?, ?, ?, ?)",
-                        [.int(series), .int(batch.edges.lowerBound), .int(batch.edges.upperBound), .text(run.uuidString)])
+            try execute("INSERT INTO ranges (series_id, start_edge, end_edge, run_id, seconds) VALUES (?, ?, ?, ?, ?)",
+                        [.int(series), .int(batch.edges.lowerBound), .int(batch.edges.upperBound), .text(run.uuidString),
+                         .real(batch.elapsed.inSeconds)])
             for brick in batch.bricks {
                 try execute("INSERT OR IGNORE INTO bricks (a, b, c) VALUES (?, ?, ?)", [.int(brick.a), .int(brick.b), .int(brick.c)])
                 try execute("INSERT INTO findings (series_id, a, b, c, range_start) VALUES (?, ?, ?, ?, ?)",
@@ -322,7 +343,7 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
                              [.int(id), .int(range.lowerBound)])
     }
 
-    func record(_ check: BrickSearchCheck, run: UUID) throws {
+    func record(_ check: BrickSearchCheck, run: UUID, elapsed: Duration) throws {
         try transaction {
             guard let series = try scalar("SELECT series_id FROM runs WHERE id = ? AND kind = 'check'", [.text(run.uuidString)]) else {
                 throw BrickSearchStoreError.unknownRun(run)
@@ -332,10 +353,11 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
                 throw BrickSearchStoreError.inconsistent("Prüfbereich \(check.edges) ist kein abgelegter Bereich")
             }
             try execute("""
-                INSERT INTO checks (run_id, series_id, start_edge, end_edge, result, stored, missing, extra)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO checks (run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, [.text(run.uuidString), .int(series), .int(check.edges.lowerBound), .int(check.edges.upperBound),
-                      .text(check.isMatch ? "matched" : "mismatch"), .int(check.stored), .int(check.missing.count), .int(check.extra.count)])
+                      .text(check.isMatch ? "matched" : "mismatch"), .int(check.stored), .int(check.missing.count), .int(check.extra.count),
+                      .real(elapsed.inSeconds)])
             let checkID = Int(sqlite3_last_insert_rowid(db))
             for (kind, bricks) in [("missing", check.missing), ("extra", check.extra)] {
                 for brick in bricks {
@@ -395,7 +417,8 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
     func runs() throws -> [BrickSearchRun] {
         try query("""
             SELECT r.id, r.profile_name, r.path, r.options, r.lower_edge, r.upper_edge, r.core_version, r.started_at,
-                   r.seconds, r.status, r.git_revision, r.kind, s.name
+                   r.seconds, r.status, r.git_revision, r.kind, s.name,
+                   r.workers, r.range_size, r.selection, r.add_ons, r.build, r.host_model, r.host_cores, r.os_version
             FROM runs r JOIN series s ON r.series_id = s.id ORDER BY r.started_at, r.rowid
             """) { row in
             guard let id = UUID(uuidString: row.text(0)), let started = try? Date(row.text(7), strategy: .iso8601),
@@ -406,7 +429,12 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
                                                edges: row.int(4)...row.int(5), coreVersion: row.text(6))
             var run = BrickSearchRun(id: id, profileName: row.text(1), contract: contract, startedAt: started,
                                      gitRevision: row.isNull(10) ? nil : row.text(10),
-                                     checkedSeries: row.text(11) == "check" ? row.text(12) : nil)
+                                     checkedSeries: row.text(11) == "check" ? row.text(12) : nil,
+                                     execution: row.isNull(13) ? nil : BrickSearchRun.Execution(
+                                        workers: row.int(13), rangeSize: row.int(14),
+                                        selection: try Self.selection(row.text(15)), addOns: row.text(16)),
+                                     host: row.isNull(17) ? nil : BrickSearchRun.Host(
+                                        build: row.text(17), model: row.text(18), cores: row.int(19), osVersion: row.text(20)))
             run.seconds = row.isNull(8) ? nil : row.double(8)
             run.status = status
             return run
@@ -449,6 +477,25 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
             let parts = item.split(separator: "=", maxSplits: 1).map(String.init)
             return parts.count == 2 ? (parts[0], parts[1]) : nil
         }, uniquingKeysWith: { $1 }))
+    }
+
+    // MARK: Auswahltext
+
+    /// Bereichsauswahl als `a...b,c...d`.
+    static func selectionText(_ selection: [ClosedRange<Edge>]) -> String {
+        selection.map { "\($0.lowerBound)...\($0.upperBound)" }.joined(separator: ",")
+    }
+
+    /// Liest eine Bereichsauswahl aus `selectionText`.
+    /// - Throws: `BrickSearchStoreError.inconsistent` bei unlesbarem Text.
+    static func selection(_ text: String) throws -> [ClosedRange<Edge>] {
+        try text.split(separator: ",").map { item in
+            let parts = item.split(separator: ".", omittingEmptySubsequences: true)
+            guard parts.count == 2, let lower = Edge(parts[0]), let upper = Edge(parts[1]), lower <= upper else {
+                throw BrickSearchStoreError.inconsistent("Bereichsauswahl \(text)")
+            }
+            return lower...upper
+        }
     }
 
     // MARK: SQLite-Hilfen

@@ -179,7 +179,7 @@ struct StoredCheckTests {
         let extra = try brick(240, 117, 44)
         let missing = try brick(275, 252, 240)
         try store.begin(run)
-        try store.record(BrickSearchCheck(edges: 201...300, stored: [extra], found: [missing]), run: run.id)
+        try store.record(BrickSearchCheck(edges: 201...300, stored: [extra], found: [missing]), run: run.id, elapsed: .zero)
         try store.finish(run: run.id, seconds: 0, status: .finished)
 
         let rows = try storedChecks(url, series: series)
@@ -218,7 +218,7 @@ struct StoredCheckTests {
         let run = BrickSearchRun(profileName: "Prüfung", contract: checker.contract, checkedSeries: series)
         try store.begin(run)
         #expect(throws: BrickSearchStoreError.self) {
-            try store.record(BrickSearchCheck(edges: 1...150, stored: [], found: []), run: run.id)
+            try store.record(BrickSearchCheck(edges: 1...150, stored: [], found: []), run: run.id, elapsed: .zero)
         }
         #expect(throws: BrickSearchStoreError.self) {
             try store.begin(BrickSearchRun(profileName: "x", contract: checker.contract, checkedSeries: "unbekannt"))
