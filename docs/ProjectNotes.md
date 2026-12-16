@@ -41,15 +41,13 @@ Entscheidungen [VI]:
 
 **Vorgehen**
 
-1. Dauer je Bereich im Core messen: `RangeExecutor` misst die Rechenzeit je Bereich im
-   Worker und liefert sie als `BrickSearchBatch.elapsed`; `StoredSearch`/`StoredCheck`
-   übernehmen sie in die Ablage.
-2. Schema planen: Laufparameter (Worker, Bereichsgröße, Add-ons, geplante Auswahl,
-   Build, Hardware) an `runs`, Dauer an `ranges` und `checks`. Ältere Läufe erhalten NULL
+1. Schema planen: Dauer je Bereich (`BrickSearchBatch.elapsed`) an `ranges` und `checks`;
+   Laufparameter (Worker, Bereichsgröße, Add-ons, geplante Auswahl,
+   Build, Hardware) an `runs`. Ältere Läufe erhalten NULL
    und gelten als unbekannt; Schemaversion und Migration festlegen.
-3. Umsetzung zunächst gegen eine eigene Datenbank (`--store`) prüfen, dann `Daten/dev.sqlite`
+2. Umsetzung zunächst gegen eine eigene Datenbank (`--store`) prüfen, dann `Daten/dev.sqlite`
    migrieren.
-4. CLI- und GUI-Laufdetails um die neuen Angaben ergänzen.
+3. CLI- und GUI-Laufdetails um die neuen Angaben ergänzen.
 
 **Prüfung**
 

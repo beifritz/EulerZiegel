@@ -208,6 +208,25 @@ func boundedWorkers() async throws {
     #expect(await probe.active == 0)
 }
 
+@Test("Batch meldet die Rechenzeit seines Bereichs im Worker")
+func batchElapsed() async throws {
+    let config = try BrickSearchConfiguration(from: 1, to: 3, algorithm: .bruteForce, workers: 3, rangeSize: 1)
+    let clock = ContinuousClock()
+    let started = clock.now
+    let stream = RangeExecutor.batches(config, makeWorker: {
+        { range in
+            if range.lowerBound == 2 { try await Task.sleep(for: .milliseconds(20)) }
+            return RangeResult(largestEdgeRange: range, bricks: [])
+        }
+    })
+    var elapsed: [Edge: Duration] = [:]
+    for try await batch in stream { elapsed[batch.edges.lowerBound] = batch.elapsed }
+    let total = started.duration(to: clock.now)
+    #expect(elapsed.count == 3)
+    #expect(try #require(elapsed[2]) >= .milliseconds(20))
+    #expect(elapsed.values.allSatisfy { $0 >= .zero && $0 <= total })
+}
+
 private actor BatchCancellationProbe {
     private var started = false
     private var stopped = false

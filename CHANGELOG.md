@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- `BrickSearchBatch.elapsed` liefert die Rechenzeit eines Bereichs im Worker; `RangeExecutor`
+  misst sie ohne Wartezeit und ohne Verarbeitung beim Empfänger. Noch nicht abgelegt.
 - [VI] Performancevergleiche: Wiederholungen laufen als Selbstprüfung ohne neue Laufart;
   zusätzlich zur Gesamtdauer wird die Dauer je abgelegtem Bereich erfasst; Build-Konfiguration
   und Hardware (Mac-Modell, Kernzahl, macOS-Version) werden beim Laufbeginn gespeichert.

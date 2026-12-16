@@ -113,13 +113,18 @@ public struct BrickSearchBatch: Sendable {
     public let filterStatistics: BrickSearchFilterStatistics?
     /// Suchvertrag des Laufs; gleich für alle Batches eines Laufs.
     public let contract: BrickSearchContract
+    /// Rechenzeit dieses Bereichs im Worker; ohne Wartezeit auf einen freien Worker
+    /// und ohne Verarbeitung beim Empfänger (z. B. Ablage oder Ausgabe).
+    public let elapsed: Duration
 
-    init(edges: ClosedRange<Edge>, bricks: [Brick], tripletCount: Int?, filterStatistics: BrickSearchFilterStatistics? = nil, contract: BrickSearchContract) {
+    init(edges: ClosedRange<Edge>, bricks: [Brick], tripletCount: Int?, filterStatistics: BrickSearchFilterStatistics? = nil,
+         contract: BrickSearchContract, elapsed: Duration) {
         self.edges = edges
         self.bricks = bricks
         self.tripletCount = tripletCount
         self.filterStatistics = filterStatistics
         self.contract = contract
+        self.elapsed = elapsed
     }
 }
 

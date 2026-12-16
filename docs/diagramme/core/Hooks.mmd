@@ -6,7 +6,7 @@ flowchart TD
     Runtime["RuntimeHooks<br/>Abbruch, Fortschritt, Tripelzahl, Reservierung"]
     Counting["FilterCountingHooks<br/>Umhüllt RuntimeHooks und liefert die Filterstatistik<br/>FilterCounter: Zählerfeld je FilterEvent"]
     Scan["scanRange&lt;H: SearchHooks&gt;<br/>Je Hook-Typ spezialisiert"]
-    Executor["RangeExecutor<br/>Optionale Signposts prepare und range"]
+    Executor["RangeExecutor<br/>Rechenzeit je Bereich, optionale Signposts prepare und range"]
     Result["RangeResult<br/>Filterstatistik bei aktivem FilterCountingHooks"]
 
     Metadata["CountsFilterSteps.filterGroups<br/>Zähler, Bezugsgrößen und Fortschrittsauswahl"]
