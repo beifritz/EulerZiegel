@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Reproduzierbare Performancevergleiche abgeschlossen: CLI und GUI-Laufdetails zeigen
+  Ausführungsparameter, Rechner und Rechenzeit der Bereiche (`BrickStoreSQLite.rangeTimes`).
+  `--check … --recheck` prüft auch bestandene Bereiche erneut; Selbstprüfungen mit
+  unterschiedlicher Workerzahl sind so als Wiederholungsmessungen vergleichbar.
 - Ablage-Schemaversion 4: `runs` speichert Workerzahl, Bereichsgröße, geplante Auswahl,
   Add-ons, Build-Konfiguration, Mac-Modell, Kernzahl und macOS-Version
   (`BrickSearchRun.Execution`, `BrickSearchRun.Host`); `ranges` und `checks` speichern die

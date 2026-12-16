@@ -15,41 +15,6 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
-### 1. Reproduzierbare Performancevergleiche unterstützen [VI]
-
-**Ziel**
-
-Aus einem gespeicherten Lauf nachvollziehen, welche Arbeit mit welchen
-Einstellungen gemessen wurde. Der mathematische Suchvertrag bleibt unverändert.
-
-**Voraussetzungen**
-
-Schemaversion 4 speichert je Lauf Workerzahl, Bereichsgröße, geplante Auswahl, Add-ons,
-Build und Rechner sowie je Bereich bzw. Prüfbereich die Rechenzeit im Worker.
-Läufe vor Schemaversion 4 tragen NULL (unbekannt).
-
-**Umfang**
-
-Entscheidungen [VI]:
-- Wiederholungsmessungen laufen als Selbstprüfung (`StoredCheck`, gleiches Verfahren);
-  keine neue Laufart.
-- Zusätzlich zu `seconds` wird die Dauer je abgelegtem Bereich erfasst (Such- und Prüfläufe).
-- Build-Konfiguration (Debug/Release), Mac-Modell, Kernzahl und macOS-Version werden beim
-  Laufbeginn automatisch gespeichert.
-
-**Vorgehen**
-
-1. CLI- und GUI-Laufdetails um Ausführungsparameter, Rechner und Dauer je Bereich ergänzen.
-2. Wiederholte Selbstprüfung ermöglichen: `uncheckedRanges` lässt Bereiche aus, die
-   dasselbe Prüfverfahren schon bestanden hat; eine zweite Messung mit anderer Workerzahl
-   rechnet daher nichts. Lösung mit [VI] abstimmen (z. B. Option zum erneuten Prüfen).
-
-**Prüfung**
-
-Zwei optimierte Läufe mit gleichem Suchvertrag und unterschiedlicher Workerzahl
-unterscheiden können. Bei einer Fortsetzung muss die tatsächlich bearbeitete
-Auswahl nachvollziehbar sein.
-
 ## Backlog
 
 ### GUI

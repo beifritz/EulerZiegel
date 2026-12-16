@@ -44,6 +44,17 @@ final class StoreViewModel {
         }.value
     }
 
+    /// Liest die Rechenzeiten der Bereiche eines Laufs außerhalb des Hauptthreads.
+    /// - Parameter run: Laufkennung.
+    /// - Returns: Anzahl, Summe und längste Rechenzeit; nil ohne Ablage oder ohne erfasste Zeiten.
+    /// - Throws: Lesefehler der geöffneten Ablage.
+    func rangeTimes(run: UUID) async throws -> (count: Int, total: Double, longest: Double)? {
+        guard let store else { return nil }
+        return try await Task.detached(priority: .userInitiated) {
+            try store.rangeTimes(run: run)
+        }.value
+    }
+
     /// Führt nur einen Ladevorgang gleichzeitig aus und behält bei Fehlern den letzten Bestand.
     /// - Parameter source: Öffnet eine neue Ablage oder liefert die aktuelle.
     /// - Throws: Der in der Oberfläche angezeigte Ablagefehler.

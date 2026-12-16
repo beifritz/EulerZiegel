@@ -245,6 +245,28 @@ struct StoredCheckTests {
         #expect(try await check(url, series, gauss).count == 7)
     }
 
+    @Test("--recheck wiederholt eine bestandene Selbstprüfung mit eigenen Laufparametern")
+    func recheck() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let series = try await storeEuclid(url, to: 500)
+        let store = try BrickStoreSQLite(url: url)
+        var runs: [BrickSearchRun] = []
+        for workers in [1, 2] {
+            let checker = try BrickSearchConfiguration(from: 1, to: 500, algorithm: .euclid, workers: workers)
+            if workers == 2 {
+                // Ohne --recheck rechnet die zweite Messung nichts.
+                #expect(try StoredCheck(store: store, reference: series, checker: checker).configuration == nil)
+            }
+            let stored = try StoredCheck(store: store, reference: series, checker: checker, recheck: true)
+            #expect(stored.ranges.count == 5 && stored.isSelfCheck)
+            runs.append(try #require(try await stored.run(profileName: "Messung", addOns: .init()) { #expect($0.isMatch) }))
+        }
+        #expect(runs.map { $0.execution?.workers } == [1, 2])
+        #expect(runs.map { $0.execution?.rangeSize } == [100, 100])
+        #expect(try runs.map { try store.rangeTimes(run: $0.id)?.count } == [5, 5])
+    }
+
     @Test("CLI: --check mit id oder Name, --series; Obergrenze nur ausdrücklich")
     func cli() throws {
         let check = try CLIOptions.parse(["--check", "1", "--algo", "gaussian"])
@@ -256,5 +278,7 @@ struct StoredCheckTests {
         #expect(throws: ProfileError.self) { try CLIOptions.parse(["--check", "1", "--series"]) }
         #expect(try CLIOptions.parse(["--check", "1", "--ranges", "1-10"]).hasExplicitRange)
         #expect(throws: ProfileError.self) { try CLIOptions.parse(["--check"]) }
+        #expect(try CLIOptions.parse(["--check", "1", "--recheck"]).recheck)
+        #expect(throws: ProfileError.self) { try CLIOptions.parse(["--recheck"]) }
     }
 }

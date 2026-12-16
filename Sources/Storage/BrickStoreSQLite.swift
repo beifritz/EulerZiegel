@@ -441,6 +441,20 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
         }
     }
 
+    /// Rechenzeiten der Bereiche bzw. Prüfbereiche eines Laufs.
+    /// - Parameter run: Laufkennung.
+    /// - Returns: Anzahl, Summe und längste Rechenzeit in Sekunden; nil ohne erfasste Zeiten
+    ///   (z. B. Läufe vor Schemaversion 4).
+    /// - Throws: S"""Lite-Lesefehler.
+    func rangeTimes(run: UUID) throws -> (count: Int, total: Double, longest: Double)? {
+        let rows = try query("""
+            SELECT COUNT(seconds), COALESCE(SUM(seconds), 0), COALESCE(MAX(seconds), 0) FROM (
+                SELECT seconds FROM ranges WHERE run_id = ? UNION ALL SELECT seconds FROM checks WHERE run_id = ?)
+            """, [.text(run.uuidString), .text(run.uuidString)]) { ($0.int(0), $0.double(1), $0.double(2)) }
+        guard let row = rows.first, row.0 > 0 else { return nil }
+        return (row.0, row.1, row.2)
+    }
+
     /// Zählt jeden primitiven Ziegel unabhängig von der Anzahl seiner Fundreihen einmal.
     /// - Returns: Anzahl verschiedener Ziegel in der Ablage.
     /// - Throws: SQLite-Lesefehler.

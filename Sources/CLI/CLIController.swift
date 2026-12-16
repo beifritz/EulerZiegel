@@ -94,6 +94,22 @@ private func writeSettings(_ options: CLIOptions) {
     }
 }
 
+/// Gibt Rechner und Bereichszeiten eines abgelegten Laufs aus.
+/// - Parameters:
+///   - run: Abgeschlossener Lauf.
+///   - store: Ablage des Laufs.
+private func writeRunDetails(_ run: BrickSearchRun, store: BrickStoreSQLite) {
+    if let host = run.host {
+        writeOutput("Rechner: \(host.summary)\n")
+    }
+    if let times = try? store.rangeTimes(run: run.id) {
+        let style = RunDurationFormat.style
+        writeOutput("Rechenzeit der Bereiche: \(times.count.formatted(.number)) Bereiche"
+            + " | Summe \(Duration.seconds(times.total).formatted(style))"
+            + " | längster \(Duration.seconds(times.longest).formatted(style))\n")
+    }
+}
+
 /// Gruppierte Kurzhilfe der Argumente.
 private let usage = """
     Verwendung: eulerziegel [Optionen] | --profile <Datei.json> [Ausgabe- und Add-on-Optionen]
@@ -106,6 +122,7 @@ private let usage = """
       Ablage:               --store [<Datei.sqlite>] (primitive Ziegel ablegen, nur fehlende Bereiche rechnen;
                             ohne Pfad die zentrale Datenbank ~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite bzw. $\(StoreLocation.environmentKey))
                             --check <id|Name> (Reihe mit dem Suchweg der Suchargumente nachrechnen und vergleichen)
+                            --recheck (mit --check auch bestandene Bereiche erneut prüfen, z. B. für Wiederholungsmessungen)
                             --series (Reihen der Ablage auflisten)
       Add-ons allgemein:    --add-ons on|off  \(AddOnCatalog.helpLine(AddOnCatalog.general))
       Add-ons des Suchwegs: \(AddOnCatalog.helpLine(AddOnCatalog.path))
@@ -182,7 +199,7 @@ private func runCheck(_ options: CLIOptions) async -> Int {
     do {
         let url = try StoreLocation.resolve(path: options.storePath)
         check = try StoredCheck(store: try BrickStoreSQLite(url: url), reference: options.checkSeries ?? "",
-                                checker: options.configuration,
+                                checker: options.configuration, recheck: options.recheck,
                                 within: options.hasExplicitRange ? options.configuration.selection : nil)
         writeOutput("Prüflauf startet\n")
         writeSettings(options)
@@ -221,6 +238,7 @@ private func runCheck(_ options: CLIOptions) async -> Int {
         if let seconds = run?.seconds {
             writeOutput("Dauer: \(Duration.seconds(seconds).formatted(RunDurationFormat.style))\n")
         }
+        if let run { writeRunDetails(run, store: check.store) }
         return await tally.mismatched == 0 ? 0 : 1
     } catch is CancellationError {
         writeOutput("\nPrüfung abgebrochen; \(await tally.summary())\n")
@@ -288,13 +306,14 @@ struct CLIController {
             if let phaseProgress { await progress.setProgress(phaseProgress) }
             let addOns = options.profile.coreAddOns(progress: phaseProgress)
             if let stored = storedSearch {
-                try await stored.run(profileName: options.profile.name, addOns: addOns) { batch in
+                let run = try await stored.run(profileName: options.profile.name, addOns: addOns) { batch in
                     await progress.accept(batch)
                 }
                 let series = stored.configuration.contract.series
                 let total = try stored.store.bricks(series: series).count
                 let ranges = try stored.store.ranges(series: series).count
                 writeOutput("Ablage: \(total.formatted(.number)) primitive Ziegel in \(ranges.formatted(.number)) Bereichen der Reihe\n")
+                if let run { writeRunDetails(run, store: stored.store) }
                 return
             }
             for try await batch in EulerCore.batches(configuration, addOns: addOns) {

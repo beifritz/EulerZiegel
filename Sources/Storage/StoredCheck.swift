@@ -6,7 +6,8 @@ import Foundation
 /// Ein Prüfverfahren rechnet die abgelegten Bereiche einer Reihe nach und vergleicht
 /// je Bereich direkt mit dem Bestand. Abgelegt wird nur das Ergebnis (`checks`,
 /// `check_differences`); die Funde des Prüfverfahrens selbst nicht. Geprüft werden
-/// Bereiche ohne bestandene Prüfung durch dasselbe Verfahren mit denselben Optionen.
+/// Bereiche ohne bestandene Prüfung durch dasselbe Verfahren mit denselben Optionen;
+/// mit `recheck` alle abgelegten Bereiche, z. B. für Wiederholungsmessungen.
 struct StoredCheck {
     /// Ablage mit der geprüften Reihe.
     let store: BrickStoreSQLite
@@ -24,10 +25,12 @@ struct StoredCheck {
     ///   - store: Geöffnete Ablage.
     ///   - reference: Kennung (`series.id`) oder Name der Reihe.
     ///   - checker: Prüfverfahren; seine Untergrenze muss der Reihe entsprechen.
+    ///   - recheck: Auch Bereiche prüfen, die dieses Verfahren bereits bestanden haben.
     ///   - within: Bereiche größter Kanten, in denen geprüft wird; ein abgelegter Bereich muss
     ///     ganz in einem davon liegen. nil prüft alle abgelegten Bereiche.
     /// - Throws: `BrickSearchStoreError` bei unbekannter Reihe oder abweichender Untergrenze.
-    init(store: BrickStoreSQLite, reference: String, checker: BrickSearchConfiguration, within: [ClosedRange<Edge>]? = nil) throws {
+    init(store: BrickStoreSQLite, reference: String, checker: BrickSearchConfiguration, recheck: Bool = false,
+         within: [ClosedRange<Edge>]? = nil) throws {
         guard let series = try store.series(reference) else {
             throw BrickSearchStoreError.inconsistent("unbekannte Reihe \(reference)")
         }
@@ -38,7 +41,9 @@ struct StoredCheck {
         self.store = store
         self.series = series
         isSelfCheck = checker.contract.series == series.name
-        ranges = try store.uncheckedRanges(series: series.name, checker: checker.contract)
+        let candidates = recheck ? try store.ranges(series: series.name).map(\.edges)
+                                 : try store.uncheckedRanges(series: series.name, checker: checker.contract)
+        ranges = candidates
             .filter { range in within?.contains { $0.lowerBound <= range.lowerBound && range.upperBound <= $0.upperBound } ?? true }
         guard let last = ranges.last, let longest = ranges.map(\.count).max() else {
             configuration = nil

@@ -5,6 +5,8 @@ import EulerZiegelCore
 struct RunsListView: View {
     let viewModel: StoreViewModel
     @State private var selection: UUID?
+    /// Bereichszeiten des ausgewählten Laufs; nil, solange nicht geladen oder nicht erfasst.
+    @State private var rangeTimes: (count: Int, total: Double, longest: Double)?
 
     var body: some View {
         StoreView(title: "Läufe", viewModel: viewModel) {
@@ -14,6 +16,10 @@ struct RunsListView: View {
                 runsTable
                 if let selection, let run = viewModel.runs.first(where: { $0.id == selection }) {
                     details(for: run)
+                        .task(id: run.id) {
+                            rangeTimes = nil
+                            rangeTimes = try? await viewModel.rangeTimes(run: run.id)
+                        }
                 }
             }
         }
@@ -83,6 +89,22 @@ struct RunsListView: View {
                 LabeledContent("Optionen", value: run.optionsText)
                 if let checked = run.checkedSeries {
                     LabeledContent("Geprüfte Reihe", value: checked)
+                }
+                Divider()
+                if let execution = run.execution {
+                    LabeledContent("Worker", value: execution.workers.formatted(.number))
+                    LabeledContent("Bereichsgröße", value: execution.rangeSize.formatted(.number))
+                    LabeledContent("Auswahl", value: execution.selectionText)
+                    LabeledContent("Add-ons", value: execution.addOns)
+                } else {
+                    LabeledContent("Ausführung", value: "unbekannt (vor Schemaversion 4)")
+                }
+                LabeledContent("Rechner", value: run.host?.summary ?? "unbekannt")
+                if let rangeTimes {
+                    LabeledContent("Rechenzeit der Bereiche",
+                                   value: "\(rangeTimes.count.formatted(.number)) Bereiche, Summe "
+                                       + Duration.seconds(rangeTimes.total).formatted(RunDurationFormat.style)
+                                       + ", längster " + Duration.seconds(rangeTimes.longest).formatted(RunDurationFormat.style))
                 }
             }
             .textSelection(.enabled)

@@ -14,6 +14,8 @@ struct CLIOptions {
     var checkSeries: String? = nil
     /// Nur die Reihen der Ablage auflisten (`--series`).
     var listSeries = false
+    /// Mit `--check` auch bereits bestandene Bereiche erneut prüfen (`--recheck`), z. B. für Wiederholungsmessungen.
+    var recheck = false
     /// Ob Bereiche größter Kanten ausdrücklich gewählt sind (`--ranges` oder Profil);
     /// sonst prüft `--check` alle abgelegten Bereiche.
     var hasExplicitRange = false
@@ -32,6 +34,7 @@ struct CLIOptions {
         var storePath: String?
         var checkSeries: String?
         var listSeries = false
+        var recheck = false
         var hasExplicitRange = false
         var addOnsOverride: Bool?
         var modeGiven = false
@@ -41,8 +44,12 @@ struct CLIOptions {
 
         while index < arguments.count {
             let argument = arguments[index]
-            if argument == "--all" || argument == "--series" {
-                if argument == "--all" { showAll = true } else { listSeries = true; usesStore = true }
+            if argument == "--all" || argument == "--series" || argument == "--recheck" {
+                switch argument {
+                case "--all": showAll = true
+                case "--series": listSeries = true; usesStore = true
+                default: recheck = true
+                }
                 index += 1
                 continue
             }
@@ -160,8 +167,11 @@ struct CLIOptions {
         guard checkSeries == nil || !listSeries else {
             throw ProfileError(message: "--check und --series nicht zusammen angeben.")
         }
+        guard !recheck || checkSeries != nil else {
+            throw ProfileError(message: "--recheck nur zusammen mit --check angeben.")
+        }
         return CLIOptions(profile: profile, configuration: configuration, showAll: showAll, usesStore: usesStore,
-                          storePath: storePath, checkSeries: checkSeries, listSeries: listSeries,
+                          storePath: storePath, checkSeries: checkSeries, listSeries: listSeries, recheck: recheck,
                           hasExplicitRange: hasExplicitRange)
     }
 }

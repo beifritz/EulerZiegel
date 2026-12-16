@@ -164,7 +164,10 @@ Unter „Läufe“ stehen die neuesten Such- und Prüfläufe oben. Die Tabelle z
 Start, Profil, Reihe, Bereich, Dauer in Minuten und Sekunden, Status und Art.
 Die Symbole bedeuten abgeschlossen (✓), abgebrochen (⚠), fehlgeschlagen (✗)
 und laufend (…). Eine fehlende Dauer erscheint als „–“. Nach Auswahl einer
-Zeile lassen sich die Laufdetails unter der Tabelle lesen und kopieren.
+Zeile lassen sich die Laufdetails unter der Tabelle lesen und kopieren. Sie zeigen
+zusätzlich Worker, Bereichsgröße, geplante Auswahl, Add-ons, Rechner (Build, Mac-Modell,
+Kerne, macOS) und die Rechenzeit der Bereiche (Anzahl, Summe, längster); bei Läufen vor
+Schemaversion 4 erscheinen diese Angaben als „unbekannt“.
 
 Unter „Ziegel“ die gewünschte Reihe auswählen. Ein Klick auf einen Spaltenkopf
 sortiert die gesamte Reihe numerisch. Jede Seite zeigt bis zu 1.000 Ziegel.
@@ -280,6 +283,7 @@ eulerziegel --ranges 1-10000000 --store                  # rechnet nur 5.000.001
 eulerziegel --algo gaussian --ranges 1-10000000 --store  # zweite Ergebnisreihe in derselben Datenbank
 eulerziegel --series                                # Reihen mit Abdeckung und Prüfstand
 eulerziegel --check 1 --algo gaussian               # Reihe 1 mit Gauß nachrechnen und vergleichen
+eulerziegel --check 1 --algo euclid --workers 4 --recheck  # Selbstprüfung als Wiederholungsmessung
 eulerziegel --ranges 1-500000 --store eigene.sqlite      # eigene Datei statt zentraler Datenbank
 ```
 
@@ -294,8 +298,10 @@ Suchweg, vollständigen Optionen und globaler Untergrenze (z. B.
 fort; ein anderer Suchweg, andere Optionen oder eine andere Untergrenze bilden eine
 neue Reihe. Je Lauf stehen Kennung, Art (`search`/`check`), Profilname, Suchvertrag
 (mit Core-Version), Git-Stand des Builds, Start, Dauer und Status (`running`,
-`finished`, `cancelled`, `failed`) in der Datenbank; jeder Bereich verweist auf seinen
-Lauf. Nach einem Abbruch (Ctrl-C) bleiben gelieferte Bereiche gültig, der nächste
+`finished`, `cancelled`, `failed`) sowie Ausführungsparameter und Rechner in der
+Datenbank; jeder Bereich verweist auf seinen Lauf und trägt seine Rechenzeit. Nach einem
+gespeicherten Lauf gibt die CLI Rechner und Rechenzeit der Bereiche (Anzahl, Summe,
+längster) aus. Nach einem Abbruch (Ctrl-C) bleiben gelieferte Bereiche gültig, der nächste
 Aufruf ergänzt die Lücken. `--store` rechnet nur die
 fehlenden Teile dieser Bereiche. Skalierte Ziegel werden nicht abgelegt.
 
@@ -304,8 +310,9 @@ fehlenden Teile dieser Bereiche. Skalierte Ziegel werden nicht abgelegt.
 vergleicht je Bereich mit dem Bestand. Abgelegt wird nur das Ergebnis (`checks`,
 Abweichungen in `check_differences`), nicht die Funde des Prüfverfahrens. Geprüft
 werden Bereiche ohne bestandene Prüfung durch dasselbe Verfahren mit denselben
-Optionen; `--ranges` begrenzt sie auf ganz darin liegende Bereiche, ohne Angabe
-gelten alle. Die kleinste Kante stammt von der Reihe, ein
+Optionen; `--recheck` prüft auch bereits bestandene Bereiche erneut, etwa um eine
+Selbstprüfung mit anderer Workerzahl als Wiederholungsmessung zu nutzen. `--ranges`
+begrenzt sie auf ganz darin liegende Bereiche, ohne Angabe gelten alle. Die kleinste Kante stammt von der Reihe, ein
 abweichendes `--min-edge` ist ein Fehler. Prüft das Verfahren seine eigene
 Reihe, weist die CLI darauf hin (keine unabhängige Prüfung). Ausgabe je abweichendem
 Bereich mit den Ziegeln, Zusammenfassung `Prüfung: X Bereiche, Y übereinstimmend,
