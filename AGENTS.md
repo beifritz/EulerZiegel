@@ -22,6 +22,31 @@
 - Keine fachlich unabhängigen Änderungen ohne vorherige Abstimmung vornehmen.
 - Abgeschlossene Arbeiten und wichtige Entscheidungen im `CHANGELOG.md` festhalten.
 
+## Projektordnung
+
+- Ordne Änderungen in Code, Tests, Profilen und Dokumentation fachlich ein.
+  Orientiere dich bei Ablage, Namen und Stil am jeweiligen Bereich.
+- Als Orientierung dienen vorläufig Core, Daten/SQL, GUI, CLI, Profile und Configuration.
+  Wo Grenzen oder Konventionen unklar sind, beschreibe die offene Frage anhand
+  eines Beispiels in `docs/ProjectNotes.md`.
+
+## Anweisungen in Markdown
+
+- Dauerhafte Regeln hier nach Thema bündeln. Pro Stichpunkt eine Regel formulieren.
+  Bei Bedarf die Bedingung voranstellen, etwa „Beim Merge nach main …“.
+- Offene Aufgaben in `docs/ProjectNotes.md` führen, Bedienanleitungen in `README.md`.
+  Anweisungen an einer Stelle pflegen und andernorts darauf verweisen.
+- Für kurze Aufgaben reicht ein Stichpunkt. Mehrteilige Anleitungen erhalten eine
+  sprechende Überschrift und folgende Abschnitte in dieser Reihenfolge.
+  Nur Abschnitte mit Inhalt verwenden.
+  1. **Ziel** – Was soll am Ende möglich sein?
+  2. **Voraussetzungen** – Was muss vorliegen oder vorher gelesen werden?
+  3. **Umfang** – Welche Grenzen und Entscheidungen gelten?
+  4. **Vorgehen** – Was ist in welcher Reihenfolge zu tun? Schritte nummerieren.
+  5. **Prüfung** – Woran erkennt man, dass das Ziel erreicht ist?
+- Bei einer Entscheidung die betroffenen Anweisungen direkt aktualisieren und
+  überholte Varianten entfernen. Die Entscheidung im `CHANGELOG.md` festhalten.
+
 ## Git und Versionierung
 - Regulär auf `develop` arbeiten.
 - Für Experimente Ausgangsstand auf `develop` committen und `experiment/...` erstellen.
@@ -91,7 +116,8 @@
   - `Sources/Core/AddOns`: optionale Add-ons der Suchläufe.
   - `Sources/Core/Math`: verfahrensübergreifende Zahlentheorie, Tripel und mathematische Helfer.
   - `Sources/CLI` und `Sources/GUI`: jeweilige Bedienung und Darstellung.
-  - `Sources/Configuration`: gemeinsames Profilformat und Dateiverwaltung für CLI/GUI, außerhalb des Core.
+  - `Sources/Configuration`: gemeinsames Profilformat, Dateiverwaltung und SQLite-Ergebnisablage für CLI/GUI.
+  - `Profiles/`: JSON-Laufprofile für CLI, Tests und Experimente.
   - `Tests/UnitTests` (Target `EulerZiegelCoreTests`) und `Tests/PerformanceTests`
     (Target `EulerZiegelPerformanceTests`).
 - `SearchDispatcher` wählt die Bereichsfunktion und bereitet sie vor; `RangeExecutor` verwaltet deren Ausführung ohne Kenntnis der Suchverfahren.

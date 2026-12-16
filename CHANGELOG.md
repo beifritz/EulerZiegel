@@ -4,6 +4,13 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- `AGENTS.md` enthält eine projektweite Orientierung für Ablage, Namen und Stil.
+  Die genaue Abgrenzung der sechs Bereiche und ihre Stilregeln bleiben offen.
+
+- Das Schema für Markdown-Anweisungen steht in `AGENTS.md`. Die GUI-Aufgaben
+  folgen diesem Aufbau. Für Schritt 5 gilt die Entscheidung [VI], `storesResults`
+  nur im GUI-Zustand zu halten und das Profilformat unverändert zu lassen.
+
 - `SidePairTable.add` benötigt für die Reservierung nur noch das interne Protokoll
   `SidePairReservation`. Die Such-Hooks und das Kapazitäts-Add-on erfüllen diesen Vertrag.
 

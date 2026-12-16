@@ -17,10 +17,23 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
 ### GUI-Umbau: NavigationSplitView-Cockpit [CA]
 
-**Schritt 2 – DB-Anbindung und Reihen-Liste**
+#### Schritt 2 – DB-Anbindung und Reihen-Liste
 
-Voraussetzungen lesen: `BrickStoreSQLite.swift`, `StoreLocation.swift`, `BrickSearchStore.swift`,
+**Ziel**
+
+Eine Datenbank auf Anfrage öffnen und ihre Reihen anzeigen.
+
+**Voraussetzungen**
+
+Vorab lesen – `BrickStoreSQLite.swift`, `StoreLocation.swift`, `BrickSearchStore.swift`,
 `StoredSearch.swift`.
+
+**Umfang**
+
+Die App öffnet die Ablage nur auf Anfrage [VI].
+Später folgen Läufe-Liste, Ziegel-Liste, DB-Stats, Scan-Anbindung an die Ablage.
+
+**Vorgehen**
 
 1. `StoreViewModel` als `@Observable final class` in `Sources/GUI` anlegen.
    - Hält optional ein geöffnetes `BrickStoreSQLite` (`var store: BrickStoreSQLite?`).
@@ -29,27 +42,39 @@ Voraussetzungen lesen: `BrickStoreSQLite.swift`, `StoreLocation.swift`, `BrickSe
      die Ergebnisse als `var series: [BrickStoreSQLite.Series]` und `var runs: [BrickSearchRun]`.
    - Fehler landen in `var errorMessage: String?`, analog zu `ScanViewModel`.
    - `StoreViewModel` kennt `ScanViewModel` nicht; beide bleiben unabhängig.
-2. `EulerZiegelApp` erstellt ein `@State private var storeViewModel = StoreViewModel()`
-   und öffnet die Ablage nur auf Anfrage [VI].
-3. Sidebar erhält einen zweiten Eintrag „Reihen" (neuer `AppDestination`-Case).
+2. `EulerZiegelApp` erstellt ein `@State private var storeViewModel = StoreViewModel()`.
+3. Sidebar erhält einen zweiten Eintrag „Reihen“ (neuer `AppDestination`-Case).
 4. Neuer View `SeriesListView(viewModel: StoreViewModel)` in `Sources/GUI`:
    - Tabelle mit einer Zeile je `BrickStoreSQLite.Series`:
      Reihenname (`name`), Bereiche (`ranges`), größte abgedeckte Kante (`upperEdge`),
      Ziegel (`bricks`), geprüfte Bereiche (`checkedRanges`).
-   - Leer-Zustand: „Keine Datenbank geöffnet" bzw. „Keine Reihen vorhanden".
-   - Schaltfläche „Datenbank öffnen…" ruft einen `fileImporter` für `.sqlite`-Dateien auf
+   - Leer-Zustand: „Keine Datenbank geöffnet“ bzw. „Keine Reihen vorhanden“.
+   - Schaltfläche „Datenbank öffnen…“ ruft einen `fileImporter` für `.sqlite`-Dateien auf
      und übergibt die URL an `storeViewModel.open(url:)`.
    - Fehler des `StoreViewModel` als `.alert` anzeigen.
-5. Bauen und manuell prüfen: `dev.sqlite` öffnen, Reihen erscheinen mit korrekten Zahlen.
 
-Noch nicht in diesem Schritt: Läufe-Liste, Ziegel-Liste, DB-Stats, Scan-Anbindung an die Ablage.
+**Prüfung**
 
-**Schritt 3 – Läufe-Liste**
+Die App bauen, `dev.sqlite` öffnen und die angezeigten Zahlen je Reihe mit der CLI-Ausgabe vergleichen.
 
-Voraussetzungen lesen: `BrickSearchStore.swift` (`BrickSearchRun`, `BrickSearchRunStatus`),
+#### Schritt 3 – Läufe-Liste
+
+**Ziel**
+
+Läufe der geöffneten Datenbank mit Status und Details anzeigen.
+
+**Voraussetzungen**
+
+Vorab lesen – `BrickSearchStore.swift` (`BrickSearchRun`, `BrickSearchRunStatus`),
 `BrickStoreSQLite.swift` (`runs()`). Schritt 2 muss abgeschlossen sein.
 
-1. Sidebar erhält einen dritten Eintrag „Läufe" (neuer `AppDestination`-Case).
+**Umfang**
+
+Später folgen Ziegel-Liste, DB-Stats, Scan-Anbindung.
+
+**Vorgehen**
+
+1. Sidebar erhält einen dritten Eintrag „Läufe“ (neuer `AppDestination`-Case).
 2. Neuer View `RunsListView(viewModel: StoreViewModel)` in `Sources/GUI`:
    - Tabelle mit einer Zeile je `BrickSearchRun` aus `storeViewModel.runs`,
      neueste zuerst (nach `startedAt` absteigend):
@@ -57,21 +82,34 @@ Voraussetzungen lesen: `BrickSearchStore.swift` (`BrickSearchRun`, `BrickSearchR
      (aus `contract.series` gekürzt auf Suchweg und Optionen), Bereich
      (`contract.edges`), Dauer (`seconds`, formatiert als `m:ss` oder `–`),
      Status (`status`: `finished` ✓, `cancelled` ⚠, `failed` ✗, `running` …),
-     Art (`checkedSeries == nil` → „Suche", sonst „Prüfung").
+     Art (`checkedSeries == nil` → „Suche“, sonst „Prüfung“).
    - Leer-Zustand analog zu `SeriesListView`.
    - Auswahl einer Zeile zeigt in einem `GroupBox`-Bereich darunter die vollständigen
      Laufdetails: UUID, Core-Version, Git-Stand, vollständige Optionen.
 3. `StoreViewModel.reload()` lädt bereits `runs`; keine weiteren Core-Änderungen nötig.
-4. Bauen und manuell prüfen: Läufe aus `dev.sqlite` erscheinen mit korrekten Status-Symbolen.
 
-Noch nicht in diesem Schritt: Ziegel-Liste, DB-Stats, Scan-Anbindung.
+**Prüfung**
 
-**Schritt 4 – Ziegel-Liste und DB-Stats**
+Die App bauen und manuell prüfen. Läufe aus `dev.sqlite` erscheinen mit korrekten Status-Symbolen.
 
-Voraussetzungen lesen: `BrickStoreSQLite.swift` (`bricks(series:)`, `series()`),
+#### Schritt 4 – Ziegel-Liste und DB-Stats
+
+**Ziel**
+
+Ziegel je Reihe untersuchen und Kennzahlen der Datenbank anzeigen.
+
+**Voraussetzungen**
+
+Vorab lesen – `BrickStoreSQLite.swift` (`bricks(series:)`, `series()`),
 `ScanViewModel.swift` (`BrickRow`, `BrickDetails`). Schritt 3 muss abgeschlossen sein.
 
-1. Sidebar erhält zwei weitere Einträge „Ziegel" und „DB-Stats" (neue `AppDestination`-Cases).
+**Umfang**
+
+Die Scan-Anbindung an die Ablage folgt später.
+
+**Vorgehen**
+
+1. Sidebar erhält zwei weitere Einträge „Ziegel“ und „DB-Stats“ (neue `AppDestination`-Cases).
 2. Neuer View `BricksListView(viewModel: StoreViewModel)` in `Sources/GUI`:
    - Picker zur Reihenauswahl aus `storeViewModel.series`; ohne DB oder Reihen Leer-Zustand.
    - Tabelle der Ziegel der gewählten Reihe (`storeViewModel.bricks(series:)`);
@@ -88,51 +126,88 @@ Voraussetzungen lesen: `BrickStoreSQLite.swift` (`bricks(series:)`, `series()`),
      Anzahl Prüfläufe, Anzahl übereinstimmender Prüfbereiche.
    - Alle Werte kommen aus `storeViewModel.series` und `storeViewModel.runs`;
      kein zusätzlicher SQL-Zugriff nötig.
-   - Schaltfläche „Neu laden" ruft `storeViewModel.reload()` auf.
+   - Schaltfläche „Neu laden“ ruft `storeViewModel.reload()` auf.
 4. `BrickDetails` aus `ScanView.swift` in eine eigene Datei `BrickDetails.swift`
    in `Sources/GUI` verschieben; `ScanView` importiert sie weiterhin.
-5. Bauen und manuell prüfen: Ziegel einer Reihe erscheinen, Details klappen auf,
+
+**Prüfung**
+
+Die App bauen und manuell prüfen. Ziegel einer Reihe erscheinen, Details klappen auf,
    Stats-Zahlen stimmen mit `--series`-Ausgabe der CLI überein.
 
-Noch nicht in diesem Schritt: Scan-Anbindung an die Ablage.
+#### Schritt 5 – Scan an DB anbinden
 
-**Schritt 5 – Scan an DB anbinden**
+**Ziel**
 
-Voraussetzungen lesen: `StoredSearch.swift`, `StoreLocation.swift`, `ScanViewModel.swift`,
-`StoreViewModel.swift` (aus Schritt 2). Schritte 1–4 müssen abgeschlossen sein.
+GUI-Scans optional in der geöffneten Datenbank speichern und bereits abgedeckte Bereiche überspringen.
 
-Ziel: Ein laufender GUI-Scan kann optional in die geöffnete Datenbank schreiben,
-analog zu CLI `--store`. Bereits abgedeckte Bereiche werden übersprungen.
+**Voraussetzungen**
 
-1. `ScanView` erhält im Abschnitt „Lauf" einen Toggle „In Datenbank ablegen"
-   (`viewModel.profile.storesResults: Bool`), der nur aktiv ist, wenn
+Vorab lesen – `StoredSearch.swift`, `StoreLocation.swift`, `ScanViewModel.swift`,
+`StoreViewModel.swift` (aus Schritt 2). Schritte 2–4 müssen abgeschlossen sein.
+
+**Umfang**
+
+[VI] `storesResults` gehört zum temporären GUI-Zustand in `ScanViewModel`.
+Profilformat und `CodingKeys` bleiben unverändert.
+
+**Vorgehen**
+
+1. `ScanView` erhält im Abschnitt „Lauf“ einen Toggle „In Datenbank ablegen“
+   (`viewModel.storesResults: Bool`), der nur aktiv ist, wenn
    `storeViewModel.store != nil`. Ist keine DB geöffnet, bleibt er ausgegraut mit
-   Hinweis „Keine Datenbank geöffnet".
-2. `RunProfile` erhält das neue optionale Feld `storesResults: Bool` (Standard `false`);
-   es wird im JSON gespeichert und geladen. Unbekannte Felder werden weiterhin abgelehnt
-   (`rejectUnknownKeys`); `CodingKeys` um `storesResults` ergänzen.
+   Hinweis „Keine Datenbank geöffnet“.
+2. `ScanViewModel` setzt `storesResults` beim App-Start und beim Profilwechsel auf `false`.
 3. `ScanViewModel` erhält eine zweite `scan(store:)`-Variante, die intern `StoredSearch`
    nutzt: fehlende Bereiche bestimmen, nur diese rechnen, jeden Batch sofort ablegen.
    Die bestehende `scan()`-Variante (ohne DB) bleibt unverändert.
 4. `EulerZiegelApp` übergibt `storeViewModel.store` an `ScanViewModel.scan(store:)`,
-   wenn `profile.storesResults` gesetzt ist.
+   wenn `scanViewModel.storesResults` gesetzt ist.
 5. Nach Abschluss oder Abbruch eines Store-Scans ruft `ScanViewModel` intern
    `storeViewModel.reload()` auf, damit Reihen- und Läufe-Liste aktuell bleiben.
-6. Bauen und manuell prüfen:
-   - Scan ohne DB: Verhalten unverändert.
-   - Scan mit DB, vollständig abgedeckter Bereich: sofort fertig, keine neuen Einträge.
-   - Scan mit DB, neuer Bereich: Ziegel erscheinen in `SeriesListView` nach Abschluss.
-   - Abbruch: Lauf in DB als `cancelled`, bereits gelieferte Bereiche bleiben.
 
-Entscheidung [VI]: `storesResults` lebt als transienter GUI-Zustand in `ScanViewModel`,
-nicht im Profil. Der Toggle geht beim Profilwechsel und App-Neustart auf `false` zurück;
-die DB-Anbindung bleibt eine bewusste Entscheidung je Lauf, unabhängig vom Profil.
-Schritt 2 in `RunProfile` entfällt damit; `CodingKeys` bleibt unverändert.
+**Prüfung**
+
+Die App bauen und folgende Fälle manuell prüfen.
+
+- Scan ohne DB: Verhalten unverändert.
+- Scan mit DB, vollständig abgedeckter Bereich: sofort fertig, keine neuen Einträge.
+- Scan mit DB, neuer Bereich: Ziegel erscheinen in `SeriesListView` nach Abschluss.
+- Abbruch: Lauf in DB als `cancelled`, bereits gelieferte Bereiche bleiben.
+- Nach einem Profilwechsel oder Neustart ist „In Datenbank ablegen“ ausgeschaltet.
+
+### Projektordnung gemeinsam erarbeiten [CA]
+
+**Ziel**
+
+Für neue und bestehende Dateien soll nachvollziehbar sein, wohin sie gehören,
+wie sie heißen und welche Stilregeln gelten.
+
+**Umfang**
+
+Die vorläufigen Bereiche stehen in [AGENTS.md](../AGENTS.md#projektordnung).
+Die Bestandsaufnahme lässt Code und Ordnerstruktur unverändert.
+
+**Vorgehen**
+
+1. Je Bereich an einem Beispiel Zuständigkeit, Ablage, Benennung und Stil beschreiben.
+   Zugehörige Tests und Dokumentation einbeziehen.
+2. Überschneidungen zuerst an Profilen, Daten/SQL und Configuration klären.
+   Wo gehört etwa eine Änderung am JSON-Format hin, wo ein neues Laufprofil?
+3. Gemeinsame Regeln und nötige Ausnahmen mit [VI] abstimmen. Vereinbarte Regeln
+   in `AGENTS.md` festhalten und konkrete Aufräumarbeiten getrennt einplanen.
+
+**Prüfung**
+
+Für jeden Bereich eine typische Änderung anhand der Regeln zuordnen.
+Offene Grenzfälle als Fragen festhalten.
 
 ## Backlog
 
 ### GUI
 
+- Fensterhöhe nach dem GUI-Umbau erneut prüfen. Die Mindesthöhe von 1.320 Punkten
+  ist vorläufig [VI]. Starthöhe und Mindesthöhe getrennt festlegen.
 - Filterstatistik grafisch darstellen.
 - Zusätzliche Eigenschaften oder Sortierungen zum Erkunden der Ziegel bei
   konkretem Bedarf auswählen.
