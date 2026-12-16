@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Performancevergleiche: Wiederholungen laufen als Selbstprüfung ohne neue Laufart;
+  zusätzlich zur Gesamtdauer wird die Dauer je abgelegtem Bereich erfasst; Build-Konfiguration
+  und Hardware (Mac-Modell, Kernzahl, macOS-Version) werden beim Laufbeginn gespeichert.
+- [VI] Die Dauer je Bereich misst der Core im Worker (`BrickSearchBatch.elapsed`);
+  die öffentliche Core-API wird dafür erweitert.
 - Die Ergebnisablage liegt in `Sources/Storage` (`BrickStoreSQLite`, `BrickSearchStore`,
   `StoredSearch`, `StoredCheck`, `StoreLocation`); `BrickSearchRun` und
   `BrickSearchRunStatus` stehen in eigener Datei. `Sources/Configuration` behält Profile,

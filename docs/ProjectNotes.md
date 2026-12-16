@@ -22,15 +22,34 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 Aus einem gespeicherten Lauf nachvollziehen, welche Arbeit mit welchen
 Einstellungen gemessen wurde. Der mathematische Suchvertrag bleibt unverändert.
 
+**Voraussetzungen**
+
+Heute speichert `runs` Suchvertrag, Core-Version, Git-Stand, Profilname, Status und
+`seconds` (Wanduhr einschließlich SQLite-Schreiben und Ausgabe). Es fehlen Workerzahl,
+Bereichsgröße, Add-ons, geplante Auswahl, Build-Konfiguration und Hardware. Bearbeitete
+Bereiche sind nur über `ranges.run_id` bzw. `checks` und nur für fertige Batches erkennbar.
+`StoredSearch` rechnet abgedeckte Bereiche nicht erneut.
+
+**Umfang**
+
+Entscheidungen [VI]:
+- Wiederholungsmessungen laufen als Selbstprüfung (`StoredCheck`, gleiches Verfahren);
+  keine neue Laufart.
+- Zusätzlich zu `seconds` wird die Dauer je abgelegtem Bereich erfasst (Such- und Prüfläufe).
+- Build-Konfiguration (Debug/Release), Mac-Modell, Kernzahl und macOS-Version werden beim
+  Laufbeginn automatisch gespeichert.
+
 **Vorgehen**
 
-1. Für Suche, Fortsetzung und Prüfung die effektiv verwendeten Bereiche,
-   Workerzahl, Bereichsgröße und Add-ons den vorhandenen Laufdaten gegenüberstellen.
-   `StoredSearch` überspringt abgedeckte Bereiche, `StoredCheck` passt die Bereichsgröße an.
-2. Mit [VI] klären, wie Build-Konfiguration, Hardware, Messumfang und Wiederholungen
-   erfasst werden. Laufzeiten mit SQLite-Zugriff und reine Core-Messungen trennen.
-3. Speicherung und Umgang mit älteren Läufen planen. Fehlende Angaben als
-   unbekannt behandeln. Schemaänderungen zunächst an einer eigenen Datenbank prüfen.
+1. Dauer je Bereich im Core messen: `RangeExecutor` misst die Rechenzeit je Bereich im
+   Worker und liefert sie als `BrickSearchBatch.elapsed`; `StoredSearch`/`StoredCheck`
+   übernehmen sie in die Ablage.
+2. Schema planen: Laufparameter (Worker, Bereichsgröße, Add-ons, geplante Auswahl,
+   Build, Hardware) an `runs`, Dauer an `ranges` und `checks`. Ältere Läufe erhalten NULL
+   und gelten als unbekannt; Schemaversion und Migration festlegen.
+3. Umsetzung zunächst gegen eine eigene Datenbank (`--store`) prüfen, dann `Daten/dev.sqlite`
+   migrieren.
+4. CLI- und GUI-Laufdetails um die neuen Angaben ergänzen.
 
 **Prüfung**
 
