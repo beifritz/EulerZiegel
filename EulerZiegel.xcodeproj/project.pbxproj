@@ -146,6 +146,11 @@
 			path = Configuration;
 			sourceTree = "<group>";
 		};
+		A1242026101900000000D005 /* Storage */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Storage;
+			sourceTree = "<group>";
+		};
 		A1242026101900000000D003 /* Core */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Core;
@@ -211,6 +216,7 @@
 				A1242026101900000000D001 /* CLI */,
 				A1242026101900000000D004 /* GUI */,
 				A1242026101900000000D002 /* Configuration */,
+				A1242026101900000000D005 /* Storage */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -304,6 +310,7 @@
 			fileSystemSynchronizedGroups = (
 				9F0F11C9307D61800086ED38 /* UnitTests */,
 				A1242026101900000000D002 /* Configuration */,
+				A1242026101900000000D005 /* Storage */,
 			);
 			name = EulerZiegelCoreTests;
 			packageProductDependencies = (
@@ -353,6 +360,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				A1242026101900000000D002 /* Configuration */,
+				A1242026101900000000D005 /* Storage */,
 				A1242026101900000000D004 /* GUI */,
 			);
 			name = EulerZiegelApp;
@@ -377,6 +385,7 @@
 			fileSystemSynchronizedGroups = (
 				A1242026101900000000D001 /* CLI */,
 				A1242026101900000000D002 /* Configuration */,
+				A1242026101900000000D005 /* Storage */,
 			);
 			name = EulerZiegelCLI;
 			packageProductDependencies = (

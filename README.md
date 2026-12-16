@@ -340,7 +340,7 @@ Der Core liefert dafür nur Suchvertrag, Reihenname, Abdeckung und Vergleich
 (`BrickSearchStore`, `BrickSearchCheckStore`), die Laufdaten (`BrickSearchRun`), die
 SQLite-Ablage (`BrickStoreSQLite`, über das in macOS enthaltene `SQLite3`), der
 Ablageort (`StoreLocation`) und die gemeinsamen Abläufe (`StoredSearch`, `StoredCheck`)
-liegen in `Sources/Configuration`. Weitere Speichertechniken, etwa
+liegen in `Sources/Storage`. Weitere Speichertechniken, etwa
 MariaDB, setzen dasselbe Protokoll um.
 
 Den Git-Stand (`EulerCore.gitRevision`, z. B. `v0.2.2-119-gbd00f6dabe52-dirty`) schreibt
@@ -443,8 +443,9 @@ Bereichsgröße 100.000. `CLI-Release/Compare.json` nutzt Brute Force direkt bis
 Golden vergleichbar. Laufzeiten nur mit Release-Builds vergleichen; die Profile unter
 `CLI-Debug` dienen der Prüfung, nicht der Messung.
 Optionale Felder dürfen fehlen; beim Speichern werden ihre Defaults ausgegeben.
-`Sources/Configuration` enthält Dateiformat und Dateiverwaltung und wird
-von CLI, GUI und Tests geteilt; diese Quellen gehören nicht zum Core-Framework.
+`Sources/Configuration` enthält Dateiformat und Dateiverwaltung, `Sources/Storage` die
+Ergebnisablage. Beide nutzen den Core unabhängig voneinander, werden von CLI, GUI und
+Tests geteilt und gehören nicht zum Core-Framework.
 
 ## Quellstruktur
 
@@ -461,7 +462,8 @@ Sources/
 │   └── Math/    Gemeinsame Zahlentheorie: LegPair, Side, MathHelpers, SegmentedFactorSieve
 ├── CLI/        Kommandozeilenbedienung
 ├── GUI/        SwiftUI-Oberfläche und Ansichtsmodell
-└── Configuration/  Gemeinsame JSON-Profile und SQLite-Ergebnisablage für CLI und GUI
+├── Configuration/  Gemeinsame JSON-Profile und Darstellungshilfen für CLI und GUI
+└── Storage/        SQLite-Ergebnisablage, Laufdaten und gespeicherte Such-/Prüfläufe
 Tests/
 ├── UnitTests/         Target EulerZiegelCoreTests (Swift Testing)
 └── PerformanceTests/  Target EulerZiegelPerformanceTests (XCTest-Messungen)
@@ -598,7 +600,7 @@ sind entfernt. Direkte Referenzläufe erfolgen über dieselbe Suche mit `.direct
 und die gemeinsame enge m-Grenze. Die Ziegelbildung bleibt unterschiedlich,
 und direkte Brute Force dient weiter als unabhängige Referenz. Die interne
 Tripelerzeugung begrenzt beide Katheten auf den Suchbereich. Der Core benötigt
-weder CLI/GUI noch `Sources/Configuration`. Die [Core-Diagramme](docs/diagramme/README.md)
+weder CLI/GUI noch `Sources/Configuration` oder `Sources/Storage`. Die [Core-Diagramme](docs/diagramme/README.md)
 zeigen Struktur, Suchwege, Add-ons und innere Schleifen.
 
 ## Richtlinien & Begriffe

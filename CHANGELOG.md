@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Die Ergebnisablage liegt in `Sources/Storage` (`BrickStoreSQLite`, `BrickSearchStore`,
+  `StoredSearch`, `StoredCheck`, `StoreLocation`); `BrickSearchRun` und
+  `BrickSearchRunStatus` stehen in eigener Datei. `Sources/Configuration` behält Profile,
+  Add-on-Katalog und Darstellungshilfen. Beide Ordner sind in CLI, GUI und Unit-Tests
+  eingebunden; Verhalten, SQLite-Schema und Profilformat sind unverändert.
 - [VI] Configuration und Storage sollen unabhängig voneinander auf den Core
   zugreifen. CLI und GUI verbinden die beiden Bereiche.
 - [VI] Gespeicherte Laufdaten sollen reproduzierbare Performancevergleiche

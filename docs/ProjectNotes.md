@@ -15,41 +15,7 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
-### 1. Configuration und Storage trennen [VI]
-
-**Ziel**
-
-Die [Projektordnung](../AGENTS.md#projektordnung) im Quellbaum umsetzen.
-Beide Bereiche verwenden den Core unabhängig voneinander. CLI und GUI verbinden sie.
-
-**Voraussetzungen**
-
-Im neuen Chat zuerst an einem JSON-Profil zeigen, wie `RunProfileStore` und
-`RunProfile` den Suchauftrag liefern und wie `StoredSearch` mit `BrickStoreSQLite`
-fehlende Bereiche verarbeitet. Entwurfsprinzipien am Code erklären und offene
-Fragen von Entscheidungen [VI] unterscheiden.
-
-**Umfang**
-
-Ordner aufteilen, bestehende Targets und Verhalten beibehalten. Das SQLite-Schema
-und das Profilformat bleiben in diesem Schritt unverändert.
-
-**Vorgehen**
-
-1. `BrickStoreSQLite.swift`, `BrickSearchStore.swift`, `StoredSearch.swift`,
-   `StoredCheck.swift` und `StoreLocation.swift` nach `Sources/Storage/` verschieben.
-2. `BrickSearchRun` und `BrickSearchRunStatus` aus `BrickSearchStore.swift`
-   in die neue Datei `Sources/Storage/BrickSearchRun.swift` auslagern.
-3. Beide Ordner in Xcode für CLI, GUI und Unit-Tests einbinden. Profilformat,
-   Profilverwaltung, Add-on-Katalog und Darstellungshilfen bleiben in Configuration.
-4. README und Projektregeln mit der tatsächlichen Quellstruktur abgleichen.
-
-**Prüfung**
-
-CLI und GUI bauen, alle Tests ausführen und die Abhängigkeiten im Quelltext
-prüfen. Die Ordner bilden keine eigenen Swift-Module.
-
-### 2. Reproduzierbare Performancevergleiche unterstützen [VI]
+### 1. Reproduzierbare Performancevergleiche unterstützen [VI]
 
 **Ziel**
 
