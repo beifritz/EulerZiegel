@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Configuration und Storage sollen unabhängig voneinander auf den Core
+  zugreifen. CLI und GUI verbinden die beiden Bereiche.
+- [VI] Gespeicherte Laufdaten sollen reproduzierbare Performancevergleiche
+  ermöglichen. Die Ausführungsparameter bleiben vom Suchvertrag getrennt.
+
 - Der GUI-Umbau ist abgeschlossen. `AppDestination` steuert die Seitenleiste der
   `NavigationSplitView`. Neben `ScanView` stehen `SeriesListView`, `RunsListView`,
   `BricksListView` und `StatsView` bereit. Das beobachtbare `StoreViewModel`

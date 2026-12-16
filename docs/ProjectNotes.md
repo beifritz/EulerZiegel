@@ -15,50 +15,62 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
-### `Sources/Configuration` aufteilen: Configuration und Storage [CA]
+### 1. Configuration und Storage trennen [VI]
 
-`Sources/Configuration` enthält heute zwei fachlich verschiedene Gruppen.
-Entscheidung [VI]: Jetzt aufteilen, ohne MariaDB abzuwarten.
-Abhängigkeitsrichtung: `Storage → Configuration → Core`; `Configuration` kennt `Storage` nicht.
+**Ziel**
 
-**Dateien nach `Sources/Storage/` verschieben**
+Die [Projektordnung](../AGENTS.md#projektordnung) im Quellbaum umsetzen.
+Beide Bereiche verwenden den Core unabhängig voneinander. CLI und GUI verbinden sie.
 
-| Datei | Grund |
-|---|---|
-| `BrickStoreSQLite.swift` | SQLite-Implementierung |
-| `BrickSearchStore.swift` | Protokolle `BrickSearchStore`, `BrickSearchCheckStore` |
-| `BrickSearchRun.swift` | Laufmetadaten (Kennung, Status, Vertrag) |
-| `StoredSearch.swift` | Gemeinsamer Suchlauf-Ablauf |
-| `StoredCheck.swift` | Gemeinsamer Prüflauf-Ablauf |
-| `StoreLocation.swift` | Einstieg zur DB-Datei (Pfad, Umgebungsvariable) |
+**Voraussetzungen**
 
-**In `Sources/Configuration/` verbleiben**
+Im neuen Chat zuerst an einem JSON-Profil zeigen, wie `RunProfileStore` und
+`RunProfile` den Suchauftrag liefern und wie `StoredSearch` mit `BrickStoreSQLite`
+fehlende Bereiche verarbeitet. Entwurfsprinzipien am Code erklären und offene
+Fragen von Entscheidungen [VI] unterscheiden.
 
-`RunProfile`, `RunProfileStore`, `AddOnCatalog`, `CapabilityText`,
-`FilterStatisticsText`, `RunDurationFormat`, `StoreViewModelTests` bleibt
-wo er liegt (prüft `StoreViewModel`, der in GUI liegt).
+**Umfang**
+
+Ordner aufteilen, bestehende Targets und Verhalten beibehalten. Das SQLite-Schema
+und das Profilformat bleiben in diesem Schritt unverändert.
 
 **Vorgehen**
 
-1. Ordner `Sources/Storage/` anlegen.
-2. Die sechs Dateien in Xcode in das neue Verzeichnis verschieben
-   (Datei in Xcode ziehen oder Finder + „Add Files"); Target-Membership
-   für CLI, GUI und Tests wie bisher sicherstellen.
-3. Bauen – es sind keine Import- oder Typänderungen nötig,
-   da beide Gruppen kein eigenes Swift-Modul bilden.
-4. `AGENTS.md` anpassen: `Sources/Configuration` und `Sources/Storage`
-   je mit einem Satz beschreiben; Abhängigkeitsrichtung festhalten.
-5. `README.md` anpassen: Quellstruktur-Tabelle und den Satz
-   „`Sources/Configuration` enthält Dateiformat und Dateiverwaltung …"
-   auf die zwei Ordner aufteilen.
-6. Bauen und alle Tests ausführen; keine inhaltlichen Änderungen erwartet.
+1. `BrickStoreSQLite.swift`, `BrickSearchStore.swift`, `StoredSearch.swift`,
+   `StoredCheck.swift` und `StoreLocation.swift` nach `Sources/Storage/` verschieben.
+2. `BrickSearchRun` und `BrickSearchRunStatus` aus `BrickSearchStore.swift`
+   in die neue Datei `Sources/Storage/BrickSearchRun.swift` auslagern.
+3. Beide Ordner in Xcode für CLI, GUI und Unit-Tests einbinden. Profilformat,
+   Profilverwaltung, Add-on-Katalog und Darstellungshilfen bleiben in Configuration.
+4. README und Projektregeln mit der tatsächlichen Quellstruktur abgleichen.
 
-### Projektordnung gemeinsam erarbeiten ✓ [CA]
+**Prüfung**
 
-Abgeschlossen. Ergebnisse in `AGENTS.md` festgehalten:
-- Bereiche: `Core`, `Configuration`, `Storage`, `GUI`, `CLI`, `Profiles`.
-- Entwurfsprinzipien: Korrektheit vor Struktur, Abstraktion nur mit Anlass,
-  außen flexibel/innen konkret, Struktur folgt Fachlichkeit, Aufräumen gehört dazu.
+CLI und GUI bauen, alle Tests ausführen und die Abhängigkeiten im Quelltext
+prüfen. Die Ordner bilden keine eigenen Swift-Module.
+
+### 2. Reproduzierbare Performancevergleiche unterstützen [VI]
+
+**Ziel**
+
+Aus einem gespeicherten Lauf nachvollziehen, welche Arbeit mit welchen
+Einstellungen gemessen wurde. Der mathematische Suchvertrag bleibt unverändert.
+
+**Vorgehen**
+
+1. Für Suche, Fortsetzung und Prüfung die effektiv verwendeten Bereiche,
+   Workerzahl, Bereichsgröße und Add-ons den vorhandenen Laufdaten gegenüberstellen.
+   `StoredSearch` überspringt abgedeckte Bereiche, `StoredCheck` passt die Bereichsgröße an.
+2. Mit [VI] klären, wie Build-Konfiguration, Hardware, Messumfang und Wiederholungen
+   erfasst werden. Laufzeiten mit SQLite-Zugriff und reine Core-Messungen trennen.
+3. Speicherung und Umgang mit älteren Läufen planen. Fehlende Angaben als
+   unbekannt behandeln. Schemaänderungen zunächst an einer eigenen Datenbank prüfen.
+
+**Prüfung**
+
+Zwei optimierte Läufe mit gleichem Suchvertrag und unterschiedlicher Workerzahl
+unterscheiden können. Bei einer Fortsetzung muss die tatsächlich bearbeitete
+Auswahl nachvollziehbar sein.
 
 ## Backlog
 

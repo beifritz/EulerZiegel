@@ -139,7 +139,8 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
   - `Sources/CLI` und `Sources/GUI`: jeweilige Bedienung und Darstellung.
   - `Sources/Configuration`: gemeinsames Profilformat und Darstellungshilfen für CLI/GUI (kein SQL).
   - `Sources/Storage`: SQLite-Ablage, Protokolle, Laufmetadaten und gemeinsame Such-/Prüfabläufe für CLI/GUI.
-  - `Abhängigkeitsrichtung`: `Storage → Configuration → Core`; `Configuration` kennt `Storage` nicht.
+  - Zielstruktur [VI]: `Configuration` und `Storage` verwenden den Core unabhängig
+    voneinander. CLI und GUI verbinden beide Bereiche.
   - `Profiles/`: JSON-Laufprofile für CLI, Tests und Experimente.
   - `Tests/UnitTests` (Target `EulerZiegelCoreTests`) und `Tests/PerformanceTests`
     (Target `EulerZiegelPerformanceTests`).
@@ -160,7 +161,8 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
   - Neuer Suchweg: Typ in `Core/Algorithms/<Verfahren>/` mit `SearchPath` und
     Fähigkeitsprotokollen, Eintrag in `SearchPaths.all`; SidePairs-Wege liefern
     eine `SidePairSource` an `SidePairTable.scan`.
-  - Später: Speicherung über ein Protokoll, damit der Core unabhängig bleibt.
+  - Die Ablageprotokolle bleiben außerhalb des Core. Ausführungsparameter für
+    Laufzeitvergleiche gehören zu den Laufdaten und ändern den Suchvertrag nicht.
 - Doku-Kanon:
   - `AGENTS.md`: dauerhafte Arbeits-, Git- und Versionsregeln
   - `README.md`: Projektzweck, Aufbau und Nutzung
