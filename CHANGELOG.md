@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Die macOS-App öffnet unter „Reihen“ auf Anfrage eine SQLite-Ablage und zeigt
+  Abdeckung, Ziegelzahl und Prüfstand je Reihe. Scheitert ein Wechsel, bleibt
+  die bisherige Ablage mit ihren Daten erhalten.
+
 - [VI] Für `testEuclidSidePairsAddOns` und `testEuclidSidePairsStep` steigt die
   zulässige relative Standardabweichung von 10 auf 15 %. Die Vergleichszeiten
   und die Grenzwerte für Laufzeitverschlechterungen bleiben unverändert.

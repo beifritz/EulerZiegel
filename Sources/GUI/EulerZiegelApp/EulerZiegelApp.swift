@@ -5,10 +5,11 @@ import SwiftUI
 @main
 struct EulerZiegelApp: App {
     @State private var viewModel = ScanViewModel()
+    @State private var storeViewModel = StoreViewModel()
 
     var body: some Scene {
         WindowGroup {
-            AppNavigationView(viewModel: viewModel)
+            AppNavigationView(viewModel: viewModel, storeViewModel: storeViewModel)
         }
     }
 }
@@ -16,18 +17,22 @@ struct EulerZiegelApp: App {
 /// Bereiche der App in der Reihenfolge der Seitenleiste.
 enum AppDestination: Hashable, CaseIterable {
     case scan
+    case series
 
     var label: Label<Text, Image> {
         switch self {
         case .scan:
             Label("Scan", systemImage: "magnifyingglass")
+        case .series:
+            Label("Reihen", systemImage: "tablecells")
         }
     }
 }
 
-/// Jedes Fenster verwaltet seine Auswahl und verwendet das gemeinsame Scan-Modell.
+/// Jedes Fenster verwaltet seine Auswahl und verwendet die gemeinsamen Ansichtsmodelle.
 private struct AppNavigationView: View {
     let viewModel: ScanViewModel
+    let storeViewModel: StoreViewModel
     @State private var selection: AppDestination = .scan
 
     var body: some View {
@@ -41,6 +46,8 @@ private struct AppNavigationView: View {
             switch selection {
             case .scan:
                 ScanView(viewModel: viewModel)
+            case .series:
+                SeriesListView(viewModel: storeViewModel)
             }
         }
         .frame(minWidth: 660, minHeight: 1320)

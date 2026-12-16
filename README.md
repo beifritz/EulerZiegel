@@ -153,6 +153,14 @@ die gespeicherten Einzeleinstellungen bleiben erhalten.
 Im Scheme `EulerZiegelApp` die App starten; `EulerZiegelApp (Release)` startet
 sie mit der optimierten Release-Konfiguration. In der Seitenleiste ist „Scan“
 vorausgewählt. Rechts erscheinen das Suchformular und die Ergebnisse.
+
+Unter „Reihen“ öffnet „Datenbank öffnen…“ eine vorhandene `.sqlite`-Datei.
+Die Tabelle zeigt je Reihe den Namen, die Anzahl der Bereiche, die größte
+abgedeckte Kante, die Anzahl der Ziegel und die Anzahl geprüfter Bereiche.
+Bei einer Reihe ohne abgedeckte Bereiche steht „–“ für die größte Kante.
+Die Datenbank bleibt beim Wechsel zu „Scan“ geöffnet. Scans laufen weiterhin
+unabhängig von der Ablage.
+
 Profilname, Start, Ende, Workerzahl,
 Bereichsgröße, Algorithmus und Ausführung (Direkt/SidePairs) sind editierbar.
 Add-ons, Fortschrittserfassung und Tripelzählung lassen sich im Profil ein- und

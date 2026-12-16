@@ -11,8 +11,8 @@
 		9F0F11CE307D61800086ED38 /* EulerZiegelCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; };
 		9F0F11CF307D61800086ED38 /* EulerZiegelCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		9F0F1207307D71550086ED38 /* EulerZiegelCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; };
-		AAA000000000000000000001 /* EulerZiegelCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; };
 		AA0700000000000000000001 /* eulerziegel in Embed CLI */ = {isa = PBXBuildFile; fileRef = 9FF7BCCE2E24129300648410 /* eulerziegel */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		AAA000000000000000000001 /* EulerZiegelCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -37,19 +37,19 @@
 			remoteGlobalIDString = 9F0F11B8307D61800086ED38;
 			remoteInfo = Core;
 		};
-		AAA000000000000000000002 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 9FF7BCC62E24129300648410 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 9F0F11B8307D61800086ED38;
-			remoteInfo = EulerZiegelCore;
-		};
 		AA0700000000000000000002 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 9FF7BCC62E24129300648410 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 9FF7BCCD2E24129300648410;
 			remoteInfo = EulerZiegelCLI;
+		};
+		AAA000000000000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9FF7BCC62E24129300648410 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9F0F11B8307D61800086ED38;
+			remoteInfo = EulerZiegelCore;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -101,6 +101,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				EulerZiegelApp/ScanViewModel.swift,
+				EulerZiegelApp/StoreViewModel.swift,
 			);
 			target = 9F0F11C2307D61800086ED38 /* EulerZiegelCoreTests */;
 		};
@@ -548,15 +549,15 @@
 			target = 9F0F11B8307D61800086ED38 /* EulerZiegelCore */;
 			targetProxy = 9F0F1209307D71550086ED38 /* PBXContainerItemProxy */;
 		};
-		AAA000000000000000000003 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 9F0F11B8307D61800086ED38 /* EulerZiegelCore */;
-			targetProxy = AAA000000000000000000002 /* PBXContainerItemProxy */;
-		};
 		AA0700000000000000000004 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 9FF7BCCD2E24129300648410 /* EulerZiegelCLI */;
 			targetProxy = AA0700000000000000000002 /* PBXContainerItemProxy */;
+		};
+		AAA000000000000000000003 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9F0F11B8307D61800086ED38 /* EulerZiegelCore */;
+			targetProxy = AAA000000000000000000002 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
