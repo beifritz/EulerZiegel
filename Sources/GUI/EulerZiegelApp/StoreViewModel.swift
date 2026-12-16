@@ -10,6 +10,9 @@ final class StoreViewModel {
     private(set) var series: [BrickStoreSQLite.Series] = []
     /// Neueste Läufe zuerst.
     private(set) var runs: [BrickSearchRun] = []
+    private(set) var brickCount = 0
+    var checkRunCount: Int { runs.count { $0.checkedSeries != nil } }
+    var checkedRangeCount: Int { series.reduce(0) { $0 + $1.checkedRanges } }
     private(set) var isLoading = false
     var errorMessage: String?
 
@@ -27,6 +30,17 @@ final class StoreViewModel {
         try await load { store }
     }
 
+    /// Liest nur die Ziegel der ausgewählten Reihe außerhalb des Hauptthreads.
+    /// - Parameter series: Vollständiger Reihenname.
+    /// - Returns: Tabellenzeilen in Kantenreihenfolge, ohne Ablage eine leere Liste.
+    /// - Throws: Lesefehler der geöffneten Ablage.
+    func bricks(series: String) async throws -> [BrickRow] {
+        guard let store else { return [] }
+        return try await Task.detached(priority: .userInitiated) {
+            try store.bricks(series: series).map(BrickRow.init)
+        }.value
+    }
+
     /// Führt nur einen Ladevorgang gleichzeitig aus und behält bei Fehlern den letzten Bestand.
     /// - Parameter source: Öffnet eine neue Ablage oder liefert die aktuelle.
     /// - Throws: Der in der Oberfläche angezeigte Ablagefehler.
@@ -38,9 +52,9 @@ final class StoreViewModel {
             // Die SQLite-Konsistenzprüfung kann bei großen Ablagen länger dauern.
             let snapshot = try await Task.detached(priority: .userInitiated) {
                 let store = try source()
-                return try (store, store.series(), Array(store.runs().reversed()))
+                return try (store, store.series(), Array(store.runs().reversed()), store.brickCount())
             }.value
-            (store, series, runs) = snapshot
+            (store, series, runs, brickCount) = snapshot
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription

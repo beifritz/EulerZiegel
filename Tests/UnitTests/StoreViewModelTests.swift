@@ -5,6 +5,32 @@ import Testing
 @Suite("GUI-Ergebnisablage")
 @MainActor
 struct StoreViewModelTests {
+    @Test("Reihen teilen sich Ziegel und zählen bestätigte Bereiche je Reihe")
+    func bricksAndStatistics() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let model = StoreViewModel()
+        let euclid = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 500)
+        let direct = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .bruteForce, mode: .direct)
+        for configuration in [euclid, direct] {
+            let search = try StoredSearch(url: url, configuration: configuration)
+            _ = try await search.run(profileName: "Suche", addOns: .init()) { _ in }
+        }
+        try await model.open(url: url)
+        let rows = try await model.bricks(series: euclid.contract.series)
+        let otherRows = try await model.bricks(series: direct.contract.series)
+        #expect(rows == otherRows && rows.count == 5)
+        #expect(model.series.count == 2 && model.brickCount == 5)
+        #expect(model.checkRunCount == 0 && model.checkedRangeCount == 0)
+
+        let check = try StoredCheck(store: BrickStoreSQLite(url: url), reference: euclid.contract.series,
+                                    checker: direct, within: nil)
+        _ = try await check.run(profileName: "Prüfung", addOns: .init()) { _ in }
+        try await model.reload()
+        #expect(model.runs.count == 3 && model.checkRunCount == 1)
+        #expect(model.checkedRangeCount == 2 && model.brickCount == 5)
+    }
+
     @Test("Öffnen auf Anfrage, Neuladen und Wechsel zu einer leeren Ablage")
     func loadSeries() async throws {
         let url = temporaryStoreURL()

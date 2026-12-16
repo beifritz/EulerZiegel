@@ -19,6 +19,8 @@ enum AppDestination: Hashable, CaseIterable {
     case scan
     case series
     case runs
+    case bricks
+    case stats
 
     var label: Label<Text, Image> {
         switch self {
@@ -28,6 +30,10 @@ enum AppDestination: Hashable, CaseIterable {
             Label("Reihen", systemImage: "tablecells")
         case .runs:
             Label("Läufe", systemImage: "clock.arrow.circlepath")
+        case .bricks:
+            Label("Ziegel", systemImage: "cube")
+        case .stats:
+            Label("DB-Stats", systemImage: "chart.bar")
         }
     }
 }
@@ -53,6 +59,10 @@ private struct AppNavigationView: View {
                 SeriesListView(viewModel: storeViewModel)
             case .runs:
                 RunsListView(viewModel: storeViewModel)
+            case .bricks:
+                BricksListView(viewModel: storeViewModel)
+            case .stats:
+                StatsView(viewModel: storeViewModel)
             }
         }
         .frame(minWidth: 1980, minHeight: 1320)

@@ -413,6 +413,13 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
         }
     }
 
+    /// Zählt jeden primitiven Ziegel unabhängig von der Anzahl seiner Fundreihen einmal.
+    /// - Returns: Anzahl verschiedener Ziegel in der Ablage.
+    /// - Throws: SQLite-Lesefehler.
+    func brickCount() throws -> Int {
+        try scalar("SELECT COUNT(*) FROM bricks") ?? 0
+    }
+
     /// Primitive Ziegel einer Reihe, aufsteigend.
     func bricks(series name: String) throws -> [Brick] {
         guard let id = try seriesID(name) else { return [] }

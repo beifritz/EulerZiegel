@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- „Ziegel“ zeigt gespeicherte Reihen mit derselben sortierbaren Tabelle,
+  Seitennavigation und Detailansicht wie „Scan“. „DB-Stats“ zeigt den Bestand
+  und lädt ihn auf Anfrage neu. Die Gesamtzahl stammt aus der Tabelle `bricks`,
+  damit Funde aus mehreren Reihen nur einmal zählen.
+
 - [VI] Die Mindestbreite des App-Fensters beträgt für die Tabellen 1.980 Punkte.
 
 - „Läufe“ zeigt gespeicherte Such- und Prüfläufe mit Status und Dauer an.

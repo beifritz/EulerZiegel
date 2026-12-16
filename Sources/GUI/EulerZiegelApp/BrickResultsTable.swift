@@ -1,0 +1,55 @@
+import SwiftUI
+import EulerZiegelCore
+
+/// Zeigt die gefundenen Ziegel mit numerischer Sortierung über die Spaltenköpfe.
+struct BrickResultsTable: View {
+    let rows: [BrickRow]
+    @Binding var selectedBrick: Brick?
+    @Binding var sortOrder: [KeyPathComparator<BrickRow>]
+    var isScanning = false
+    @State private var pageIndex = 0
+
+    var body: some View {
+        let page = ResultPage(count: rows.count, requestedIndex: pageIndex)
+        VStack {
+            Table(Array(rows[page.range]), selection: $selectedBrick, sortOrder: $sortOrder) {
+                TableColumn("a", value: \BrickRow.a) { row in
+                    Text(row.a.formatted()).monospacedDigit()
+                }
+                TableColumn("b", value: \BrickRow.b) { row in
+                    Text(row.b.formatted()).monospacedDigit()
+                }
+                TableColumn("c", value: \BrickRow.c) { row in
+                    Text(row.c.formatted()).monospacedDigit()
+                }
+            }
+            .frame(minHeight: 180)
+            .overlay {
+                if rows.isEmpty && !isScanning {
+                    Text("Keine Ergebnisse")
+                        .foregroundStyle(.secondary)
+                        .allowsHitTesting(false)
+                }
+            }
+            if page.pageCount > 1 {
+                HStack {
+                    Button("Erste") { pageIndex = 0 }
+                        .disabled(page.index == 0)
+                    Button("Zurück") { pageIndex = page.index - 1 }
+                        .disabled(page.index == 0)
+                    Text("Seite \(page.index + 1, format: .number) von \(page.pageCount, format: .number)")
+                        .monospacedDigit()
+                    Button("Weiter") { pageIndex = page.index + 1 }
+                        .disabled(page.index + 1 >= page.pageCount)
+                    Button("Letzte") { pageIndex = page.pageCount - 1 }
+                        .disabled(page.index + 1 >= page.pageCount)
+                }
+            }
+        }
+        .onChange(of: pageIndex) { _, _ in selectedBrick = nil }
+        .onChange(of: sortOrder) { _, _ in pageIndex = 0 }
+        .onChange(of: isScanning) { _, scanning in
+            if scanning { pageIndex = 0 }
+        }
+    }
+}

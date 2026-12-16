@@ -48,7 +48,12 @@ struct ScanView: View {
             Divider()
             ScanStatus(viewModel: viewModel)
 
-            BrickResultsTable(viewModel: viewModel)
+            BrickResultsTable(
+                rows: viewModel.rows,
+                selectedBrick: $viewModel.selectedBrick,
+                sortOrder: $viewModel.sortOrder,
+                isScanning: viewModel.isScanning
+            )
             if let brick = viewModel.selectedBrick {
                 BrickDetails(row: BrickRow(brick: brick))
             }
@@ -151,86 +156,6 @@ private struct ScanStatus: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-        }
-    }
-}
-
-/// Zeigt die gefundenen Ziegel mit numerischer Sortierung über die Spaltenköpfe.
-private struct BrickResultsTable: View {
-    @Bindable var viewModel: ScanViewModel
-    @State private var pageIndex = 0
-
-    var body: some View {
-        let page = ResultPage(count: viewModel.rows.count, requestedIndex: pageIndex)
-        VStack {
-            Table(Array(viewModel.rows[page.range]), selection: $viewModel.selectedBrick, sortOrder: $viewModel.sortOrder) {
-            TableColumn("a", value: \BrickRow.a) { row in
-                Text(row.a.formatted()).monospacedDigit()
-            }
-            TableColumn("b", value: \BrickRow.b) { row in
-                Text(row.b.formatted()).monospacedDigit()
-            }
-            TableColumn("c", value: \BrickRow.c) { row in
-                Text(row.c.formatted()).monospacedDigit()
-            }
-        }
-            .frame(minHeight: 180)
-            .overlay {
-                if viewModel.rows.isEmpty && !viewModel.isScanning {
-                    Text("Keine Ergebnisse")
-                        .foregroundStyle(.secondary)
-                        .allowsHitTesting(false)
-                }
-            }
-            if page.pageCount > 1 {
-                HStack {
-                    Button("Erste") { pageIndex = 0 }
-                        .disabled(page.index == 0)
-                    Button("Zurück") { pageIndex = page.index - 1 }
-                        .disabled(page.index == 0)
-                    Text("Seite \(page.index + 1, format: .number) von \(page.pageCount, format: .number)")
-                        .monospacedDigit()
-                    Button("Weiter") { pageIndex = page.index + 1 }
-                        .disabled(page.index + 1 >= page.pageCount)
-                    Button("Letzte") { pageIndex = page.pageCount - 1 }
-                        .disabled(page.index + 1 >= page.pageCount)
-                }
-            }
-        }
-        .onChange(of: pageIndex) { _, _ in viewModel.selectedBrick = nil }
-        .onChange(of: viewModel.sortOrder) { _, _ in pageIndex = 0 }
-        .onChange(of: viewModel.isScanning) { _, scanning in
-            if scanning { pageIndex = 0 }
-        }
-    }
-}
-
-/// Eigenschaften der gewählten Zeile; Diagonalen sind ausdrücklich Näherungen.
-private struct BrickDetails: View {
-    let row: BrickRow
-
-    var body: some View {
-        GroupBox("Ziegeldetails") {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Kanten: \(row.a, format: .number) × \(row.b, format: .number) × \(row.c, format: .number)")
-                    Text("Form a:b:c ≈ 1 : \(row.relativeB.formatted(.number.precision(.fractionLength(6)))) : \(row.relativeC.formatted(.number.precision(.fractionLength(6))))")
-                    Text("Volumen: \(row.volume.formatted(.number.precision(.fractionLength(0))))")
-                    DisclosureGroup("Diagonalen (Näherungswerte)") {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("ab ≈ \(row.faceDiagonalAB.formatted(.number.precision(.fractionLength(6))))")
-                            Text("ac ≈ \(row.faceDiagonalAC.formatted(.number.precision(.fractionLength(6))))")
-                            Text("bc ≈ \(row.faceDiagonalBC.formatted(.number.precision(.fractionLength(6))))")
-                            Text("Raumdiagonale ≈ \(row.spaceDiagonal.formatted(.number.precision(.fractionLength(6))))")
-                            Text("Gerundete Werte belegen keine Ganzzahligkeit.")
-                                .font(.caption)
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .textSelection(.enabled)
-            }
-            .frame(maxHeight: 180)
         }
     }
 }

@@ -17,40 +17,10 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
 ### GUI-Umbau: NavigationSplitView-Cockpit [CA]
 
-**Schritt 4 – Ziegel-Liste und DB-Stats**
-
-Voraussetzungen lesen: `BrickStoreSQLite.swift` (`bricks(series:)`, `series()`),
-`ScanViewModel.swift` (`BrickRow`, `BrickDetails`).
-
-1. Sidebar erhält zwei weitere Einträge „Ziegel" und „DB-Stats" (neue `AppDestination`-Cases).
-2. Neuer View `BricksListView(viewModel: StoreViewModel)` in `Sources/GUI`:
-   - Picker zur Reihenauswahl aus `storeViewModel.series`; ohne DB oder Reihen Leer-Zustand.
-   - Tabelle der Ziegel der gewählten Reihe (`storeViewModel.bricks(series:)`);
-     Spalten a, b, c wie in `ScanView`; numerisch sortierbar.
-   - Auswahl zeigt `BrickDetails` (aus `ScanView` in eine eigene Datei auslagern,
-     damit beide Views sie nutzen können).
-   - `StoreViewModel` erhält `func bricks(series: String) throws -> [BrickRow]`,
-     das `store.bricks(series:)` aufruft und in `BrickRow`-Werte umwandelt.
-   - Paginierung analog zu `BrickResultsTable` in `ScanView` (ab 1.000 Einträgen).
-3. Neuer View `StatsView(viewModel: StoreViewModel)` in `Sources/GUI`:
-   - Kennzahlen der geöffneten Datenbank auf einen Blick:
-     Datenbankpfad, Schemaversion (`BrickStoreSQLite.schemaVersion`),
-     Reihenanzahl, Gesamtzahl primitiver Ziegel (`bricks`-Tabelle), Laufanzahl,
-     Anzahl Prüfläufe, Anzahl übereinstimmender Prüfbereiche.
-   - Alle Werte kommen aus `storeViewModel.series` und `storeViewModel.runs`;
-     kein zusätzlicher SQL-Zugriff nötig.
-   - Schaltfläche „Neu laden" ruft `storeViewModel.reload()` auf.
-4. `BrickDetails` aus `ScanView.swift` in eine eigene Datei `BrickDetails.swift`
-   in `Sources/GUI` verschieben; `ScanView` importiert sie weiterhin.
-5. Bauen und manuell prüfen: Ziegel einer Reihe erscheinen, Details klappen auf,
-   Stats-Zahlen stimmen mit `--series`-Ausgabe der CLI überein.
-
-Noch nicht in diesem Schritt: Scan-Anbindung an die Ablage.
-
 **Schritt 5 – Scan an DB anbinden**
 
 Voraussetzungen lesen: `StoredSearch.swift`, `StoreLocation.swift`, `ScanViewModel.swift`,
-`StoreViewModel.swift` (aus Schritt 2). Schritte 1–4 müssen abgeschlossen sein.
+`StoreViewModel.swift` (aus Schritt 2).
 
 Ziel: Ein laufender GUI-Scan kann optional in die geöffnete Datenbank schreiben,
 analog zu CLI `--store`. Bereits abgedeckte Bereiche werden übersprungen.
