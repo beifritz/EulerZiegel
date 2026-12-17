@@ -509,6 +509,18 @@ struct FilterStatisticsTests {
         #expect((statistics.residueRejected > 0) == filters.contains(.residues))
     }
 
+    @Test("Unterkante erhält Grenzpaare und skalierte Ziegel")
+    func partnerBoundary() throws {
+        #expect(firstPartner(of: 1, minimum: 1) == 1)
+        #expect(firstPartner(of: 4, minimum: 1) == 3)
+        #expect(firstPartner(of: 8, minimum: 1) == 5)
+        #expect(firstPartner(of: 240, minimum: 44) == 44)
+        let bricks = try BruteForceDirectSearch.scan(
+            from: 88, to: 480, largestEdges: 480...480, hooks: RuntimeHooks()
+        )
+        #expect(bricks.contains(Brick(uncheckedA: 480, b: 234, c: 88)))
+    }
+
     @Test("Direkt: Parität per Schrittweite ergibt fast dieselbe Kandidatenzahl wie ohne Filter")
     func directParityCandidates() throws {
         func statistics(_ options: BrickSearchOptions) throws -> BrickSearchFilterStatistics {
@@ -519,8 +531,8 @@ struct FilterStatisticsTests {
         // Zahlen wie mit der CLI: `--ranges 1-2000 --option residues=on [--option parity=on]`.
         let plain = try statistics(["residues": "on"])
         let parity = try statistics(["parity": "on", "residues": "on"])
-        #expect(parity.parityRejected == 865_967)
-        #expect(parity.candidates == 3_346_862 && plain.candidates == 3_347_642)
+        #expect(parity.parityRejected == 816_511)
+        #expect(parity.candidates == 3_161_849 && plain.candidates == 3_162_629)
         #expect(parity.hits < plain.hits)
     }
 

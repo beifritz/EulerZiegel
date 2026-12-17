@@ -111,3 +111,14 @@ extension BrickSearchFilterGroup {
         .init("Treffer", \.hits, progress: true)
     ])
 }
+
+/// Da die Diagonale mindestens a + 1 ist, muss der Partner im Quadrat größer
+/// als 2a sein. Der Start bei a kennzeichnet ein leeres Intervall.
+/// - Parameters:
+///   - a: Größte Kante.
+///   - minimum: Vertragliche Untergrenze aller Kanten.
+/// - Returns: Erste zulässige Schleifenposition, höchstens a.
+@inline(__always)
+func firstPartner(of a: Edge, minimum: Edge) -> Edge {
+    min(a, max(minimum, Int(integerSquareRoot(UInt64(2 * a))) + 1))
+}

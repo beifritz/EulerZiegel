@@ -72,7 +72,8 @@ enum BruteForceDirectSearch: CountsFilterSteps {
             try hooks.step(a - first, of: last - first + 1)
             let aSide = Side(a)
             let aSquare = aSide.square
-            let bRange = lowerBound..<a
+            let start = firstPartner(of: a, minimum: lowerBound)
+            let bRange = start..<a
             let bStep = F.Parity.skipsOddPairs && a.isOdd ? 2 : 1
             let bStart =
                 bStep == 2
@@ -86,7 +87,7 @@ enum BruteForceDirectSearch: CountsFilterSteps {
                 let bSquare = bSide.square
                 guard hasPerfectFaceDiagonal(aSquare, bSquare, filter: F.self, hooks: hooks) else { continue }
 
-                let cRange = lowerBound..<b
+                let cRange = start..<b
                 let requiresEvenC =
                     F.Parity.skipsOddPairs && (a.isOdd || b.isOdd)
                 let cStep = requiresEvenC ? 2 : 1
@@ -122,7 +123,10 @@ enum BruteForceDirectSearch: CountsFilterSteps {
         // Suche, damit die Hauptschleife unverändert bleibt (ohne Filterstatistik entfällt sie).
         if F.Parity.skipsOddPairs {
             var skipped = 0
-            for a in first...last where a.isOdd { skipped += oddCount(in: lowerBound..<a) }
+            for a in first...last where a.isOdd {
+                let start = firstPartner(of: a, minimum: lowerBound)
+                skipped += oddCount(in: start..<a)
+            }
             countParitySkips(skipped, hooks: hooks)
         }
         _ = hooks.finish(count: 0)

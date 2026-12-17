@@ -453,6 +453,9 @@ wirkungslos: Das Profil bleibt gültig, CLI und GUI zeigen „wirkungslos bei �
   bzw. unter der Untergrenze, Paarprüfungen der dritten Flächendiagonale und Treffer;
   kostet etwa 10 %. Euklid und Brute Force SidePairs zählen zusätzlich Paarprüfungen
   und Treffer der Seitenpaartabelle.
+  Bei Brute Force zählen nur Kandidaten ab der dynamischen Unterkante. Für eine
+  ganzzahlige Diagonale muss das Quadrat der Partnerkante größer als das Doppelte
+  der größten Kante sein. Eine höhere Vorgabe durch `minEdge` bleibt wirksam.
   Die laufende CLI-Zeile zeigt Kandidaten oder Paarprüfungen mit den jeweiligen Treffern.
   Bei Brute Force SidePairs bezeichnet „Treffer“ ganzzahlige Flächendiagonalen,
   „Ziegel“ die gemeldeten primitiven Ziegel. Bei Euklid SidePairs zählt die

@@ -15,44 +15,6 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
-### Dynamische Unterkante als Suchfilter vergleichen [CA]
-
-**Ziel**
-
-Feststellen, ob eine höhere Startkante messbar Rechenzeit spart, ohne den
-Suchvertrag, das Profilfeld `minEdge`, die Ergebnisreihe oder die Bedeutung
-des Tripelzählers zu ändern.
-
-**Umfang**
-
-Nur für den jeweiligen Suchweg und die jeweilige Partnerrolle bewiesene
-Schranken einsetzen. Die [Suche nach kleinen Diagonalabständen](Experimente/Diagonalabstaende.md)
-betrifft vollständige primitive Ziegel. Ihre Minima 3 und 14 dürfen nicht
-auf beliebige Flächenpaare übertragen werden.
-
-**Vorgehen**
-
-1. Auf `experiment/unterkante-bruteforce` den unveränderten Stand als Referenz
-   messen. Für Brute Force direkt und SidePairs zwei Varianten vergleichen.
-   Die allgemeine Variante nutzt `h = 1`, die zweite bei ungeradem `a` zunächst
-   `h = 2`. Nur bei zwei sicher durch vier teilbaren Kanten gilt `h = 4`.
-2. Die effektive Unterkante mit ganzzahliger Wurzel nach der
-   [Herleitung](Forschungslog.md#2026-12-17--dynamische-unterkante-für-flächenpaare)
-   vor der Partnerschleife berechnen. Leere Intervalle überspringen, Paritätsstart
-   anpassen und bei direkter Brute Force auch skalierte Ziegel erhalten.
-3. Bei Euklid und Gauß prüfen, ob sich vor der Paarerzeugung Arbeit einsparen
-   lässt. Bereits gültige Paare erfüllen die allgemeine Schranke automatisch.
-
-**Prüfung**
-
-- Alle sechs Suchwege für dieselben Aufträge vergleichen. `minEdge` 1 und größer,
-  getrennte Bereiche, exakte Grenztreffer und leere Intervalle abdecken.
-  Treffer und verfügbare Tripelzahlen müssen je Suchweg mit der Referenz
-  übereinstimmen. Änderungen der Filterzähler erklären.
-- Release-Messungen mit festen Eingaben, gleicher Workerzahl und gleichen Add-ons
-  wiederholen. Kandidatenzahlen und Laufzeiten getrennt ausweisen. Erst nach
-  Korrektheitsprüfung und reproduzierbarem Vorteil eine Übernahme empfehlen.
-
 ### Weitere offene GUI-Aufgaben
 
 - Scan-Einstellungen weiter „zurecht rücken“ [VI]: Bereichseditor (`EdgeRangeEditor`) war
