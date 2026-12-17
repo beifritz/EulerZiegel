@@ -2,7 +2,7 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
-## [Unreleased]
+## [0.10.0] - 2026-12-17
 
 - [CA] Experiment Laufabstimmung: 144 Release-Läufe auf zehn Kernen. Kleinere
   Pakete halfen Brute Force, verteuerten aber Euklid SidePairs. Die allgemeine
