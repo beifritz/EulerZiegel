@@ -56,7 +56,7 @@ private struct AppNavigationView: View {
             case .scan:
                 ScanView(viewModel: viewModel, storeViewModel: storeViewModel)
             case .series:
-                SeriesListView(viewModel: storeViewModel)
+                SeriesListView(viewModel: storeViewModel, profile: viewModel.profile)
             case .runs:
                 RunsListView(viewModel: storeViewModel)
             case .bricks:

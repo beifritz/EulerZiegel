@@ -153,7 +153,7 @@ struct StoredScanTests {
         #expect(!model.isScanning && !storage.isSaving)
     }
 
-    @Test("Prüfung im Scan zählt Bereiche, überspringt bestandene und wiederholt sie mit Recheck")
+    @Test("Prüfen in Reihen zählt Bereiche, überspringt bestandene und wiederholt sie mit Recheck")
     func check() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
@@ -162,32 +162,39 @@ struct StoredScanTests {
         try manipulate(url, "DELETE FROM findings WHERE a = 240")
         let storage = StoreViewModel()
         try await storage.open(url: url)
-        let model = ScanViewModel()
-        model.mode = .check
-        model.profile.search = .init(algorithm: .gaussian, mode: .direct)
-        model.check(store: storage)
-        #expect(model.errorMessage != nil && !model.isScanning)
+        let series = try #require(storage.series.first)
 
-        model.checkSeries = euclid.contract.series
-        model.check(store: storage)
-        await model.scanTask?.value
-        #expect(model.errorMessage == nil && !model.isSelfCheck)
+        var profile = RunProfile()
+        profile.search = .init(algorithm: .gaussian, mode: .direct)
+        profile.run.workers = 3
+        profile.run.rangeSize = 40
+        let model = CheckViewModel(profile: profile)
+        model.prepare(series: series, storage: storage)
+        let plan = try #require(model.plan)
+        #expect(plan.ranges.count == 4 && !plan.isSelfCheck && model.errorMessage == nil)
+        #expect(plan.configuration?.rangeSize == 40 && plan.configuration?.workers == 3)
+
+        model.run(storage: storage)
+        #expect(model.isRunning && storage.isSaving)
+        await model.task?.value
+        #expect(model.errorMessage == nil && !model.isRunning && !storage.isSaving)
         #expect(model.checkedCount == 4 && model.matchedCount == 3)
         let mismatch = try #require(model.mismatches.first)
         #expect(model.mismatches.count == 1 && mismatch.check.edges == 1...250)
         #expect(mismatch.check.missing == [try #require(Brick(a: 240, b: 117, c: 44))] && mismatch.check.extra.isEmpty)
-        #expect(storage.checkRunCount == 1 && storage.checkedRangeCount == 3 && !storage.isSaving)
+        #expect(storage.checkRunCount == 1 && storage.checkedRangeCount == 3)
+        // Nach dem Lauf neu vorbereitet: nur der abweichende Bereich bleibt offen.
+        #expect(model.plan?.ranges == [1...250])
 
-        // Ohne Recheck nur der abweichende Bereich, mit Recheck alle Bereiche.
-        model.check(store: storage)
-        await model.scanTask?.value
-        #expect(model.checkedCount == 1 && model.mismatches.count == 1)
         model.recheck = true
-        model.checkWithin = [.init(start: 251, end: 1_000)]
-        model.check(store: storage)
-        await model.scanTask?.value
+        model.within = [.init(start: 200, end: 1_000)]
+        model.prepare(series: series, storage: storage)
+        #expect(model.plan?.ranges == [251...500, 501...750, 751...1_000])
+        #expect(model.plan?.partiallyCovered == [1...250])
+        model.run(storage: storage)
+        await model.task?.value
         #expect(model.checkedCount == 3 && model.matchedCount == 3 && model.mismatches.isEmpty)
-        #expect(storage.checkRunCount == 3)
+        #expect(storage.checkRunCount == 2)
     }
 
     @Test("Die Ablageoption bleibt außerhalb des Profils")

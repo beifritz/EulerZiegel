@@ -4,6 +4,14 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- GUI: Prüfläufe (`--check`/`--recheck`) über „Reihen → Prüfen…“ (`CheckSheet`,
+  `CheckViewModel`): Prüfverfahren, Worker, Bereichsgröße und Add-ons aus dem Scan-Profil
+  vorbelegt; Recheck, Bereichseinschränkung, Vorschau der zu prüfenden und teilweise
+  erfassten Bereiche, Selbstprüfungs-Hinweis; Ergebnis als Zähler und Tabelle abweichender
+  Bereiche (`CheckResultsTable`), Ziegel bei Auswahl. Suchweg-Picker als gemeinsame
+  `SearchPathSection` für Scan und Prüfung.
+- [VI] Entscheidung: Prüfen als Sheet in „Reihen“ statt Modus-Umschalter im Scan; der Scan
+  bleibt reine Suche. Reihe, Recheck und Einschränkung bleiben außerhalb des Profils.
 - Prüfläufe zerlegen abgelegte Bereiche in Batches der Prüfer-Bereichsgröße (`--range-size`,
   Profil); Vergleich und Ablage bleiben je abgelegtem Bereich, die Prüfdauer ist die Summe der
   Batch-Rechenzeiten. Workerzahl wirkt damit auch bei wenigen großen Bereichen (Reihe 3 in
@@ -13,11 +21,6 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 - [VI] Bereichsbegriffe getrennt: Bereichsauswahl (was gerechnet wird), Batch
   (Ausführungseinheit mit Bereichsgröße) und abgelegter Bereich (Einheit für Funde,
   Abdeckung und Prüfung) im Glossar. Raster für Batch-Grenzen als offener Punkt vermerkt.
-- GUI: Scan mit Modus „Suche/Prüfung“. Prüfläufe wie `--check`/`--recheck` mit
-  Reihenauswahl, Recheck-Schalter und optionaler Bereichseinschränkung; Ergebnis als
-  Zähler und Tabelle abweichender Bereiche (`CheckResultsTable`), Ziegel bei Auswahl.
-  [VI] Entscheidung: Modus-Umschalter im Scan statt eigener Ansicht; Prüfeinstellungen
-  bleiben außerhalb des Profils.
 - CLI-Ausgabe überarbeitet: Startblock einmal vor dem Lauf (mit Rechner, Ablage und
   Abdeckung), Endblock nur mit Ergebnis, Dauer und Ablagebestand statt wiederholter
   Einstellungen; Ablagezeilen erscheinen nicht mehr zwischen den Fortschrittszeilen.

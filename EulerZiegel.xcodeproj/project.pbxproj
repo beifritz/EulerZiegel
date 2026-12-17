@@ -100,6 +100,7 @@
 		A1242026101900000000E012 /* Exceptions for "GUI" folder in "EulerZiegelCoreTests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				EulerZiegelApp/CheckViewModel.swift,
 				EulerZiegelApp/ScanViewModel.swift,
 				EulerZiegelApp/StoreViewModel.swift,
 			);
@@ -146,11 +147,6 @@
 			path = Configuration;
 			sourceTree = "<group>";
 		};
-		A1242026101900000000D005 /* Storage */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Storage;
-			sourceTree = "<group>";
-		};
 		A1242026101900000000D003 /* Core */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Core;
@@ -162,6 +158,11 @@
 				A1242026101900000000E012 /* Exceptions for "GUI" folder in "EulerZiegelCoreTests" target */,
 			);
 			path = GUI;
+			sourceTree = "<group>";
+		};
+		A1242026101900000000D005 /* Storage */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Storage;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -360,8 +361,8 @@
 			);
 			fileSystemSynchronizedGroups = (
 				A1242026101900000000D002 /* Configuration */,
-				A1242026101900000000D005 /* Storage */,
 				A1242026101900000000D004 /* GUI */,
+				A1242026101900000000D005 /* Storage */,
 			);
 			name = EulerZiegelApp;
 			packageProductDependencies = (

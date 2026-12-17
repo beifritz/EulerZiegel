@@ -164,6 +164,16 @@ Die Tabelle unter „Reihen“ zeigt je Reihe den Namen, die Anzahl der Bereiche
 abgedeckte Kante, die Anzahl der Ziegel und die Anzahl geprüfter Bereiche.
 Bei einer Reihe ohne abgedeckte Bereiche steht „–“ für die größte Kante.
 
+„Prüfen…“ (Knopf oder Kontextmenü) startet für die gewählte Reihe einen Prüflauf wie
+`--check`. Suchweg, Optionen, Workerzahl, Bereichsgröße und Add-ons übernimmt das Sheet
+beim Öffnen aus dem Scan-Profil; Änderungen im Sheet bleiben dort. „Bestandene Bereiche
+erneut prüfen“ entspricht `--recheck`, „Bereiche einschränken“ (leer = alle) `--ranges`.
+Vor dem Start zeigt das Sheet die Zahl zu prüfender abgelegter Bereiche, nur teilweise
+erfasste Bereiche und ob es eine Selbstprüfung ist. Während des Laufs zeigt es den
+Fortschritt der Batches, danach geprüfte, übereinstimmende und abweichende Bereiche; die
+Tabelle listet nur abweichende Bereiche, die Auswahl einer Zeile zeigt die fehlenden und
+überzähligen Ziegel. Reihe, Recheck und Einschränkung gehören nicht zum JSON-Profil.
+
 Unter „Läufe“ stehen die neuesten Such- und Prüfläufe oben. Die Tabelle zeigt
 Start, Profil, Reihe, Bereich, Dauer in Minuten und Sekunden, Status und Art.
 Die Symbole bedeuten abgeschlossen (✓), abgebrochen (⚠), fehlgeschlagen (✗)
@@ -193,15 +203,6 @@ Fortschritt und Ziegeltabelle beziehen sich auf die neu berechneten Bereiche.
 Ist alles abgedeckt, entsteht kein neuer Lauf. „Stop“ erhält bereits gespeicherte
 Bereiche. Nach dem Lauf aktualisiert die App die Datenbankansichten automatisch.
 Ohne Ablage wird die gesamte Auswahl unabhängig vom Bestand berechnet.
-
-Der Modus „Prüfung“ im Scan entspricht `--check`: Suchweg, Optionen, Workerzahl und
-Add-ons beschreiben das Prüfverfahren, geprüft wird die gewählte Reihe der geöffneten
-Datenbank ab ihrer Untergrenze. „Bestandene Bereiche erneut prüfen“ entspricht
-`--recheck`; „Bereiche einschränken“ (leer = alle) entspricht `--ranges`. Prüft das
-Verfahren seine eigene Reihe, weist die GUI auf die Selbstprüfung hin. Die Anzeige zählt
-geprüfte, übereinstimmende und abweichende Bereiche; die Tabelle listet nur abweichende
-Bereiche, die Auswahl einer Zeile zeigt die fehlenden und überzähligen Ziegel. Modus,
-Reihe und Prüfeinstellungen gehören nicht zum JSON-Profil.
 
 Profilname, Start, Ende, Workerzahl,
 Bereichsgröße, Algorithmus und Ausführung (Direkt/SidePairs) sind editierbar.
