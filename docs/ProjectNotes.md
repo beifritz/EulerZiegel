@@ -15,13 +15,6 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
-### Verfahrensabhängige Laufabstimmung [VI]
-
-1. Auf einem Experimentbranch die GUI-/CLI-Regel aus `RunProfile.suggestParallelism`
-   in Release mit anderen Paketgrößen und Workerzahlen vergleichen.
-2. Gleiche Suchaufträge und Ergebnisse sicherstellen. Messwerte und Grenzen im
-   Forschungslog dokumentieren. Keine ungeprüfte Heuristik übernehmen.
-
 ## Backlog
 
 ### GUI
