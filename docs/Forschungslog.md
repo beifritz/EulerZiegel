@@ -8,6 +8,29 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-17 – Dynamische Unterkante für Flächenpaare
+
+- Für die größte Kante a, Partner x und ganzzahlige Diagonale d ist der
+  Abstand g = d − a positiv. Aus x² = g(2a + g) folgt für einen bewiesenen
+  Mindestabstand h die Unterkante `max(minEdge, isqrt(h*(2*a+h)-1)+1)`.
+  Sie gilt für b und c. Das Profil und die Ergebnisreihe behalten ihr minEdge.
+- Allgemein gilt h = 1. Bei ungeradem a ist x gerade und d ungerade, also
+  h = 2. Sind a und x durch vier teilbar, ist auch d durch vier teilbar,
+  also h = 4. In einem primitiven Ziegel gilt das für jedes gerade Kantenpaar,
+  weil jede gerade Kante mit der ungeraden ein pythagoräisches Paar bildet.
+  Bei (240, 117, 44) ist die Grenze für c mit d = 244 exakt erreicht.
+- [Skript](Experimente/dynamische-unterkante.py) mit `Daten/dev.sqlite` als Argument.
+  Geprüft wurden beide Partner der 7.045 Ziegel sowie alle ganzzahligen Flächenpaare
+  bis a = 2.000. Kleinste beobachtete Abstände für c bei geradem a und ungeradem c,
+  ungeradem a sowie zwei geraden Kanten sind 3, 14 und 4. Die ersten beiden
+  Beobachtungen rechtfertigen keine Verschärfung der bewiesenen Grenzen.
+- Brute Force SidePairs ab 1, vor Paritätsprüfung des Partners, mit h = 2 bei
+  ungeradem a und sonst h = 1. Bis 1.000 entfallen 28.189 von 374.750 Kandidaten
+  (7,522 %), bis 100.000 rund 0,760 %, bis 1.000.000 rund 0,241 %.
+  Gezählt wurden Schleifenkandidaten, keine Laufzeiten. Euklid und Gauß erzeugen
+  gültige Paare, die die Schranke schon erfüllen. Eine nachträgliche Prüfung
+  würde keine dieser Paarungen entfernen.
+
 ## 2026-12-17 – Flächenpaare primitiver Euler-Ziegel
 
 - Unter 21.135 Flächen von 7.045 Ziegeln aus `Daten/dev.sqlite` sind 1.538
