@@ -204,12 +204,19 @@ Ist alles abgedeckt, entsteht kein neuer Lauf. „Stop“ erhält bereits gespei
 Bereiche. Nach dem Lauf aktualisiert die App die Datenbankansichten automatisch.
 Ohne Ablage wird die gesamte Auswahl unabhängig vom Bestand berechnet.
 
-Profilname, Start, Ende, Workerzahl,
+Profilname, Bereiche, Workerzahl,
 Bereichsgröße, Algorithmus und Ausführung (Direkt/SidePairs) sind editierbar.
+Der Abschnitt „Bereiche (größte Kante)“ listet die Bereiche des Profils; „Bereich
+hinzufügen“ legt einen neuen hinter dem letzten an (eine Bereichsgröße lang),
+„Entfernen“ löscht den gewählten. Für den gewählten Bereich stellt ein logarithmischer
+Regler (1 … größte zulässige Kante) mit zwei Schiebern Start und Ende ein; Felder für
+Start und Ende und ein Textfeld im `--ranges`-Format stehen daneben. Das Raster ist
+umschaltbar: „frei“, „1-2-5“ (runde Werte je Dekade) oder „Bereichsgröße“ (Start
+`k·n + 1`, Ende `k·n`); es ist Sitzungszustand und nicht Teil des Profils.
 Add-ons, Fortschrittserfassung und Tripelzählung lassen sich im Profil ein- und
 ausschalten; bei ausgeschalteten Add-ons bleiben die Einzeleinstellungen erhalten.
-Das Formular ist in Profil, Suchweg, Lauf, „Add-ons allgemein“ und „Add-ons des
-Suchwegs“ gegliedert; Modus und wegabhängige Add-ons sind nur aktiv, wenn
+Das Formular ist als gruppierte Karten in Profil, Suchweg, Lauf, Bereiche, „Add-ons
+allgemein“ und „Add-ons des Suchwegs“ gegliedert; Modus und wegabhängige Add-ons sind nur aktiv, wenn
 der Suchweg sie unterstützt. Für jede Optionsachse des Suchwegs zeigt der
 Abschnitt „Suchweg“ eine eigene Auswahl; beim Wechsel von Algorithmus oder Modus
 gelten wieder die Standards. „Filterstatistik erfassen“ zeigt im Statusbereich eine Zeile

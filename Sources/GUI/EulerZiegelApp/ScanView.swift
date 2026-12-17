@@ -209,14 +209,24 @@ private struct ProfileEditor: View {
                         Text("Keine Datenbank geöffnet").foregroundStyle(.secondary)
                     }
                 }
-                // Bereiche der größten Kante a wie bei `--ranges`; ungültige Eingaben werden verworfen.
-                TextField("Bereiche (größte Kante)", value: $viewModel.profile.run.ranges,
-                          format: RunProfile.EdgeRangeListFormat(), prompt: Text("1-1000,5001-6000"))
+                LabeledContent("Workerzahl") {
+                    TextField("Workerzahl", value: $viewModel.profile.run.workers, format: .number)
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 160)
+                }
+                LabeledContent("Bereichsgröße") {
+                    TextField("Bereichsgröße", value: $viewModel.profile.run.rangeSize, format: .number)
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 160)
+                }
+            }
+            Section("Bereiche (größte Kante)") {
+                EdgeRangeEditor(ranges: $viewModel.profile.run.ranges, rangeSize: viewModel.profile.run.rangeSize)
                 if viewModel.profile.run.minEdge != 1 {
                     LabeledContent("Kleinste Kante ab", value: viewModel.profile.run.minEdge.formatted(.number))
                 }
-                TextField("Workerzahl", value: $viewModel.profile.run.workers, format: .number)
-                TextField("Bereichsgröße", value: $viewModel.profile.run.rangeSize, format: .number)
             }
             Section("Add-ons allgemein") {
                 Toggle("Add-ons", isOn: $viewModel.profile.addOns.enabled)
@@ -233,6 +243,7 @@ private struct ProfileEditor: View {
                 }
             }
         }
+        .formStyle(.grouped)
         .textFieldStyle(.roundedBorder)
     }
 

@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- GUI: Scan-Einstellungen als gruppiertes Formular mit eigenem Abschnitt „Bereiche“. [VI]
+  Entscheidung: Bereichsliste mit Anlegen/Entfernen, logarithmischer Doppelregler
+  (1 … `EulerCore.maximumEdge`) mit Start/Ende-Feldern und umschaltbarem Raster
+  (frei / 1-2-5 / Bereichsgröße, Sitzungszustand); Textfeld im `--ranges`-Format bleibt.
 - GUI: Prüf-Sheet folgt der Inhaltsgröße (`presentationSizing(.fitted)`) und ist
   vergrößerbar; vorher schnitt die feste Formularbreite die Aktivitätsanzeige ab.
 - GUI: Gemeinsame Aktivitätsanzeige `RunActivityView` für Scan und Prüf-Sheet. [VI]
