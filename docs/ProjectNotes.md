@@ -37,6 +37,10 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
   Bereichsfolge allein beseitigt diese Speichergrenze nicht.
 
 ### Core und Performance
+- [CA] Dynamische Unterkante bei Brute Force direkt und SidePairs in Release
+  mit und ohne Filter vergleichen. Für die direkte Gegenprobe alle Skalierungen
+  erhalten. Treffer, Tripelzahlen, Filterstatistik und freie Bereichsauswahl prüfen.
+  Siehe [Forschungslog](Forschungslog.md#2026-12-17--dynamische-unterkante-für-flächenpaare).
 - Fortschrittskosten bei vielen Workern (Euklid ~12 %) mit dem vorhandenen
   Schalter erneut vergleichen und Verringerung prüfen. Bei Hotpath-Vergleichen
   bleibt Fortschritt eingeschaltet; Messungen ohne Fortschritt ordnen seinen

@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Die Untersuchung zur dynamischen Unterkante dokumentiert sichere Grenzen je
+  Partnerparität und zählt entfallende Brute-Force-Kandidaten außerhalb des Core.
+
 - Die Auswertung `docs/Experimente/legpair-flaechen.py` bestimmt die drei
   Flächenpaare je gespeichertem Ziegel, ihre Grundformen und Skalierungsfaktoren
   außerhalb der Suche. Der Tripelzähler bleibt unverändert.
