@@ -14,16 +14,16 @@ struct BrickSearchCheckTests {
     func compare() throws {
         let first = try brick(240, 117, 44)
         let second = try brick(275, 252, 240)
-        let match = BrickSearchCheck(edges: 1...300, stored: [first, second], found: [second, first])
+        let match = BrickSearch.Check(edges: 1...300, stored: [first, second], found: [second, first])
         #expect(match.isMatch && match.stored == 2)
 
-        let missing = BrickSearchCheck(edges: 1...300, stored: [first], found: [second, first])
+        let missing = BrickSearch.Check(edges: 1...300, stored: [first], found: [second, first])
         #expect(!missing.isMatch && missing.missing == [second] && missing.extra.isEmpty)
 
-        let extra = BrickSearchCheck(edges: 1...300, stored: [second, first], found: [first])
+        let extra = BrickSearch.Check(edges: 1...300, stored: [second, first], found: [first])
         #expect(!extra.isMatch && extra.missing.isEmpty && extra.extra == [second])
 
-        let both = BrickSearchCheck(edges: 1...300, stored: [first], found: [second])
+        let both = BrickSearch.Check(edges: 1...300, stored: [first], found: [second])
         #expect(both.missing == [second] && both.extra == [first])
     }
 }
@@ -50,7 +50,7 @@ private func storedChecks(_ url: URL, series: String) throws -> [CheckRecord] {
     var db: OpaquePointer?
     defer { sqlite3_close(db) }
     guard sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else {
-        throw BrickSearchStoreError.inconsistent("Prüfdatenbank nicht lesbar")
+        throw BrickSearch.StoreError.inconsistent("Prüfdatenbank nicht lesbar")
     }
     let sql = """
         SELECT c.id, c.start_edge, c.end_edge, c.result, c.stored, c.missing, c.extra,
@@ -63,7 +63,7 @@ private func storedChecks(_ url: URL, series: String) throws -> [CheckRecord] {
     defer { sqlite3_finalize(statement) }
     guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK,
           sqlite3_bind_text(statement, 1, series, -1, unsafeBitCast(-1, to: sqlite3_destructor_type.self)) == SQLITE_OK else {
-        throw BrickSearchStoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
+        throw BrickSearch.StoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
     }
     func number(_ column: Int32) -> Int { Int(sqlite3_column_int64(statement, column)) }
     var records: [CheckRecord] = []
@@ -83,10 +83,10 @@ private func storedChecks(_ url: URL, series: String) throws -> [CheckRecord] {
             switch String(cString: kind) {
             case "missing": records[records.count - 1].missing.append(difference)
             case "extra": records[records.count - 1].extra.append(difference)
-            default: throw BrickSearchStoreError.inconsistent("Unbekannte Abweichung")
+            default: throw BrickSearch.StoreError.inconsistent("Unbekannte Abweichung")
             }
         default:
-            throw BrickSearchStoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
+            throw BrickSearch.StoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
         }
     }
 }
@@ -95,15 +95,15 @@ private func storedChecks(_ url: URL, series: String) throws -> [CheckRecord] {
 struct StoredCheckTests {
     /// Legt Euklid-Seitenpaare bis `upper` in Bereichen zu 100 ab.
     private func storeEuclid(_ url: URL, to upper: Edge) async throws -> String {
-        let configuration = try BrickSearchConfiguration(from: 1, to: upper, algorithm: .euclid, rangeSize: 100)
+        let configuration = try BrickSearch.Configuration(from: 1, to: upper, algorithm: .euclid, rangeSize: 100)
         try await StoredSearch(url: url, configuration: configuration).run(profileName: "Bestand", addOns: .init()) { _ in }
         return configuration.contract.series
     }
 
     /// Führt einen Prüflauf aus und liefert seine Ergebnisse.
-    private func check(_ url: URL, _ reference: String, _ checker: BrickSearchConfiguration,
-                       within: [ClosedRange<Edge>]? = nil) async throws -> [BrickSearchCheck] {
-        var results: [BrickSearchCheck] = []
+    private func check(_ url: URL, _ reference: String, _ checker: BrickSearch.Configuration,
+                       within: [ClosedRange<Edge>]? = nil) async throws -> [BrickSearch.Check] {
+        var results: [BrickSearch.Check] = []
         let stored = try StoredCheck(store: BrickStoreSQLite(url: url), reference: reference, checker: checker, within: within)
         try await stored.run(profileName: "Prüfung", addOns: .init()) { results.append($0) }
         return results
@@ -114,16 +114,16 @@ struct StoredCheckTests {
     func batchesWithinStoredRanges(workers: Int) async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
-        let stored = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 500)
+        let stored = try BrickSearch.Configuration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 500)
         try await StoredSearch(url: url, configuration: stored).run(profileName: "Bestand", addOns: .init()) { _ in }
         let series = stored.contract.series
         try manipulate(url, "DELETE FROM findings WHERE a = 240")
 
-        let gauss = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .gaussian, workers: workers, rangeSize: 30)
+        let gauss = try BrickSearch.Configuration(from: 1, to: 1_000, algorithm: .gaussian, workers: workers, rangeSize: 30)
         let check = try StoredCheck(store: BrickStoreSQLite(url: url), reference: series, checker: gauss)
         #expect(check.ranges == [1...500, 501...1_000] && check.partiallyCovered.isEmpty)
         #expect(check.configuration?.rangeSize == 30 && check.configuration?.workers == workers)
-        var results: [BrickSearchCheck] = []
+        var results: [BrickSearch.Check] = []
         try await check.run(profileName: "Prüfung", addOns: .init()) { results.append($0) }
         results.sort { $0.edges.lowerBound < $1.edges.lowerBound }
         #expect(results.map(\.edges) == [1...500, 501...1_000])
@@ -139,9 +139,9 @@ struct StoredCheckTests {
     func partiallyCovered() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
-        let stored = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 500)
+        let stored = try BrickSearch.Configuration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 500)
         try await StoredSearch(url: url, configuration: stored).run(profileName: "Bestand", addOns: .init()) { _ in }
-        let gauss = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .gaussian)
+        let gauss = try BrickSearch.Configuration(from: 1, to: 1_000, algorithm: .gaussian)
         let check = try StoredCheck(store: BrickStoreSQLite(url: url), reference: stored.contract.series,
                                     checker: gauss, within: [1...700])
         #expect(check.ranges == [1...500] && check.partiallyCovered == [501...1_000])
@@ -156,12 +156,12 @@ struct StoredCheckTests {
         defer { removeStore(url) }
         let series = try await storeEuclid(url, to: 1_000)
 
-        let direct = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .bruteForce, mode: .direct)
+        let direct = try BrickSearch.Configuration(from: 1, to: 1_000, algorithm: .bruteForce, mode: .direct)
         let directChecks = try await check(url, "1", direct, within: [1...700])
         #expect(directChecks.map(\.edges) == (0..<7).map { $0 * 100 + 1...$0 * 100 + 100 })
         #expect(directChecks.allSatisfy { $0.isMatch })
 
-        let gauss = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .gaussian, mode: .sidePairs)
+        let gauss = try BrickSearch.Configuration(from: 1, to: 1_000, algorithm: .gaussian, mode: .sidePairs)
         let gaussChecks = try await check(url, series, gauss)
         #expect(gaussChecks.count == 10 && gaussChecks.allSatisfy { $0.isMatch })
         #expect(gaussChecks.map(\.stored).reduce(0, +) == 5)
@@ -189,7 +189,7 @@ struct StoredCheckTests {
         let series = try await storeEuclid(url, to: 1_000)
         try manipulate(url, "DELETE FROM findings WHERE a = 240")
 
-        let gauss = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .gaussian, mode: .direct)
+        let gauss = try BrickSearch.Configuration(from: 1, to: 1_000, algorithm: .gaussian, mode: .direct)
         let results = try await check(url, series, gauss)
         let expected = try brick(240, 117, 44)
         #expect(results.filter { !$0.isMatch }.map(\.edges) == [201...300])
@@ -215,12 +215,12 @@ struct StoredCheckTests {
         let series = try await storeEuclid(url, to: 300)
         try manipulate(url, "DELETE FROM findings WHERE a = 275")
         let store = try BrickStoreSQLite(url: url)
-        let checker = try BrickSearchConfiguration(from: 1, to: 300, algorithm: .gaussian)
+        let checker = try BrickSearch.Configuration(from: 1, to: 300, algorithm: .gaussian)
         let run = BrickSearchRun(profileName: "Prüfung", contract: checker.contract, checkedSeries: series)
         let extra = try brick(240, 117, 44)
         let missing = try brick(275, 252, 240)
         try store.begin(run)
-        try store.record(BrickSearchCheck(edges: 201...300, stored: [extra], found: [missing]), run: run.id, elapsed: .zero)
+        try store.record(BrickSearch.Check(edges: 201...300, stored: [extra], found: [missing]), run: run.id, elapsed: .zero)
         try store.finish(run: run.id, seconds: 0, status: .finished)
 
         let rows = try storedChecks(url, series: series)
@@ -237,10 +237,10 @@ struct StoredCheckTests {
         defer { removeStore(url) }
         let series = try await storeEuclid(url, to: 300)
         let same = try StoredCheck(store: BrickStoreSQLite(url: url), reference: series,
-                                   checker: BrickSearchConfiguration(from: 1, to: 300, algorithm: .euclid))
+                                   checker: BrickSearch.Configuration(from: 1, to: 300, algorithm: .euclid))
         #expect(same.isSelfCheck && same.ranges.count == 3)
         let other = try StoredCheck(store: BrickStoreSQLite(url: url), reference: series,
-                                    checker: BrickSearchConfiguration(from: 1, to: 300, algorithm: .gaussian))
+                                    checker: BrickSearch.Configuration(from: 1, to: 300, algorithm: .gaussian))
         #expect(!other.isSelfCheck)
     }
 
@@ -250,18 +250,18 @@ struct StoredCheckTests {
         defer { removeStore(url) }
         let series = try await storeEuclid(url, to: 300)
         let store = try BrickStoreSQLite(url: url)
-        let checker = try BrickSearchConfiguration(from: 1, to: 300, algorithm: .gaussian)
-        #expect(throws: BrickSearchStoreError.self) { try StoredCheck(store: store, reference: "2", checker: checker) }
-        #expect(throws: BrickSearchStoreError.self) { try StoredCheck(store: store, reference: "unbekannt", checker: checker) }
-        #expect(throws: BrickSearchStoreError.self) {
-            try StoredCheck(store: store, reference: series, checker: BrickSearchConfiguration(from: 2, to: 300, algorithm: .gaussian))
+        let checker = try BrickSearch.Configuration(from: 1, to: 300, algorithm: .gaussian)
+        #expect(throws: BrickSearch.StoreError.self) { try StoredCheck(store: store, reference: "2", checker: checker) }
+        #expect(throws: BrickSearch.StoreError.self) { try StoredCheck(store: store, reference: "unbekannt", checker: checker) }
+        #expect(throws: BrickSearch.StoreError.self) {
+            try StoredCheck(store: store, reference: series, checker: BrickSearch.Configuration(from: 2, to: 300, algorithm: .gaussian))
         }
         let run = BrickSearchRun(profileName: "Prüfung", contract: checker.contract, checkedSeries: series)
         try store.begin(run)
-        #expect(throws: BrickSearchStoreError.self) {
-            try store.record(BrickSearchCheck(edges: 1...150, stored: [], found: []), run: run.id, elapsed: .zero)
+        #expect(throws: BrickSearch.StoreError.self) {
+            try store.record(BrickSearch.Check(edges: 1...150, stored: [], found: []), run: run.id, elapsed: .zero)
         }
-        #expect(throws: BrickSearchStoreError.self) {
+        #expect(throws: BrickSearch.StoreError.self) {
             try store.begin(BrickSearchRun(profileName: "x", contract: checker.contract, checkedSeries: "unbekannt"))
         }
     }
@@ -271,7 +271,7 @@ struct StoredCheckTests {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
         let series = try await storeEuclid(url, to: 1_000)
-        let gauss = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .gaussian, workers: 1)
+        let gauss = try BrickSearch.Configuration(from: 1, to: 1_000, algorithm: .gaussian, workers: 1)
         let stored = try StoredCheck(store: BrickStoreSQLite(url: url), reference: series, checker: gauss)
         var count = 0
         await #expect(throws: CancellationError.self) {
@@ -294,7 +294,7 @@ struct StoredCheckTests {
         let store = try BrickStoreSQLite(url: url)
         var runs: [BrickSearchRun] = []
         for workers in [1, 2] {
-            let checker = try BrickSearchConfiguration(from: 1, to: 500, algorithm: .euclid, workers: workers)
+            let checker = try BrickSearch.Configuration(from: 1, to: 500, algorithm: .euclid, workers: workers)
             if workers == 2 {
                 // Ohne --recheck rechnet die zweite Messung nichts.
                 #expect(try StoredCheck(store: store, reference: series, checker: checker).configuration == nil)
@@ -305,7 +305,7 @@ struct StoredCheckTests {
         }
         #expect(runs.map { $0.execution?.workers } == [1, 2])
         // Die Bereichsgröße ist die des Prüfers (Standard), nicht die der abgelegten Bereiche.
-        #expect(runs.map { $0.execution?.rangeSize } == [BrickSearchConfiguration.defaultRangeSize, BrickSearchConfiguration.defaultRangeSize])
+        #expect(runs.map { $0.execution?.rangeSize } == [BrickSearch.Configuration.defaultRangeSize, BrickSearch.Configuration.defaultRangeSize])
         #expect(try runs.map { try store.rangeTimes(run: $0.id)?.count } == [5, 5])
     }
 

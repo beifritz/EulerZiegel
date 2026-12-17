@@ -1,223 +1,229 @@
 import Foundation
 
-/// Gemeinsamer, nebenläufig lesbarer Arbeitsstand eines Suchlaufs.
-public final class BrickSearchProgress: @unchecked Sendable {
-    /// Momentaufnahme der getrennten Arbeitsstände.
-    public struct Snapshot: Sendable {
-        /// Die globale Vorbereitung ist noch nicht abgeschlossen.
-        public let isPreparing: Bool
-        /// Gleichgewichteter Arbeitsstand der Suche über alle Bereiche.
-        public let searchFraction: Double
-        /// Anzahl vollständig abgeschlossener Bereiche.
-        public let completedRanges: Int
-        /// Gesamtzahl der Bereiche einschließlich des letzten Teilbereichs.
-        public let totalRanges: Int
-        /// Verstrichene Zeit der Core-Suche und ihrer beiden Phasen.
-        public let elapsed: Duration
-        /// Dauer der Vorbereitung bis jetzt oder bis zum Phasenwechsel.
-        public let preparationDuration: Duration
-        /// Dauer der Bereichssuche; nil, solange sie nicht begonnen hat.
-        public let searchDuration: Duration?
-    }
+extension BrickSearch {
+    /// Gemeinsamer, nebenläufig lesbarer Arbeitsstand eines Suchlaufs.
+    public final class Progress: @unchecked Sendable {
+        /// Momentaufnahme der getrennten Arbeitsstände.
+        public struct Snapshot: Sendable {
+            /// Die globale Vorbereitung ist noch nicht abgeschlossen.
+            public let isPreparing: Bool
+            /// Gleichgewichteter Arbeitsstand der Suche über alle Bereiche.
+            public let searchFraction: Double
+            /// Anzahl vollständig abgeschlossener Bereiche.
+            public let completedRanges: Int
+            /// Gesamtzahl der Bereiche einschließlich des letzten Teilbereichs.
+            public let totalRanges: Int
+            /// Verstrichene Zeit der Core-Suche und ihrer beiden Phasen.
+            public let elapsed: Duration
+            /// Dauer der Vorbereitung bis jetzt oder bis zum Phasenwechsel.
+            public let preparationDuration: Duration
+            /// Dauer der Bereichssuche; nil, solange sie nicht begonnen hat.
+            public let searchDuration: Duration?
+        }
 
-    private let lock = NSLock()
-    private let totalRanges: Int
-    private var preparing = true
-    private var searchTotal = 0.0
-    private var completed = 0
-    private var searchByRange: [Edge: Double] = [:]
-    private var startedAt: ContinuousClock.Instant?
-    private var preparedAt: ContinuousClock.Instant?
-    private var endedAt: ContinuousClock.Instant?
+        private let lock = NSLock()
+        private let totalRanges: Int
+        private var preparing = true
+        private var searchTotal = 0.0
+        private var completed = 0
+        private var searchByRange: [Edge: Double] = [:]
+        private var startedAt: ContinuousClock.Instant?
+        private var preparedAt: ContinuousClock.Instant?
+        private var endedAt: ContinuousClock.Instant?
 
-    /// Erstellt einen Fortschrittsstand für eine geprüfte Konfiguration.
-    /// - Parameter configuration: Bereichsauswahl und Bereichsgröße.
-    public init(configuration: BrickSearchConfiguration) {
-        totalRanges = configuration.workRangeCount
-    }
+        /// Erstellt einen Fortschrittsstand für eine geprüfte Konfiguration.
+        /// - Parameter configuration: Bereichsauswahl und Bereichsgröße.
+        public init(configuration: BrickSearch.Configuration) {
+            totalRanges = configuration.workRangeCount
+        }
 
-    /// Liest eine konsistente Momentaufnahme.
-    public func snapshot() -> Snapshot {
-        lock.lock()
-        defer { lock.unlock() }
-        return makeSnapshot()
-    }
+        /// Liest eine konsistente Momentaufnahme.
+        public func snapshot() -> Snapshot {
+            lock.lock()
+            defer { lock.unlock() }
+            return makeSnapshot()
+        }
 
-    /// Liest den Arbeitsstand ohne auf gleichzeitige Fortschrittsmeldungen zu warten.
-    /// - Returns: Momentaufnahme oder nil, falls der Arbeitsstand gerade verwendet wird.
-    public func snapshotIfAvailable() -> Snapshot? {
-        guard lock.try() else { return nil }
-        defer { lock.unlock() }
-        return makeSnapshot()
-    }
+        /// Liest den Arbeitsstand ohne auf gleichzeitige Fortschrittsmeldungen zu warten.
+        /// - Returns: Momentaufnahme oder nil, falls der Arbeitsstand gerade verwendet wird.
+        public func snapshotIfAvailable() -> Snapshot? {
+            guard lock.try() else { return nil }
+            defer { lock.unlock() }
+            return makeSnapshot()
+        }
 
-    private func makeSnapshot() -> Snapshot {
-        let end = endedAt ?? .now
-        let start = startedAt ?? preparedAt ?? end
-        let preparationEnd = preparedAt ?? end
-        return Snapshot(isPreparing: preparing, searchFraction: min(1, searchTotal / Double(totalRanges)),
-                        completedRanges: completed, totalRanges: totalRanges,
-                        elapsed: start.duration(to: end), preparationDuration: start.duration(to: preparationEnd),
-                        searchDuration: preparedAt.map { $0.duration(to: end) })
-    }
+        private func makeSnapshot() -> Snapshot {
+            let end = endedAt ?? .now
+            let start = startedAt ?? preparedAt ?? end
+            let preparationEnd = preparedAt ?? end
+            return Snapshot(isPreparing: preparing, searchFraction: min(1, searchTotal / Double(totalRanges)),
+                            completedRanges: completed, totalRanges: totalRanges,
+                            elapsed: start.duration(to: end), preparationDuration: start.duration(to: preparationEnd),
+                            searchDuration: preparedAt.map { $0.duration(to: end) })
+        }
 
-    func started() {
-        lock.lock()
-        startedAt = .now
-        lock.unlock()
-    }
+        func started() {
+            lock.lock()
+            startedAt = .now
+            lock.unlock()
+        }
 
-    func prepared() {
-        lock.lock()
-        preparing = false
-        preparedAt = .now
-        lock.unlock()
-    }
+        func prepared() {
+            lock.lock()
+            preparing = false
+            preparedAt = .now
+            lock.unlock()
+        }
 
-    func ended() {
-        lock.lock()
-        if endedAt == nil { endedAt = .now }
-        lock.unlock()
-    }
+        func ended() {
+            lock.lock()
+            if endedAt == nil { endedAt = .now }
+            lock.unlock()
+        }
 
-    func update(range: ClosedRange<Edge>, fraction: Double) {
-        lock.lock()
-        defer { lock.unlock() }
-        let value = min(1, max(0, fraction))
-        let key = range.lowerBound
-        let previous = searchByRange[key, default: 0]
-        if value > previous {
-            searchTotal += value - previous
-            searchByRange[key] = value
+        func update(range: ClosedRange<Edge>, fraction: Double) {
+            lock.lock()
+            defer { lock.unlock() }
+            let value = min(1, max(0, fraction))
+            let key = range.lowerBound
+            let previous = searchByRange[key, default: 0]
+            if value > previous {
+                searchTotal += value - previous
+                searchByRange[key] = value
+            }
+        }
+
+        func finished(range: ClosedRange<Edge>) {
+            lock.lock()
+            completed += 1
+            searchByRange.removeValue(forKey: range.lowerBound)
+            lock.unlock()
         }
     }
+}
 
-    func finished(range: ClosedRange<Edge>) {
-        lock.lock()
-        completed += 1
-        searchByRange.removeValue(forKey: range.lowerBound)
-        lock.unlock()
+extension BrickSearch {
+    /// Ergebnis eines abgeschlossenen, disjunkten Suchbereichs.
+    public struct Batch: Sendable {
+        /// Bereich der bearbeiteten größten Kanten.
+        public let edges: ClosedRange<Edge>
+        /// In diesem Bereich gefundene primitive Ziegel ohne garantierte Reihenfolge.
+        public let bricks: [Brick]
+        /// Zugeordnete Tripelanzahl: Seitenpaare ohne Kathete `≡ 2 (mod 4)`, die in einem
+        /// primitiven Ziegel vorkommen können; nil bei abgeschalteter oder nicht verfügbarer Zählung.
+        public let tripletCount: Int?
+        /// Zählwerte der Brute-Force-Filter; nil bei abgeschalteter Statistik oder anderen Suchwegen.
+        public let filterStatistics: BrickSearch.FilterStatistics?
+        /// Suchvertrag des Laufs; gleich für alle Batches eines Laufs.
+        public let contract: BrickSearch.Contract
+        /// Rechenzeit dieses Bereichs im Worker; ohne Wartezeit auf einen freien Worker
+        /// und ohne Verarbeitung beim Empfänger (z. B. Ablage oder Ausgabe).
+        public let elapsed: Duration
+
+        init(edges: ClosedRange<Edge>, bricks: [Brick], tripletCount: Int?, filterStatistics: BrickSearch.FilterStatistics? = nil,
+             contract: BrickSearch.Contract, elapsed: Duration) {
+            self.edges = edges
+            self.bricks = bricks
+            self.tripletCount = tripletCount
+            self.filterStatistics = filterStatistics
+            self.contract = contract
+            self.elapsed = elapsed
+        }
     }
 }
 
-/// Ergebnis eines abgeschlossenen, disjunkten Suchbereichs.
-public struct BrickSearchBatch: Sendable {
-    /// Bereich der bearbeiteten größten Kanten.
-    public let edges: ClosedRange<Edge>
-    /// In diesem Bereich gefundene primitive Ziegel ohne garantierte Reihenfolge.
-    public let bricks: [Brick]
-    /// Zugeordnete Tripelanzahl: Seitenpaare ohne Kathete `≡ 2 (mod 4)`, die in einem
-    /// primitiven Ziegel vorkommen können; nil bei abgeschalteter oder nicht verfügbarer Zählung.
-    public let tripletCount: Int?
-    /// Zählwerte der Brute-Force-Filter; nil bei abgeschalteter Statistik oder anderen Suchwegen.
-    public let filterStatistics: BrickSearchFilterStatistics?
-    /// Suchvertrag des Laufs; gleich für alle Batches eines Laufs.
-    public let contract: BrickSearchContract
-    /// Rechenzeit dieses Bereichs im Worker; ohne Wartezeit auf einen freien Worker
-    /// und ohne Verarbeitung beim Empfänger (z. B. Ablage oder Ausgabe).
-    public let elapsed: Duration
+extension BrickSearch {
+    /// Beobachtete Arbeit eines Suchwegs in einem Bereich (Add-on `filterStatistics`).
+    ///
+    /// Die Statistik verändert weder Filter noch Ergebnisse. Jeder Suchweg füllt nur seine Gruppe.
+    ///
+    /// **Brute Force:** `candidates == lowerBoundRejected + parityRejected + residueRejected + squareChecks`; bei
+    /// SidePairs ist `hits − primitiveSkippedPairs` die Tripelzahl. Die Direktsuche überspringt Paritätsfälle per
+    /// Schrittweite und zählt die übersprungenen Paare als Kandidat und Paritätsablehnung.
+    ///
+    /// **Gauß:** `scales` ist die Teilerzahl aller Kanten `a ≢ 2 (mod 4)`,
+    /// `partners − primitiveSkippedPairs` die Tripelzahl,
+    /// `pairChecks` die Prüfungen der dritten Flächendiagonale (`n(n−1)/2` je Kante mit `n`
+    /// Partnern) und `pairHits` die Ziegelzahl. Euklid und Brute Force side-pairs zählen
+    /// `pairChecks` und `pairHits` über die gemeinsame Seitenpaartabelle.
+    ///
+    /// **Primitiv:** Die Suche meldet nur primitive Ziegel. Schnellpfade zählen übersprungene
+    /// Kanten und Paare sowie die durch die Paritätsaufteilung gesparten Paarprüfungen;
+    /// verworfene Treffer mit ggT > 1 zählen alle Suchwege mit Statistik, auch die mit
+    /// gefilterter voller Suche.
+    public struct FilterStatistics: Sendable, Equatable {
+        /// Betrachtete Kantenpaare.
+        public var candidates = 0
+        /// Zwischen Profilminimum und dynamischer Unterkante übersprungene Paare.
+        public var lowerBoundRejected = 0
+        /// Vom Paritätsfilter verworfene Paare.
+        public var parityRejected = 0
+        /// Vom Residuenfilter verworfene Paare.
+        public var residueRejected = 0
+        /// Exakte Quadratprüfungen.
+        public var squareChecks = 0
+        /// Ganzzahlige Flächendiagonalen.
+        public var hits = 0
 
-    init(edges: ClosedRange<Edge>, bricks: [Brick], tripletCount: Int?, filterStatistics: BrickSearchFilterStatistics? = nil,
-         contract: BrickSearchContract, elapsed: Duration) {
-        self.edges = edges
-        self.bricks = bricks
-        self.tripletCount = tripletCount
-        self.filterStatistics = filterStatistics
-        self.contract = contract
-        self.elapsed = elapsed
-    }
-}
+        /// Gauß: durchlaufene Skalierungen `k | a`.
+        public var scales = 0
+        /// Gauß: Skalierungen ohne Erzeuger (`a/k = 1` oder `a/k` gerade, aber nicht durch 4 teilbar).
+        public var unusableScales = 0
+        /// Gauß: geprüfte Aufteilungen der primitiven Kathete in `m` und `n`.
+        public var masks = 0
+        /// Gauß: verworfene Aufteilungen (Komplement bereits besucht oder doppelt).
+        public var rejectedMasks = 0
+        /// Gauß: übergebene Partner (Seitenpaare).
+        public var partners = 0
+        /// Gauß: erzeugte Gegenkatheten `b > a`; dort ist `a` die kleinere Kathete.
+        public var largerPartners = 0
+        /// Gauß: erzeugte Partner unter der Untergrenze (`b < minimum`).
+        public var rejectedPartners = 0
+        /// Gauß und SidePairs: Prüfungen der dritten Flächendiagonale.
+        public var pairChecks = 0
+        /// Gauß und SidePairs: erfolgreiche Prüfungen, d. h. gemeldete Ziegel.
+        public var pairHits = 0
 
-/// Beobachtete Arbeit eines Suchwegs in einem Bereich (Add-on `filterStatistics`).
-///
-/// Die Statistik verändert weder Filter noch Ergebnisse. Jeder Suchweg füllt nur seine Gruppe.
-///
-/// **Brute Force:** `candidates == lowerBoundRejected + parityRejected + residueRejected + squareChecks`; bei
-/// SidePairs ist `hits − primitiveSkippedPairs` die Tripelzahl. Die Direktsuche überspringt Paritätsfälle per
-/// Schrittweite und zählt die übersprungenen Paare als Kandidat und Paritätsablehnung.
-///
-/// **Gauß:** `scales` ist die Teilerzahl aller Kanten `a ≢ 2 (mod 4)`,
-/// `partners − primitiveSkippedPairs` die Tripelzahl,
-/// `pairChecks` die Prüfungen der dritten Flächendiagonale (`n(n−1)/2` je Kante mit `n`
-/// Partnern) und `pairHits` die Ziegelzahl. Euklid und Brute Force side-pairs zählen
-/// `pairChecks` und `pairHits` über die gemeinsame Seitenpaartabelle.
-///
-/// **Primitiv:** Die Suche meldet nur primitive Ziegel. Schnellpfade zählen übersprungene
-/// Kanten und Paare sowie die durch die Paritätsaufteilung gesparten Paarprüfungen;
-/// verworfene Treffer mit ggT > 1 zählen alle Suchwege mit Statistik, auch die mit
-/// gefilterter voller Suche.
-public struct BrickSearchFilterStatistics: Sendable, Equatable {
-    /// Betrachtete Kantenpaare.
-    public var candidates = 0
-    /// Zwischen Profilminimum und dynamischer Unterkante übersprungene Paare.
-    public var lowerBoundRejected = 0
-    /// Vom Paritätsfilter verworfene Paare.
-    public var parityRejected = 0
-    /// Vom Residuenfilter verworfene Paare.
-    public var residueRejected = 0
-    /// Exakte Quadratprüfungen.
-    public var squareChecks = 0
-    /// Ganzzahlige Flächendiagonalen.
-    public var hits = 0
+        /// Primitiv: übersprungene größte Kanten `a ≡ 2 (mod 4)`.
+        public var primitiveSkippedEdges = 0
+        /// Primitiv: nicht eingetragene Seitenpaare mit einer Kathete `≡ 2 (mod 4)`.
+        public var primitiveSkippedPairs = 0
+        /// Primitiv: durch die Paritätsaufteilung gesparte Paarprüfungen, d. h. `n(n−1)/2` je
+        /// Kante abzüglich der tatsächlichen Prüfungen ungerade × gerade.
+        public var primitiveSavedPairChecks = 0
+        /// Primitiv: verworfene Treffer mit gemeinsamem Teiler (ggT > 1).
+        public var nonPrimitiveHits = 0
 
-    /// Gauß: durchlaufene Skalierungen `k | a`.
-    public var scales = 0
-    /// Gauß: Skalierungen ohne Erzeuger (`a/k = 1` oder `a/k` gerade, aber nicht durch 4 teilbar).
-    public var unusableScales = 0
-    /// Gauß: geprüfte Aufteilungen der primitiven Kathete in `m` und `n`.
-    public var masks = 0
-    /// Gauß: verworfene Aufteilungen (Komplement bereits besucht oder doppelt).
-    public var rejectedMasks = 0
-    /// Gauß: übergebene Partner (Seitenpaare).
-    public var partners = 0
-    /// Gauß: erzeugte Gegenkatheten `b > a`; dort ist `a` die kleinere Kathete.
-    public var largerPartners = 0
-    /// Gauß: erzeugte Partner unter der Untergrenze (`b < minimum`).
-    public var rejectedPartners = 0
-    /// Gauß und SidePairs: Prüfungen der dritten Flächendiagonale.
-    public var pairChecks = 0
-    /// Gauß und SidePairs: erfolgreiche Prüfungen, d. h. gemeldete Ziegel.
-    public var pairHits = 0
+        /// Erstellt eine leere Statistik.
+        public init() {}
 
-    /// Primitiv: übersprungene größte Kanten `a ≡ 2 (mod 4)`.
-    public var primitiveSkippedEdges = 0
-    /// Primitiv: nicht eingetragene Seitenpaare mit einer Kathete `≡ 2 (mod 4)`.
-    public var primitiveSkippedPairs = 0
-    /// Primitiv: durch die Paritätsaufteilung gesparte Paarprüfungen, d. h. `n(n−1)/2` je
-    /// Kante abzüglich der tatsächlichen Prüfungen ungerade × gerade.
-    public var primitiveSavedPairChecks = 0
-    /// Primitiv: verworfene Treffer mit gemeinsamem Teiler (ggT > 1).
-    public var nonPrimitiveHits = 0
-
-    /// Erstellt eine leere Statistik.
-    public init() {}
-
-    /// Summiert die Statistiken zweier Bereiche.
-    /// - Parameters:
-    ///   - lhs: Erste Statistik.
-    ///   - rhs: Zweite Statistik.
-    /// - Returns: Feldweise Summe.
-    public static func + (lhs: Self, rhs: Self) -> Self {
-        var sum = lhs
-        sum.candidates += rhs.candidates
-        sum.lowerBoundRejected += rhs.lowerBoundRejected
-        sum.parityRejected += rhs.parityRejected
-        sum.residueRejected += rhs.residueRejected
-        sum.squareChecks += rhs.squareChecks
-        sum.hits += rhs.hits
-        sum.scales += rhs.scales
-        sum.unusableScales += rhs.unusableScales
-        sum.masks += rhs.masks
-        sum.rejectedMasks += rhs.rejectedMasks
-        sum.partners += rhs.partners
-        sum.largerPartners += rhs.largerPartners
-        sum.rejectedPartners += rhs.rejectedPartners
-        sum.pairChecks += rhs.pairChecks
-        sum.pairHits += rhs.pairHits
-        sum.primitiveSkippedEdges += rhs.primitiveSkippedEdges
-        sum.primitiveSkippedPairs += rhs.primitiveSkippedPairs
-        sum.primitiveSavedPairChecks += rhs.primitiveSavedPairChecks
-        sum.nonPrimitiveHits += rhs.nonPrimitiveHits
-        return sum
+        /// Summiert die Statistiken zweier Bereiche.
+        /// - Parameters:
+        ///   - lhs: Erste Statistik.
+        ///   - rhs: Zweite Statistik.
+        /// - Returns: Feldweise Summe.
+        public static func + (lhs: Self, rhs: Self) -> Self {
+            var sum = lhs
+            sum.candidates += rhs.candidates
+            sum.lowerBoundRejected += rhs.lowerBoundRejected
+            sum.parityRejected += rhs.parityRejected
+            sum.residueRejected += rhs.residueRejected
+            sum.squareChecks += rhs.squareChecks
+            sum.hits += rhs.hits
+            sum.scales += rhs.scales
+            sum.unusableScales += rhs.unusableScales
+            sum.masks += rhs.masks
+            sum.rejectedMasks += rhs.rejectedMasks
+            sum.partners += rhs.partners
+            sum.largerPartners += rhs.largerPartners
+            sum.rejectedPartners += rhs.rejectedPartners
+            sum.pairChecks += rhs.pairChecks
+            sum.pairHits += rhs.pairHits
+            sum.primitiveSkippedEdges += rhs.primitiveSkippedEdges
+            sum.primitiveSkippedPairs += rhs.primitiveSkippedPairs
+            sum.primitiveSavedPairChecks += rhs.primitiveSavedPairChecks
+            sum.nonPrimitiveHits += rhs.nonPrimitiveHits
+            return sum
+        }
     }
 }

@@ -8,12 +8,12 @@
 /// Primzahlpotenz ganz an einen Faktor (unitäre Zerlegung); so entstehen genau
 /// `2^(ω(a') − 1)` Erzeuger ohne Probieren.
 enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps, SearchesPrimitiveBricks {
-    static let filterGroups: [BrickSearchFilterGroup] = [.gaussian, .skippedEdgesAndPairs]
-    static let algorithm = BrickSearchAlgorithm.gaussian
-    static let mode = BrickSearchMode.sidePairs
+    static let filterGroups: [BrickSearch.FilterGroup] = [.gaussian, .skippedEdgesAndPairs]
+    static let algorithm = BrickSearch.Algorithm.gaussian
+    static let mode = BrickSearch.Mode.sidePairs
     static let summary = "Partner je Kante aus Gaußschen Zahlen mit gemeinsamer Ziegelsuche"
     static let searchPhase = "Zerlegen und Suchen"
-    static var optionAxes: [BrickSearchOptionAxis] { GaussianOptions.axes }
+    static var optionAxes: [BrickSearch.OptionAxis] { GaussianOptions.axes }
 
     /// Kanten je Siebblock; begrenzt den Speicher unabhängig von der Bereichsgröße.
     static let blockSize = 65_536
@@ -142,14 +142,14 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterStep
     ///   - hooks: Add-ons; `NoHooks` ergibt die Grundfunktion.
     /// - Returns: Anzahl der Seitenpaare, sofern gezählt, und Ziegel ohne festgelegte Reihenfolge.
     /// - Throws: CancellationError bei Task-Abbruch, sofern die Hooks ihn prüfen.
-    static func searchSidePairs<H: SearchHooks>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
+    static func searchSidePairs<H: SearchHooks>(configuration: BrickSearch.Configuration, largestEdges: ClosedRange<Edge>, hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
         // Strategie einmal je Bereich wählen; die Schleifen werden je Typ spezialisiert.
         try configuration.withGaussianStrategy(SidePairsWork(configuration: configuration, largestEdges: largestEdges, hooks: hooks))
     }
 
     /// Seitenpaarsuche eines Bereichs, je Gauß-Strategie spezialisiert.
     private struct SidePairsWork<H: SearchHooks>: GaussianStrategyWork {
-        let configuration: BrickSearchConfiguration
+        let configuration: BrickSearch.Configuration
         let largestEdges: ClosedRange<Edge>
         let hooks: H
 
@@ -189,17 +189,17 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterStep
         return (hooks.finish(count: table.count), table.bricks)
     }
 
-    static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: BrickSearchConfiguration, prepared: Void, hooks: H) throws -> RangeResult {
+    static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: BrickSearch.Configuration, prepared: Void, hooks: H) throws -> RangeResult {
         let result = try searchSidePairs(configuration: configuration, largestEdges: range, hooks: hooks)
         return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount)
     }
 
-    static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
+    static func prepare(_ configuration: BrickSearch.Configuration, addOns: BrickSearch.AddOns = .init()) throws -> RangeWorker {
         try makeFilterCountingWorker(configuration, addOns: addOns)
     }
 }
 
-extension BrickSearchFilterGroup {
+extension BrickSearch.FilterGroup {
     /// Zerlegung und Partnererzeugung beider Gauß-Wege.
     static let gaussian = Self(title: nil, counters: [
         .init("Skalierungen", \.scales),

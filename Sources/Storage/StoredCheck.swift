@@ -20,7 +20,7 @@ struct StoredCheck {
     /// Abgelegte Kandidaten, die die Einschränkung nur teilweise überdeckt; sie werden nicht geprüft.
     let partiallyCovered: [ClosedRange<Edge>]
     /// Konfiguration des Prüfverfahrens; nil, wenn nichts zu prüfen ist.
-    let configuration: BrickSearchConfiguration?
+    let configuration: BrickSearch.Configuration?
     /// Ob Prüfverfahren und Reihe übereinstimmen (keine unabhängige Prüfung).
     let isSelfCheck: Bool
 
@@ -33,14 +33,14 @@ struct StoredCheck {
     ///   - recheck: Auch Bereiche prüfen, die dieses Verfahren bereits bestanden haben.
     ///   - within: Bereiche größter Kanten, in denen geprüft wird; ein abgelegter Bereich muss
     ///     ganz in einem davon liegen. nil prüft alle abgelegten Bereiche.
-    /// - Throws: `BrickSearchStoreError` bei unbekannter Reihe oder abweichender Untergrenze.
-    init(store: BrickStoreSQLite, reference: String, checker: BrickSearchConfiguration, recheck: Bool = false,
+    /// - Throws: `BrickSearch.StoreError` bei unbekannter Reihe oder abweichender Untergrenze.
+    init(store: BrickStoreSQLite, reference: String, checker: BrickSearch.Configuration, recheck: Bool = false,
          within: [ClosedRange<Edge>]? = nil) throws {
         guard let series = try store.series(reference) else {
-            throw BrickSearchStoreError.inconsistent("unbekannte Reihe \(reference)")
+            throw BrickSearch.StoreError.inconsistent("unbekannte Reihe \(reference)")
         }
         guard checker.edges.lowerBound == series.lowerEdge else {
-            throw BrickSearchStoreError.incompatibleContract(
+            throw BrickSearch.StoreError.incompatibleContract(
                 stored: series.name, requested: "Prüfung ab \(checker.edges.lowerBound) (Untergrenze der Reihe: \(series.lowerEdge))")
         }
         self.store = store
@@ -62,7 +62,7 @@ struct StoredCheck {
         }
         // Der Core zerlegt jeden ausgewählten Bereich einzeln; kein Batch überschreitet
         // die Grenze eines abgelegten Bereichs.
-        configuration = try BrickSearchConfiguration(
+        configuration = try BrickSearch.Configuration(
             from: series.lowerEdge, to: last.upperBound, algorithm: checker.algorithm, mode: checker.mode,
             options: checker.options, workers: checker.workers, rangeSize: checker.rangeSize, selection: ranges)
     }
@@ -77,8 +77,8 @@ struct StoredCheck {
     /// - Throws: Such-, Abbruch- oder Schreibfehler; der Lauf ist dann bereits mit Status abgeschlossen.
     ///   Nur vollständig berechnete Bereiche sind abgelegt.
     @discardableResult
-    func run(profileName: String, addOns: BrickSearchAddOns,
-             deliver: (BrickSearchCheck) async throws -> Void) async throws -> BrickSearchRun? {
+    func run(profileName: String, addOns: BrickSearch.AddOns,
+             deliver: (BrickSearch.Check) async throws -> Void) async throws -> BrickSearchRun? {
         guard let configuration else { return nil }
         let run = BrickSearchRun(profileName: profileName, contract: configuration.contract, checkedSeries: series.name,
                                  execution: .init(configuration: configuration, addOns: addOns))
@@ -102,7 +102,7 @@ struct StoredCheck {
                 }
                 pending[index] = nil
                 let stored = try store.storedBricks(series: series.name, in: range)
-                let check = BrickSearchCheck(edges: range, stored: stored, found: part.bricks)
+                let check = BrickSearch.Check(edges: range, stored: stored, found: part.bricks)
                 try store.record(check, run: run.id, elapsed: part.elapsed)
                 try await deliver(check)
             }

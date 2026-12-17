@@ -13,9 +13,9 @@ struct RunActivityView<Result: View>: View {
     /// Im Scan nimmt die Fortschrittsspalte die verfügbare Breite ein.
     var expandsProgress = false
     /// Momentaufnahme des Core; nil ohne Fortschritts-Add-on oder vor dem ersten Lauf.
-    let snapshot: BrickSearchProgress.Snapshot?
+    let snapshot: BrickSearch.Progress.Snapshot?
     /// Suchweg des Laufs; liefert die Phasennamen.
-    let path: BrickSearchPath?
+    let path: BrickSearch.Path?
     let isRunning: Bool
     /// Laufzeit des Aufrufers; nil vor dem ersten Lauf.
     let elapsed: Duration?

@@ -4,6 +4,13 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Öffentliche Core-Typen stehen im Namensraum `enum BrickSearch`: aus
+  `BrickSearchConfiguration`, `BrickSearchPath`, `BrickSearchProgress` usw. (17 Typen) werden
+  `BrickSearch.Configuration`, `BrickSearch.Path`, `BrickSearch.Progress` usw. Kurze Namen
+  ohne Kollision mit SwiftUI (`Path`), Foundation (`Progress`) und Swift (`Error`).
+  `Brick`, `Edge`, `EulerCore` und die Storage-Typen (`BrickSearchStore`, `BrickSearchRun`,
+  `BrickStoreSQLite` …) bleiben; Dateinamen bleiben. Suchvertrag, Reihenkennungen, Schema
+  und Profilformat sind unverändert. Ältere CHANGELOG-Abschnitte nennen die alten Namen.
 - CLI: `--version` gibt Core-Version, Build und Git-Stand aus; `--help` beginnt mit
   derselben Zeile.
 - Brute Force bietet die dynamische Unterkante als Option `lowerBound` an

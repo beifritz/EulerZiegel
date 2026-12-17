@@ -1,7 +1,7 @@
 /// Zahlenvertrag für geprüfte Suchaufträge und öffentliche Ziegel.
 /// Der Core setzt eine Plattform mit mindestens 64 Bit breitem `Int` voraus.
 ///
-/// `BrickSearchConfiguration` und `Brick(a:b:c:)` prüfen positive Kanten bis
+/// `BrickSearch.Configuration` und `Brick(a:b:c:)` prüfen positive Kanten bis
 /// `maximumEdge`. Bereichsenden und Array-Indizes sind Teil dieser Grenzen;
 /// Workerzahl und Bereichsgröße sind unabhängig davon positive `Int`-Werte.
 ///

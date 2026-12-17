@@ -7,14 +7,14 @@ enum CapabilityText {
     ///   - algorithm: Verfahren.
     ///   - mode: Ausführungsart.
     /// - Returns: Name aus den Rohwerten des Profilformats.
-    static func pathName(_ algorithm: BrickSearchAlgorithm, _ mode: BrickSearchMode) -> String {
+    static func pathName(_ algorithm: BrickSearch.Algorithm, _ mode: BrickSearch.Mode) -> String {
         "\(algorithm.rawValue)/\(mode.rawValue)"
     }
 
     /// Optionsachsen eines Suchwegs, z. B. `lowerBound=off/on, parity=off/on, residues=off/on`.
     /// - Parameter path: Suchweg.
     /// - Returns: Achsen mit zulässigen Werten; `–` ohne Achsen.
-    static func axes(_ path: BrickSearchPath) -> String {
+    static func axes(_ path: BrickSearch.Path) -> String {
         path.options.isEmpty ? "–" : path.options.map { "\($0.key)=\($0.values.joined(separator: "/"))" }.joined(separator: ", ")
     }
 
@@ -34,17 +34,17 @@ enum CapabilityText {
     /// Spalte `primitiv`: `schnell` mit eigenem Schnellpfad, `Filter` mit gefilterter voller Suche.
     /// - Returns: Mehrzeiliger Text im Markdown-Tabellenformat.
     static func table() -> String {
-        let pathAddOns = BrickSearchAddOn.allCases.filter { !$0.isGeneral }
+        let pathAddOns = BrickSearch.AddOn.allCases.filter { !$0.isGeneral }
         var lines = ["| Suchweg | Optionen | primitiv | " + pathAddOns.map(\.rawValue).joined(separator: " | ") + " |",
                      "| --- | --- | --- | " + pathAddOns.map { _ in "---" }.joined(separator: " | ") + " |"]
-        for path in BrickSearchPath.all {
+        for path in BrickSearch.Path.all {
             let cells = pathAddOns.map { path.addOns.contains($0) ? "ja" : "–" }
             lines.append("| \(path.id)\(path.isPreferred ? " (bevorzugt)" : "") | \(axes(path)) | \(path.searchesPrimitiveBricks ? "schnell" : "Filter") | " + cells.joined(separator: " | ") + " |")
         }
-        let general = BrickSearchAddOn.allCases.filter(\.isGeneral).map(\.rawValue).joined(separator: ", ")
+        let general = BrickSearch.AddOn.allCases.filter(\.isGeneral).map(\.rawValue).joined(separator: ", ")
         lines.append("Allgemein (alle Suchwege): \(general)")
-        lines.append("Standard: \(BrickSearchConfiguration.defaultAlgorithm.rawValue)/\(BrickSearchConfiguration.defaultMode.rawValue); ohne Ausführungsart gilt der bevorzugte Weg des Verfahrens")
-        lines.append("Standardwerte: " + BrickSearchPath.all.flatMap(\.options).reduce(into: [String: String]()) { $0[$1.key] = $1.defaultValue }
+        lines.append("Standard: \(BrickSearch.Configuration.defaultAlgorithm.rawValue)/\(BrickSearch.Configuration.defaultMode.rawValue); ohne Ausführungsart gilt der bevorzugte Weg des Verfahrens")
+        lines.append("Standardwerte: " + BrickSearch.Path.all.flatMap(\.options).reduce(into: [String: String]()) { $0[$1.key] = $1.defaultValue }
             .sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ", "))
         return lines.joined(separator: "\n")
     }
@@ -52,14 +52,14 @@ enum CapabilityText {
     /// Suchwege, die ein Add-on unterstützen, z. B. für Hinweistexte.
     /// - Parameter addOn: Add-on.
     /// - Returns: Kennungen der Suchwege, durch Komma getrennt.
-    static func paths(supporting addOn: BrickSearchAddOn) -> String {
-        BrickSearchPath.all.filter { $0.addOns.contains(addOn) }.map(\.id).joined(separator: ", ")
+    static func paths(supporting addOn: BrickSearch.AddOn) -> String {
+        BrickSearch.Path.all.filter { $0.addOns.contains(addOn) }.map(\.id).joined(separator: ", ")
     }
 
     /// Eingeschaltete Add-ons des Profils, die beim gewählten Suchweg wirkungslos sind.
     /// - Parameter profile: Laufprofil.
     /// - Returns: Wirkungslose Add-ons; leer bei ungültiger Konfiguration.
-    static func ineffective(_ profile: RunProfile) -> [BrickSearchAddOn] {
+    static func ineffective(_ profile: RunProfile) -> [BrickSearch.AddOn] {
         guard let configuration = try? profile.configuration() else { return [] }
         return profile.coreAddOns().ineffective(for: configuration)
     }

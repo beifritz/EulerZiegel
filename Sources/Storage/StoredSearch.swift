@@ -9,18 +9,18 @@ struct StoredSearch {
     /// Ablage, für die gesucht wird.
     let store: BrickStoreSQLite
     /// Vollständige Konfiguration des Laufs.
-    let configuration: BrickSearchConfiguration
+    let configuration: BrickSearch.Configuration
     /// Bereits vor dem Lauf abgedeckte Bereiche.
-    let coverage: BrickSearchCoverage
+    let coverage: BrickSearch.Coverage
     /// Konfiguration nur der fehlenden Bereiche; nil, wenn nichts fehlt.
-    let remaining: BrickSearchConfiguration?
+    let remaining: BrickSearch.Configuration?
 
     /// Lädt die Ablage und bestimmt die fehlenden Bereiche.
     /// - Parameters:
     ///   - url: Pfad der Ablage.
     ///   - configuration: Gewünschte Suche; ihre Auswahl begrenzt die Bereiche.
     /// - Throws: Lese-, Konsistenz- oder Vertragsfehler.
-    init(url: URL, configuration: BrickSearchConfiguration) throws {
+    init(url: URL, configuration: BrickSearch.Configuration) throws {
         try self.init(store: BrickStoreSQLite(url: url), configuration: configuration)
     }
 
@@ -29,7 +29,7 @@ struct StoredSearch {
     ///   - store: Vom Benutzer gewählte Ablage.
     ///   - configuration: Gewünschte Suche einschließlich Bereichsauswahl.
     /// - Throws: Lese- oder Vertragsfehler.
-    init(store: BrickStoreSQLite, configuration: BrickSearchConfiguration) throws {
+    init(store: BrickStoreSQLite, configuration: BrickSearch.Configuration) throws {
         self.store = store
         self.configuration = configuration
         coverage = try store.coverage(for: configuration.contract)
@@ -47,8 +47,8 @@ struct StoredSearch {
     /// - Returns: Abgeschlossener Lauf; nil, wenn nichts fehlte.
     /// - Throws: Such-, Abbruch- oder Schreibfehler; der Lauf ist dann bereits mit Status abgeschlossen.
     @discardableResult
-    func run(profileName: String, addOns: BrickSearchAddOns,
-                      deliver: (BrickSearchBatch) async throws -> Void) async throws -> BrickSearchRun? {
+    func run(profileName: String, addOns: BrickSearch.AddOns,
+                      deliver: (BrickSearch.Batch) async throws -> Void) async throws -> BrickSearchRun? {
         guard let remaining else { return nil }
         let run = BrickSearchRun(profileName: profileName, contract: remaining.contract,
                                  execution: .init(configuration: remaining, addOns: addOns))

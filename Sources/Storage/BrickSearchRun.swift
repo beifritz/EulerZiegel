@@ -20,7 +20,7 @@ struct BrickSearchRun: Sendable, Codable, Equatable, Identifiable {
     /// Name des verwendeten Profils.
     let profileName: String
     /// Suchvertrag dieses Laufs einschließlich Core-Version.
-    let contract: BrickSearchContract
+    let contract: BrickSearch.Contract
     /// Startzeitpunkt.
     let startedAt: Date
     /// Git-Stand des ausführenden Builds; nil, wenn unbekannt.
@@ -48,7 +48,7 @@ struct BrickSearchRun: Sendable, Codable, Equatable, Identifiable {
     ///   - checkedSeries: Geprüfte Ergebnisreihe bei einem Prüflauf; nil bei einem Suchlauf.
     ///   - execution: Tatsächlich verwendete Ausführungsparameter; nil, wenn unbekannt.
     ///   - host: Rechner und Build; standardmäßig der laufende Prozess.
-    init(id: UUID = UUID(), profileName: String, contract: BrickSearchContract, startedAt: Date = .now,
+    init(id: UUID = UUID(), profileName: String, contract: BrickSearch.Contract, startedAt: Date = .now,
          gitRevision: String? = EulerCore.gitRevision, checkedSeries: String? = nil,
          execution: Execution? = nil, host: Host? = .current) {
         self.id = id
@@ -78,7 +78,7 @@ struct BrickSearchRun: Sendable, Codable, Equatable, Identifiable {
         /// - Parameters:
         ///   - configuration: Ausgeführte Konfiguration.
         ///   - addOns: Verwendete Add-on-Einstellungen.
-        init(configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns) {
+        init(configuration: BrickSearch.Configuration, addOns: BrickSearch.AddOns) {
             self.init(workers: configuration.workers, rangeSize: configuration.rangeSize,
                       selection: configuration.selection, addOns: Self.text(addOns))
         }
@@ -91,12 +91,12 @@ struct BrickSearchRun: Sendable, Codable, Equatable, Identifiable {
             self.addOns = addOns
         }
 
-        /// Aktive Add-ons in Reihenfolge von `BrickSearchAddOn.allCases`.
+        /// Aktive Add-ons in Reihenfolge von `BrickSearch.AddOn.allCases`.
         /// - Parameter addOns: Add-on-Einstellungen; ohne Hauptschalter ist keines aktiv.
         /// - Returns: Kommagetrennte Namen, `sidePairCapacity` mit Wert; `-` ohne aktive Add-ons.
-        static func text(_ addOns: BrickSearchAddOns) -> String {
+        static func text(_ addOns: BrickSearch.AddOns) -> String {
             guard addOns.enabled else { return "-" }
-            let active = BrickSearchAddOn.allCases.compactMap { addOn -> String? in
+            let active = BrickSearch.AddOn.allCases.compactMap { addOn -> String? in
                 switch addOn {
                 case .cancellation: addOns.cancellation ? addOn.rawValue : nil
                 case .progress: addOns.progress != nil ? addOn.rawValue : nil

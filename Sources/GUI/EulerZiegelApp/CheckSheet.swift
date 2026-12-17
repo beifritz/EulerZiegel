@@ -100,7 +100,7 @@ struct CheckSheet: View {
         }
     }
 
-    private var currentSnapshot: BrickSearchProgress.Snapshot? {
+    private var currentSnapshot: BrickSearch.Progress.Snapshot? {
         viewModel.isRunning ? viewModel.progress?.snapshotIfAvailable() ?? viewModel.phaseProgress : viewModel.phaseProgress
     }
 

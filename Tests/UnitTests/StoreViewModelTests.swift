@@ -52,8 +52,8 @@ struct StoreViewModelTests {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
         let model = StoreViewModel()
-        let euclid = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 500)
-        let direct = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .bruteForce, mode: .direct)
+        let euclid = try BrickSearch.Configuration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 500)
+        let direct = try BrickSearch.Configuration(from: 1, to: 1_000, algorithm: .bruteForce, mode: .direct)
         for configuration in [euclid, direct] {
             let search = try StoredSearch(url: url, configuration: configuration)
             _ = try await search.run(profileName: "Suche", addOns: .init()) { _ in }
@@ -89,7 +89,7 @@ struct StoreViewModelTests {
         #expect(model.storeURL == url)
         #expect(model.series.isEmpty && model.runs.isEmpty)
 
-        let configuration = try BrickSearchConfiguration(from: 1, to: 1_000, rangeSize: 500)
+        let configuration = try BrickSearch.Configuration(from: 1, to: 1_000, rangeSize: 500)
         let search = try StoredSearch(url: url, configuration: configuration)
         _ = try await search.run(profileName: "GUI", addOns: .init()) { _ in }
         try writer.begin(BrickSearchRun(profileName: "Fortsetzung", contract: configuration.contract))
@@ -117,7 +117,7 @@ struct StoreViewModelTests {
         }
         let model = StoreViewModel()
         let writer = try BrickStoreSQLite(url: url)
-        let contract = try BrickSearchConfiguration(from: 1, to: 1_000).contract
+        let contract = try BrickSearch.Configuration(from: 1, to: 1_000).contract
         try writer.begin(BrickSearchRun(profileName: "Leer", contract: contract))
         try await model.open(url: url)
         let original = model.store
@@ -200,7 +200,7 @@ struct StoredScanTests {
     func check() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
-        let euclid = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 250)
+        let euclid = try BrickSearch.Configuration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 250)
         _ = try await StoredSearch(url: url, configuration: euclid).run(profileName: "Suche", addOns: .init()) { _ in }
         try manipulate(url, "DELETE FROM findings WHERE a = 240")
         let storage = StoreViewModel()

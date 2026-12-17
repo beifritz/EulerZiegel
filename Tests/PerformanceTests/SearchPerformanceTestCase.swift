@@ -5,14 +5,14 @@ import EulerZiegelCore
 /// Gemeinsamer Messablauf der Performance-Tests; Bereiche aus `MeasurementRange`, enthält selbst keine Tests.
 class SearchPerformanceTestCase: XCTestCase {
     /// Alle Add-ons außer Signposts an, mit eigenem Fortschritt je Iteration.
-    func fullAddOns(_ configuration: BrickSearchConfiguration, filterStatistics: Bool = false) -> BrickSearchAddOns {
-        BrickSearchAddOns(enabled: true, cancellation: true, progress: BrickSearchProgress(configuration: configuration),
+    func fullAddOns(_ configuration: BrickSearch.Configuration, filterStatistics: Bool = false) -> BrickSearch.AddOns {
+        BrickSearch.AddOns(enabled: true, cancellation: true, progress: BrickSearch.Progress(configuration: configuration),
                           tripletCount: true, sidePairCapacity: 4, filterStatistics: filterStatistics)
     }
 
     /// Ein Worker, ein einziger Bereich `1…range.upper`.
-    func makeConfiguration(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode, range: MeasurementRange, options: BrickSearchOptions = [:]) throws -> BrickSearchConfiguration {
-        try BrickSearchConfiguration(
+    func makeConfiguration(algorithm: BrickSearch.Algorithm, mode: BrickSearch.Mode, range: MeasurementRange, options: BrickSearch.Options = [:]) throws -> BrickSearch.Configuration {
+        try BrickSearch.Configuration(
             from: 1, to: range.upper, algorithm: algorithm, mode: mode, options: options,
             workers: 1, rangeSize: range.upper
         )
@@ -26,7 +26,7 @@ class SearchPerformanceTestCase: XCTestCase {
     }
 
     /// Misst einen Suchlauf und prüft die Ziegelzahl des Bereichs.
-    func runSearch(_ configuration: BrickSearchConfiguration, range: MeasurementRange, addOns: BrickSearchAddOns = .init()) {
+    func runSearch(_ configuration: BrickSearch.Configuration, range: MeasurementRange, addOns: BrickSearch.AddOns = .init()) {
         let expectedCount = range.bricks
         let completion = XCTestExpectation(description: "Suchlauf abgeschlossen")
         let result = SearchResult()

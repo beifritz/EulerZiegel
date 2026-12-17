@@ -4,7 +4,7 @@ import Foundation
 /// Gemeinsame Textdarstellung der Filterstatistik für CLI und GUI.
 enum FilterStatisticsText {
     /// Zeigt die Fortschrittszähler des gestarteten Suchwegs nach den ersten Schritten.
-    static func progress(_ statistics: BrickSearchFilterStatistics, for path: BrickSearchPath) -> String? {
+    static func progress(_ statistics: BrickSearch.FilterStatistics, for path: BrickSearch.Path) -> String? {
         let counters = path.filterGroups.filter { $0.hasSteps(in: statistics) }
             .flatMap(\.counters).filter(\.showsProgress)
         guard !counters.isEmpty else { return nil }
@@ -17,7 +17,7 @@ enum FilterStatisticsText {
     ///   - statistics: Aufsummierte Statistik.
     ///   - path: Suchweg des Laufs.
     /// - Returns: Einzeilige Zusammenfassung in der Reihenfolge des Suchwegs.
-    static func summary(_ statistics: BrickSearchFilterStatistics, for path: BrickSearchPath) -> String {
+    static func summary(_ statistics: BrickSearch.FilterStatistics, for path: BrickSearch.Path) -> String {
         let groups = path.filterGroups.filter { $0.hasSteps(in: statistics) }.map { group in
             let prefix = group.title.map { "\($0): " } ?? ""
             let fields = group.counters.map { counter in
@@ -41,8 +41,8 @@ enum FilterStatisticsText {
     }
 }
 
-private extension BrickSearchFilterGroup {
-    func hasSteps(in statistics: BrickSearchFilterStatistics) -> Bool {
+private extension BrickSearch.FilterGroup {
+    func hasSteps(in statistics: BrickSearch.FilterStatistics) -> Bool {
         counters.contains { statistics[keyPath: $0.field] > 0 }
     }
 }

@@ -90,7 +90,7 @@ ihn mit „(bevorzugt)“.
 | `gaussian` | Partner je Kante paarweise prüfen, ohne Seitenpaartabelle | Partner je Kante aus Gaußschen Zahlen mit gemeinsamer Ziegelsuche |
 
 `--option <Achse>=<Wert>` (mehrfach) wählt die Optionen des Suchwegs. Jedes
-Verfahren hat eigene Achsen; der Core beschreibt sie (`BrickSearchPath`), und
+Verfahren hat eigene Achsen; der Core beschreibt sie (`BrickSearch.Path`), und
 `eulerziegel --capabilities` listet sie mit Werten und Standards:
 
 - Euklid: `generator=mn|mn-step|berggren` – primitive Paare per m/n mit Prüfung,
@@ -271,7 +271,7 @@ Laden/Speichern erhalten. Ladefehler erhalten die bisherigen Werte.
 **Scan** startet die Suche; abgeschlossene Bereiche erscheinen gebündelt und
 laufend in der Tabelle. Bei Stop oder Abschluss werden ausstehende Ziegel übernommen. Während der Vorbereitung zeigt die GUI einen unbestimmten Fortschritt. Danach zeigen
 GUI und CLI den gemeinsamen Arbeitsstand der Suchphase; die Phasennamen liefert
-der Suchweg (`BrickSearchPath.preparationPhase`/`searchPhase`, z. B. „Skalieren und
+der Suchweg (`BrickSearch.Path.preparationPhase`/`searchPhase`, z. B. „Skalieren und
 Suchen“ bei Euklid SidePairs). Die Phasenwerte
 mitteln die Anteile aller Bereiche gleichgewichtet, auch noch nicht gestartete Bereiche
 zählen als null. Die Rückmeldungen erfolgen gebündelt aus äußeren Schleifen; die Werte
@@ -388,7 +388,7 @@ früheren Einzelablage (Schema 1 und 2) werden abgelehnt und neu gerechnet:
 | `meta(key, value)` | Angaben zur Datenbank |
 | `series(id, name, path, options, lower_edge)` | Ergebnisreihen |
 | `runs(id, kind, series_id, path, options, lower_edge, upper_edge, profile_name, core_version, git_revision, started_at, seconds, status, workers, range_size, selection, add_ons, build, host_model, host_cores, os_version)` | Such- und Prüfläufe; bei `check` ist `series_id` die geprüfte Reihe, der Vertrag der des Prüfers. Ausführungsparameter (geplante Auswahl, z. B. `1...500,1001...2000`; Add-ons, z. B. `cancellation,sidePairCapacity=8`) sowie Build und Rechner; NULL bei Läufen vor Schemaversion 4 |
-| `ranges(series_id, start_edge, end_edge, run_id, seconds)` | abgeschlossene Bereiche größter Kanten je Reihe; `seconds` ist die Rechenzeit im Worker (`BrickSearchBatch.elapsed`) |
+| `ranges(series_id, start_edge, end_edge, run_id, seconds)` | abgeschlossene Bereiche größter Kanten je Reihe; `seconds` ist die Rechenzeit im Worker (`BrickSearch.Batch.elapsed`) |
 | `bricks(a, b, c)` | primitive Ziegel, `a > b > c`, jeder einmal |
 | `findings(series_id, a, b, c, range_start)` | Funde: welche Reihe welchen Ziegel in welchem Bereich gefunden hat |
 | `checks(id, run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds)` | Prüfergebnis je Bereich (`matched`/`mismatch`) mit Rechenzeit des Prüfverfahrens |
@@ -403,8 +403,8 @@ Prüflauf, fehlende Verweise und ob jeder Ziegel ein primitiver Euler-Ziegel ist
 Änderungen von Hand, die diese Regeln verletzen, werden so erkannt.
 
 Der Core liefert dafür nur Suchvertrag, Reihenname, Abdeckung und Vergleich
-(`BrickSearchContract.series`, `BrickSearchCoverage`, `BrickSearchCheck`,
-`BrickSearchConfiguration.remaining(after:)`). Die Ablage-Protokolle
+(`BrickSearch.Contract.series`, `BrickSearch.Coverage`, `BrickSearch.Check`,
+`BrickSearch.Configuration.remaining(after:)`). Die Ablage-Protokolle
 (`BrickSearchStore`, `BrickSearchCheckStore`), die Laufdaten (`BrickSearchRun`), die
 SQLite-Ablage (`BrickStoreSQLite`, über das in macOS enthaltene `SQLite3`), der
 Ablageort (`StoreLocation`) und die gemeinsamen Abläufe (`StoredSearch`, `StoredCheck`)
@@ -448,7 +448,7 @@ Unbekannte Felder in einem Block, etwa Tippfehler oder Felder früherer Formate,
 werden mit einer Fehlermeldung abgelehnt, die die erlaubten Felder nennt.
 
 Welche Optionen und wegabhängigen Add-ons ein Suchweg hat, beschreibt der Core
-(`BrickSearchPath.all`); die Fähigkeiten folgen aus den Protokollen der
+(`BrickSearch.Path.all`); die Fähigkeiten folgen aus den Protokollen der
 Suchweg-Typen. `eulerziegel --capabilities` gibt sie aus:
 
 | Suchweg | Optionen | primitiv | tripletCount | sidePairCapacity | filterStatistics |
@@ -492,7 +492,7 @@ wirkungslos: Das Profil bleibt gültig, CLI und GUI zeigen „wirkungslos bei �
   Bei Brute Force SidePairs bezeichnet „Treffer“ ganzzahlige Flächendiagonalen,
   „Ziegel“ die gemeldeten primitiven Ziegel. Bei Euklid SidePairs zählt die
   Primitivgruppe übersprungene Skalierungen. Die Anzeige folgt den Zählergruppen
-  des gestarteten Suchwegs (`BrickSearchPath.filterGroups`).
+  des gestarteten Suchwegs (`BrickSearch.Path.filterGroups`).
   Die Abschlusszeile weist zusätzlich übersprungene Kanten und Paare,
   durch Paritätsaufteilung gesparte Prüfungen und wegen ggT > 1 verworfene Treffer aus,
   sofern solche Einsparungen oder Ablehnungen auftreten.
@@ -549,7 +549,7 @@ Die sechs Suchwege sind nach Algorithmus und Modus benannt: `EuclidDirectSearch`
 `EuclidSidePairSearch`, `BruteForceDirectSearch`, `BruteForceSidePairSearch`,
 `GaussianDirectSearch` und `GaussianSidePairSearch`. Jeder Suchweg ist ein Typ, der
 `SearchPath` erfüllt; Fähigkeiten, Optionsachsen und Phasennamen für Fortschrittsanzeigen
-beschreibt er selbst, `BrickSearchPath` veröffentlicht sie für CLI, GUI und Profil.
+beschreibt er selbst, `BrickSearch.Path` veröffentlicht sie für CLI, GUI und Profil.
 Die Seitenpaarsuchen teilen die `SidePairTable`: Je Verfahren erzeugt der Suchweg die
 Paare, `SidePairTable.add` trägt sie getrennt nach ungeraden und geraden Partnern ein und
 prüft beim Eintragen nur gegen die Partner, mit denen genau eine Kante ungerade ist.
@@ -560,7 +560,7 @@ vorab ausgeführt. `batches` liefert die Ergebnisse bereichsweise.
 
 Ein `Brick` prüft bei öffentlicher Initialisierung Kantengrenzen und seine drei Flächen.
 Kantengrenzen `1 ≤ Kante ≤ maximumEdge` prüft der Core nur an der Grenze
-(`BrickSearchConfiguration`, `Brick(a:b:c:)`); innen gelten sie als Vorbedingung.
+(`BrickSearch.Configuration`, `Brick(a:b:c:)`); innen gelten sie als Vorbedingung.
 
 ### Vertrag des Core
 
@@ -569,12 +569,12 @@ und Speicherung liegen außerhalb.
 
 | Richtung | Inhalt |
 | --- | --- |
-| Eingang | `BrickSearchConfiguration` (Kantengrenzen, Auswahl, Suchweg, Optionen, Worker, Bereichsgröße) und `BrickSearchAddOns` |
+| Eingang | `BrickSearch.Configuration` (Kantengrenzen, Auswahl, Suchweg, Optionen, Worker, Bereichsgröße) und `BrickSearch.AddOns` |
 | Ergebnis | `EulerCore.batches`: je Bereich primitive `Brick` (a > b > c), optional Tripelzahl und Filterzähler als Rohzahlen, Suchvertrag |
-| Laufzeit | `BrickSearchProgress.Snapshot`: Anteile, Bereichszahlen, Dauern |
-| Beschreibung | `BrickSearchPath.all`: Kennung, Optionsachsen, Add-ons, Fähigkeiten, Kurzbeschreibung, Phasennamen und Filterzählergruppen |
-| Prüfung | `BrickSearchError`, `EulerCore.maximumEdge`, `version`, `gitRevision` |
-| Reihen | `BrickSearchContract` mit `series`, `BrickSearchCoverage`, `remaining(after:)`, `BrickSearchCheck` |
+| Laufzeit | `BrickSearch.Progress.Snapshot`: Anteile, Bereichszahlen, Dauern |
+| Beschreibung | `BrickSearch.Path.all`: Kennung, Optionsachsen, Add-ons, Fähigkeiten, Kurzbeschreibung, Phasennamen und Filterzählergruppen |
+| Prüfung | `BrickSearch.Error`, `EulerCore.maximumEdge`, `version`, `gitRevision` |
+| Reihen | `BrickSearch.Contract` mit `series`, `BrickSearch.Coverage`, `remaining(after:)`, `BrickSearch.Check` |
 
 Außerhalb berechnet: Vielfache (`Brick.multiples(upTo:)` als Hilfe), Volumen,
 Diagonal-Näherungen, Anteile und formatierte Ausgabe der Filterstatistik, Formatierung, Profile,
@@ -600,11 +600,11 @@ validiert Eingaben einmal. Interne Aufrufer gewährleisten ihre Voraussetzungen;
 Der Sucheinstieg nimmt eine unveränderliche, validierte Konfiguration an:
 
 ```swift
-let configuration = try BrickSearchConfiguration(
+let configuration = try BrickSearch.Configuration(
     from: 1, to: 1000, algorithm: .euclid, mode: .sidePairs,
     workers: 3, rangeSize: 250
 )
-let addOns = BrickSearchAddOns(enabled: true, tripletCount: true)
+let addOns = BrickSearch.AddOns(enabled: true, tripletCount: true)
 for try await batch in EulerCore.batches(configuration, addOns: addOns) {
     print(batch.edges, batch.bricks, batch.tripletCount as Any)
 }
@@ -616,12 +616,12 @@ Jedes Element enthält Bereichsgrenzen, Ziegel und den zugehörigen optionalen
 Tripelcount; die Ziegel innerhalb eines Batches haben keine garantierte Reihenfolge.
 Ohne Add-on-Einstellungen werden weder Fortschritt noch Tripelzahl erfasst;
 `tripletCount` ist dann `nil`. Ein optionales Fortschrittsobjekt wird über
-`BrickSearchAddOns` übergeben. `sidePairCapacity` reserviert in der Seitenpaartabelle Plätze
+`BrickSearch.AddOns` übergeben. `sidePairCapacity` reserviert in der Seitenpaartabelle Plätze
 je belegter Partnerliste; standardmäßig ist der Wert 0. `cancellation` prüft innerhalb
 eines Bereichs auf Abbruch. `filterStatistics` liefert bei Brute Force, Gauß und Euklid SidePairs je Batch
-`BrickSearchFilterStatistics`; `signposts` markiert Bereiche für Instruments.
+`BrickSearch.FilterStatistics`; `signposts` markiert Bereiche für Instruments.
 Der Hauptschalter deaktiviert alle Zusatzleistungen. Jeder Batch trägt den
-Suchvertrag des Laufs (`BrickSearchContract`: Suchweg, vollständige Optionen,
+Suchvertrag des Laufs (`BrickSearch.Contract`: Suchweg, vollständige Optionen,
 Kantengrenzen, Core-Version; `Codable`), die Grundlage für Herkunft und
 Vollständigkeit gespeicherter Ergebnisse. Workerzahl, Bereichsgröße und Add-ons
 gehören nicht dazu, weil sie keine Ergebnisse ändern.
@@ -630,16 +630,16 @@ ihre Arbeit beim Erstellen und unterstützt kooperativen Task-Abbruch.
 
 Der Bereich gilt für alle drei Kanten. Die maximale Kante ist
 `EulerCore.maximumEdge` (3.037.000.499). Ungültige Einstellungen werfen
-`BrickSearchError` bereits bei Erstellung der Konfiguration; Abbruch wirft
+`BrickSearch.Error` bereits bei Erstellung der Konfiguration; Abbruch wirft
 `CancellationError`. Die Batches umfassen Skalierungen; ihre Reihenfolge hängt
 vom Abschluss der Bereiche ab. `tripletCount` zählt erzeugte
 Tripel/Seitenpaare einschließlich Skalierungen; bei abgeschalteter Zählung und
 bei direkter Brute Force ist es `nil`.
 
-Bereichsauswahl: `BrickSearchConfiguration(…, selection: [201...300, 801...1000])`
+Bereichsauswahl: `BrickSearch.Configuration(…, selection: [201...300, 801...1000])`
 sucht nur diese Bereiche größter Kanten. Die Bereiche liegen innerhalb der
 globalen Grenzen, sind aufsteigend und überlappen nicht (angrenzend ist erlaubt);
-sonst folgt `BrickSearchError.emptySelection`, `.selectionOutsideEdges` oder
+sonst folgt `BrickSearch.Error.emptySelection`, `.selectionOutsideEdges` oder
 `.overlappingSelection` mit den betroffenen Bereichen. Profil und CLI prüfen die Auswahl
 nicht selbst, sondern geben diese Meldungen weiter (nur `start ≤ end` je Bereich
 prüft das Profil, weil sonst kein Bereich entsteht). Die globale Untergrenze gilt
@@ -664,7 +664,7 @@ Aufrufer eingeführt; unterschiedliche Suchverträge bleiben getrennt.
 
 Die öffentliche Suche besteht aus `EulerCore.batches(configuration)` und
 `EulerCore.maximumEdge`. Dazu kommen die Typen für Konfiguration, Algorithmus,
-Modus, Suchweg (`BrickSearchPath`, Optionen), Suchvertrag, Fehler, Suchergebnis und `Brick`.
+Modus, Suchweg (`BrickSearch.Path`, Optionen), Suchvertrag, Fehler, Suchergebnis und `Brick`.
 Workerzahl und Bereichsgröße sind über `configuration.workers` und
 `configuration.rangeSize` lesbar; die separate `RangeConfiguration` bleibt intern.
 Die früheren synchronen Fassaden (`runScan`, `runScanWithCounts`,

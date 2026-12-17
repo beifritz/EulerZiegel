@@ -18,21 +18,21 @@ func removeStore(_ url: URL) {
 /// Führt SQL direkt aus, z. B. um einen widersprüchlichen Bestand wie nach einer Handbearbeitung herzustellen.
 func manipulate(_ url: URL, _ sql: String) throws {
     var db: OpaquePointer?
-    guard sqlite3_open(url.path, &db) == SQLITE_OK else { throw BrickSearchStoreError.inconsistent("öffnen") }
+    guard sqlite3_open(url.path, &db) == SQLITE_OK else { throw BrickSearch.StoreError.inconsistent("öffnen") }
     defer { sqlite3_close(db) }
     guard sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK else {
-        throw BrickSearchStoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
+        throw BrickSearch.StoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
     }
 }
 
 /// Liest eine einzelne Ganzzahl direkt aus der Datei, z. B. eine Anzahl oder die Schemaversion.
 func storedInt(_ url: URL, _ sql: String) throws -> Int {
     var db: OpaquePointer?
-    guard sqlite3_open(url.path, &db) == SQLITE_OK else { throw BrickSearchStoreError.inconsistent("öffnen") }
+    guard sqlite3_open(url.path, &db) == SQLITE_OK else { throw BrickSearch.StoreError.inconsistent("öffnen") }
     defer { sqlite3_close(db) }
     var statement: OpaquePointer?
     guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK, sqlite3_step(statement) == SQLITE_ROW else {
-        throw BrickSearchStoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
+        throw BrickSearch.StoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
     }
     defer { sqlite3_finalize(statement) }
     return Int(sqlite3_column_int64(statement, 0))
@@ -41,11 +41,11 @@ func storedInt(_ url: URL, _ sql: String) throws -> Int {
 /// Alle verschiedenen Ziegel der Tabelle `bricks`, aufsteigend.
 func storedBricks(_ url: URL) throws -> [Brick] {
     var db: OpaquePointer?
-    guard sqlite3_open(url.path, &db) == SQLITE_OK else { throw BrickSearchStoreError.inconsistent("öffnen") }
+    guard sqlite3_open(url.path, &db) == SQLITE_OK else { throw BrickSearch.StoreError.inconsistent("öffnen") }
     defer { sqlite3_close(db) }
     var statement: OpaquePointer?
     guard sqlite3_prepare_v2(db, "SELECT a, b, c FROM bricks ORDER BY a, b, c", -1, &statement, nil) == SQLITE_OK else {
-        throw BrickSearchStoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
+        throw BrickSearch.StoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
     }
     defer { sqlite3_finalize(statement) }
     var bricks: [Brick] = []
@@ -60,8 +60,8 @@ func storedBricks(_ url: URL) throws -> [Brick] {
 struct CoverageTests {
     @Test("Lücken bei leerem, unregelmäßigem und überstehendem Bestand")
     func missing() throws {
-        #expect(BrickSearchCoverage().missing(in: 1...100) == [1...100])
-        let coverage = try BrickSearchCoverage([301...375, 120...199, 1...43, 501...600])
+        #expect(BrickSearch.Coverage().missing(in: 1...100) == [1...100])
+        let coverage = try BrickSearch.Coverage([301...375, 120...199, 1...43, 501...600])
         #expect(coverage.ranges == [1...43, 120...199, 301...375, 501...600])
         #expect(coverage.missing(in: 44...500) == [44...119, 200...300, 376...500])
         #expect(coverage.missing(in: 1...1_000) == [44...119, 200...300, 376...500, 601...1_000])
@@ -71,49 +71,49 @@ struct CoverageTests {
 
     @Test("Überlappende Bereiche werden abgelehnt, angrenzende angenommen")
     func overlap() throws {
-        var coverage = try BrickSearchCoverage([1...100, 101...200])
-        #expect(throws: BrickSearchStoreError.overlappingRange(150...250)) { try coverage.insert(150...250) }
-        #expect(throws: BrickSearchStoreError.overlappingRange(50...50)) { try coverage.insert(50...50) }
+        var coverage = try BrickSearch.Coverage([1...100, 101...200])
+        #expect(throws: BrickSearch.StoreError.overlappingRange(150...250)) { try coverage.insert(150...250) }
+        #expect(throws: BrickSearch.StoreError.overlappingRange(50...50)) { try coverage.insert(50...50) }
         try coverage.insert(201...300)
         #expect(coverage.missing(in: 1...300).isEmpty)
     }
 
     @Test("Fortsetzbar bei gleichem Suchweg, Optionen und Untergrenze; Obergrenze darf wachsen")
     func continuation() throws {
-        let base = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .euclid).contract
-        #expect(try BrickSearchConfiguration(from: 1, to: 5_000, algorithm: .euclid).contract.series == base.series)
-        #expect(try BrickSearchConfiguration(from: 2, to: 1_000, algorithm: .euclid).contract.series != base.series)
-        #expect(try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .euclid, options: ["generator": "berggren"]).contract.series != base.series)
-        #expect(try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .euclid, mode: .direct).contract.series != base.series)
+        let base = try BrickSearch.Configuration(from: 1, to: 1_000, algorithm: .euclid).contract
+        #expect(try BrickSearch.Configuration(from: 1, to: 5_000, algorithm: .euclid).contract.series == base.series)
+        #expect(try BrickSearch.Configuration(from: 2, to: 1_000, algorithm: .euclid).contract.series != base.series)
+        #expect(try BrickSearch.Configuration(from: 1, to: 1_000, algorithm: .euclid, options: ["generator": "berggren"]).contract.series != base.series)
+        #expect(try BrickSearch.Configuration(from: 1, to: 1_000, algorithm: .euclid, mode: .direct).contract.series != base.series)
         #expect(base.series == "euclid/side-pairs generator=mn ab 1")
     }
 
     @Test("Fehlende Bereiche werden zur Auswahl")
     func remaining() throws {
-        let configuration = try BrickSearchConfiguration(from: 1, to: 1_000, rangeSize: 50)
-        let coverage = try BrickSearchCoverage([1...300, 501...700])
+        let configuration = try BrickSearch.Configuration(from: 1, to: 1_000, rangeSize: 50)
+        let coverage = try BrickSearch.Coverage([1...300, 501...700])
         let remaining = try #require(try configuration.remaining(after: coverage))
         #expect(remaining.selection == [301...500, 701...1_000])
         #expect(remaining.contract == configuration.contract)
         #expect(remaining.rangeSize == 50)
-        #expect(try configuration.remaining(after: BrickSearchCoverage([1...1_000])) == nil)
+        #expect(try configuration.remaining(after: BrickSearch.Coverage([1...1_000])) == nil)
     }
 }
 
 @Suite("Ergebnisablage in SQLite")
 struct StoreSQLiteTests {
     /// Alle Suchwege mit Standardoptionen; die direkte Brute Force mit kleinerer Grenze.
-    static let paths = BrickSearchPath.all
+    static let paths = BrickSearch.Path.all
 
     @Test("Teillauf und Fortsetzung ergeben die primitiven Ziegel des Gesamtlaufs", arguments: paths)
-    func resume(path: BrickSearchPath) async throws {
+    func resume(path: BrickSearch.Path) async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
         let upper = path.algorithm == .bruteForce && path.mode == .direct ? 700 : 1_000
-        let full = try BrickSearchConfiguration(from: 44, to: upper, algorithm: path.algorithm, mode: path.mode, rangeSize: 37)
+        let full = try BrickSearch.Configuration(from: 44, to: upper, algorithm: path.algorithm, mode: path.mode, rangeSize: 37)
 
         // Lauf 1 deckt nur einen Teil ab, wie nach einem Abbruch.
-        let partial = try BrickSearchConfiguration(from: 44, to: upper, algorithm: path.algorithm, mode: path.mode,
+        let partial = try BrickSearch.Configuration(from: 44, to: upper, algorithm: path.algorithm, mode: path.mode,
                                                    rangeSize: 37, selection: [200...300, 500...600])
         let first = try StoredSearch(url: url, configuration: partial)
         #expect(first.missing == [200...300, 500...600])
@@ -148,17 +148,17 @@ struct StoreSQLiteTests {
     func extendAndSeparateSeries() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
-        let small = try StoredSearch(url: url, configuration: BrickSearchConfiguration(from: 1, to: 500, algorithm: .euclid, rangeSize: 100))
+        let small = try StoredSearch(url: url, configuration: BrickSearch.Configuration(from: 1, to: 500, algorithm: .euclid, rangeSize: 100))
         try await small.run(profileName: "klein", addOns: .init()) { _ in }
-        let large = try StoredSearch(url: url, configuration: BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 100))
+        let large = try StoredSearch(url: url, configuration: BrickSearch.Configuration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 100))
         #expect(large.missing == [501...1_000])
 
         // Andere Optionen bzw. ein anderer Suchweg: neue Reihe, unabhängig von der ersten.
-        let berggren = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .euclid, options: ["generator": "berggren"], rangeSize: 250)
+        let berggren = try BrickSearch.Configuration(from: 1, to: 1_000, algorithm: .euclid, options: ["generator": "berggren"], rangeSize: 250)
         let other = try StoredSearch(url: url, configuration: berggren)
         #expect(other.missing == [1...1_000])
         try await other.run(profileName: "berggren", addOns: .init()) { _ in }
-        let gauss = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .gaussian, mode: .direct, rangeSize: 1_000)
+        let gauss = try BrickSearch.Configuration(from: 1, to: 1_000, algorithm: .gaussian, mode: .direct, rangeSize: 1_000)
         try await StoredSearch(url: url, configuration: gauss).run(profileName: "gauss", addOns: .init()) { _ in }
 
         let store = try BrickStoreSQLite(url: url)
@@ -181,7 +181,7 @@ struct StoreSQLiteTests {
     func cancellation() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
-        let stored = try StoredSearch(url: url, configuration: BrickSearchConfiguration(from: 1, to: 1_000, rangeSize: 100))
+        let stored = try StoredSearch(url: url, configuration: BrickSearch.Configuration(from: 1, to: 1_000, rangeSize: 100))
         var count = 0
         await #expect(throws: CancellationError.self) {
             try await stored.run(profileName: "Abbruch", addOns: .init()) { _ in
@@ -192,7 +192,7 @@ struct StoreSQLiteTests {
         let reopened = try BrickStoreSQLite(url: url)
         #expect(try reopened.runs().map(\.status) == [.cancelled])
         #expect(try reopened.ranges(series: stored.configuration.contract.series).count == 3)
-        #expect(try StoredSearch(url: url, configuration: BrickSearchConfiguration(from: 1, to: 1_000, rangeSize: 100)).missing.count >= 1)
+        #expect(try StoredSearch(url: url, configuration: BrickSearch.Configuration(from: 1, to: 1_000, rangeSize: 100)).missing.count >= 1)
     }
 
     @Test("Widersprüchliche oder fremde Datenbanken werden abgelehnt", arguments: [
@@ -210,11 +210,11 @@ struct StoreSQLiteTests {
     func rejectsInconsistentStores(sql: String) async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
-        let stored = try StoredSearch(url: url, configuration: BrickSearchConfiguration(from: 1, to: 1_000, rangeSize: 100))
+        let stored = try StoredSearch(url: url, configuration: BrickSearch.Configuration(from: 1, to: 1_000, rangeSize: 100))
         try await stored.run(profileName: "gültig", addOns: .init()) { _ in }
         _ = try BrickStoreSQLite(url: url)
         try manipulate(url, sql)
-        #expect(throws: BrickSearchStoreError.self) { try BrickStoreSQLite(url: url) }
+        #expect(throws: BrickSearch.StoreError.self) { try BrickStoreSQLite(url: url) }
     }
 
     @Test("Läufe tragen den Git-Stand des Builds")
@@ -223,7 +223,7 @@ struct StoreSQLiteTests {
         defer { removeStore(url) }
         let revision = try #require(EulerCore.gitRevision)
         #expect(!revision.isEmpty)
-        let stored = try StoredSearch(url: url, configuration: BrickSearchConfiguration(from: 1, to: 300, rangeSize: 100))
+        let stored = try StoredSearch(url: url, configuration: BrickSearch.Configuration(from: 1, to: 300, rangeSize: 100))
         let run = try #require(try await stored.run(profileName: "git", addOns: .init()) { _ in })
         #expect(run.gitRevision == revision)
         #expect(try BrickStoreSQLite(url: url).runs().map(\.gitRevision) == [revision])
@@ -233,9 +233,9 @@ struct StoreSQLiteTests {
     func executionData() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
-        let configuration = try BrickSearchConfiguration(from: 1, to: 1_000, workers: 2, rangeSize: 100,
+        let configuration = try BrickSearch.Configuration(from: 1, to: 1_000, workers: 2, rangeSize: 100,
                                                          selection: [1...300, 601...1_000])
-        let addOns = BrickSearchAddOns(enabled: true, cancellation: true, sidePairCapacity: 8)
+        let addOns = BrickSearch.AddOns(enabled: true, cancellation: true, sidePairCapacity: 8)
         let run = try #require(try await StoredSearch(url: url, configuration: configuration).run(profileName: "Messung", addOns: addOns) { _ in })
         let execution = BrickSearchRun.Execution(workers: 2, rangeSize: 100, selection: [1...300, 601...1_000],
                                                  addOns: "cancellation,sidePairCapacity=8")
@@ -251,7 +251,7 @@ struct StoreSQLiteTests {
     func migratesVersion3() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
-        let configuration = try BrickSearchConfiguration(from: 1, to: 300, rangeSize: 100)
+        let configuration = try BrickSearch.Configuration(from: 1, to: 300, rangeSize: 100)
         try await StoredSearch(url: url, configuration: configuration).run(profileName: "alt", addOns: .init()) { _ in }
         // Stand von Schemaversion 3 herstellen: neue Spalten entfernen.
         let columns = ["workers", "range_size", "selection", "add_ons", "build", "host_model", "host_cores", "os_version"]
@@ -263,7 +263,7 @@ struct StoreSQLiteTests {
         let old = try #require(try store.runs().first)
         #expect(old.execution == nil && old.host == nil)
         #expect(try storedInt(url, "SELECT COUNT(*) FROM ranges WHERE seconds IS NULL") == 3)
-        let continued = try BrickSearchConfiguration(from: 1, to: 500, rangeSize: 100)
+        let continued = try BrickSearch.Configuration(from: 1, to: 500, rangeSize: 100)
         let run = try #require(try await StoredSearch(store: store, configuration: continued).run(profileName: "neu", addOns: .init()) { _ in })
         #expect(run.execution?.selection == [301...500])
     }
@@ -272,11 +272,11 @@ struct StoreSQLiteTests {
     func rejectsOldSchema() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
-        try await StoredSearch(url: url, configuration: BrickSearchConfiguration(from: 1, to: 300, rangeSize: 100))
+        try await StoredSearch(url: url, configuration: BrickSearch.Configuration(from: 1, to: 300, rangeSize: 100))
             .run(profileName: "alt", addOns: .init()) { _ in }
         try manipulate(url, "PRAGMA user_version = 2")
         #expect { try BrickStoreSQLite(url: url) } throws: { error in
-            (error as? BrickSearchStoreError)?.errorDescription?.contains("neu rechnen") == true
+            (error as? BrickSearch.StoreError)?.errorDescription?.contains("neu rechnen") == true
         }
     }
 
@@ -284,7 +284,7 @@ struct StoreSQLiteTests {
     func schemaConstraints() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
-        let stored = try StoredSearch(url: url, configuration: BrickSearchConfiguration(from: 1, to: 1_000, rangeSize: 100))
+        let stored = try StoredSearch(url: url, configuration: BrickSearch.Configuration(from: 1, to: 1_000, rangeSize: 100))
         try await stored.run(profileName: "gültig", addOns: .init()) { _ in }
         #expect(throws: (any Error).self) { try manipulate(url, "INSERT INTO bricks (a, b, c) VALUES (44, 117, 240)") }
         #expect(throws: (any Error).self) { try manipulate(url, "INSERT INTO bricks (a, b, c) VALUES (240, 117, 44)") }

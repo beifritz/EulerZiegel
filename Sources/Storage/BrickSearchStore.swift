@@ -5,13 +5,13 @@ import Foundation
 ///
 /// Außerhalb des Core: Der Core liefert Suchvertrag, Abdeckung und Bereichsergebnisse,
 /// die Ablage hält sie fest; Speichertechniken (Datei, SQL) setzen dieses Protokoll um.
-/// Eine Ablage kann mehrere Ergebnisreihen enthalten (`BrickSearchContract.series`).
+/// Eine Ablage kann mehrere Ergebnisreihen enthalten (`BrickSearch.Contract.series`).
 protocol BrickSearchStore {
     /// Abgeschlossene Bereiche für einen Lauf mit diesem Vertrag.
     /// - Parameter contract: Vertrag des geplanten Laufs.
     /// - Returns: Abdeckung des Bestands; leer bei neuer Ablage.
     /// - Throws: Lesefehler der Ablage.
-    func coverage(for contract: BrickSearchContract) throws -> BrickSearchCoverage
+    func coverage(for contract: BrickSearch.Contract) throws -> BrickSearch.Coverage
 
     /// Hält einen begonnenen Lauf fest.
     /// - Parameter run: Lauf mit Status `running`.
@@ -23,7 +23,7 @@ protocol BrickSearchStore {
     ///   - batch: Bereichsergebnis aus `EulerCore.batches`.
     ///   - run: Kennung des laufenden Laufs.
     /// - Throws: Bei Überlappung, unbekanntem Lauf oder Schreibfehlern.
-    mutating func record(_ batch: BrickSearchBatch, run: UUID) throws
+    mutating func record(_ batch: BrickSearch.Batch, run: UUID) throws
 
     /// Schließt einen Lauf mit Dauer und Status ab.
     /// - Parameters:
@@ -42,7 +42,7 @@ protocol BrickSearchCheckStore: BrickSearchStore {
     ///   - checker: Vertrag des Prüfverfahrens; Suchweg und Optionen bestimmen „dieselbe Prüfung“.
     /// - Returns: Bereiche aufsteigend.
     /// - Throws: Bei unbekannter Reihe.
-    func uncheckedRanges(series: String, checker: BrickSearchContract) throws -> [ClosedRange<Edge>]
+    func uncheckedRanges(series: String, checker: BrickSearch.Contract) throws -> [ClosedRange<Edge>]
 
     /// Primitive Ziegel einer Reihe in einem abgelegten Bereich.
     /// - Parameters:
@@ -55,6 +55,6 @@ protocol BrickSearchCheckStore: BrickSearchStore {
     /// - Parameters:
     ///   - check: Prüfergebnis.
     ///   - run: Kennung des laufenden Prüflaufs.
-    ///   - elapsed: Rechenzeit des Prüfverfahrens für diesen Bereich (`BrickSearchBatch.elapsed`).
-    mutating func record(_ check: BrickSearchCheck, run: UUID, elapsed: Duration) throws
+    ///   - elapsed: Rechenzeit des Prüfverfahrens für diesen Bereich (`BrickSearch.Batch.elapsed`).
+    mutating func record(_ check: BrickSearch.Check, run: UUID, elapsed: Duration) throws
 }

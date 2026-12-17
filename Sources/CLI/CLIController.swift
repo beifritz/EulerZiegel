@@ -6,27 +6,27 @@ import Foundation
 /// Sammelt Teilresultate und schreibt die laufende Terminalausgabe.
 private actor CLIProgress {
     private let options: CLIOptions
-    private let path: BrickSearchPath
+    private let path: BrickSearch.Path
     private let started = ContinuousClock.now
     private var bricks: [Brick] = []
     /// Summe der gelieferten Tripelzahlen; nil, solange kein Bereich eine Zählung liefert.
     private var tripletCount: Int?
-    private var filterStatistics: BrickSearchFilterStatistics?
-    private var phaseProgress: BrickSearchProgress?
+    private var filterStatistics: BrickSearch.FilterStatistics?
+    private var phaseProgress: BrickSearch.Progress?
 
     init(options: CLIOptions) {
         self.options = options
         self.path = options.configuration.path
     }
 
-    func setProgress(_ progress: BrickSearchProgress) {
+    func setProgress(_ progress: BrickSearch.Progress) {
         phaseProgress = progress
     }
 
-    func accept(_ batch: BrickSearchBatch) {
+    func accept(_ batch: BrickSearch.Batch) {
         if let count = batch.tripletCount { tripletCount = (tripletCount ?? 0) + count }
         if let statistics = batch.filterStatistics {
-            filterStatistics = (filterStatistics ?? BrickSearchFilterStatistics()) + statistics
+            filterStatistics = (filterStatistics ?? BrickSearch.FilterStatistics()) + statistics
         }
         bricks.append(contentsOf: batch.bricks)
     }
@@ -102,7 +102,7 @@ private func writeBricks(_ bricks: [Brick], all: Bool) {
 /// - Parameters:
 ///   - options: Such- und Ausgabeoptionen.
 ///   - effective: Tatsächlich ausgeführte Konfiguration, falls sie vom Profil abweicht (Prüflauf).
-private func writeSettings(_ options: CLIOptions, effective: BrickSearchConfiguration? = nil) {
+private func writeSettings(_ options: CLIOptions, effective: BrickSearch.Configuration? = nil) {
     let profile = options.profile
     func onOff(_ value: Bool) -> String { value ? "an" : "aus" }
     writeOutput("Profil: \(profile.name)\n")
@@ -140,8 +140,8 @@ private func rangeTimesLine(_ run: BrickSearchRun, store: BrickStoreSQLite) -> S
 /// Gruppierte Kurzhilfe der Argumente.
 private let usage = """
     Verwendung: eulerziegel [Optionen] | --profile <Datei.json> [Ausgabe- und Add-on-Optionen]
-      Suchweg:              --algo \(BrickSearchAlgorithm.allCases.map(\.rawValue).joined(separator: "|"))  --mode \(BrickSearchMode.allCases.map(\.rawValue).joined(separator: "|"))
-                            (Standard \(BrickSearchConfiguration.defaultAlgorithm.rawValue)/\(BrickSearchConfiguration.defaultMode.rawValue); ohne --mode der bevorzugte Weg: \(BrickSearchAlgorithm.allCases.map { "\($0.rawValue) \($0.preferredMode.rawValue)" }.joined(separator: ", ")))
+      Suchweg:              --algo \(BrickSearch.Algorithm.allCases.map(\.rawValue).joined(separator: "|"))  --mode \(BrickSearch.Mode.allCases.map(\.rawValue).joined(separator: "|"))
+                            (Standard \(BrickSearch.Configuration.defaultAlgorithm.rawValue)/\(BrickSearch.Configuration.defaultMode.rawValue); ohne --mode der bevorzugte Weg: \(BrickSearch.Algorithm.allCases.map { "\($0.rawValue) \($0.preferredMode.rawValue)" }.joined(separator: ", ")))
                             --option <Achse>=<Wert> (mehrfach; Achsen je Suchweg: --capabilities)
       Lauf:                 --ranges <von>-<bis>,… (Bereiche der größten Kante a, z. B. 1-1000000)
                             --min-edge <Int> (kleinste Kante c, Standard 1; bildet eine eigene Reihe)
@@ -203,7 +203,7 @@ private actor CheckTally {
     private(set) var matched = 0
     private(set) var mismatched = 0
 
-    func accept(_ check: BrickSearchCheck) {
+    func accept(_ check: BrickSearch.Check) {
         guard !check.isMatch else {
             matched += 1
             return
@@ -254,7 +254,7 @@ private func runCheck(_ options: CLIOptions) async -> Int {
     }
     writeOutput("\n")
     let tally = CheckTally()
-    let phaseProgress = options.profile.collectsProgress ? BrickSearchProgress(configuration: configuration) : nil
+    let phaseProgress = options.profile.collectsProgress ? BrickSearch.Progress(configuration: configuration) : nil
     let addOns = options.profile.coreAddOns(progress: phaseProgress)
     let task = Task {
         try await check.run(profileName: options.profile.name, addOns: addOns) { await tally.accept($0) }
@@ -341,7 +341,7 @@ struct CLIController {
         let search = Task { () async throws -> [String] in
             // Mit Ablage nur die fehlenden Bereiche; der Fortschritt zählt dann genau diese.
             let configuration = storedSearch?.remaining ?? options.configuration
-            let phaseProgress = options.profile.collectsProgress ? BrickSearchProgress(configuration: configuration) : nil
+            let phaseProgress = options.profile.collectsProgress ? BrickSearch.Progress(configuration: configuration) : nil
             if let phaseProgress { await progress.setProgress(phaseProgress) }
             let addOns = options.profile.coreAddOns(progress: phaseProgress)
             if let stored = storedSearch {

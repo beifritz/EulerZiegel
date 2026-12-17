@@ -1,44 +1,46 @@
 import Foundation
 
-/// Stabiler Suchvertrag eines Laufs: was genau gesucht wurde.
-///
-/// Grundlage für Herkunft und Vollständigkeit gespeicherter Ergebnisse. Zwei Läufe
-/// mit gleichem Vertrag liefern für denselben Bereich dieselben Ziegel. Workerzahl,
-/// Bereichsgröße und Add-ons gehören nicht dazu, weil sie Ergebnisse nicht ändern.
-public struct BrickSearchContract: Sendable, Hashable, Codable {
-    /// Suchweg, z. B. `gaussian/direct`.
-    public let path: String
-    /// Vollständige Optionen (jede Achse mit Wert, auch Standards).
-    public let options: BrickSearchOptions
-    /// Kleinste erlaubte Kante.
-    public let lowerEdge: Edge
-    /// Größte erlaubte Kante.
-    public let upperEdge: Edge
-    /// Version des Core, z. B. `0.3.0 (7)`.
-    public let coreVersion: String
+extension BrickSearch {
+    /// Stabiler Suchvertrag eines Laufs: was genau gesucht wurde.
+    ///
+    /// Grundlage für Herkunft und Vollständigkeit gespeicherter Ergebnisse. Zwei Läufe
+    /// mit gleichem Vertrag liefern für denselben Bereich dieselben Ziegel. Workerzahl,
+    /// Bereichsgröße und Add-ons gehören nicht dazu, weil sie Ergebnisse nicht ändern.
+    public struct Contract: Sendable, Hashable, Codable {
+        /// Suchweg, z. B. `gaussian/direct`.
+        public let path: String
+        /// Vollständige Optionen (jede Achse mit Wert, auch Standards).
+        public let options: BrickSearch.Options
+        /// Kleinste erlaubte Kante.
+        public let lowerEdge: Edge
+        /// Größte erlaubte Kante.
+        public let upperEdge: Edge
+        /// Version des Core, z. B. `0.3.0 (7)`.
+        public let coreVersion: String
 
-    /// Globale Kantengrenzen.
-    public var edges: ClosedRange<Edge> { lowerEdge...upperEdge }
+        /// Globale Kantengrenzen.
+        public var edges: ClosedRange<Edge> { lowerEdge...upperEdge }
 
-    /// Erstellt einen Vertrag; normalerweise über `BrickSearchConfiguration.contract`.
-    /// - Parameters:
-    ///   - path: Suchweg-Kennung.
-    ///   - options: Vollständige Optionen.
-    ///   - edges: Globale Kantengrenzen.
-    ///   - coreVersion: Core-Version.
-    public init(path: String, options: BrickSearchOptions, edges: ClosedRange<Edge>, coreVersion: String = EulerCore.version) {
-        self.path = path
-        self.options = options
-        self.lowerEdge = edges.lowerBound
-        self.upperEdge = edges.upperBound
-        self.coreVersion = coreVersion
+        /// Erstellt einen Vertrag; normalerweise über `BrickSearch.Configuration.contract`.
+        /// - Parameters:
+        ///   - path: Suchweg-Kennung.
+        ///   - options: Vollständige Optionen.
+        ///   - edges: Globale Kantengrenzen.
+        ///   - coreVersion: Core-Version.
+        public init(path: String, options: BrickSearch.Options, edges: ClosedRange<Edge>, coreVersion: String = EulerCore.version) {
+            self.path = path
+            self.options = options
+            self.lowerEdge = edges.lowerBound
+            self.upperEdge = edges.upperBound
+            self.coreVersion = coreVersion
+        }
     }
 }
 
-extension BrickSearchConfiguration {
+extension BrickSearch.Configuration {
     /// Suchvertrag dieser Konfiguration.
-    public var contract: BrickSearchContract {
-        BrickSearchContract(path: path.id, options: options, edges: edges)
+    public var contract: BrickSearch.Contract {
+        BrickSearch.Contract(path: path.id, options: options, edges: edges)
     }
 }
 

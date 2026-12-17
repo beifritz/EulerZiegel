@@ -16,8 +16,8 @@ import Testing
     #expect(perfectSquareRoot(root * root) == Int(root))
     #expect(perfectSquareRoot(root * root - 1) == nil)
     #expect(perfectSquareRoot(root * root + 1) == nil)
-    #expect(throws: BrickSearchError.invalidEdgeRange(start: 1, end: maximum + 1)) {
-        try BrickSearchConfiguration(from: 1, to: maximum + 1)
+    #expect(throws: BrickSearch.Error.invalidEdgeRange(start: 1, end: maximum + 1)) {
+        try BrickSearch.Configuration(from: 1, to: maximum + 1)
     }
 }
 
@@ -27,7 +27,7 @@ struct TestSearchResult {
     let tripletCount: Int?
 }
 
-func searchAll(_ configuration: BrickSearchConfiguration) async throws -> TestSearchResult {
+func searchAll(_ configuration: BrickSearch.Configuration) async throws -> TestSearchResult {
     try Task.checkCancellation()
     var bricks: [Brick] = []
     var count = 0
@@ -69,13 +69,13 @@ extension EuclidDirectSearch {
 struct CoreIntegrationTests {
 
     @Test("Add-ons steuern Fortschritt und Tripelzahl unabhängig",
-          arguments: BrickSearchAlgorithm.allCases, BrickSearchMode.allCases)
-    func addOns(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode) async throws {
-        let config = try BrickSearchConfiguration(from: 1, to: 300, algorithm: algorithm, mode: mode, workers: 3, rangeSize: 100)
+          arguments: BrickSearch.Algorithm.allCases, BrickSearch.Mode.allCases)
+    func addOns(algorithm: BrickSearch.Algorithm, mode: BrickSearch.Mode) async throws {
+        let config = try BrickSearch.Configuration(from: 1, to: 300, algorithm: algorithm, mode: mode, workers: 3, rangeSize: 100)
         let reference = try await searchAll(config)
         for enabled in [false, true] {
             for count in [false, true] {
-                let progress = BrickSearchProgress(configuration: config)
+                let progress = BrickSearch.Progress(configuration: config)
                 var bricks: [Brick] = []
                 var counts: [Int?] = []
                 for try await batch in EulerCore.batches(config, addOns: .init(enabled: enabled, progress: progress, tripletCount: count)) {
@@ -92,9 +92,9 @@ struct CoreIntegrationTests {
         for try await batch in EulerCore.batches(config) { #expect(batch.tripletCount == nil) }
     }
 
-    @Test("Seitenpaar-Reservierung verändert die Ergebnisse nicht", arguments: BrickSearchAlgorithm.allCases)
-    func sidePairCapacity(algorithm: BrickSearchAlgorithm) async throws {
-        let config = try BrickSearchConfiguration(from: 1, to: 1000, algorithm: algorithm, mode: .sidePairs, workers: 2, rangeSize: 250)
+    @Test("Seitenpaar-Reservierung verändert die Ergebnisse nicht", arguments: BrickSearch.Algorithm.allCases)
+    func sidePairCapacity(algorithm: BrickSearch.Algorithm) async throws {
+        let config = try BrickSearch.Configuration(from: 1, to: 1000, algorithm: algorithm, mode: .sidePairs, workers: 2, rangeSize: 250)
         let reference = try await searchAll(config)
         for enabled in [false, true] {
             for capacity in [0, 4, 12] {
@@ -112,18 +112,18 @@ struct CoreIntegrationTests {
             for try await _ in EulerCore.batches(config, addOns: .init(sidePairCapacity: -1)) {}
             Issue.record("Negative Kapazität wurde angenommen")
         } catch {
-            #expect(error as? BrickSearchError == .invalidSidePairCapacity)
+            #expect(error as? BrickSearch.Error == .invalidSidePairCapacity)
         }
     }
 
     @Test("Suchergebnisse mit und ohne Fortschritt stimmen überein",
-          arguments: BrickSearchAlgorithm.allCases, BrickSearchMode.allCases)
-    func optionalProgress(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode) async throws {
-        let configuration = try BrickSearchConfiguration(from: 1, to: 300, algorithm: algorithm, mode: mode,
+          arguments: BrickSearch.Algorithm.allCases, BrickSearch.Mode.allCases)
+    func optionalProgress(algorithm: BrickSearch.Algorithm, mode: BrickSearch.Mode) async throws {
+        let configuration = try BrickSearch.Configuration(from: 1, to: 300, algorithm: algorithm, mode: mode,
                                                           workers: 3, rangeSize: 100)
-        let progress = BrickSearchProgress(configuration: configuration)
-        func batches(_ progress: BrickSearchProgress?) async throws -> [BrickSearchBatch] {
-            var result: [BrickSearchBatch] = []
+        let progress = BrickSearch.Progress(configuration: configuration)
+        func batches(_ progress: BrickSearch.Progress?) async throws -> [BrickSearch.Batch] {
+            var result: [BrickSearch.Batch] = []
             for try await batch in EulerCore.batches(configuration, addOns: .init(enabled: true, progress: progress, tripletCount: true)) {
                 result.append(batch)
             }
@@ -143,8 +143,8 @@ struct CoreIntegrationTests {
     @Test("Ungültige Grenzen werden geworfen statt einen Range-Trap auszulösen",
           arguments: [(0, 10), (10, 1), (1, Int.max)])
     func invalidBounds(bounds: (Edge, Edge)) {
-        #expect(throws: BrickSearchError.invalidEdgeRange(start: bounds.0, end: bounds.1)) {
-            try BrickSearchConfiguration(from: bounds.0, to: bounds.1)
+        #expect(throws: BrickSearch.Error.invalidEdgeRange(start: bounds.0, end: bounds.1)) {
+            try BrickSearch.Configuration(from: bounds.0, to: bounds.1)
         }
     }
 
@@ -168,7 +168,7 @@ private actor StreamTestGate {
 @Test("Schneller Bereich wird vor einem blockierten Worker geliefert")
 func streamingDoesNotWaitForGroup() async throws {
     let gate = StreamTestGate()
-    let config = try BrickSearchConfiguration(from: 1, to: 2, workers: 2, rangeSize: 1)
+    let config = try BrickSearch.Configuration(from: 1, to: 2, workers: 2, rangeSize: 1)
     let makeWorker: @Sendable () throws -> RangeWorker = {
         { range in
             if range.lowerBound == 1 { await gate.wait() }
@@ -439,8 +439,8 @@ struct FilterSet: OptionSet, Sendable, Hashable {
     static let combinations = (UInt8(0)...7).map { FilterSet(rawValue: $0) }
 
     /// Die Unterkante ist im Suchweg standardmäßig aktiv.
-    var options: BrickSearchOptions {
-        var options: BrickSearchOptions = [:]
+    var options: BrickSearch.Options {
+        var options: BrickSearch.Options = [:]
         options["lowerBound"] = contains(.lowerBound) ? "on" : "off"
         if contains(.parity) { options["parity"] = "on" }
         if contains(.residues) { options["residues"] = "on" }

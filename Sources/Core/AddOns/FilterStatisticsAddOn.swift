@@ -23,7 +23,7 @@ struct FilterCountingHooks<Base: SearchHooks>: SearchHooks {
     func finish(count: Int) -> Int? { base.finish(count: count) }
     @inline(__always) func countFilter(_ event: FilterEvent) { counter.record(event) }
     @inline(__always) func countFilter(_ event: FilterEvent, times: Int) { counter.record(event, times: times) }
-    var filterStatistics: BrickSearchFilterStatistics { counter.statistics }
+    var filterStatistics: BrickSearch.FilterStatistics { counter.statistics }
     @inline(__always) var countsFilterSteps: Bool { true }
 }
 
@@ -60,8 +60,8 @@ final class FilterCounter {
     }
 
     /// Bisher gezählte Filterschritte.
-    var statistics: BrickSearchFilterStatistics {
-        var statistics = BrickSearchFilterStatistics()
+    var statistics: BrickSearch.FilterStatistics {
+        var statistics = BrickSearch.FilterStatistics()
         for event in FilterEvent.allCases {
             let count = counts[event.rawValue]
             switch event {

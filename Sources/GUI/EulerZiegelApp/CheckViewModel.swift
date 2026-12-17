@@ -4,7 +4,7 @@ import EulerZiegelCore
 
 /// Abweichender Prüfbereich für die Ergebnistabelle.
 struct CheckRow: Identifiable, Equatable, Sendable {
-    let check: BrickSearchCheck
+    let check: BrickSearch.Check
     var id: Edge { check.edges.lowerBound }
 }
 
@@ -38,11 +38,11 @@ final class CheckViewModel {
     /// Abschlusszeile des letzten Laufs, z. B. bei Abbruch.
     private(set) var resultDescription = ""
     /// Fortschritt der Batches; nil ohne Fortschritts-Add-on.
-    private(set) var progress: BrickSearchProgress?
+    private(set) var progress: BrickSearch.Progress?
     /// Letzte Momentaufnahme nach dem Lauf; während des Laufs liest die Ansicht `progress`.
-    private(set) var phaseProgress: BrickSearchProgress.Snapshot?
+    private(set) var phaseProgress: BrickSearch.Progress.Snapshot?
     /// Suchweg des laufenden oder letzten Prüflaufs (Phasennamen).
-    private(set) var progressPath: BrickSearchPath?
+    private(set) var progressPath: BrickSearch.Path?
     /// Laufende Aufgabe; Tests warten darauf.
     private(set) var task: Task<Void, Never>?
 
@@ -63,7 +63,7 @@ final class CheckViewModel {
             return
         }
         do {
-            let checker = try BrickSearchConfiguration(
+            let checker = try BrickSearch.Configuration(
                 from: series.lowerEdge, to: max(series.upperEdge ?? series.lowerEdge, series.lowerEdge),
                 algorithm: profile.search.algorithm, mode: profile.search.mode, options: profile.search.options,
                 workers: profile.run.workers, rangeSize: profile.run.rangeSize)
@@ -91,7 +91,7 @@ final class CheckViewModel {
         isRunning = true
         storage.isSaving = true
         let profile = profile
-        let progress = profile.collectsProgress ? BrickSearchProgress(configuration: configuration) : nil
+        let progress = profile.collectsProgress ? BrickSearch.Progress(configuration: configuration) : nil
         self.progress = progress
         phaseProgress = nil
         progressPath = configuration.path
@@ -122,7 +122,7 @@ final class CheckViewModel {
         task?.cancel()
     }
 
-    private func accept(_ check: BrickSearchCheck) {
+    private func accept(_ check: BrickSearch.Check) {
         checkedCount += 1
         if check.isMatch {
             matchedCount += 1
