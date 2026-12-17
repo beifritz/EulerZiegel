@@ -20,6 +20,55 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
   der App mit der Maus prüfen; Tests für `EdgeScale` (Abbildung, Einrasten) ergänzen
   (Datei dafür in die Test-Target-Ausnahmen der pbxproj aufnehmen).
 
+### Experimente zu Flächenpaaren und dynamischer Unterkante [CA]
+
+**Ziel**
+
+Klären, welche Eigenschaften der drei Flächen eines primitiven Ziegels allgemein
+gelten und welche davon die Suche nachweislich vereinfachen.
+
+**Voraussetzungen**
+
+- [Flächenpaare und die 16 Sonderfälle](Experimente/LegPairFlaechen.md)
+  mit dem [Auswertungsskript](Experimente/legpair-flaechen.py) nachvollziehen.
+- [Herleitung der Unterkante](Forschungslog.md#2026-12-17--dynamische-unterkante-für-flächenpaare)
+  und [Prüfskript](Experimente/dynamische-unterkante.py) heranziehen.
+  Für beide Auswertungen den verwendeten Stand von `Daten/dev.sqlite` dokumentieren.
+
+**Umfang**
+
+Die mathematischen Untersuchungen laufen außerhalb des Core. Der Suchvertrag,
+`minEdge` im Profil, die Ergebnisreihen und die Bedeutung des Tripelzählers
+bleiben unverändert. Nur bewiesene Schranken als Suchfilter erproben.
+
+**Vorgehen**
+
+1. **Skalierungsfaktor der dritten Fläche.** Bei zwei primitiven Flächen prüfen,
+   ob der ggT der beiden geraden Kanten immer durch 120 teilbar ist. Die Faktoren
+   8, 3 und 5 einzeln untersuchen. Für jeden Faktor einen Beweis oder einen
+   konkreten Gegenbeispiel-Ziegel suchen.
+2. **Abstand zur Flächendiagonale.** Für die größte Kante `a` und die kleinste
+   Kante `c` den Abstand der Flächendiagonale zu `a` untersuchen. Bei geradem
+   `a` und ungeradem `c` den Abstand 1 prüfen (beobachtetes Minimum 3).
+   Bei ungeradem `a` die geraden Abstände 2 bis 12 prüfen (Minimum 14).
+   Gezielt nach einer passenden mittleren Kante `b` suchen. Gesondert klären,
+   ob eine Schranke für `c` auch für das Paar `(a, b)` gilt.
+3. **Dynamische Unterkante messen.** Bei Brute Force direkt und SidePairs die
+   bisherige Schleifengrenze mit der allgemeinen und der paritätsabhängigen
+   Schranke vergleichen. Die direkte Gegenprobe muss auch skalierte Ziegel
+   erfassen. Bei Euklid und Gauß prüfen, ob sich vor der Paarerzeugung Arbeit
+   einsparen lässt. Bereits gültige Paare brauchen keine zusätzliche Prüfung.
+
+**Prüfung**
+
+- Beweise, Gegenbeispiele und offene Vermutungen getrennt im Forschungslog
+  festhalten. Bei begrenzten Suchen die untersuchten Grenzen angeben.
+- Alle sechs Suchwege mit identischer Bereichsauswahl vergleichen, auch für
+  `minEdge` über 1 und getrennte Bereiche. Treffer und verfügbare Tripelzahlen
+  müssen je Suchweg gleich bleiben. Geänderte Filterzähler erklären.
+- Release-Vergleiche mit gleichen Eingaben, Workerzahlen und Add-ons wiederholen.
+  Eingesparte Kandidaten und gemessene Laufzeit getrennt ausweisen.
+
 ## Backlog
 
 ### GUI
@@ -37,10 +86,7 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
   Bereichsfolge allein beseitigt diese Speichergrenze nicht.
 
 ### Core und Performance
-- [CA] Dynamische Unterkante bei Brute Force direkt und SidePairs in Release
-  mit und ohne Filter vergleichen. Für die direkte Gegenprobe alle Skalierungen
-  erhalten. Treffer, Tripelzahlen, Filterstatistik und freie Bereichsauswahl prüfen.
-  Siehe [Forschungslog](Forschungslog.md#2026-12-17--dynamische-unterkante-für-flächenpaare).
+
 - Fortschrittskosten bei vielen Workern (Euklid ~12 %) mit dem vorhandenen
   Schalter erneut vergleichen und Verringerung prüfen. Bei Hotpath-Vergleichen
   bleibt Fortschritt eingeschaltet; Messungen ohne Fortschritt ordnen seinen
@@ -72,11 +118,6 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
   Testreferenz.
 
 ### Mathematik und Forschung
-
-- [CA] Bei zwei primitiven Flächen eines primitiven Ziegels prüfen, ob der
-  Skalierungsfaktor der dritten Fläche immer durch 120 teilbar ist. Die Faktoren
-  8, 3 und 5 getrennt untersuchen und gezielt nach Gegenbeispielen suchen.
-  Siehe [Flächenpaare](Experimente/LegPairFlaechen.md).
 
 - Gauß-Erzeuger (`Brick.gaussianFaceGenerators` im Test-Target, erste Beobachtungen in
   `docs/Experimente/GaussAuswertung.md`): faire, nach Erzeugernorm gewichtete
