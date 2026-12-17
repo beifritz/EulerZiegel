@@ -15,6 +15,93 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
+### CoreActivityView – Bauplan [CA]
+
+Ziel: Ein wiederverwendbarer Block der den laufenden Core-Zustand als Cockpit-Kachel
+zeigt. Wird in `ScanView` und `CheckSheet` eingesetzt. Fensterbreite voll ausnutzen,
+Höhe variabel.
+
+**Schnittstelle**
+
+```swift
+struct CoreActivityView: View {
+    let snapshot: EulerCore.Progress.Snapshot?
+    let path: EulerCore.Path?
+    let isRunning: Bool
+    let elapsed: Duration?
+    let brickCount: Int
+    let tripletCount: Int?
+    let filterStatistics: EulerCore.FilterStatistics?
+    var onStop: (() -> Void)?        // nil → kein Button
+}
+```
+
+**Layout (von oben nach unten, volle Breite)**
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  Phase        Vorbereitung ✓   Suche ⟳   0:42              │
+│  Fortschritt  ████████████░░░░░░░░░░  38 %                  │
+├─────────────────────────────────────────────────────────────┤
+│  Bereiche     ● ● ● ○ ○ ○ ○ ○ ○ ○ ○ ○    3 / 12           │
+├─────────────────────────────────────────────────────────────┤
+│  Ziegel       1.204          Tripel  8.901                  │
+│  [Algo-Block: Gauß / BruteForce / Euklid – siehe unten]     │
+├─────────────────────────────────────────────────────────────┤
+│                                            [Stop]           │
+└─────────────────────────────────────────────────────────────┘
+```
+
+**Bereiche-Zeile**
+
+Entscheidung [VI]: Unter 80 Bereichen Rosenkranz (Reihe kleiner Kreise),
+ab 80 nur noch Zahl `3 / 80`.
+Kreise: ● erledigt (Systemakzentfarbe), ⟳ in Arbeit (Systemakzentfarbe gedimmt),
+○ geplant (sekundär). „In Arbeit" trackt das ViewModel selbst
+(`inProgress: Set<Edge>`), nicht der Core.
+
+**Algo-Block (nur wenn `filterStatistics != nil`)**
+
+Gauß:
+```
+Skalierungen   12.345    Partner      6.789
+Paarprüfungen   2.345    Paar-Hits      123
+```
+
+BruteForce:
+```
+Kandidaten   1.234.567    Paritätsfilt.  890.123
+Quadratprüf.    12.345    Treffer          1.204
+```
+
+Euklid SidePairs: kein eigener Block (hat keine Filterstatistik).
+Unterscheidung über `path.algorithm`.
+
+**Ergebniszeilen**
+
+Entscheidung [VI]: Tripel-Zeile immer anzeigen; `–` wenn `tripletCount == nil`.
+
+**Stop-Button**
+
+Erscheint nur wenn `isRunning && onStop != nil`. Rechtsbündig am unteren Rand.
+
+**CLI (im Blick behalten)**
+
+Fortschrittszeile: `Bereiche 3/12  Ziegel 1.204  0:42`.
+Terminal-Aufwertung (ANSI, Cursor) zurückgestellt.
+
+**Vorgehen**
+
+1. `CoreActivityView` in `Sources/GUI` anlegen; `RunActivityView` bleibt
+   vorerst erhalten bis der Ersatz geprüft ist.
+2. Algo-Block als eigenen privaten View `AlgoStatsView` auslagern.
+3. `ScanViewModel` um `inProgress: Set<Edge>` ergänzen (für Rosenkranz).
+4. `ScanView` und `CheckSheet` auf `CoreActivityView` umstellen.
+5. `RunActivityView` entfernen wenn nicht mehr gebraucht.
+6. Bauen und manuell prüfen: Scan läuft, Stop funktioniert,
+   Gauß/BruteForce/Euklid zeigen je ihren Block.
+
+
 ## Backlog
 
 ### GUI
