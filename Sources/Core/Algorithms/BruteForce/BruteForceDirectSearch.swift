@@ -22,7 +22,7 @@ enum BruteForceDirectSearch: CountsFilterSteps {
     /// - Parameters:
     ///   - lowerBound: Kleinste positive Kante.
     ///   - upperBound: Größte Kante.
-    ///   - options: Optionen `parity` und `residues`; fehlende Achsen gelten als `off`.
+    ///   - options: Standard ist `lowerBound=on`, `parity=off`, `residues=off`.
     ///   - largestEdges: Teilbereich für a; b und c behalten die globalen Grenzen.
     ///   - hooks: Add-ons des Bereichs. Nur `FilterCountingHooks` liefert die Filterstatistik.
     /// - Returns: Kanonisch sortierte Ziegel.
@@ -72,7 +72,8 @@ enum BruteForceDirectSearch: CountsFilterSteps {
             try hooks.step(a - first, of: last - first + 1)
             let aSide = Side(a)
             let aSquare = aSide.square
-            let start = firstPartner(of: a, minimum: lowerBound)
+            let start = F.Bound.start(of: a, minimum: lowerBound)
+            countLowerBoundSkips(start - lowerBound, hooks: hooks)
             let bRange = start..<a
             let bStep = F.Parity.skipsOddPairs && a.isOdd ? 2 : 1
             let bStart =
@@ -87,6 +88,7 @@ enum BruteForceDirectSearch: CountsFilterSteps {
                 let bSquare = bSide.square
                 guard hasPerfectFaceDiagonal(aSquare, bSquare, filter: F.self, hooks: hooks) else { continue }
 
+                countLowerBoundSkips(start - lowerBound, hooks: hooks)
                 let cRange = start..<b
                 let requiresEvenC =
                     F.Parity.skipsOddPairs && (a.isOdd || b.isOdd)
@@ -124,7 +126,7 @@ enum BruteForceDirectSearch: CountsFilterSteps {
         if F.Parity.skipsOddPairs {
             var skipped = 0
             for a in first...last where a.isOdd {
-                let start = firstPartner(of: a, minimum: lowerBound)
+                let start = F.Bound.start(of: a, minimum: lowerBound)
                 skipped += oddCount(in: start..<a)
             }
             countParitySkips(skipped, hooks: hooks)

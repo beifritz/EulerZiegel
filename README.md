@@ -95,10 +95,17 @@ Verfahren hat eigene Achsen; der Core beschreibt sie (`BrickSearchPath`), und
 
 - Euklid: `generator=mn|mn-step|berggren` – primitive Paare per m/n mit Prüfung,
   m/n in Zweierschritten (Parität per Schrittweite) oder Berggren-Baum (ohne ggT).
-- Brute Force: `parity=off|on` (zwei ungerade Kanten überspringen, bei der
+- Brute Force: `lowerBound=off|on` (dynamische Unterkante, Standard `on`),
+  `parity=off|on` (zwei ungerade Kanten überspringen, bei der
   Direktsuche über Schrittweiten), `residues=off|on` (Quadratreste modulo 16).
 - Gauß: `masks=half|all` (eine Maske je Komplementpaar oder alle) und
   `factors=sieve|trial` (segmentiertes Sieb oder Probedivision).
+
+Mit `--algo brute-force --option lowerBound=off` beginnt die Partnersuche
+beim Profilminimum. Die GUI bietet dieselbe Achse unter „Suchweg“ an.
+Profile ohne die Achse verwenden `on`. Beide Werte bilden eigene Ergebnisreihen.
+Frühere Brute-Force-Reihen ohne diese Achse bleiben lesbar und werden durch
+neue Läufe nicht fortgesetzt.
 
 Alle Suchwege melden nur primitive Ziegel (ggT der Kanten 1); jeder Ziegel ist ein
 Vielfaches genau eines primitiven. Wer skalierte Ziegel braucht, bildet sie selbst
@@ -448,12 +455,12 @@ Suchweg-Typen. `eulerziegel --capabilities` gibt sie aus:
 | --- | --- | --- | --- | --- | --- |
 | euclid/direct | generator=mn/mn-step/berggren | Filter | ja | – | – |
 | euclid/side-pairs (bevorzugt) | generator=mn/mn-step/berggren | schnell | ja | ja | ja |
-| brute-force/direct | parity=off/on, residues=off/on | Filter | – | – | ja |
-| brute-force/side-pairs (bevorzugt) | parity=off/on, residues=off/on | Filter | ja | ja | ja |
+| brute-force/direct | lowerBound=off/on, parity=off/on, residues=off/on | Filter | – | – | ja |
+| brute-force/side-pairs (bevorzugt) | lowerBound=off/on, parity=off/on, residues=off/on | Filter | ja | ja | ja |
 | gaussian/direct (bevorzugt) | masks=half/all, factors=sieve/trial | schnell | ja | – | ja |
 | gaussian/side-pairs | masks=half/all, factors=sieve/trial | schnell | ja | ja | ja |
 
-Standardwerte: `factors=sieve, generator=mn, masks=half, parity=off, residues=off`.
+Standardwerte: `factors=sieve, generator=mn, lowerBound=on, masks=half, parity=off, residues=off`.
 
 `addOns.general` gilt für alle Suchwege. Eine nicht unterstützte Option ist ein
 Fehler (Suchvertrag); ein eingeschaltetes, aber nicht unterstütztes Add-on ist
@@ -475,7 +482,10 @@ wirkungslos: Das Profil bleibt gültig, CLI und GUI zeigen „wirkungslos bei �
   bzw. unter der Untergrenze, Paarprüfungen der dritten Flächendiagonale und Treffer;
   kostet etwa 10 %. Euklid und Brute Force SidePairs zählen zusätzlich Paarprüfungen
   und Treffer der Seitenpaartabelle.
-  Bei Brute Force zählen nur Kandidaten ab der dynamischen Unterkante. Für eine
+  Bei Brute Force zählen alle Kandidaten ab dem Profilminimum. „Unterkante“
+  zählt die vor der Paritätsprüfung übersprungenen Partner. Direkt gilt das für
+  die b-Schleife und jede erreichte c-Schleife. Die Summe aus Unterkante,
+  Parität, Residuen und Quadratprüfungen ergibt die Kandidatenzahl. Für eine
   ganzzahlige Diagonale muss das Quadrat der Partnerkante größer als das Doppelte
   der größten Kante sein. Eine höhere Vorgabe durch `minEdge` bleibt wirksam.
   Die laufende CLI-Zeile zeigt Kandidaten oder Paarprüfungen mit den jeweiligen Treffern.

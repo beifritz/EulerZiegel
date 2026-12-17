@@ -489,7 +489,7 @@ struct FilterStatisticsTests {
         let result = try BruteForceSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 300...1_200, hooks: counting)
         let statistics = counting.filterStatistics
         #expect(result.bricks.sorted() == base.bricks.sorted())
-        #expect(statistics.candidates == statistics.parityRejected + statistics.residueRejected + statistics.squareChecks)
+        #expect(statistics.candidates == statistics.lowerBoundRejected + statistics.parityRejected + statistics.residueRejected + statistics.squareChecks)
         #expect(statistics.hits - statistics.primitiveSkippedPairs == result.sidePairCount)
         #expect((statistics.parityRejected > 0) == filters.contains(.parity))
         #expect((statistics.residueRejected > 0) == filters.contains(.residues))
@@ -503,10 +503,24 @@ struct FilterStatisticsTests {
         let statistics = counting.filterStatistics
         #expect(bricks.sorted() == base.sorted())
         // Per Schrittweite übersprungene Paare zählen als Kandidat und Paritätsablehnung.
-        #expect(statistics.candidates == statistics.parityRejected + statistics.residueRejected + statistics.squareChecks)
+        #expect(statistics.candidates == statistics.lowerBoundRejected + statistics.parityRejected + statistics.residueRejected + statistics.squareChecks)
         #expect(statistics.hits >= 3 * bricks.count)
         #expect((statistics.parityRejected > 0) == filters.contains(.parity))
         #expect((statistics.residueRejected > 0) == filters.contains(.residues))
+    }
+
+    @Test("Unterkante zählt nur zusätzliche Ausschlüsse vor der Parität", arguments: filters)
+    func lowerBoundCounts(filters: FilterSet) throws {
+        // a = 12: b ab 5, gültige Partner 5 und 9. Je vier Positionen
+        // entfallen für b und für jede der beiden c-Schleifen.
+        let config = try BrickSearchConfiguration(from: 1, to: 12, algorithm: .bruteForce, options: filters.options)
+        let pairs = FilterCountingHooks(RuntimeHooks())
+        _ = try BruteForceSidePairSearch.searchSidePairs(configuration: config, largestEdges: 12...12, hooks: pairs)
+        #expect(pairs.filterStatistics.candidates == 11)
+        #expect(pairs.filterStatistics.lowerBoundRejected == (filters.contains(.lowerBound) ? 4 : 0))
+        let direct = FilterCountingHooks(RuntimeHooks())
+        _ = try BruteForceDirectSearch.scan(from: 1, to: 12, options: filters.options, largestEdges: 12...12, hooks: direct)
+        #expect(direct.filterStatistics.lowerBoundRejected == (filters.contains(.lowerBound) ? 12 : 0))
     }
 
     @Test("Unterkante erhält Grenzpaare und skalierte Ziegel")
@@ -532,7 +546,8 @@ struct FilterStatisticsTests {
         let plain = try statistics(["residues": "on"])
         let parity = try statistics(["parity": "on", "residues": "on"])
         #expect(parity.parityRejected == 816_511)
-        #expect(parity.candidates == 3_161_849 && plain.candidates == 3_162_629)
+        #expect(parity.candidates == 3_346_862 && plain.candidates == 3_347_642)
+        #expect(parity.lowerBoundRejected == 185_013 && plain.lowerBoundRejected == 185_013)
         #expect(parity.hits < plain.hits)
     }
 
@@ -579,6 +594,8 @@ struct BruteForceFilterTypeTests {
         func run<F: BruteForceFilter>(_ filter: F.Type) -> Int {
             var count = F.Parity.skipsOddPairs == filters.contains(.parity) ? 0 : 1
             for a in 1...40 {
+                let start = filters.contains(.lowerBound) ? firstPartner(of: a, minimum: 1) : 1
+                if F.Bound.start(of: a, minimum: 1) != start { count += 1 }
                 for b in 1...40 where F.Parity.allows(a, b) != filters.allowsParity(a, b) { count += 1 }
             }
             for value in SquareSum(0)...SquareSum(512) where F.Residue.allows(value) != filters.allowsSquareCandidate(value) {
@@ -588,7 +605,7 @@ struct BruteForceFilterTypeTests {
         }
     }
 
-    @Test("Alle vier Kombinationen entsprechen der Laufzeitreferenz",
+    @Test("Alle acht Kombinationen entsprechen der Laufzeitreferenz",
           arguments: FilterSet.combinations)
     func typesMatchRuntime(filters: FilterSet) throws {
         #expect(try BruteForceOptions.withFilter(filters.options, Mismatches(filters: filters)) == 0)

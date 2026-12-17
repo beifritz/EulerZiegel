@@ -6,6 +6,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 - CLI: `--version` gibt Core-Version, Build und Git-Stand aus; `--help` beginnt mit
   derselben Zeile.
+- Brute Force bietet die dynamische Unterkante als Option `lowerBound` an
+  (Standard `on`). Direkt und SidePairs zählen übersprungene Partner als
+  Kandidaten und weisen sie unter „Unterkante“ aus. Die vollständigen Optionen
+  ergeben neue Reihenkennungen. Ältere Reihen bleiben lesbar.
+
 - Im Scan ist die kleinste Kante unter „Lauf“ wie bei `--min-edge` editierbar.
   Die GUI weist auf Werte außerhalb von 1 bis zum ersten Bereichsstart hin.
 - Die DB-Verwaltung merkt sich die letzte Datei zum manuellen Wiederöffnen.
@@ -18,9 +23,6 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 - Der Bereichseditor verteilt das Blockraster nach der Bereichsgröße und gibt
   großen Kanten im Raster 1-2-5 mehr Platz. Beide Griffe nutzen den festen Balken
   als Bezugspunkt. Tests decken Skalen, Einrasten und Laufvorschläge ab.
-- Brute Force startet direkt und bei SidePairs an der ersten mathematisch
-  möglichen Partnerkante. Die Filterstatistik zählt ab dieser Grenze.
-  Suchvertrag, Ziegel und Tripelzählung bleiben unverändert.
 
 - Das Prüfskript für die dynamische Unterkante untersucht mit `--abstaende`
   beide Partnerrollen bis zur Core-Grenze und gleicht die Treffer mit SQLite ab.

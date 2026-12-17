@@ -47,7 +47,7 @@ protocol SearchHooks: SidePairReservation {
 
 /// Beobachtbare Schritte der Filterstatistik.
 enum FilterEvent: Int, CaseIterable {
-    case candidate, parityRejected, residueRejected, squareCheck, hit
+    case candidate, lowerBoundRejected, parityRejected, residueRejected, squareCheck, hit
     case scale, unusableScale, mask, rejectedMask, partner, largerPartner, rejectedPartner, pairCheck, pairHit
     case primitiveSkippedEdge, primitiveSkippedPair, primitiveSavedPairCheck, nonPrimitiveHit
 }

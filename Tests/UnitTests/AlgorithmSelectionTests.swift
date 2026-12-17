@@ -100,7 +100,7 @@ struct AlgorithmSelectionTests {
                     for filter in filters {
                         let config = try BrickSearchConfiguration(
                             from: bounds.0, to: bounds.1, algorithm: algorithm, mode: mode,
-                            options: filter.options, workers: workerCount, rangeSize: 71
+                            options: algorithm == .bruteForce ? filter.options : [:], workers: workerCount, rangeSize: 71
                         )
                         let result = try await searchAll(config)
                         #expect(result.bricks == reference)
@@ -231,8 +231,8 @@ struct CapabilityTests {
         let expected: [(BrickSearchAlgorithm, BrickSearchMode, [String], Set<BrickSearchAddOn>)] = [
             (.euclid, .direct, ["generator"], general.union([.tripletCount])),
             (.euclid, .sidePairs, ["generator"], general.union([.tripletCount, .sidePairCapacity, .filterStatistics])),
-            (.bruteForce, .direct, ["parity", "residues"], general.union([.filterStatistics])),
-            (.bruteForce, .sidePairs, ["parity", "residues"], general.union([.tripletCount, .sidePairCapacity, .filterStatistics])),
+            (.bruteForce, .direct, ["lowerBound", "parity", "residues"], general.union([.filterStatistics])),
+            (.bruteForce, .sidePairs, ["lowerBound", "parity", "residues"], general.union([.tripletCount, .sidePairCapacity, .filterStatistics])),
             (.gaussian, .direct, ["masks", "factors"], general.union([.tripletCount, .filterStatistics])),
             (.gaussian, .sidePairs, ["masks", "factors"], general.union([.tripletCount, .sidePairCapacity, .filterStatistics]))
         ]

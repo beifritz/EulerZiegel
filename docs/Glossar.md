@@ -47,10 +47,11 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - Ergebnisreihe: Suchweg, vollständige Optionen und globale Untergrenze (`BrickSearchContract.series`); Läufe derselben Reihe setzen einen Bestand fort, die Obergrenze darf wachsen.
 - Abdeckung: Abgeschlossene Bereiche größter Kanten (`BrickSearchCoverage`); Lücken ergeben sich aus diesen Grenzen, nicht aus einer Sortierung.
 - Lauf: Einzelne Ausführung mit Kennung, Profilname, Suchvertrag, Git-Stand des Builds (`EulerCore.gitRevision`), Start, Dauer und Status (`BrickSearchRun`); abgelegte Bereiche verweisen darauf.
+- Dynamische Unterkante (`lowerBound`): Brute Force überspringt vor der Paritätsprüfung mathematisch unmögliche Partner. Die Statistik zählt diese Paare als Kandidaten und unter „Unterkante“. Das Profilminimum `minEdge` gilt unabhängig davon.
 - Paritätsfilter (`parity`): Vermeidet bei Brute Force zwei ungerade Kanten; der direkte Weg verwendet Paritätsschritte, die Filterstatistik zählt die dabei übersprungenen Paare als Kandidat und Paritätsablehnung.
 - Residuenfilter (`residues`): Optionaler Modulo-16-Vorfilter für Brute Force, unabhängig von `parity` kombinierbar; anschließend folgt die exakte Quadratprüfung.
 
-- Filtertyp (Brute Force): `CombinedFilter<ParityRule, ResidueRule>`; je Kombination eine Spezialisierung der innersten Schleife. Auswahl einmal je Bereich über `BruteForceOptions.withFilter` mit einer `BruteForceFilterWork`.
+- Filtertyp (Brute Force): `CombinedFilter<LowerBoundRule, ParityRule, ResidueRule>`; je Kombination eine Spezialisierung der innersten Schleife. Auswahl einmal je Bereich über `BruteForceOptions.withFilter` mit einer `BruteForceFilterWork`.
 - Gauß-Strategie: `CombinedGaussian<GaussianMaskRule, FactorSource>`; Masken `HalfMasks` (Standard) oder `AllMasks`, Zerlegung `SieveFactors` (Standard) oder `TrialFactors`. Wahl über die Optionen `masks` und `factors`.
 - Euklid-Erzeugung (`PrimitiveLegPairSource`): `EuclidAllN` (m/n mit Paritäts- und ggT-Prüfung), `EuclidOddStep` (n in Zweierschritten, nur ggT), `BerggrenTree` (drei Matrizen ab (3, 4, 5), ohne ggT); Option `generator`.
 

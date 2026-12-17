@@ -435,12 +435,13 @@ struct FilterSet: OptionSet, Sendable, Hashable {
     let rawValue: UInt8
     static let parity = FilterSet(rawValue: 1)
     static let residues = FilterSet(rawValue: 2)
-    /// Alle vier Kombinationen.
-    static let combinations: [FilterSet] = [[], .parity, .residues, [.parity, .residues]]
+    static let lowerBound = FilterSet(rawValue: 4)
+    static let combinations = (UInt8(0)...7).map { FilterSet(rawValue: $0) }
 
-    /// Optionen `parity`/`residues` des Suchwegs.
+    /// Die Unterkante ist im Suchweg standardmäßig aktiv.
     var options: BrickSearchOptions {
         var options: BrickSearchOptions = [:]
+        options["lowerBound"] = contains(.lowerBound) ? "on" : "off"
         if contains(.parity) { options["parity"] = "on" }
         if contains(.residues) { options["residues"] = "on" }
         return options

@@ -132,7 +132,7 @@ public struct BrickSearchBatch: Sendable {
 ///
 /// Die Statistik verändert weder Filter noch Ergebnisse. Jeder Suchweg füllt nur seine Gruppe.
 ///
-/// **Brute Force:** `candidates == parityRejected + residueRejected + squareChecks`; bei
+/// **Brute Force:** `candidates == lowerBoundRejected + parityRejected + residueRejected + squareChecks`; bei
 /// SidePairs ist `hits − primitiveSkippedPairs` die Tripelzahl. Die Direktsuche überspringt Paritätsfälle per
 /// Schrittweite und zählt die übersprungenen Paare als Kandidat und Paritätsablehnung.
 ///
@@ -149,6 +149,8 @@ public struct BrickSearchBatch: Sendable {
 public struct BrickSearchFilterStatistics: Sendable, Equatable {
     /// Betrachtete Kantenpaare.
     public var candidates = 0
+    /// Zwischen Profilminimum und dynamischer Unterkante übersprungene Paare.
+    public var lowerBoundRejected = 0
     /// Vom Paritätsfilter verworfene Paare.
     public var parityRejected = 0
     /// Vom Residuenfilter verworfene Paare.
@@ -198,6 +200,7 @@ public struct BrickSearchFilterStatistics: Sendable, Equatable {
     public static func + (lhs: Self, rhs: Self) -> Self {
         var sum = lhs
         sum.candidates += rhs.candidates
+        sum.lowerBoundRejected += rhs.lowerBoundRejected
         sum.parityRejected += rhs.parityRejected
         sum.residueRejected += rhs.residueRejected
         sum.squareChecks += rhs.squareChecks

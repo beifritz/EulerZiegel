@@ -232,7 +232,7 @@ struct ProfileTests {
         ])
         #expect(options.configuration.selection == [10...300])
         #expect(options.configuration.path.id == "brute-force/direct")
-        #expect(CapabilityText.selectedOptions(options.profile) == "parity=on, residues=off")
+        #expect(CapabilityText.selectedOptions(options.profile) == "lowerBound=on, parity=on, residues=off")
         #expect(options.showAll)
     }
 
@@ -405,7 +405,7 @@ func sidePairCapacitySetting() throws {
 @Test("Fähigkeitstabelle und Hinweis auf wirkungslose Add-ons")
 func capabilityText() {
     let table = CapabilityText.table()
-    #expect(table.contains("| brute-force/direct | parity=off/on, residues=off/on | Filter | – | – | ja |"))
+    #expect(table.contains("| brute-force/direct | lowerBound=off/on, parity=off/on, residues=off/on | Filter | – | – | ja |"))
     #expect(table.contains("| gaussian/side-pairs | masks=half/all, factors=sieve/trial | schnell | ja | ja | ja |"))
     #expect(table.contains("| gaussian/direct (bevorzugt) | masks=half/all, factors=sieve/trial | schnell | ja | – | ja |"))
     #expect(table.contains("| euclid/side-pairs (bevorzugt) | generator=mn/mn-step/berggren | schnell | ja | ja | ja |"))

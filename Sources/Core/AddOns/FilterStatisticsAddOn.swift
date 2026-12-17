@@ -66,6 +66,7 @@ final class FilterCounter {
             let count = counts[event.rawValue]
             switch event {
             case .candidate: statistics.candidates = count
+            case .lowerBoundRejected: statistics.lowerBoundRejected = count
             case .parityRejected: statistics.parityRejected = count
             case .residueRejected: statistics.residueRejected = count
             case .squareCheck: statistics.squareChecks = count

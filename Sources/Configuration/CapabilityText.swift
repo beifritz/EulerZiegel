@@ -11,14 +11,14 @@ enum CapabilityText {
         "\(algorithm.rawValue)/\(mode.rawValue)"
     }
 
-    /// Optionsachsen eines Suchwegs, z. B. `parity=off/on, residues=off/on`.
+    /// Optionsachsen eines Suchwegs, z. B. `lowerBound=off/on, parity=off/on, residues=off/on`.
     /// - Parameter path: Suchweg.
     /// - Returns: Achsen mit zulässigen Werten; `–` ohne Achsen.
     static func axes(_ path: BrickSearchPath) -> String {
         path.options.isEmpty ? "–" : path.options.map { "\($0.key)=\($0.values.joined(separator: "/"))" }.joined(separator: ", ")
     }
 
-    /// Gewählte Optionen eines Profils mit Standards, z. B. `parity=on, residues=off`.
+    /// Gewählte Optionen eines Profils mit Standards, z. B. `lowerBound=on, parity=on, residues=off`.
     /// - Parameter profile: Laufprofil.
     /// - Returns: Optionen oder `–` ohne Achsen; bei ungültiger Auswahl die Rohwerte.
     static func selectedOptions(_ profile: RunProfile) -> String {

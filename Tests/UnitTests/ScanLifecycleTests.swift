@@ -360,7 +360,7 @@ func guiFilterStatistics() async throws {
     var first = BrickSearchFilterStatistics()
     first.candidates = 100; first.parityRejected = 25; first.residueRejected = 30; first.squareChecks = 45; first.hits = 2
     var second = BrickSearchFilterStatistics()
-    second.candidates = 60; second.squareChecks = 60; second.hits = 1
+    second.candidates = 60; second.lowerBoundRejected = 16; second.squareChecks = 44; second.hits = 1
     let model = ScanViewModel(batchSearch: { [first, second] _, deliver in
         await deliver(1...100, [], first, nil)
         await deliver(101...200, [], second, nil)
@@ -374,6 +374,8 @@ func guiFilterStatistics() async throws {
     model.profile.search.algorithm = .gaussian
     let path = try #require(model.progressPath)
     #expect(FilterStatisticsText.summary(total, for: path).contains("Kandidaten 160"))
+    #expect(total.lowerBoundRejected == 16)
+    #expect(FilterStatisticsText.summary(total, for: path).contains("Unterkante 16 (10"))
     let empty = ScanViewModel(batchSearch: { _, deliver in await deliver(1...200, [], nil, nil) })
     empty.profile.run.ranges = [.init(start: 1, end: 200)]
     empty.scan()
