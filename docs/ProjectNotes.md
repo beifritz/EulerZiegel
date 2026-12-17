@@ -53,6 +53,11 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
   und skalierten Ziegeln.
 - Prüfläufe mit langsamen Verfahren (Brute Force) brauchen kleine Bereiche; Prüfung
   großer abgelegter Bereiche in Teilstücken bei Bedarf klären.
+- Batch-Grenzen am Raster ausrichten [VI]: Fortsetzungen zerlegen Lücken heute ab deren
+  Anfang mit der aktuellen Bereichsgröße, abgelegte Bereiche werden dadurch unregelmäßig
+  (Reihe 1 in `dev.sqlite`: 1.271 Bereiche, Größen 10 … 2.000.000). Vorschlag: Grenzen auf
+  Vielfache der Bereichsgröße ab der Untergrenze legen; offen, wie Läufe mit anderer
+  Bereichsgröße einsortiert werden.
 - Entscheidung [VI]: Bis auf Weiteres nur SQLite. MariaDB (läuft auf dem NAS) erst als
   zweite Umsetzung von `BrickSearchStore`, wenn das Schema zur Ruhe gekommen ist.
 - Offen aus dem Speicherexperiment (`archive/datenspeicherung`): Handhabung großer

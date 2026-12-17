@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Bereichsbegriffe getrennt: Bereichsauswahl (was gerechnet wird), Batch
+  (Ausführungseinheit mit Bereichsgröße) und abgelegter Bereich (Einheit für Funde,
+  Abdeckung und Prüfung) im Glossar. Raster für Batch-Grenzen als offener Punkt vermerkt.
 - GUI: Scan mit Modus „Suche/Prüfung“. Prüfläufe wie `--check`/`--recheck` mit
   Reihenauswahl, Recheck-Schalter und optionaler Bereichseinschränkung; Ergebnis als
   Zähler und Tabelle abweichender Bereiche (`CheckResultsTable`), Ziegel bei Auswahl.
