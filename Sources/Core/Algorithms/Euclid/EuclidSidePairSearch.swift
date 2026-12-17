@@ -59,7 +59,9 @@ extension Euclid {
         private static func scan<H: SearchHooks>(minimum: Edge, largestEdges: ClosedRange<Edge>, primitives: [LegPair], hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
             var table = SidePairTable(range: largestEdges)
             for (index, pair) in primitives.enumerated() {
-                try hooks.step(index, of: primitives.count)
+                if index & 255 == 0 {
+                    try reportStep(index, of: primitives.count, hooks: hooks)
+                }
                 guard pair.high.value <= largestEdges.upperBound else { continue }
                 let first = (largestEdges.lowerBound - 1) / pair.high.value + 1
                 let last = largestEdges.upperBound / pair.high.value
@@ -80,6 +82,17 @@ extension Euclid {
             }
             table.countFilterSteps(hooks)
             return (hooks.finish(count: table.count), table.bricks)
+        }
+
+        /// Jeder Bereich durchläuft die ganze Paarliste. Die seltenere Meldung
+        /// bleibt außerhalb der Skalierschleife, der Abbruchtakt bleibt erhalten.
+        @inline(never)
+        private static func reportStep<H: SearchHooks>(_ index: Int, of total: Int, hooks: H) throws {
+            if index & 65_535 == 0 {
+                try hooks.step(index, of: total)
+            } else {
+                try hooks.checkpoint(index)
+            }
         }
 
         /// Primitive Paare einmal je Lauf, mit fester Abbruchprüfung.

@@ -1,7 +1,7 @@
 flowchart TD
     Init["SidePairTable(range:)<br/>Je größter Kante getrennte Listen für ungerade und gerade Partner"]
-    Source{"Paarerzeugung des Suchwegs<br/>hooks.step je Ausgangspaar bzw. Kante"}
-    Euclid["Euklid<br/>Primitive Paare skalieren, Grenzen prüfen<br/>Skalierungen mit Rest 2 modulo 4 auslassen<br/>Nur für Statistik ausgelassene Paare ab Untergrenze zählen"]
+    Source{"Paarerzeugung des Suchwegs<br/>Gauß und Brute Force: hooks.step je Kante"}
+    Euclid["Euklid<br/>hooks.step alle 65.536 Paare, sonst hooks.checkpoint<br/>Primitive Paare skalieren, Grenzen prüfen<br/>Skalierungen mit Rest 2 modulo 4 auslassen<br/>Nur für Statistik ausgelassene Paare ab Untergrenze zählen"]
     Brute["Brute Force<br/>Kanten mit Rest 2 modulo 4 auslassen<br/>Optional dynamische Unterkante wählen und übersprungene Partner zählen<br/>Partner prüfen, hooks.countFilter für Kandidaten und Prüfschritte<br/>Partner mit Rest 2 modulo 4 nicht eintragen"]
     Gaussian["Gauß<br/>Faktoren blockweise bestimmen, Kanten mit Rest 2 modulo 4 auslassen<br/>forEachPartner nutzt Teiler, unitäre Zerlegung und Masken<br/>countFilter je Skalierung, Maske, Partner<br/>Partner mit Rest 2 modulo 4 nicht eintragen"]
     Pair{"Weiteres zulässiges Paar?"}

@@ -8,6 +8,15 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-18 – Fortschrittsmeldungen bei Euklid SidePairs gebündelt
+
+Auf zehn Kernen sank die mittlere Release-Laufzeit mit Fortschritt bis
+100 Mio. von 46,216 auf 10,561 s. Ohne Fortschritt stieg sie von 10,585
+auf 11,105 s (je zwei Läufe). Der gemeinsame Fortschritt wird alle 65.536
+Paare aktualisiert, der Abbruch weiter alle 256 Paare geprüft.
+Alle Fundlisten und Tripelzahlen stimmten je Obergrenze überein.
+[Diagnose, Varianten und Messskript](Experimente/EuclidFortschritt.md)
+
 ## 2026-12-18 – Fortschrittskosten bei Euklid SidePairs [VI]
 
 CLI-Einzelmessungen in Release auf MacBookPro18,1, macOS 27.2.1, jeweils
