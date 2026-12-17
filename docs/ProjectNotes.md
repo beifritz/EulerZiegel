@@ -15,32 +15,6 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
-### Core – Fortschrittskosten bei Euklid SidePairs untersuchen [VI]
-
-**Ziel**
-
-Die Mehrzeit von 33,509 s mit Fortschritt reproduzieren und erklären.
-[Messpaare vom 18.12.2026](Forschungslog.md) und die bekannten
-[Laufzeitniveaus](Experimente/EuclidSidePairsLaufzeitniveaus.md) berücksichtigen.
-
-**Vorgehen**
-
-1. In Release mit `--profile Profiles/Misc/100mil-Release.json --tune` jeweils
-   `--progress off` und `--progress on` mehrfach in wechselnder Reihenfolge messen.
-   Git-Stand, Paketgröße und Streuung festhalten.
-2. Mit 1, 2, 5 und 10 Workern bei fester Paketgröße 100.000 wiederholen.
-   Vorbereitung und Suche getrennt betrachten. Gauß direkt und Euklid direkt
-   als Gegenproben heranziehen.
-3. Position und Häufigkeit der Fortschrittsmeldungen sowie Wartezeiten an der
-   gemeinsamen Sperre prüfen. Erst nach Eingrenzung der Ursache gegebenenfalls
-   lokal gebündelte Meldungen auf einem Experimentbranch testen.
-
-**Prüfung**
-
-Vollständige Ziegellisten und Tripelzahlen vergleichen. Bei Änderungen
-Fortschrittsanzeige und Abbruch prüfen. Für reguläre Hotpath-Vergleiche
-bleibt der Fortschritt eingeschaltet.
-
 ## Backlog
 
 ### GUI

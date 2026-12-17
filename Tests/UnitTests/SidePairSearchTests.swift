@@ -421,6 +421,32 @@ struct SearchHookTests {
         }
     }
 
+    @Test("Euklid SidePairs bündelt Fortschritt und meldet den Abschluss")
+    func euclidProgressCadence() throws {
+        let configuration = try EulerCore.Configuration(from: 1, to: 4, algorithm: .euclid, mode: .sidePairs)
+        // Paar außerhalb des Teilbereichs hält den Test unabhängig von der Ziegelsuche.
+        let primitives = Array(repeating: LegPair(high: 4, low: 3), count: 131_072)
+        let fractions = Fractions()
+        let hooks = AddOns.RuntimeHooks(progress: { fractions.values.append($0) })
+        _ = try Euclid.SidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 1...3,
+                                                     primitives: primitives, hooks: hooks)
+        #expect(fractions.values == [0, 0.5, 1])
+    }
+
+    @Test("Euklid SidePairs prüft Abbruch zwischen zwei Fortschrittsmeldungen")
+    func euclidCancellationBetweenReports() async throws {
+        let configuration = try EulerCore.Configuration(from: 1, to: 4, algorithm: .euclid, mode: .sidePairs)
+        let task = Task {
+            let hooks = AddOns.RuntimeHooks(progress: { fraction in
+                if fraction == 0 { withUnsafeCurrentTask { $0?.cancel() } }
+            })
+            let primitives = Array(repeating: LegPair(high: 4, low: 3), count: 257)
+            _ = try Euclid.SidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 1...3,
+                                                         primitives: primitives, hooks: hooks)
+        }
+        await #expect(throws: CancellationError.self) { try await task.value }
+    }
+
     @Test("Alle Hook-Varianten liefern dieselben Ziegel", arguments: configurations)
     func variantsMatch(configuration: EulerCore.Configuration) throws {
         try checkVariants(Self.path(of: configuration), configuration)
