@@ -160,9 +160,13 @@ private let usage = """
 
     """
 
-/// Version des Core mit Git-Stand des Builds, z. B. `eulerziegel 0.8.0 (12), v0.8.0-3-g1234abcd5678`.
+/// Anwendung und eingebetteter Core mit ihren jeweiligen Buildnummern und gemeinsamem Git-Stand.
 private var versionLine: String {
-    "eulerziegel \(EulerCore.version)" + (EulerCore.gitRevision.map { ", \($0)" } ?? "")
+    let info = Bundle.main.infoDictionary
+    let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+    let build = info?["CFBundleVersion"] as? String ?? "?"
+    let revision = EulerCore.gitRevision.map { ", \($0)" } ?? ""
+    return "eulerziegel \(version) (\(build)), Core \(EulerCore.version)\(revision)"
 }
 
 private func writeOutput(_ message: String) {

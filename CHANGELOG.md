@@ -2,7 +2,11 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
-## [Unreleased]
+## [0.11.0] - 2026-12-17
+
+- [VI] Anwendung 0.11.0 (Build 16), Core 0.10.0 (Build 15). Beide Versionslinien
+  und Buildnummern werden getrennt geführt. `--version` und `--help` nennen beide
+  sowie den gemeinsamen Git-Stand. Die Datenbank speichert weiterhin die Core-Version.
 
 - [VI] GUI: Prüfbereiche werden ab 1 nach aufsteigenden Kanten nummeriert.
   Auswahl über Regler, Nummern, Anzahl oder Liste. Der Prüfer stimmt Worker und
