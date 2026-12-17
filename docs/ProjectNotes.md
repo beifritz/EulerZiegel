@@ -43,17 +43,13 @@ bleiben unverändert. Nur bewiesene Schranken als Suchfilter erproben.
 
 **Vorgehen**
 
-1. **Skalierungsfaktor der dritten Fläche.** Bei zwei primitiven Flächen prüfen,
-   ob der ggT der beiden geraden Kanten immer durch 120 teilbar ist. Die Faktoren
-   8, 3 und 5 einzeln untersuchen. Für jeden Faktor einen Beweis oder einen
-   konkreten Gegenbeispiel-Ziegel suchen.
-2. **Abstand zur Flächendiagonale.** Für die größte Kante `a` und die kleinste
+1. **Abstand zur Flächendiagonale.** Für die größte Kante `a` und die kleinste
    Kante `c` den Abstand der Flächendiagonale zu `a` untersuchen. Bei geradem
    `a` und ungeradem `c` den Abstand 1 prüfen (beobachtetes Minimum 3).
    Bei ungeradem `a` die geraden Abstände 2 bis 12 prüfen (Minimum 14).
    Gezielt nach einer passenden mittleren Kante `b` suchen. Gesondert klären,
    ob eine Schranke für `c` auch für das Paar `(a, b)` gilt.
-3. **Dynamische Unterkante messen.** Bei Brute Force direkt und SidePairs die
+2. **Dynamische Unterkante messen.** Bei Brute Force direkt und SidePairs die
    bisherige Schleifengrenze mit der allgemeinen und der paritätsabhängigen
    Schranke vergleichen. Die direkte Gegenprobe muss auch skalierte Ziegel
    erfassen. Bei Euklid und Gauß prüfen, ob sich vor der Paarerzeugung Arbeit

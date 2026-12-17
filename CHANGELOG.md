@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Für Ziegel mit zwei primitiven Flächen ist die Teilbarkeit des dritten
+  Skalierungsfaktors durch 120 bewiesen. Die Flächenanalyse prüft diese Regel.
+
 - Die Untersuchung zur dynamischen Unterkante dokumentiert sichere Grenzen je
   Partnerparität und zählt entfallende Brute-Force-Kandidaten außerhalb des Core.
 

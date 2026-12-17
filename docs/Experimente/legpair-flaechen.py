@@ -33,6 +33,8 @@ def analyse(bricks):
             raise ValueError(f"Gemeinsamer Teiler der Faktoren {scales} in {brick}")
         distribution[scales.count(1)] += 1
         if scales.count(1) == 2:
+            if max(scales) % 120:
+                raise ValueError(f"Teilbarkeit durch 120 verletzt: {brick}, {scales}")
             special.append((*brick, *scales))
 
     total = sum(pairs.values())
