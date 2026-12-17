@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Die Auswertung `docs/Experimente/legpair-flaechen.py` bestimmt die drei
+  Flächenpaare je gespeichertem Ziegel, ihre Grundformen und Skalierungsfaktoren
+  außerhalb der Suche. Der Tripelzähler bleibt unverändert.
+
 - Im Scan lassen sich Profil, Core und Ziegelliste einzeln einklappen und
   über Trenner in der Höhe anpassen. Die Profilkarten und der Fortschrittsbalken
   nutzen die verfügbare Breite. Das App-Fenster lässt sich bis auf eine
