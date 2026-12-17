@@ -9,9 +9,10 @@ struct ScanView: View {
     @State private var isImporting = false
     @State private var isExporting = false
     @State private var exportItem: ProfileExport?
+    @State private var layout = ScanPaneLayout()
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("EulerZiegel")
                     .font(.title)
@@ -30,33 +31,23 @@ struct ScanView: View {
                 #endif
             }
 
-            ProfileEditor(viewModel: viewModel, storeURL: storeViewModel.storeURL)
-                .disabled(viewModel.isScanning)
-
-            HStack {
-                Button("Profil laden…") { isImporting = true }
-                Button("Profil speichern…") {
-                    do {
-                        exportItem = ProfileExport(data: try RunProfileStore.encode(viewModel.makeProfile()))
-                        isExporting = true
-                    } catch {
-                        viewModel.errorMessage = error.localizedDescription
+            GeometryReader { geometry in
+                let height = geometry.size.height
+                VStack(spacing: 0) {
+                    ForEach(ScanPane.allCases, id: \.self) { pane in
+                        paneHeader(pane)
+                        paneContent(pane)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                            .frame(height: layout.height(of: pane, in: height))
+                            .clipped()
+                            .allowsHitTesting(layout.isOpen(pane))
+                            .accessibilityHidden(!layout.isOpen(pane))
+                        if pane != .bricks {
+                            separator(after: pane, height: height)
+                        }
                     }
+                    Spacer(minLength: 0)
                 }
-            }
-            .disabled(viewModel.isScanning)
-
-            Divider()
-            ScanStatus(viewModel: viewModel)
-
-            BrickResultsTable(
-                rows: viewModel.rows,
-                selectedBrick: $viewModel.selectedBrick,
-                sortOrder: $viewModel.sortOrder,
-                isScanning: viewModel.isScanning
-            )
-            if let brick = viewModel.selectedBrick {
-                BrickDetails(row: BrickRow(brick: brick))
             }
 
             Button(viewModel.isScanning ? "Stop" : "Scan") {
@@ -100,6 +91,178 @@ struct ScanView: View {
             Text(viewModel.errorMessage ?? "")
         }
     }
+
+    private func paneHeader(_ pane: ScanPane) -> some View {
+        HStack {
+            Button {
+                layout.toggle(pane)
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: layout.isOpen(pane) ? "chevron.down" : "chevron.right")
+                        .frame(width: 14)
+                    Text(pane.title).font(.headline)
+                    Spacer()
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(layout.isOpen(pane) ? Text("Ausgeklappt") : Text("Eingeklappt"))
+            if pane == .profile && layout.isOpen(pane) {
+                profileActions
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(height: ScanPaneLayout.headerHeight)
+        .background(.quaternary, in: RoundedRectangle(cornerRadius: 7))
+    }
+
+    private var profileActions: some View {
+        HStack {
+            Button("Profil laden…") { isImporting = true }
+            Button("Profil speichern…") {
+                do {
+                    exportItem = ProfileExport(data: try RunProfileStore.encode(viewModel.makeProfile()))
+                    isExporting = true
+                } catch {
+                    viewModel.errorMessage = error.localizedDescription
+                }
+            }
+        }
+        .disabled(viewModel.isScanning)
+    }
+
+    @ViewBuilder
+    private func paneContent(_ pane: ScanPane) -> some View {
+        switch pane {
+        case .profile:
+            ProfileEditor(viewModel: viewModel, storeURL: storeViewModel.storeURL)
+                .disabled(viewModel.isScanning)
+        case .core:
+            ScrollView {
+                ScanStatus(viewModel: viewModel)
+                    .padding(10)
+            }
+        case .bricks:
+            HStack(alignment: .top, spacing: 12) {
+                BrickResultsTable(
+                    rows: viewModel.rows,
+                    selectedBrick: $viewModel.selectedBrick,
+                    sortOrder: $viewModel.sortOrder,
+                    isScanning: viewModel.isScanning,
+                    minimumTableHeight: 60
+                )
+                if let brick = viewModel.selectedBrick {
+                    BrickDetails(row: BrickRow(brick: brick))
+                        .frame(maxWidth: 350)
+                }
+            }
+            .padding(.top, 6)
+        }
+    }
+
+    @ViewBuilder
+    private func separator(after pane: ScanPane, height: CGFloat) -> some View {
+        if let next = layout.neighbor(after: pane) {
+            ScanDivider { delta in
+                layout.resize(pane, next, by: delta, in: height)
+            }
+        } else {
+            Color.clear.frame(height: ScanPaneLayout.separatorHeight)
+        }
+    }
+
+}
+
+private enum ScanPane: CaseIterable {
+    case profile, core, bricks
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .profile: "Profil"
+        case .core: "Core"
+        case .bricks: "Ziegelliste"
+        }
+    }
+
+    var minimum: CGFloat {
+        switch self {
+        case .profile, .core: 80
+        case .bricks: 120
+        }
+    }
+}
+
+/// Verteilt die freie Höhe nach Anteilen. Eingeklappte Bereiche behalten ihren Anteil
+/// für das nächste Öffnen, während die übrigen den frei gewordenen Platz nutzen.
+private struct ScanPaneLayout {
+    static let headerHeight: CGFloat = 34
+    static let separatorHeight: CGFloat = 12
+    private var collapsed: Set<ScanPane> = []
+    private var weights: [ScanPane: CGFloat] = [.profile: 0.46, .core: 0.22, .bricks: 0.32]
+
+    func isOpen(_ pane: ScanPane) -> Bool { !collapsed.contains(pane) }
+
+    mutating func toggle(_ pane: ScanPane) {
+        collapsed.formSymmetricDifference([pane])
+    }
+
+    func neighbor(after pane: ScanPane) -> ScanPane? {
+        guard isOpen(pane) else { return nil }
+        return ScanPane.allCases.drop(while: { $0 != pane }).dropFirst().first(where: isOpen)
+    }
+
+    private func scale(in height: CGFloat) -> CGFloat {
+        let open = ScanPane.allCases.filter(isOpen)
+        let available = height - 3 * Self.headerHeight - 2 * Self.separatorHeight
+        let extra = available - open.reduce(0) { $0 + $1.minimum }
+        let total = open.reduce(0) { $0 + weights[$1, default: 0] }
+        return total > 0 ? max(0, extra) / total : 0
+    }
+
+    func height(of pane: ScanPane, in height: CGFloat) -> CGFloat {
+        guard isOpen(pane) else { return 0 }
+        return pane.minimum + weights[pane, default: 0] * scale(in: height)
+    }
+
+    /// Verschiebt ausschließlich die Grenze zwischen zwei offenen Bereichen.
+    mutating func resize(_ upper: ScanPane, _ lower: ScanPane, by delta: CGFloat, in height: CGFloat) {
+        let factor = scale(in: height)
+        guard factor > 0 else { return }
+        let amount = min(weights[lower, default: 0] - 0.001, max(0.001 - weights[upper, default: 0], delta / factor))
+        weights[upper, default: 0] += amount
+        weights[lower, default: 0] -= amount
+    }
+}
+
+/// Relative Mausbewegung im Fenster, unabhängig vom wandernden Trenner.
+private struct ScanDivider: View {
+    let move: (CGFloat) -> Void
+    @State private var previous: CGFloat = 0
+    @State private var hovering = false
+
+    var body: some View {
+        ZStack {
+            Divider()
+            Capsule()
+                .fill(hovering ? Color.accentColor : Color.secondary)
+                .frame(width: 42, height: 4)
+        }
+        .frame(height: ScanPaneLayout.separatorHeight)
+        .contentShape(Rectangle())
+        .onHover { hovering = $0 }
+        .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
+            .onChanged { value in
+                move(value.translation.height - previous)
+                previous = value.translation.height
+            }
+            .onEnded { _ in previous = 0 })
+        .help("Ziehen, um die Bereichshöhe zu ändern")
+        .accessibilityElement()
+        .accessibilityLabel("Bereichshöhe")
+        .accessibilityAdjustableAction { direction in
+            move(direction == .increment ? 24 : -24)
+        }
+    }
 }
 
 /// Begrenzt laufende Statusaktualisierungen auf diesen Ansichtsbereich.
@@ -108,7 +271,7 @@ private struct ScanStatus: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            RunActivityView(snapshot: viewModel.phaseProgress, path: viewModel.progressPath,
+            RunActivityView(expandsProgress: true, snapshot: viewModel.phaseProgress, path: viewModel.progressPath,
                             isRunning: viewModel.isScanning,
                             elapsed: viewModel.isScanning || !viewModel.resultDescription.isEmpty ? viewModel.elapsed : nil) {
                 RunActivityRow(label: "Ziegel", value: (viewModel.isScanning ? viewModel.receivedBrickCount : viewModel.brickCount).formatted())
@@ -192,11 +355,35 @@ private struct ProfileEditor: View {
     }
 
     var body: some View {
-        Form {
-            Section("Profil") {
-                TextField("Profilname", text: $viewModel.profile.name)
-                TextField("Notiz", text: $viewModel.profile.note, axis: .vertical)
-                    .lineLimit(2...5)
+        ScrollView {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 540), spacing: 12, alignment: .top)], spacing: 12) {
+                ForEach(sections: sections) { section in
+                    GroupBox {
+                        Form { section.content }
+                            .formStyle(.columns)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(6)
+                    } label: {
+                        section.header
+                    }
+                }
+            }
+            .padding(10)
+        }
+        .textFieldStyle(.roundedBorder)
+    }
+
+    private var sections: some View {
+        Group {
+            Section("Profildaten") {
+                LabeledContent("Profilname") {
+                    TextField("Profilname", text: $viewModel.profile.name).labelsHidden()
+                }
+                LabeledContent("Notiz") {
+                    TextField("Notiz", text: $viewModel.profile.note, axis: .vertical)
+                        .labelsHidden()
+                        .lineLimit(2...5)
+                }
             }
             SearchPathSection(search: $viewModel.profile.search)
             Section("Lauf") {
@@ -243,8 +430,6 @@ private struct ProfileEditor: View {
                 }
             }
         }
-        .formStyle(.grouped)
-        .textFieldStyle(.roundedBorder)
     }
 
     /// Bedienelement eines Add-ons aus dem Katalog: Schalter oder Zahlenfeld.
@@ -254,7 +439,10 @@ private struct ProfileEditor: View {
         case .toggle(let keyPath):
             Toggle(descriptor.guiLabel, isOn: $viewModel.profile.addOns[dynamicMember: keyPath])
         case .count(let keyPath):
-            TextField(descriptor.guiLabel, value: $viewModel.profile.addOns[dynamicMember: keyPath], format: .number)
+            LabeledContent(descriptor.guiLabel) {
+                TextField(descriptor.guiLabel, value: $viewModel.profile.addOns[dynamicMember: keyPath], format: .number)
+                    .labelsHidden()
+            }
         }
     }
 
@@ -273,7 +461,6 @@ private struct ProfileEditor: View {
         }
     }
 
-    /// Bindung an den Wert einer Achse; ohne Auswahl gilt der Standard.
 }
 
 /// Übergibt bereits validierte JSON-Daten an den systemeigenen Speicherdialog.
@@ -287,6 +474,7 @@ private struct ProfileExport: Transferable {
 
 #Preview {
     ScanView(viewModel: ScanViewModel(), storeViewModel: StoreViewModel())
+        .frame(width: 1100, height: 900)
 }
 
 #Preview("Ergebnisse und Details") {
@@ -295,6 +483,7 @@ private struct ProfileExport: Transferable {
         await deliver(profile.run.span, bricks, nil, nil)
     })
     ScanView(viewModel: model, storeViewModel: StoreViewModel())
+        .frame(width: 760, height: 620)
         .task {
             model.scan()
             await model.scanTask?.value

@@ -7,6 +7,7 @@ struct BrickResultsTable: View {
     @Binding var selectedBrick: Brick?
     @Binding var sortOrder: [KeyPathComparator<BrickRow>]
     var isScanning = false
+    var minimumTableHeight: CGFloat = 180
     @State private var pageIndex = 0
 
     var body: some View {
@@ -23,7 +24,7 @@ struct BrickResultsTable: View {
                     Text(row.c.formatted()).monospacedDigit()
                 }
             }
-            .frame(minHeight: 180)
+            .frame(minHeight: minimumTableHeight)
             .overlay {
                 if rows.isEmpty && !isScanning {
                     Text("Keine Ergebnisse")

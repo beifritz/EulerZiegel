@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Im Scan lassen sich Profil, Core und Ziegelliste einzeln einklappen und
+  über Trenner in der Höhe anpassen. Die Profilkarten und der Fortschrittsbalken
+  nutzen die verfügbare Breite. Das App-Fenster lässt sich bis auf eine
+  Mindestgröße von 960 × 620 Punkten verkleinern.
+
 - GUI: Scan-Einstellungen als gruppiertes Formular mit eigenem Abschnitt „Bereiche“. [VI]
   Entscheidung: Bereichsliste mit Anlegen/Entfernen, logarithmischer Doppelregler
   (1 … `EulerCore.maximumEdge`) mit Start/Ende-Feldern und umschaltbarem Raster

@@ -10,6 +10,8 @@ private let runActivityLabelWidth: CGFloat = 130
 /// an der Core-Laufzeit, darunter Batches und Laufzeit, dann der Ergebnisblock des Aufrufers
 /// aus `RunActivityRow`s. Unbekannte Werte zeigen „–“, damit beim Laufen nichts springt.
 struct RunActivityView<Result: View>: View {
+    /// Im Scan nimmt die Fortschrittsspalte die verfügbare Breite ein.
+    var expandsProgress = false
     /// Momentaufnahme des Core; nil ohne Fortschritts-Add-on oder vor dem ersten Lauf.
     let snapshot: BrickSearchProgress.Snapshot?
     /// Suchweg des Laufs; liefert die Phasennamen.
@@ -58,7 +60,7 @@ struct RunActivityView<Result: View>: View {
                 HStack {
                     ProgressView(value: snapshot?.searchFraction ?? 0)
                         .progressViewStyle(.linear)
-                        .frame(width: 160)
+                        .frame(minWidth: 100, idealWidth: 160, maxWidth: expandsProgress ? .infinity : 160)
                     Text(percent(snapshot.map(\.searchFraction)))
                         .frame(width: 44, alignment: .trailing)
                 }
@@ -77,9 +79,8 @@ struct RunActivityView<Result: View>: View {
                     .gridCellColumns(2)
             }
         }
-        // Eigenbreite: sonst verteilt das Raster Restbreite auf die Spalten und die
-        // Werte stehen nicht mehr bündig mit den Ergebniszeilen.
-        .fixedSize(horizontal: true, vertical: false)
+        // Im Prüf-Sheet behält das Raster seine kompakte Eigenbreite.
+        .fixedSize(horizontal: !expandsProgress, vertical: false)
     }
 
     private var preparationStatus: String {

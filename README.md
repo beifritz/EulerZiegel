@@ -156,7 +156,12 @@ die gespeicherten Einzeleinstellungen bleiben erhalten.
 
 Im Scheme `EulerZiegelApp` die App starten; `EulerZiegelApp (Release)` startet
 sie mit der optimierten Release-Konfiguration. In der Seitenleiste ist „Scan“
-vorausgewählt. Rechts erscheinen das Suchformular und die Ergebnisse.
+vorausgewählt. Die drei Bereiche „Profil“, „Core“ und „Ziegelliste“ teilen sich
+die verfügbare Fensterhöhe. Die Kopfzeile klappt den jeweiligen Bereich ein oder
+aus. Die Griffe zwischen geöffneten Bereichen lassen sich nach oben und unten
+ziehen. „Scan“ und „Stop“ bleiben auch bei eingeklappten Bereichen erreichbar.
+Bei genügend Breite stehen die Profilkarten nebeneinander. Die Auswahl eines
+Ziegels zeigt seine Details rechts neben der Tabelle.
 
 In den Bereichen „Reihen“, „Läufe“, „Ziegel“ und „DB-Stats“ lässt sich über
 „Datenbank öffnen…“ eine vorhandene `.sqlite`-Datei auswählen.

@@ -155,7 +155,10 @@ struct EdgeRangeEditor: View {
             Text("1 … \(EdgeScale.maximum.formatted())").font(.caption).foregroundStyle(.secondary)
         }
         // Bereiche auch als Text wie bei `--ranges`; ungültige Eingaben werden verworfen.
-        TextField("Als Text", value: $ranges, format: RunProfile.EdgeRangeListFormat(), prompt: Text("1-1000,5001-6000"))
+        LabeledContent("Als Text") {
+            TextField("Als Text", value: $ranges, format: RunProfile.EdgeRangeListFormat(), prompt: Text("1-1000,5001-6000"))
+                .labelsHidden()
+        }
     }
 
     /// Neuer Bereich direkt hinter dem letzten, eine Bereichsgröße lang.

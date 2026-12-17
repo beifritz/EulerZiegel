@@ -66,7 +66,7 @@ private struct AppNavigationView: View {
             }
         }
         .onChange(of: storeViewModel.storeURL) { viewModel.storesResults = false }
-        .frame(minWidth: 1980, minHeight: 1320)
+        .frame(minWidth: 960, idealWidth: 1320, minHeight: 620, idealHeight: 960)
     }
 }
 #endif
