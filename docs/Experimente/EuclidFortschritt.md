@@ -100,3 +100,48 @@ an und 19,144 s aus. Die kompletten Listen und Tripelzahlen stimmten
 für jede Obergrenze in allen Varianten und Gegenproben überein. Bei 100 Mio.
 waren es 1.884 Ziegel und 231.918.559 Tripel, bei 10 Mio. 704 Ziegel und
 20.107.366 Tripel. Keine separaten GUI-Zeitmessungen.
+
+## Folgeexperiment am 18.12.2026 – Meldebudget im Hook
+
+Vergleich mit `edc6f53` (Variante C) auf demselben Rechner. Der Suchweg
+meldet nur noch Index und Schrittzahl. `RuntimeHooks` prüft weiterhin alle
+256 Schritte den Abbruch. Bei aktiviertem Fortschritt berechnet
+`AddOns.Progress` beim ersten Schritt je Paket die Bitmaske für höchstens
+256 Zwischenstände. Das entspricht zusammen mit dem Abbruchtakt einem
+Abstand von mindestens 256, aufgerundet zur nächsten passenden Zweierpotenz.
+Die Abschlussmeldung ist davon unabhängig. Die Maske gehört jeweils einem
+synchron bearbeiteten Paket, es gibt keine zusätzliche gemeinsame Sperre.
+
+[Messskript](EuclidFortschritt.py) wie oben mit demselben neuen Messordner
+und den Kennungen `vorher` und `budget` ausführen. Euklid SidePairs,
+100 Mio. Kanten, zehn Worker, 1.000 Pakete zu 100.000 Kanten. Dauer in Sekunden.
+
+| Variante | Aus 1 | An 1 | An 2 | Aus 2 |
+|---|---:|---:|---:|---:|
+| C, fester Abstand 65.536 | 10,769 | 10,766 | 10,826 | 10,446 |
+| Hook, hier Abstand 131.072 | 10,620 | 10,755 | 10,072 | 10,051 |
+
+| Worker bei 10 Mio. | C aus | C an | Hook aus | Hook an |
+|---:|---:|---:|---:|---:|
+| 1 | 1,981 | 1,982 | 1,936 | 1,878 |
+| 2 | 1,202 | 1,246 | 1,229 | 1,177 |
+| 5 | 0,720 | 0,720 | 0,662 | 0,663 |
+| 10 | 0,549 | 0,546 | 0,511 | 0,522 |
+
+Gegenproben mit `--ranges 1-N --algo A --mode M --workers 10 --range-size 100000 --all --progress on`
+und Standardoptionen. Je Suchweg Reihenfolge C, Hook, Hook, C.
+Bei Brute Force ergibt sich nur ein Paket. Alle Zeiten in Sekunden.
+
+| Suchweg | N | C 1 | Hook 1 | Hook 2 | C 2 |
+|---|---:|---:|---:|---:|---:|
+| Gauß direkt | 10.000.000 | 0,802 | 0,711 | 0,672 | 0,689 |
+| Gauß SidePairs | 10.000.000 | 0,919 | 0,905 | 0,853 | 0,932 |
+| Euklid direkt | 2.000.000 | 2,384 | 2,357 | 2,400 | 2,404 |
+| Brute Force direkt | 30.000 | 0,689 | 0,691 | 0,689 | 0,688 |
+| Brute Force SidePairs | 30.000 | 0,383 | 0,385 | 0,384 | 0,384 |
+
+Die vollständigen Listen und alle ausgegebenen Tripelzahlen stimmen je
+Vergleich überein. Mit Fortschritt bei 100 Mio. betrug der Mittelwert
+10,796 s für C und rund 10,414 s für den Hook. Die wenigen Wiederholungen
+belegen keinen Geschwindigkeitsgewinn. Sie zeigen keine Rückkehr der
+hohen Fortschrittskosten. Der gemeinsame Hook ersetzt die Sonderregel.

@@ -304,9 +304,10 @@ der Suchweg (`EulerCore.Path.preparationPhase`/`searchPhase`, z. B. „Skalieren
 Suchen“ bei Euklid SidePairs). Die Phasenwerte
 mitteln die Anteile aller Bereiche gleichgewichtet, auch noch nicht gestartete Bereiche
 zählen als null. Die Rückmeldungen erfolgen gebündelt aus äußeren Schleifen; die Werte
-sind keine Zeitprognose. Euklid SidePairs meldet den Stand alle 65.536
-primitiven Paare und bei Bereichsabschluss. Die Abbruchprüfung bleibt bei
-jedem 256. Paar. Ein vollständig abgeschlossener Bereich zählt separat.
+sind keine Zeitprognose. Die Hooks prüfen den Abbruch alle 256 äußeren Schritte.
+Das Fortschritts-Add-on bestimmt aus der Schrittzahl jedes Arbeitspakets
+einen eigenen Abstand (Zweierpotenz, mindestens 256 Schritte). Es meldet
+höchstens 256 Zwischenstände je Paket und immer den Abschluss. Ein vollständig abgeschlossener Bereich zählt separat.
 Scan und Prüf-Sheet zeigen Phasen, Laufzeit, Suchfortschritt und erledigte Bereiche.
 Unter 100 Bereichen stehen volle Kreise für abgeschlossene, gedimmte für aktive und
 leere für geplante Bereiche. Ab 100 entfällt die Kreisreihe. Ohne Fortschritts-Add-on

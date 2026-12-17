@@ -13,7 +13,7 @@ extension AddOns {
     /// dafür gibt es eigene Hook-Typen wie `AddOns.FilterCountingHooks`.
     struct RuntimeHooks: SearchHooks {
         let cancellation: AddOns.Cancellation
-        let progress: AddOns.Progress
+        let progress: AddOns.Progress?
         let tripletCount: AddOns.TripletCount
         let sidePairCapacity: AddOns.SidePairCapacity
 
@@ -25,7 +25,7 @@ extension AddOns {
         ///   - sidePairCapacity: Reservierte Plätze je neu belegter Zeile.
         init(cancellation: Bool = true, progress: ((Double) -> Void)? = nil, tripletCount: Bool = true, sidePairCapacity: Int = 0) {
             self.cancellation = AddOns.Cancellation(isOn: cancellation)
-            self.progress = AddOns.Progress(report: progress)
+            self.progress = progress.map(AddOns.Progress.init)
             self.tripletCount = AddOns.TripletCount(isOn: tripletCount)
             self.sidePairCapacity = AddOns.SidePairCapacity(capacity: sidePairCapacity)
         }
@@ -44,7 +44,7 @@ extension AddOns {
         @inline(__always) func step(_ offset: Int, of total: Int) throws {
             guard offset & 255 == 0 else { return }
             try cancellation.check()
-            progress.step(offset, of: total)
+            progress?.step(offset, of: total)
         }
 
         @inline(__always) func checkpoint(_ index: Int) throws {
@@ -58,7 +58,7 @@ extension AddOns {
         }
 
         func finish(count: Int) -> Int? {
-            progress.finish()
+            progress?.finish()
             return tripletCount.result(count)
         }
 
