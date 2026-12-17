@@ -7,8 +7,8 @@ import Testing
 struct SelectionTests {
     /// Ein Fall: globale Grenzen, Auswahl und Suchweg mit Optionen.
     struct Case: CustomTestStringConvertible, Sendable {
-        let path: BrickSearch.Path
-        let options: BrickSearch.Options
+        let path: EulerCore.Path
+        let options: EulerCore.Options
         let edges: ClosedRange<Edge>
         let selection: [ClosedRange<Edge>]
 
@@ -18,7 +18,7 @@ struct SelectionTests {
     }
 
     /// Alle Suchwege mit allen Optionskombinationen, je mit Untergrenze 1 und 44.
-    static let cases: [Case] = BrickSearch.Path.all.flatMap { path in
+    static let cases: [Case] = EulerCore.Path.all.flatMap { path in
         // Die direkte Brute Force wächst kubisch; ein kleinerer Bereich hält die Testlaufzeit gering.
         let upper = path.algorithm == .bruteForce && path.mode == .direct ? 700 : 1_000
         return SearchHookTests.optionCombinations(path.options).flatMap { options in
@@ -29,9 +29,9 @@ struct SelectionTests {
 
     @Test("Auswahl liefert genau die Ziegel des Gesamtlaufs in diesen Bereichen", arguments: cases)
     func selectionMatchesFullRun(_ test: Case) async throws {
-        let full = try BrickSearch.Configuration(from: test.edges.lowerBound, to: test.edges.upperBound,
+        let full = try EulerCore.Configuration(from: test.edges.lowerBound, to: test.edges.upperBound,
                                                 algorithm: test.path.algorithm, mode: test.path.mode, options: test.options)
-        let selected = try BrickSearch.Configuration(from: test.edges.lowerBound, to: test.edges.upperBound,
+        let selected = try EulerCore.Configuration(from: test.edges.lowerBound, to: test.edges.upperBound,
                                                     algorithm: test.path.algorithm, mode: test.path.mode, options: test.options,
                                                     rangeSize: 37, selection: test.selection)
         #expect(selected.selection != [selected.edges])
@@ -55,18 +55,18 @@ struct SelectionTests {
 
     @Test("Arbeitsbereiche beginnen an jeder Auswahlgrenze")
     func workRanges() throws {
-        let configuration = try BrickSearch.Configuration(from: 1, to: 1_000, rangeSize: 40, selection: [10...99, 100...100, 901...1_000])
+        let configuration = try EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 40, selection: [10...99, 100...100, 901...1_000])
         #expect(Array(configuration.workRanges) == [10...49, 50...89, 90...99, 100...100, 901...940, 941...980, 981...1_000])
         #expect(configuration.workRangeCount == 7)
-        #expect(BrickSearch.Progress(configuration: configuration).snapshot().totalRanges == 7)
+        #expect(EulerCore.Progress(configuration: configuration).snapshot().totalRanges == 7)
     }
 
     @Test("Ohne Auswahl gilt der gesamte Bereich")
     func defaultSelection() throws {
-        let configuration = try BrickSearch.Configuration(from: 5, to: 250, rangeSize: 100)
+        let configuration = try EulerCore.Configuration(from: 5, to: 250, rangeSize: 100)
         #expect(configuration.selection == [5...250])
         #expect(Array(configuration.workRanges) == [5...104, 105...204, 205...250])
-        #expect(try BrickSearch.Configuration(from: 5, to: 250, selection: [5...250]).selection == [5...250])
+        #expect(try EulerCore.Configuration(from: 5, to: 250, selection: [5...250]).selection == [5...250])
     }
 
     @Test("Ungültige Auswahl wird mit verletzter Regel und Bereich abgelehnt", arguments: [
@@ -75,10 +75,10 @@ struct SelectionTests {
         ([1...1_001], .selectionOutsideEdges(1...1_001, edges: 1...1_000)),
         ([300...400, 100...200], .overlappingSelection(300...400, 100...200)),
         ([100...200, 200...300], .overlappingSelection(100...200, 200...300)),
-    ] as [([ClosedRange<Edge>], BrickSearch.Error)])
-    func invalidSelection(_ selection: [ClosedRange<Edge>], expected: BrickSearch.Error) {
+    ] as [([ClosedRange<Edge>], EulerCore.Error)])
+    func invalidSelection(_ selection: [ClosedRange<Edge>], expected: EulerCore.Error) {
         #expect(throws: expected) {
-            try BrickSearch.Configuration(from: 1, to: 1_000, selection: selection)
+            try EulerCore.Configuration(from: 1, to: 1_000, selection: selection)
         }
     }
 
@@ -90,12 +90,12 @@ struct SelectionTests {
         }
         var profile = RunProfile()
         profile.run.ranges = [.init(start: 300, end: 400), .init(start: 100, end: 200)]
-        #expect(message(profile) == BrickSearch.Error.overlappingSelection(300...400, 100...200).localizedDescription)
+        #expect(message(profile) == EulerCore.Error.overlappingSelection(300...400, 100...200).localizedDescription)
         profile.run.minEdge = 150
         profile.run.ranges = [.init(start: 100, end: 200)]
-        #expect(message(profile) == BrickSearch.Error.selectionOutsideEdges(100...200, edges: 150...200).localizedDescription)
+        #expect(message(profile) == EulerCore.Error.selectionOutsideEdges(100...200, edges: 150...200).localizedDescription)
         profile.run.ranges = []
-        #expect(message(profile) == BrickSearch.Error.emptySelection.localizedDescription)
+        #expect(message(profile) == EulerCore.Error.emptySelection.localizedDescription)
         profile.run.ranges = [.init(start: 300, end: 200)]
         #expect(message(profile) == "Bereich 300-200: Anfang liegt über dem Ende.")
     }

@@ -1,6 +1,6 @@
 import Foundation
 
-extension BrickSearch {
+extension EulerCore {
     /// Abgeschlossene Bereiche größter Kanten einer Ergebnisablage.
     ///
     /// Vollständigkeit ergibt sich aus diesen Grenzen, nicht aus einem festen Raster
@@ -14,18 +14,18 @@ extension BrickSearch {
 
         /// Erstellt eine Abdeckung aus abgeschlossenen Bereichen in beliebiger Reihenfolge.
         /// - Parameter ranges: Abgeschlossene Bereiche größter Kanten.
-        /// - Throws: `BrickSearch.StoreError.overlappingRange` bei Überlappung.
+        /// - Throws: `EulerCore.StoreError.overlappingRange` bei Überlappung.
         public init(_ ranges: [ClosedRange<Edge>]) throws {
             for range in ranges { try insert(range) }
         }
 
         /// Fügt einen abgeschlossenen Bereich hinzu.
         /// - Parameter range: Bereich größter Kanten.
-        /// - Throws: `BrickSearch.StoreError.overlappingRange`, wenn er einen vorhandenen Bereich schneidet.
+        /// - Throws: `EulerCore.StoreError.overlappingRange`, wenn er einen vorhandenen Bereich schneidet.
         public mutating func insert(_ range: ClosedRange<Edge>) throws {
             let index = ranges.firstIndex { $0.lowerBound > range.upperBound } ?? ranges.endIndex
             if index > ranges.startIndex, ranges[index - 1].upperBound >= range.lowerBound {
-                throw BrickSearch.StoreError.overlappingRange(range)
+                throw EulerCore.StoreError.overlappingRange(range)
             }
             ranges.insert(range, at: index)
         }
@@ -47,7 +47,7 @@ extension BrickSearch {
     }
 }
 
-extension BrickSearch {
+extension EulerCore {
     /// Fehler einer Ergebnisablage.
     public enum StoreError: LocalizedError, Equatable, Sendable {
         /// Der Bestand gehört zu einem anderen Suchweg, anderen Optionen oder einer anderen Untergrenze.
@@ -72,7 +72,7 @@ extension BrickSearch {
     }
 }
 
-extension BrickSearch.Contract {
+extension EulerCore.Contract {
     /// Kennung der Ergebnisreihe: Suchweg, vollständige Optionen und Untergrenze, z. B.
     /// `euclid/side-pairs generator=mn ab 1`. Obergrenze und Core-Version gehören nicht dazu.
     public var series: String {
@@ -81,20 +81,20 @@ extension BrickSearch.Contract {
     }
 }
 
-extension BrickSearch.Configuration {
+extension EulerCore.Configuration {
     /// Dieselbe Suche, beschränkt auf die noch fehlenden Bereiche.
     /// - Parameter coverage: Bereits abgelegte Bereiche.
     /// - Returns: Konfiguration mit den Lücken als Auswahl; nil, wenn nichts fehlt.
-    /// - Throws: `BrickSearch.Error` wie beim Initializer (praktisch nicht zu erwarten).
-    public func remaining(after coverage: BrickSearch.Coverage) throws -> BrickSearch.Configuration? {
+    /// - Throws: `EulerCore.Error` wie beim Initializer (praktisch nicht zu erwarten).
+    public func remaining(after coverage: EulerCore.Coverage) throws -> EulerCore.Configuration? {
         let missing = selection.flatMap { coverage.missing(in: $0) }
         guard !missing.isEmpty else { return nil }
-        return try BrickSearch.Configuration(from: edges.lowerBound, to: edges.upperBound, algorithm: algorithm, mode: mode,
+        return try EulerCore.Configuration(from: edges.lowerBound, to: edges.upperBound, algorithm: algorithm, mode: mode,
                                             options: options, workers: workers, rangeSize: rangeSize, selection: missing)
     }
 }
 
-extension BrickSearch {
+extension EulerCore {
     /// Ergebnis der Prüfung eines abgelegten Bereichs durch ein anderes Verfahren.
     ///
     /// Verglichen werden primitive Ziegel: `missing` fand der Prüfer, der Bestand nicht;

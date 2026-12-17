@@ -8,7 +8,7 @@ struct SeriesListView: View {
     let viewModel: StoreViewModel
     /// Aktuelles Scan-Profil; belegt das Prüfverfahren beim Öffnen vor.
     let profile: RunProfile
-    @State private var selection: BrickStoreSQLite.Series.ID?
+    @State private var selection: SQLiteStore.Series.ID?
     /// Offener Prüflauf; Reihe und Modell in einem Wert, damit das Sheet beide zugleich erhält.
     @State private var check: CheckRequest?
 
@@ -32,7 +32,7 @@ struct SeriesListView: View {
                         TableColumn("Ziegel") { Text($0.bricks, format: .number) }
                         TableColumn("Geprüfte Bereiche") { Text($0.checkedRanges, format: .number) }
                     }
-                    .contextMenu(forSelectionType: BrickStoreSQLite.Series.ID.self) { ids in
+                    .contextMenu(forSelectionType: SQLiteStore.Series.ID.self) { ids in
                         Button("Prüfen…") { openCheck(ids.first) }
                             .disabled(ids.count != 1 || viewModel.isSaving)
                     }
@@ -46,7 +46,7 @@ struct SeriesListView: View {
         }
     }
 
-    private func openCheck(_ id: BrickStoreSQLite.Series.ID?) {
+    private func openCheck(_ id: SQLiteStore.Series.ID?) {
         guard let series = viewModel.series.first(where: { $0.id == id }) else { return }
         check = CheckRequest(series: series, viewModel: CheckViewModel(profile: profile))
     }
@@ -54,9 +54,9 @@ struct SeriesListView: View {
 
 /// Reihe und Modell eines geöffneten Prüf-Sheets.
 private struct CheckRequest: Identifiable {
-    let series: BrickStoreSQLite.Series
+    let series: SQLiteStore.Series
     let viewModel: CheckViewModel
     var id: ObjectIdentifier { ObjectIdentifier(viewModel) }
 }
 
-extension BrickStoreSQLite.Series: Identifiable {}
+extension SQLiteStore.Series: Identifiable {}

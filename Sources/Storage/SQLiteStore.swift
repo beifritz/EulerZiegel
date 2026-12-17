@@ -18,7 +18,7 @@ import SQLite3
 /// können andere Programme (z. B. ein Datenbankbetrachter) während eines Laufs lesen.
 /// Für einen Schreiber gedacht. Die Verbindung wird serialisiert geöffnet
 /// (`SQLITE_OPEN_FULLMUTEX`), daher ist die Klasse über Tasks hinweg nutzbar.
-final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
+final class SQLiteStore: CheckStore, @unchecked Sendable {
     /// Kennung im Dateikopf (`PRAGMA application_id`), ASCII „EZbr“.
     static let applicationID: Int32 = 0x455A_6272
     /// Aktuelle Schemaversion (`PRAGMA user_version`).
@@ -45,7 +45,7 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
         let id: Int
         let name: String
         let path: String
-        let options: BrickSearch.Options
+        let options: EulerCore.Options
         let lowerEdge: Edge
         let ranges: Int
         let upperEdge: Edge?
@@ -58,7 +58,7 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
 
     /// Öffnet eine vorhandene Ablage oder legt eine neue an und prüft ihren Bestand.
     /// - Parameter url: Pfad der Datenbankdatei; der Ordner muss existieren.
-    /// - Throws: `BrickSearch.StoreError` bei fremder Datei, alter Schemaversion oder widersprüchlichem Bestand.
+    /// - Throws: `EulerCore.StoreError` bei fremder Datei, alter Schemaversion oder widersprüchlichem Bestand.
     init(url: URL) throws {
         self.url = url
         var handle: OpaquePointer?
@@ -66,7 +66,7 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
         guard sqlite3_open_v2(url.path, &handle, flags, nil) == SQLITE_OK, let handle else {
             let message = handle.map { String(cString: sqlite3_errmsg($0)) } ?? "unbekannt"
             sqlite3_close(handle)
-            throw BrickSearch.StoreError.inconsistent("Datenbank nicht zu öffnen: \(message)")
+            throw EulerCore.StoreError.inconsistent("Datenbank nicht zu öffnen: \(message)")
         }
         db = handle
         do {
@@ -102,18 +102,18 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
             return
         }
         guard applicationID == Int(Self.applicationID) else {
-            throw BrickSearch.StoreError.inconsistent("keine EulerZiegel-Ablage (application_id \(applicationID))")
+            throw EulerCore.StoreError.inconsistent("keine EulerZiegel-Ablage (application_id \(applicationID))")
         }
         guard version >= Self.oldestSupportedVersion else {
-            throw BrickSearch.StoreError.inconsistent(
+            throw EulerCore.StoreError.inconsistent(
                 "Schemaversion \(version) ist eine frühere Einzelablage je Reihe; bitte in eine neue Datenbank neu rechnen")
         }
         guard version <= Int(Self.schemaVersion) else {
-            throw BrickSearch.StoreError.inconsistent("Schemaversion \(version), unterstützt bis \(Self.schemaVersion)")
+            throw EulerCore.StoreError.inconsistent("Schemaversion \(version), unterstützt bis \(Self.schemaVersion)")
         }
         for from in version..<Int(Self.schemaVersion) {
             guard let statements = Self.migrations[from] else {
-                throw BrickSearch.StoreError.inconsistent("keine Migration von Schemaversion \(from)")
+                throw EulerCore.StoreError.inconsistent("keine Migration von Schemaversion \(from)")
             }
             try transaction {
                 for statement in statements { try execute(statement) }
@@ -224,52 +224,52 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
         let misnamed = try scalar("""
             SELECT COUNT(*) FROM series WHERE name <> path || ' ' || options || ' ab ' || lower_edge
             """) ?? 0
-        guard misnamed == 0 else { throw BrickSearch.StoreError.inconsistent("Reihenname passt nicht zu Suchweg, Optionen und Untergrenze") }
+        guard misnamed == 0 else { throw EulerCore.StoreError.inconsistent("Reihenname passt nicht zu Suchweg, Optionen und Untergrenze") }
         let mismatchedRuns = try scalar("""
             SELECT COUNT(*) FROM runs JOIN series ON runs.series_id = series.id
             WHERE runs.kind = 'search' AND (runs.path <> series.path OR runs.options <> series.options OR runs.lower_edge <> series.lower_edge)
             """) ?? 0
-        guard mismatchedRuns == 0 else { throw BrickSearch.StoreError.inconsistent("Suchlauf gehört nicht zu seiner Reihe") }
+        guard mismatchedRuns == 0 else { throw EulerCore.StoreError.inconsistent("Suchlauf gehört nicht zu seiner Reihe") }
         let overlaps = try scalar("""
             SELECT COUNT(*) FROM ranges r1 JOIN ranges r2
             ON r1.series_id = r2.series_id AND r1.start_edge < r2.start_edge AND r1.end_edge >= r2.start_edge
             """) ?? 0
-        guard overlaps == 0 else { throw BrickSearch.StoreError.inconsistent("überlappende Bereiche") }
+        guard overlaps == 0 else { throw EulerCore.StoreError.inconsistent("überlappende Bereiche") }
         let outside = try scalar("""
             SELECT COUNT(*) FROM findings JOIN ranges
             ON findings.series_id = ranges.series_id AND findings.range_start = ranges.start_edge
             WHERE findings.a < ranges.start_edge OR findings.a > ranges.end_edge
             """) ?? 0
-        guard outside == 0 else { throw BrickSearch.StoreError.inconsistent("Ziegel außerhalb ihres Bereichs") }
+        guard outside == 0 else { throw EulerCore.StoreError.inconsistent("Ziegel außerhalb ihres Bereichs") }
         let foreignChecks = try scalar("""
             SELECT COUNT(*) FROM checks LEFT JOIN ranges
             ON checks.series_id = ranges.series_id AND checks.start_edge = ranges.start_edge
             LEFT JOIN runs ON checks.run_id = runs.id
             WHERE ranges.end_edge IS NOT checks.end_edge OR runs.kind IS NOT 'check' OR runs.series_id IS NOT checks.series_id
             """) ?? 0
-        guard foreignChecks == 0 else { throw BrickSearch.StoreError.inconsistent("Prüfung passt nicht zu Bereich oder Prüflauf") }
+        guard foreignChecks == 0 else { throw EulerCore.StoreError.inconsistent("Prüfung passt nicht zu Bereich oder Prüflauf") }
         let dangling = try scalar("SELECT COUNT(*) FROM pragma_foreign_key_check") ?? 0
-        guard dangling == 0 else { throw BrickSearch.StoreError.inconsistent("Verweise auf unbekannte Reihen, Läufe, Bereiche oder Ziegel") }
+        guard dangling == 0 else { throw EulerCore.StoreError.inconsistent("Verweise auf unbekannte Reihen, Läufe, Bereiche oder Ziegel") }
         let bricks = try query("SELECT a, b, c FROM bricks", []) { ($0.int(0), $0.int(1), $0.int(2)) }
         for brick in bricks {
             guard let valid = Brick(a: brick.0, b: brick.1, c: brick.2), valid.isPrimitive else {
-                throw BrickSearch.StoreError.inconsistent("Ziegel (\(brick.0), \(brick.1), \(brick.2)) ist kein primitiver Euler-Ziegel")
+                throw EulerCore.StoreError.inconsistent("Ziegel (\(brick.0), \(brick.1), \(brick.2)) ist kein primitiver Euler-Ziegel")
             }
         }
     }
 
-    // MARK: BrickSearchStore
+    // MARK: SearchStore
 
-    func coverage(for contract: BrickSearch.Contract) throws -> BrickSearch.Coverage {
-        guard let series = try seriesID(contract.series) else { return BrickSearch.Coverage() }
-        return try BrickSearch.Coverage(ranges(seriesID: series).map(\.edges))
+    func coverage(for contract: EulerCore.Contract) throws -> EulerCore.Coverage {
+        guard let series = try seriesID(contract.series) else { return EulerCore.Coverage() }
+        return try EulerCore.Coverage(ranges(seriesID: series).map(\.edges))
     }
 
-    func begin(_ run: BrickSearchRun) throws {
+    func begin(_ run: SearchRun) throws {
         try transaction {
             let series: Int
             if let checked = run.checkedSeries {
-                guard let id = try seriesID(checked) else { throw BrickSearch.StoreError.inconsistent("unbekannte Reihe \(checked)") }
+                guard let id = try seriesID(checked) else { throw EulerCore.StoreError.inconsistent("unbekannte Reihe \(checked)") }
                 series = id
             } else if let id = try seriesID(run.contract.series) {
                 series = id
@@ -297,15 +297,15 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
         }
     }
 
-    func record(_ batch: BrickSearch.Batch, run: UUID) throws {
+    func record(_ batch: EulerCore.Batch, run: UUID) throws {
         try transaction {
             guard let series = try scalar("SELECT series_id FROM runs WHERE id = ? AND kind = 'search'", [.text(run.uuidString)]) else {
-                throw BrickSearch.StoreError.unknownRun(run)
+                throw EulerCore.StoreError.unknownRun(run)
             }
             let overlapping = try scalar("""
                 SELECT COUNT(*) FROM ranges WHERE series_id = ? AND start_edge <= ? AND end_edge >= ?
                 """, [.int(series), .int(batch.edges.upperBound), .int(batch.edges.lowerBound)]) ?? 0
-            guard overlapping == 0 else { throw BrickSearch.StoreError.overlappingRange(batch.edges) }
+            guard overlapping == 0 else { throw EulerCore.StoreError.overlappingRange(batch.edges) }
             try execute("INSERT INTO ranges (series_id, start_edge, end_edge, run_id, seconds) VALUES (?, ?, ?, ?, ?)",
                         [.int(series), .int(batch.edges.lowerBound), .int(batch.edges.upperBound), .text(run.uuidString),
                          .real(batch.elapsed.inSeconds)])
@@ -317,16 +317,16 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
         }
     }
 
-    func finish(run: UUID, seconds: Double, status: BrickSearchRunStatus) throws {
+    func finish(run: UUID, seconds: Double, status: SearchRunStatus) throws {
         try execute("UPDATE runs SET seconds = ?, status = ? WHERE id = ?",
                     [.real(seconds), .text(status.rawValue), .text(run.uuidString)])
-        guard sqlite3_changes(db) == 1 else { throw BrickSearch.StoreError.unknownRun(run) }
+        guard sqlite3_changes(db) == 1 else { throw EulerCore.StoreError.unknownRun(run) }
     }
 
-    // MARK: BrickSearchCheckStore
+    // MARK: CheckStore
 
-    func uncheckedRanges(series: String, checker: BrickSearch.Contract) throws -> [ClosedRange<Edge>] {
-        guard let id = try seriesID(series) else { throw BrickSearch.StoreError.inconsistent("unbekannte Reihe \(series)") }
+    func uncheckedRanges(series: String, checker: EulerCore.Contract) throws -> [ClosedRange<Edge>] {
+        guard let id = try seriesID(series) else { throw EulerCore.StoreError.inconsistent("unbekannte Reihe \(series)") }
         return try query("""
             SELECT start_edge, end_edge FROM ranges r
             WHERE r.series_id = ? AND NOT EXISTS (
@@ -338,19 +338,19 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
     }
 
     func storedBricks(series: String, in range: ClosedRange<Edge>) throws -> [Brick] {
-        guard let id = try seriesID(series) else { throw BrickSearch.StoreError.inconsistent("unbekannte Reihe \(series)") }
+        guard let id = try seriesID(series) else { throw EulerCore.StoreError.inconsistent("unbekannte Reihe \(series)") }
         return try brickRows("SELECT a, b, c FROM findings WHERE series_id = ? AND range_start = ? ORDER BY a, b, c",
                              [.int(id), .int(range.lowerBound)])
     }
 
-    func record(_ check: BrickSearch.Check, run: UUID, elapsed: Duration) throws {
+    func record(_ check: EulerCore.Check, run: UUID, elapsed: Duration) throws {
         try transaction {
             guard let series = try scalar("SELECT series_id FROM runs WHERE id = ? AND kind = 'check'", [.text(run.uuidString)]) else {
-                throw BrickSearch.StoreError.unknownRun(run)
+                throw EulerCore.StoreError.unknownRun(run)
             }
             guard try scalar("SELECT end_edge FROM ranges WHERE series_id = ? AND start_edge = ?",
                              [.int(series), .int(check.edges.lowerBound)]) == check.edges.upperBound else {
-                throw BrickSearch.StoreError.inconsistent("Prüfbereich \(check.edges) ist kein abgelegter Bereich")
+                throw EulerCore.StoreError.inconsistent("Prüfbereich \(check.edges) ist kein abgelegter Bereich")
             }
             try execute("""
                 INSERT INTO checks (run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds)
@@ -408,13 +408,13 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
 
     private func ranges(seriesID: Int) throws -> [(edges: ClosedRange<Edge>, run: UUID)] {
         try query("SELECT start_edge, end_edge, run_id FROM ranges WHERE series_id = ? ORDER BY start_edge", [.int(seriesID)]) { row in
-            guard let run = UUID(uuidString: row.text(2)) else { throw BrickSearch.StoreError.inconsistent("Laufkennung \(row.text(2))") }
+            guard let run = UUID(uuidString: row.text(2)) else { throw EulerCore.StoreError.inconsistent("Laufkennung \(row.text(2))") }
             return (row.int(0)...row.int(1), run)
         }
     }
 
     /// Läufe in Startreihenfolge; Prüfläufe tragen die geprüfte Reihe.
-    func runs() throws -> [BrickSearchRun] {
+    func runs() throws -> [SearchRun] {
         try query("""
             SELECT r.id, r.profile_name, r.path, r.options, r.lower_edge, r.upper_edge, r.core_version, r.started_at,
                    r.seconds, r.status, r.git_revision, r.kind, s.name,
@@ -422,18 +422,18 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
             FROM runs r JOIN series s ON r.series_id = s.id ORDER BY r.started_at, r.rowid
             """) { row in
             guard let id = UUID(uuidString: row.text(0)), let started = try? Date(row.text(7), strategy: .iso8601),
-                  let status = BrickSearchRunStatus(rawValue: row.text(9)) else {
-                throw BrickSearch.StoreError.inconsistent("Lauf \(row.text(0))")
+                  let status = SearchRunStatus(rawValue: row.text(9)) else {
+                throw EulerCore.StoreError.inconsistent("Lauf \(row.text(0))")
             }
-            let contract = BrickSearch.Contract(path: row.text(2), options: Self.options(row.text(3)),
+            let contract = EulerCore.Contract(path: row.text(2), options: Self.options(row.text(3)),
                                                edges: row.int(4)...row.int(5), coreVersion: row.text(6))
-            var run = BrickSearchRun(id: id, profileName: row.text(1), contract: contract, startedAt: started,
+            var run = SearchRun(id: id, profileName: row.text(1), contract: contract, startedAt: started,
                                      gitRevision: row.isNull(10) ? nil : row.text(10),
                                      checkedSeries: row.text(11) == "check" ? row.text(12) : nil,
-                                     execution: row.isNull(13) ? nil : BrickSearchRun.Execution(
+                                     execution: row.isNull(13) ? nil : SearchRun.Execution(
                                         workers: row.int(13), rangeSize: row.int(14),
                                         selection: try Self.selection(row.text(15)), addOns: row.text(16)),
-                                     host: row.isNull(17) ? nil : BrickSearchRun.Host(
+                                     host: row.isNull(17) ? nil : SearchRun.Host(
                                         build: row.text(17), model: row.text(18), cores: row.int(19), osVersion: row.text(20)))
             run.seconds = row.isNull(8) ? nil : row.double(8)
             run.status = status
@@ -471,7 +471,7 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
     private func brickRows(_ sql: String, _ values: [Value] = []) throws -> [Brick] {
         try query(sql, values) { row in
             guard let brick = Brick(a: row.int(0), b: row.int(1), c: row.int(2)) else {
-                throw BrickSearch.StoreError.inconsistent("Ziegel (\(row.int(0)), \(row.int(1)), \(row.int(2)))")
+                throw EulerCore.StoreError.inconsistent("Ziegel (\(row.int(0)), \(row.int(1)), \(row.int(2)))")
             }
             return brick
         }
@@ -479,15 +479,15 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
 
     // MARK: Optionstext
 
-    /// Optionen als `key=value,…`, sortiert; `-` ohne Optionen (wie `BrickSearch.Contract.series`).
-    static func optionsText(_ options: BrickSearch.Options) -> String {
+    /// Optionen als `key=value,…`, sortiert; `-` ohne Optionen (wie `EulerCore.Contract.series`).
+    static func optionsText(_ options: EulerCore.Options) -> String {
         let text = options.values.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ",")
         return text.isEmpty ? "-" : text
     }
 
-    static func options(_ text: String) -> BrickSearch.Options {
+    static func options(_ text: String) -> EulerCore.Options {
         guard text != "-" else { return [:] }
-        return BrickSearch.Options(Dictionary(text.split(separator: ",").compactMap { item -> (String, String)? in
+        return EulerCore.Options(Dictionary(text.split(separator: ",").compactMap { item -> (String, String)? in
             let parts = item.split(separator: "=", maxSplits: 1).map(String.init)
             return parts.count == 2 ? (parts[0], parts[1]) : nil
         }, uniquingKeysWith: { $1 }))
@@ -501,12 +501,12 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
     }
 
     /// Liest eine Bereichsauswahl aus `selectionText`.
-    /// - Throws: `BrickSearch.StoreError.inconsistent` bei unlesbarem Text.
+    /// - Throws: `EulerCore.StoreError.inconsistent` bei unlesbarem Text.
     static func selection(_ text: String) throws -> [ClosedRange<Edge>] {
         try text.split(separator: ",").map { item in
             let parts = item.split(separator: ".", omittingEmptySubsequences: true)
             guard parts.count == 2, let lower = Edge(parts[0]), let upper = Edge(parts[1]), lower <= upper else {
-                throw BrickSearch.StoreError.inconsistent("Bereichsauswahl \(text)")
+                throw EulerCore.StoreError.inconsistent("Bereichsauswahl \(text)")
             }
             return lower...upper
         }
@@ -534,7 +534,7 @@ final class BrickStoreSQLite: BrickSearchCheckStore, @unchecked Sendable {
     /// Lässt SQLite gebundene Texte kopieren.
     private static let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
-    private func error() -> BrickSearch.StoreError {
+    private func error() -> EulerCore.StoreError {
         .inconsistent("SQLite: \(String(cString: sqlite3_errmsg(db)))")
     }
 

@@ -96,11 +96,11 @@ protocol BruteForceFilterWork {
 
 /// Optionsachsen der Brute Force.
 enum BruteForceOptions {
-    static let lowerBound = BrickSearch.OptionAxis(key: "lowerBound", values: ["off", "on"], defaultValue: "on",
+    static let lowerBound = EulerCore.OptionAxis(key: "lowerBound", values: ["off", "on"], defaultValue: "on",
                                                   summary: "Dynamische Unterkante für ganzzahlige Flächendiagonalen")
-    static let parity = BrickSearch.OptionAxis(key: "parity", values: ["off", "on"], defaultValue: "off",
+    static let parity = EulerCore.OptionAxis(key: "parity", values: ["off", "on"], defaultValue: "off",
                                               summary: "Zwei ungerade Kanten überspringen")
-    static let residues = BrickSearch.OptionAxis(key: "residues", values: ["off", "on"], defaultValue: "off",
+    static let residues = EulerCore.OptionAxis(key: "residues", values: ["off", "on"], defaultValue: "off",
                                                 summary: "Unmögliche Quadratreste modulo 16 verwerfen")
     static let axes = [lowerBound, parity, residues]
 }
@@ -112,7 +112,7 @@ extension BruteForceOptions {
     ///   - work: Je Filtertyp spezialisierte Arbeit.
     /// - Returns: Ergebnis der Arbeit.
     /// - Throws: Fehler der Arbeit.
-    @inline(__always) static func withFilter<W: BruteForceFilterWork>(_ options: BrickSearch.Options, _ work: W) throws -> W.Result {
+    @inline(__always) static func withFilter<W: BruteForceFilterWork>(_ options: EulerCore.Options, _ work: W) throws -> W.Result {
         if options[lowerBound.key] == "off" {
             return try withBound(ProfileMinimum.self, options, work)
         }
@@ -120,7 +120,7 @@ extension BruteForceOptions {
     }
 
     private static func withBound<B: LowerBoundRule, W: BruteForceFilterWork>(
-        _ bound: B.Type, _ options: BrickSearch.Options, _ work: W
+        _ bound: B.Type, _ options: EulerCore.Options, _ work: W
     ) throws -> W.Result {
         switch (options[parity.key] == "on", options[residues.key] == "on") {
         case (false, false): try work.run(CombinedFilter<B, AnyParity, AnyResidue>.self)
@@ -131,7 +131,7 @@ extension BruteForceOptions {
     }
 }
 
-extension BrickSearch.FilterGroup {
+extension EulerCore.FilterGroup {
     /// Treffer sind hier ganzzahlige Flächendiagonalen.
     static let bruteForce = Self(title: nil, counters: [
         .init("Kandidaten", \.candidates, progress: true),

@@ -162,7 +162,7 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
     generische Typen; Fähigkeiten folgen aus Konformitäten, nicht aus Hand-Tabellen.
   - Hotpath: außen einmal zur Laufzeit wählen (`…Work`-Muster), innen konkrete Typen;
     keine geöffneten Existentials (`any`) in inneren Schleifen.
-  - Öffentliche API (`BrickSearch.Path`, Optionen, Suchvertrag): Daten, aus den Typen abgeleitet;
+  - Öffentliche API (`EulerCore.Path`, Optionen, Suchvertrag): Daten, aus den Typen abgeleitet;
     Protokolle bleiben intern.
   - Suchweg-Wissen (Name, Fähigkeiten, Optionsachsen, Phasennamen) liegt im Suchweg-Typ;
     CLI/GUI unterscheiden nie nach Verfahren oder Modus.

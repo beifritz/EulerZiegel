@@ -122,13 +122,13 @@ final class ScanViewModel {
     private(set) var resultDescription = ""
     private(set) var progress: Double?
     /// Aufsummierte Brute-Force-Filterstatistik des laufenden oder letzten Suchlaufs.
-    private(set) var filterStatistics: BrickSearch.FilterStatistics?
+    private(set) var filterStatistics: EulerCore.FilterStatistics?
     /// Aufsummierte Tripelzahl; nil, solange kein Bereich eine Zählung liefert.
     private(set) var tripletCount: Int?
-    private(set) var phaseProgress: BrickSearch.Progress.Snapshot?
+    private(set) var phaseProgress: EulerCore.Progress.Snapshot?
     /// Suchweg des laufenden oder letzten Suchlaufs; liefert die Phasennamen der Anzeige.
-    private(set) var progressPath: BrickSearch.Path?
-    @ObservationIgnored private var searchProgress: BrickSearch.Progress?
+    private(set) var progressPath: EulerCore.Path?
+    @ObservationIgnored private var searchProgress: EulerCore.Progress?
     private var completedEdges = 0
     private(set) var elapsed: Duration = .zero
     @ObservationIgnored private var startedAt: ContinuousClock.Instant?
@@ -136,8 +136,8 @@ final class ScanViewModel {
 
     /// Austauschbare Suche für deterministische Tests.
     /// Parameter: Bereich, Ziegel, Filterstatistik und Tripelzahl des Bereichs (je nil, wenn nicht erfasst).
-    typealias BatchHandler = @Sendable (ClosedRange<Edge>, [Brick], BrickSearch.FilterStatistics?, Int?) async -> Void
-    typealias Search = @Sendable (RunProfile, BrickSearch.Configuration, BrickSearch.Progress?, @escaping BatchHandler) async throws -> Void
+    typealias BatchHandler = @Sendable (ClosedRange<Edge>, [Brick], EulerCore.FilterStatistics?, Int?) async -> Void
+    typealias Search = @Sendable (RunProfile, EulerCore.Configuration, EulerCore.Progress?, @escaping BatchHandler) async throws -> Void
 
     @ObservationIgnored private let search: Search
     @ObservationIgnored private(set) var scanTask: Task<Void, Never>?
@@ -201,7 +201,7 @@ final class ScanViewModel {
     private func startScan(storage: StoreViewModel?) {
         guard !isScanning else { return }
         let profile = self.profile
-        let configuration: BrickSearch.Configuration
+        let configuration: EulerCore.Configuration
         do {
             configuration = try profile.configuration()
         } catch {
@@ -226,7 +226,7 @@ final class ScanViewModel {
         progress = nil
         filterStatistics = nil
         tripletCount = nil
-        searchProgress = database == nil && profile.collectsProgress ? BrickSearch.Progress(configuration: configuration) : nil
+        searchProgress = database == nil && profile.collectsProgress ? EulerCore.Progress(configuration: configuration) : nil
         progressPath = configuration.path
         phaseProgress = nil
         if let snapshot = searchProgress?.snapshotIfAvailable() {
@@ -274,7 +274,7 @@ final class ScanViewModel {
                         guard let self, self.activeRunID == runID else { return }
                         self.pendingRows.append(contentsOf: bricks.map { BrickRow(brick: $0) })
                         if let statistics {
-                            self.filterStatistics = (self.filterStatistics ?? BrickSearch.FilterStatistics()) + statistics
+                            self.filterStatistics = (self.filterStatistics ?? EulerCore.FilterStatistics()) + statistics
                         }
                         if let triplets {
                             self.tripletCount = (self.tripletCount ?? 0) + triplets
@@ -289,7 +289,7 @@ final class ScanViewModel {
                     }
                 }
                 if let stored {
-                    let progress = profile.collectsProgress ? BrickSearch.Progress(configuration: requested) : nil
+                    let progress = profile.collectsProgress ? EulerCore.Progress(configuration: requested) : nil
                     await MainActor.run {
                         guard let self, self.activeRunID == runID else { return }
                         self.searchProgress = progress
@@ -405,7 +405,7 @@ extension RunProfile.Run {
         guard let edges = batchCount(size: 1) else { return }
         let cores = min(edges, max(1, processors))
         let target = (edges - 1) / (4 * cores) + 1
-        rangeSize = min(edges, BrickSearch.Configuration.defaultRangeSize, max(10_000, target))
+        rangeSize = min(edges, EulerCore.Configuration.defaultRangeSize, max(10_000, target))
         workers = min(cores, batchCount(size: rangeSize) ?? 1)
     }
 }

@@ -4,8 +4,8 @@ import Testing
 
 @Test("Fortschrittsphasen aggregieren unabhängige Bereiche")
 func phaseProgressAggregation() throws {
-    let config = try BrickSearch.Configuration(from: 1, to: 10, workers: 2, rangeSize: 5)
-    let progress = BrickSearch.Progress(configuration: config)
+    let config = try EulerCore.Configuration(from: 1, to: 10, workers: 2, rangeSize: 5)
+    let progress = EulerCore.Progress(configuration: config)
     progress.prepared()
     progress.update(range: 6...10, fraction: 0.5)
     progress.update(range: 1...5, fraction: 0.4)
@@ -20,11 +20,11 @@ func phaseProgressAggregation() throws {
 
 @Test("Fortschritt erfasst alle Bereiche und Suchwege")
 func phaseProgressCompletes() async throws {
-    for algorithm in [BrickSearch.Algorithm.euclid, .bruteForce, .gaussian] {
-        for mode in [BrickSearch.Mode.direct, .sidePairs] {
-            let config = try BrickSearch.Configuration(from: 1, to: 240, algorithm: algorithm,
+    for algorithm in [EulerCore.Algorithm.euclid, .bruteForce, .gaussian] {
+        for mode in [EulerCore.Mode.direct, .sidePairs] {
+            let config = try EulerCore.Configuration(from: 1, to: 240, algorithm: algorithm,
                                                       mode: mode, workers: 3, rangeSize: 71)
-            let progress = BrickSearch.Progress(configuration: config)
+            let progress = EulerCore.Progress(configuration: config)
             let initial = progress.snapshot()
             #expect(progress.snapshotIfAvailable()?.totalRanges == initial.totalRanges)
             #expect(initial.isPreparing)
@@ -61,9 +61,9 @@ struct AlgorithmSelectionTests {
             #expect(expected == known.compactMap { Brick(a: $0.0, b: $0.1, c: $0.2) }.sorted())
         }
         var referenceCount: Int?
-        for algorithm in [BrickSearch.Algorithm.euclid, .bruteForce, .gaussian] {
-            for mode in [BrickSearch.Mode.direct, .sidePairs] {
-                let config = try BrickSearch.Configuration(from: bounds.lowerBound, to: bounds.upperBound,
+        for algorithm in [EulerCore.Algorithm.euclid, .bruteForce, .gaussian] {
+            for mode in [EulerCore.Mode.direct, .sidePairs] {
+                let config = try EulerCore.Configuration(from: bounds.lowerBound, to: bounds.upperBound,
                     algorithm: algorithm, mode: mode, workers: 3, rangeSize: max(1, (bounds.count + 2) / 3))
                 var bricks: [Brick] = []
                 var ranges: [ClosedRange<Edge>] = []
@@ -92,13 +92,13 @@ struct AlgorithmSelectionTests {
     func algorithmsAgree(bounds: (Edge, Edge)) async throws {
         let reference = try BruteForceDirectSearch.scan(from: bounds.0, to: bounds.1, filters: []).filter(\.isPrimitive)
         let expectedCount = try EuclidDirectSearch.generateLegPairs(aStart: bounds.0, aEnd: bounds.1).filter(\.fitsPrimitiveBrick).count
-        for algorithm in [BrickSearch.Algorithm.euclid, .bruteForce, .gaussian] {
-            for mode in [BrickSearch.Mode.direct, .sidePairs] {
+        for algorithm in [EulerCore.Algorithm.euclid, .bruteForce, .gaussian] {
+            for mode in [EulerCore.Mode.direct, .sidePairs] {
                 let workers = [1, 3]
                 let filters: [FilterSet] = algorithm == .bruteForce ? FilterSet.combinations : [[]]
                 for workerCount in workers {
                     for filter in filters {
-                        let config = try BrickSearch.Configuration(
+                        let config = try EulerCore.Configuration(
                             from: bounds.0, to: bounds.1, algorithm: algorithm, mode: mode,
                             options: algorithm == .bruteForce ? filter.options : [:], workers: workerCount, rangeSize: 71
                         )
@@ -113,44 +113,44 @@ struct AlgorithmSelectionTests {
 
     @Test("Optionen anderer Suchwege werden abgelehnt")
     func foreignOptionsAreRejected() {
-        for mode in [BrickSearch.Mode.direct, .sidePairs] {
-            #expect(throws: BrickSearch.Error.unknownOption(key: "parity", path: "euclid/\(mode.rawValue)")) {
-                try BrickSearch.Configuration(from: 1, to: 240, algorithm: .euclid, mode: mode, options: ["parity": "on"])
+        for mode in [EulerCore.Mode.direct, .sidePairs] {
+            #expect(throws: EulerCore.Error.unknownOption(key: "parity", path: "euclid/\(mode.rawValue)")) {
+                try EulerCore.Configuration(from: 1, to: 240, algorithm: .euclid, mode: mode, options: ["parity": "on"])
             }
-            #expect(throws: BrickSearch.Error.unknownOption(key: "residues", path: "gaussian/\(mode.rawValue)")) {
-                try BrickSearch.Configuration(from: 1, to: 240, algorithm: .gaussian, mode: mode, options: ["residues": "on"])
+            #expect(throws: EulerCore.Error.unknownOption(key: "residues", path: "gaussian/\(mode.rawValue)")) {
+                try EulerCore.Configuration(from: 1, to: 240, algorithm: .gaussian, mode: mode, options: ["residues": "on"])
             }
-            #expect(throws: BrickSearch.Error.unknownOption(key: "masks", path: "brute-force/\(mode.rawValue)")) {
-                try BrickSearch.Configuration(from: 1, to: 240, algorithm: .bruteForce, mode: mode, options: ["masks": "all"])
+            #expect(throws: EulerCore.Error.unknownOption(key: "masks", path: "brute-force/\(mode.rawValue)")) {
+                try EulerCore.Configuration(from: 1, to: 240, algorithm: .bruteForce, mode: mode, options: ["masks": "all"])
             }
         }
     }
 
     @Test("Ungültige Werte werden abgelehnt, fehlende Achsen erhalten ihren Standard")
     func optionValues() throws {
-        #expect(throws: BrickSearch.Error.invalidOptionValue(key: "parity", value: "maybe", allowed: ["off", "on"])) {
-            try BrickSearch.Configuration(from: 1, to: 240, algorithm: .bruteForce, options: ["parity": "maybe"])
+        #expect(throws: EulerCore.Error.invalidOptionValue(key: "parity", value: "maybe", allowed: ["off", "on"])) {
+            try EulerCore.Configuration(from: 1, to: 240, algorithm: .bruteForce, options: ["parity": "maybe"])
         }
-        let gauss = try BrickSearch.Configuration(from: 1, to: 240, algorithm: .gaussian, options: ["masks": "all"])
+        let gauss = try EulerCore.Configuration(from: 1, to: 240, algorithm: .gaussian, options: ["masks": "all"])
         #expect(gauss.options == ["masks": "all", "factors": "sieve"])
-        #expect(try BrickSearch.Configuration(from: 1, to: 240).options == ["masks": "half", "factors": "sieve"])
+        #expect(try EulerCore.Configuration(from: 1, to: 240).options == ["masks": "half", "factors": "sieve"])
     }
 
     @Test("Genau ein bevorzugter Weg je Verfahren; Standard gaussian/direct")
     func preferredPaths() throws {
-        for algorithm in BrickSearch.Algorithm.allCases {
-            #expect(BrickSearch.Path.all.filter { $0.algorithm == algorithm && $0.isPreferred }.count == 1)
+        for algorithm in EulerCore.Algorithm.allCases {
+            #expect(EulerCore.Path.all.filter { $0.algorithm == algorithm && $0.isPreferred }.count == 1)
         }
-        #expect(BrickSearch.Algorithm.allCases.map(\.preferredMode) == [.sidePairs, .sidePairs, .direct])
-        let standard = try BrickSearch.Configuration(from: 1, to: 240)
+        #expect(EulerCore.Algorithm.allCases.map(\.preferredMode) == [.sidePairs, .sidePairs, .direct])
+        let standard = try EulerCore.Configuration(from: 1, to: 240)
         #expect((standard.algorithm, standard.mode) == (.gaussian, .direct))
-        #expect(try BrickSearch.Configuration(from: 1, to: 240, algorithm: .bruteForce).mode == .sidePairs)
+        #expect(try EulerCore.Configuration(from: 1, to: 240, algorithm: .bruteForce).mode == .sidePairs)
     }
 
     @Test(arguments: [1, 3]) func explicitAlgorithmCancellation(workers: Int) async throws {
-        for algorithm in [BrickSearch.Algorithm.euclid, .bruteForce, .gaussian] {
-            for mode in [BrickSearch.Mode.direct, .sidePairs] {
-                let config = try BrickSearch.Configuration(from: 1, to: 240, algorithm: algorithm, mode: mode, workers: workers)
+        for algorithm in [EulerCore.Algorithm.euclid, .bruteForce, .gaussian] {
+            for mode in [EulerCore.Mode.direct, .sidePairs] {
+                let config = try EulerCore.Configuration(from: 1, to: 240, algorithm: algorithm, mode: mode, workers: workers)
                 let task = Task {
                     withUnsafeCurrentTask { $0?.cancel() }
                     return try await searchAll(config)
@@ -167,9 +167,9 @@ extension AlgorithmSelectionTests {
     func filtersAtUpperBoundary() async throws {
         #expect(EulerCore.maximumEdge == 3_037_000_499)
         #expect(AnyResidue.allows(3))
-        for mode in [BrickSearch.Mode.direct, .sidePairs] {
+        for mode in [EulerCore.Mode.direct, .sidePairs] {
             for filters in FilterSet.combinations {
-                let config = try BrickSearch.Configuration(
+                let config = try EulerCore.Configuration(
                     from: EulerCore.maximumEdge - 4, to: EulerCore.maximumEdge,
                     algorithm: .bruteForce, mode: mode, options: filters.options
                 )
@@ -180,13 +180,13 @@ extension AlgorithmSelectionTests {
 }
 
 @Test("Direkte Teilbereiche sind disjunkt und erhalten globale Partner und Counts",
-      arguments: BrickSearch.Algorithm.allCases)
-func directRangeCoverage(algorithm: BrickSearch.Algorithm) async throws {
+      arguments: EulerCore.Algorithm.allCases)
+func directRangeCoverage(algorithm: EulerCore.Algorithm) async throws {
     for bounds in [1...480, 44...240, 45...240, 88...480, 240...240] {
         let expected = try BruteForceDirectSearch.scan(from: bounds.lowerBound, to: bounds.upperBound, filters: []).filter(\.isPrimitive)
         let count = try EuclidDirectSearch.generateLegPairs(aStart: bounds.lowerBound, aEnd: bounds.upperBound).filter(\.fitsPrimitiveBrick).count
         for size in [1, 71, 1000] {
-            let config = try BrickSearch.Configuration(from: bounds.lowerBound, to: bounds.upperBound,
+            let config = try EulerCore.Configuration(from: bounds.lowerBound, to: bounds.upperBound,
                 algorithm: algorithm, mode: .direct, workers: 3, rangeSize: size)
             var bricks: [Brick] = []
             var ranges: [Edge] = []
@@ -206,15 +206,15 @@ func directRangeCoverage(algorithm: BrickSearch.Algorithm) async throws {
 }
 
 @Test("Direkte Bereichsfunktion prüft Task-Abbruch während der Berechnung",
-      arguments: BrickSearch.Algorithm.allCases)
-func directRangeCancellation(algorithm: BrickSearch.Algorithm) async throws {
-    let configuration = try BrickSearch.Configuration(from: 1, to: 1000, algorithm: algorithm, mode: .direct)
+      arguments: EulerCore.Algorithm.allCases)
+func directRangeCancellation(algorithm: EulerCore.Algorithm) async throws {
+    let configuration = try EulerCore.Configuration(from: 1, to: 1000, algorithm: algorithm, mode: .direct)
     let path = try #require(SearchPaths.type(algorithm: algorithm, mode: .direct))
     try await checkRangeCancellation(path, configuration)
 }
 
 /// Bereitet außerhalb des abgebrochenen Tasks vor; nur die Bereichssuche läuft abgebrochen.
-private func checkRangeCancellation<P: SearchPath>(_ path: P.Type, _ configuration: BrickSearch.Configuration) async throws {
+private func checkRangeCancellation<P: SearchPath>(_ path: P.Type, _ configuration: EulerCore.Configuration) async throws {
     let prepared = try P.prepareRun(configuration)
     let task = Task {
         withUnsafeCurrentTask { $0?.cancel() }
@@ -227,8 +227,8 @@ private func checkRangeCancellation<P: SearchPath>(_ path: P.Type, _ configurati
 struct CapabilityTests {
     @Test("Tabelle aller Suchwege aus den Fähigkeitsprotokollen")
     func table() throws {
-        let general: Set<BrickSearch.AddOn> = [.cancellation, .progress, .signposts]
-        let expected: [(BrickSearch.Algorithm, BrickSearch.Mode, [String], Set<BrickSearch.AddOn>)] = [
+        let general: Set<EulerCore.AddOn> = [.cancellation, .progress, .signposts]
+        let expected: [(EulerCore.Algorithm, EulerCore.Mode, [String], Set<EulerCore.AddOn>)] = [
             (.euclid, .direct, ["generator"], general.union([.tripletCount])),
             (.euclid, .sidePairs, ["generator"], general.union([.tripletCount, .sidePairCapacity, .filterStatistics])),
             (.bruteForce, .direct, ["lowerBound", "parity", "residues"], general.union([.filterStatistics])),
@@ -236,14 +236,14 @@ struct CapabilityTests {
             (.gaussian, .direct, ["masks", "factors"], general.union([.tripletCount, .filterStatistics])),
             (.gaussian, .sidePairs, ["masks", "factors"], general.union([.tripletCount, .sidePairCapacity, .filterStatistics]))
         ]
-        #expect(BrickSearch.Path.all.map(\.id) == expected.map { "\($0.0.rawValue)/\($0.1.rawValue)" })
+        #expect(EulerCore.Path.all.map(\.id) == expected.map { "\($0.0.rawValue)/\($0.1.rawValue)" })
         for (algorithm, mode, keys, addOns) in expected {
-            let path = try #require(BrickSearch.Path.find(algorithm: algorithm, mode: mode))
+            let path = try #require(EulerCore.Path.find(algorithm: algorithm, mode: mode))
             #expect(path.options.map(\.key) == keys)
             #expect(path.addOns == addOns)
-            #expect(try BrickSearch.Configuration(from: 1, to: 100, algorithm: algorithm, mode: mode).path == path)
+            #expect(try EulerCore.Configuration(from: 1, to: 100, algorithm: algorithm, mode: mode).path == path)
         }
-        #expect(BrickSearch.AddOn.allCases.filter(\.isGeneral) == [.cancellation, .progress, .signposts])
+        #expect(EulerCore.AddOn.allCases.filter(\.isGeneral) == [.cancellation, .progress, .signposts])
     }
 
     @Test("Phasennamen je Suchweg für CLI und GUI")
@@ -256,8 +256,8 @@ struct CapabilityTests {
             "gaussian/direct": ("Suche vorbereiten", "Suche"),
             "gaussian/side-pairs": ("Suche vorbereiten", "Zerlegen und Suchen")
         ]
-        #expect(Set(BrickSearch.Path.all.map(\.id)) == Set(expected.keys))
-        for path in BrickSearch.Path.all {
+        #expect(Set(EulerCore.Path.all.map(\.id)) == Set(expected.keys))
+        for path in EulerCore.Path.all {
             #expect(path.preparationPhase == expected[path.id]?.0)
             #expect(path.searchPhase == expected[path.id]?.1)
         }
@@ -265,29 +265,29 @@ struct CapabilityTests {
 
     @Test("Suchvertrag enthält Suchweg, vollständige Optionen, Grenzen und Version und ist Codable")
     func contract() async throws {
-        let configuration = try BrickSearch.Configuration(from: 44, to: 500, algorithm: .gaussian, mode: .direct, options: ["factors": "trial"], workers: 2, rangeSize: 100)
+        let configuration = try EulerCore.Configuration(from: 44, to: 500, algorithm: .gaussian, mode: .direct, options: ["factors": "trial"], workers: 2, rangeSize: 100)
         let contract = configuration.contract
         #expect(contract.path == "gaussian/direct")
         #expect(contract.options == ["masks": "half", "factors": "trial"])
         #expect(contract.edges == 44...500)
         #expect(!contract.coreVersion.isEmpty)
-        let decoded = try JSONDecoder().decode(BrickSearch.Contract.self, from: JSONEncoder().encode(contract))
+        let decoded = try JSONDecoder().decode(EulerCore.Contract.self, from: JSONEncoder().encode(contract))
         #expect(decoded == contract)
         for try await batch in EulerCore.batches(configuration) { #expect(batch.contract == contract) }
     }
 
     @Test("Wirkungslose Add-ons je Suchweg")
     func ineffectiveAddOns() throws {
-        let all = BrickSearch.AddOns(enabled: true, cancellation: true, tripletCount: true, sidePairCapacity: 4, filterStatistics: true, signposts: true)
-        let bruteForceDirect = try BrickSearch.Configuration(from: 1, to: 100, algorithm: .bruteForce, mode: .direct)
+        let all = EulerCore.AddOns(enabled: true, cancellation: true, tripletCount: true, sidePairCapacity: 4, filterStatistics: true, signposts: true)
+        let bruteForceDirect = try EulerCore.Configuration(from: 1, to: 100, algorithm: .bruteForce, mode: .direct)
         #expect(all.ineffective(for: bruteForceDirect) == [.tripletCount, .sidePairCapacity])
-        let euclidDirect = try BrickSearch.Configuration(from: 1, to: 100, algorithm: .euclid, mode: .direct)
+        let euclidDirect = try EulerCore.Configuration(from: 1, to: 100, algorithm: .euclid, mode: .direct)
         #expect(all.ineffective(for: euclidDirect) == [.sidePairCapacity, .filterStatistics])
-        let gauss = try BrickSearch.Configuration(from: 1, to: 100, algorithm: .gaussian, mode: .sidePairs)
+        let gauss = try EulerCore.Configuration(from: 1, to: 100, algorithm: .gaussian, mode: .sidePairs)
         #expect(all.ineffective(for: gauss).isEmpty)
-        let bruteForceSidePairs = try BrickSearch.Configuration(from: 1, to: 100, algorithm: .bruteForce)
+        let bruteForceSidePairs = try EulerCore.Configuration(from: 1, to: 100, algorithm: .bruteForce)
         #expect(all.ineffective(for: bruteForceSidePairs).isEmpty)
-        let off = BrickSearch.AddOns(enabled: false, tripletCount: true, filterStatistics: true)
+        let off = EulerCore.AddOns(enabled: false, tripletCount: true, filterStatistics: true)
         #expect(off.ineffective(for: euclidDirect).isEmpty)
     }
 }

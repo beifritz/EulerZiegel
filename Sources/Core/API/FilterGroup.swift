@@ -1,4 +1,4 @@
-extension BrickSearch {
+extension EulerCore {
     /// Zusammengehörige Filterzähler eines Suchwegs in Ausgabereihenfolge.
     public struct FilterGroup: Hashable, Sendable {
         /// Bezeichnung der Gruppe, sofern sie eine eigene Überschrift hat.
@@ -9,7 +9,7 @@ extension BrickSearch {
         /// Bedeutung eines Rohwerts der Filterstatistik.
         public struct Counter: Hashable, Sendable {
             /// Zugriff auf einen ganzzahligen Rohwert.
-            public typealias Field = KeyPath<BrickSearch.FilterStatistics, Int> & Sendable
+            public typealias Field = KeyPath<EulerCore.FilterStatistics, Int> & Sendable
 
             /// Bezeichnung des Zählers in diesem Suchweg.
             public let label: String

@@ -13,9 +13,9 @@ struct RunActivityView<Result: View>: View {
     /// Im Scan nimmt die Fortschrittsspalte die verfügbare Breite ein.
     var expandsProgress = false
     /// Momentaufnahme des Core; nil ohne Fortschritts-Add-on oder vor dem ersten Lauf.
-    let snapshot: BrickSearch.Progress.Snapshot?
+    let snapshot: EulerCore.Progress.Snapshot?
     /// Suchweg des Laufs; liefert die Phasennamen.
-    let path: BrickSearch.Path?
+    let path: EulerCore.Path?
     let isRunning: Bool
     /// Laufzeit des Aufrufers; nil vor dem ersten Lauf.
     let elapsed: Duration?

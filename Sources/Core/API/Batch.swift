@@ -1,6 +1,6 @@
 import Foundation
 
-extension BrickSearch {
+extension EulerCore {
     /// Gemeinsamer, nebenläufig lesbarer Arbeitsstand eines Suchlaufs.
     public final class Progress: @unchecked Sendable {
         /// Momentaufnahme der getrennten Arbeitsstände.
@@ -33,7 +33,7 @@ extension BrickSearch {
 
         /// Erstellt einen Fortschrittsstand für eine geprüfte Konfiguration.
         /// - Parameter configuration: Bereichsauswahl und Bereichsgröße.
-        public init(configuration: BrickSearch.Configuration) {
+        public init(configuration: EulerCore.Configuration) {
             totalRanges = configuration.workRangeCount
         }
 
@@ -102,7 +102,7 @@ extension BrickSearch {
     }
 }
 
-extension BrickSearch {
+extension EulerCore {
     /// Ergebnis eines abgeschlossenen, disjunkten Suchbereichs.
     public struct Batch: Sendable {
         /// Bereich der bearbeiteten größten Kanten.
@@ -113,15 +113,15 @@ extension BrickSearch {
         /// primitiven Ziegel vorkommen können; nil bei abgeschalteter oder nicht verfügbarer Zählung.
         public let tripletCount: Int?
         /// Zählwerte der Brute-Force-Filter; nil bei abgeschalteter Statistik oder anderen Suchwegen.
-        public let filterStatistics: BrickSearch.FilterStatistics?
+        public let filterStatistics: EulerCore.FilterStatistics?
         /// Suchvertrag des Laufs; gleich für alle Batches eines Laufs.
-        public let contract: BrickSearch.Contract
+        public let contract: EulerCore.Contract
         /// Rechenzeit dieses Bereichs im Worker; ohne Wartezeit auf einen freien Worker
         /// und ohne Verarbeitung beim Empfänger (z. B. Ablage oder Ausgabe).
         public let elapsed: Duration
 
-        init(edges: ClosedRange<Edge>, bricks: [Brick], tripletCount: Int?, filterStatistics: BrickSearch.FilterStatistics? = nil,
-             contract: BrickSearch.Contract, elapsed: Duration) {
+        init(edges: ClosedRange<Edge>, bricks: [Brick], tripletCount: Int?, filterStatistics: EulerCore.FilterStatistics? = nil,
+             contract: EulerCore.Contract, elapsed: Duration) {
             self.edges = edges
             self.bricks = bricks
             self.tripletCount = tripletCount
@@ -132,7 +132,7 @@ extension BrickSearch {
     }
 }
 
-extension BrickSearch {
+extension EulerCore {
     /// Beobachtete Arbeit eines Suchwegs in einem Bereich (Add-on `filterStatistics`).
     ///
     /// Die Statistik verändert weder Filter noch Ergebnisse. Jeder Suchweg füllt nur seine Gruppe.

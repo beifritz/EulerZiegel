@@ -1,14 +1,14 @@
 /// Seitenpaarsuche durch Skalieren primitiver Euklid-Paare.
 enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps, SearchesPrimitiveBricks, PreferredSearchPath {
-    static let filterGroups: [BrickSearch.FilterGroup] = [
+    static let filterGroups: [EulerCore.FilterGroup] = [
         .pairs, .primitive([.init("Skalierungen ≡ 2 (mod 4)", \.primitiveSkippedPairs)])
     ]
-    static let algorithm = BrickSearch.Algorithm.euclid
-    static let mode = BrickSearch.Mode.sidePairs
+    static let algorithm = EulerCore.Algorithm.euclid
+    static let mode = EulerCore.Mode.sidePairs
     static let summary = "MN-Seitenpaare mit gemeinsamer Ziegelsuche"
     static let preparationPhase = "Primitive Seitenpaare erzeugen"
     static let searchPhase = "Skalieren und Suchen"
-    static var optionAxes: [BrickSearch.OptionAxis] { EuclidOptions.axes }
+    static var optionAxes: [EulerCore.OptionAxis] { EuclidOptions.axes }
 
     /// Primitive Paare je Erzeugungsquelle.
     private struct PrimitivePairsWork: PrimitiveSourceWork {
@@ -42,7 +42,7 @@ enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps,
     ///   - hooks: Add-ons; `NoHooks` ergibt die Grundfunktion.
     /// - Returns: Anzahl der Seitenpaare, sofern gezählt, und Ziegel ohne festgelegte Reihenfolge.
     /// - Throws: CancellationError bei Task-Abbruch, sofern die Hooks ihn prüfen.
-    static func searchSidePairs<H: SearchHooks>(configuration: BrickSearch.Configuration, largestEdges: ClosedRange<Edge>, primitives: [LegPair], hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
+    static func searchSidePairs<H: SearchHooks>(configuration: EulerCore.Configuration, largestEdges: ClosedRange<Edge>, primitives: [LegPair], hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
         try scan(minimum: configuration.edges.lowerBound, largestEdges: largestEdges, primitives: primitives, hooks: hooks)
     }
 
@@ -82,16 +82,16 @@ enum EuclidSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps,
     }
 
     /// Primitive Paare einmal je Lauf, mit fester Abbruchprüfung.
-    static func prepareRun(_ configuration: BrickSearch.Configuration) throws -> [LegPair] {
+    static func prepareRun(_ configuration: EulerCore.Configuration) throws -> [LegPair] {
         try configuration.withPrimitiveSource(PrimitivePairsWork(maxEdge: configuration.edges.upperBound))
     }
 
-    static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: BrickSearch.Configuration, prepared: [LegPair], hooks: H) throws -> RangeResult {
+    static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: EulerCore.Configuration, prepared: [LegPair], hooks: H) throws -> RangeResult {
         let result = try searchSidePairs(configuration: configuration, largestEdges: range, primitives: prepared, hooks: hooks)
         return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount)
     }
 
-    static func prepare(_ configuration: BrickSearch.Configuration, addOns: BrickSearch.AddOns = .init()) throws -> RangeWorker {
+    static func prepare(_ configuration: EulerCore.Configuration, addOns: EulerCore.AddOns = .init()) throws -> RangeWorker {
         try makeFilterCountingWorker(configuration, addOns: addOns)
     }
 }

@@ -5,13 +5,13 @@ import Foundation
 struct RunProfile: Codable, Equatable, Sendable {
     /// Suchweg und Suchvertrag; Dateiblock `search`.
     struct Search: Codable, Equatable, Sendable {
-        var algorithm = BrickSearch.Configuration.defaultAlgorithm
-        var mode = BrickSearch.Configuration.defaultMode
+        var algorithm = EulerCore.Configuration.defaultAlgorithm
+        var mode = EulerCore.Configuration.defaultMode
         /// Optionen des Suchwegs, z. B. `{"parity": "on"}`; fehlende Achsen nehmen den Standard.
-        var options = BrickSearch.Options()
+        var options = EulerCore.Options()
 
-        init(algorithm: BrickSearch.Algorithm = BrickSearch.Configuration.defaultAlgorithm,
-             mode: BrickSearch.Mode = BrickSearch.Configuration.defaultMode, options: BrickSearch.Options = [:]) {
+        init(algorithm: EulerCore.Algorithm = EulerCore.Configuration.defaultAlgorithm,
+             mode: EulerCore.Mode = EulerCore.Configuration.defaultMode, options: EulerCore.Options = [:]) {
             self.algorithm = algorithm
             self.mode = mode
             self.options = options
@@ -25,14 +25,14 @@ struct RunProfile: Codable, Equatable, Sendable {
         init(from decoder: any Decoder) throws {
             try decoder.rejectUnknownKeys(CodingKeys.self, block: "search")
             let values = try decoder.container(keyedBy: CodingKeys.self)
-            algorithm = try values.decode(BrickSearch.Algorithm.self, forKey: .algorithm)
-            mode = try values.decode(BrickSearch.Mode.self, forKey: .mode)
-            options = try values.decodeIfPresent(BrickSearch.Options.self, forKey: .options) ?? [:]
+            algorithm = try values.decode(EulerCore.Algorithm.self, forKey: .algorithm)
+            mode = try values.decode(EulerCore.Mode.self, forKey: .mode)
+            options = try values.decodeIfPresent(EulerCore.Options.self, forKey: .options) ?? [:]
         }
 
         /// Beschreibung des gewählten Suchwegs; nil, wenn er nicht existiert.
-        var path: BrickSearch.Path? {
-            BrickSearch.Path.find(algorithm: algorithm, mode: mode)
+        var path: EulerCore.Path? {
+            EulerCore.Path.find(algorithm: algorithm, mode: mode)
         }
     }
 
@@ -99,11 +99,11 @@ struct RunProfile: Codable, Equatable, Sendable {
         var ranges: [EdgeRange] = [EdgeRange(start: 1, end: 1_000)]
         /// Untergrenze aller Kanten (`c ≥ minEdge`); bestimmt die Ergebnisreihe, Standard 1.
         var minEdge: Edge = 1
-        var workers = BrickSearch.Configuration.defaultWorkers
-        var rangeSize = BrickSearch.Configuration.defaultRangeSize
+        var workers = EulerCore.Configuration.defaultWorkers
+        var rangeSize = EulerCore.Configuration.defaultRangeSize
 
         init(ranges: [EdgeRange] = [EdgeRange(start: 1, end: 1_000)], minEdge: Edge = 1,
-             workers: Int = BrickSearch.Configuration.defaultWorkers, rangeSize: Int = BrickSearch.Configuration.defaultRangeSize) {
+             workers: Int = EulerCore.Configuration.defaultWorkers, rangeSize: Int = EulerCore.Configuration.defaultRangeSize) {
             self.ranges = ranges
             self.minEdge = minEdge
             self.workers = workers
@@ -121,8 +121,8 @@ struct RunProfile: Codable, Equatable, Sendable {
             ranges = try values.decode([EdgeRange].self, forKey: .ranges)
             // `contains` + `decode`: ein explizites null ist ungültig statt Default.
             minEdge = try values.contains(.minEdge) ? values.decode(Edge.self, forKey: .minEdge) : 1
-            workers = try values.contains(.workers) ? values.decode(Int.self, forKey: .workers) : BrickSearch.Configuration.defaultWorkers
-            rangeSize = try values.contains(.rangeSize) ? values.decode(Int.self, forKey: .rangeSize) : BrickSearch.Configuration.defaultRangeSize
+            workers = try values.contains(.workers) ? values.decode(Int.self, forKey: .workers) : EulerCore.Configuration.defaultWorkers
+            rangeSize = try values.contains(.rangeSize) ? values.decode(Int.self, forKey: .rangeSize) : EulerCore.Configuration.defaultRangeSize
         }
 
         /// Schreibt `minEdge` nur abweichend von 1.
@@ -188,7 +188,7 @@ struct RunProfile: Codable, Equatable, Sendable {
         }
 
         /// Add-ons, die nur bestimmte Suchwege nutzen; Block `path`.
-        /// Welche Suchwege sie unterstützen, beschreibt `BrickSearch.Path.addOns`.
+        /// Welche Suchwege sie unterstützen, beschreibt `EulerCore.Path.addOns`.
         struct Path: Codable, Equatable, Sendable {
             /// Tripel- bzw. Seitenpaarzählung.
             var tripletCount = true
@@ -246,10 +246,10 @@ struct RunProfile: Codable, Equatable, Sendable {
 
     /// Erstellt ein Profil aus Einzelwerten; fehlende Werte erhalten die Standards.
     init(name: String = "Standard", note: String = "", ranges: [EdgeRange] = [EdgeRange(start: 1, end: 1_000)],
-         algorithm: BrickSearch.Algorithm = BrickSearch.Configuration.defaultAlgorithm,
-         mode: BrickSearch.Mode = BrickSearch.Configuration.defaultMode,
-         workers: Int = BrickSearch.Configuration.defaultWorkers, rangeSize: Int = BrickSearch.Configuration.defaultRangeSize,
-         options: BrickSearch.Options = [:], addOns: AddOns = AddOns()) {
+         algorithm: EulerCore.Algorithm = EulerCore.Configuration.defaultAlgorithm,
+         mode: EulerCore.Mode = EulerCore.Configuration.defaultMode,
+         workers: Int = EulerCore.Configuration.defaultWorkers, rangeSize: Int = EulerCore.Configuration.defaultRangeSize,
+         options: EulerCore.Options = [:], addOns: AddOns = AddOns()) {
         self.name = name
         self.note = note
         self.search = Search(algorithm: algorithm, mode: mode, options: options)
@@ -262,8 +262,8 @@ struct RunProfile: Codable, Equatable, Sendable {
     ///   - progress: Fortschrittsobjekt, sofern Fortschritt erfasst wird.
     ///   - forceCancellation: Erzwingt die Abbruchprüfung, z. B. für die GUI.
     /// - Returns: Add-on-Einstellungen des Core.
-    func coreAddOns(progress: BrickSearch.Progress? = nil, forceCancellation: Bool = false) -> BrickSearch.AddOns {
-        BrickSearch.AddOns(enabled: addOns.enabled, cancellation: forceCancellation || addOns.general.cancellation,
+    func coreAddOns(progress: EulerCore.Progress? = nil, forceCancellation: Bool = false) -> EulerCore.AddOns {
+        EulerCore.AddOns(enabled: addOns.enabled, cancellation: forceCancellation || addOns.general.cancellation,
                           progress: progress, tripletCount: addOns.path.tripletCount,
                           sidePairCapacity: addOns.path.sidePairCapacity,
                           filterStatistics: addOns.path.filterStatistics, signposts: addOns.general.signposts)
@@ -275,7 +275,7 @@ struct RunProfile: Codable, Equatable, Sendable {
     /// Übersetzt das Profil in einen unveränderlichen, geprüften Suchauftrag.
     /// - Returns: Suchkonfiguration für CLI und GUI.
     /// - Throws: ProfileError mit einer verständlichen Konfigurationsmeldung.
-    func configuration() throws -> BrickSearch.Configuration {
+    func configuration() throws -> EulerCore.Configuration {
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw ProfileError(message: "Bitte einen Profilnamen angeben.")
         }
@@ -283,7 +283,7 @@ struct RunProfile: Codable, Equatable, Sendable {
             try coreAddOns().validate()
             let selection = try run.selection
             // Untergrenze aller Kanten ist `minEdge`; die Obergrenze folgt aus der Auswahl.
-            return try BrickSearch.Configuration(
+            return try EulerCore.Configuration(
                 from: run.minEdge, to: selection.map(\.upperBound).max() ?? run.minEdge,
                 algorithm: search.algorithm, mode: search.mode,
                 options: search.options, workers: run.workers, rangeSize: run.rangeSize,

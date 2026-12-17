@@ -9,17 +9,17 @@ protocol SearchPathMetatype {}
 /// Ein Suchweg: Verfahren und Ausführungsart mit eigener Bereichsfunktion.
 ///
 /// Was ein Suchweg kann, steht nicht in einer handgeschriebenen Tabelle, sondern
-/// folgt aus seinen Konformitäten zu den Fähigkeitsprotokollen. `BrickSearch.Path`
+/// folgt aus seinen Konformitäten zu den Fähigkeitsprotokollen. `EulerCore.Path`
 /// beschreibt das öffentlich für Prüfung, CLI, GUI und Profil.
 protocol SearchPath: SearchPathMetatype {
     /// Mathematisches Verfahren.
-    static var algorithm: BrickSearch.Algorithm { get }
+    static var algorithm: EulerCore.Algorithm { get }
     /// Ausführungsart.
-    static var mode: BrickSearch.Mode { get }
+    static var mode: EulerCore.Mode { get }
     /// Kurzbeschreibung für Hilfe und GUI.
     static var summary: String { get }
     /// Optionsachsen des Suchwegs; Standard: keine.
-    static var optionAxes: [BrickSearch.OptionAxis] { get }
+    static var optionAxes: [EulerCore.OptionAxis] { get }
     /// Name der Vorbereitungsphase für Fortschrittsanzeigen; Standard: „Suche vorbereiten“.
     static var preparationPhase: String { get }
     /// Name der Suchphase für Fortschrittsanzeigen; Standard: „Suche“.
@@ -32,7 +32,7 @@ protocol SearchPath: SearchPathMetatype {
     /// - Parameter configuration: Geprüfte Suchkonfiguration mit vollständigen Optionen.
     /// - Returns: Vorbereitete Daten für alle Bereiche.
     /// - Throws: `CancellationError` bei Task-Abbruch.
-    static func prepareRun(_ configuration: BrickSearch.Configuration) throws -> Prepared
+    static func prepareRun(_ configuration: EulerCore.Configuration) throws -> Prepared
 
     /// Sucht in einem Bereich größter Kanten; je Hook-Typ spezialisiert.
     /// - Parameters:
@@ -42,7 +42,7 @@ protocol SearchPath: SearchPathMetatype {
     ///   - hooks: Add-ons des Bereichs.
     /// - Returns: Bereichsergebnis ohne Filterstatistik; die ergänzt `makeFilterCountingWorker`.
     /// - Throws: `CancellationError` bei Task-Abbruch, sofern die Hooks ihn prüfen.
-    static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: BrickSearch.Configuration, prepared: Prepared, hooks: H) throws -> RangeResult
+    static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: EulerCore.Configuration, prepared: Prepared, hooks: H) throws -> RangeResult
 
     /// Bereitet die Bereichsfunktion einmal je Lauf vor.
     ///
@@ -55,7 +55,7 @@ protocol SearchPath: SearchPathMetatype {
     ///   - addOns: Add-on-Einstellungen.
     /// - Returns: Bereichsfunktion.
     /// - Throws: `CancellationError` bei Task-Abbruch.
-    static func prepare(_ configuration: BrickSearch.Configuration, addOns: BrickSearch.AddOns) throws -> RangeWorker
+    static func prepare(_ configuration: EulerCore.Configuration, addOns: EulerCore.AddOns) throws -> RangeWorker
 }
 
 /// Fähigkeit: zählt Tripel bzw. Seitenpaare (Add-on `tripletCount`).
@@ -65,7 +65,7 @@ protocol UsesSidePairTable: SearchPath {}
 /// Fähigkeit: meldet Filterschritte (Add-on `filterStatistics`).
 protocol CountsFilterSteps: SearchPath {
     /// Zähler und Bezugsgrößen für diesen Suchweg.
-    static var filterGroups: [BrickSearch.FilterGroup] { get }
+    static var filterGroups: [EulerCore.FilterGroup] { get }
 }
 /// Fähigkeit: sucht selbst nur primitive Ziegel (Schnellpfad); sonst sucht der Weg alle
 /// Ziegel und `SearchDispatcher` filtert die primitiven je Bereich.
@@ -75,7 +75,7 @@ protocol SearchesPrimitiveBricks: SearchPath {}
 protocol PreferredSearchPath: SearchPath {}
 
 extension SearchPath {
-    static var optionAxes: [BrickSearch.OptionAxis] { [] }
+    static var optionAxes: [EulerCore.OptionAxis] { [] }
     static var preparationPhase: String { "Suche vorbereiten" }
     static var searchPhase: String { "Suche" }
 
@@ -89,7 +89,7 @@ extension SearchPath {
     /// - Returns: Bereichsfunktion.
     /// - Throws: `CancellationError` bei Task-Abbruch.
     @inline(__always)
-    static func makeWorker(_ configuration: BrickSearch.Configuration, addOns: BrickSearch.AddOns) throws -> RangeWorker {
+    static func makeWorker(_ configuration: EulerCore.Configuration, addOns: EulerCore.AddOns) throws -> RangeWorker {
         try Task.checkCancellation()
         let prepared = try prepareRun(configuration)
         guard addOns.enabled else {
@@ -99,13 +99,13 @@ extension SearchPath {
     }
 
     /// Öffentliche Beschreibung, abgeleitet aus den Konformitäten.
-    static var descriptor: BrickSearch.Path {
-        var addOns: Set<BrickSearch.AddOn> = Set(BrickSearch.AddOn.allCases.filter(\.isGeneral))
+    static var descriptor: EulerCore.Path {
+        var addOns: Set<EulerCore.AddOn> = Set(EulerCore.AddOn.allCases.filter(\.isGeneral))
         if Self.self is any CountsTriplets.Type { addOns.insert(.tripletCount) }
         if Self.self is any UsesSidePairTable.Type { addOns.insert(.sidePairCapacity) }
         let counting = Self.self as? any CountsFilterSteps.Type
         if counting != nil { addOns.insert(.filterStatistics) }
-        return BrickSearch.Path(algorithm: algorithm, mode: mode, summary: summary, options: optionAxes,
+        return EulerCore.Path(algorithm: algorithm, mode: mode, summary: summary, options: optionAxes,
                                filterGroups: counting?.filterGroups ?? [], addOns: addOns,
                                searchesPrimitiveBricks: Self.self is any SearchesPrimitiveBricks.Type,
                                isPreferred: Self.self is any PreferredSearchPath.Type,
@@ -121,7 +121,7 @@ extension CountsFilterSteps {
     /// - Returns: Bereichsfunktion mit der passenden Hook-Spezialisierung.
     /// - Throws: `CancellationError` bei Task-Abbruch.
     @inline(__always)
-    static func makeFilterCountingWorker(_ configuration: BrickSearch.Configuration, addOns: BrickSearch.AddOns) throws -> RangeWorker {
+    static func makeFilterCountingWorker(_ configuration: EulerCore.Configuration, addOns: EulerCore.AddOns) throws -> RangeWorker {
         guard addOns.enabled && addOns.filterStatistics else {
             return try makeWorker(configuration, addOns: addOns)
         }
@@ -137,7 +137,7 @@ extension CountsFilterSteps {
 
 extension SearchPath where Prepared == Void {
     /// Suchwege ohne einmalige Vorbereitung.
-    static func prepareRun(_ configuration: BrickSearch.Configuration) throws {}
+    static func prepareRun(_ configuration: EulerCore.Configuration) throws {}
 }
 
 /// Alle Suchwege; ein weiterer Suchweg braucht nur einen Eintrag hier.
@@ -154,12 +154,12 @@ enum SearchPaths {
     ///   - algorithm: Verfahren.
     ///   - mode: Ausführungsart.
     /// - Returns: Typ oder nil.
-    static func type(algorithm: BrickSearch.Algorithm, mode: BrickSearch.Mode) -> (any SearchPath.Type)? {
+    static func type(algorithm: EulerCore.Algorithm, mode: EulerCore.Mode) -> (any SearchPath.Type)? {
         all.first { $0.algorithm == algorithm && $0.mode == mode }
     }
 }
 
-extension BrickSearch.FilterGroup {
+extension EulerCore.FilterGroup {
     /// Paarprüfungen der dritten Fläche und gemeldete Ziegel.
     static let pairs = Self(title: nil, counters: [
         .init("Paarprüfungen", \.pairChecks, progress: true),

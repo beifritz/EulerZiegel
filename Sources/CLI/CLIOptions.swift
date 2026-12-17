@@ -4,7 +4,7 @@ import Foundation
 /// Verarbeitet entweder einzelne Suchargumente oder ein gespeichertes Profil.
 struct CLIOptions {
     let profile: RunProfile
-    let configuration: BrickSearch.Configuration
+    let configuration: EulerCore.Configuration
     let showAll: Bool
     /// Ob eine Ergebnisablage benutzt wird (`--store`, `--check`, `--series`); sonst keine Datenbank.
     var usesStore = false
@@ -102,14 +102,14 @@ struct CLIOptions {
                 hasExplicitRange = true
                 hasSearchArguments = true
             case "--algo":
-                guard let algorithm = BrickSearch.Algorithm(rawValue: value) else {
-                    throw ProfileError(message: "Algorithmus muss einer von \(BrickSearch.Algorithm.allCases.map(\.rawValue).joined(separator: ", ")) sein.")
+                guard let algorithm = EulerCore.Algorithm(rawValue: value) else {
+                    throw ProfileError(message: "Algorithmus muss einer von \(EulerCore.Algorithm.allCases.map(\.rawValue).joined(separator: ", ")) sein.")
                 }
                 profile.search.algorithm = algorithm
                 hasSearchArguments = true
             case "--mode":
-                guard let mode = BrickSearch.Mode(rawValue: value) else {
-                    throw ProfileError(message: "Modus muss einer von \(BrickSearch.Mode.allCases.map(\.rawValue).joined(separator: ", ")) sein.")
+                guard let mode = EulerCore.Mode(rawValue: value) else {
+                    throw ProfileError(message: "Modus muss einer von \(EulerCore.Mode.allCases.map(\.rawValue).joined(separator: ", ")) sein.")
                 }
                 profile.search.mode = mode
                 modeGiven = true

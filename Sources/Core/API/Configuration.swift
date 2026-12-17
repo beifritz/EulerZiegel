@@ -1,7 +1,7 @@
 import Foundation
 
-extension BrickSearch {
-    /// Mathematisches Verfahren; die Ausführungsart bestimmt BrickSearch.Mode.
+extension EulerCore {
+    /// Mathematisches Verfahren; die Ausführungsart bestimmt EulerCore.Mode.
     public enum Algorithm: String, Codable, Sendable, CaseIterable {
         case euclid
         case bruteForce = "brute-force"
@@ -18,8 +18,8 @@ extension BrickSearch {
         }
 
         /// Bevorzugte Ausführungsart des Verfahrens (schnellster Suchweg), Standard bei fehlender Wahl.
-        public var preferredMode: BrickSearch.Mode {
-            guard let path = BrickSearch.Path.all.first(where: { $0.algorithm == self && $0.isPreferred }) else {
+        public var preferredMode: EulerCore.Mode {
+            guard let path = EulerCore.Path.all.first(where: { $0.algorithm == self && $0.isPreferred }) else {
                 preconditionFailure("Verfahren \(rawValue) ohne bevorzugten Suchweg")
             }
             return path.mode
@@ -27,7 +27,7 @@ extension BrickSearch {
     }
 }
 
-extension BrickSearch {
+extension EulerCore {
     /// Direkte Referenz oder Suche über Seitenpaare.
     public enum Mode: String, Codable, Sendable, CaseIterable {
         case direct
@@ -43,13 +43,13 @@ extension BrickSearch {
     }
 }
 
-extension BrickSearch {
+extension EulerCore {
     /// Unveränderliche, geprüfte Einstellungen für einen vollständigen Suchlauf.
     public struct Configuration: Sendable {
         /// Standardverfahren, wenn keines gewählt ist.
-        public static let defaultAlgorithm: BrickSearch.Algorithm = .gaussian
+        public static let defaultAlgorithm: EulerCore.Algorithm = .gaussian
         /// Standardausführungsart: bevorzugter Weg des Standardverfahrens.
-        public static var defaultMode: BrickSearch.Mode { defaultAlgorithm.preferredMode }
+        public static var defaultMode: EulerCore.Mode { defaultAlgorithm.preferredMode }
         /// Standardzahl gleichzeitiger Worker.
         public static let defaultWorkers = 1
         /// Standardbereichsgröße größter Kanten je Worker-Aufgabe.
@@ -63,11 +63,11 @@ extension BrickSearch {
         /// von `1...240` liegt z. B. der Ziegel `(240, 117, 44)`.
         public let selection: [ClosedRange<Edge>]
         /// Gewähltes mathematisches Verfahren.
-        public let algorithm: BrickSearch.Algorithm
+        public let algorithm: EulerCore.Algorithm
         /// Gewählte Ausführungsart.
-        public let mode: BrickSearch.Mode
+        public let mode: EulerCore.Mode
         /// Vollständige Optionen des Suchwegs; jede Achse hat genau einen Wert.
-        public let options: BrickSearch.Options
+        public let options: EulerCore.Options
         /// Maximale Anzahl gleichzeitig berechneter Bereiche.
         public var workers: Int { parallel.maximumConcurrentTasks }
         /// Anzahl größter Kanten pro Bereich.
@@ -81,36 +81,36 @@ extension BrickSearch {
         ///   - end: Größte Kante, mindestens start und höchstens EulerCore.maximumEdge.
         ///   - algorithm: Euklid, Brute Force oder Gauß.
         ///   - mode: Direkte Suche oder Seitenpaare; nil wählt den bevorzugten Weg des Verfahrens.
-        ///   - options: Gewählte Optionen; fehlende Achsen erhalten ihren Standard (siehe `BrickSearch.Path.options`).
+        ///   - options: Gewählte Optionen; fehlende Achsen erhalten ihren Standard (siehe `EulerCore.Path.options`).
         ///   - workers: Positive maximale Anzahl gleichzeitig berechneter Bereiche.
         ///   - rangeSize: Positive Anzahl größter Kanten pro Bereich.
         ///   - selection: Bereiche größter Kanten innerhalb von `start...end`, aufsteigend und
         ///     disjunkt (angrenzend erlaubt); nil sucht den gesamten Bereich.
-        /// - Throws: BrickSearch.Error bei ungültigen Werten, unbekannten Optionen oder fehlendem Suchweg.
+        /// - Throws: EulerCore.Error bei ungültigen Werten, unbekannten Optionen oder fehlendem Suchweg.
         public init(
             from start: Edge, to end: Edge,
-            algorithm: BrickSearch.Algorithm = Self.defaultAlgorithm,
-            mode: BrickSearch.Mode? = nil,
-            options: BrickSearch.Options = [:],
+            algorithm: EulerCore.Algorithm = Self.defaultAlgorithm,
+            mode: EulerCore.Mode? = nil,
+            options: EulerCore.Options = [:],
             workers: Int = Self.defaultWorkers, rangeSize: Int = Self.defaultRangeSize,
             selection: [ClosedRange<Edge>]? = nil
         ) throws {
             guard start >= 1, end >= start, end <= EulerCore.maximumEdge else {
-                throw BrickSearch.Error.invalidEdgeRange(start: start, end: end)
+                throw EulerCore.Error.invalidEdgeRange(start: start, end: end)
             }
             let parallel = try RangeConfiguration(rangeSize: rangeSize, maximumConcurrentTasks: workers)
             let mode = mode ?? algorithm.preferredMode
-            guard let path = BrickSearch.Path.find(algorithm: algorithm, mode: mode) else {
-                throw BrickSearch.Error.unsupportedPath("\(algorithm.rawValue)/\(mode.rawValue)")
+            guard let path = EulerCore.Path.find(algorithm: algorithm, mode: mode) else {
+                throw EulerCore.Error.unsupportedPath("\(algorithm.rawValue)/\(mode.rawValue)")
             }
             let edges = start...end
             let selection = selection ?? [edges]
-            guard !selection.isEmpty else { throw BrickSearch.Error.emptySelection }
+            guard !selection.isEmpty else { throw EulerCore.Error.emptySelection }
             if let outside = selection.first(where: { !edges.contains($0.lowerBound) || !edges.contains($0.upperBound) }) {
-                throw BrickSearch.Error.selectionOutsideEdges(outside, edges: edges)
+                throw EulerCore.Error.selectionOutsideEdges(outside, edges: edges)
             }
             if let (first, second) = zip(selection, selection.dropFirst()).first(where: { $0.upperBound >= $1.lowerBound }) {
-                throw BrickSearch.Error.overlappingSelection(first, second)
+                throw EulerCore.Error.overlappingSelection(first, second)
             }
             self.edges = edges
             self.selection = selection
@@ -121,7 +121,7 @@ extension BrickSearch {
         }
 
         /// Gewählter Wert einer Achse; ohne Wert (z. B. Achse eines anderen Suchwegs) ihr Standard.
-        func option(_ axis: BrickSearch.OptionAxis) -> String {
+        func option(_ axis: EulerCore.OptionAxis) -> String {
             options[axis.key] ?? axis.defaultValue
         }
 

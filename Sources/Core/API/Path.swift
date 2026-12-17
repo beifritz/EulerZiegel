@@ -1,4 +1,4 @@
-extension BrickSearch {
+extension EulerCore {
     /// Einzelnes Add-on eines Suchlaufs.
     public enum AddOn: String, CaseIterable, Sendable {
         /// Abbruchprüfung innerhalb eines Bereichs.
@@ -24,7 +24,7 @@ extension BrickSearch {
     }
 }
 
-extension BrickSearch {
+extension EulerCore {
     /// Eine Optionsachse eines Suchwegs, z. B. `parity` mit den Werten `off` und `on`.
     ///
     /// Optionen gehören zum Suchvertrag: Sie bestimmen, wie Kandidaten erzeugt oder
@@ -52,7 +52,7 @@ extension BrickSearch {
     }
 }
 
-extension BrickSearch {
+extension EulerCore {
     /// Gewählte Optionswerte je Achse; fehlende Achsen nehmen ihren Standard.
     public struct Options: Sendable, Hashable, Codable, ExpressibleByDictionaryLiteral {
         /// Wert je Achsenschlüssel.
@@ -87,24 +87,24 @@ extension BrickSearch {
     }
 }
 
-extension BrickSearch {
+extension EulerCore {
     /// Beschreibung eines Suchwegs: Verfahren, Ausführungsart, Optionen und Add-ons.
     ///
     /// Einzige Quelle für Prüfung, CLI, GUI und Profil. Die Beschreibungen entstehen
     /// aus den internen Suchweg-Typen und ihren Fähigkeitsprotokollen.
     public struct Path: Sendable, Hashable, Identifiable {
         /// Mathematisches Verfahren.
-        public let algorithm: BrickSearch.Algorithm
+        public let algorithm: EulerCore.Algorithm
         /// Ausführungsart.
-        public let mode: BrickSearch.Mode
+        public let mode: EulerCore.Mode
         /// Kurzbeschreibung für Hilfe und GUI.
         public let summary: String
         /// Optionsachsen in fester Reihenfolge.
-        public let options: [BrickSearch.OptionAxis]
+        public let options: [EulerCore.OptionAxis]
         /// Geordnete Zählergruppen, leer bei Suchwegen ohne Filterstatistik.
-        public let filterGroups: [BrickSearch.FilterGroup]
+        public let filterGroups: [EulerCore.FilterGroup]
         /// Wirksame Add-ons.
-        public let addOns: Set<BrickSearch.AddOn>
+        public let addOns: Set<EulerCore.AddOn>
         /// Ob der Suchweg nur primitive Ziegel erzeugt (Schnellpfad); sonst werden die
         /// Treffer der vollen Suche gefiltert.
         public let searchesPrimitiveBricks: Bool
@@ -119,57 +119,57 @@ extension BrickSearch {
         public var id: String { "\(algorithm.rawValue)/\(mode.rawValue)" }
 
         /// Alle Suchwege in fester Reihenfolge.
-        public static var all: [BrickSearch.Path] { SearchPaths.all.map { $0.descriptor } }
+        public static var all: [EulerCore.Path] { SearchPaths.all.map { $0.descriptor } }
 
         /// Sucht den Suchweg zu Verfahren und Ausführungsart.
         /// - Parameters:
         ///   - algorithm: Verfahren.
         ///   - mode: Ausführungsart.
         /// - Returns: Beschreibung oder nil, wenn die Kombination keinen Suchweg hat.
-        public static func find(algorithm: BrickSearch.Algorithm, mode: BrickSearch.Mode) -> BrickSearch.Path? {
+        public static func find(algorithm: EulerCore.Algorithm, mode: EulerCore.Mode) -> EulerCore.Path? {
             SearchPaths.type(algorithm: algorithm, mode: mode)?.descriptor
         }
 
         /// Achse zu einem Schlüssel.
         /// - Parameter key: Achsenschlüssel.
         /// - Returns: Achse oder nil.
-        public func axis(_ key: String) -> BrickSearch.OptionAxis? {
+        public func axis(_ key: String) -> EulerCore.OptionAxis? {
             options.first { $0.key == key }
         }
 
         /// Ergänzt fehlende Achsen um ihre Standards und prüft die Auswahl.
         /// - Parameter selection: Gewählte Werte.
         /// - Returns: Vollständige Auswahl mit genau einem Wert je Achse.
-        /// - Throws: `BrickSearch.Error.unknownOption` oder `.invalidOptionValue`.
-        public func resolve(_ selection: BrickSearch.Options) throws -> BrickSearch.Options {
+        /// - Throws: `EulerCore.Error.unknownOption` oder `.invalidOptionValue`.
+        public func resolve(_ selection: EulerCore.Options) throws -> EulerCore.Options {
             for (key, value) in selection.values {
-                guard let axis = axis(key) else { throw BrickSearch.Error.unknownOption(key: key, path: id) }
-                guard axis.values.contains(value) else { throw BrickSearch.Error.invalidOptionValue(key: key, value: value, allowed: axis.values) }
+                guard let axis = axis(key) else { throw EulerCore.Error.unknownOption(key: key, path: id) }
+                guard axis.values.contains(value) else { throw EulerCore.Error.invalidOptionValue(key: key, value: value, allowed: axis.values) }
             }
-            var resolved = BrickSearch.Options()
+            var resolved = EulerCore.Options()
             for axis in options { resolved[axis.key] = selection[axis.key] ?? axis.defaultValue }
             return resolved
         }
     }
 }
 
-extension BrickSearch.Configuration {
+extension EulerCore.Configuration {
     /// Beschreibung des gewählten Suchwegs; eine geprüfte Konfiguration hat stets einen.
-    public var path: BrickSearch.Path {
-        guard let path = BrickSearch.Path.find(algorithm: algorithm, mode: mode) else {
+    public var path: EulerCore.Path {
+        guard let path = EulerCore.Path.find(algorithm: algorithm, mode: mode) else {
             preconditionFailure("Geprüfte Konfiguration ohne Suchweg")
         }
         return path
     }
 }
 
-extension BrickSearch.AddOns {
+extension EulerCore.AddOns {
     /// Eingeschaltete Add-ons, die beim gewählten Suchweg keine Wirkung haben.
     /// - Parameter configuration: Geprüfte Suchkonfiguration.
     /// - Returns: Wirkungslose Add-ons in fester Reihenfolge; leer bei ausgeschaltetem Hauptschalter.
-    public func ineffective(for configuration: BrickSearch.Configuration) -> [BrickSearch.AddOn] {
+    public func ineffective(for configuration: EulerCore.Configuration) -> [EulerCore.AddOn] {
         guard enabled else { return [] }
-        return BrickSearch.AddOn.allCases.filter { isSwitchedOn($0) && !configuration.path.addOns.contains($0) }
+        return EulerCore.AddOn.allCases.filter { isSwitchedOn($0) && !configuration.path.addOns.contains($0) }
     }
 
     /// Ob ein einzelnes Add-on eingeschaltet ist, unabhängig vom Hauptschalter.
@@ -177,7 +177,7 @@ extension BrickSearch.AddOns {
     /// Der vollständige `switch` erzwingt beim Kompilieren einen Fall für jedes neue Add-on.
     /// - Parameter addOn: Add-on.
     /// - Returns: Schalterwert, Fortschrittsobjekt vorhanden bzw. Reservierung größer 0.
-    func isSwitchedOn(_ addOn: BrickSearch.AddOn) -> Bool {
+    func isSwitchedOn(_ addOn: EulerCore.AddOn) -> Bool {
         switch addOn {
         case .cancellation: cancellation
         case .progress: progress != nil

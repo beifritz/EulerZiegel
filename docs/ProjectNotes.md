@@ -19,6 +19,8 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
 ### GUI
 
+- `StoredScanTests/stop()` schlägt im Gesamtlauf gelegentlich fehl (kein Bereich vor Stop
+  abgelegt), isoliert grün; Test zeitunabhängig machen. [CA]
 - Filterstatistik grafisch darstellen.
 - Zusätzliche Eigenschaften oder Sortierungen zum Erkunden der Ziegel bei
   konkretem Bedarf auswählen.
@@ -58,7 +60,7 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
   Vielfache der Bereichsgröße ab der Untergrenze legen; offen, wie Läufe mit anderer
   Bereichsgröße einsortiert werden.
 - Entscheidung [VI]: Bis auf Weiteres nur SQLite. MariaDB (läuft auf dem NAS) erst als
-  zweite Umsetzung von `BrickSearchStore`, wenn das Schema zur Ruhe gekommen ist.
+  zweite Umsetzung von `SearchStore`, wenn das Schema zur Ruhe gekommen ist.
 - Offen aus dem Speicherexperiment (`archive/datenspeicherung`): Handhabung großer
   Such- und Prüfbereiche, Dauerlauf, mehrere Schreiber, Stromausfall, verlässliche
   Testreferenz.

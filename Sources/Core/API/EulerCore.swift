@@ -14,13 +14,7 @@
 import Foundation
 import os
 
-/// Namensraum der öffentlichen Suchtypen, z. B. `BrickSearch.Configuration`, `BrickSearch.Path`.
-///
-/// Die kurzen Namen kollidieren so nicht mit SwiftUI (`Path`), Foundation (`Progress`) oder
-/// Swift (`Error`). Der Einstieg in die Suche bleibt `EulerCore.batches`.
-public enum BrickSearch {}
-
-extension BrickSearch {
+extension EulerCore {
     /// Optionale Zusatzleistungen eines Suchlaufs; standardmäßig ausgeschaltet.
     public struct AddOns: Sendable {
         /// Übergeordneter Schalter für alle Zusatzleistungen.
@@ -29,7 +23,7 @@ extension BrickSearch {
         /// Hooks verwendet; zwischen Bereichen wird stets geprüft.
         public let cancellation: Bool
         /// Arbeitsstand, sofern Fortschritt gewünscht ist.
-        public let progress: BrickSearch.Progress?
+        public let progress: EulerCore.Progress?
         /// Ob die Tripelzahl erfasst wird, sofern der Suchweg sie unterstützt.
         public let tripletCount: Bool
 
@@ -49,7 +43,7 @@ extension BrickSearch {
         ///   - sidePairCapacity: Nichtnegative Anzahl reservierter Plätze je Seitenpaarzeile.
         ///   - filterStatistics: Zählt bei Brute Force die Filter-, bei Gauß die Zerlegungs- und Prüfschritte.
         ///   - signposts: Markiert Vorbereitung und Bereiche für Instruments.
-        public init(enabled: Bool = false, cancellation: Bool = false, progress: BrickSearch.Progress? = nil, tripletCount: Bool = false, sidePairCapacity: Int = 0, filterStatistics: Bool = false, signposts: Bool = false) {
+        public init(enabled: Bool = false, cancellation: Bool = false, progress: EulerCore.Progress? = nil, tripletCount: Bool = false, sidePairCapacity: Int = 0, filterStatistics: Bool = false, signposts: Bool = false) {
             self.enabled = enabled
             self.cancellation = cancellation
             self.progress = progress
@@ -60,14 +54,14 @@ extension BrickSearch {
         }
 
         /// Prüft die Add-on-Einstellungen unabhängig vom Hauptschalter.
-        /// - Throws: `BrickSearch.Error.invalidSidePairCapacity` bei negativer Reservierung.
-        public func validate() throws(BrickSearch.Error) {
+        /// - Throws: `EulerCore.Error.invalidSidePairCapacity` bei negativer Reservierung.
+        public func validate() throws(EulerCore.Error) {
             guard sidePairCapacity >= 0 else { throw .invalidSidePairCapacity }
         }
     }
 }
 
-extension BrickSearch {
+extension EulerCore {
     /// Konfigurationsfehler der asynchronen Suche; Abbruch wirft separat CancellationError.
     public enum Error: LocalizedError, Equatable, Sendable {
         /// Die globalen Kantengrenzen sind ungültig (`start < 1`, `end < start` oder `end > maximumEdge`).
@@ -110,14 +104,17 @@ extension BrickSearch {
 
         /// Achsenschlüssel eines Suchwegs für Fehlermeldungen.
         private static func optionKeys(of path: String) -> String {
-            let keys = BrickSearch.Path.all.first { $0.id == path }?.options.map(\.key) ?? []
+            let keys = EulerCore.Path.all.first { $0.id == path }?.options.map(\.key) ?? []
             return keys.isEmpty ? "keine" : keys.joined(separator: ", ")
         }
     }
 }
 
-/// Die öffentliche Fassade für die Euler-Ziegel-Suche.
+/// Die öffentliche Fassade für die Euler-Ziegel-Suche und Namensraum ihrer Typen,
+/// z. B. `EulerCore.Configuration`, `EulerCore.Path`, `EulerCore.Progress`.
 ///
+/// Die kurzen Namen kollidieren so nicht mit SwiftUI (`Path`), Foundation (`Progress`) oder
+/// Swift (`Error`); innerhalb von `EulerCore` meint `Error` daher `EulerCore.Error`.
 /// Implementierungsdetails bleiben intern (`Algorithms`, `Search`, `AddOns`, `Math`).
 public enum EulerCore {
     /// Größte Suchkante; begrenzt Quadratsummen und Int-Zwischenwerte.
@@ -129,7 +126,7 @@ public enum EulerCore {
     ///   - addOns: Optionale Zusatzleistungen; standardmäßig ausgeschaltet.
     /// - Returns: Asynchrone Folge disjunkter Bereichsergebnisse; sie meldet
     ///   Fehler und `CancellationError` bei Abbruch während der Iteration.
-    public static func batches(_ configuration: BrickSearch.Configuration, addOns: BrickSearch.AddOns = .init()) -> AsyncThrowingStream<BrickSearch.Batch, any Error> {
+    public static func batches(_ configuration: EulerCore.Configuration, addOns: EulerCore.AddOns = .init()) -> AsyncThrowingStream<EulerCore.Batch, any Swift.Error> {
         do {
             try addOns.validate()
         } catch {

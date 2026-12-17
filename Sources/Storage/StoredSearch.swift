@@ -7,21 +7,21 @@ import Foundation
 /// schließt den Lauf mit Dauer und Status ab; abgebrochene Läufe lassen sich fortsetzen.
 struct StoredSearch {
     /// Ablage, für die gesucht wird.
-    let store: BrickStoreSQLite
+    let store: SQLiteStore
     /// Vollständige Konfiguration des Laufs.
-    let configuration: BrickSearch.Configuration
+    let configuration: EulerCore.Configuration
     /// Bereits vor dem Lauf abgedeckte Bereiche.
-    let coverage: BrickSearch.Coverage
+    let coverage: EulerCore.Coverage
     /// Konfiguration nur der fehlenden Bereiche; nil, wenn nichts fehlt.
-    let remaining: BrickSearch.Configuration?
+    let remaining: EulerCore.Configuration?
 
     /// Lädt die Ablage und bestimmt die fehlenden Bereiche.
     /// - Parameters:
     ///   - url: Pfad der Ablage.
     ///   - configuration: Gewünschte Suche; ihre Auswahl begrenzt die Bereiche.
     /// - Throws: Lese-, Konsistenz- oder Vertragsfehler.
-    init(url: URL, configuration: BrickSearch.Configuration) throws {
-        try self.init(store: BrickStoreSQLite(url: url), configuration: configuration)
+    init(url: URL, configuration: EulerCore.Configuration) throws {
+        try self.init(store: SQLiteStore(url: url), configuration: configuration)
     }
 
     /// Ermittelt die noch fehlenden Bereiche einer bereits geöffneten Ablage.
@@ -29,7 +29,7 @@ struct StoredSearch {
     ///   - store: Vom Benutzer gewählte Ablage.
     ///   - configuration: Gewünschte Suche einschließlich Bereichsauswahl.
     /// - Throws: Lese- oder Vertragsfehler.
-    init(store: BrickStoreSQLite, configuration: BrickSearch.Configuration) throws {
+    init(store: SQLiteStore, configuration: EulerCore.Configuration) throws {
         self.store = store
         self.configuration = configuration
         coverage = try store.coverage(for: configuration.contract)
@@ -47,10 +47,10 @@ struct StoredSearch {
     /// - Returns: Abgeschlossener Lauf; nil, wenn nichts fehlte.
     /// - Throws: Such-, Abbruch- oder Schreibfehler; der Lauf ist dann bereits mit Status abgeschlossen.
     @discardableResult
-    func run(profileName: String, addOns: BrickSearch.AddOns,
-                      deliver: (BrickSearch.Batch) async throws -> Void) async throws -> BrickSearchRun? {
+    func run(profileName: String, addOns: EulerCore.AddOns,
+                      deliver: (EulerCore.Batch) async throws -> Void) async throws -> SearchRun? {
         guard let remaining else { return nil }
-        let run = BrickSearchRun(profileName: profileName, contract: remaining.contract,
+        let run = SearchRun(profileName: profileName, contract: remaining.contract,
                                  execution: .init(configuration: remaining, addOns: addOns))
         try store.begin(run)
         let clock = ContinuousClock()

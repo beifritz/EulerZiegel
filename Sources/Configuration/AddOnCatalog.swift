@@ -2,7 +2,7 @@ import EulerZiegelCore
 
 /// Beschreibende Daten eines Add-ons für Profil, CLI und GUI.
 ///
-/// Verfügbarkeit je Suchweg kommt aus `BrickSearch.Path.addOns`;
+/// Verfügbarkeit je Suchweg kommt aus `EulerCore.Path.addOns`;
 /// der Katalog beschreibt nur Bedienung und Darstellung.
 struct AddOnDescriptor {
     /// Art des Einstellwerts mit Zugriff auf das Profilfeld.
@@ -14,7 +14,7 @@ struct AddOnDescriptor {
     }
 
     /// Core-Add-on, auf das sich die Beschreibung bezieht.
-    let addOn: BrickSearch.AddOn
+    let addOn: EulerCore.AddOn
     /// CLI-Option, z. B. `--triplet-count`.
     let cliOption: String
     /// Beschriftung im GUI-Formular.
@@ -61,7 +61,7 @@ struct AddOnDescriptor {
 /// Einzige Beschreibung aller Add-ons; CLI-Einlesen, `--help`, Einstellungsübersicht
 /// und GUI-Abschnitte leiten sich daraus ab.
 enum AddOnCatalog {
-    /// Alle Add-ons in der Reihenfolge von `BrickSearch.AddOn.allCases`.
+    /// Alle Add-ons in der Reihenfolge von `EulerCore.AddOn.allCases`.
     static var all: [AddOnDescriptor] {
         [
             AddOnDescriptor(addOn: .cancellation, cliOption: "--cancellation", guiLabel: "Abbruchprüfung", shortLabel: "Abbruch",

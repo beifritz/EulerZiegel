@@ -4,7 +4,7 @@ import EulerZiegelCore
 
 /// Abweichender Prüfbereich für die Ergebnistabelle.
 struct CheckRow: Identifiable, Equatable, Sendable {
-    let check: BrickSearch.Check
+    let check: EulerCore.Check
     var id: Edge { check.edges.lowerBound }
 }
 
@@ -38,11 +38,11 @@ final class CheckViewModel {
     /// Abschlusszeile des letzten Laufs, z. B. bei Abbruch.
     private(set) var resultDescription = ""
     /// Fortschritt der Batches; nil ohne Fortschritts-Add-on.
-    private(set) var progress: BrickSearch.Progress?
+    private(set) var progress: EulerCore.Progress?
     /// Letzte Momentaufnahme nach dem Lauf; während des Laufs liest die Ansicht `progress`.
-    private(set) var phaseProgress: BrickSearch.Progress.Snapshot?
+    private(set) var phaseProgress: EulerCore.Progress.Snapshot?
     /// Suchweg des laufenden oder letzten Prüflaufs (Phasennamen).
-    private(set) var progressPath: BrickSearch.Path?
+    private(set) var progressPath: EulerCore.Path?
     /// Laufende Aufgabe; Tests warten darauf.
     private(set) var task: Task<Void, Never>?
 
@@ -55,7 +55,7 @@ final class CheckViewModel {
     /// - Parameters:
     ///   - series: Geprüfte Reihe.
     ///   - storage: Geöffnete Ablage.
-    func prepare(series: BrickStoreSQLite.Series, storage: StoreViewModel) {
+    func prepare(series: SQLiteStore.Series, storage: StoreViewModel) {
         guard !isRunning else { return }
         guard let database = storage.store else {
             plan = nil
@@ -63,7 +63,7 @@ final class CheckViewModel {
             return
         }
         do {
-            let checker = try BrickSearch.Configuration(
+            let checker = try EulerCore.Configuration(
                 from: series.lowerEdge, to: max(series.upperEdge ?? series.lowerEdge, series.lowerEdge),
                 algorithm: profile.search.algorithm, mode: profile.search.mode, options: profile.search.options,
                 workers: profile.run.workers, rangeSize: profile.run.rangeSize)
@@ -91,7 +91,7 @@ final class CheckViewModel {
         isRunning = true
         storage.isSaving = true
         let profile = profile
-        let progress = profile.collectsProgress ? BrickSearch.Progress(configuration: configuration) : nil
+        let progress = profile.collectsProgress ? EulerCore.Progress(configuration: configuration) : nil
         self.progress = progress
         phaseProgress = nil
         progressPath = configuration.path
@@ -122,7 +122,7 @@ final class CheckViewModel {
         task?.cancel()
     }
 
-    private func accept(_ check: BrickSearch.Check) {
+    private func accept(_ check: EulerCore.Check) {
         checkedCount += 1
         if check.isMatch {
             matchedCount += 1
@@ -131,7 +131,7 @@ final class CheckViewModel {
         }
     }
 
-    private func finish(failure: (any Error)?, elapsed: Duration, series: BrickStoreSQLite.Series,
+    private func finish(failure: (any Error)?, elapsed: Duration, series: SQLiteStore.Series,
                         storage: StoreViewModel) async {
         self.elapsed = elapsed
         phaseProgress = progress?.snapshot()

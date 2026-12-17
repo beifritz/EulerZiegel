@@ -67,7 +67,7 @@ struct RunsListView: View {
         }
     }
 
-    private func statusLabel(_ status: BrickSearchRunStatus) -> some View {
+    private func statusLabel(_ status: SearchRunStatus) -> some View {
         let symbol: String
         let title: LocalizedStringKey
         switch status {
@@ -79,7 +79,7 @@ struct RunsListView: View {
         return Text(verbatim: symbol).help(Text(title)).accessibilityLabel(Text(title))
     }
 
-    private func details(for run: BrickSearchRun) -> some View {
+    private func details(for run: SearchRun) -> some View {
         GroupBox("Laufdetails") {
             VStack(alignment: .leading, spacing: 6) {
                 LabeledContent("UUID", value: run.id.uuidString)
@@ -113,7 +113,7 @@ struct RunsListView: View {
     }
 }
 
-private extension BrickSearchRun {
+private extension SearchRun {
     var optionsText: String {
         let values = contract.options.values
         return values.isEmpty ? "–" : values.sorted { $0.key < $1.key }

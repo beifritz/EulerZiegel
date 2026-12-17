@@ -52,8 +52,8 @@ struct StoreViewModelTests {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
         let model = StoreViewModel()
-        let euclid = try BrickSearch.Configuration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 500)
-        let direct = try BrickSearch.Configuration(from: 1, to: 1_000, algorithm: .bruteForce, mode: .direct)
+        let euclid = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 500)
+        let direct = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .bruteForce, mode: .direct)
         for configuration in [euclid, direct] {
             let search = try StoredSearch(url: url, configuration: configuration)
             _ = try await search.run(profileName: "Suche", addOns: .init()) { _ in }
@@ -65,7 +65,7 @@ struct StoreViewModelTests {
         #expect(model.series.count == 2 && model.brickCount == 5)
         #expect(model.checkRunCount == 0 && model.checkedRangeCount == 0)
 
-        let check = try StoredCheck(store: BrickStoreSQLite(url: url), reference: euclid.contract.series,
+        let check = try StoredCheck(store: SQLiteStore(url: url), reference: euclid.contract.series,
                                     checker: direct, within: nil)
         _ = try await check.run(profileName: "Prüfung", addOns: .init()) { _ in }
         try await model.reload()
@@ -84,15 +84,15 @@ struct StoreViewModelTests {
         let model = StoreViewModel()
         try await model.reload()
         #expect(model.store == nil)
-        let writer = try BrickStoreSQLite(url: url)
+        let writer = try SQLiteStore(url: url)
         try await model.open(url: url)
         #expect(model.storeURL == url)
         #expect(model.series.isEmpty && model.runs.isEmpty)
 
-        let configuration = try BrickSearch.Configuration(from: 1, to: 1_000, rangeSize: 500)
+        let configuration = try EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 500)
         let search = try StoredSearch(url: url, configuration: configuration)
         _ = try await search.run(profileName: "GUI", addOns: .init()) { _ in }
-        try writer.begin(BrickSearchRun(profileName: "Fortsetzung", contract: configuration.contract))
+        try writer.begin(SearchRun(profileName: "Fortsetzung", contract: configuration.contract))
         try await model.reload()
         #expect(model.runs.first?.profileName == "Fortsetzung")
         #expect(model.series == (try writer.series()))
@@ -101,7 +101,7 @@ struct StoreViewModelTests {
         #expect(row.ranges == 2 && row.upperEdge == 1_000)
         #expect(row.bricks == 5 && row.checkedRanges == 0)
 
-        _ = try BrickStoreSQLite(url: other)
+        _ = try SQLiteStore(url: other)
         try await model.open(url: other)
         #expect(model.storeURL == other)
         #expect(model.series.isEmpty && model.runs.isEmpty)
@@ -116,9 +116,9 @@ struct StoreViewModelTests {
             removeStore(invalid)
         }
         let model = StoreViewModel()
-        let writer = try BrickStoreSQLite(url: url)
-        let contract = try BrickSearch.Configuration(from: 1, to: 1_000).contract
-        try writer.begin(BrickSearchRun(profileName: "Leer", contract: contract))
+        let writer = try SQLiteStore(url: url)
+        let contract = try EulerCore.Configuration(from: 1, to: 1_000).contract
+        try writer.begin(SearchRun(profileName: "Leer", contract: contract))
         try await model.open(url: url)
         let original = model.store
         #expect(try #require(model.series.first).upperEdge == nil)
@@ -200,7 +200,7 @@ struct StoredScanTests {
     func check() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
-        let euclid = try BrickSearch.Configuration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 250)
+        let euclid = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 250)
         _ = try await StoredSearch(url: url, configuration: euclid).run(profileName: "Suche", addOns: .init()) { _ in }
         try manipulate(url, "DELETE FROM findings WHERE a = 240")
         let storage = StoreViewModel()

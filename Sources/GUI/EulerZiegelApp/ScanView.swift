@@ -302,15 +302,15 @@ struct SearchPathSection: View {
     var body: some View {
         Section("Suchweg") {
             Picker("Algorithmus", selection: $search.algorithm) {
-                ForEach(BrickSearch.Algorithm.allCases, id: \.self) { algorithm in
+                ForEach(EulerCore.Algorithm.allCases, id: \.self) { algorithm in
                     Text(algorithm.title).tag(algorithm)
                 }
             }
             // Ausführungsarten ohne Suchweg für das gewählte Verfahren sind gesperrt.
             Picker("Ausführung", selection: $search.mode) {
-                ForEach(BrickSearch.Mode.allCases, id: \.self) { mode in
+                ForEach(EulerCore.Mode.allCases, id: \.self) { mode in
                     Text(mode.title).tag(mode)
-                        .disabled(BrickSearch.Path.find(algorithm: search.algorithm, mode: mode) == nil)
+                        .disabled(EulerCore.Path.find(algorithm: search.algorithm, mode: mode) == nil)
                 }
             }
             .pickerStyle(.segmented)
@@ -333,7 +333,7 @@ struct SearchPathSection: View {
         .onChange(of: search.mode) { search.options = [:] }
     }
 
-    private func optionBinding(_ axis: BrickSearch.OptionAxis) -> Binding<String> {
+    private func optionBinding(_ axis: EulerCore.OptionAxis) -> Binding<String> {
         Binding(
             get: { search.options[axis.key] ?? axis.defaultValue },
             set: { search.options[axis.key] = $0 == axis.defaultValue ? nil : $0 }
@@ -348,7 +348,7 @@ private struct ProfileEditor: View {
     let storeURL: URL?
 
     /// Beschreibung des gewählten Suchwegs; nil bei nicht existierender Kombination.
-    private var path: BrickSearch.Path? { viewModel.profile.search.path }
+    private var path: EulerCore.Path? { viewModel.profile.search.path }
 
     private var pathName: String {
         CapabilityText.pathName(viewModel.profile.search.algorithm, viewModel.profile.search.mode)
@@ -470,7 +470,7 @@ private struct ProfileEditor: View {
 
     /// Wegabhängiges Add-on: nicht unterstützt und aus → deaktiviert; eingeschaltet → Wert bleibt mit Hinweis.
     @ViewBuilder
-    private func pathAddOn<Content: View>(_ addOn: BrickSearch.AddOn, isOn: Bool, @ViewBuilder control: () -> Content) -> some View {
+    private func pathAddOn<Content: View>(_ addOn: EulerCore.AddOn, isOn: Bool, @ViewBuilder control: () -> Content) -> some View {
         let supported = path?.addOns.contains(addOn) ?? false
         VStack(alignment: .leading, spacing: 2) {
             control()

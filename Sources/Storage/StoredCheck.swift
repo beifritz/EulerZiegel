@@ -12,15 +12,15 @@ import Foundation
 /// mit `recheck` alle abgelegten Bereiche, z. B. für Wiederholungsmessungen.
 struct StoredCheck {
     /// Ablage mit der geprüften Reihe.
-    let store: BrickStoreSQLite
+    let store: SQLiteStore
     /// Geprüfte Reihe.
-    let series: BrickStoreSQLite.Series
+    let series: SQLiteStore.Series
     /// Abgelegte Bereiche, die dieser Lauf prüft, aufsteigend.
     let ranges: [ClosedRange<Edge>]
     /// Abgelegte Kandidaten, die die Einschränkung nur teilweise überdeckt; sie werden nicht geprüft.
     let partiallyCovered: [ClosedRange<Edge>]
     /// Konfiguration des Prüfverfahrens; nil, wenn nichts zu prüfen ist.
-    let configuration: BrickSearch.Configuration?
+    let configuration: EulerCore.Configuration?
     /// Ob Prüfverfahren und Reihe übereinstimmen (keine unabhängige Prüfung).
     let isSelfCheck: Bool
 
@@ -33,14 +33,14 @@ struct StoredCheck {
     ///   - recheck: Auch Bereiche prüfen, die dieses Verfahren bereits bestanden haben.
     ///   - within: Bereiche größter Kanten, in denen geprüft wird; ein abgelegter Bereich muss
     ///     ganz in einem davon liegen. nil prüft alle abgelegten Bereiche.
-    /// - Throws: `BrickSearch.StoreError` bei unbekannter Reihe oder abweichender Untergrenze.
-    init(store: BrickStoreSQLite, reference: String, checker: BrickSearch.Configuration, recheck: Bool = false,
+    /// - Throws: `EulerCore.StoreError` bei unbekannter Reihe oder abweichender Untergrenze.
+    init(store: SQLiteStore, reference: String, checker: EulerCore.Configuration, recheck: Bool = false,
          within: [ClosedRange<Edge>]? = nil) throws {
         guard let series = try store.series(reference) else {
-            throw BrickSearch.StoreError.inconsistent("unbekannte Reihe \(reference)")
+            throw EulerCore.StoreError.inconsistent("unbekannte Reihe \(reference)")
         }
         guard checker.edges.lowerBound == series.lowerEdge else {
-            throw BrickSearch.StoreError.incompatibleContract(
+            throw EulerCore.StoreError.incompatibleContract(
                 stored: series.name, requested: "Prüfung ab \(checker.edges.lowerBound) (Untergrenze der Reihe: \(series.lowerEdge))")
         }
         self.store = store
@@ -62,7 +62,7 @@ struct StoredCheck {
         }
         // Der Core zerlegt jeden ausgewählten Bereich einzeln; kein Batch überschreitet
         // die Grenze eines abgelegten Bereichs.
-        configuration = try BrickSearch.Configuration(
+        configuration = try EulerCore.Configuration(
             from: series.lowerEdge, to: last.upperBound, algorithm: checker.algorithm, mode: checker.mode,
             options: checker.options, workers: checker.workers, rangeSize: checker.rangeSize, selection: ranges)
     }
@@ -77,10 +77,10 @@ struct StoredCheck {
     /// - Throws: Such-, Abbruch- oder Schreibfehler; der Lauf ist dann bereits mit Status abgeschlossen.
     ///   Nur vollständig berechnete Bereiche sind abgelegt.
     @discardableResult
-    func run(profileName: String, addOns: BrickSearch.AddOns,
-             deliver: (BrickSearch.Check) async throws -> Void) async throws -> BrickSearchRun? {
+    func run(profileName: String, addOns: EulerCore.AddOns,
+             deliver: (EulerCore.Check) async throws -> Void) async throws -> SearchRun? {
         guard let configuration else { return nil }
-        let run = BrickSearchRun(profileName: profileName, contract: configuration.contract, checkedSeries: series.name,
+        let run = SearchRun(profileName: profileName, contract: configuration.contract, checkedSeries: series.name,
                                  execution: .init(configuration: configuration, addOns: addOns))
         try store.begin(run)
         let clock = ContinuousClock()
@@ -102,7 +102,7 @@ struct StoredCheck {
                 }
                 pending[index] = nil
                 let stored = try store.storedBricks(series: series.name, in: range)
-                let check = BrickSearch.Check(edges: range, stored: stored, found: part.bricks)
+                let check = EulerCore.Check(edges: range, stored: stored, found: part.bricks)
                 try store.record(check, run: run.id, elapsed: part.elapsed)
                 try await deliver(check)
             }

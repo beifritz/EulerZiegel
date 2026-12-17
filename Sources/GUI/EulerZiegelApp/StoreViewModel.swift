@@ -15,11 +15,11 @@ final class StoreViewModel {
         lastStoreURL = defaults?.url(forKey: Self.lastStoreKey)
     }
 
-    private(set) var store: BrickStoreSQLite?
+    private(set) var store: SQLiteStore?
     var storeURL: URL? { store?.url }
-    private(set) var series: [BrickStoreSQLite.Series] = []
+    private(set) var series: [SQLiteStore.Series] = []
     /// Neueste Läufe zuerst.
-    private(set) var runs: [BrickSearchRun] = []
+    private(set) var runs: [SearchRun] = []
     private(set) var brickCount = 0
     var checkRunCount: Int { runs.count { $0.checkedSeries != nil } }
     var checkedRangeCount: Int { series.reduce(0) { $0 + $1.checkedRanges } }
@@ -33,7 +33,7 @@ final class StoreViewModel {
     /// - Throws: Fehler beim Öffnen, Prüfen oder Lesen der Ablage.
     func open(url: URL) async throws {
         guard !isSaving else { return }
-        try await load { try BrickStoreSQLite(url: url) }
+        try await load { try SQLiteStore(url: url) }
     }
 
     /// Öffnet die gemerkte Datei nur auf Anfrage und legt fehlende Dateien nicht neu an.
@@ -44,7 +44,7 @@ final class StoreViewModel {
             guard try url.checkResourceIsReachable() else {
                 throw CocoaError(.fileReadNoSuchFile)
             }
-            return try BrickStoreSQLite(url: url)
+            return try SQLiteStore(url: url)
         }
     }
 
@@ -55,7 +55,7 @@ final class StoreViewModel {
         guard !isSaving else { return }
         try await load {
             try Data().write(to: url, options: .withoutOverwriting)
-            return try BrickStoreSQLite(url: url)
+            return try SQLiteStore(url: url)
         }
     }
 
@@ -101,7 +101,7 @@ final class StoreViewModel {
     /// Führt nur einen Ladevorgang gleichzeitig aus und behält bei Fehlern den letzten Bestand.
     /// - Parameter source: Öffnet eine neue Ablage oder liefert die aktuelle.
     /// - Throws: Der in der Oberfläche angezeigte Ablagefehler.
-    private func load(_ source: @Sendable @escaping () throws -> BrickStoreSQLite) async throws {
+    private func load(_ source: @Sendable @escaping () throws -> SQLiteStore) async throws {
         guard !isLoading else { return }
         isLoading = true
         defer { isLoading = false }

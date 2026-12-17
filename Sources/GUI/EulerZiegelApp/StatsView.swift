@@ -10,7 +10,7 @@ struct StatsView: View {
                 Section("Datenbank") {
                     LabeledContent("Pfad", value: viewModel.storeURL?.path ?? "–")
                         .textSelection(.enabled)
-                    LabeledContent("Schemaversion", value: BrickStoreSQLite.schemaVersion, format: .number)
+                    LabeledContent("Schemaversion", value: SQLiteStore.schemaVersion, format: .number)
                 }
                 Section("Bestand") {
                     LabeledContent("Reihen", value: viewModel.series.count, format: .number)

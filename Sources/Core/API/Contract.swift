@@ -1,6 +1,6 @@
 import Foundation
 
-extension BrickSearch {
+extension EulerCore {
     /// Stabiler Suchvertrag eines Laufs: was genau gesucht wurde.
     ///
     /// Grundlage für Herkunft und Vollständigkeit gespeicherter Ergebnisse. Zwei Läufe
@@ -10,7 +10,7 @@ extension BrickSearch {
         /// Suchweg, z. B. `gaussian/direct`.
         public let path: String
         /// Vollständige Optionen (jede Achse mit Wert, auch Standards).
-        public let options: BrickSearch.Options
+        public let options: EulerCore.Options
         /// Kleinste erlaubte Kante.
         public let lowerEdge: Edge
         /// Größte erlaubte Kante.
@@ -21,13 +21,13 @@ extension BrickSearch {
         /// Globale Kantengrenzen.
         public var edges: ClosedRange<Edge> { lowerEdge...upperEdge }
 
-        /// Erstellt einen Vertrag; normalerweise über `BrickSearch.Configuration.contract`.
+        /// Erstellt einen Vertrag; normalerweise über `EulerCore.Configuration.contract`.
         /// - Parameters:
         ///   - path: Suchweg-Kennung.
         ///   - options: Vollständige Optionen.
         ///   - edges: Globale Kantengrenzen.
         ///   - coreVersion: Core-Version.
-        public init(path: String, options: BrickSearch.Options, edges: ClosedRange<Edge>, coreVersion: String = EulerCore.version) {
+        public init(path: String, options: EulerCore.Options, edges: ClosedRange<Edge>, coreVersion: String = EulerCore.version) {
             self.path = path
             self.options = options
             self.lowerEdge = edges.lowerBound
@@ -37,10 +37,10 @@ extension BrickSearch {
     }
 }
 
-extension BrickSearch.Configuration {
+extension EulerCore.Configuration {
     /// Suchvertrag dieser Konfiguration.
-    public var contract: BrickSearch.Contract {
-        BrickSearch.Contract(path: path.id, options: options, edges: edges)
+    public var contract: EulerCore.Contract {
+        EulerCore.Contract(path: path.id, options: options, edges: edges)
     }
 }
 

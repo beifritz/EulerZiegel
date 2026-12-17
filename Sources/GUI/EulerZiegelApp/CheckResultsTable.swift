@@ -38,7 +38,7 @@ struct CheckResultsTable: View {
     }
 
     /// Ziegel, die nur der Prüfer (fehlend) bzw. nur der Bestand (überzählig) enthält.
-    private func differences(_ check: BrickSearch.Check) -> some View {
+    private func differences(_ check: EulerCore.Check) -> some View {
         GroupBox("Abweichungen \(check.edges.lowerBound.formatted())–\(check.edges.upperBound.formatted())") {
             VStack(alignment: .leading, spacing: 4) {
                 ForEach([("fehlend", check.missing), ("überzählig", check.extra)], id: \.0) { label, bricks in

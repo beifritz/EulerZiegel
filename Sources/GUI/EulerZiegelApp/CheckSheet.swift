@@ -3,7 +3,7 @@ import EulerZiegelCore
 
 /// Prüft eine abgelegte Reihe mit einem wählbaren Verfahren (wie `--check`/`--recheck`).
 struct CheckSheet: View {
-    let series: BrickStoreSQLite.Series
+    let series: SQLiteStore.Series
     @Bindable var viewModel: CheckViewModel
     let storage: StoreViewModel
     @Environment(\.dismiss) private var dismiss
@@ -100,7 +100,7 @@ struct CheckSheet: View {
         }
     }
 
-    private var currentSnapshot: BrickSearch.Progress.Snapshot? {
+    private var currentSnapshot: EulerCore.Progress.Snapshot? {
         viewModel.isRunning ? viewModel.progress?.snapshotIfAvailable() ?? viewModel.phaseProgress : viewModel.phaseProgress
     }
 
