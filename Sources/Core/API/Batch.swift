@@ -11,6 +11,8 @@ extension EulerCore {
             public let searchFraction: Double
             /// Anzahl vollständig abgeschlossener Bereiche.
             public let completedRanges: Int
+            /// Untergrenzen der aktuell bearbeiteten Bereiche.
+            public let activeRanges: Set<Edge>
             /// Gesamtzahl der Bereiche einschließlich des letzten Teilbereichs.
             public let totalRanges: Int
             /// Verstrichene Zeit der Core-Suche und ihrer beiden Phasen.
@@ -57,7 +59,8 @@ extension EulerCore {
             let start = startedAt ?? preparedAt ?? end
             let preparationEnd = preparedAt ?? end
             return Snapshot(isPreparing: preparing, searchFraction: min(1, searchTotal / Double(totalRanges)),
-                            completedRanges: completed, totalRanges: totalRanges,
+                            completedRanges: completed, activeRanges: endedAt == nil ? Set(searchByRange.keys) : [],
+                            totalRanges: totalRanges,
                             elapsed: start.duration(to: end), preparationDuration: start.duration(to: preparationEnd),
                             searchDuration: preparedAt.map { $0.duration(to: end) })
         }
@@ -87,7 +90,7 @@ extension EulerCore {
             let value = min(1, max(0, fraction))
             let key = range.lowerBound
             let previous = searchByRange[key, default: 0]
-            if value > previous {
+            if value > previous || searchByRange[key] == nil {
                 searchTotal += value - previous
                 searchByRange[key] = value
             }

@@ -457,3 +457,22 @@ struct FilterSet: OptionSet, Sendable, Hashable {
         return residue == 0 || residue == 1 || residue == 4 || residue == 9
     }
 }
+
+@Test("Aktive Bereiche ab dem Start bis zum Abschluss oder Abbruch")
+func activeProgressRanges() throws {
+    let configuration = try EulerCore.Configuration(from: 1, to: 300, rangeSize: 100)
+    let progress = EulerCore.Progress(configuration: configuration)
+    progress.started()
+    progress.prepared()
+    progress.update(range: 1...100, fraction: 0)
+    progress.update(range: 101...200, fraction: 0.5)
+    let snapshot = progress.snapshot()
+    #expect(snapshot.activeRanges == [1, 101])
+    #expect(snapshot.searchFraction == 0.5 / 3)
+    progress.update(range: 101...200, fraction: 1)
+    progress.finished(range: 101...200)
+    #expect(progress.snapshot().activeRanges == [1])
+    progress.ended()
+    #expect(progress.snapshot().activeRanges.isEmpty)
+    #expect(progress.snapshot().completedRanges == 1)
+}

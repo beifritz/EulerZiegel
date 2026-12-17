@@ -126,9 +126,11 @@ private extension SearchRun {
         .frame(width: 800, height: 500)
 }
 
+#if DEBUG
 #Preview("Läufe mit Beispieldaten") {
     @Previewable @State var model = StoreViewModel()
     RunsListView(viewModel: model)
         .frame(width: 900, height: 560)
         .previewStore(model)
 }
+#endif

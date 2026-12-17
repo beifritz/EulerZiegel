@@ -85,6 +85,7 @@ enum RangeExecutor {
                                 let interval = signposter?.beginInterval("range", id: signposter?.makeSignpostID() ?? .exclusive,
                                                                          "\(range.lowerBound)...\(range.upperBound)")
                                 defer { if let interval { signposter?.endInterval("range", interval) } }
+                                progress?.update(range: range, fraction: 0)
                                 let clock = ContinuousClock()
                                 let started = clock.now
                                 let result = try await worker(range)

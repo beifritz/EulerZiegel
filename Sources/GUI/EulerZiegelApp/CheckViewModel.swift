@@ -33,6 +33,10 @@ final class CheckViewModel {
     private(set) var matchedCount = 0
     private(set) var mismatches: [CheckRow] = []
     var selection: CheckRow.ID?
+    private(set) var brickCount = 0
+    private(set) var tripletCount: Int?
+    private(set) var filterStatistics: EulerCore.FilterStatistics?
+    private(set) var startedAt: ContinuousClock.Instant?
     /// Wanduhrdauer des letzten Laufs.
     private(set) var elapsed: Duration?
     /// Abschlusszeile des letzten Laufs, z. B. bei Abbruch.
@@ -81,6 +85,9 @@ final class CheckViewModel {
     func run(storage: StoreViewModel) {
         guard !isRunning, !storage.isSaving, let plan, let configuration = plan.configuration else { return }
         total = plan.ranges.count
+        brickCount = 0
+        tripletCount = nil
+        filterStatistics = nil
         checkedCount = 0
         matchedCount = 0
         mismatches = []
@@ -96,10 +103,13 @@ final class CheckViewModel {
         phaseProgress = nil
         progressPath = configuration.path
         let started = ContinuousClock.now
+        startedAt = started
         task = Task { [weak self] in
             let worker = Task.detached(priority: .userInitiated) { [weak self] in
                 let addOns = profile.coreAddOns(progress: progress, forceCancellation: true)
-                try await plan.run(profileName: profile.name, addOns: addOns) { check in
+                try await plan.run(profileName: profile.name, addOns: addOns, onBatch: { [weak self] batch in
+                    await self?.accept(batch)
+                }) { check in
                     await self?.accept(check)
                 }
             }
@@ -120,6 +130,14 @@ final class CheckViewModel {
     /// Bricht den laufenden Prüflauf ab; vollständig geprüfte Bereiche bleiben abgelegt.
     func stop() {
         task?.cancel()
+    }
+
+    private func accept(_ batch: EulerCore.Batch) {
+        brickCount += batch.bricks.count
+        if let count = batch.tripletCount { tripletCount = (tripletCount ?? 0) + count }
+        if let statistics = batch.filterStatistics {
+            filterStatistics = (filterStatistics ?? EulerCore.FilterStatistics()) + statistics
+        }
     }
 
     private func accept(_ check: EulerCore.Check) {

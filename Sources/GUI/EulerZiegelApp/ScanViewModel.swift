@@ -121,10 +121,13 @@ final class ScanViewModel {
     private(set) var isScanning = false
     private(set) var resultDescription = ""
     private(set) var progress: Double?
-    /// Aufsummierte Brute-Force-Filterstatistik des laufenden oder letzten Suchlaufs.
+    /// Aufsummierte Filterstatistik des laufenden oder letzten Suchlaufs.
     private(set) var filterStatistics: EulerCore.FilterStatistics?
     /// Aufsummierte Tripelzahl; nil, solange kein Bereich eine Zählung liefert.
     private(set) var tripletCount: Int?
+    var inProgress: Set<Edge> {
+        isScanning ? phaseProgress?.activeRanges ?? [] : []
+    }
     private(set) var phaseProgress: EulerCore.Progress.Snapshot?
     /// Suchweg des laufenden oder letzten Suchlaufs; liefert die Phasennamen der Anzeige.
     private(set) var progressPath: EulerCore.Path?

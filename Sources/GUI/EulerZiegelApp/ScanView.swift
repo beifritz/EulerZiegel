@@ -50,19 +50,19 @@ struct ScanView: View {
                 }
             }
 
-            Button(viewModel.isScanning ? "Stop" : "Scan") {
-                if viewModel.isScanning {
-                    viewModel.stop()
-                } else {
+            if !viewModel.isScanning {
+                Button("Scan") {
                     if viewModel.storesResults {
                         viewModel.scan(store: storeViewModel)
                     } else {
                         viewModel.scan()
                     }
                 }
+                .buttonStyle(.borderedProminent)
+                .disabled(viewModel.storesResults && storeViewModel.isLoading)
+            } else if !layout.isOpen(.core) {
+                Button("Stop") { viewModel.stop() }
             }
-            .buttonStyle(.borderedProminent)
-            .disabled(!viewModel.isScanning && viewModel.storesResults && storeViewModel.isLoading)
         }
         .padding()
         .frame(minWidth: 480, minHeight: 560)
@@ -271,27 +271,20 @@ private struct ScanStatus: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            RunActivityView(expandsProgress: true, snapshot: viewModel.phaseProgress, path: viewModel.progressPath,
-                            isRunning: viewModel.isScanning,
-                            elapsed: viewModel.isScanning || !viewModel.resultDescription.isEmpty ? viewModel.elapsed : nil) {
-                RunActivityRow(label: "Ziegel", value: (viewModel.isScanning ? viewModel.receivedBrickCount : viewModel.brickCount).formatted())
-                RunActivityRow(label: "Tripel", value: viewModel.tripletCount?.formatted() ?? "–")
-                RunActivityRow(label: "Filter", value: filterText)
-            }
+            CoreActivityView(
+                snapshot: viewModel.phaseProgress, path: viewModel.progressPath,
+                isRunning: viewModel.isScanning,
+                elapsed: viewModel.isScanning || !viewModel.resultDescription.isEmpty ? viewModel.elapsed : nil,
+                brickCount: viewModel.isScanning ? viewModel.receivedBrickCount : viewModel.brickCount,
+                tripletCount: viewModel.tripletCount, filterStatistics: viewModel.filterStatistics,
+                activeCount: viewModel.inProgress.count, onStop: { viewModel.stop() }
+            )
             if !viewModel.resultDescription.isEmpty {
                 Text(viewModel.resultDescription)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
-    }
-
-    /// Filterstatistik des Suchwegs oder Hinweis, warum sie fehlt.
-    private var filterText: String {
-        if let statistics = viewModel.filterStatistics, let path = viewModel.progressPath {
-            return FilterStatisticsText.summary(statistics, for: path)
-        }
-        return FilterStatisticsText.unavailableHint(for: viewModel.profile) ?? "–"
     }
 }
 

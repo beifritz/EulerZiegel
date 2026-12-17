@@ -280,16 +280,14 @@ Suchen“ bei Euklid SidePairs). Die Phasenwerte
 mitteln die Anteile aller Bereiche gleichgewichtet, auch noch nicht gestartete Bereiche
 zählen als null. Die Rückmeldungen erfolgen gebündelt aus äußeren Schleifen; die Werte
 sind keine Zeitprognose. Ein vollständig abgeschlossener Bereich zählt separat.
-Scan und Prüf-Sheet zeigen den Arbeitsstand in derselben Anzeige mit festen Plätzen: ein
-Raster mit je einer Zeile für Vorbereitung und Suche (Status, Fortschritt der Suchphase,
-Dauer, Anteil an der Core-Suchlaufzeit), darunter abgeschlossene Batches und Laufzeit,
-dann der Ergebnisblock – im Scan Ziegel (während des Laufs alle empfangenen), Tripel und
-Filterstatistik, bei der Prüfung geprüfte, übereinstimmende, abweichende und teilweise
-erfasste (übersprungene) Bereiche. Unbekannte Werte zeigen „–“, etwa ohne
-Fortschritts-Add-on. Prozentwerte beschreiben Arbeits- bzw. Zeitanteile, keine
-Restzeitprognose; die Tabellenaufbereitung zählt nicht zur Core-Laufzeit. Der erreichte
-Stand bleibt nach Abschluss oder Abbruch sichtbar. Zwischenstände erscheinen erst, wenn
-die Auswahl in mehrere Batches zerfällt; bei großer Bereichsgröße entsprechend spät.
+Scan und Prüf-Sheet zeigen Phasen, Laufzeit, Suchfortschritt und erledigte Bereiche.
+Unter 80 Bereichen stehen volle Kreise für abgeschlossene, gedimmte für aktive und
+leere für geplante Bereiche. Ab 80 entfällt die Kreisreihe. Ohne Fortschritts-Add-on
+bleiben die Phasen und Bereichszahlen unbekannt. Die Laufzeit wird weiter angezeigt.
+Ziegel, Tripel und optionale Filterzähler für Gauß und Brute Force werden mit jedem
+empfangenen Batch aktualisiert. Ohne Tripelzählung steht bei Tripeln „–“.
+Die Prüfung zeigt zusätzlich geprüfte, übereinstimmende, abweichende und übersprungene
+Bestandsbereiche. Der erreichte Stand bleibt nach Abschluss oder Abbruch sichtbar.
 **Stop** bricht kooperativ ab; bereits angezeigte Ziegel bleiben als unvollständiges
 Ergebnis erhalten. Ein sofortiger Neustart bleibt gegen verspätete Abschlüsse geschützt.
 Während der Suche sind Bearbeitung und Dateiaktionen gesperrt. Die Tabelle zeigt Kanten a/b/c,

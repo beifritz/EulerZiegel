@@ -4,6 +4,15 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [CA] GUI: Vorschauen mit Beispieldaten werden wie `previewStore` nur im Debug-Build
+  kompiliert. Damit baut die App auch in Release.
+
+- [CA] GUI: `CoreActivityView` zeigt in Scan und Prüfung Phasen, Laufzeit, Fortschritt,
+  Ziegel, Tripel und die zum Suchweg passenden Filterzähler. Unter 80 Bereichen zeigen
+  Kreise den Arbeitsstand. `Progress.Snapshot` liefert aktive Bereichsanfänge,
+  `StoredCheck` meldet auf Wunsch jeden berechneten Batch. Stop bleibt bei
+  eingeklappter Core-Anzeige erreichbar.
+
 - [VI] CLI: `--tune` schlägt Worker und Bereichsgröße wie „Lauf abstimmen“ in der GUI vor;
   ausdrückliche `--workers`/`--range-size` haben Vorrang, mit `--check` nur zusammen mit `--ranges`.
   `batchCount` und `suggestParallelism` liegen dafür in `Configuration/RunProfile.swift`

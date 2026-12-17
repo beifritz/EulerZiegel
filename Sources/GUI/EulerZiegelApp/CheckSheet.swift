@@ -38,9 +38,7 @@ struct CheckSheet: View {
                 Button("Schließen") { dismiss() }
                     .keyboardShortcut(.cancelAction)
                     .disabled(viewModel.isRunning)
-                if viewModel.isRunning {
-                    Button("Stop") { viewModel.stop() }
-                } else {
+                if !viewModel.isRunning {
                     Button("Prüfen") { viewModel.run(storage: storage) }
                         .keyboardShortcut(.defaultAction)
                         .disabled(viewModel.plan?.configuration == nil || storage.isSaving)
@@ -85,15 +83,23 @@ struct CheckSheet: View {
     /// Arbeitsstand und Zähler; während des Laufs alle 0,2 s aus dem Core gelesen.
     private var status: some View {
         VStack(alignment: .leading, spacing: 4) {
-            TimelineView(.animation(minimumInterval: 0.2, paused: !viewModel.isRunning)) { context in
-                RunActivityView(snapshot: currentSnapshot, path: viewModel.progressPath,
-                                isRunning: viewModel.isRunning, elapsed: currentElapsed(at: context.date)) {
-                    RunActivityRow(label: "Geprüft", value: counted("\(viewModel.checkedCount.formatted()) / \(viewModel.total.formatted())"))
-                    RunActivityRow(label: "übereinstimmend", value: counted(viewModel.matchedCount.formatted()))
-                    RunActivityRow(label: "abweichend", value: counted(viewModel.mismatches.count.formatted()))
-                    RunActivityRow(label: "übersprungen", value: (viewModel.plan?.partiallyCovered.count ?? 0).formatted())
-                }
+            TimelineView(.animation(minimumInterval: 0.2, paused: !viewModel.isRunning)) { _ in
+                let snapshot = currentSnapshot
+                CoreActivityView(
+                    snapshot: snapshot, path: viewModel.progressPath, isRunning: viewModel.isRunning,
+                    elapsed: viewModel.isRunning ? viewModel.startedAt?.duration(to: .now) : viewModel.elapsed,
+                    brickCount: viewModel.brickCount, tripletCount: viewModel.tripletCount,
+                    filterStatistics: viewModel.filterStatistics, activeCount: snapshot?.activeRanges.count ?? 0,
+                    onStop: { viewModel.stop() }
+                )
             }
+            HStack(spacing: 16) {
+                Text("Geprüft \(counted("\(viewModel.checkedCount.formatted()) / \(viewModel.total.formatted())"))")
+                Text("Übereinstimmend \(counted(viewModel.matchedCount.formatted()))")
+                Text("Abweichend \(counted(viewModel.mismatches.count.formatted()))")
+                Text("Übersprungen \((viewModel.plan?.partiallyCovered.count ?? 0).formatted())")
+            }
+            .monospacedDigit()
             if !viewModel.resultDescription.isEmpty {
                 Text(viewModel.resultDescription).foregroundStyle(.secondary)
             }
@@ -102,11 +108,6 @@ struct CheckSheet: View {
 
     private var currentSnapshot: EulerCore.Progress.Snapshot? {
         viewModel.isRunning ? viewModel.progress?.snapshotIfAvailable() ?? viewModel.phaseProgress : viewModel.phaseProgress
-    }
-
-    /// Laufzeit: während des Laufs aus dem Core-Stand, danach die gemessene Wanduhrdauer.
-    private func currentElapsed(at date: Date) -> Duration? {
-        viewModel.isRunning ? currentSnapshot?.elapsed : viewModel.elapsed
     }
 
     /// Zähler erst nach einem Start; vorher „–“.
@@ -130,6 +131,7 @@ private struct OptionalEdgeRangeListFormat: ParseableFormatStyle {
     }
 }
 
+#if DEBUG
 #Preview("Prüf-Sheet mit Beispieldaten") {
     @Previewable @State var storage = StoreViewModel()
     @Previewable @State var check = CheckViewModel(profile: RunProfile())
@@ -142,3 +144,4 @@ private struct OptionalEdgeRangeListFormat: ParseableFormatStyle {
     }
     .previewStore(storage)
 }
+#endif

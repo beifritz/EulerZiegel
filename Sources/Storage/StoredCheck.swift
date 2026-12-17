@@ -72,12 +72,14 @@ struct StoredCheck {
     /// - Parameters:
     ///   - profileName: Profilname für die Laufdaten.
     ///   - addOns: Add-on-Einstellungen; Fortschritt sollte zu `configuration` passen.
+    ///   - onBatch: Meldet berechnete Batches für die laufende Anzeige.
     ///   - deliver: Erhält jedes abgelegte Prüfergebnis.
     /// - Returns: Abgeschlossener Lauf; nil, wenn nichts zu prüfen war.
     /// - Throws: Such-, Abbruch- oder Schreibfehler; der Lauf ist dann bereits mit Status abgeschlossen.
     ///   Nur vollständig berechnete Bereiche sind abgelegt.
     @discardableResult
     func run(profileName: String, addOns: EulerCore.AddOns,
+             onBatch: ((EulerCore.Batch) async -> Void)? = nil,
              deliver: (EulerCore.Check) async throws -> Void) async throws -> SearchRun? {
         guard let configuration else { return nil }
         let run = SearchRun(profileName: profileName, contract: configuration.contract, checkedSeries: series.name,
@@ -90,6 +92,7 @@ struct StoredCheck {
         var pending: [Int: (covered: Int, bricks: [Brick], elapsed: Duration)] = [:]
         do {
             for try await batch in EulerCore.batches(configuration, addOns: addOns) {
+                await onBatch?(batch)
                 let index = rangeIndex(containing: batch.edges.lowerBound)
                 let range = ranges[index]
                 var part = pending[index] ?? (0, [], .zero)
