@@ -137,8 +137,8 @@ private struct OptionalEdgeRangeListFormat: ParseableFormatStyle {
         if let series = storage.series.first {
             CheckSheet(series: series, viewModel: check, storage: storage)
         } else {
-            ProgressView("Beispieldaten werden angelegt …").frame(width: 820, height: 640)
+            Color.clear.frame(width: 820, height: 640)
         }
     }
-    .task { await storage.loadPreviewData() }
+    .previewStore(storage)
 }

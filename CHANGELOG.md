@@ -5,8 +5,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 ## [Unreleased]
 
 - GUI: Previews mit Beispiel-Datenbank für Reihen, Läufe, Ziegel, DB-Stats und das Prüf-Sheet.
-  `StoreViewModel.loadPreviewData()` (nur Debug, `PreviewStore.swift`) legt eine temporäre
-  Ablage an: Euklid und Gauß direkt bis 20.000 und eine Prüfung (29 Ziegel, 3 Läufe).
+  `.previewStore(model)` (nur Debug, `PreviewStore.swift`) legt je Preview eine eigene temporäre
+  Ablage an (Euklid und Gauß direkt bis 20.000, eine Prüfung; 29 Ziegel, 3 Läufe) und zeigt
+  Lade- oder Fehlerzustand.
 - GUI: Previews (`#Preview`) für Canvas: Bereichseditor, Ziegeldetails, Ziegeltabelle,
   abweichende Prüfbereiche, Aktivitätsanzeige (ohne Lauf, läuft) sowie Reihen, Läufe, Ziegel
   und DB-Stats ohne Datenbank. Previews brauchen das Debug-Schema `EulerZiegelApp`.

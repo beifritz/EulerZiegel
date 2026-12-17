@@ -70,5 +70,5 @@ extension SQLiteStore.Series: Identifiable {}
     @Previewable @State var model = StoreViewModel()
     SeriesListView(viewModel: model, profile: RunProfile())
         .frame(width: 900, height: 560)
-        .task { await model.loadPreviewData() }
+        .previewStore(model)
 }

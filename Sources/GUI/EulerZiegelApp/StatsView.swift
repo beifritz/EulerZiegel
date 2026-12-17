@@ -38,5 +38,5 @@ struct StatsView: View {
     @Previewable @State var model = StoreViewModel()
     StatsView(viewModel: model)
         .frame(width: 900, height: 560)
-        .task { await model.loadPreviewData() }
+        .previewStore(model)
 }

@@ -72,5 +72,5 @@ private struct StoredBrickTable: View {
     @Previewable @State var model = StoreViewModel()
     BricksListView(viewModel: model)
         .frame(width: 900, height: 560)
-        .task { await model.loadPreviewData() }
+        .previewStore(model)
 }

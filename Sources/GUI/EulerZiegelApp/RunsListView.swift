@@ -130,5 +130,5 @@ private extension SearchRun {
     @Previewable @State var model = StoreViewModel()
     RunsListView(viewModel: model)
         .frame(width: 900, height: 560)
-        .task { await model.loadPreviewData() }
+        .previewStore(model)
 }
