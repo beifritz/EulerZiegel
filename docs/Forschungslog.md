@@ -8,6 +8,25 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-18 – Fortschrittskosten bei Euklid SidePairs [VI]
+
+CLI-Einzelmessungen in Release auf MacBookPro18,1, macOS 27.2.1, jeweils
+ab 1 mit `--tune`, zehn Workern, Abbruch und Tripelzählung an. Mehrzeit
+bezogen auf den Lauf ohne Fortschritt.
+
+| Suchweg | maxA | Paketgröße | Fortschritt aus | Fortschritt an | Mehrzeit |
+|---|---:|---:|---:|---:|---:|
+| Euklid SidePairs (mn) | 100 Mio. | 100.000 | 9,457 s | 42,966 s | +354,3 % |
+| Gauß direkt (half, sieve) | 100 Mio. | 100.000 | 7,757 s | 7,940 s | +2,4 % |
+| Euklid direkt (mn) | 10 Mio. | 101.011 | 17,319 s | 18,771 s | +8,4 % |
+
+Euklid SidePairs mit `Profiles/Misc/100mil-Release.json` (Reservierung 4),
+die direkten Wege mit Standardprofil (Reservierung 0). Bei 100 Mio. jeweils
+1.884 Ziegel und 231.918.559 Tripel, bei 10 Mio. 704 Ziegel und 20.107.366
+Tripel. Die Zähler stimmen je Messpaar überein. Vollständige Fundlisten
+wurden nicht verglichen. [VI] beobachtet die Verlangsamung bei Euklid
+SidePairs auch in der GUI. Ursache und Reproduzierbarkeit sind offen.
+
 ## 2026-12-17 – Laufabstimmung nach Suchweg
 
 Auf zehn Kernen war Brute Force mit 500er-Paketen und zehn Workern in vier

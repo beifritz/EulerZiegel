@@ -2,6 +2,11 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
+## [Unreleased]
+
+- [VI] Die Untersuchung der Fortschrittskosten bei Euklid SidePairs hat Vorrang.
+  Die Vergleichsmessungen vom 18.12.2026 stehen im Forschungslog.
+
 ## [0.11.0] - 2026-12-17
 
 - [VI] Anwendung 0.11.0 (Build 16), Core 0.10.0 (Build 15). Beide Versionslinien
