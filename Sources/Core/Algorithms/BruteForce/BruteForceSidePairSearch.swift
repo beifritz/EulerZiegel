@@ -42,7 +42,7 @@ enum BruteForceSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSt
                 guard minimum < a else { continue }
                 let high = Side(a)
                 let square = high.square
-                for b in minimum..<a {
+                for b in firstPartner(of: a, minimum: minimum)..<a {
                     hooks.countFilter(.candidate)
                     guard F.Parity.allows(a, b) else { hooks.countFilter(.parityRejected); continue }
                     let low = Side(b)

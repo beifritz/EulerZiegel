@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Brute Force startet direkt und bei SidePairs an der ersten mathematisch
+  möglichen Partnerkante. Die Filterstatistik zählt ab dieser Grenze.
+  Suchvertrag, Ziegel und Tripelzählung bleiben unverändert.
+
 - Das Prüfskript für die dynamische Unterkante untersucht mit `--abstaende`
   beide Partnerrollen bis zur Core-Grenze und gleicht die Treffer mit SQLite ab.
 

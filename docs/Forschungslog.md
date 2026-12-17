@@ -8,6 +8,13 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-17 – Dynamische Unterkante bei Brute Force
+
+Die allgemeine Schranke spart in drei Release-Reihen direkt rund 2 % und
+bei SidePairs rund 15 % Zeit. Die strengere Schranke für ungerade Kanten
+spart zusätzliche Kandidaten, liefert aber keinen konsistenten Zeitvorteil
+gegenüber der allgemeinen Schranke. [Messwerte und Prüfung](Experimente/UnterkanteBruteForce.md)
+
 ## 2026-12-17 – Kleine Diagonalabstände bis zur Core-Grenze
 
 - [Vollständige Suche für Abstände 1 bis 14](Experimente/Diagonalabstaende.md)
