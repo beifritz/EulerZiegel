@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Algorithmen-Typen stehen in Namensräumen je Verfahren: `BruteForce.DirectSearch`,
+  `.SidePairSearch`, `.Options`, `.Filter`, `.FilterWork`, `.CombinedFilter`, Regeln
+  (`.ParityRule`, `.LowerBoundRule` …); `Euclid.DirectSearch`, `.AllN`, `.OddStep`,
+  `.BerggrenTree`, `.Parameters`, `.LegPairGenerator` …; `Gaussian.DirectSearch`, `.Strategy`,
+  `.StrategyWork`, `.CombinedStrategy` (vorher `CombinedGaussian`), `.MaskRule`, `.HalfMasks` ….
+  Dateinamen und `GaussInt` bleiben. Verhalten und öffentliche API unverändert.
 - [VI] Add-on-Typen des Core stehen im internen Namensraum `AddOns` (`AddOns.Cancellation`,
   `.Progress`, `.TripletCount`, `.SidePairCapacity`, `.FilterCountingHooks`, `.FilterCounter`,
   `.RuntimeHooks`); Dateien in `Core/AddOns` ohne Suffix `AddOn` (`Cancellation.swift`,

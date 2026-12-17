@@ -19,6 +19,9 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
 ### GUI
 
+- Einmaliger Testabsturz „os_unfair_lock is corrupt“ (2026-12-17, Gesamtlauf parallel zu einem
+  `xcodebuild` des Performance-Targets), Wiederholung 505/505 grün; bei erneutem Auftreten die
+  Sperren in `EulerCore.Progress` und `AddOns.FilterCounter` prüfen. [CA]
 - `StoredScanTests/stop()` schlägt im Gesamtlauf gelegentlich fehl (kein Bereich vor Stop
   abgelegt), isoliert grün; Test zeitunabhängig machen. [CA]
 - Filterstatistik grafisch darstellen.

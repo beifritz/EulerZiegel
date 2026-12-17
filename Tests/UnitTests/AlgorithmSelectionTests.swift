@@ -55,7 +55,7 @@ struct AlgorithmSelectionTests {
     @Test("Alle Suchwege liefern für begrenzte und schmale Bereiche dieselben Ergebnisse",
           arguments: [1...1, 3...4, 100...1000, 34_567...45_987, 100_000...100_000, 100_000...100_002])
     func boundedAndNarrowRanges(bounds: ClosedRange<Edge>) async throws {
-        let expected = try BruteForceDirectSearch.scan(from: bounds.lowerBound, to: bounds.upperBound, filters: []).filter(\.isPrimitive).sorted()
+        let expected = try BruteForce.DirectSearch.scan(from: bounds.lowerBound, to: bounds.upperBound, filters: []).filter(\.isPrimitive).sorted()
         if bounds == 100...1000 {
             let known = [(275, 252, 240), (693, 480, 140), (792, 231, 160)]
             #expect(expected == known.compactMap { Brick(a: $0.0, b: $0.1, c: $0.2) }.sorted())
@@ -90,8 +90,8 @@ struct AlgorithmSelectionTests {
 
     @Test(arguments: [(1, 3), (1, 240), (44, 240), (45, 240), (88, 480), (100, 300), (240, 240), (239, 240), (1, 1000)])
     func algorithmsAgree(bounds: (Edge, Edge)) async throws {
-        let reference = try BruteForceDirectSearch.scan(from: bounds.0, to: bounds.1, filters: []).filter(\.isPrimitive)
-        let expectedCount = try EuclidDirectSearch.generateLegPairs(aStart: bounds.0, aEnd: bounds.1).filter(\.fitsPrimitiveBrick).count
+        let reference = try BruteForce.DirectSearch.scan(from: bounds.0, to: bounds.1, filters: []).filter(\.isPrimitive)
+        let expectedCount = try Euclid.DirectSearch.generateLegPairs(aStart: bounds.0, aEnd: bounds.1).filter(\.fitsPrimitiveBrick).count
         for algorithm in [EulerCore.Algorithm.euclid, .bruteForce, .gaussian] {
             for mode in [EulerCore.Mode.direct, .sidePairs] {
                 let workers = [1, 3]
@@ -166,7 +166,7 @@ extension AlgorithmSelectionTests {
     @Test("Brute Force mit allen Filtern an der oberen Kantengrenze")
     func filtersAtUpperBoundary() async throws {
         #expect(EulerCore.maximumEdge == 3_037_000_499)
-        #expect(AnyResidue.allows(3))
+        #expect(BruteForce.AnyResidue.allows(3))
         for mode in [EulerCore.Mode.direct, .sidePairs] {
             for filters in FilterSet.combinations {
                 let config = try EulerCore.Configuration(
@@ -183,8 +183,8 @@ extension AlgorithmSelectionTests {
       arguments: EulerCore.Algorithm.allCases)
 func directRangeCoverage(algorithm: EulerCore.Algorithm) async throws {
     for bounds in [1...480, 44...240, 45...240, 88...480, 240...240] {
-        let expected = try BruteForceDirectSearch.scan(from: bounds.lowerBound, to: bounds.upperBound, filters: []).filter(\.isPrimitive)
-        let count = try EuclidDirectSearch.generateLegPairs(aStart: bounds.lowerBound, aEnd: bounds.upperBound).filter(\.fitsPrimitiveBrick).count
+        let expected = try BruteForce.DirectSearch.scan(from: bounds.lowerBound, to: bounds.upperBound, filters: []).filter(\.isPrimitive)
+        let count = try Euclid.DirectSearch.generateLegPairs(aStart: bounds.lowerBound, aEnd: bounds.upperBound).filter(\.fitsPrimitiveBrick).count
         for size in [1, 71, 1000] {
             let config = try EulerCore.Configuration(from: bounds.lowerBound, to: bounds.upperBound,
                 algorithm: algorithm, mode: .direct, workers: 3, rangeSize: size)

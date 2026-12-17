@@ -530,7 +530,7 @@ Sources/
 ├── Core/
 │   ├── API/     Öffentliche Konfiguration, Suchwege, Optionen, Suchvertrag, Brick, Batch und EulerCore
 │   ├── Algorithms/  Suchwege je Verfahren mit eigener Mathematik und Optionsachsen
-│   │   ├── Euclid/      direkt, SidePairs, Erzeugungsquellen, EuclidParameters, EuclidLegPairGenerator
+│   │   ├── Euclid/      direkt, SidePairs, Erzeugungsquellen, Euclid.Parameters, Euclid.LegPairGenerator
 │   │   ├── BruteForce/  direkt, SidePairs, Filter
 │   │   └── Gaussian/    direkt, SidePairs, Strategien, GaussInt
 │   ├── Search/  SearchPath, SearchDispatcher, RangeExecutor, SearchHooks und SidePairTable
@@ -545,9 +545,9 @@ Tests/
 └── PerformanceTests/  Target EulerZiegelPerformanceTests (XCTest-Messungen)
 ```
 
-Die sechs Suchwege sind nach Algorithmus und Modus benannt: `EuclidDirectSearch`,
-`EuclidSidePairSearch`, `BruteForceDirectSearch`, `BruteForceSidePairSearch`,
-`GaussianDirectSearch` und `GaussianSidePairSearch`. Jeder Suchweg ist ein Typ, der
+Die sechs Suchwege sind nach Algorithmus und Modus benannt: `Euclid.DirectSearch`,
+`Euclid.SidePairSearch`, `BruteForce.DirectSearch`, `BruteForce.SidePairSearch`,
+`Gaussian.DirectSearch` und `Gaussian.SidePairSearch`. Jeder Suchweg ist ein Typ, der
 `SearchPath` erfüllt; Fähigkeiten, Optionsachsen und Phasennamen für Fortschrittsanzeigen
 beschreibt er selbst, `EulerCore.Path` veröffentlicht sie für CLI, GUI und Profil.
 Die Seitenpaarsuchen teilen die `SidePairTable`: Je Verfahren erzeugt der Suchweg die
@@ -671,7 +671,7 @@ Die früheren synchronen Fassaden (`runScan`, `runScanWithCounts`,
 `runBruteForceScan`, `generateTriplets`), `isSameParity` und `BrickSearchStrategy`
 sind entfernt. Direkte Referenzläufe erfolgen über dieselbe Suche mit `.direct`.
 
-`EuclidParameters` und `EuclidLegPairGenerator` liegen intern unter
+`Euclid.Parameters` und `Euclid.LegPairGenerator` liegen intern unter
 `Sources/Core/Algorithms/Euclid`, `LegPair` und `MathHelpers` unter `Sources/Core/Math`. Beide Euklid-Wege nutzen dieselbe primitive Erzeugung
 und die gemeinsame enge m-Grenze. Die Ziegelbildung bleibt unterschiedlich,
 und direkte Brute Force dient weiter als unabhängige Referenz. Die interne

@@ -144,9 +144,9 @@ extension SearchPath where Prepared == Void {
 enum SearchPaths {
     /// Suchwege in fester Reihenfolge für Hilfe, Tabellen und GUI.
     static var all: [any SearchPath.Type] {
-        [EuclidDirectSearch.self, EuclidSidePairSearch.self,
-         BruteForceDirectSearch.self, BruteForceSidePairSearch.self,
-         GaussianDirectSearch.self, GaussianSidePairSearch.self]
+        [Euclid.DirectSearch.self, Euclid.SidePairSearch.self,
+         BruteForce.DirectSearch.self, BruteForce.SidePairSearch.self,
+         Gaussian.DirectSearch.self, Gaussian.SidePairSearch.self]
     }
 
     /// Suchweg-Typ zu Verfahren und Ausführungsart.

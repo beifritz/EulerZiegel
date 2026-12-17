@@ -4,6 +4,7 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 
 - Namensraum `EulerCore`: Öffentliche Fassade und Typen des Core ohne Präfix (`EulerCore.Configuration`, `.Path`, `.Options`, `.Progress`, `.Batch`, `.Contract`, `.Coverage`, `.Check` …); Dateien in `Core/API` heißen wie der Typ (`Path.swift`). `Brick` und `Edge` bleiben auf oberster Ebene. Storage ohne Präfix: `SQLiteStore`, `SearchStore`, `CheckStore`, `SearchRun`, `SearchRunStatus`.
 - Namensraum `AddOns` (intern): Add-on-Typen des Core ohne Suffix (`AddOns.Cancellation`, `.Progress`, `.TripletCount`, `.SidePairCapacity`, `.FilterCountingHooks`, `.FilterCounter`, `.RuntimeHooks`); Dateien in `Core/AddOns` heißen wie das Add-on (`Progress.swift`). Öffentliche Schalter bleiben `EulerCore.AddOns`.
+- Namensräume der Verfahren (intern): `BruteForce`, `Euclid`, `Gaussian` mit Suchwegen, Regeln, Strategien und Optionen (`BruteForce.DirectSearch`, `BruteForce.Options`, `Euclid.AllN`, `Gaussian.StrategyWork` …). Dateinamen behalten das Verfahrenspräfix (`GaussianStrategies.swift`), weil gleichnamige Dateien in einem Modul nicht bauen. `GaussInt` bleibt auf oberster Ebene.
 - Hotpath: Kritischer Codepfad mit größtem Zeitanteil. Mit Instruments finden, zuerst optimieren.
 - Integer-Sqrt: `integerSquareRoot` korrigiert eine Gleitkommaschätzung per Integer-Division; `perfectSquareRoot` verwirft bis 2^53 nicht ganzzahlige Double-Wurzeln vorab und prüft das gerundete Wurzelquadrat mit Überlauferkennung.
 - Kanonische Form: Eindeutige Ordnung, z. B. `A > B > C` für `Brick`. Verhindert Duplikate, vereinfacht Hashing.
@@ -17,13 +18,13 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - Option (`EulerCore.OptionAxis`, `EulerCore.Options`): Achse eines Suchwegs mit festen Werten und Standard, z. B. `parity=off|on`; gehört zum Suchvertrag, ändert nie die Ziegel. Brute-Force-Filter prüfen nur notwendige Bedingungen; die anschließende Quadratprüfung ist exakt.
 - Suchvertrag (`EulerCore.Contract`): Suchweg, vollständige Optionen, Kantengrenzen und Core-Version eines Laufs; `Codable`, an jedem Batch. Grundlage für Herkunft und Vollständigkeit gespeicherter Ergebnisse.
 - LegPair: Internes kanonisches Kathetenpaar (`high`, `low`); eine Hypotenuse wird nicht gespeichert.
-- EuclidLegPairGenerator: Interner gemeinsamer Generator primitiver Kathetenpaare für beide Euklid-Wege; Skalierung erfolgt in den Suchverfahren.
-- EuclidParameters: Interner Werttyp für Euclid-Parameter (`m>n≥1`).
+- Euclid.LegPairGenerator: Interner gemeinsamer Generator primitiver Kathetenpaare für beide Euklid-Wege; Skalierung erfolgt in den Suchverfahren.
+- Euclid.Parameters: Interner Werttyp für Euclid-Parameter (`m>n≥1`).
 - Gaußsche Zahl (`GaussInt`): Interne komplexe ganze Zahl `re + im·i`. `w²` liefert Euklids Paar: `(m²−n²) + 2mn·i`; die Norm `m²+n²` ist die primitive Hypotenuse.
 - Erzeuger `(k, w)`: Eindeutige Herkunft eines Kathetenpaars als `k·w²` mit Skalierung `k = gcd(a, b)` und primitivem `w = m + n·i`.
-- GaussianSidePairSearch: Interne Seitenpaarsuche (`gaussian/side-pairs`); bestimmt die Partner jeder größten Kante aus ihrer Primfaktorzerlegung ohne globale Vorbereitung.
+- Gaussian.SidePairSearch: Interne Seitenpaarsuche (`gaussian/side-pairs`); bestimmt die Partner jeder größten Kante aus ihrer Primfaktorzerlegung ohne globale Vorbereitung.
 - Unitäre Zerlegung: Aufteilung `x = s·t` mit `gcd(s, t) = 1`; jede Primzahlpotenz geht ganz an `s` oder `t`. Liefert die primitiven Erzeuger einer Kathete ohne Probieren.
-- GaussianDirectSearch: Interne Direktsuche (`gaussian/direct`); sammelt die Partner einer Kante in einem wiederverwendeten Puffer und prüft sie paarweise, ohne Seitenpaartabelle.
+- Gaussian.DirectSearch: Interne Direktsuche (`gaussian/direct`); sammelt die Partner einer Kante in einem wiederverwendeten Puffer und prüft sie paarweise, ohne Seitenpaartabelle.
 - SegmentedFactorSieve: Internes segmentiertes Sieb des Eratosthenes mit vollständiger Primfaktorzerlegung je Wert eines Bereichs.
 - Gaußsche Primzahl: Unzerlegbare Gaußsche Zahl; über 2 liegt `1 + i`, `p ≡ 3 mod 4` bleibt prim, `p ≡ 1 mod 4` zerfällt in `x + y·i` und `y + x·i` mit `x² + y² = p`.
 - Einheit: Gaußsche Zahl der Norm 1 (`1, i, −1, −i`); Zerlegungen gelten bis auf eine Einheit `u`.
@@ -53,14 +54,14 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - Paritätsfilter (`parity`): Vermeidet bei Brute Force zwei ungerade Kanten; der direkte Weg verwendet Paritätsschritte, die Filterstatistik zählt die dabei übersprungenen Paare als Kandidat und Paritätsablehnung.
 - Residuenfilter (`residues`): Optionaler Modulo-16-Vorfilter für Brute Force, unabhängig von `parity` kombinierbar; anschließend folgt die exakte Quadratprüfung.
 
-- Filtertyp (Brute Force): `CombinedFilter<LowerBoundRule, ParityRule, ResidueRule>`; je Kombination eine Spezialisierung der innersten Schleife. Auswahl einmal je Bereich über `BruteForceOptions.withFilter` mit einer `BruteForceFilterWork`.
-- Gauß-Strategie: `CombinedGaussian<GaussianMaskRule, FactorSource>`; Masken `HalfMasks` (Standard) oder `AllMasks`, Zerlegung `SieveFactors` (Standard) oder `TrialFactors`. Wahl über die Optionen `masks` und `factors`.
-- Euklid-Erzeugung (`PrimitiveLegPairSource`): `EuclidAllN` (m/n mit Paritäts- und ggT-Prüfung), `EuclidOddStep` (n in Zweierschritten, nur ggT), `BerggrenTree` (drei Matrizen ab (3, 4, 5), ohne ggT); Option `generator`.
+- Filtertyp (Brute Force): `BruteForce.CombinedFilter<BruteForce.LowerBoundRule, BruteForce.ParityRule, BruteForce.ResidueRule>`; je Kombination eine Spezialisierung der innersten Schleife. Auswahl einmal je Bereich über `BruteForce.Options.withFilter` mit einer `BruteForce.FilterWork`.
+- Gauß-Strategie: `Gaussian.CombinedStrategy<Gaussian.MaskRule, Gaussian.FactorSource>`; Masken `Gaussian.HalfMasks` (Standard) oder `Gaussian.AllMasks`, Zerlegung `Gaussian.SieveFactors` (Standard) oder `Gaussian.TrialFactors`. Wahl über die Optionen `masks` und `factors`.
+- Euklid-Erzeugung (`Euclid.PrimitiveLegPairSource`): `Euclid.AllN` (m/n mit Paritäts- und ggT-Prüfung), `Euclid.OddStep` (n in Zweierschritten, nur ggT), `Euclid.BerggrenTree` (drei Matrizen ab (3, 4, 5), ohne ggT); Option `generator`.
 
 - SearchDispatcher: Interne Auswahl und Vorbereitung der Bereichsfunktion.
 - SearchPath: Internes Protokoll je Suchweg-Typ (Name, Optionsachsen, Phasennamen, `prepareRun`, `scanRange`); Fähigkeiten über Markerprotokolle. Liste aller Typen: `SearchPaths.all`.
 - SidePairTable: Interne Seitenpaartabelle je Bereich mit getrennten ungeraden und geraden Partnerlisten je größter Kante. Bei ungerader größter Kante werden zwei gerade Partner kombiniert, sonst ein ungerader und ein gerader; `add` trägt ein Paar ein und prüft dabei auf primitive Ziegel.
-- `…Work`-Muster: Ein Typ wie `BruteForceFilterWork` oder `GaussianStrategyWork` wird einmal zur Laufzeit gewählt und ruft eine generische Funktion mit konkreten Typen auf; so bleiben innere Schleifen spezialisiert.
+- `…Work`-Muster: Ein Typ wie `BruteForce.FilterWork` oder `Gaussian.StrategyWork` wird einmal zur Laufzeit gewählt und ruft eine generische Funktion mit konkreten Typen auf; so bleiben innere Schleifen spezialisiert.
 - Suchweg: Kombination aus Algorithmus und Ausführungsart, z. B. `brute-force/side-pairs`; derzeit sechs Suchwege.
 - Suchweg-Beschreibung (`EulerCore.Path`): Öffentliche Beschreibung je Suchweg mit Optionsachsen, wirksamen Add-ons und Phasennamen (`preparationPhase`, `searchPhase`); einzige Quelle für Prüfung, CLI (`--capabilities`, `--option`), GUI und Profil. Entsteht aus den internen Suchweg-Typen (`SearchPath`) und ihren Fähigkeitsprotokollen (`CountsTriplets`, `UsesSidePairTable`, `CountsFilterSteps`, `SearchesPrimitiveBricks`, `PreferredSearchPath`); `SearchPaths.all` ist die Liste aller Suchwege.
 - Wirkungslos: Eingeschaltetes Add-on, das der gewählte Suchweg nicht unterstützt; das Profil bleibt gültig, CLI und GUI weisen darauf hin (`EulerCore.AddOns.ineffective(for:)`).
@@ -75,5 +76,5 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - Gesparte Paarprüfungen: Differenz zwischen allen Kombinationen der verbliebenen Partner und den tatsächlich geprüften Kombinationen nach Paritätsaufteilung. Übersprungene Kanten und Paare sowie wegen ggT > 1 verworfene Treffer zählen separat.
 - Signposts: Add-on `signposts`; `RangeExecutor` markiert `prepare` und jeden Bereich als `OSSignposter`-Intervall der Kategorie „Points of Interest“ für Instruments.
 - Bereichsausführung: `RangeExecutor` startet für `EulerCore.batches` begrenzt viele Worker und liefert fertige Bereiche.
-- Direkte Suchwege (`EuclidDirectSearch`, `BruteForceDirectSearch`, `GaussianDirectSearch`): Prüfen ohne Seitenpaartabelle; Euklid direkt nutzt einen global vorbereiteten Tripelgraphen, Brute Force direkt ist die unabhängige Referenz. Die Bereichsverwaltung liegt außerhalb in `RangeExecutor`.
+- Direkte Suchwege (`Euclid.DirectSearch`, `BruteForce.DirectSearch`, `Gaussian.DirectSearch`): Prüfen ohne Seitenpaartabelle; Euklid direkt nutzt einen global vorbereiteten Tripelgraphen, Brute Force direkt ist die unabhängige Referenz. Die Bereichsverwaltung liegt außerhalb in `RangeExecutor`.
 - EulerCore.Batch: Öffentliches Bereichsergebnis mit Ziegeln und optionaler Tripel-/Seitenpaaranzahl.
