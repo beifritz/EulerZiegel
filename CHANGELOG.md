@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [CA] Experiment Laufabstimmung: 144 Release-Läufe auf zehn Kernen. Kleinere
+  Pakete halfen Brute Force, verteuerten aber Euklid SidePairs. Die allgemeine
+  Abstimmung bleibt unverändert. Messwerte und Skript unter `docs/Experimente/`.
+
 - [VI] GUI: „Reihe prüfen…“ öffnet den Prüfmodus direkt im Scanner. Bestandswerte sind
   schreibgeschützt. „Automatisch abstimmen“ folgt der Bereichsauswahl und berücksichtigt
   bei der Ausführung offene Lücken bzw. die ausgewählten Prüfbereiche.

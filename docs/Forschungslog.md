@@ -8,6 +8,14 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-17 – Laufabstimmung nach Suchweg
+
+Auf zehn Kernen war Brute Force mit 500er-Paketen und zehn Workern in vier
+Fällen deutlich schneller als die Automatik mit zwei Paketen. Kleinere
+Pakete verteuerten Euklid SidePairs, Gauß direkt profitierte leicht.
+Alle 144 Release-Läufe lieferten je Auswahl gleiche Ziegellisten.
+[Messwerte und Skript](Experimente/Laufabstimmung.md)
+
 ## 2026-12-17 – Dynamische Unterkante bei Brute Force
 
 Die allgemeine Schranke spart in drei Release-Reihen direkt rund 2 % und
