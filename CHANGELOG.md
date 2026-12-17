@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-17
+
 - GUI: Previews mit Beispiel-Datenbank für Reihen, Läufe, Ziegel, DB-Stats und das Prüf-Sheet.
   `.previewStore(model)` (nur Debug, `PreviewStore.swift`) legt je Preview eine eigene temporäre
   Ablage an (Euklid und Gauß direkt bis 20.000, eine Prüfung; 29 Ziegel, 3 Läufe) und zeigt
