@@ -15,55 +15,92 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
+### 1. Kleine Diagonalabstände untersuchen [CA]
+
+**Ziel**
+
+Für primitive Ziegel mit `a > b > c` klären, welche kleinen Abstände zwischen
+der größten Kante `a` und einer Flächendiagonale möglich sind. Diesen Schritt
+zuerst außerhalb des Core bearbeiten.
+
+**Voraussetzungen**
+
+- [Herleitung und Beobachtungen](Forschungslog.md#2026-12-17--dynamische-unterkante-für-flächenpaare)
+  lesen. Mit `python3 docs/Experimente/dynamische-unterkante.py Daten/dev.sqlite`
+  die Ausgangswerte prüfen. Stand, Ziegelzahl und größte Kante dokumentieren.
+- Den [Beweis zur Teilbarkeit durch 120](Experimente/LegPairFlaechen.md#beweis-der-teilbarkeit-durch-120)
+  nur bei zwei primitiven Flächen anwenden.
+
+**Vorgehen**
+
+1. Auf `experiment/diagonalabstaende` das [Prüfskript](Experimente/dynamische-unterkante.py)
+   erweitern. Für den Partner `x` den Abstand `g = √(a² + x²) − a` getrennt
+   für `x = c` und `x = b` auswerten. Je Paritätsfall Minimum und Beispiel ausgeben.
+2. Bei geradem `a` und ungeradem `x` den Abstand 1 untersuchen, bei ungeradem
+   `a` die Abstände 2, 4, 6, 8, 10 und 12. Für jeden Abstand zuerst mögliche
+   Ausschlüsse durch Quadratreste und Teilerfremdheit prüfen.
+3. Unabhängig vom Datenbankbestand bis `EulerCore.maximumEdge` gezielt suchen.
+   Für festes `g` die Partner `x` bis `isqrt(g * (2 * maximumEdge + g))`
+   durchlaufen. Aus `a = (x² − g²) / (2g)` nur ganzzahlige Werte mit
+   `x < a ≤ maximumEdge` und passender Parität übernehmen.
+4. Die fehlende Kante `y` aus allen positiven Faktorzerlegungen `u · v = x²`
+   mit `u < v` und gleicher Parität bestimmen. Für `y = (v − u) / 2` die
+   Bedingungen `0 < y < a`, `y ≠ x`, ganzzahlige Diagonale zu `a` und
+   `ggT(a, x, y) = 1` prüfen. Nach Größe von `x` und `y` den Fall zuordnen.
+
+**Prüfung**
+
+- Mit kleinen Grenzen gegen vollständige Brute Force prüfen. Als Positivkontrollen
+  für `x = c` auch die Abstände 3, 14 und 4 bei (6336, 748, 195),
+  (693, 480, 140) und (240, 117, 44) suchen.
+- Je Abstand und Partnerrolle Beweis, Gegenbeispiel oder tatsächlich geprüfte
+  Grenze angeben. Ein ergebnisloser Suchlauf ist kein allgemeiner Beweis.
+  Skript und Auswertung unter `docs/Experimente/` ablegen und im Forschungslog verlinken.
+
+### 2. Dynamische Unterkante als Suchfilter vergleichen [CA]
+
+**Ziel**
+
+Feststellen, ob eine höhere Startkante messbar Rechenzeit spart, ohne den
+Suchvertrag, das Profilfeld `minEdge`, die Ergebnisreihe oder die Bedeutung
+des Tripelzählers zu ändern.
+
+**Umfang**
+
+Nur für den jeweiligen Suchweg und die jeweilige Partnerrolle bewiesene
+Schranken einsetzen. Die beobachteten Minima 3 und 14 allein genügen nicht.
+Die Messung mit den bereits bewiesenen Grenzen ist auch bei offenen Fragen
+aus Experiment 1 möglich.
+
+**Vorgehen**
+
+1. Auf `experiment/unterkante-bruteforce` den unveränderten Stand als Referenz
+   messen. Für Brute Force direkt und SidePairs zwei Varianten vergleichen.
+   Die allgemeine Variante nutzt `h = 1`, die zweite bei ungeradem `a` zunächst
+   `h = 2`. Nur bei zwei sicher durch vier teilbaren Kanten gilt `h = 4`.
+2. Die effektive Unterkante mit ganzzahliger Wurzel nach der
+   [Herleitung](Forschungslog.md#2026-12-17--dynamische-unterkante-für-flächenpaare)
+   vor der Partnerschleife berechnen. Leere Intervalle überspringen, Paritätsstart
+   anpassen und bei direkter Brute Force auch skalierte Ziegel erhalten.
+3. Bei Euklid und Gauß prüfen, ob sich vor der Paarerzeugung Arbeit einsparen
+   lässt. Bereits gültige Paare erfüllen die allgemeine Schranke automatisch.
+
+**Prüfung**
+
+- Alle sechs Suchwege für dieselben Aufträge vergleichen. `minEdge` 1 und größer,
+  getrennte Bereiche, exakte Grenztreffer und leere Intervalle abdecken.
+  Treffer und verfügbare Tripelzahlen müssen je Suchweg mit der Referenz
+  übereinstimmen. Änderungen der Filterzähler erklären.
+- Release-Messungen mit festen Eingaben, gleicher Workerzahl und gleichen Add-ons
+  wiederholen. Kandidatenzahlen und Laufzeiten getrennt ausweisen. Erst nach
+  Korrektheitsprüfung und reproduzierbarem Vorteil eine Übernahme empfehlen.
+
+### Weitere offene GUI-Aufgaben
+
 - Scan-Einstellungen weiter „zurecht rücken“ [VI]: Bereichseditor (`EdgeRangeEditor`) war
   der erste Punkt; weitere Punkte des Blocks nennt [VI]. Offen [CA]: Regler und Raster in
   der App mit der Maus prüfen; Tests für `EdgeScale` (Abbildung, Einrasten) ergänzen
   (Datei dafür in die Test-Target-Ausnahmen der pbxproj aufnehmen).
-
-### Experimente zu Flächenpaaren und dynamischer Unterkante [CA]
-
-**Ziel**
-
-Klären, welche Eigenschaften der drei Flächen eines primitiven Ziegels allgemein
-gelten und welche davon die Suche nachweislich vereinfachen.
-
-**Voraussetzungen**
-
-- [Flächenpaare und die 16 Sonderfälle](Experimente/LegPairFlaechen.md)
-  mit dem [Auswertungsskript](Experimente/legpair-flaechen.py) nachvollziehen.
-- [Herleitung der Unterkante](Forschungslog.md#2026-12-17--dynamische-unterkante-für-flächenpaare)
-  und [Prüfskript](Experimente/dynamische-unterkante.py) heranziehen.
-  Für beide Auswertungen den verwendeten Stand von `Daten/dev.sqlite` dokumentieren.
-
-**Umfang**
-
-Die mathematischen Untersuchungen laufen außerhalb des Core. Der Suchvertrag,
-`minEdge` im Profil, die Ergebnisreihen und die Bedeutung des Tripelzählers
-bleiben unverändert. Nur bewiesene Schranken als Suchfilter erproben.
-
-**Vorgehen**
-
-1. **Abstand zur Flächendiagonale.** Für die größte Kante `a` und die kleinste
-   Kante `c` den Abstand der Flächendiagonale zu `a` untersuchen. Bei geradem
-   `a` und ungeradem `c` den Abstand 1 prüfen (beobachtetes Minimum 3).
-   Bei ungeradem `a` die geraden Abstände 2 bis 12 prüfen (Minimum 14).
-   Gezielt nach einer passenden mittleren Kante `b` suchen. Gesondert klären,
-   ob eine Schranke für `c` auch für das Paar `(a, b)` gilt.
-2. **Dynamische Unterkante messen.** Bei Brute Force direkt und SidePairs die
-   bisherige Schleifengrenze mit der allgemeinen und der paritätsabhängigen
-   Schranke vergleichen. Die direkte Gegenprobe muss auch skalierte Ziegel
-   erfassen. Bei Euklid und Gauß prüfen, ob sich vor der Paarerzeugung Arbeit
-   einsparen lässt. Bereits gültige Paare brauchen keine zusätzliche Prüfung.
-
-**Prüfung**
-
-- Beweise, Gegenbeispiele und offene Vermutungen getrennt im Forschungslog
-  festhalten. Bei begrenzten Suchen die untersuchten Grenzen angeben.
-- Alle sechs Suchwege mit identischer Bereichsauswahl vergleichen, auch für
-  `minEdge` über 1 und getrennte Bereiche. Treffer und verfügbare Tripelzahlen
-  müssen je Suchweg gleich bleiben. Geänderte Filterzähler erklären.
-- Release-Vergleiche mit gleichen Eingaben, Workerzahlen und Add-ons wiederholen.
-  Eingesparte Kandidaten und gemessene Laufzeit getrennt ausweisen.
 
 ## Backlog
 
@@ -121,8 +158,79 @@ bleiben unverändert. Nur bewiesene Schranken als Suchfilter erproben.
   abgleichen; Nutzung für GUI und Speicherung.
 - Zählreihen primitiver Ziegel bis zur größten Kante X aufbauen; daraus
   Formvergleiche, Zählkurven und überprüfbare Vermutungen entwickeln.
-- Ausblick: Die Raumdiagonale ist eine Summe dreier Quadrate; dafür wären
-  Quaternionen statt Gaußscher Zahlen der passende Rahmen.
+
+#### Forschungsprojekt „Blumenstrauß“ – Euler-Ziegel als Richtungen [VI]
+
+**Ziel**
+
+Wie viel von einem Euler-Ziegel steckt schon in den Richtungen seiner drei
+Flächenpaare? Lässt sich aus ihrem Zusammenspiel die Form eines Ziegels erkennen
+und vielleicht sogar erzeugen, bevor wir seine Kantenlängen kennen?
+
+Das Bild von [VI] ist ein Blumenstrauß. Alle Ziegel gehen als Vektoren vom
+selben Ursprung aus. Jeder Stiel steht für eine Richtung im Raum. Betrachtet
+man einen einzelnen Stiel von drei Seiten, sieht man seine Projektionen auf
+die Koordinatenebenen, also die drei `LegPair` eines `Brick`. Wie hängen diese
+drei Richtungen zusammen? Was sieht man, wenn man viele Stiele nach ihrer
+Richtung ordnet und einzelne Winkelbereiche herausgreift?
+
+Der Reiz liegt darin, geometrisch zu denken und exakt mit ganzen Zahlen und
+Brüchen zu rechnen. Winkel vergleichen, ohne Winkel auszurechnen. Richtungen
+auf eine gemeinsame Fläche bringen, ohne jeden Vektor auf Länge eins zu teilen.
+
+**Voraussetzungen**
+
+Mit einem Ziegel und Papier beginnen. Danach die [Flächenanalyse](Experimente/LegPairFlaechen.md)
+und die primitiven Ziegel aus `Daten/dev.sqlite` als Vergleichsbestand verwenden.
+Begriffe wie projektive Koordinaten, rationale Trigonometrie und gaußsche
+ganze Zahlen jeweils am Beispiel erklären, sobald sie eine Frage beantworten.
+
+**Umfang**
+
+Eigenständiges, in Etappen teilbares Experiment. Den Zeitpunkt legt [VI] fest.
+Die laufende Reihenfolge für Core, GUI und CLI bleibt davon unberührt.
+Zunächst außerhalb der produktiven Suche arbeiten. Eine Visualisierung oder
+ein neuer Suchweg kann später aus den Erkenntnissen entstehen.
+
+**Vorgehen [CA]**
+
+1. **Drei Flächen, ein Ziegel.** Für `(240, 117, 44)` die Paare `(a,b)`,
+   `(a,c)` und `(b,c)` auf ihre Grundformen `(80,39)`, `(60,11)` und
+   `(117,44)` kürzen. Die Faktoren 3, 4 und 1 zunächst beiseitelegen.
+   Wie lassen sich die gemeinsamen Kanten allein aus den Richtungen wiederfinden?
+2. **Form vor Größe.** Die Steigungen `p = b/a`, `q = c/a` und `r = c/b`
+   erfüllen `q = p · r`. Zwei bestimmen die dritte. Untersuchen, wann zwei
+   pythagoräische Richtungen eine dritte pythagoräische Richtung liefern.
+   Für einen gekürzten Bruch `u/v` muss `u² + v²` ein Quadrat sein. Aus
+   `(1,p,q)` durch Beseitigen der Nenner und Kürzen mit dem ggT den
+   primitiven Ziegel rekonstruieren.
+3. **Den Strauß aufteilen.** Jeden Strahl durch die Ebene `a = 1` schneiden.
+   Der Punkt `(b/a,c/a)` beschreibt seine Richtung exakt. So lassen sich
+   Bereiche durch rationale Grenzen abstecken und per Kreuzmultiplikation
+   prüfen. Für die gegenseitige Neigung zweier Strahlen auch das Verhältnis
+   `|u × v|² / (|u|² · |v|²)` untersuchen. Es genügt, quadrierte Längen
+   und Skalarprodukte zu kennen. Bei großen Zahlen Überläufe vermeiden.
+4. **Muster prüfen.** Teilen sich Ziegel mit derselben primitiven Flächenrichtung
+   bestimmte Linien oder Familien im Schnittbild? Häufungen und Lücken bei
+   wachsenden Suchgrenzen vergleichen. Beachten, dass gleich große Flächen im
+   Schnittbild unterschiedlich große Raumwinkel abdecken.
+5. **Erzeuger untersuchen.** Die drei Richtungen auf ihre gaußschen Erzeuger
+   zurückführen. Prüfen, ob sich die Verträglichkeit der Flächen schon an
+   diesen Erzeugern erkennen lässt. Als offene Vertiefung untersuchen, was
+   Quaternionen zur Beschreibung räumlicher Drehungen beitragen und welche
+   Drehungen die drei ganzzahligen Flächendiagonalen erhalten.
+
+**Prüfung**
+
+- Einen Ziegel und mehrere Vielfache auf denselben Punkt abbilden. Für jeden
+  Ziegel des Vergleichsbestands aus zwei Richtungen die dritte und alle drei
+  primitiven Kanten exakt zurückgewinnen. Auch unverträgliche Paare testen.
+- Prüfen, ob die Konstruktion selbständig Ziegel erzeugt oder lediglich bekannte
+  Ziegel anders beschreibt. Einen möglichen Erzeuger für kleine Grenzen mit
+  einer vollständigen Referenzsuche vergleichen.
+- Beobachtungen, Gegenbeispiele und Beweise je Etappe getrennt festhalten.
+  Eine ganzzahlige Raumdiagonale ist eine zusätzliche Frage und keine
+  Voraussetzung für das Experiment.
 
 ## Zurückgestellt
 
