@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- CLI: `--version` gibt Core-Version, Build und Git-Stand aus; `--help` beginnt mit
+  derselben Zeile.
 - Im Scan ist die kleinste Kante unter „Lauf“ wie bei `--min-edge` editierbar.
   Die GUI weist auf Werte außerhalb von 1 bis zum ersten Bereichsstart hin.
 - Die DB-Verwaltung merkt sich die letzte Datei zum manuellen Wiederöffnen.

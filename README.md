@@ -493,7 +493,9 @@ wirkungslos: Das Profil bleibt gültig, CLI und GUI zeigen „wirkungslos bei �
 Die CLI-Optionen `--add-ons`, `--cancellation`, `--progress`, `--signposts`,
 `--triplet-count`, `--filter-stats` (je `on|off`) und `--side-pair-capacity <zahl>`
 überschreiben die Profilwerte; `--help` zeigt sie nach Suchweg, Lauf und Add-ons
-gruppiert.
+gruppiert und beginnt mit der Versionszeile. `--version` gibt nur diese aus:
+Core-Version mit Build und Git-Stand des Builds, z. B.
+`eulerziegel 0.8.0 (12), v0.8.0-3-g1234abcd5678`.
 Der Core prüft Grenzen und erlaubte
 Kombinationen; die Profilschicht prüft zusätzlich Format und Namen.
 

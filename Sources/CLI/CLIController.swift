@@ -153,9 +153,14 @@ private let usage = """
                             --series (Reihen der Ablage auflisten)
       Add-ons allgemein:    --add-ons on|off  \(AddOnCatalog.helpLine(AddOnCatalog.general))
       Add-ons des Suchwegs: \(AddOnCatalog.helpLine(AddOnCatalog.path))
-      Ausgabe:              --all  --help  --capabilities (Fähigkeiten je Suchweg)
+      Ausgabe:              --all  --help  --version  --capabilities (Fähigkeiten je Suchweg)
 
     """
+
+/// Version des Core mit Git-Stand des Builds, z. B. `eulerziegel 0.8.0 (12), v0.8.0-3-g1234abcd5678`.
+private var versionLine: String {
+    "eulerziegel \(EulerCore.version)" + (EulerCore.gitRevision.map { ", \($0)" } ?? "")
+}
 
 private func writeOutput(_ message: String) {
     FileHandle.standardOutput.write(Data(message.utf8))
@@ -285,7 +290,11 @@ struct CLIController {
     static func run() async -> Int {
         let arguments = Array(CommandLine.arguments.dropFirst())
         if arguments.contains("--help") {
-            writeOutput(usage)
+            writeOutput(versionLine + "\n" + usage)
+            return 0
+        }
+        if arguments.contains("--version") {
+            writeOutput(versionLine + "\n")
             return 0
         }
         if arguments.contains("--capabilities") {
