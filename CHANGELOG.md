@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- GUI: Prüf-Sheet folgt der Inhaltsgröße (`presentationSizing(.fitted)`) und ist
+  vergrößerbar; vorher schnitt die feste Formularbreite die Aktivitätsanzeige ab.
 - GUI: Gemeinsame Aktivitätsanzeige `RunActivityView` für Scan und Prüf-Sheet. [VI]
   Entscheidung: Raster mit festen Zeilen je Phase (Status, Fortschritt, Dauer, Anteil),
   Batches und Laufzeit, darunter ein Ergebnisblock mit festen Feldern (Scan: Ziegel, Tripel,

@@ -48,7 +48,11 @@ struct CheckSheet: View {
             }
         }
         .padding()
-        .frame(minWidth: 620, minHeight: 640)
+        // Breit genug für die Aktivitätsanzeige; das Sheet folgt dem Inhalt und ist
+        // in beiden Richtungen vergrößerbar.
+        .frame(minWidth: 820, idealWidth: 900, maxWidth: .infinity,
+               minHeight: 640, idealHeight: 860, maxHeight: .infinity)
+        .presentationSizing(.fitted)
         .interactiveDismissDisabled(viewModel.isRunning)
         .onAppear { viewModel.prepare(series: series, storage: storage) }
         .onChange(of: viewModel.profile) { viewModel.prepare(series: series, storage: storage) }
@@ -87,7 +91,7 @@ struct CheckSheet: View {
                     RunActivityRow(label: "Geprüft", value: counted("\(viewModel.checkedCount.formatted()) / \(viewModel.total.formatted())"))
                     RunActivityRow(label: "übereinstimmend", value: counted(viewModel.matchedCount.formatted()))
                     RunActivityRow(label: "abweichend", value: counted(viewModel.mismatches.count.formatted()))
-                    RunActivityRow(label: "teilweise erfasst, übersprungen", value: (viewModel.plan?.partiallyCovered.count ?? 0).formatted())
+                    RunActivityRow(label: "übersprungen", value: (viewModel.plan?.partiallyCovered.count ?? 0).formatted())
                 }
             }
             if !viewModel.resultDescription.isEmpty {
