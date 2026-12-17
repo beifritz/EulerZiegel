@@ -43,6 +43,18 @@ struct ResultPage {
     }
 }
 
+/// Arbeitsweise des Scans: neue Bereiche suchen oder abgelegte Bereiche nachrechnen.
+enum ScanMode: Hashable, CaseIterable {
+    case search
+    case check
+}
+
+/// Abweichender Bereich eines Prüflaufs als Tabellenzeile.
+struct CheckRow: Identifiable, Equatable, Sendable {
+    let check: BrickSearchCheck
+    var id: Edge { check.edges.lowerBound }
+}
+
 /// Verwaltet die editierbaren Profileinstellungen und den aktuellen Suchlauf.
 @MainActor
 @Observable
@@ -50,6 +62,21 @@ final class ScanViewModel {
     var profile = RunProfile()
     /// Bewusste Auswahl für die aktuelle GUI-Sitzung, unabhängig vom JSON-Profil.
     var storesResults = false
+    /// Suche oder Prüfung einer abgelegten Reihe; Sitzungszustand, nicht im JSON-Profil.
+    var mode: ScanMode = .search
+    /// Name der zu prüfenden Reihe der geöffneten Ablage.
+    var checkSeries: String?
+    /// Auch bereits bestandene Bereiche erneut prüfen (wie `--recheck`).
+    var recheck = false
+    /// Bereiche größter Kanten, auf die die Prüfung begrenzt ist; leer prüft alle abgelegten Bereiche.
+    var checkWithin: [RunProfile.EdgeRange] = []
+    /// Geprüfte, übereinstimmende und abweichende Bereiche des laufenden oder letzten Prüflaufs.
+    private(set) var checkedCount = 0
+    private(set) var matchedCount = 0
+    private(set) var mismatches: [CheckRow] = []
+    var selectedMismatch: CheckRow.ID?
+    /// Ob Prüfverfahren und Reihe übereinstimmen (keine unabhängige Prüfung).
+    private(set) var isSelfCheck = false
     private var isStoredScan = false
 
     var errorMessage: String?
@@ -196,6 +223,105 @@ final class ScanViewModel {
         startScan(storage: store)
     }
 
+    /// Prüft die gewählte Reihe der geöffneten Ablage mit dem Suchweg des Profils (wie `--check`).
+    ///
+    /// Die Untergrenze stammt von der Reihe. Ergebnisse legt `StoredCheck` je Bereich ab;
+    /// das Modell zählt sie und sammelt abweichende Bereiche.
+    /// - Parameter storage: Geöffnete Ablage; wird nach dem Lauf neu gelesen.
+    func check(store storage: StoreViewModel) {
+        guard !isScanning, let database = storage.store, !storage.isLoading, !storage.isSaving else { return }
+        guard let series = storage.series.first(where: { $0.name == checkSeries }) else {
+            errorMessage = String(localized: "Bitte eine Reihe zum Prüfen wählen.")
+            return
+        }
+        let profile = self.profile
+        let stored: StoredCheck
+        do {
+            let checker = try BrickSearchConfiguration(
+                from: series.lowerEdge, to: max(series.upperEdge ?? series.lowerEdge, series.lowerEdge),
+                algorithm: profile.search.algorithm, mode: profile.search.mode, options: profile.search.options,
+                workers: profile.run.workers)
+            let within = checkWithin.isEmpty ? nil : checkWithin.map { $0.start...$0.end }
+            stored = try StoredCheck(store: database, reference: series.name, checker: checker, recheck: recheck, within: within)
+        } catch {
+            errorMessage = error.localizedDescription
+            return
+        }
+        errorMessage = nil
+        resetResults()
+        isSelfCheck = stored.isSelfCheck
+        guard let configuration = stored.configuration else {
+            resultDescription = String(localized: "Prüfung \(series.name): nichts zu prüfen")
+            return
+        }
+        storage.isSaving = true
+        isStoredScan = true
+        isScanning = true
+        resultDescription = String(localized: "Prüfung \(series.name): \(stored.ranges.count) Bereiche")
+        progress = 0
+        progressPath = configuration.path
+        let progressState = profile.collectsProgress ? BrickSearchProgress(configuration: configuration) : nil
+        searchProgress = progressState
+        phaseProgress = progressState?.snapshotIfAvailable()
+        startTimer()
+
+        let runID = UUID()
+        activeRunID = runID
+        let total = stored.ranges.count
+        scanTask = Task { [weak self] in
+            let worker = Task.detached(priority: .userInitiated) { [weak self] in
+                let addOns = profile.coreAddOns(progress: progressState, forceCancellation: true)
+                try await stored.run(profileName: profile.name, addOns: addOns) { check in
+                    await MainActor.run {
+                        guard let self, self.activeRunID == runID else { return }
+                        self.checkedCount += 1
+                        if check.isMatch {
+                            self.matchedCount += 1
+                        } else {
+                            self.mismatches.append(CheckRow(check: check))
+                        }
+                        self.progress = Double(self.checkedCount) / Double(total)
+                    }
+                }
+            }
+            do {
+                try await withTaskCancellationHandler {
+                    try await worker.value
+                } onCancel: {
+                    worker.cancel()
+                }
+                try Task.checkCancellation()
+                guard let self, self.activeRunID == runID else { return }
+                self.progress = 1
+            } catch {
+                guard let self, self.activeRunID == runID else { return }
+                if error is CancellationError {
+                    self.resultDescription = String(localized: "Prüfung abgebrochen – unvollständig")
+                } else {
+                    self.errorMessage = error.localizedDescription
+                    self.resultDescription += String(localized: " – unvollständig")
+                }
+            }
+            guard let self, self.activeRunID == runID else { return }
+            self.phaseProgress = self.searchProgress?.snapshot()
+            if let phase = self.phaseProgress {
+                self.elapsed = phase.elapsed
+                self.startedAt = nil
+            }
+            self.finishTiming()
+            do {
+                try await storage.reload()
+            } catch {
+                self.errorMessage = self.errorMessage ?? error.localizedDescription
+            }
+            storage.isSaving = false
+            self.isStoredScan = false
+            self.activeRunID = nil
+            self.isScanning = false
+            self.scanTask = nil
+        }
+    }
+
     /// Verwendet dieselbe Ergebnisanzeige für freie und gespeicherte Scans.
     /// - Parameter storage: Bei nil wird der vollständige Auftrag ohne Ablage ausgeführt.
     private func startScan(storage: StoreViewModel?) {
@@ -213,43 +339,14 @@ final class ScanViewModel {
         storage?.isSaving = true
         isStoredScan = database != nil
         isScanning = true
-        rowsUpdateRevision += 1
-        rowsUpdateTask?.cancel()
-        rowsUpdateTask = nil
-        allRows = []
-        pendingRows = []
-        receivedFirstBatch = false
-        lastRowsUpdate = nil
-        rows = []
-        selectedBrick = nil
+        resetResults()
         resultDescription = "\(profile.name): \(profile.run.rangesText)"
-        progress = nil
-        filterStatistics = nil
-        tripletCount = nil
         searchProgress = database == nil && profile.collectsProgress ? BrickSearchProgress(configuration: configuration) : nil
         progressPath = configuration.path
-        phaseProgress = nil
         if let snapshot = searchProgress?.snapshotIfAvailable() {
             phaseProgress = snapshot
         }
-        completedEdges = 0
-        elapsed = .zero
-        let clock = ContinuousClock()
-        startedAt = clock.now
-        timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self, let start = self.startedAt else { return }
-                if let snapshot = self.searchProgress?.snapshotIfAvailable() {
-                    self.phaseProgress = snapshot
-                }
-                self.elapsed = start.duration(to: clock.now)
-                if let lastUpdate = self.lastRowsUpdate,
-                   lastUpdate.duration(to: clock.now) >= .milliseconds(300) {
-                    self.flushPendingRowsInBackground()
-                }
-            }
-        }
+        startTimer()
 
         let runID = UUID()
         activeRunID = runID
@@ -350,6 +447,50 @@ final class ScanViewModel {
             self.activeRunID = nil
             self.isScanning = false
             self.scanTask = nil
+        }
+    }
+
+    /// Leert Ergebnisse, Zähler und Fortschritt vor einem neuen Such- oder Prüflauf.
+    private func resetResults() {
+        rowsUpdateRevision += 1
+        rowsUpdateTask?.cancel()
+        rowsUpdateTask = nil
+        allRows = []
+        pendingRows = []
+        receivedFirstBatch = false
+        lastRowsUpdate = nil
+        rows = []
+        selectedBrick = nil
+        progress = nil
+        filterStatistics = nil
+        tripletCount = nil
+        phaseProgress = nil
+        completedEdges = 0
+        elapsed = .zero
+        checkedCount = 0
+        matchedCount = 0
+        mismatches = []
+        selectedMismatch = nil
+        isSelfCheck = false
+    }
+
+    /// Startet die Zeitmessung und aktualisiert Fortschritt und Tabelle etwa zehnmal je Sekunde.
+    private func startTimer() {
+        let clock = ContinuousClock()
+        startedAt = clock.now
+        timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let start = self.startedAt else { return }
+                if let snapshot = self.searchProgress?.snapshotIfAvailable() {
+                    self.phaseProgress = snapshot
+                }
+                self.elapsed = start.duration(to: clock.now)
+                if let lastUpdate = self.lastRowsUpdate,
+                   lastUpdate.duration(to: clock.now) >= .milliseconds(300) {
+                    self.flushPendingRowsInBackground()
+                }
+            }
         }
     }
 

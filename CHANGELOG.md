@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- GUI: Scan mit Modus „Suche/Prüfung“. Prüfläufe wie `--check`/`--recheck` mit
+  Reihenauswahl, Recheck-Schalter und optionaler Bereichseinschränkung; Ergebnis als
+  Zähler und Tabelle abweichender Bereiche (`CheckResultsTable`), Ziegel bei Auswahl.
+  [VI] Entscheidung: Modus-Umschalter im Scan statt eigener Ansicht; Prüfeinstellungen
+  bleiben außerhalb des Profils.
 - CLI-Ausgabe überarbeitet: Startblock einmal vor dem Lauf (mit Rechner, Ablage und
   Abdeckung), Endblock nur mit Ergebnis, Dauer und Ablagebestand statt wiederholter
   Einstellungen; Ablagezeilen erscheinen nicht mehr zwischen den Fortschrittszeilen.

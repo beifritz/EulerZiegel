@@ -194,6 +194,15 @@ Ist alles abgedeckt, entsteht kein neuer Lauf. „Stop“ erhält bereits gespei
 Bereiche. Nach dem Lauf aktualisiert die App die Datenbankansichten automatisch.
 Ohne Ablage wird die gesamte Auswahl unabhängig vom Bestand berechnet.
 
+Der Modus „Prüfung“ im Scan entspricht `--check`: Suchweg, Optionen, Workerzahl und
+Add-ons beschreiben das Prüfverfahren, geprüft wird die gewählte Reihe der geöffneten
+Datenbank ab ihrer Untergrenze. „Bestandene Bereiche erneut prüfen“ entspricht
+`--recheck`; „Bereiche einschränken“ (leer = alle) entspricht `--ranges`. Prüft das
+Verfahren seine eigene Reihe, weist die GUI auf die Selbstprüfung hin. Die Anzeige zählt
+geprüfte, übereinstimmende und abweichende Bereiche; die Tabelle listet nur abweichende
+Bereiche, die Auswahl einer Zeile zeigt die fehlenden und überzähligen Ziegel. Modus,
+Reihe und Prüfeinstellungen gehören nicht zum JSON-Profil.
+
 Profilname, Start, Ende, Workerzahl,
 Bereichsgröße, Algorithmus und Ausführung (Direkt/SidePairs) sind editierbar.
 Add-ons, Fortschrittserfassung und Tripelzählung lassen sich im Profil ein- und
