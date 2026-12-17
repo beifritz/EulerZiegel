@@ -8,6 +8,15 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-17 – Flächenpaare primitiver Euler-Ziegel
+
+- Unter 21.135 Flächen von 7.045 Ziegeln aus `Daten/dev.sqlite` sind 1.538
+  primitive und 19.597 skalierte Paare. 4.541 primitive Grundformen kommen
+  bei mehreren Ziegeln vor.
+- Bei 16 Ziegeln sind zwei Flächen primitiv. Der ggT der 16 übrigen
+  Skalierungsfaktoren beträgt 120. [Auswertung und Skript](Experimente/LegPairFlaechen.md)
+
+
 ## 2026-12-15 – Brute Force direkt und Universal-Archiv für 0.7.0
 
 - Release-A/B mit positiver Untergrenze als Vorbedingung statt Debug-Assert

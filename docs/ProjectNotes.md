@@ -69,6 +69,11 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
 ### Mathematik und Forschung
 
+- [CA] Bei zwei primitiven Flächen eines primitiven Ziegels prüfen, ob der
+  Skalierungsfaktor der dritten Fläche immer durch 120 teilbar ist. Die Faktoren
+  8, 3 und 5 getrennt untersuchen und gezielt nach Gegenbeispielen suchen.
+  Siehe [Flächenpaare](Experimente/LegPairFlaechen.md).
+
 - Gauß-Erzeuger (`Brick.gaussianFaceGenerators` im Test-Target, erste Beobachtungen in
   `docs/Experimente/GaussAuswertung.md`): faire, nach Erzeugernorm gewichtete
   Grundlinie; gehäufte Erzeuger wie `22+17i` mit bekannten Ziegelfamilien
