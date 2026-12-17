@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Das Prüfskript für die dynamische Unterkante untersucht mit `--abstaende`
+  beide Partnerrollen bis zur Core-Grenze und gleicht die Treffer mit SQLite ab.
+
 - Für Ziegel mit zwei primitiven Flächen ist die Teilbarkeit des dritten
   Skalierungsfaktors durch 120 bewiesen. Die Flächenanalyse prüft diese Regel.
 

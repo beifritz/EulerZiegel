@@ -15,49 +15,7 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
-### 1. Kleine Diagonalabstände untersuchen [CA]
-
-**Ziel**
-
-Für primitive Ziegel mit `a > b > c` klären, welche kleinen Abstände zwischen
-der größten Kante `a` und einer Flächendiagonale möglich sind. Diesen Schritt
-zuerst außerhalb des Core bearbeiten.
-
-**Voraussetzungen**
-
-- [Herleitung und Beobachtungen](Forschungslog.md#2026-12-17--dynamische-unterkante-für-flächenpaare)
-  lesen. Mit `python3 docs/Experimente/dynamische-unterkante.py Daten/dev.sqlite`
-  die Ausgangswerte prüfen. Stand, Ziegelzahl und größte Kante dokumentieren.
-- Den [Beweis zur Teilbarkeit durch 120](Experimente/LegPairFlaechen.md#beweis-der-teilbarkeit-durch-120)
-  nur bei zwei primitiven Flächen anwenden.
-
-**Vorgehen**
-
-1. Auf `experiment/diagonalabstaende` das [Prüfskript](Experimente/dynamische-unterkante.py)
-   erweitern. Für den Partner `x` den Abstand `g = √(a² + x²) − a` getrennt
-   für `x = c` und `x = b` auswerten. Je Paritätsfall Minimum und Beispiel ausgeben.
-2. Bei geradem `a` und ungeradem `x` den Abstand 1 untersuchen, bei ungeradem
-   `a` die Abstände 2, 4, 6, 8, 10 und 12. Für jeden Abstand zuerst mögliche
-   Ausschlüsse durch Quadratreste und Teilerfremdheit prüfen.
-3. Unabhängig vom Datenbankbestand bis `EulerCore.maximumEdge` gezielt suchen.
-   Für festes `g` die Partner `x` bis `isqrt(g * (2 * maximumEdge + g))`
-   durchlaufen. Aus `a = (x² − g²) / (2g)` nur ganzzahlige Werte mit
-   `x < a ≤ maximumEdge` und passender Parität übernehmen.
-4. Die fehlende Kante `y` aus allen positiven Faktorzerlegungen `u · v = x²`
-   mit `u < v` und gleicher Parität bestimmen. Für `y = (v − u) / 2` die
-   Bedingungen `0 < y < a`, `y ≠ x`, ganzzahlige Diagonale zu `a` und
-   `ggT(a, x, y) = 1` prüfen. Nach Größe von `x` und `y` den Fall zuordnen.
-
-**Prüfung**
-
-- Mit kleinen Grenzen gegen vollständige Brute Force prüfen. Als Positivkontrollen
-  für `x = c` auch die Abstände 3, 14 und 4 bei (6336, 748, 195),
-  (693, 480, 140) und (240, 117, 44) suchen.
-- Je Abstand und Partnerrolle Beweis, Gegenbeispiel oder tatsächlich geprüfte
-  Grenze angeben. Ein ergebnisloser Suchlauf ist kein allgemeiner Beweis.
-  Skript und Auswertung unter `docs/Experimente/` ablegen und im Forschungslog verlinken.
-
-### 2. Dynamische Unterkante als Suchfilter vergleichen [CA]
+### Dynamische Unterkante als Suchfilter vergleichen [CA]
 
 **Ziel**
 
@@ -68,9 +26,9 @@ des Tripelzählers zu ändern.
 **Umfang**
 
 Nur für den jeweiligen Suchweg und die jeweilige Partnerrolle bewiesene
-Schranken einsetzen. Die beobachteten Minima 3 und 14 allein genügen nicht.
-Die Messung mit den bereits bewiesenen Grenzen ist auch bei offenen Fragen
-aus Experiment 1 möglich.
+Schranken einsetzen. Die [Suche nach kleinen Diagonalabständen](Experimente/Diagonalabstaende.md)
+betrifft vollständige primitive Ziegel. Ihre Minima 3 und 14 dürfen nicht
+auf beliebige Flächenpaare übertragen werden.
 
 **Vorgehen**
 
@@ -151,6 +109,11 @@ aus Experiment 1 möglich.
   Testreferenz.
 
 ### Mathematik und Forschung
+
+- [CA] [Kleine Diagonalabstände](Experimente/Diagonalabstaende.md) ohne obere
+  Suchgrenze untersuchen. Für gerades `a` und ungeraden Partner bleibt Abstand 1
+  offen, für ungerades `a` bleiben 2, 6, 8 und 10. Allgemeine Beweise oder
+  Gegenbeispiele für beide Partnerrollen suchen.
 
 - Gauß-Erzeuger (`Brick.gaussianFaceGenerators` im Test-Target, erste Beobachtungen in
   `docs/Experimente/GaussAuswertung.md`): faire, nach Erzeugernorm gewichtete

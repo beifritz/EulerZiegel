@@ -8,6 +8,14 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-17 – Kleine Diagonalabstände bis zur Core-Grenze
+
+- [Vollständige Suche für Abstände 1 bis 14](Experimente/Diagonalabstaende.md)
+  bis zur größten Kante 3.037.000.499. Sechs Treffer bei fünf primitiven
+  Ziegeln. Für c treten 3, 4, 5, 11 und 14 auf, für b nur 12.
+- Bei ungeradem a sind Abstände mit Rest 4 modulo 8 allgemein ausgeschlossen.
+  Die übrigen negativen Suchergebnisse gelten nur innerhalb der geprüften Grenze.
+
 ## 2026-12-17 – Teilbarkeit der dritten Fläche durch 120
 
 - Bei zwei primitiven Flächen ist der ggT der beiden geraden Kanten immer
