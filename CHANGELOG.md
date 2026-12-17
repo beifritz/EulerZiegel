@@ -2,6 +2,15 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
+## [Unreleased]
+
+- [VI] Add-on-Typen des Core stehen im internen Namensraum `AddOns` (`AddOns.Cancellation`,
+  `.Progress`, `.TripletCount`, `.SidePairCapacity`, `.FilterCountingHooks`, `.FilterCounter`,
+  `.RuntimeHooks`); Dateien in `Core/AddOns` ohne Suffix `AddOn` (`Cancellation.swift`,
+  `Progress.swift`, `TripletCount.swift`, `SidePairCapacity.swift`, `FilterStatistics.swift`).
+  Algorithmen behalten das Verfahrenspräfix im Dateinamen, weil gleichnamige Dateien in einem
+  Modul nicht bauen. Verhalten und öffentliche API unverändert.
+
 ## [0.9.0] - 2026-12-17
 
 - [VI] Präfix `Brick`/`BrickSearch` entfällt in API, Storage und Dateinamen. Öffentliche

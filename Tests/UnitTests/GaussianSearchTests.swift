@@ -82,7 +82,7 @@ struct GaussianSidePairSearchTests {
             var lower = range.lowerBound
             while lower <= range.upperBound {
                 let upper = min(lower + size - 1, range.upperBound)
-                let result = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: lower...upper, hooks: RuntimeHooks())
+                let result = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: lower...upper, hooks: AddOns.RuntimeHooks())
                 bricks += result.bricks
                 count += result.sidePairCount ?? 0
                 lower = upper + 1
@@ -103,12 +103,12 @@ struct GaussianSidePairSearchTests {
         let range = 50_000...(50_000 + 2 * GaussianSidePairSearch.blockSize + 17)
         let configuration = try EulerCore.Configuration(from: 1, to: range.upperBound)
         let primitives = try EuclidSidePairSearch.primitivePairs(maxEdge: range.upperBound, source: EuclidAllN.self)
-        let euclid = try EuclidSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: range, primitives: primitives, hooks: RuntimeHooks())
-        let gauss = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: range, hooks: RuntimeHooks())
+        let euclid = try EuclidSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: range, primitives: primitives, hooks: AddOns.RuntimeHooks())
+        let gauss = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: range, hooks: AddOns.RuntimeHooks())
         #expect(gauss.bricks.sorted() == euclid.bricks.sorted())
         #expect(gauss.sidePairCount == euclid.sidePairCount)
         #expect(!gauss.bricks.isEmpty)
-        let direct = try GaussianDirectSearch.scan(configuration: configuration, largestEdges: range, hooks: RuntimeHooks())
+        let direct = try GaussianDirectSearch.scan(configuration: configuration, largestEdges: range, hooks: AddOns.RuntimeHooks())
         #expect(direct.bricks.sorted() == gauss.bricks.sorted())
         #expect(direct.sidePairCount == gauss.sidePairCount)
     }
@@ -118,7 +118,7 @@ struct GaussianSidePairSearchTests {
         let configuration = try EulerCore.Configuration(from: 1, to: 300)
         let worker = try GaussianSidePairSearch.prepare(configuration)
         let result = try await worker(1...300)
-        let direct = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 1...300, hooks: RuntimeHooks())
+        let direct = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 1...300, hooks: AddOns.RuntimeHooks())
         #expect(result.bricks.sorted() == direct.bricks.sorted())
         #expect(result.largestEdgeRange == 1...300)
     }
@@ -146,7 +146,7 @@ struct GaussianFaceGeneratorTests {
     @Test("Ziegel bis 1000: Erzeuger und Zerlegung rekonstruieren jede Fläche")
     func bricksUpToThousand() throws {
         let configuration = try EulerCore.Configuration(from: 1, to: 1_000)
-        let bricks = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 1...1_000, hooks: RuntimeHooks()).bricks
+        let bricks = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 1...1_000, hooks: AddOns.RuntimeHooks()).bricks
         #expect(bricks.count == 5)
         for brick in bricks {
             for face in brick.gaussianFaceGenerators {

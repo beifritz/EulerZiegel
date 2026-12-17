@@ -24,7 +24,7 @@ enum BruteForceDirectSearch: CountsFilterSteps {
     ///   - upperBound: Größte Kante.
     ///   - options: Standard ist `lowerBound=on`, `parity=off`, `residues=off`.
     ///   - largestEdges: Teilbereich für a; b und c behalten die globalen Grenzen.
-    ///   - hooks: Add-ons des Bereichs. Nur `FilterCountingHooks` liefert die Filterstatistik.
+    ///   - hooks: Add-ons des Bereichs. Nur `AddOns.FilterCountingHooks` liefert die Filterstatistik.
     /// - Returns: Kanonisch sortierte Ziegel.
     /// - Throws: `CancellationError` bei Task-Abbruch, sofern die Hooks ihn prüfen.
     static func scan<H: SearchHooks>(

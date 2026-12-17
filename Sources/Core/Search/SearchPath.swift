@@ -81,7 +81,7 @@ extension SearchPath {
 
     /// Gemeinsame Hook-Auswahl aller Suchwege, einmal je Lauf.
     ///
-    /// Ohne Add-ons `NoHooks`, sonst `RuntimeHooks`. Beide Varianten
+    /// Ohne Add-ons `NoHooks`, sonst `AddOns.RuntimeHooks`. Beide Varianten
     /// werden getrennt für `scanRange` spezialisiert.
     /// - Parameters:
     ///   - configuration: Geprüfte Suchkonfiguration.
@@ -95,7 +95,7 @@ extension SearchPath {
         guard addOns.enabled else {
             return { range in try scanRange(range, configuration: configuration, prepared: prepared, hooks: NoHooks()) }
         }
-        return { range in try scanRange(range, configuration: configuration, prepared: prepared, hooks: RuntimeHooks(addOns, range: range)) }
+        return { range in try scanRange(range, configuration: configuration, prepared: prepared, hooks: AddOns.RuntimeHooks(addOns, range: range)) }
     }
 
     /// Öffentliche Beschreibung, abgeleitet aus den Konformitäten.
@@ -128,7 +128,7 @@ extension CountsFilterSteps {
         try Task.checkCancellation()
         let prepared = try prepareRun(configuration)
         return { range in
-            let hooks = FilterCountingHooks(RuntimeHooks(addOns, range: range))
+            let hooks = AddOns.FilterCountingHooks(AddOns.RuntimeHooks(addOns, range: range))
             return try scanRange(range, configuration: configuration, prepared: prepared, hooks: hooks)
                 .with(filterStatistics: hooks.filterStatistics)
         }

@@ -218,7 +218,7 @@ private func checkRangeCancellation<P: SearchPath>(_ path: P.Type, _ configurati
     let prepared = try P.prepareRun(configuration)
     let task = Task {
         withUnsafeCurrentTask { $0?.cancel() }
-        _ = try P.scanRange(configuration.edges, configuration: configuration, prepared: prepared, hooks: RuntimeHooks())
+        _ = try P.scanRange(configuration.edges, configuration: configuration, prepared: prepared, hooks: AddOns.RuntimeHooks())
     }
     await #expect(throws: CancellationError.self) { try await task.value }
 }

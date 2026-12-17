@@ -534,7 +534,7 @@ Sources/
 │   │   ├── BruteForce/  direkt, SidePairs, Filter
 │   │   └── Gaussian/    direkt, SidePairs, Strategien, GaussInt
 │   ├── Search/  SearchPath, SearchDispatcher, RangeExecutor, SearchHooks und SidePairTable
-│   ├── AddOns/  Add-ons und RuntimeHooks
+│   ├── AddOns/  Add-ons und AddOns.RuntimeHooks
 │   └── Math/    Gemeinsame Zahlentheorie: LegPair, Side, MathHelpers, SegmentedFactorSieve
 ├── CLI/        Kommandozeilenbedienung
 ├── GUI/        SwiftUI-Oberfläche und Ansichtsmodell

@@ -60,7 +60,7 @@ extension EuclidDirectSearch {
     static func buildBricks(aStart: Edge, aEnd: Edge) throws -> TestSearchResult {
         guard aStart > 0, aStart <= aEnd else { return TestSearchResult(bricks: [], tripletCount: 0) }
         let prepared = try prepare(aStart: aStart, aEnd: aEnd)
-        let result = try scan(prepared, largestEdges: aStart...aEnd, hooks: RuntimeHooks())
+        let result = try scan(prepared, largestEdges: aStart...aEnd, hooks: AddOns.RuntimeHooks())
         return TestSearchResult(bricks: result.bricks, tripletCount: result.sidePairCount)
     }
 }
