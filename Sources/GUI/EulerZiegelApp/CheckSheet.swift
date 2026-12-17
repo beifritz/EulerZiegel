@@ -129,3 +129,16 @@ private struct OptionalEdgeRangeListFormat: ParseableFormatStyle {
         }
     }
 }
+
+#Preview("Prüf-Sheet mit Beispieldaten") {
+    @Previewable @State var storage = StoreViewModel()
+    @Previewable @State var check = CheckViewModel(profile: RunProfile())
+    Group {
+        if let series = storage.series.first {
+            CheckSheet(series: series, viewModel: check, storage: storage)
+        } else {
+            ProgressView("Beispieldaten werden angelegt …").frame(width: 820, height: 640)
+        }
+    }
+    .task { await storage.loadPreviewData() }
+}
