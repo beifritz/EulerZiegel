@@ -8,6 +8,15 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-17 – Teilbarkeit der dritten Fläche durch 120
+
+- Bei zwei primitiven Flächen ist der ggT der beiden geraden Kanten immer
+  durch 120 teilbar. Der [Beweis](Experimente/LegPairFlaechen.md#beweis-der-teilbarkeit-durch-120)
+  nutzt die gemeinsame ungerade Kante und Quadratreste modulo 16, 3 und 5.
+- Gegenprobe mit `Daten/dev.sqlite` (7.045 Ziegel, 16 passende Fälle).
+  Der ggT der 16 Faktoren ist 120. Damit ist kein größerer gemeinsamer
+  Teiler für alle solchen Ziegel möglich.
+
 ## 2026-12-17 – Dynamische Unterkante für Flächenpaare
 
 - Für die größte Kante a, Partner x und ganzzahlige Diagonale d ist der
