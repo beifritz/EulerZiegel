@@ -2,7 +2,7 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
-## [Unreleased]
+## [0.9.0] - 2026-12-17
 
 - [VI] Präfix `Brick`/`BrickSearch` entfällt in API, Storage und Dateinamen. Öffentliche
   Core-Typen stehen im Namensraum `EulerCore` (`EulerCore.Configuration`, `.Path`, `.Options`,
