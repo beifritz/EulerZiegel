@@ -5,6 +5,48 @@ import Testing
 @Suite("GUI-Ergebnisablage")
 @MainActor
 struct StoreViewModelTests {
+    @Test("Letzte Datei bleibt nach Schließen und Neustart nur als Angebot erhalten")
+    func recentDatabase() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = temporaryStoreURL()
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            removeStore(url)
+        }
+        let first = StoreViewModel(defaults: defaults)
+        try await first.create(url: url)
+        first.close()
+        let next = StoreViewModel(defaults: defaults)
+        #expect(next.store == nil && next.lastStoreURL == url)
+        await next.reopenLastStore()
+        #expect(next.storeURL == url)
+        next.close()
+        removeStore(url)
+        await next.reopenLastStore()
+        #expect(next.store == nil && next.errorMessage != nil)
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+    }
+
+    @Test("Neue Datenbank schützt vorhandene Dateien und lässt sich wieder öffnen")
+    func createAndClose() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let model = StoreViewModel()
+        try await model.create(url: url)
+        #expect(model.storeURL == url)
+        await #expect(throws: (any Error).self) { try await model.create(url: url) }
+        #expect(model.storeURL == url)
+        model.isSaving = true
+        model.close()
+        #expect(model.storeURL == url)
+        model.isSaving = false
+        model.close()
+        #expect(model.store == nil && model.errorMessage == nil)
+        try await model.open(url: url)
+        #expect(model.storeURL == url)
+    }
+
     @Test("Reihen teilen sich Ziegel und zählen bestätigte Bereiche je Reihe")
     func bricksAndStatistics() async throws {
         let url = temporaryStoreURL()
@@ -83,6 +125,7 @@ struct StoreViewModelTests {
         try Data("Keine SQLite-Datei".utf8).write(to: invalid)
         await #expect(throws: (any Error).self) { try await model.open(url: invalid) }
         #expect(model.store === original)
+        #expect(model.lastStoreURL == url)
         #expect(model.series.count == 1 && model.runs.count == 1)
         #expect(model.errorMessage != nil && !model.isLoading)
         try await model.reload()

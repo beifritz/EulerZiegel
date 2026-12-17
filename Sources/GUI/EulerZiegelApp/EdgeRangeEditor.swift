@@ -23,15 +23,29 @@ enum EdgeRaster: Hashable, CaseIterable {
 enum EdgeScale {
     static let maximum = EulerCore.maximumEdge
 
-    /// Position 0…1 auf dem Balken für eine Kante.
-    static func position(of edge: EulerZiegelCore.Edge) -> Double {
-        log(Double(max(1, min(edge, maximum)))) / log(Double(maximum))
+    /// Im Blockraster beginnt die logarithmische Skala mit einem ganzen Block.
+    /// Bei 1-2-5 liegt die Mitte der freien Skala bei rund 30 Prozent.
+    static func position(of edge: EulerZiegelCore.Edge, raster: EdgeRaster, rangeSize: Int) -> Double {
+        let value = Double(max(1, min(edge, maximum)))
+        let size = Double(max(1, min(rangeSize, maximum)))
+        switch raster {
+        case .free: return log(value) / log(Double(maximum))
+        case .decades: return pow(log(value) / log(Double(maximum)), 1.75)
+        case .rangeSize: return log1p((value - 1) / size) / log1p(Double(maximum - 1) / size)
+        }
     }
 
-    /// Kante zur Position 0…1, ungerastert.
-    static func edge(at position: Double) -> EulerZiegelCore.Edge {
-        let value = exp(min(1, max(0, position)) * log(Double(maximum)))
-        return max(1, min(maximum, EulerZiegelCore.Edge(value.rounded())))
+    /// Umkehrung der Reglerskala vor dem Einrasten.
+    static func edge(at position: Double, raster: EdgeRaster, rangeSize: Int) -> EulerZiegelCore.Edge {
+        let fraction = min(1, max(0, position))
+        let size = Double(max(1, min(rangeSize, maximum)))
+        let value: Double
+        switch raster {
+        case .free: value = exp(fraction * log(Double(maximum)))
+        case .decades: value = exp(pow(fraction, 1 / 1.75) * log(Double(maximum)))
+        case .rangeSize: value = 1 + size * expm1(fraction * log1p(Double(maximum - 1) / size))
+        }
+        return max(1, min(maximum, Int(value.rounded())))
     }
 
     /// Rastet eine Grenze ein.
@@ -48,7 +62,8 @@ enum EdgeScale {
         case .decades:
             // Nächster Wert aus {1, 2, 5}·10^k im logarithmischen Abstand.
             let target = log(Double(max(1, edge)))
-            var best: EulerZiegelCore.Edge = 1
+            // Die Core-Grenze ist der letzte Rastpunkt oberhalb der letzten vollen Dekade.
+            var best = maximum
             var power: EulerZiegelCore.Edge = 1
             while power <= maximum {
                 for factor in [1, 2, 5] where power <= maximum / EulerZiegelCore.Edge(factor) {
@@ -60,7 +75,7 @@ enum EdgeScale {
             }
             return best
         case .rangeSize:
-            let size = EulerZiegelCore.Edge(max(1, rangeSize))
+            let size = max(1, min(rangeSize, maximum))
             let blocks = max(isStart ? 0 : 1, ((isStart ? edge - 1 : edge) + size / 2) / size)
             return min(maximum, isStart ? blocks * size + 1 : blocks * size)
         }
@@ -73,42 +88,56 @@ struct LogRangeSlider: View {
     let raster: EdgeRaster
     let rangeSize: Int
 
+    @State private var draggingStart: Bool?
     private let thumb: CGFloat = 16
 
     var body: some View {
         GeometryReader { geometry in
-            let width = geometry.size.width - thumb
-            let lower = CGFloat(EdgeScale.position(of: range.start)) * width
-            let upper = CGFloat(EdgeScale.position(of: range.end)) * width
+            let width = max(1, geometry.size.width - thumb)
+            let lower = CGFloat(EdgeScale.position(of: range.start, raster: raster, rangeSize: rangeSize)) * width
+            let upper = CGFloat(EdgeScale.position(of: range.end, raster: raster, rangeSize: rangeSize)) * width
             ZStack(alignment: .leading) {
                 Capsule().fill(.quaternary).frame(height: 4)
                     .padding(.horizontal, thumb / 2)
                 Capsule().fill(Color.accentColor).frame(width: max(0, upper - lower), height: 4)
                     .offset(x: lower + thumb / 2)
-                handle(at: lower, width: width, isStart: true)
-                handle(at: upper, width: width, isStart: false)
+                handle(at: lower)
+                handle(at: upper)
             }
-            .frame(maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 1).onChanged { value in
+                // Die Geste gehört zum festen Balken. Auch überlappende Griffe
+                // lassen sich durch Ziehen nach links bzw. rechts trennen.
+                let origin = value.startLocation.x - thumb / 2
+                let isStart = draggingStart ?? (abs(upper - lower) < 1
+                    ? value.translation.width < 0
+                    : abs(origin - lower) < abs(origin - upper))
+                draggingStart = isStart
+                let position = Double((value.location.x - thumb / 2) / width)
+                let raw = EdgeScale.edge(at: position, raster: raster, rangeSize: rangeSize)
+                let edge = EdgeScale.snap(raw, raster: raster, rangeSize: rangeSize, isStart: isStart)
+                let size = max(1, min(rangeSize, EdgeScale.maximum))
+                if isStart {
+                    let end = max(1, min(range.end, EdgeScale.maximum))
+                    let limit = raster == .rangeSize ? (end - 1) / size * size + 1 : end
+                    range.start = min(edge, limit)
+                } else {
+                    let start = max(1, min(range.start, EdgeScale.maximum))
+                    let limit = raster == .rangeSize ? ((start - 1) / size + 1) * size : start
+                    range.end = min(EdgeScale.maximum, max(edge, limit))
+                }
+            }.onEnded { _ in draggingStart = nil })
         }
         .frame(height: 28)
     }
 
-    private func handle(at x: CGFloat, width: CGFloat, isStart: Bool) -> some View {
+    private func handle(at x: CGFloat) -> some View {
         Circle()
             .fill(.white)
             .shadow(radius: 1)
             .frame(width: thumb, height: thumb)
             .offset(x: x)
-            .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .local).onChanged { value in
-                let position = Double((value.location.x - thumb / 2) / max(width, 1))
-                let edge = EdgeScale.snap(EdgeScale.edge(at: position), raster: raster, rangeSize: rangeSize, isStart: isStart)
-                if isStart {
-                    range.start = min(edge, range.end)
-                } else {
-                    range.end = max(edge, range.start)
-                }
-            })
-            .help(isStart ? "Start" : "Ende")
     }
 }
 
@@ -142,6 +171,10 @@ struct EdgeRangeEditor: View {
         }
         if ranges.indices.contains(selection) {
             LogRangeSlider(range: $ranges[selection], raster: raster, rangeSize: rangeSize)
+            if raster == .rangeSize && ranges[selection].end <= rangeSize {
+                Text("Im ersten Block ist nur Start 1 möglich. Für andere Werte „frei“ wählen oder die Bereichsgröße verkleinern.")
+                    .foregroundStyle(.secondary)
+            }
             HStack {
                 TextField("Start", value: $ranges[selection].start, format: .number)
                 TextField("Ende", value: $ranges[selection].end, format: .number)
@@ -164,7 +197,7 @@ struct EdgeRangeEditor: View {
     /// Neuer Bereich direkt hinter dem letzten, eine Bereichsgröße lang.
     private func add() {
         let start = min(EdgeScale.maximum, (ranges.map(\.end).max() ?? 0) + 1)
-        let end = min(EdgeScale.maximum, start + EulerZiegelCore.Edge(max(1, rangeSize)) - 1)
+        let end = min(EdgeScale.maximum, start + max(1, min(rangeSize, EdgeScale.maximum)) - 1)
         ranges.append(RunProfile.EdgeRange(start: start, end: end))
         selection = ranges.count - 1
     }

@@ -5,7 +5,7 @@ import SwiftUI
 @main
 struct EulerZiegelApp: App {
     @State private var viewModel = ScanViewModel()
-    @State private var storeViewModel = StoreViewModel()
+    @State private var storeViewModel = StoreViewModel(defaults: .standard)
 
     var body: some Scene {
         WindowGroup {
@@ -48,6 +48,9 @@ private struct AppNavigationView: View {
         NavigationSplitView(columnVisibility: .constant(.all)) {
             List(AppDestination.allCases, id: \.self, selection: $selection) { destination in
                 destination.label
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                StoreControls(viewModel: storeViewModel)
             }
             .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 300)
             .toolbar(removing: .sidebarToggle)

@@ -5,6 +5,16 @@ import Observation
 @MainActor
 @Observable
 final class StoreViewModel {
+    private static let lastStoreKey = "lastStoreURL"
+    private let defaults: UserDefaults?
+    private(set) var lastStoreURL: URL?
+
+    /// Nur die App übergibt dauerhafte Einstellungen. Vorschauen und Tests bleiben lokal.
+    init(defaults: UserDefaults? = nil) {
+        self.defaults = defaults
+        lastStoreURL = defaults?.url(forKey: Self.lastStoreKey)
+    }
+
     private(set) var store: BrickStoreSQLite?
     var storeURL: URL? { store?.url }
     private(set) var series: [BrickStoreSQLite.Series] = []
@@ -24,6 +34,39 @@ final class StoreViewModel {
     func open(url: URL) async throws {
         guard !isSaving else { return }
         try await load { try BrickStoreSQLite(url: url) }
+    }
+
+    /// Öffnet die gemerkte Datei nur auf Anfrage und legt fehlende Dateien nicht neu an.
+    func reopenLastStore() async {
+        guard store == nil, !isSaving, let url = lastStoreURL else { return }
+        // load stellt den Fehler für den gemeinsamen Dialog bereit.
+        try? await load {
+            guard try url.checkResourceIsReachable() else {
+                throw CocoaError(.fileReadNoSuchFile)
+            }
+            return try BrickStoreSQLite(url: url)
+        }
+    }
+
+    /// Reserviert einen neuen Dateinamen exklusiv, bevor SQLite das Schema anlegt.
+    /// - Parameter url: Ziel der neuen Ablage.
+    /// - Throws: Datei- oder SQLite-Fehler. Die bisherige Ablage bleibt geöffnet.
+    func create(url: URL) async throws {
+        guard !isSaving else { return }
+        try await load {
+            try Data().write(to: url, options: .withoutOverwriting)
+            return try BrickStoreSQLite(url: url)
+        }
+    }
+
+    /// Gibt die Ablage und alle aus ihr geladenen Daten nach Abschluss laufender Zugriffe frei.
+    func close() {
+        guard !isSaving, !isLoading else { return }
+        store = nil
+        series = []
+        runs = []
+        brickCount = 0
+        errorMessage = nil
     }
 
     /// Aktualisiert den Bestand, sofern eine Ablage geöffnet ist.
@@ -69,6 +112,10 @@ final class StoreViewModel {
                 return try (store, store.series(), Array(store.runs().reversed()), store.brickCount())
             }.value
             (store, series, runs, brickCount) = snapshot
+            if lastStoreURL != snapshot.0.url {
+                lastStoreURL = snapshot.0.url
+                defaults?.set(snapshot.0.url, forKey: Self.lastStoreKey)
+            }
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription

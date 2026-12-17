@@ -163,8 +163,14 @@ ziehen. „Scan“ und „Stop“ bleiben auch bei eingeklappten Bereichen errei
 Bei genügend Breite stehen die Profilkarten nebeneinander. Die Auswahl eines
 Ziegels zeigt seine Details rechts neben der Tabelle.
 
-In den Bereichen „Reihen“, „Läufe“, „Ziegel“ und „DB-Stats“ lässt sich über
-„Datenbank öffnen…“ eine vorhandene `.sqlite`-Datei auswählen.
+Unten in der Seitenleiste zeigt „Datenbank“ die aktive Datei an. „Öffnen…“
+lädt eine vorhandene `.sqlite`-Datei. „Neu…“ legt eine leere Datenbank unter
+einem freien Dateinamen an. „Schließen“ gibt die Ablage frei und entfernt
+ihre Daten aus der Anzeige. Die Datei bleibt erhalten. Während des Ladens
+oder Speicherns sind diese Aktionen gesperrt.
+„Zuletzt“ öffnet die zuletzt erfolgreich geladene oder neu angelegte Datei
+per Klick. Der Pfad bleibt nach dem Schließen und nach einem Neustart lokal
+gespeichert. Die App startet ohne geöffnete Datenbank.
 Die Tabelle unter „Reihen“ zeigt je Reihe den Namen, die Anzahl der Bereiche, die größte
 abgedeckte Kante, die Anzahl der Ziegel und die Anzahl geprüfter Bereiche.
 Bei einer Reihe ohne abgedeckte Bereiche steht „–“ für die größte Kante.
@@ -211,12 +217,28 @@ Ohne Ablage wird die gesamte Auswahl unabhängig vom Bestand berechnet.
 
 Profilname, Bereiche, Workerzahl,
 Bereichsgröße, Algorithmus und Ausführung (Direkt/SidePairs) sind editierbar.
+Unter „Lauf“ entspricht „Kleinste Kante ab (c)“ der CLI-Option `--min-edge`.
+Der Wert gilt für alle Bereiche, liegt zwischen 1 und dem ersten Bereichsstart
+und wird im Profil gespeichert. Eine andere Untergrenze ergibt eine eigene
+Ergebnisreihe. Die Bereiche der größten Kante bleiben beim Ändern erhalten.
+
+„Lauf abstimmen“ setzt einmalig einen Vorschlag für die aktuelle Auswahl.
+Die App zählt ausgewählte Kanten ohne Lücken und zielt auf vier Pakete je
+aktivem Prozessorkern. Die Paketgröße liegt zwischen 10.000 und 100.000
+Kanten, höchstens so groß wie die Auswahl. Jeder getrennte Bereich beginnt
+ein eigenes Paket. Die vorgeschlagene Workerzahl ist auf die Anzahl der
+Pakete und aktiven Kerne begrenzt. Die Anzeige nennt Paketanzahl und mögliche
+Parallelität. Nach Änderungen kann man den Vorschlag erneut anwenden oder
+beide Werte frei einstellen. Die tatsächliche Laufzeit hängt auch vom Suchweg
+und der Lage der Bereiche ab.
+
 Der Abschnitt „Bereiche (größte Kante)“ listet die Bereiche des Profils; „Bereich
 hinzufügen“ legt einen neuen hinter dem letzten an (eine Bereichsgröße lang),
 „Entfernen“ löscht den gewählten. Für den gewählten Bereich stellt ein logarithmischer
 Regler (1 … größte zulässige Kante) mit zwei Schiebern Start und Ende ein; Felder für
 Start und Ende und ein Textfeld im `--ranges`-Format stehen daneben. Das Raster ist
-umschaltbar: „frei“, „1-2-5“ (runde Werte je Dekade) oder „Bereichsgröße“ (Start
+umschaltbar: „frei“, „1-2-5“ (runde Werte je Dekade plus größtmögliche Kante, mehr Platz für große Kanten)
+oder „Bereichsgröße“ (logarithmisch nach Blöcken, Start
 `k·n + 1`, Ende `k·n`); es ist Sitzungszustand und nicht Teil des Profils.
 Add-ons, Fortschrittserfassung und Tripelzählung lassen sich im Profil ein- und
 ausschalten; bei ausgeschalteten Add-ons bleiben die Einzeleinstellungen erhalten.

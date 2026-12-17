@@ -396,6 +396,18 @@ private struct ProfileEditor: View {
                         Text("Keine Datenbank geöffnet").foregroundStyle(.secondary)
                     }
                 }
+                LabeledContent("Kleinste Kante ab (c)") {
+                    TextField("Kleinste Kante ab (c)", value: $viewModel.profile.run.minEdge, format: .number)
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 160)
+                }
+                .help("Gilt für alle Bereiche. Eine andere Untergrenze bildet eine eigene Ergebnisreihe.")
+                if let first = viewModel.profile.run.ranges.first,
+                   viewModel.profile.run.minEdge < 1 || viewModel.profile.run.minEdge > first.start {
+                    Text("Die kleinste Kante muss mindestens 1 sein und darf den ersten Bereichsstart nicht überschreiten.")
+                        .foregroundStyle(.secondary)
+                }
                 LabeledContent("Workerzahl") {
                     TextField("Workerzahl", value: $viewModel.profile.run.workers, format: .number)
                         .labelsHidden()
@@ -408,12 +420,22 @@ private struct ProfileEditor: View {
                         .multilineTextAlignment(.trailing)
                         .frame(width: 160)
                 }
+                HStack {
+                    Button("Lauf abstimmen") {
+                        viewModel.profile.run.suggestParallelism(processors: ProcessInfo.processInfo.activeProcessorCount)
+                    }
+                    .disabled(viewModel.profile.run.batchCount(size: 1) == nil)
+                    .help("Schlägt Workerzahl und Bereichsgröße anhand der Auswahl und der aktiven Prozessorkerne vor.")
+                    Spacer()
+                    if let count = viewModel.profile.run.batchCount(size: viewModel.profile.run.rangeSize),
+                       viewModel.profile.run.workers > 0 {
+                        Text("Pakete: \(count) · Parallel bis zu \(min(count, viewModel.profile.run.workers))")
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
             Section("Bereiche (größte Kante)") {
                 EdgeRangeEditor(ranges: $viewModel.profile.run.ranges, rangeSize: viewModel.profile.run.rangeSize)
-                if viewModel.profile.run.minEdge != 1 {
-                    LabeledContent("Kleinste Kante ab", value: viewModel.profile.run.minEdge.formatted(.number))
-                }
             }
             Section("Add-ons allgemein") {
                 Toggle("Add-ons", isOn: $viewModel.profile.addOns.enabled)

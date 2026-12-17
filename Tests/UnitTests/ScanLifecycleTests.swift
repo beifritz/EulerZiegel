@@ -42,6 +42,31 @@ private let lifecycleTimeout: Duration = .seconds(30)
 @Suite("GUI-Suchlebenszyklus")
 @MainActor
 struct ScanLifecycleTests {
+    @Test("Kleinste Kante bleibt im Profil erhalten und begrenzt den Scan")
+    func minimumEdge() async throws {
+        let model = ScanViewModel()
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        model.profile.run.ranges = [.init(start: 240, end: 240)]
+        model.profile.run.minEdge = 44
+        try RunProfileStore.save(model.makeProfile(), to: url)
+        model.profile.run.minEdge = 1
+        model.loadProfile(from: url)
+        #expect(model.profile.run.minEdge == 44)
+        for minimum in [44, 45] {
+            model.profile.run.minEdge = minimum
+            model.scan()
+            await model.scanTask?.value
+            #expect(model.errorMessage == nil)
+            #expect(model.brickCount == (minimum == 44 ? 1 : 0))
+        }
+        for invalid in [0, 241] {
+            model.profile.run.minEdge = invalid
+            #expect(throws: ProfileError.self) { try model.makeProfile() }
+        }
+    }
+
+
     private func waitForStart(_ gate: SearchGate, key: Int) async throws {
         let deadline = ContinuousClock.now.advanced(by: lifecycleTimeout)
         while !(await gate.contains(key)), ContinuousClock.now < deadline {

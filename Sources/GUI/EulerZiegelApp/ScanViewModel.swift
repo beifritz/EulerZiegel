@@ -383,3 +383,29 @@ final class ScanViewModel {
         resultDescription = "Abgebrochen – Ergebnis unvollständig"
     }
 }
+
+extension RunProfile.Run {
+    /// Zählt Pakete je Auswahlintervall, da der Core an jeder Lücke neu beginnt.
+    func batchCount(size: Int) -> Int? {
+        guard size > 0, !ranges.isEmpty else { return nil }
+        var previous = 0
+        var count = 0
+        for range in ranges {
+            guard range.start > previous, range.start <= range.end,
+                  range.end <= EulerCore.maximumEdge else { return nil }
+            count += (range.end - range.start) / size + 1
+            previous = range.end
+        }
+        return count
+    }
+
+    /// Startwert für die manuelle Abstimmung. Kleine Läufe zusammenhalten,
+    /// größere auf etwa vier Pakete je aktivem Prozessor verteilen.
+    mutating func suggestParallelism(processors: Int) {
+        guard let edges = batchCount(size: 1) else { return }
+        let cores = min(edges, max(1, processors))
+        let target = (edges - 1) / (4 * cores) + 1
+        rangeSize = min(edges, BrickSearchConfiguration.defaultRangeSize, max(10_000, target))
+        workers = min(cores, batchCount(size: rangeSize) ?? 1)
+    }
+}

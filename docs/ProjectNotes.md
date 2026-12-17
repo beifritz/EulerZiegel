@@ -15,13 +15,6 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
-### Weitere offene GUI-Aufgaben
-
-- Scan-Einstellungen weiter „zurecht rücken“ [VI]: Bereichseditor (`EdgeRangeEditor`) war
-  der erste Punkt; weitere Punkte des Blocks nennt [VI]. Offen [CA]: Regler und Raster in
-  der App mit der Maus prüfen; Tests für `EdgeScale` (Abbildung, Einrasten) ergänzen
-  (Datei dafür in die Test-Target-Ausnahmen der pbxproj aufnehmen).
-
 ## Backlog
 
 ### GUI

@@ -4,6 +4,18 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Im Scan ist die kleinste Kante unter „Lauf“ wie bei `--min-edge` editierbar.
+  Die GUI weist auf Werte außerhalb von 1 bis zum ersten Bereichsstart hin.
+- Die DB-Verwaltung merkt sich die letzte Datei zum manuellen Wiederöffnen.
+  Leere Datenbankansichten verweisen auf die Seitenleiste.
+- Die Seitenleiste bündelt Öffnen, Anlegen und Schließen der Datenbank für
+  alle Ansichten. Neue Ablagen überschreiben keine vorhandenen Dateien.
+- Im Raster 1-2-5 ist die maximale Core-Kante der letzte Rastpunkt.
+- Im Scan schlägt „Lauf abstimmen“ Workerzahl und Bereichsgröße für die Auswahl
+  vor. Paketanzahl und mögliche Parallelität folgen den eingestellten Werten.
+- Der Bereichseditor verteilt das Blockraster nach der Bereichsgröße und gibt
+  großen Kanten im Raster 1-2-5 mehr Platz. Beide Griffe nutzen den festen Balken
+  als Bezugspunkt. Tests decken Skalen, Einrasten und Laufvorschläge ab.
 - Brute Force startet direkt und bei SidePairs an der ersten mathematisch
   möglichen Partnerkante. Die Filterstatistik zählt ab dieser Grenze.
   Suchvertrag, Ziegel und Tripelzählung bleiben unverändert.
