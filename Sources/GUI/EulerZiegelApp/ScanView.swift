@@ -107,55 +107,13 @@ private struct ScanStatus: View {
     @Bindable var viewModel: ScanViewModel
 
     var body: some View {
-        VStack(spacing: 16) {
-            if let phase = viewModel.phaseProgress, let path = viewModel.progressPath {
-                let preparation = path.preparationPhase
-                if phase.isPreparing {
-                    Text(viewModel.isScanning ? "Vorbereitung: \(preparation)…" : "Vorbereitung nicht abgeschlossen: \(preparation)")
-                } else {
-                    Text("Vorbereitung abgeschlossen: \(preparation)")
-                }
-                Text("Vorbereitung: \(RunDurationFormat.share(phase.preparationDuration, of: phase.elapsed))")
-                if !phase.isPreparing {
-                    if let duration = phase.searchDuration {
-                        Text("\(path.searchPhase): \(phase.searchFraction, format: .percent.precision(.fractionLength(0))) | \(RunDurationFormat.share(duration, of: phase.elapsed))")
-                    }
-                    Text("Bereiche: \(phase.completedRanges) von \(phase.totalRanges) abgeschlossen")
-                }
-            }
-            if viewModel.profile.collectsProgress, let progress = viewModel.progress {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Fortschritt: \(progress, format: .percent.precision(.fractionLength(0))) | Ziegel: \(viewModel.receivedBrickCount, format: .number)")
-                        .monospacedDigit()
-                    ProgressView(value: progress)
-                        .progressViewStyle(.linear)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else if viewModel.profile.collectsProgress && viewModel.isScanning && viewModel.phaseProgress?.isPreparing != true {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Erster Bereich läuft…")
-                    ProgressView()
-                        .progressViewStyle(.linear)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            if viewModel.isScanning || !viewModel.resultDescription.isEmpty {
-                Text("Laufzeit: \(viewModel.elapsed, format: RunDurationFormat.style)")
-                    .monospacedDigit()
-            }
-            Text("Ziegel: \(viewModel.brickCount, format: .number)")
-                .monospacedDigit()
-            if let tripletCount = viewModel.tripletCount {
-                Text("Tripel: \(tripletCount, format: .number)")
-                    .monospacedDigit()
-            }
-            if let statistics = viewModel.filterStatistics, let path = viewModel.progressPath {
-                Text("Filter: \(FilterStatisticsText.summary(statistics, for: path))")
-                    .monospacedDigit()
-                    .textSelection(.enabled)
-            } else if let hint = FilterStatisticsText.unavailableHint(for: viewModel.profile) {
-                Text("Filter: \(hint)")
-                    .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 8) {
+            RunActivityView(snapshot: viewModel.phaseProgress, path: viewModel.progressPath,
+                            isRunning: viewModel.isScanning,
+                            elapsed: viewModel.isScanning || !viewModel.resultDescription.isEmpty ? viewModel.elapsed : nil) {
+                RunActivityRow(label: "Ziegel", value: (viewModel.isScanning ? viewModel.receivedBrickCount : viewModel.brickCount).formatted())
+                RunActivityRow(label: "Tripel", value: viewModel.tripletCount?.formatted() ?? "–")
+                RunActivityRow(label: "Filter", value: filterText)
             }
             if !viewModel.resultDescription.isEmpty {
                 Text(viewModel.resultDescription)
@@ -163,6 +121,14 @@ private struct ScanStatus: View {
                     .foregroundStyle(.secondary)
             }
         }
+    }
+
+    /// Filterstatistik des Suchwegs oder Hinweis, warum sie fehlt.
+    private var filterText: String {
+        if let statistics = viewModel.filterStatistics, let path = viewModel.progressPath {
+            return FilterStatisticsText.summary(statistics, for: path)
+        }
+        return FilterStatisticsText.unavailableHint(for: viewModel.profile) ?? "–"
     }
 }
 

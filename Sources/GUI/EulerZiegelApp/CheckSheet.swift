@@ -78,32 +78,36 @@ struct CheckSheet: View {
         }
     }
 
-    /// Fortschritt während des Laufs, danach Zähler und Dauer.
+    /// Arbeitsstand und Zähler; während des Laufs alle 0,2 s aus dem Core gelesen.
     private var status: some View {
         VStack(alignment: .leading, spacing: 4) {
-            if viewModel.isRunning {
-                TimelineView(.periodic(from: .now, by: 0.2)) { _ in
-                    if let snapshot = viewModel.progress?.snapshotIfAvailable() {
-                        ProgressView(value: snapshot.searchFraction) {
-                            Text("Batches \(snapshot.completedRanges.formatted()) / \(snapshot.totalRanges.formatted())")
-                        }
-                    } else {
-                        ProgressView(value: Double(viewModel.checkedCount), total: Double(max(viewModel.total, 1)))
-                    }
+            TimelineView(.animation(minimumInterval: 0.2, paused: !viewModel.isRunning)) { context in
+                RunActivityView(snapshot: currentSnapshot, path: viewModel.progressPath,
+                                isRunning: viewModel.isRunning, elapsed: currentElapsed(at: context.date)) {
+                    RunActivityRow(label: "Geprüft", value: counted("\(viewModel.checkedCount.formatted()) / \(viewModel.total.formatted())"))
+                    RunActivityRow(label: "übereinstimmend", value: counted(viewModel.matchedCount.formatted()))
+                    RunActivityRow(label: "abweichend", value: counted(viewModel.mismatches.count.formatted()))
+                    RunActivityRow(label: "teilweise erfasst, übersprungen", value: (viewModel.plan?.partiallyCovered.count ?? 0).formatted())
                 }
-            }
-            if viewModel.isRunning || viewModel.checkedCount > 0 || viewModel.elapsed != nil {
-                Text("Geprüft \(viewModel.checkedCount.formatted()) / \(viewModel.total.formatted()) · übereinstimmend \(viewModel.matchedCount.formatted()) · abweichend \(viewModel.mismatches.count.formatted())")
-                    .monospacedDigit()
-            }
-            if let elapsed = viewModel.elapsed {
-                Text("Dauer \(elapsed.formatted(.units(allowed: [.minutes, .seconds, .milliseconds], width: .abbreviated)))")
-                    .foregroundStyle(.secondary)
             }
             if !viewModel.resultDescription.isEmpty {
                 Text(viewModel.resultDescription).foregroundStyle(.secondary)
             }
         }
+    }
+
+    private var currentSnapshot: BrickSearchProgress.Snapshot? {
+        viewModel.isRunning ? viewModel.progress?.snapshotIfAvailable() ?? viewModel.phaseProgress : viewModel.phaseProgress
+    }
+
+    /// Laufzeit: während des Laufs aus dem Core-Stand, danach die gemessene Wanduhrdauer.
+    private func currentElapsed(at date: Date) -> Duration? {
+        viewModel.isRunning ? currentSnapshot?.elapsed : viewModel.elapsed
+    }
+
+    /// Zähler erst nach einem Start; vorher „–“.
+    private func counted(_ text: String) -> String {
+        viewModel.isRunning || viewModel.elapsed != nil ? text : "–"
     }
 }
 

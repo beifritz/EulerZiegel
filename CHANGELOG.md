@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- GUI: Gemeinsame Aktivitätsanzeige `RunActivityView` für Scan und Prüf-Sheet. [VI]
+  Entscheidung: Raster mit festen Zeilen je Phase (Status, Fortschritt, Dauer, Anteil),
+  Batches und Laufzeit, darunter ein Ergebnisblock mit festen Feldern (Scan: Ziegel, Tripel,
+  Filter; Prüfung: geprüft, übereinstimmend, abweichend, übersprungen); „–“ für Unbekanntes.
 - GUI: „Prüfen…“ öffnete ein leeres Sheet, weil Reihe und Modell als getrennte Zustände
   gesetzt wurden und das Sheet das Modell noch nicht sah; beide liegen jetzt in einem Wert.
 - [VI] Nach jedem Tag wird `main` nach `develop` zurückgeführt (Schritt 6 beim Merge nach

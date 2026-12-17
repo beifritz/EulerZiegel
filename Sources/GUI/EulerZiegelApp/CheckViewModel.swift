@@ -39,6 +39,10 @@ final class CheckViewModel {
     private(set) var resultDescription = ""
     /// Fortschritt der Batches; nil ohne Fortschritts-Add-on.
     private(set) var progress: BrickSearchProgress?
+    /// Letzte Momentaufnahme nach dem Lauf; während des Laufs liest die Ansicht `progress`.
+    private(set) var phaseProgress: BrickSearchProgress.Snapshot?
+    /// Suchweg des laufenden oder letzten Prüflaufs (Phasennamen).
+    private(set) var progressPath: BrickSearchPath?
     /// Laufende Aufgabe; Tests warten darauf.
     private(set) var task: Task<Void, Never>?
 
@@ -89,6 +93,8 @@ final class CheckViewModel {
         let profile = profile
         let progress = profile.collectsProgress ? BrickSearchProgress(configuration: configuration) : nil
         self.progress = progress
+        phaseProgress = nil
+        progressPath = configuration.path
         let started = ContinuousClock.now
         task = Task { [weak self] in
             let worker = Task.detached(priority: .userInitiated) { [weak self] in
@@ -128,6 +134,7 @@ final class CheckViewModel {
     private func finish(failure: (any Error)?, elapsed: Duration, series: BrickStoreSQLite.Series,
                         storage: StoreViewModel) async {
         self.elapsed = elapsed
+        phaseProgress = progress?.snapshot()
         if let failure {
             if failure is CancellationError {
                 resultDescription = String(localized: "Prüfung abgebrochen – unvollständig")

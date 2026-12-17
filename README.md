@@ -235,15 +235,16 @@ Suchen“ bei Euklid SidePairs). Die Phasenwerte
 mitteln die Anteile aller Bereiche gleichgewichtet, auch noch nicht gestartete Bereiche
 zählen als null. Die Rückmeldungen erfolgen gebündelt aus äußeren Schleifen; die Werte
 sind keine Zeitprognose. Ein vollständig abgeschlossener Bereich zählt separat.
-Nach dem ersten abgeschlossenen Bereich zeigt die GUI den Anteil abgeschlossener Kantenbereiche
-und die Anzahl aller bereits empfangenen Ziegel; der Prozentwert ist keine Zeitprognose.
-Der erreichte Fortschritt bleibt nach Abschluss oder Abbruch sichtbar. Um Zwischenstände
-zu sehen, muss der Suchbereich in mehrere Bereiche aufgeteilt sein. Bei großer
-Bereichsgröße können Aktualisierungen entsprechend spät erscheinen. Die Laufzeit
-wird während der Suche angezeigt und danach festgehalten.
-Vorbereitung und Bereichssuche zeigen zusätzlich ihre verstrichene Zeit und deren
-Anteil an der gesamten Core-Suchlaufzeit. Die Tabellenaufbereitung zählt nicht dazu;
-der Prozentwert beschreibt den Zeitanteil und keine Restzeitprognose.
+Scan und Prüf-Sheet zeigen den Arbeitsstand in derselben Anzeige mit festen Plätzen: ein
+Raster mit je einer Zeile für Vorbereitung und Suche (Status, Fortschritt der Suchphase,
+Dauer, Anteil an der Core-Suchlaufzeit), darunter abgeschlossene Batches und Laufzeit,
+dann der Ergebnisblock – im Scan Ziegel (während des Laufs alle empfangenen), Tripel und
+Filterstatistik, bei der Prüfung geprüfte, übereinstimmende, abweichende und teilweise
+erfasste (übersprungene) Bereiche. Unbekannte Werte zeigen „–“, etwa ohne
+Fortschritts-Add-on. Prozentwerte beschreiben Arbeits- bzw. Zeitanteile, keine
+Restzeitprognose; die Tabellenaufbereitung zählt nicht zur Core-Laufzeit. Der erreichte
+Stand bleibt nach Abschluss oder Abbruch sichtbar. Zwischenstände erscheinen erst, wenn
+die Auswahl in mehrere Batches zerfällt; bei großer Bereichsgröße entsprechend spät.
 **Stop** bricht kooperativ ab; bereits angezeigte Ziegel bleiben als unvollständiges
 Ergebnis erhalten. Ein sofortiger Neustart bleibt gegen verspätete Abschlüsse geschützt.
 Während der Suche sind Bearbeitung und Dateiaktionen gesperrt. Die Tabelle zeigt Kanten a/b/c,
