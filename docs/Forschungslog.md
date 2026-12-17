@@ -8,6 +8,14 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-18 – Gemeinsames Meldebudget für alle Suchwege
+
+Euklid SidePairs mit Fortschritt bis 100 Mio. brauchte im Mittel 10,414 s
+mit dem gemeinsamen Hook und 10,796 s mit dem festen Meldeabstand im
+Suchweg. Je zwei Release-Läufe, kein belastbarer Geschwindigkeitsunterschied.
+Alle sechs Suchwege lieferten im Vorher-Nachher-Vergleich identische Listen.
+[Messwerte und Gegenproben](Experimente/EuclidFortschritt.md#folgeexperiment-am-18122026--meldebudget-im-hook)
+
 ## 2026-12-18 – Fortschrittsmeldungen bei Euklid SidePairs gebündelt
 
 Auf zehn Kernen sank die mittlere Release-Laufzeit mit Fortschritt bis

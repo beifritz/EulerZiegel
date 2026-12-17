@@ -430,19 +430,33 @@ struct SearchHookTests {
         let hooks = AddOns.RuntimeHooks(progress: { fractions.values.append($0) })
         _ = try Euclid.SidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 1...3,
                                                      primitives: primitives, hooks: hooks)
-        #expect(fractions.values == [0, 0.5, 1])
+        #expect(fractions.values == (0...256).map { Double($0) / 256 })
     }
 
-    @Test("Euklid SidePairs prüft Abbruch zwischen zwei Fortschrittsmeldungen")
-    func euclidCancellationBetweenReports() async throws {
-        let configuration = try EulerCore.Configuration(from: 1, to: 4, algorithm: .euclid, mode: .sidePairs)
+    @Test("Meldebudget je Paket einschließlich Grenzfällen",
+          arguments: [0, 1, 255, 256, 257, 65_536, 65_537, 131_072, 17_860_000])
+    func progressBudget(total: Int) throws {
+        let fractions = Fractions()
+        let hooks = AddOns.RuntimeHooks(progress: { fractions.values.append($0) })
+        for offset in stride(from: 0, to: total, by: 256) {
+            try hooks.step(offset, of: total)
+        }
+        _ = hooks.finish(count: 0)
+        var interval = 256
+        while (total - 1) / interval >= 256 { interval *= 2 }
+        let expected = stride(from: 0, to: total, by: interval).map { Double($0) / Double(total) }
+        #expect(fractions.values == expected + [1])
+        #expect(fractions.values.count <= 257)
+    }
+
+    @Test("Abbruch am ersten Kontrollpunkt zwischen zwei Meldungen")
+    func cancellationBetweenReports() async throws {
         let task = Task {
             let hooks = AddOns.RuntimeHooks(progress: { fraction in
                 if fraction == 0 { withUnsafeCurrentTask { $0?.cancel() } }
             })
-            let primitives = Array(repeating: LegPair(high: 4, low: 3), count: 257)
-            _ = try Euclid.SidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 1...3,
-                                                         primitives: primitives, hooks: hooks)
+            try hooks.step(0, of: 131_072)
+            try hooks.step(256, of: 131_072)
         }
         await #expect(throws: CancellationError.self) { try await task.value }
     }

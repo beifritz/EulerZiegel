@@ -4,9 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
-- [CA] Core: Euklid SidePairs meldet den Fortschritt alle 65.536 primitiven
-  Paare und bei Bereichsabschluss. Der Abbruch wird weiterhin alle 256 Paare
-  geprüft. Release-Messungen und Kontrollläufe unter `docs/Experimente/EuclidFortschritt.md`.
+- [CA] Core: Das Fortschritts-Add-on begrenzt alle Suchwege auf höchstens
+  256 Zwischenmeldungen je Arbeitspaket plus Abschluss. Die Sonderregel
+  in Euklid SidePairs entfällt. Der Abbruch wird weiter alle 256 Schritte
+  geprüft. Messungen unter `docs/Experimente/EuclidFortschritt.md`.
 
 ## [0.11.0] - 2026-12-17
 
