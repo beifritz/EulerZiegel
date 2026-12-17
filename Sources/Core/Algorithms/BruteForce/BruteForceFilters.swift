@@ -44,22 +44,41 @@ enum AnyResidue: ResidueRule { static let checksResidues = false }
 /// Residuenfilter an: Reste modulo 16 außer 0, 1, 4, 9 verwerfen.
 enum SquareResidues: ResidueRule { static let checksResidues = true }
 
-/// Filterkombination aus beiden Achsen; die vier Varianten entstehen generisch.
+/// Bestimmt die erste Partnerkante vor der Schleife.
+protocol LowerBoundRule {
+    static func start(of a: Edge, minimum: Edge) -> Edge
+}
+
+enum ProfileMinimum: LowerBoundRule {
+    @inline(__always) static func start(of a: Edge, minimum: Edge) -> Edge { minimum }
+}
+
+enum DynamicLowerBound: LowerBoundRule {
+    @inline(__always) static func start(of a: Edge, minimum: Edge) -> Edge {
+        firstPartner(of: a, minimum: minimum)
+    }
+}
+
+/// Drei unabhängige Achsen ergeben acht statisch spezialisierte Varianten.
 protocol BruteForceFilter {
+    associatedtype Bound: LowerBoundRule
     associatedtype Parity: ParityRule
     associatedtype Residue: ResidueRule
 }
 
-/// Kombiniert eine Paritäts- und eine Residuenregel.
-enum CombinedFilter<P: ParityRule, R: ResidueRule>: BruteForceFilter {
+enum CombinedFilter<B: LowerBoundRule, P: ParityRule, R: ResidueRule>: BruteForceFilter {
+    typealias Bound = B
     typealias Parity = P
     typealias Residue = R
 }
 
-typealias NoFilter = CombinedFilter<AnyParity, AnyResidue>
-typealias ParityFilter = CombinedFilter<NoOddPairs, AnyResidue>
-typealias ResidueFilter = CombinedFilter<AnyParity, SquareResidues>
-typealias ParityResidueFilter = CombinedFilter<NoOddPairs, SquareResidues>
+/// Zählt die übersprungenen Partner vor der Parität, ohne sie einzeln zu besuchen.
+@inline(__always)
+func countLowerBoundSkips<H: SearchHooks>(_ skipped: Int, hooks: H) {
+    guard skipped > 0 else { return }
+    hooks.countFilter(.candidate, times: skipped)
+    hooks.countFilter(.lowerBoundRejected, times: skipped)
+}
 
 /// Arbeit, die je Filtertyp getrennt spezialisiert wird.
 ///
@@ -77,11 +96,13 @@ protocol BruteForceFilterWork {
 
 /// Optionsachsen der Brute Force.
 enum BruteForceOptions {
-    static let parity = BrickSearchOptionAxis(key: "parity", values: ["off", "on"], defaultValue: "off",
+    static let lowerBound = EulerCore.OptionAxis(key: "lowerBound", values: ["off", "on"], defaultValue: "on",
+                                                  summary: "Dynamische Unterkante für ganzzahlige Flächendiagonalen")
+    static let parity = EulerCore.OptionAxis(key: "parity", values: ["off", "on"], defaultValue: "off",
                                               summary: "Zwei ungerade Kanten überspringen")
-    static let residues = BrickSearchOptionAxis(key: "residues", values: ["off", "on"], defaultValue: "off",
+    static let residues = EulerCore.OptionAxis(key: "residues", values: ["off", "on"], defaultValue: "off",
                                                 summary: "Unmögliche Quadratreste modulo 16 verwerfen")
-    static let axes = [parity, residues]
+    static let axes = [lowerBound, parity, residues]
 }
 
 extension BruteForceOptions {
@@ -91,23 +112,44 @@ extension BruteForceOptions {
     ///   - work: Je Filtertyp spezialisierte Arbeit.
     /// - Returns: Ergebnis der Arbeit.
     /// - Throws: Fehler der Arbeit.
-    @inline(__always) static func withFilter<W: BruteForceFilterWork>(_ options: BrickSearchOptions, _ work: W) throws -> W.Result {
+    @inline(__always) static func withFilter<W: BruteForceFilterWork>(_ options: EulerCore.Options, _ work: W) throws -> W.Result {
+        if options[lowerBound.key] == "off" {
+            return try withBound(ProfileMinimum.self, options, work)
+        }
+        return try withBound(DynamicLowerBound.self, options, work)
+    }
+
+    private static func withBound<B: LowerBoundRule, W: BruteForceFilterWork>(
+        _ bound: B.Type, _ options: EulerCore.Options, _ work: W
+    ) throws -> W.Result {
         switch (options[parity.key] == "on", options[residues.key] == "on") {
-        case (false, false): try work.run(NoFilter.self)
-        case (true, false): try work.run(ParityFilter.self)
-        case (false, true): try work.run(ResidueFilter.self)
-        case (true, true): try work.run(ParityResidueFilter.self)
+        case (false, false): try work.run(CombinedFilter<B, AnyParity, AnyResidue>.self)
+        case (true, false): try work.run(CombinedFilter<B, NoOddPairs, AnyResidue>.self)
+        case (false, true): try work.run(CombinedFilter<B, AnyParity, SquareResidues>.self)
+        case (true, true): try work.run(CombinedFilter<B, NoOddPairs, SquareResidues>.self)
         }
     }
 }
 
-extension BrickSearchFilterGroup {
+extension EulerCore.FilterGroup {
     /// Treffer sind hier ganzzahlige Flächendiagonalen.
     static let bruteForce = Self(title: nil, counters: [
         .init("Kandidaten", \.candidates, progress: true),
+        .init("Unterkante", \.lowerBoundRejected, shareOf: [\.candidates]),
         .init("Parität", \.parityRejected, shareOf: [\.candidates]),
         .init("Residuen", \.residueRejected, shareOf: [\.candidates]),
         .init("Quadratprüfungen", \.squareChecks, shareOf: [\.candidates]),
         .init("Treffer", \.hits, progress: true)
     ])
+}
+
+/// Da die Diagonale mindestens a + 1 ist, muss der Partner im Quadrat größer
+/// als 2a sein. Der Start bei a kennzeichnet ein leeres Intervall.
+/// - Parameters:
+///   - a: Größte Kante.
+///   - minimum: Vertragliche Untergrenze aller Kanten.
+/// - Returns: Erste zulässige Schleifenposition, höchstens a.
+@inline(__always)
+func firstPartner(of a: Edge, minimum: Edge) -> Edge {
+    min(a, max(minimum, Int(integerSquareRoot(UInt64(2 * a))) + 1))
 }

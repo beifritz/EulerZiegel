@@ -11,8 +11,8 @@
 		9F0F11CE307D61800086ED38 /* EulerZiegelCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; };
 		9F0F11CF307D61800086ED38 /* EulerZiegelCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		9F0F1207307D71550086ED38 /* EulerZiegelCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; };
-		AAA000000000000000000001 /* EulerZiegelCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; };
 		AA0700000000000000000001 /* eulerziegel in Embed CLI */ = {isa = PBXBuildFile; fileRef = 9FF7BCCE2E24129300648410 /* eulerziegel */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		AAA000000000000000000001 /* EulerZiegelCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -37,19 +37,19 @@
 			remoteGlobalIDString = 9F0F11B8307D61800086ED38;
 			remoteInfo = Core;
 		};
-		AAA000000000000000000002 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 9FF7BCC62E24129300648410 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 9F0F11B8307D61800086ED38;
-			remoteInfo = EulerZiegelCore;
-		};
 		AA0700000000000000000002 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 9FF7BCC62E24129300648410 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 9FF7BCCD2E24129300648410;
 			remoteInfo = EulerZiegelCLI;
+		};
+		AAA000000000000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9FF7BCC62E24129300648410 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9F0F11B8307D61800086ED38;
+			remoteInfo = EulerZiegelCore;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -100,7 +100,10 @@
 		A1242026101900000000E012 /* Exceptions for "GUI" folder in "EulerZiegelCoreTests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				EulerZiegelApp/CheckViewModel.swift,
+				EulerZiegelApp/EdgeRangeEditor.swift,
 				EulerZiegelApp/ScanViewModel.swift,
+				EulerZiegelApp/StoreViewModel.swift,
 			);
 			target = 9F0F11C2307D61800086ED38 /* EulerZiegelCoreTests */;
 		};
@@ -158,6 +161,11 @@
 			path = GUI;
 			sourceTree = "<group>";
 		};
+		A1242026101900000000D005 /* Storage */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Storage;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -210,6 +218,7 @@
 				A1242026101900000000D001 /* CLI */,
 				A1242026101900000000D004 /* GUI */,
 				A1242026101900000000D002 /* Configuration */,
+				A1242026101900000000D005 /* Storage */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -303,6 +312,7 @@
 			fileSystemSynchronizedGroups = (
 				9F0F11C9307D61800086ED38 /* UnitTests */,
 				A1242026101900000000D002 /* Configuration */,
+				A1242026101900000000D005 /* Storage */,
 			);
 			name = EulerZiegelCoreTests;
 			packageProductDependencies = (
@@ -353,6 +363,7 @@
 			fileSystemSynchronizedGroups = (
 				A1242026101900000000D002 /* Configuration */,
 				A1242026101900000000D004 /* GUI */,
+				A1242026101900000000D005 /* Storage */,
 			);
 			name = EulerZiegelApp;
 			packageProductDependencies = (
@@ -376,6 +387,7 @@
 			fileSystemSynchronizedGroups = (
 				A1242026101900000000D001 /* CLI */,
 				A1242026101900000000D002 /* Configuration */,
+				A1242026101900000000D005 /* Storage */,
 			);
 			name = EulerZiegelCLI;
 			packageProductDependencies = (
@@ -548,15 +560,15 @@
 			target = 9F0F11B8307D61800086ED38 /* EulerZiegelCore */;
 			targetProxy = 9F0F1209307D71550086ED38 /* PBXContainerItemProxy */;
 		};
-		AAA000000000000000000003 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 9F0F11B8307D61800086ED38 /* EulerZiegelCore */;
-			targetProxy = AAA000000000000000000002 /* PBXContainerItemProxy */;
-		};
 		AA0700000000000000000004 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 9FF7BCCD2E24129300648410 /* EulerZiegelCLI */;
 			targetProxy = AA0700000000000000000002 /* PBXContainerItemProxy */;
+		};
+		AAA000000000000000000003 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9F0F11B8307D61800086ED38 /* EulerZiegelCore */;
+			targetProxy = AAA000000000000000000002 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -576,7 +588,7 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 13;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
@@ -604,7 +616,7 @@
 					"@loader_path/Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 0.7.0;
+				MARKETING_VERSION = 0.9.0;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegelCore;
 				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
@@ -639,7 +651,7 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 13;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
@@ -662,7 +674,7 @@
 					"@loader_path/Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 0.7.0;
+				MARKETING_VERSION = 0.9.0;
 				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegelCore;
 				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
 				SDKROOT = macosx;
@@ -697,7 +709,7 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 13;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -711,7 +723,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GENERATE_INFOPLIST_FILE = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 0.7.0;
+				MARKETING_VERSION = 0.9.0;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegelCoreTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -741,7 +753,7 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 13;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -749,7 +761,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GENERATE_INFOPLIST_FILE = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 0.7.0;
+				MARKETING_VERSION = 0.9.0;
 				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegelCoreTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
@@ -779,7 +791,7 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 13;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_DYNAMIC_NO_PIC = NO;
@@ -792,7 +804,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GENERATE_INFOPLIST_FILE = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 0.7.0;
+				MARKETING_VERSION = 0.9.0;
 				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegelPerformanceTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
@@ -821,7 +833,7 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 13;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -829,7 +841,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GENERATE_INFOPLIST_FILE = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 0.7.0;
+				MARKETING_VERSION = 0.9.0;
 				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegelPerformanceTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
@@ -851,11 +863,11 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 13;
 				DEAD_CODE_STRIPPING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
-				MARKETING_VERSION = 0.7.0;
+				MARKETING_VERSION = 0.9.0;
 				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegelApp;
 				PRODUCT_MODULE_NAME = "$(PRODUCT_NAME:c99extidentifier)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -873,11 +885,11 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 13;
 				DEAD_CODE_STRIPPING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
-				MARKETING_VERSION = 0.7.0;
+				MARKETING_VERSION = 0.9.0;
 				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegelApp;
 				PRODUCT_MODULE_NAME = "$(PRODUCT_NAME:c99extidentifier)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -975,7 +987,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = YES;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 13;
 				DEAD_CODE_STRIPPING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -983,7 +995,7 @@
 					"@executable_path/../Frameworks",
 					"@executable_path",
 				);
-				MARKETING_VERSION = 0.7.0;
+				MARKETING_VERSION = 0.9.0;
 				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegelCLI;
 				PRODUCT_NAME = eulerziegel;
 				SKIP_INSTALL = YES;
@@ -997,7 +1009,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = YES;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 13;
 				DEAD_CODE_STRIPPING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1005,7 +1017,7 @@
 					"@executable_path/../Frameworks",
 					"@executable_path",
 				);
-				MARKETING_VERSION = 0.7.0;
+				MARKETING_VERSION = 0.9.0;
 				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegelCLI;
 				PRODUCT_NAME = eulerziegel;
 				SKIP_INSTALL = YES;

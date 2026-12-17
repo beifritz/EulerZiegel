@@ -29,7 +29,7 @@ final class BruteForceVariantPerformanceTests: SearchPerformanceTestCase {
     }
 
     /// Misst eine Filterkombination im angegebenen Modus.
-    private func measureVariant(mode: BrickSearchMode, range: MeasurementRange, options: BrickSearchOptions) throws {
+    private func measureVariant(mode: EulerCore.Mode, range: MeasurementRange, options: EulerCore.Options) throws {
         let configuration = try makeConfiguration(algorithm: .bruteForce, mode: mode, range: range, options: options)
         measure(metrics: [XCTClockMetric()], options: measureOptions()) {
             runSearch(configuration, range: range)

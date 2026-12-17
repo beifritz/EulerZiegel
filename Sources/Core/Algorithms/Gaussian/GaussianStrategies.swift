@@ -75,14 +75,14 @@ protocol GaussianStrategyWork {
 
 /// Optionsachsen von Gauß.
 enum GaussianOptions {
-    static let masks = BrickSearchOptionAxis(key: "masks", values: ["half", "all"], defaultValue: "half",
+    static let masks = EulerCore.OptionAxis(key: "masks", values: ["half", "all"], defaultValue: "half",
                                              summary: "Masken der unitären Zerlegung: eine je Komplementpaar oder alle")
-    static let factors = BrickSearchOptionAxis(key: "factors", values: ["sieve", "trial"], defaultValue: "sieve",
+    static let factors = EulerCore.OptionAxis(key: "factors", values: ["sieve", "trial"], defaultValue: "sieve",
                                                summary: "Primfaktoren aus segmentiertem Sieb oder per Probedivision")
     static let axes = [masks, factors]
 }
 
-extension BrickSearchConfiguration {
+extension EulerCore.Configuration {
     /// Wählt die Gauß-Strategie zu den Optionen; je Achse eine Verzweigung, Aufrufe statisch je Typ.
     /// - Parameter work: Je Strategie spezialisierte Arbeit.
     /// - Returns: Ergebnis der Arbeit.

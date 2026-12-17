@@ -8,6 +8,62 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-17 – Dynamische Unterkante bei Brute Force
+
+Die allgemeine Schranke spart in drei Release-Reihen direkt rund 2 % und
+bei SidePairs rund 15 % Zeit. Die strengere Schranke für ungerade Kanten
+spart zusätzliche Kandidaten, liefert aber keinen konsistenten Zeitvorteil
+gegenüber der allgemeinen Schranke. [Messwerte und Prüfung](Experimente/UnterkanteBruteForce.md)
+
+## 2026-12-17 – Kleine Diagonalabstände bis zur Core-Grenze
+
+- [Vollständige Suche für Abstände 1 bis 14](Experimente/Diagonalabstaende.md)
+  bis zur größten Kante 3.037.000.499. Sechs Treffer bei fünf primitiven
+  Ziegeln. Für c treten 3, 4, 5, 11 und 14 auf, für b nur 12.
+- Bei ungeradem a sind Abstände mit Rest 4 modulo 8 allgemein ausgeschlossen.
+  Die übrigen negativen Suchergebnisse gelten nur innerhalb der geprüften Grenze.
+
+## 2026-12-17 – Teilbarkeit der dritten Fläche durch 120
+
+- Bei zwei primitiven Flächen ist der ggT der beiden geraden Kanten immer
+  durch 120 teilbar. Der [Beweis](Experimente/LegPairFlaechen.md#beweis-der-teilbarkeit-durch-120)
+  nutzt die gemeinsame ungerade Kante und Quadratreste modulo 16, 3 und 5.
+- Gegenprobe mit `Daten/dev.sqlite` (7.045 Ziegel, 16 passende Fälle).
+  Der ggT der 16 Faktoren ist 120. Damit ist kein größerer gemeinsamer
+  Teiler für alle solchen Ziegel möglich.
+
+## 2026-12-17 – Dynamische Unterkante für Flächenpaare
+
+- Für die größte Kante a, Partner x und ganzzahlige Diagonale d ist der
+  Abstand g = d − a positiv. Aus x² = g(2a + g) folgt für einen bewiesenen
+  Mindestabstand h die Unterkante `max(minEdge, isqrt(h*(2*a+h)-1)+1)`.
+  Sie gilt für b und c. Das Profil und die Ergebnisreihe behalten ihr minEdge.
+- Allgemein gilt h = 1. Bei ungeradem a ist x gerade und d ungerade, also
+  h = 2. Sind a und x durch vier teilbar, ist auch d durch vier teilbar,
+  also h = 4. In einem primitiven Ziegel gilt das für jedes gerade Kantenpaar,
+  weil jede gerade Kante mit der ungeraden ein pythagoräisches Paar bildet.
+  Bei (240, 117, 44) ist die Grenze für c mit d = 244 exakt erreicht.
+- [Skript](Experimente/dynamische-unterkante.py) mit `Daten/dev.sqlite` als Argument.
+  Geprüft wurden beide Partner der 7.045 Ziegel sowie alle ganzzahligen Flächenpaare
+  bis a = 2.000. Kleinste beobachtete Abstände für c bei geradem a und ungeradem c,
+  ungeradem a sowie zwei geraden Kanten sind 3, 14 und 4. Die ersten beiden
+  Beobachtungen rechtfertigen keine Verschärfung der bewiesenen Grenzen.
+- Brute Force SidePairs ab 1, vor Paritätsprüfung des Partners, mit h = 2 bei
+  ungeradem a und sonst h = 1. Bis 1.000 entfallen 28.189 von 374.750 Kandidaten
+  (7,522 %), bis 100.000 rund 0,760 %, bis 1.000.000 rund 0,241 %.
+  Gezählt wurden Schleifenkandidaten, keine Laufzeiten. Euklid und Gauß erzeugen
+  gültige Paare, die die Schranke schon erfüllen. Eine nachträgliche Prüfung
+  würde keine dieser Paarungen entfernen.
+
+## 2026-12-17 – Flächenpaare primitiver Euler-Ziegel
+
+- Unter 21.135 Flächen von 7.045 Ziegeln aus `Daten/dev.sqlite` sind 1.538
+  primitive und 19.597 skalierte Paare. 4.541 primitive Grundformen kommen
+  bei mehreren Ziegeln vor.
+- Bei 16 Ziegeln sind zwei Flächen primitiv. Der ggT der 16 übrigen
+  Skalierungsfaktoren beträgt 120. [Auswertung und Skript](Experimente/LegPairFlaechen.md)
+
+
 ## 2026-12-15 – Brute Force direkt und Universal-Archiv für 0.7.0
 
 - Release-A/B mit positiver Untergrenze als Vorbedingung statt Debug-Assert

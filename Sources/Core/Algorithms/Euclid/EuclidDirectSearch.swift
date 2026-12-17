@@ -12,11 +12,11 @@ import Foundation
 /// Die Vorbereitung erzeugt alle skalierten Kathetenpaare im Suchbereich; jeder
 /// Bereich kombiniert daraus die Ziegel seiner größten Kanten.
 enum EuclidDirectSearch: CountsTriplets {
-    static let algorithm = BrickSearchAlgorithm.euclid
-    static let mode = BrickSearchMode.direct
+    static let algorithm = EulerCore.Algorithm.euclid
+    static let mode = EulerCore.Mode.direct
     static let summary = "Ursprüngliche Tripelreferenz über einen Tripelgraphen"
     static let preparationPhase = "Tripelgraph erzeugen"
-    static var optionAxes: [BrickSearchOptionAxis] { EuclidOptions.axes }
+    static var optionAxes: [EulerCore.OptionAxis] { EuclidOptions.axes }
 
     /// Tripelgraph je Erzeugungsquelle.
     private struct PrepareWork: PrimitiveSourceWork {
@@ -39,7 +39,7 @@ enum EuclidDirectSearch: CountsTriplets {
         aEnd: Edge,
         source: S.Type
     ) throws -> [LegPair] {
-        // Grenzen prüft BrickSearchConfiguration.
+        // Grenzen prüft EulerCore.Configuration.
         assert(aStart >= 1 && aStart <= aEnd)
         var result: Set<LegPair> = []
 
@@ -123,15 +123,15 @@ enum EuclidDirectSearch: CountsTriplets {
     }
 
     /// Tripelgraph einmal je Lauf, mit fester Abbruchprüfung.
-    static func prepareRun(_ configuration: BrickSearchConfiguration) throws -> Prepared {
+    static func prepareRun(_ configuration: EulerCore.Configuration) throws -> Prepared {
         try configuration.withPrimitiveSource(PrepareWork(aStart: configuration.edges.lowerBound, aEnd: configuration.edges.upperBound))
     }
 
-    static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: BrickSearchConfiguration, prepared: Prepared, hooks: H) throws -> RangeResult {
+    static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: EulerCore.Configuration, prepared: Prepared, hooks: H) throws -> RangeResult {
         try scan(prepared, largestEdges: range, hooks: hooks)
     }
 
-    static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
+    static func prepare(_ configuration: EulerCore.Configuration, addOns: EulerCore.AddOns = .init()) throws -> RangeWorker {
         try makeWorker(configuration, addOns: addOns)
     }
 }

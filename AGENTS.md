@@ -22,6 +22,52 @@
 - Keine fachlich unabhängigen Änderungen ohne vorherige Abstimmung vornehmen.
 - Abgeschlossene Arbeiten und wichtige Entscheidungen im `CHANGELOG.md` festhalten.
 
+## Projektordnung
+
+- Ordne Änderungen in Code, Tests, Profilen und Dokumentation fachlich ein.
+  Orientiere dich bei Ablage, Namen und Stil am jeweiligen Bereich.
+- Die Bereiche sind: `Core`, `Configuration`, `Storage`, `GUI`, `CLI`, `Profiles`.
+  Wo Grenzen oder Konventionen unklar sind, beschreibe die offene Frage anhand
+  eines Beispiels in `docs/ProjectNotes.md`.
+
+## Entwurfsprinzipien
+
+SOLID ist eine Orientierungshilfe, kein Selbstzweck. Wenige, gut begründete Regeln
+sind besser als ein vollständiges Regelwerk. Im Zweifel gilt: einfacher Code, der
+das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
+
+- **Korrektheit vor Struktur.** Erst wenn Ergebnisse stimmen und Checks grünen,
+  lohnt sich Aufräumen.
+- **Abstraktion nur mit konkretem Anlass.** Kein neues Protokoll, kein neuer Wrapper,
+  keine neue Schicht ohne nachgewiesenen Nutzen im vorliegenden Code. YAGNI.
+- **Außen flexibel, innen konkret.** Strategien und Suchwege einmal zur Laufzeit
+  wählen (`…Work`-Muster); in Hotpaths und inneren Schleifen konkrete Typen,
+  keine `any`, keine Laufzeit-Dispatch.
+- **Struktur folgt Fachlichkeit.** Ordner, Dateinamen und Typnamen sollen das
+  fachliche Konzept erkennen lassen – nicht den Implementierungsweg.
+- **Aufräumen gehört zur Aufgabe.** Nach einer Erkenntnis oder einem Umbau den
+  betroffenen Bereich hinterlassen wie man ihn vorgefunden haben möchte.
+  Tote Kommentare, veraltete Namen und leere Wrapper entfernen.
+- **Keine eigenmächtigen Umbauten.** Strukturänderungen (neue Protokolle, Dateien
+  verschieben, Typen umbenennen) nur nach Abstimmung mit [VI].
+
+## Anweisungen in Markdown
+
+- Dauerhafte Regeln hier nach Thema bündeln. Pro Stichpunkt eine Regel formulieren.
+  Bei Bedarf die Bedingung voranstellen, etwa „Beim Merge nach main …“.
+- Offene Aufgaben in `docs/ProjectNotes.md` führen, Bedienanleitungen in `README.md`.
+  Anweisungen an einer Stelle pflegen und andernorts darauf verweisen.
+- Für kurze Aufgaben reicht ein Stichpunkt. Mehrteilige Anleitungen erhalten eine
+  sprechende Überschrift und folgende Abschnitte in dieser Reihenfolge.
+  Nur Abschnitte mit Inhalt verwenden.
+  1. **Ziel** – Was soll am Ende möglich sein?
+  2. **Voraussetzungen** – Was muss vorliegen oder vorher gelesen werden?
+  3. **Umfang** – Welche Grenzen und Entscheidungen gelten?
+  4. **Vorgehen** – Was ist in welcher Reihenfolge zu tun? Schritte nummerieren.
+  5. **Prüfung** – Woran erkennt man, dass das Ziel erreicht ist?
+- Bei einer Entscheidung die betroffenen Anweisungen direkt aktualisieren und
+  überholte Varianten entfernen. Die Entscheidung im `CHANGELOG.md` festhalten.
+
 ## Git und Versionierung
 - Regulär auf `develop` arbeiten.
 - Für Experimente Ausgangsstand auf `develop` committen und `experiment/...` erstellen.
@@ -34,13 +80,23 @@
   über `EULERZIEGEL_STORE` gesetzt) gilt für `develop` und Experimente ohne Schemaänderung. Experimente, die das Schema ändern,
   nutzen eine eigene Datei (`--store <Datei>` bzw. `EULERZIEGEL_STORE`). Referenzdaten
   kommen später aus geprüften `main`-Ständen.
+- Versionen werden auf `develop` vergeben, Tags nur auf `main`; nicht jede Version erhält einen Tag.
+- Minor (`0.x.0`) erhöhen, wenn ein zusammenhängender Arbeitsblock fertig ist, und immer bei
+  Schemaänderung oder geändertem Verhalten von Suche, Prüfung oder Ablage.
+- Patch (`0.x.y`) erhöhen bei reinen Fehlerbehebungen, Doku- oder Ausgabeänderungen.
+- Bei jedem Versionssprung und jedem Archiv-Build `CURRENT_PROJECT_VERSION` um 1 erhöhen.
+- Beim Versionssprung `MARKETING_VERSION` und `CURRENT_PROJECT_VERSION` in allen
+  Build-Konfigurationen setzen und `[Unreleased]` im `CHANGELOG.md` im selben Commit zu
+  `## [x.y.z] - Datum` abschließen; Betreff `Version x.y.z (Build n)`.
 - Beim Merge nach `main`:
-  1. `MARKETING_VERSION` und `CURRENT_PROJECT_VERSION` prüfen.
-  2. `CHANGELOG.md` aktualisieren.
+  1. Prüfen, dass der übernommene Stand eine abgeschlossene Version ist (sonst vorher Versionssprung).
+  2. `CHANGELOG.md` auf Vollständigkeit prüfen.
   3. Die Diagramme unter `docs/diagramme/core/` mit dem Code abgleichen
      (alle Suchwege, Add-ons/Hooks, Hotpath-Schleifen) und bei Bedarf aktualisieren.
   4. Den Stand bauen und die relevanten Tests ausführen.
   5. Einen annotierten Git-Tag im Format `vMAJOR.MINOR.PATCH` setzen.
+  6. `main` nach `develop` zurückführen (`git merge --no-ff main`), damit der Tag von
+     `develop` aus erreichbar ist und `git describe` in den Laufdaten den Meilenstein nennt.
 - Während der Aufbau- und Forschungsphase Versionen unter `1.0.0` verwenden.
 - Pushen nur durch [VI] oder nach ausdrücklicher Freigabe.
 
@@ -91,7 +147,11 @@
   - `Sources/Core/AddOns`: optionale Add-ons der Suchläufe.
   - `Sources/Core/Math`: verfahrensübergreifende Zahlentheorie, Tripel und mathematische Helfer.
   - `Sources/CLI` und `Sources/GUI`: jeweilige Bedienung und Darstellung.
-  - `Sources/Configuration`: gemeinsames Profilformat und Dateiverwaltung für CLI/GUI, außerhalb des Core.
+  - `Sources/Configuration`: gemeinsames Profilformat und Darstellungshilfen für CLI/GUI (kein SQL).
+  - `Sources/Storage`: SQLite-Ablage, Protokolle, Laufmetadaten und gemeinsame Such-/Prüfabläufe für CLI/GUI.
+  - Zielstruktur [VI]: `Configuration` und `Storage` verwenden den Core unabhängig
+    voneinander. CLI und GUI verbinden beide Bereiche.
+  - `Profiles/`: JSON-Laufprofile für CLI, Tests und Experimente.
   - `Tests/UnitTests` (Target `EulerZiegelCoreTests`) und `Tests/PerformanceTests`
     (Target `EulerZiegelPerformanceTests`).
 - `SearchDispatcher` wählt die Bereichsfunktion und bereitet sie vor; `RangeExecutor` verwaltet deren Ausführung ohne Kenntnis der Suchverfahren.
@@ -102,7 +162,7 @@
     generische Typen; Fähigkeiten folgen aus Konformitäten, nicht aus Hand-Tabellen.
   - Hotpath: außen einmal zur Laufzeit wählen (`…Work`-Muster), innen konkrete Typen;
     keine geöffneten Existentials (`any`) in inneren Schleifen.
-  - Öffentliche API (`BrickSearchPath`, Optionen, Suchvertrag): Daten, aus den Typen abgeleitet;
+  - Öffentliche API (`EulerCore.Path`, Optionen, Suchvertrag): Daten, aus den Typen abgeleitet;
     Protokolle bleiben intern.
   - Suchweg-Wissen (Name, Fähigkeiten, Optionsachsen, Phasennamen) liegt im Suchweg-Typ;
     CLI/GUI unterscheiden nie nach Verfahren oder Modus.
@@ -111,7 +171,8 @@
   - Neuer Suchweg: Typ in `Core/Algorithms/<Verfahren>/` mit `SearchPath` und
     Fähigkeitsprotokollen, Eintrag in `SearchPaths.all`; SidePairs-Wege liefern
     eine `SidePairSource` an `SidePairTable.scan`.
-  - Später: Speicherung über ein Protokoll, damit der Core unabhängig bleibt.
+  - Die Ablageprotokolle bleiben außerhalb des Core. Ausführungsparameter für
+    Laufzeitvergleiche gehören zu den Laufdaten und ändern den Suchvertrag nicht.
 - Doku-Kanon:
   - `AGENTS.md`: dauerhafte Arbeits-, Git- und Versionsregeln
   - `README.md`: Projektzweck, Aufbau und Nutzung

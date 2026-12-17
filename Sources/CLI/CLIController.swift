@@ -6,27 +6,27 @@ import Foundation
 /// Sammelt Teilresultate und schreibt die laufende Terminalausgabe.
 private actor CLIProgress {
     private let options: CLIOptions
-    private let path: BrickSearchPath
+    private let path: EulerCore.Path
     private let started = ContinuousClock.now
     private var bricks: [Brick] = []
     /// Summe der gelieferten Tripelzahlen; nil, solange kein Bereich eine Zählung liefert.
     private var tripletCount: Int?
-    private var filterStatistics: BrickSearchFilterStatistics?
-    private var phaseProgress: BrickSearchProgress?
+    private var filterStatistics: EulerCore.FilterStatistics?
+    private var phaseProgress: EulerCore.Progress?
 
     init(options: CLIOptions) {
         self.options = options
         self.path = options.configuration.path
     }
 
-    func setProgress(_ progress: BrickSearchProgress) {
+    func setProgress(_ progress: EulerCore.Progress) {
         phaseProgress = progress
     }
 
-    func accept(_ batch: BrickSearchBatch) {
+    func accept(_ batch: EulerCore.Batch) {
         if let count = batch.tripletCount { tripletCount = (tripletCount ?? 0) + count }
         if let statistics = batch.filterStatistics {
-            filterStatistics = (filterStatistics ?? BrickSearchFilterStatistics()) + statistics
+            filterStatistics = (filterStatistics ?? EulerCore.FilterStatistics()) + statistics
         }
         bricks.append(contentsOf: batch.bricks)
     }
@@ -56,11 +56,16 @@ private actor CLIProgress {
         writeError(line + "\n")
     }
 
-    func finish(incomplete: Bool, reason: String = "abgebrochen") {
+    /// Schreibt den Endblock: Ergebnis, Dauer, Angaben zur Ablage und eine Auswahl der Ziegel.
+    /// - Parameters:
+    ///   - incomplete: Ob der Lauf vorzeitig endete.
+    ///   - reason: Grund bei unvollständigem Ergebnis.
+    ///   - footer: Zusätzliche Zeilen, z. B. Bestand und Bereichszeiten der Ablage.
+    func finish(incomplete: Bool, reason: String = "abgebrochen", footer: [String] = []) {
         let duration = phaseProgress?.snapshot().elapsed ?? started.duration(to: .now)
         let sorted = bricks.sorted()
         writeOutput(incomplete ? "\nErgebnis unvollständig (\(reason))\n" : "\nErgebnis vollständig\n")
-        writeSettings(options)
+        writeOutput("Euler-Bricks: \(sorted.count.formatted(.number))\n")
         if let tripletCount {
             writeOutput("Tripel: \(tripletCount.formatted(.number))\n")
         }
@@ -69,36 +74,74 @@ private actor CLIProgress {
         } else if let hint = FilterStatisticsText.unavailableHint(for: options.profile) {
             writeOutput("Filter: \(hint)\n")
         }
-        writeOutput("Euler-Bricks: \(sorted.count.formatted(.number))\n")
         writeOutput("Dauer: \(duration.formatted(RunDurationFormat.style))\n")
-        for brick in options.showAll ? sorted[...] : sorted.prefix(3) {
-            writeOutput("  Brick(a: \(brick.a.formatted(.number)), b: \(brick.b.formatted(.number)), c: \(brick.c.formatted(.number)))\n")
-        }
+        for line in footer { writeOutput(line + "\n") }
+        writeBricks(sorted, all: options.showAll)
     }
 }
 
-/// Gibt die Einstellungen vor und nach der Suche gegliedert nach Suchweg, Lauf und Add-ons aus.
-private func writeSettings(_ options: CLIOptions) {
+/// Ziegel ohne `--all` gekürzt auf die ersten und letzten drei.
+/// - Parameters:
+///   - bricks: Sortierte Ziegel.
+///   - all: Alle Ziegel ausgeben (`--all`).
+private func writeBricks(_ bricks: [Brick], all: Bool) {
+    func line(_ index: Int) {
+        let brick = bricks[index]
+        writeOutput("  \((index + 1).formatted(.number)). Brick(a: \(brick.a.formatted(.number)), b: \(brick.b.formatted(.number)), c: \(brick.c.formatted(.number)))\n")
+    }
+    guard !all, bricks.count > 6 else {
+        bricks.indices.forEach(line)
+        return
+    }
+    (0..<3).forEach(line)
+    writeOutput("  … \((bricks.count - 6).formatted(.number)) weitere (alle mit --all)\n")
+    (bricks.count - 3..<bricks.count).forEach(line)
+}
+
+/// Gibt den Startblock aus: Einstellungen nach Suchweg, Lauf und Add-ons sowie den Rechner.
+/// - Parameters:
+///   - options: Such- und Ausgabeoptionen.
+///   - effective: Tatsächlich ausgeführte Konfiguration, falls sie vom Profil abweicht (Prüflauf).
+private func writeSettings(_ options: CLIOptions, effective: EulerCore.Configuration? = nil) {
     let profile = options.profile
     func onOff(_ value: Bool) -> String { value ? "an" : "aus" }
     writeOutput("Profil: \(profile.name)\n")
     writeOutput("Suchweg: \(CapabilityText.pathName(profile.search.algorithm, profile.search.mode)) | Optionen: \(CapabilityText.selectedOptions(profile))\n")
     let edges = profile.run.rangesText
     let minEdge = profile.run.minEdge == 1 ? "" : " | kleinste Kante ab \(profile.run.minEdge.formatted(.number))"
-    writeOutput("Lauf: größte Kante \(edges)\(minEdge) | Worker: \(profile.run.workers.formatted(.number)) | Bereichsgröße: \(profile.run.rangeSize.formatted(.number))\n")
+    if let effective {
+        writeOutput("Lauf: größte Kante \(rangeText(effective.edges)) | Worker: \(effective.workers.formatted(.number))"
+            + " | Bereichsgröße: \(effective.rangeSize.formatted(.number))\n")
+    } else {
+        writeOutput("Lauf: größte Kante \(edges)\(minEdge) | Worker: \(profile.run.workers.formatted(.number)) | Bereichsgröße: \(profile.run.rangeSize.formatted(.number))\n")
+    }
     writeOutput("Add-ons: \(onOff(profile.addOns.enabled))"
         + " | allgemein: \(AddOnCatalog.summary(AddOnCatalog.general, in: profile.addOns))"
         + " | Suchweg: \(AddOnCatalog.summary(AddOnCatalog.path, in: profile.addOns))\n")
     if let hint = CapabilityText.ineffectiveHint(profile) {
         writeOutput("Hinweis: \(hint)\n")
     }
+    writeOutput("Rechner: \(SearchRun.Host.current.summary)\n")
+}
+
+/// Rechenzeit der Bereiche eines abgelegten Laufs als Zeile für den Endblock.
+/// - Parameters:
+///   - run: Abgeschlossener Lauf.
+///   - store: Ablage des Laufs.
+/// - Returns: Zeile oder nil ohne erfasste Zeiten.
+private func rangeTimesLine(_ run: SearchRun, store: SQLiteStore) -> String? {
+    guard let times = try? store.rangeTimes(run: run.id) else { return nil }
+    let style = RunDurationFormat.style
+    return "Rechenzeit der Bereiche: \(times.count.formatted(.number)) Bereiche"
+        + " | Summe \(Duration.seconds(times.total).formatted(style))"
+        + " | längster \(Duration.seconds(times.longest).formatted(style))"
 }
 
 /// Gruppierte Kurzhilfe der Argumente.
 private let usage = """
     Verwendung: eulerziegel [Optionen] | --profile <Datei.json> [Ausgabe- und Add-on-Optionen]
-      Suchweg:              --algo \(BrickSearchAlgorithm.allCases.map(\.rawValue).joined(separator: "|"))  --mode \(BrickSearchMode.allCases.map(\.rawValue).joined(separator: "|"))
-                            (Standard \(BrickSearchConfiguration.defaultAlgorithm.rawValue)/\(BrickSearchConfiguration.defaultMode.rawValue); ohne --mode der bevorzugte Weg: \(BrickSearchAlgorithm.allCases.map { "\($0.rawValue) \($0.preferredMode.rawValue)" }.joined(separator: ", ")))
+      Suchweg:              --algo \(EulerCore.Algorithm.allCases.map(\.rawValue).joined(separator: "|"))  --mode \(EulerCore.Mode.allCases.map(\.rawValue).joined(separator: "|"))
+                            (Standard \(EulerCore.Configuration.defaultAlgorithm.rawValue)/\(EulerCore.Configuration.defaultMode.rawValue); ohne --mode der bevorzugte Weg: \(EulerCore.Algorithm.allCases.map { "\($0.rawValue) \($0.preferredMode.rawValue)" }.joined(separator: ", ")))
                             --option <Achse>=<Wert> (mehrfach; Achsen je Suchweg: --capabilities)
       Lauf:                 --ranges <von>-<bis>,… (Bereiche der größten Kante a, z. B. 1-1000000)
                             --min-edge <Int> (kleinste Kante c, Standard 1; bildet eine eigene Reihe)
@@ -106,12 +149,18 @@ private let usage = """
       Ablage:               --store [<Datei.sqlite>] (primitive Ziegel ablegen, nur fehlende Bereiche rechnen;
                             ohne Pfad die zentrale Datenbank ~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite bzw. $\(StoreLocation.environmentKey))
                             --check <id|Name> (Reihe mit dem Suchweg der Suchargumente nachrechnen und vergleichen)
+                            --recheck (mit --check auch bestandene Bereiche erneut prüfen, z. B. für Wiederholungsmessungen)
                             --series (Reihen der Ablage auflisten)
       Add-ons allgemein:    --add-ons on|off  \(AddOnCatalog.helpLine(AddOnCatalog.general))
       Add-ons des Suchwegs: \(AddOnCatalog.helpLine(AddOnCatalog.path))
-      Ausgabe:              --all  --help  --capabilities (Fähigkeiten je Suchweg)
+      Ausgabe:              --all  --help  --version  --capabilities (Fähigkeiten je Suchweg)
 
     """
+
+/// Version des Core mit Git-Stand des Builds, z. B. `eulerziegel 0.8.0 (12), v0.8.0-3-g1234abcd5678`.
+private var versionLine: String {
+    "eulerziegel \(EulerCore.version)" + (EulerCore.gitRevision.map { ", \($0)" } ?? "")
+}
 
 private func writeOutput(_ message: String) {
     FileHandle.standardOutput.write(Data(message.utf8))
@@ -130,7 +179,7 @@ private func rangeText(_ range: ClosedRange<Edge>) -> String {
 private func listSeries(_ options: CLIOptions) -> Int {
     do {
         let url = try StoreLocation.resolve(path: options.storePath)
-        let store = try BrickStoreSQLite(url: url)
+        let store = try SQLiteStore(url: url)
         let series = try store.series()
         writeOutput("Ablage: \(url.path)\n")
         guard !series.isEmpty else {
@@ -154,7 +203,7 @@ private actor CheckTally {
     private(set) var matched = 0
     private(set) var mismatched = 0
 
-    func accept(_ check: BrickSearchCheck) {
+    func accept(_ check: EulerCore.Check) {
         guard !check.isMatch else {
             matched += 1
             return
@@ -181,16 +230,19 @@ private func runCheck(_ options: CLIOptions) async -> Int {
     let check: StoredCheck
     do {
         let url = try StoreLocation.resolve(path: options.storePath)
-        check = try StoredCheck(store: try BrickStoreSQLite(url: url), reference: options.checkSeries ?? "",
-                                checker: options.configuration,
+        check = try StoredCheck(store: try SQLiteStore(url: url), reference: options.checkSeries ?? "",
+                                checker: options.configuration, recheck: options.recheck,
                                 within: options.hasExplicitRange ? options.configuration.selection : nil)
         writeOutput("Prüflauf startet\n")
-        writeSettings(options)
+        writeSettings(options, effective: check.configuration)
         writeOutput("Ablage: \(url.path)\n")
         let span = check.configuration.map { " (\(rangeText($0.edges)))" } ?? ""
         writeOutput("Geprüfte Reihe: \(check.series.id) | \(check.series.name) | zu prüfen: \(check.ranges.count.formatted(.number)) Bereiche\(span)\n")
         if check.isSelfCheck {
             writeOutput("Hinweis: Prüfverfahren entspricht der Reihe; keine unabhängige Prüfung.\n")
+        }
+        if !check.partiallyCovered.isEmpty {
+            writeOutput("Hinweis: \(check.partiallyCovered.count.formatted(.number)) Bereiche nur teilweise in der Auswahl – übersprungen\n")
         }
     } catch {
         writeError("Fehler: \(error.localizedDescription)\n")
@@ -202,7 +254,7 @@ private func runCheck(_ options: CLIOptions) async -> Int {
     }
     writeOutput("\n")
     let tally = CheckTally()
-    let phaseProgress = options.profile.collectsProgress ? BrickSearchProgress(configuration: configuration) : nil
+    let phaseProgress = options.profile.collectsProgress ? EulerCore.Progress(configuration: configuration) : nil
     let addOns = options.profile.coreAddOns(progress: phaseProgress)
     let task = Task {
         try await check.run(profileName: options.profile.name, addOns: addOns) { await tally.accept($0) }
@@ -221,6 +273,7 @@ private func runCheck(_ options: CLIOptions) async -> Int {
         if let seconds = run?.seconds {
             writeOutput("Dauer: \(Duration.seconds(seconds).formatted(RunDurationFormat.style))\n")
         }
+        if let run, let line = rangeTimesLine(run, store: check.store) { writeOutput(line + "\n") }
         return await tally.mismatched == 0 ? 0 : 1
     } catch is CancellationError {
         writeOutput("\nPrüfung abgebrochen; \(await tally.summary())\n")
@@ -237,7 +290,11 @@ struct CLIController {
     static func run() async -> Int {
         let arguments = Array(CommandLine.arguments.dropFirst())
         if arguments.contains("--help") {
-            writeOutput(usage)
+            writeOutput(versionLine + "\n" + usage)
+            return 0
+        }
+        if arguments.contains("--version") {
+            writeOutput(versionLine + "\n")
             return 0
         }
         if arguments.contains("--capabilities") {
@@ -281,27 +338,28 @@ struct CLIController {
         let progress = CLIProgress(options: options)
         let previousHandler = signal(SIGINT, SIG_IGN)
         let interrupt = DispatchSource.makeSignalSource(signal: SIGINT, queue: .global())
-        let search = Task {
+        let search = Task { () async throws -> [String] in
             // Mit Ablage nur die fehlenden Bereiche; der Fortschritt zählt dann genau diese.
             let configuration = storedSearch?.remaining ?? options.configuration
-            let phaseProgress = options.profile.collectsProgress ? BrickSearchProgress(configuration: configuration) : nil
+            let phaseProgress = options.profile.collectsProgress ? EulerCore.Progress(configuration: configuration) : nil
             if let phaseProgress { await progress.setProgress(phaseProgress) }
             let addOns = options.profile.coreAddOns(progress: phaseProgress)
             if let stored = storedSearch {
-                try await stored.run(profileName: options.profile.name, addOns: addOns) { batch in
+                let run = try await stored.run(profileName: options.profile.name, addOns: addOns) { batch in
                     await progress.accept(batch)
                 }
                 let series = stored.configuration.contract.series
                 let total = try stored.store.bricks(series: series).count
                 let ranges = try stored.store.ranges(series: series).count
-                writeOutput("Ablage: \(total.formatted(.number)) primitive Ziegel in \(ranges.formatted(.number)) Bereichen der Reihe\n")
-                return
+                let footer = ["Ablage: \(total.formatted(.number)) primitive Ziegel in \(ranges.formatted(.number)) Bereichen der Reihe"]
+                return footer + (run.flatMap { rangeTimesLine($0, store: stored.store) }.map { [$0] } ?? [])
             }
             for try await batch in EulerCore.batches(configuration, addOns: addOns) {
                 try Task.checkCancellation()
                 await progress.accept(batch)
             }
             try Task.checkCancellation()
+            return []
         }
         interrupt.setEventHandler { search.cancel() }
         interrupt.resume()
@@ -319,11 +377,11 @@ struct CLIController {
         }
 
         do {
-            try await search.value
+            let footer = try await search.value
             timer.cancel()
             await timer.value
             if options.profile.collectsProgress { await progress.status() }
-            await progress.finish(incomplete: false)
+            await progress.finish(incomplete: false, footer: footer)
             return 0
         } catch is CancellationError {
             timer.cancel()

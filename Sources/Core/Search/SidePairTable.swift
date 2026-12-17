@@ -1,3 +1,10 @@
+/// Legt fest, wie Speicher für eine Partnerzeile reserviert wird.
+protocol SidePairReservation {
+    /// Darf die Kapazität ändern, muss Inhalt und Reihenfolge erhalten.
+    /// - Parameter row: Gerade oder ungerade Partnerzeile vor dem nächsten Eintrag.
+    func reserve(_ row: inout [Side])
+}
+
 /// Seitenpaartabelle eines Suchbereichs mit den daraus gefundenen primitiven Ziegeln.
 ///
 /// Gemeinsames Gerüst aller SidePairs-Suchwege: Die Paarquelle trägt jedes Seitenpaar
@@ -28,13 +35,12 @@ struct SidePairTable {
         even = [[Side]](repeating: [], count: range.count)
     }
 
-    /// Ergänzt ein Seitenpaar und prüft es gegen die passende Unterzeile; die
-    /// Zeilenvorbereitung übernehmen die Hooks.
+    /// Prüft ein Seitenpaar gegen die passende Unterzeile und trägt es ein.
     /// - Parameters:
     ///   - pair: Gültiges Seitenpaar ohne Kathete `≡ 2 (mod 4)`, größere Kathete im Bereich.
-    ///   - hooks: Add-ons des Suchwegs.
+    ///   - reservation: Speicherreservierung vor dem Eintragen des Partners.
     @inline(__always)
-    mutating func add<H: SearchHooks>(_ pair: LegPair, hooks: H) {
+    mutating func add(_ pair: LegPair, reservation: some SidePairReservation) {
         let index = pair.high.value - firstEdge
         count += 1
         let lowIsOdd = pair.low.value & 1 == 1
@@ -45,10 +51,10 @@ struct SidePairTable {
             check(pair, against: odd[index])
         }
         if lowIsOdd {
-            hooks.reserve(&odd[index])
+            reservation.reserve(&odd[index])
             odd[index].append(pair.low)
         } else {
-            hooks.reserve(&even[index])
+            reservation.reserve(&even[index])
             even[index].append(pair.low)
         }
     }

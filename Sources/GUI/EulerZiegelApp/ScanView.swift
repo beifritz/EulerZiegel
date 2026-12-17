@@ -5,12 +5,14 @@ import UniformTypeIdentifiers
 /// Suchoberfläche mit gemeinsamem JSON-Profil für CLI und GUI.
 struct ScanView: View {
     @Bindable var viewModel: ScanViewModel
+    let storeViewModel: StoreViewModel
     @State private var isImporting = false
     @State private var isExporting = false
     @State private var exportItem: ProfileExport?
+    @State private var layout = ScanPaneLayout()
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("EulerZiegel")
                     .font(.title)
@@ -29,38 +31,38 @@ struct ScanView: View {
                 #endif
             }
 
-            ProfileEditor(viewModel: viewModel)
-                .disabled(viewModel.isScanning)
-
-            HStack {
-                Button("Profil laden…") { isImporting = true }
-                Button("Profil speichern…") {
-                    do {
-                        exportItem = ProfileExport(data: try RunProfileStore.encode(viewModel.makeProfile()))
-                        isExporting = true
-                    } catch {
-                        viewModel.errorMessage = error.localizedDescription
+            GeometryReader { geometry in
+                let height = geometry.size.height
+                VStack(spacing: 0) {
+                    ForEach(ScanPane.allCases, id: \.self) { pane in
+                        paneHeader(pane)
+                        paneContent(pane)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                            .frame(height: layout.height(of: pane, in: height))
+                            .clipped()
+                            .allowsHitTesting(layout.isOpen(pane))
+                            .accessibilityHidden(!layout.isOpen(pane))
+                        if pane != .bricks {
+                            separator(after: pane, height: height)
+                        }
                     }
+                    Spacer(minLength: 0)
                 }
-            }
-            .disabled(viewModel.isScanning)
-
-            Divider()
-            ScanStatus(viewModel: viewModel)
-
-            BrickResultsTable(viewModel: viewModel)
-            if let brick = viewModel.selectedBrick {
-                BrickDetails(row: BrickRow(brick: brick))
             }
 
             Button(viewModel.isScanning ? "Stop" : "Scan") {
                 if viewModel.isScanning {
                     viewModel.stop()
                 } else {
-                    viewModel.scan()
+                    if viewModel.storesResults {
+                        viewModel.scan(store: storeViewModel)
+                    } else {
+                        viewModel.scan()
+                    }
                 }
             }
             .buttonStyle(.borderedProminent)
+            .disabled(!viewModel.isScanning && viewModel.storesResults && storeViewModel.isLoading)
         }
         .padding()
         .frame(minWidth: 480, minHeight: 560)
@@ -80,13 +82,185 @@ struct ScanView: View {
                 viewModel.errorMessage = error.localizedDescription
             }
         }
-        .alert("Profil konnte nicht verwendet werden", isPresented: Binding(
+        .alert("Fehler beim Scan oder bei der Profilverwaltung", isPresented: Binding(
             get: { viewModel.errorMessage != nil },
             set: { if !$0 { viewModel.errorMessage = nil } }
         )) {
             Button("OK", role: .cancel) { viewModel.errorMessage = nil }
         } message: {
             Text(viewModel.errorMessage ?? "")
+        }
+    }
+
+    private func paneHeader(_ pane: ScanPane) -> some View {
+        HStack {
+            Button {
+                layout.toggle(pane)
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: layout.isOpen(pane) ? "chevron.down" : "chevron.right")
+                        .frame(width: 14)
+                    Text(pane.title).font(.headline)
+                    Spacer()
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(layout.isOpen(pane) ? Text("Ausgeklappt") : Text("Eingeklappt"))
+            if pane == .profile && layout.isOpen(pane) {
+                profileActions
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(height: ScanPaneLayout.headerHeight)
+        .background(.quaternary, in: RoundedRectangle(cornerRadius: 7))
+    }
+
+    private var profileActions: some View {
+        HStack {
+            Button("Profil laden…") { isImporting = true }
+            Button("Profil speichern…") {
+                do {
+                    exportItem = ProfileExport(data: try RunProfileStore.encode(viewModel.makeProfile()))
+                    isExporting = true
+                } catch {
+                    viewModel.errorMessage = error.localizedDescription
+                }
+            }
+        }
+        .disabled(viewModel.isScanning)
+    }
+
+    @ViewBuilder
+    private func paneContent(_ pane: ScanPane) -> some View {
+        switch pane {
+        case .profile:
+            ProfileEditor(viewModel: viewModel, storeURL: storeViewModel.storeURL)
+                .disabled(viewModel.isScanning)
+        case .core:
+            ScrollView {
+                ScanStatus(viewModel: viewModel)
+                    .padding(10)
+            }
+        case .bricks:
+            HStack(alignment: .top, spacing: 12) {
+                BrickResultsTable(
+                    rows: viewModel.rows,
+                    selectedBrick: $viewModel.selectedBrick,
+                    sortOrder: $viewModel.sortOrder,
+                    isScanning: viewModel.isScanning,
+                    minimumTableHeight: 60
+                )
+                if let brick = viewModel.selectedBrick {
+                    BrickDetails(row: BrickRow(brick: brick))
+                        .frame(maxWidth: 350)
+                }
+            }
+            .padding(.top, 6)
+        }
+    }
+
+    @ViewBuilder
+    private func separator(after pane: ScanPane, height: CGFloat) -> some View {
+        if let next = layout.neighbor(after: pane) {
+            ScanDivider { delta in
+                layout.resize(pane, next, by: delta, in: height)
+            }
+        } else {
+            Color.clear.frame(height: ScanPaneLayout.separatorHeight)
+        }
+    }
+
+}
+
+private enum ScanPane: CaseIterable {
+    case profile, core, bricks
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .profile: "Profil"
+        case .core: "Core"
+        case .bricks: "Ziegelliste"
+        }
+    }
+
+    var minimum: CGFloat {
+        switch self {
+        case .profile, .core: 80
+        case .bricks: 120
+        }
+    }
+}
+
+/// Verteilt die freie Höhe nach Anteilen. Eingeklappte Bereiche behalten ihren Anteil
+/// für das nächste Öffnen, während die übrigen den frei gewordenen Platz nutzen.
+private struct ScanPaneLayout {
+    static let headerHeight: CGFloat = 34
+    static let separatorHeight: CGFloat = 12
+    private var collapsed: Set<ScanPane> = []
+    private var weights: [ScanPane: CGFloat] = [.profile: 0.46, .core: 0.22, .bricks: 0.32]
+
+    func isOpen(_ pane: ScanPane) -> Bool { !collapsed.contains(pane) }
+
+    mutating func toggle(_ pane: ScanPane) {
+        collapsed.formSymmetricDifference([pane])
+    }
+
+    func neighbor(after pane: ScanPane) -> ScanPane? {
+        guard isOpen(pane) else { return nil }
+        return ScanPane.allCases.drop(while: { $0 != pane }).dropFirst().first(where: isOpen)
+    }
+
+    private func scale(in height: CGFloat) -> CGFloat {
+        let open = ScanPane.allCases.filter(isOpen)
+        let available = height - 3 * Self.headerHeight - 2 * Self.separatorHeight
+        let extra = available - open.reduce(0) { $0 + $1.minimum }
+        let total = open.reduce(0) { $0 + weights[$1, default: 0] }
+        return total > 0 ? max(0, extra) / total : 0
+    }
+
+    func height(of pane: ScanPane, in height: CGFloat) -> CGFloat {
+        guard isOpen(pane) else { return 0 }
+        return pane.minimum + weights[pane, default: 0] * scale(in: height)
+    }
+
+    /// Verschiebt ausschließlich die Grenze zwischen zwei offenen Bereichen.
+    mutating func resize(_ upper: ScanPane, _ lower: ScanPane, by delta: CGFloat, in height: CGFloat) {
+        let factor = scale(in: height)
+        guard factor > 0 else { return }
+        let amount = min(weights[lower, default: 0] - 0.001, max(0.001 - weights[upper, default: 0], delta / factor))
+        weights[upper, default: 0] += amount
+        weights[lower, default: 0] -= amount
+    }
+}
+
+/// Relative Mausbewegung im Fenster, unabhängig vom wandernden Trenner.
+private struct ScanDivider: View {
+    let move: (CGFloat) -> Void
+    @State private var previous: CGFloat = 0
+    @State private var hovering = false
+
+    var body: some View {
+        ZStack {
+            Divider()
+            Capsule()
+                .fill(hovering ? Color.accentColor : Color.secondary)
+                .frame(width: 42, height: 4)
+        }
+        .frame(height: ScanPaneLayout.separatorHeight)
+        .contentShape(Rectangle())
+        .onHover { hovering = $0 }
+        .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
+            .onChanged { value in
+                move(value.translation.height - previous)
+                previous = value.translation.height
+            }
+            .onEnded { _ in previous = 0 })
+        .help("Ziehen, um die Bereichshöhe zu ändern")
+        .accessibilityElement()
+        .accessibilityLabel("Bereichshöhe")
+        .accessibilityAdjustableAction { direction in
+            move(direction == .increment ? 24 : -24)
         }
     }
 }
@@ -96,55 +270,13 @@ private struct ScanStatus: View {
     @Bindable var viewModel: ScanViewModel
 
     var body: some View {
-        VStack(spacing: 16) {
-            if let phase = viewModel.phaseProgress, let path = viewModel.progressPath {
-                let preparation = path.preparationPhase
-                if phase.isPreparing {
-                    Text(viewModel.isScanning ? "Vorbereitung: \(preparation)…" : "Vorbereitung nicht abgeschlossen: \(preparation)")
-                } else {
-                    Text("Vorbereitung abgeschlossen: \(preparation)")
-                }
-                Text("Vorbereitung: \(RunDurationFormat.share(phase.preparationDuration, of: phase.elapsed))")
-                if !phase.isPreparing {
-                    if let duration = phase.searchDuration {
-                        Text("\(path.searchPhase): \(phase.searchFraction, format: .percent.precision(.fractionLength(0))) | \(RunDurationFormat.share(duration, of: phase.elapsed))")
-                    }
-                    Text("Bereiche: \(phase.completedRanges) von \(phase.totalRanges) abgeschlossen")
-                }
-            }
-            if viewModel.profile.collectsProgress, let progress = viewModel.progress {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Fortschritt: \(progress, format: .percent.precision(.fractionLength(0))) | Ziegel: \(viewModel.receivedBrickCount, format: .number)")
-                        .monospacedDigit()
-                    ProgressView(value: progress)
-                        .progressViewStyle(.linear)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else if viewModel.profile.collectsProgress && viewModel.isScanning && viewModel.phaseProgress?.isPreparing != true {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Erster Bereich läuft…")
-                    ProgressView()
-                        .progressViewStyle(.linear)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            if viewModel.isScanning || !viewModel.resultDescription.isEmpty {
-                Text("Laufzeit: \(viewModel.elapsed, format: RunDurationFormat.style)")
-                    .monospacedDigit()
-            }
-            Text("Ziegel: \(viewModel.brickCount, format: .number)")
-                .monospacedDigit()
-            if let tripletCount = viewModel.tripletCount {
-                Text("Tripel: \(tripletCount, format: .number)")
-                    .monospacedDigit()
-            }
-            if let statistics = viewModel.filterStatistics, let path = viewModel.progressPath {
-                Text("Filter: \(FilterStatisticsText.summary(statistics, for: path))")
-                    .monospacedDigit()
-                    .textSelection(.enabled)
-            } else if let hint = FilterStatisticsText.unavailableHint(for: viewModel.profile) {
-                Text("Filter: \(hint)")
-                    .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 8) {
+            RunActivityView(expandsProgress: true, snapshot: viewModel.phaseProgress, path: viewModel.progressPath,
+                            isRunning: viewModel.isScanning,
+                            elapsed: viewModel.isScanning || !viewModel.resultDescription.isEmpty ? viewModel.elapsed : nil) {
+                RunActivityRow(label: "Ziegel", value: (viewModel.isScanning ? viewModel.receivedBrickCount : viewModel.brickCount).formatted())
+                RunActivityRow(label: "Tripel", value: viewModel.tripletCount?.formatted() ?? "–")
+                RunActivityRow(label: "Filter", value: filterText)
             }
             if !viewModel.resultDescription.isEmpty {
                 Text(viewModel.resultDescription)
@@ -153,85 +285,59 @@ private struct ScanStatus: View {
             }
         }
     }
-}
 
-/// Zeigt die gefundenen Ziegel mit numerischer Sortierung über die Spaltenköpfe.
-private struct BrickResultsTable: View {
-    @Bindable var viewModel: ScanViewModel
-    @State private var pageIndex = 0
-
-    var body: some View {
-        let page = ResultPage(count: viewModel.rows.count, requestedIndex: pageIndex)
-        VStack {
-            Table(Array(viewModel.rows[page.range]), selection: $viewModel.selectedBrick, sortOrder: $viewModel.sortOrder) {
-            TableColumn("a", value: \BrickRow.a) { row in
-                Text(row.a.formatted()).monospacedDigit()
-            }
-            TableColumn("b", value: \BrickRow.b) { row in
-                Text(row.b.formatted()).monospacedDigit()
-            }
-            TableColumn("c", value: \BrickRow.c) { row in
-                Text(row.c.formatted()).monospacedDigit()
-            }
+    /// Filterstatistik des Suchwegs oder Hinweis, warum sie fehlt.
+    private var filterText: String {
+        if let statistics = viewModel.filterStatistics, let path = viewModel.progressPath {
+            return FilterStatisticsText.summary(statistics, for: path)
         }
-            .frame(minHeight: 180)
-            .overlay {
-                if viewModel.rows.isEmpty && !viewModel.isScanning {
-                    Text("Keine Ergebnisse")
-                        .foregroundStyle(.secondary)
-                        .allowsHitTesting(false)
-                }
-            }
-            if page.pageCount > 1 {
-                HStack {
-                    Button("Erste") { pageIndex = 0 }
-                        .disabled(page.index == 0)
-                    Button("Zurück") { pageIndex = page.index - 1 }
-                        .disabled(page.index == 0)
-                    Text("Seite \(page.index + 1, format: .number) von \(page.pageCount, format: .number)")
-                        .monospacedDigit()
-                    Button("Weiter") { pageIndex = page.index + 1 }
-                        .disabled(page.index + 1 >= page.pageCount)
-                    Button("Letzte") { pageIndex = page.pageCount - 1 }
-                        .disabled(page.index + 1 >= page.pageCount)
-                }
-            }
-        }
-        .onChange(of: pageIndex) { _, _ in viewModel.selectedBrick = nil }
-        .onChange(of: viewModel.sortOrder) { _, _ in pageIndex = 0 }
-        .onChange(of: viewModel.isScanning) { _, scanning in
-            if scanning { pageIndex = 0 }
-        }
+        return FilterStatisticsText.unavailableHint(for: viewModel.profile) ?? "–"
     }
 }
 
-/// Eigenschaften der gewählten Zeile; Diagonalen sind ausdrücklich Näherungen.
-private struct BrickDetails: View {
-    let row: BrickRow
+/// Suchweg und Optionen; gemeinsam für Scan und Prüfverfahren.
+struct SearchPathSection: View {
+    @Binding var search: RunProfile.Search
 
     var body: some View {
-        GroupBox("Ziegeldetails") {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Kanten: \(row.a, format: .number) × \(row.b, format: .number) × \(row.c, format: .number)")
-                    Text("Form a:b:c ≈ 1 : \(row.relativeB.formatted(.number.precision(.fractionLength(6)))) : \(row.relativeC.formatted(.number.precision(.fractionLength(6))))")
-                    Text("Volumen: \(row.volume.formatted(.number.precision(.fractionLength(0))))")
-                    DisclosureGroup("Diagonalen (Näherungswerte)") {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("ab ≈ \(row.faceDiagonalAB.formatted(.number.precision(.fractionLength(6))))")
-                            Text("ac ≈ \(row.faceDiagonalAC.formatted(.number.precision(.fractionLength(6))))")
-                            Text("bc ≈ \(row.faceDiagonalBC.formatted(.number.precision(.fractionLength(6))))")
-                            Text("Raumdiagonale ≈ \(row.spaceDiagonal.formatted(.number.precision(.fractionLength(6))))")
-                            Text("Gerundete Werte belegen keine Ganzzahligkeit.")
-                                .font(.caption)
-                        }
+        Section("Suchweg") {
+            Picker("Algorithmus", selection: $search.algorithm) {
+                ForEach(EulerCore.Algorithm.allCases, id: \.self) { algorithm in
+                    Text(algorithm.title).tag(algorithm)
+                }
+            }
+            // Ausführungsarten ohne Suchweg für das gewählte Verfahren sind gesperrt.
+            Picker("Ausführung", selection: $search.mode) {
+                ForEach(EulerCore.Mode.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
+                        .disabled(EulerCore.Path.find(algorithm: search.algorithm, mode: mode) == nil)
+                }
+            }
+            .pickerStyle(.segmented)
+            // Optionen kommen aus dem Core; jede Achse wird ein eigener Picker.
+            ForEach(search.path?.options ?? []) { axis in
+                Picker(axis.key, selection: optionBinding(axis)) {
+                    ForEach(axis.values, id: \.self) { value in
+                        Text(value).tag(value)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .textSelection(.enabled)
+                .help(axis.summary)
             }
-            .frame(maxHeight: 180)
         }
+        // Optionen gelten je Suchweg; beim Wechsel gelten wieder die Standards.
+        // Ein neues Verfahren startet mit seinem bevorzugten Weg.
+        .onChange(of: search.algorithm) { _, algorithm in
+            search.options = [:]
+            search.mode = algorithm.preferredMode
+        }
+        .onChange(of: search.mode) { search.options = [:] }
+    }
+
+    private func optionBinding(_ axis: EulerCore.OptionAxis) -> Binding<String> {
+        Binding(
+            get: { search.options[axis.key] ?? axis.defaultValue },
+            set: { search.options[axis.key] = $0 == axis.defaultValue ? nil : $0 }
+        )
     }
 }
 
@@ -239,60 +345,97 @@ private struct BrickDetails: View {
 private struct ProfileEditor: View {
     @Bindable var viewModel: ScanViewModel
 
+    let storeURL: URL?
+
     /// Beschreibung des gewählten Suchwegs; nil bei nicht existierender Kombination.
-    private var path: BrickSearchPath? { viewModel.profile.search.path }
+    private var path: EulerCore.Path? { viewModel.profile.search.path }
 
     private var pathName: String {
         CapabilityText.pathName(viewModel.profile.search.algorithm, viewModel.profile.search.mode)
     }
 
     var body: some View {
-        Form {
-            Section("Profil") {
-                TextField("Profilname", text: $viewModel.profile.name)
-                TextField("Notiz", text: $viewModel.profile.note, axis: .vertical)
-                    .lineLimit(2...5)
-            }
-            Section("Suchweg") {
-                Picker("Algorithmus", selection: $viewModel.profile.search.algorithm) {
-                    ForEach(BrickSearchAlgorithm.allCases, id: \.self) { algorithm in
-                        Text(algorithm.title).tag(algorithm)
+        ScrollView {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 540), spacing: 12, alignment: .top)], spacing: 12) {
+                ForEach(sections: sections) { section in
+                    GroupBox {
+                        Form { section.content }
+                            .formStyle(.columns)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(6)
+                    } label: {
+                        section.header
                     }
                 }
-                // Ausführungsarten ohne Suchweg für das gewählte Verfahren sind gesperrt.
-                Picker("Ausführung", selection: $viewModel.profile.search.mode) {
-                    ForEach(BrickSearchMode.allCases, id: \.self) { mode in
-                        Text(mode.title).tag(mode)
-                            .disabled(BrickSearchPath.find(algorithm: viewModel.profile.search.algorithm, mode: mode) == nil)
-                    }
+            }
+            .padding(10)
+        }
+        .textFieldStyle(.roundedBorder)
+    }
+
+    private var sections: some View {
+        Group {
+            Section("Profildaten") {
+                LabeledContent("Profilname") {
+                    TextField("Profilname", text: $viewModel.profile.name).labelsHidden()
                 }
-                .pickerStyle(.segmented)
-                // Optionen kommen aus dem Core; jede Achse wird ein eigener Picker.
-                ForEach(path?.options ?? []) { axis in
-                    Picker(axis.key, selection: optionBinding(axis)) {
-                        ForEach(axis.values, id: \.self) { value in
-                            Text(value).tag(value)
-                        }
-                    }
-                    .help(axis.summary)
+                LabeledContent("Notiz") {
+                    TextField("Notiz", text: $viewModel.profile.note, axis: .vertical)
+                        .labelsHidden()
+                        .lineLimit(2...5)
                 }
             }
-            // Optionen gelten je Suchweg; beim Wechsel gelten wieder die Standards.
-            // Ein neues Verfahren startet mit seinem bevorzugten Weg.
-            .onChange(of: viewModel.profile.search.algorithm) { _, algorithm in
-                viewModel.profile.search.options = [:]
-                viewModel.profile.search.mode = algorithm.preferredMode
-            }
-            .onChange(of: viewModel.profile.search.mode) { viewModel.profile.search.options = [:] }
+            SearchPathSection(search: $viewModel.profile.search)
             Section("Lauf") {
-                // Bereiche der größten Kante a wie bei `--ranges`; ungültige Eingaben werden verworfen.
-                TextField("Bereiche (größte Kante)", value: $viewModel.profile.run.ranges,
-                          format: RunProfile.EdgeRangeListFormat(), prompt: Text("1-1000,5001-6000"))
-                if viewModel.profile.run.minEdge != 1 {
-                    LabeledContent("Kleinste Kante ab", value: viewModel.profile.run.minEdge.formatted(.number))
+                HStack {
+                    Toggle("In Datenbank ablegen", isOn: $viewModel.storesResults)
+                        .disabled(storeURL == nil)
+                    if let storeURL {
+                        Text(storeURL.lastPathComponent).help(storeURL.path)
+                    } else {
+                        Text("Keine Datenbank geöffnet").foregroundStyle(.secondary)
+                    }
                 }
-                TextField("Workerzahl", value: $viewModel.profile.run.workers, format: .number)
-                TextField("Bereichsgröße", value: $viewModel.profile.run.rangeSize, format: .number)
+                LabeledContent("Kleinste Kante ab (c)") {
+                    TextField("Kleinste Kante ab (c)", value: $viewModel.profile.run.minEdge, format: .number)
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 160)
+                }
+                .help("Gilt für alle Bereiche. Eine andere Untergrenze bildet eine eigene Ergebnisreihe.")
+                if let first = viewModel.profile.run.ranges.first,
+                   viewModel.profile.run.minEdge < 1 || viewModel.profile.run.minEdge > first.start {
+                    Text("Die kleinste Kante muss mindestens 1 sein und darf den ersten Bereichsstart nicht überschreiten.")
+                        .foregroundStyle(.secondary)
+                }
+                LabeledContent("Workerzahl") {
+                    TextField("Workerzahl", value: $viewModel.profile.run.workers, format: .number)
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 160)
+                }
+                LabeledContent("Bereichsgröße") {
+                    TextField("Bereichsgröße", value: $viewModel.profile.run.rangeSize, format: .number)
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 160)
+                }
+                HStack {
+                    Button("Lauf abstimmen") {
+                        viewModel.profile.run.suggestParallelism(processors: ProcessInfo.processInfo.activeProcessorCount)
+                    }
+                    .disabled(viewModel.profile.run.batchCount(size: 1) == nil)
+                    .help("Schlägt Workerzahl und Bereichsgröße anhand der Auswahl und der aktiven Prozessorkerne vor.")
+                    Spacer()
+                    if let count = viewModel.profile.run.batchCount(size: viewModel.profile.run.rangeSize),
+                       viewModel.profile.run.workers > 0 {
+                        Text("Pakete: \(count) · Parallel bis zu \(min(count, viewModel.profile.run.workers))")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            Section("Bereiche (größte Kante)") {
+                EdgeRangeEditor(ranges: $viewModel.profile.run.ranges, rangeSize: viewModel.profile.run.rangeSize)
             }
             Section("Add-ons allgemein") {
                 Toggle("Add-ons", isOn: $viewModel.profile.addOns.enabled)
@@ -309,7 +452,6 @@ private struct ProfileEditor: View {
                 }
             }
         }
-        .textFieldStyle(.roundedBorder)
     }
 
     /// Bedienelement eines Add-ons aus dem Katalog: Schalter oder Zahlenfeld.
@@ -319,13 +461,16 @@ private struct ProfileEditor: View {
         case .toggle(let keyPath):
             Toggle(descriptor.guiLabel, isOn: $viewModel.profile.addOns[dynamicMember: keyPath])
         case .count(let keyPath):
-            TextField(descriptor.guiLabel, value: $viewModel.profile.addOns[dynamicMember: keyPath], format: .number)
+            LabeledContent(descriptor.guiLabel) {
+                TextField(descriptor.guiLabel, value: $viewModel.profile.addOns[dynamicMember: keyPath], format: .number)
+                    .labelsHidden()
+            }
         }
     }
 
     /// Wegabhängiges Add-on: nicht unterstützt und aus → deaktiviert; eingeschaltet → Wert bleibt mit Hinweis.
     @ViewBuilder
-    private func pathAddOn<Content: View>(_ addOn: BrickSearchAddOn, isOn: Bool, @ViewBuilder control: () -> Content) -> some View {
+    private func pathAddOn<Content: View>(_ addOn: EulerCore.AddOn, isOn: Bool, @ViewBuilder control: () -> Content) -> some View {
         let supported = path?.addOns.contains(addOn) ?? false
         VStack(alignment: .leading, spacing: 2) {
             control()
@@ -338,13 +483,6 @@ private struct ProfileEditor: View {
         }
     }
 
-    /// Bindung an den Wert einer Achse; ohne Auswahl gilt der Standard.
-    private func optionBinding(_ axis: BrickSearchOptionAxis) -> Binding<String> {
-        Binding(
-            get: { viewModel.profile.search.options[axis.key] ?? axis.defaultValue },
-            set: { viewModel.profile.search.options[axis.key] = $0 == axis.defaultValue ? nil : $0 }
-        )
-    }
 }
 
 /// Übergibt bereits validierte JSON-Daten an den systemeigenen Speicherdialog.
@@ -357,7 +495,8 @@ private struct ProfileExport: Transferable {
 }
 
 #Preview {
-    ScanView(viewModel: ScanViewModel())
+    ScanView(viewModel: ScanViewModel(), storeViewModel: StoreViewModel())
+        .frame(width: 1100, height: 900)
 }
 
 #Preview("Ergebnisse und Details") {
@@ -365,7 +504,8 @@ private struct ProfileExport: Transferable {
         let bricks = [Brick(a: 240, b: 117, c: 44), Brick(a: 480, b: 234, c: 88)].compactMap { $0 }
         await deliver(profile.run.span, bricks, nil, nil)
     })
-    ScanView(viewModel: model)
+    ScanView(viewModel: model, storeViewModel: StoreViewModel())
+        .frame(width: 760, height: 620)
         .task {
             model.scan()
             await model.scanTask?.value

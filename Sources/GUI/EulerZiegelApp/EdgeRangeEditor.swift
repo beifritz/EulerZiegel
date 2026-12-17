@@ -1,0 +1,210 @@
+import SwiftUI
+import EulerZiegelCore
+
+/// Einrasten der Bereichsgrenzen beim Ziehen am Regler.
+enum EdgeRaster: Hashable, CaseIterable {
+    /// Kein Einrasten.
+    case free
+    /// Runde Werte 1, 2, 5 je Dekade.
+    case decades
+    /// Grenzen auf Vielfachen der Bereichsgröße (Start `k·n + 1`, Ende `k·n`).
+    case rangeSize
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .free: "frei"
+        case .decades: "1-2-5"
+        case .rangeSize: "Bereichsgröße"
+        }
+    }
+}
+
+/// Logarithmische Skala größter Kanten von 1 bis `EulerCore.maximumEdge` mit Einrasten.
+enum EdgeScale {
+    static let maximum = EulerCore.maximumEdge
+
+    /// Im Blockraster beginnt die logarithmische Skala mit einem ganzen Block.
+    /// Bei 1-2-5 liegt die Mitte der freien Skala bei rund 30 Prozent.
+    static func position(of edge: EulerZiegelCore.Edge, raster: EdgeRaster, rangeSize: Int) -> Double {
+        let value = Double(max(1, min(edge, maximum)))
+        let size = Double(max(1, min(rangeSize, maximum)))
+        switch raster {
+        case .free: return log(value) / log(Double(maximum))
+        case .decades: return pow(log(value) / log(Double(maximum)), 1.75)
+        case .rangeSize: return log1p((value - 1) / size) / log1p(Double(maximum - 1) / size)
+        }
+    }
+
+    /// Umkehrung der Reglerskala vor dem Einrasten.
+    static func edge(at position: Double, raster: EdgeRaster, rangeSize: Int) -> EulerZiegelCore.Edge {
+        let fraction = min(1, max(0, position))
+        let size = Double(max(1, min(rangeSize, maximum)))
+        let value: Double
+        switch raster {
+        case .free: value = exp(fraction * log(Double(maximum)))
+        case .decades: value = exp(pow(fraction, 1 / 1.75) * log(Double(maximum)))
+        case .rangeSize: value = 1 + size * expm1(fraction * log1p(Double(maximum - 1) / size))
+        }
+        return max(1, min(maximum, Int(value.rounded())))
+    }
+
+    /// Rastet eine Grenze ein.
+    /// - Parameters:
+    ///   - edge: Ungerasterte Kante.
+    ///   - raster: Rasterart.
+    ///   - rangeSize: Bereichsgröße für `.rangeSize`.
+    ///   - isStart: Startgrenze (`k·n + 1`) statt Endgrenze (`k·n`).
+    /// - Returns: Eingerastete Kante zwischen 1 und `maximum`.
+    static func snap(_ edge: EulerZiegelCore.Edge, raster: EdgeRaster, rangeSize: Int, isStart: Bool) -> EulerZiegelCore.Edge {
+        switch raster {
+        case .free:
+            return edge
+        case .decades:
+            // Nächster Wert aus {1, 2, 5}·10^k im logarithmischen Abstand.
+            let target = log(Double(max(1, edge)))
+            // Die Core-Grenze ist der letzte Rastpunkt oberhalb der letzten vollen Dekade.
+            var best = maximum
+            var power: EulerZiegelCore.Edge = 1
+            while power <= maximum {
+                for factor in [1, 2, 5] where power <= maximum / EulerZiegelCore.Edge(factor) {
+                    let candidate = power * EulerZiegelCore.Edge(factor)
+                    if abs(log(Double(candidate)) - target) < abs(log(Double(best)) - target) { best = candidate }
+                }
+                guard power <= maximum / 10 else { break }
+                power *= 10
+            }
+            return best
+        case .rangeSize:
+            let size = max(1, min(rangeSize, maximum))
+            let blocks = max(isStart ? 0 : 1, ((isStart ? edge - 1 : edge) + size / 2) / size)
+            return min(maximum, isStart ? blocks * size + 1 : blocks * size)
+        }
+    }
+}
+
+/// Balken mit zwei Schiebern für Start und Ende eines Bereichs auf logarithmischer Skala.
+struct LogRangeSlider: View {
+    @Binding var range: RunProfile.EdgeRange
+    let raster: EdgeRaster
+    let rangeSize: Int
+
+    @State private var draggingStart: Bool?
+    private let thumb: CGFloat = 16
+
+    var body: some View {
+        GeometryReader { geometry in
+            let width = max(1, geometry.size.width - thumb)
+            let lower = CGFloat(EdgeScale.position(of: range.start, raster: raster, rangeSize: rangeSize)) * width
+            let upper = CGFloat(EdgeScale.position(of: range.end, raster: raster, rangeSize: rangeSize)) * width
+            ZStack(alignment: .leading) {
+                Capsule().fill(.quaternary).frame(height: 4)
+                    .padding(.horizontal, thumb / 2)
+                Capsule().fill(Color.accentColor).frame(width: max(0, upper - lower), height: 4)
+                    .offset(x: lower + thumb / 2)
+                handle(at: lower)
+                handle(at: upper)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 1).onChanged { value in
+                // Die Geste gehört zum festen Balken. Auch überlappende Griffe
+                // lassen sich durch Ziehen nach links bzw. rechts trennen.
+                let origin = value.startLocation.x - thumb / 2
+                let isStart = draggingStart ?? (abs(upper - lower) < 1
+                    ? value.translation.width < 0
+                    : abs(origin - lower) < abs(origin - upper))
+                draggingStart = isStart
+                let position = Double((value.location.x - thumb / 2) / width)
+                let raw = EdgeScale.edge(at: position, raster: raster, rangeSize: rangeSize)
+                let edge = EdgeScale.snap(raw, raster: raster, rangeSize: rangeSize, isStart: isStart)
+                let size = max(1, min(rangeSize, EdgeScale.maximum))
+                if isStart {
+                    let end = max(1, min(range.end, EdgeScale.maximum))
+                    let limit = raster == .rangeSize ? (end - 1) / size * size + 1 : end
+                    range.start = min(edge, limit)
+                } else {
+                    let start = max(1, min(range.start, EdgeScale.maximum))
+                    let limit = raster == .rangeSize ? ((start - 1) / size + 1) * size : start
+                    range.end = min(EdgeScale.maximum, max(edge, limit))
+                }
+            }.onEnded { _ in draggingStart = nil })
+        }
+        .frame(height: 28)
+    }
+
+    private func handle(at x: CGFloat) -> some View {
+        Circle()
+            .fill(.white)
+            .shadow(radius: 1)
+            .frame(width: thumb, height: thumb)
+            .offset(x: x)
+    }
+}
+
+/// Bereichsauswahl des Profils: Liste der Bereiche, Regler und Felder für den gewählten Bereich.
+///
+/// Reihenfolge, Überlappung und Grenzen prüft der Core beim Start wie bei `--ranges`.
+struct EdgeRangeEditor: View {
+    @Binding var ranges: [RunProfile.EdgeRange]
+    let rangeSize: Int
+    @State private var selection = 0
+    @State private var raster: EdgeRaster = .decades
+
+    var body: some View {
+        Picker("Raster", selection: $raster) {
+            ForEach(EdgeRaster.allCases, id: \.self) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        ForEach(ranges.indices, id: \.self) { index in
+            HStack {
+                Image(systemName: index == selection ? "largecircle.fill.circle" : "circle")
+                    .foregroundStyle(index == selection ? Color.accentColor : .secondary)
+                Text("\(ranges[index].start.formatted()) – \(ranges[index].end.formatted())")
+                    .monospacedDigit()
+                Spacer()
+                Text("\(Double(ranges[index].end - ranges[index].start + 1), format: .number.notation(.compactName)) Kanten")
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { selection = index }
+        }
+        if ranges.indices.contains(selection) {
+            LogRangeSlider(range: $ranges[selection], raster: raster, rangeSize: rangeSize)
+            if raster == .rangeSize && ranges[selection].end <= rangeSize {
+                Text("Im ersten Block ist nur Start 1 möglich. Für andere Werte „frei“ wählen oder die Bereichsgröße verkleinern.")
+                    .foregroundStyle(.secondary)
+            }
+            HStack {
+                TextField("Start", value: $ranges[selection].start, format: .number)
+                TextField("Ende", value: $ranges[selection].end, format: .number)
+            }
+        }
+        HStack {
+            Button("Bereich hinzufügen", systemImage: "plus") { add() }
+            Button("Entfernen", systemImage: "minus") { remove() }
+                .disabled(ranges.count <= 1)
+            Spacer()
+            Text("1 … \(EdgeScale.maximum.formatted())").font(.caption).foregroundStyle(.secondary)
+        }
+        // Bereiche auch als Text wie bei `--ranges`; ungültige Eingaben werden verworfen.
+        LabeledContent("Als Text") {
+            TextField("Als Text", value: $ranges, format: RunProfile.EdgeRangeListFormat(), prompt: Text("1-1000,5001-6000"))
+                .labelsHidden()
+        }
+    }
+
+    /// Neuer Bereich direkt hinter dem letzten, eine Bereichsgröße lang.
+    private func add() {
+        let start = min(EdgeScale.maximum, (ranges.map(\.end).max() ?? 0) + 1)
+        let end = min(EdgeScale.maximum, start + max(1, min(rangeSize, EdgeScale.maximum)) - 1)
+        ranges.append(RunProfile.EdgeRange(start: start, end: end))
+        selection = ranges.count - 1
+    }
+
+    private func remove() {
+        guard ranges.count > 1, ranges.indices.contains(selection) else { return }
+        ranges.remove(at: selection)
+        selection = min(selection, ranges.count - 1)
+    }
+}

@@ -90,15 +90,22 @@ ihn mit „(bevorzugt)“.
 | `gaussian` | Partner je Kante paarweise prüfen, ohne Seitenpaartabelle | Partner je Kante aus Gaußschen Zahlen mit gemeinsamer Ziegelsuche |
 
 `--option <Achse>=<Wert>` (mehrfach) wählt die Optionen des Suchwegs. Jedes
-Verfahren hat eigene Achsen; der Core beschreibt sie (`BrickSearchPath`), und
+Verfahren hat eigene Achsen; der Core beschreibt sie (`EulerCore.Path`), und
 `eulerziegel --capabilities` listet sie mit Werten und Standards:
 
 - Euklid: `generator=mn|mn-step|berggren` – primitive Paare per m/n mit Prüfung,
   m/n in Zweierschritten (Parität per Schrittweite) oder Berggren-Baum (ohne ggT).
-- Brute Force: `parity=off|on` (zwei ungerade Kanten überspringen, bei der
+- Brute Force: `lowerBound=off|on` (dynamische Unterkante, Standard `on`),
+  `parity=off|on` (zwei ungerade Kanten überspringen, bei der
   Direktsuche über Schrittweiten), `residues=off|on` (Quadratreste modulo 16).
 - Gauß: `masks=half|all` (eine Maske je Komplementpaar oder alle) und
   `factors=sieve|trial` (segmentiertes Sieb oder Probedivision).
+
+Mit `--algo brute-force --option lowerBound=off` beginnt die Partnersuche
+beim Profilminimum. Die GUI bietet dieselbe Achse unter „Suchweg“ an.
+Profile ohne die Achse verwenden `on`. Beide Werte bilden eigene Ergebnisreihen.
+Frühere Brute-Force-Reihen ohne diese Achse bleiben lesbar und werden durch
+neue Läufe nicht fortgesetzt.
 
 Alle Suchwege melden nur primitive Ziegel (ggT der Kanten 1); jeder Ziegel ist ein
 Vielfaches genau eines primitiven. Wer skalierte Ziegel braucht, bildet sie selbst
@@ -136,9 +143,13 @@ es gibt keinen dauerhaften Cache.
 `--profile` darf mit `--all`, `--add-ons on|off`, `--cancellation on|off`,
 `--progress on|off`, `--triplet-count on|off`, `--filter-stats on|off`,
 `--signposts on|off` und `--side-pair-capacity <zahl>` kombiniert werden. Die Optionen überschreiben für diesen
-Lauf die Profileinstellungen. Nach der Suche zeigt die CLI
-eine sortierte Abschlussliste: ohne `--all` die ersten drei Ziegel, mit `--all`
-alle. Fortschritt, Ziegelzahl und Laufzeit stehen auf stderr und werden etwa
+Lauf die Profileinstellungen. Die CLI gibt vor dem Lauf einen Startblock aus
+(Profil, Suchweg, Lauf, Add-ons, Rechner, bei Ablage Datei, Reihe und Abdeckung) und
+danach einen Endblock mit dem Ergebnis (Ziegelzahl, Tripel, Filter, Dauer, bei Ablage
+Bestand und Rechenzeit der Bereiche) und der sortierten, nummerierten Ziegelliste:
+ohne `--all` die ersten und letzten drei Ziegel, mit `--all` alle. Beim Prüflauf
+zeigt die Zeile „Lauf“ die tatsächlich geprüften Bereiche und die angepasste
+Bereichsgröße. Fortschritt, Ziegelzahl und Laufzeit stehen auf stderr und werden etwa
 sekündlich ausgegeben; jede Zeile zeigt die gerade aktive Phase. Prozentwerte zählen abgeschlossene
 Kantenbereiche, nicht die verbleibende Zeit. Ctrl-C bricht kooperativ ab, gibt empfangene Ergebnisse
 als unvollständig aus und liefert Exitcode 130. Ungültige Argumente oder Profile
@@ -151,12 +162,95 @@ die gespeicherten Einzeleinstellungen bleiben erhalten.
 ### GUI
 
 Im Scheme `EulerZiegelApp` die App starten; `EulerZiegelApp (Release)` startet
-sie mit der optimierten Release-Konfiguration. Profilname, Start, Ende, Workerzahl,
+sie mit der optimierten Release-Konfiguration. In der Seitenleiste ist „Scan“
+vorausgewählt. Die drei Bereiche „Profil“, „Core“ und „Ziegelliste“ teilen sich
+die verfügbare Fensterhöhe. Die Kopfzeile klappt den jeweiligen Bereich ein oder
+aus. Die Griffe zwischen geöffneten Bereichen lassen sich nach oben und unten
+ziehen. „Scan“ und „Stop“ bleiben auch bei eingeklappten Bereichen erreichbar.
+Bei genügend Breite stehen die Profilkarten nebeneinander. Die Auswahl eines
+Ziegels zeigt seine Details rechts neben der Tabelle.
+
+Unten in der Seitenleiste zeigt „Datenbank“ die aktive Datei an. „Öffnen…“
+lädt eine vorhandene `.sqlite`-Datei. „Neu…“ legt eine leere Datenbank unter
+einem freien Dateinamen an. „Schließen“ gibt die Ablage frei und entfernt
+ihre Daten aus der Anzeige. Die Datei bleibt erhalten. Während des Ladens
+oder Speicherns sind diese Aktionen gesperrt.
+„Zuletzt“ öffnet die zuletzt erfolgreich geladene oder neu angelegte Datei
+per Klick. Der Pfad bleibt nach dem Schließen und nach einem Neustart lokal
+gespeichert. Die App startet ohne geöffnete Datenbank.
+Die Tabelle unter „Reihen“ zeigt je Reihe den Namen, die Anzahl der Bereiche, die größte
+abgedeckte Kante, die Anzahl der Ziegel und die Anzahl geprüfter Bereiche.
+Bei einer Reihe ohne abgedeckte Bereiche steht „–“ für die größte Kante.
+
+„Prüfen…“ (Knopf oder Kontextmenü) startet für die gewählte Reihe einen Prüflauf wie
+`--check`. Suchweg, Optionen, Workerzahl, Bereichsgröße und Add-ons übernimmt das Sheet
+beim Öffnen aus dem Scan-Profil; Änderungen im Sheet bleiben dort. „Bestandene Bereiche
+erneut prüfen“ entspricht `--recheck`, „Bereiche einschränken“ (leer = alle) `--ranges`.
+Vor dem Start zeigt das Sheet die Zahl zu prüfender abgelegter Bereiche, nur teilweise
+erfasste Bereiche und ob es eine Selbstprüfung ist. Während des Laufs zeigt es den
+Fortschritt der Batches, danach geprüfte, übereinstimmende und abweichende Bereiche; die
+Tabelle listet nur abweichende Bereiche, die Auswahl einer Zeile zeigt die fehlenden und
+überzähligen Ziegel. Reihe, Recheck und Einschränkung gehören nicht zum JSON-Profil.
+
+Unter „Läufe“ stehen die neuesten Such- und Prüfläufe oben. Die Tabelle zeigt
+Start, Profil, Reihe, Bereich, Dauer in Minuten und Sekunden, Status und Art.
+Die Symbole bedeuten abgeschlossen (✓), abgebrochen (⚠), fehlgeschlagen (✗)
+und laufend (…). Eine fehlende Dauer erscheint als „–“. Nach Auswahl einer
+Zeile lassen sich die Laufdetails unter der Tabelle lesen und kopieren. Sie zeigen
+zusätzlich Worker, Bereichsgröße, geplante Auswahl, Add-ons, Rechner (Build, Mac-Modell,
+Kerne, macOS) und die Rechenzeit der Bereiche (Anzahl, Summe, längster); bei Läufen vor
+Schemaversion 4 erscheinen diese Angaben als „unbekannt“.
+
+Unter „Ziegel“ die gewünschte Reihe auswählen. Ein Klick auf einen Spaltenkopf
+sortiert die gesamte Reihe numerisch. Jede Seite zeigt bis zu 1.000 Ziegel.
+Die Auswahl einer Zeile öffnet dieselben Ziegeldetails wie bei einem Scan.
+
+„DB-Stats“ zeigt Pfad, Schemaversion, Reihen, verschiedene primitive Ziegel,
+Läufe, Prüfläufe und übereinstimmende Prüfbereiche. Jeder Ziegel zählt insgesamt
+einmal, jeder bestätigte Bereich einmal je Reihe. „Neu laden“ aktualisiert
+den Bestand der geöffneten Datenbank.
+
+Die Datenbank bleibt beim Wechsel zu „Scan“ geöffnet. Unter „Lauf“ lässt sich
+„In Datenbank ablegen“ für diese Datei einschalten. Ohne geöffneten Bestand
+bleibt der Schalter deaktiviert. Beim Start der App, nach dem Laden eines Profils
+und beim Wechsel der Datenbank ist er ausgeschaltet. Das JSON-Profil enthält
+diese Einstellung nicht.
+
+Mit Ablage berechnet der Scan nur fehlende Bereiche der gewählten Reihe.
+Fortschritt und Ziegeltabelle beziehen sich auf die neu berechneten Bereiche.
+Ist alles abgedeckt, entsteht kein neuer Lauf. „Stop“ erhält bereits gespeicherte
+Bereiche. Nach dem Lauf aktualisiert die App die Datenbankansichten automatisch.
+Ohne Ablage wird die gesamte Auswahl unabhängig vom Bestand berechnet.
+
+Profilname, Bereiche, Workerzahl,
 Bereichsgröße, Algorithmus und Ausführung (Direkt/SidePairs) sind editierbar.
+Unter „Lauf“ entspricht „Kleinste Kante ab (c)“ der CLI-Option `--min-edge`.
+Der Wert gilt für alle Bereiche, liegt zwischen 1 und dem ersten Bereichsstart
+und wird im Profil gespeichert. Eine andere Untergrenze ergibt eine eigene
+Ergebnisreihe. Die Bereiche der größten Kante bleiben beim Ändern erhalten.
+
+„Lauf abstimmen“ setzt einmalig einen Vorschlag für die aktuelle Auswahl.
+Die App zählt ausgewählte Kanten ohne Lücken und zielt auf vier Pakete je
+aktivem Prozessorkern. Die Paketgröße liegt zwischen 10.000 und 100.000
+Kanten, höchstens so groß wie die Auswahl. Jeder getrennte Bereich beginnt
+ein eigenes Paket. Die vorgeschlagene Workerzahl ist auf die Anzahl der
+Pakete und aktiven Kerne begrenzt. Die Anzeige nennt Paketanzahl und mögliche
+Parallelität. Nach Änderungen kann man den Vorschlag erneut anwenden oder
+beide Werte frei einstellen. Die tatsächliche Laufzeit hängt auch vom Suchweg
+und der Lage der Bereiche ab.
+
+Der Abschnitt „Bereiche (größte Kante)“ listet die Bereiche des Profils; „Bereich
+hinzufügen“ legt einen neuen hinter dem letzten an (eine Bereichsgröße lang),
+„Entfernen“ löscht den gewählten. Für den gewählten Bereich stellt ein logarithmischer
+Regler (1 … größte zulässige Kante) mit zwei Schiebern Start und Ende ein; Felder für
+Start und Ende und ein Textfeld im `--ranges`-Format stehen daneben. Das Raster ist
+umschaltbar: „frei“, „1-2-5“ (runde Werte je Dekade plus größtmögliche Kante, mehr Platz für große Kanten)
+oder „Bereichsgröße“ (logarithmisch nach Blöcken, Start
+`k·n + 1`, Ende `k·n`); es ist Sitzungszustand und nicht Teil des Profils.
 Add-ons, Fortschrittserfassung und Tripelzählung lassen sich im Profil ein- und
 ausschalten; bei ausgeschalteten Add-ons bleiben die Einzeleinstellungen erhalten.
-Das Formular ist in Profil, Suchweg, Lauf, „Add-ons allgemein“ und „Add-ons des
-Suchwegs“ gegliedert; Modus und wegabhängige Add-ons sind nur aktiv, wenn
+Das Formular ist als gruppierte Karten in Profil, Suchweg, Lauf, Bereiche, „Add-ons
+allgemein“ und „Add-ons des Suchwegs“ gegliedert; Modus und wegabhängige Add-ons sind nur aktiv, wenn
 der Suchweg sie unterstützt. Für jede Optionsachse des Suchwegs zeigt der
 Abschnitt „Suchweg“ eine eigene Auswahl; beim Wechsel von Algorithmus oder Modus
 gelten wieder die Standards. „Filterstatistik erfassen“ zeigt im Statusbereich eine Zeile
@@ -177,20 +271,21 @@ Laden/Speichern erhalten. Ladefehler erhalten die bisherigen Werte.
 **Scan** startet die Suche; abgeschlossene Bereiche erscheinen gebündelt und
 laufend in der Tabelle. Bei Stop oder Abschluss werden ausstehende Ziegel übernommen. Während der Vorbereitung zeigt die GUI einen unbestimmten Fortschritt. Danach zeigen
 GUI und CLI den gemeinsamen Arbeitsstand der Suchphase; die Phasennamen liefert
-der Suchweg (`BrickSearchPath.preparationPhase`/`searchPhase`, z. B. „Skalieren und
+der Suchweg (`EulerCore.Path.preparationPhase`/`searchPhase`, z. B. „Skalieren und
 Suchen“ bei Euklid SidePairs). Die Phasenwerte
 mitteln die Anteile aller Bereiche gleichgewichtet, auch noch nicht gestartete Bereiche
 zählen als null. Die Rückmeldungen erfolgen gebündelt aus äußeren Schleifen; die Werte
 sind keine Zeitprognose. Ein vollständig abgeschlossener Bereich zählt separat.
-Nach dem ersten abgeschlossenen Bereich zeigt die GUI den Anteil abgeschlossener Kantenbereiche
-und die Anzahl aller bereits empfangenen Ziegel; der Prozentwert ist keine Zeitprognose.
-Der erreichte Fortschritt bleibt nach Abschluss oder Abbruch sichtbar. Um Zwischenstände
-zu sehen, muss der Suchbereich in mehrere Bereiche aufgeteilt sein. Bei großer
-Bereichsgröße können Aktualisierungen entsprechend spät erscheinen. Die Laufzeit
-wird während der Suche angezeigt und danach festgehalten.
-Vorbereitung und Bereichssuche zeigen zusätzlich ihre verstrichene Zeit und deren
-Anteil an der gesamten Core-Suchlaufzeit. Die Tabellenaufbereitung zählt nicht dazu;
-der Prozentwert beschreibt den Zeitanteil und keine Restzeitprognose.
+Scan und Prüf-Sheet zeigen den Arbeitsstand in derselben Anzeige mit festen Plätzen: ein
+Raster mit je einer Zeile für Vorbereitung und Suche (Status, Fortschritt der Suchphase,
+Dauer, Anteil an der Core-Suchlaufzeit), darunter abgeschlossene Batches und Laufzeit,
+dann der Ergebnisblock – im Scan Ziegel (während des Laufs alle empfangenen), Tripel und
+Filterstatistik, bei der Prüfung geprüfte, übereinstimmende, abweichende und teilweise
+erfasste (übersprungene) Bereiche. Unbekannte Werte zeigen „–“, etwa ohne
+Fortschritts-Add-on. Prozentwerte beschreiben Arbeits- bzw. Zeitanteile, keine
+Restzeitprognose; die Tabellenaufbereitung zählt nicht zur Core-Laufzeit. Der erreichte
+Stand bleibt nach Abschluss oder Abbruch sichtbar. Zwischenstände erscheinen erst, wenn
+die Auswahl in mehrere Batches zerfällt; bei großer Bereichsgröße entsprechend spät.
 **Stop** bricht kooperativ ab; bereits angezeigte Ziegel bleiben als unvollständiges
 Ergebnis erhalten. Ein sofortiger Neustart bleibt gegen verspätete Abschlüsse geschützt.
 Während der Suche sind Bearbeitung und Dateiaktionen gesperrt. Die Tabelle zeigt Kanten a/b/c,
@@ -244,6 +339,7 @@ eulerziegel --ranges 1-10000000 --store                  # rechnet nur 5.000.001
 eulerziegel --algo gaussian --ranges 1-10000000 --store  # zweite Ergebnisreihe in derselben Datenbank
 eulerziegel --series                                # Reihen mit Abdeckung und Prüfstand
 eulerziegel --check 1 --algo gaussian               # Reihe 1 mit Gauß nachrechnen und vergleichen
+eulerziegel --check 1 --algo euclid --workers 4 --recheck  # Selbstprüfung als Wiederholungsmessung
 eulerziegel --ranges 1-500000 --store eigene.sqlite      # eigene Datei statt zentraler Datenbank
 ```
 
@@ -258,8 +354,10 @@ Suchweg, vollständigen Optionen und globaler Untergrenze (z. B.
 fort; ein anderer Suchweg, andere Optionen oder eine andere Untergrenze bilden eine
 neue Reihe. Je Lauf stehen Kennung, Art (`search`/`check`), Profilname, Suchvertrag
 (mit Core-Version), Git-Stand des Builds, Start, Dauer und Status (`running`,
-`finished`, `cancelled`, `failed`) in der Datenbank; jeder Bereich verweist auf seinen
-Lauf. Nach einem Abbruch (Ctrl-C) bleiben gelieferte Bereiche gültig, der nächste
+`finished`, `cancelled`, `failed`) sowie Ausführungsparameter und Rechner in der
+Datenbank; jeder Bereich verweist auf seinen Lauf und trägt seine Rechenzeit. Nach einem
+gespeicherten Lauf gibt die CLI Rechner und Rechenzeit der Bereiche (Anzahl, Summe,
+längster) aus. Nach einem Abbruch (Ctrl-C) bleiben gelieferte Bereiche gültig, der nächste
 Aufruf ergänzt die Lücken. `--store` rechnet nur die
 fehlenden Teile dieser Bereiche. Skalierte Ziegel werden nicht abgelegt.
 
@@ -268,15 +366,20 @@ fehlenden Teile dieser Bereiche. Skalierte Ziegel werden nicht abgelegt.
 vergleicht je Bereich mit dem Bestand. Abgelegt wird nur das Ergebnis (`checks`,
 Abweichungen in `check_differences`), nicht die Funde des Prüfverfahrens. Geprüft
 werden Bereiche ohne bestandene Prüfung durch dasselbe Verfahren mit denselben
-Optionen; `--ranges` begrenzt sie auf ganz darin liegende Bereiche, ohne Angabe
-gelten alle. Die kleinste Kante stammt von der Reihe, ein
+Optionen; `--recheck` prüft auch bereits bestandene Bereiche erneut, etwa um eine
+Selbstprüfung mit anderer Workerzahl als Wiederholungsmessung zu nutzen. `--ranges`
+begrenzt sie auf ganz darin liegende abgelegte Bereiche, ohne Angabe gelten alle; nur
+teilweise erfasste meldet die CLI als übersprungen. Worker und `--range-size` gelten für
+die Batches des Prüfers: Große abgelegte Bereiche werden zerlegt und nach dem letzten
+Batch verglichen; die abgelegte Prüfdauer ist die Summe der Batch-Rechenzeiten. Die
+kleinste Kante stammt von der Reihe, ein
 abweichendes `--min-edge` ist ein Fehler. Prüft das Verfahren seine eigene
 Reihe, weist die CLI darauf hin (keine unabhängige Prüfung). Ausgabe je abweichendem
 Bereich mit den Ziegeln, Zusammenfassung `Prüfung: X Bereiche, Y übereinstimmend,
 Z abweichend`; Exit-Code 1 bei Abweichung. Abgebrochene Prüfläufe lassen sich
 fortsetzen.
 
-Schema (Version 3 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
+Schema (Version 4 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
 Spaltennamen und Typen auch für MariaDB gewählt, Fremdschlüssel aktiv). Dateien der
 früheren Einzelablage (Schema 1 und 2) werden abgelehnt und neu gerechnet:
 
@@ -284,14 +387,15 @@ früheren Einzelablage (Schema 1 und 2) werden abgelehnt und neu gerechnet:
 |---|---|
 | `meta(key, value)` | Angaben zur Datenbank |
 | `series(id, name, path, options, lower_edge)` | Ergebnisreihen |
-| `runs(id, kind, series_id, path, options, lower_edge, upper_edge, profile_name, core_version, git_revision, started_at, seconds, status)` | Such- und Prüfläufe; bei `check` ist `series_id` die geprüfte Reihe, der Vertrag der des Prüfers |
-| `ranges(series_id, start_edge, end_edge, run_id)` | abgeschlossene Bereiche größter Kanten je Reihe |
+| `runs(id, kind, series_id, path, options, lower_edge, upper_edge, profile_name, core_version, git_revision, started_at, seconds, status, workers, range_size, selection, add_ons, build, host_model, host_cores, os_version)` | Such- und Prüfläufe; bei `check` ist `series_id` die geprüfte Reihe, der Vertrag der des Prüfers. Ausführungsparameter (geplante Auswahl, z. B. `1...500,1001...2000`; Add-ons, z. B. `cancellation,sidePairCapacity=8`) sowie Build und Rechner; NULL bei Läufen vor Schemaversion 4 |
+| `ranges(series_id, start_edge, end_edge, run_id, seconds)` | abgeschlossene Bereiche größter Kanten je Reihe; `seconds` ist die Rechenzeit im Worker (`EulerCore.Batch.elapsed`) |
 | `bricks(a, b, c)` | primitive Ziegel, `a > b > c`, jeder einmal |
 | `findings(series_id, a, b, c, range_start)` | Funde: welche Reihe welchen Ziegel in welchem Bereich gefunden hat |
-| `checks(id, run_id, series_id, start_edge, end_edge, result, stored, missing, extra)` | Prüfergebnis je Bereich (`matched`/`mismatch`) |
+| `checks(id, run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds)` | Prüfergebnis je Bereich (`matched`/`mismatch`) mit Rechenzeit des Prüfverfahrens |
 | `check_differences(check_id, a, b, c, kind)` | vom Prüfer zusätzlich gefunden (`missing`) bzw. nur im Bestand (`extra`) |
 
-Jeder Bereich bzw. Prüfbereich wird in einer Transaktion geschrieben. Im WAL-Modus
+Schemaversion 3 wird beim Öffnen auf 4 migriert; die neuen Spalten bleiben bei älteren
+Läufen NULL (unbekannt). Jeder Bereich bzw. Prüfbereich wird in einer Transaktion geschrieben. Im WAL-Modus
 können Datenbankbetrachter während eines Laufs lesen. Beim Öffnen prüft die Ablage
 Kennung und Schemaversion, Reihennamen, Läufe passend zu ihrer Reihe, überlappende
 Bereiche je Reihe, Funde außerhalb ihres Bereichs, Prüfungen passend zu Bereich und
@@ -299,12 +403,12 @@ Prüflauf, fehlende Verweise und ob jeder Ziegel ein primitiver Euler-Ziegel ist
 Änderungen von Hand, die diese Regeln verletzen, werden so erkannt.
 
 Der Core liefert dafür nur Suchvertrag, Reihenname, Abdeckung und Vergleich
-(`BrickSearchContract.series`, `BrickSearchCoverage`, `BrickSearchCheck`,
-`BrickSearchConfiguration.remaining(after:)`). Die Ablage-Protokolle
-(`BrickSearchStore`, `BrickSearchCheckStore`), die Laufdaten (`BrickSearchRun`), die
-SQLite-Ablage (`BrickStoreSQLite`, über das in macOS enthaltene `SQLite3`), der
+(`EulerCore.Contract.series`, `EulerCore.Coverage`, `EulerCore.Check`,
+`EulerCore.Configuration.remaining(after:)`). Die Ablage-Protokolle
+(`SearchStore`, `CheckStore`), die Laufdaten (`SearchRun`), die
+SQLite-Ablage (`SQLiteStore`, über das in macOS enthaltene `SQLite3`), der
 Ablageort (`StoreLocation`) und die gemeinsamen Abläufe (`StoredSearch`, `StoredCheck`)
-liegen in `Sources/Configuration`. Weitere Speichertechniken, etwa
+liegen in `Sources/Storage`. Weitere Speichertechniken, etwa
 MariaDB, setzen dasselbe Protokoll um.
 
 Den Git-Stand (`EulerCore.gitRevision`, z. B. `v0.2.2-119-gbd00f6dabe52-dirty`) schreibt
@@ -344,19 +448,19 @@ Unbekannte Felder in einem Block, etwa Tippfehler oder Felder früherer Formate,
 werden mit einer Fehlermeldung abgelehnt, die die erlaubten Felder nennt.
 
 Welche Optionen und wegabhängigen Add-ons ein Suchweg hat, beschreibt der Core
-(`BrickSearchPath.all`); die Fähigkeiten folgen aus den Protokollen der
+(`EulerCore.Path.all`); die Fähigkeiten folgen aus den Protokollen der
 Suchweg-Typen. `eulerziegel --capabilities` gibt sie aus:
 
 | Suchweg | Optionen | primitiv | tripletCount | sidePairCapacity | filterStatistics |
 | --- | --- | --- | --- | --- | --- |
 | euclid/direct | generator=mn/mn-step/berggren | Filter | ja | – | – |
 | euclid/side-pairs (bevorzugt) | generator=mn/mn-step/berggren | schnell | ja | ja | ja |
-| brute-force/direct | parity=off/on, residues=off/on | Filter | – | – | ja |
-| brute-force/side-pairs (bevorzugt) | parity=off/on, residues=off/on | Filter | ja | ja | ja |
+| brute-force/direct | lowerBound=off/on, parity=off/on, residues=off/on | Filter | – | – | ja |
+| brute-force/side-pairs (bevorzugt) | lowerBound=off/on, parity=off/on, residues=off/on | Filter | ja | ja | ja |
 | gaussian/direct (bevorzugt) | masks=half/all, factors=sieve/trial | schnell | ja | – | ja |
 | gaussian/side-pairs | masks=half/all, factors=sieve/trial | schnell | ja | ja | ja |
 
-Standardwerte: `factors=sieve, generator=mn, masks=half, parity=off, residues=off`.
+Standardwerte: `factors=sieve, generator=mn, lowerBound=on, masks=half, parity=off, residues=off`.
 
 `addOns.general` gilt für alle Suchwege. Eine nicht unterstützte Option ist ein
 Fehler (Suchvertrag); ein eingeschaltetes, aber nicht unterstütztes Add-on ist
@@ -378,11 +482,17 @@ wirkungslos: Das Profil bleibt gültig, CLI und GUI zeigen „wirkungslos bei �
   bzw. unter der Untergrenze, Paarprüfungen der dritten Flächendiagonale und Treffer;
   kostet etwa 10 %. Euklid und Brute Force SidePairs zählen zusätzlich Paarprüfungen
   und Treffer der Seitenpaartabelle.
+  Bei Brute Force zählen alle Kandidaten ab dem Profilminimum. „Unterkante“
+  zählt die vor der Paritätsprüfung übersprungenen Partner. Direkt gilt das für
+  die b-Schleife und jede erreichte c-Schleife. Die Summe aus Unterkante,
+  Parität, Residuen und Quadratprüfungen ergibt die Kandidatenzahl. Für eine
+  ganzzahlige Diagonale muss das Quadrat der Partnerkante größer als das Doppelte
+  der größten Kante sein. Eine höhere Vorgabe durch `minEdge` bleibt wirksam.
   Die laufende CLI-Zeile zeigt Kandidaten oder Paarprüfungen mit den jeweiligen Treffern.
   Bei Brute Force SidePairs bezeichnet „Treffer“ ganzzahlige Flächendiagonalen,
   „Ziegel“ die gemeldeten primitiven Ziegel. Bei Euklid SidePairs zählt die
   Primitivgruppe übersprungene Skalierungen. Die Anzeige folgt den Zählergruppen
-  des gestarteten Suchwegs (`BrickSearchPath.filterGroups`).
+  des gestarteten Suchwegs (`EulerCore.Path.filterGroups`).
   Die Abschlusszeile weist zusätzlich übersprungene Kanten und Paare,
   durch Paritätsaufteilung gesparte Prüfungen und wegen ggT > 1 verworfene Treffer aus,
   sofern solche Einsparungen oder Ablehnungen auftreten.
@@ -393,7 +503,9 @@ wirkungslos: Das Profil bleibt gültig, CLI und GUI zeigen „wirkungslos bei �
 Die CLI-Optionen `--add-ons`, `--cancellation`, `--progress`, `--signposts`,
 `--triplet-count`, `--filter-stats` (je `on|off`) und `--side-pair-capacity <zahl>`
 überschreiben die Profilwerte; `--help` zeigt sie nach Suchweg, Lauf und Add-ons
-gruppiert.
+gruppiert und beginnt mit der Versionszeile. `--version` gibt nur diese aus:
+Core-Version mit Build und Git-Stand des Builds, z. B.
+`eulerziegel 0.8.0 (12), v0.8.0-3-g1234abcd5678`.
 Der Core prüft Grenzen und erlaubte
 Kombinationen; die Profilschicht prüft zusätzlich Format und Namen.
 
@@ -407,8 +519,9 @@ Bereichsgröße 100.000. `CLI-Release/Compare.json` nutzt Brute Force direkt bis
 Golden vergleichbar. Laufzeiten nur mit Release-Builds vergleichen; die Profile unter
 `CLI-Debug` dienen der Prüfung, nicht der Messung.
 Optionale Felder dürfen fehlen; beim Speichern werden ihre Defaults ausgegeben.
-`Sources/Configuration` enthält Dateiformat und Dateiverwaltung und wird
-von CLI, GUI und Tests geteilt; diese Quellen gehören nicht zum Core-Framework.
+`Sources/Configuration` enthält Dateiformat und Dateiverwaltung, `Sources/Storage` die
+Ergebnisablage. Beide nutzen den Core unabhängig voneinander, werden von CLI, GUI und
+Tests geteilt und gehören nicht zum Core-Framework.
 
 ## Quellstruktur
 
@@ -425,7 +538,8 @@ Sources/
 │   └── Math/    Gemeinsame Zahlentheorie: LegPair, Side, MathHelpers, SegmentedFactorSieve
 ├── CLI/        Kommandozeilenbedienung
 ├── GUI/        SwiftUI-Oberfläche und Ansichtsmodell
-└── Configuration/  Gemeinsame JSON-Profile und SQLite-Ergebnisablage für CLI und GUI
+├── Configuration/  Gemeinsame JSON-Profile und Darstellungshilfen für CLI und GUI
+└── Storage/        SQLite-Ergebnisablage, Laufdaten und gespeicherte Such-/Prüfläufe
 Tests/
 ├── UnitTests/         Target EulerZiegelCoreTests (Swift Testing)
 └── PerformanceTests/  Target EulerZiegelPerformanceTests (XCTest-Messungen)
@@ -435,7 +549,7 @@ Die sechs Suchwege sind nach Algorithmus und Modus benannt: `EuclidDirectSearch`
 `EuclidSidePairSearch`, `BruteForceDirectSearch`, `BruteForceSidePairSearch`,
 `GaussianDirectSearch` und `GaussianSidePairSearch`. Jeder Suchweg ist ein Typ, der
 `SearchPath` erfüllt; Fähigkeiten, Optionsachsen und Phasennamen für Fortschrittsanzeigen
-beschreibt er selbst, `BrickSearchPath` veröffentlicht sie für CLI, GUI und Profil.
+beschreibt er selbst, `EulerCore.Path` veröffentlicht sie für CLI, GUI und Profil.
 Die Seitenpaarsuchen teilen die `SidePairTable`: Je Verfahren erzeugt der Suchweg die
 Paare, `SidePairTable.add` trägt sie getrennt nach ungeraden und geraden Partnern ein und
 prüft beim Eintragen nur gegen die Partner, mit denen genau eine Kante ungerade ist.
@@ -446,7 +560,7 @@ vorab ausgeführt. `batches` liefert die Ergebnisse bereichsweise.
 
 Ein `Brick` prüft bei öffentlicher Initialisierung Kantengrenzen und seine drei Flächen.
 Kantengrenzen `1 ≤ Kante ≤ maximumEdge` prüft der Core nur an der Grenze
-(`BrickSearchConfiguration`, `Brick(a:b:c:)`); innen gelten sie als Vorbedingung.
+(`EulerCore.Configuration`, `Brick(a:b:c:)`); innen gelten sie als Vorbedingung.
 
 ### Vertrag des Core
 
@@ -455,12 +569,12 @@ und Speicherung liegen außerhalb.
 
 | Richtung | Inhalt |
 | --- | --- |
-| Eingang | `BrickSearchConfiguration` (Kantengrenzen, Auswahl, Suchweg, Optionen, Worker, Bereichsgröße) und `BrickSearchAddOns` |
+| Eingang | `EulerCore.Configuration` (Kantengrenzen, Auswahl, Suchweg, Optionen, Worker, Bereichsgröße) und `EulerCore.AddOns` |
 | Ergebnis | `EulerCore.batches`: je Bereich primitive `Brick` (a > b > c), optional Tripelzahl und Filterzähler als Rohzahlen, Suchvertrag |
-| Laufzeit | `BrickSearchProgress.Snapshot`: Anteile, Bereichszahlen, Dauern |
-| Beschreibung | `BrickSearchPath.all`: Kennung, Optionsachsen, Add-ons, Fähigkeiten, Kurzbeschreibung, Phasennamen und Filterzählergruppen |
-| Prüfung | `BrickSearchError`, `EulerCore.maximumEdge`, `version`, `gitRevision` |
-| Reihen | `BrickSearchContract` mit `series`, `BrickSearchCoverage`, `remaining(after:)`, `BrickSearchCheck` |
+| Laufzeit | `EulerCore.Progress.Snapshot`: Anteile, Bereichszahlen, Dauern |
+| Beschreibung | `EulerCore.Path.all`: Kennung, Optionsachsen, Add-ons, Fähigkeiten, Kurzbeschreibung, Phasennamen und Filterzählergruppen |
+| Prüfung | `EulerCore.Error`, `EulerCore.maximumEdge`, `version`, `gitRevision` |
+| Reihen | `EulerCore.Contract` mit `series`, `EulerCore.Coverage`, `remaining(after:)`, `EulerCore.Check` |
 
 Außerhalb berechnet: Vielfache (`Brick.multiples(upTo:)` als Hilfe), Volumen,
 Diagonal-Näherungen, Anteile und formatierte Ausgabe der Filterstatistik, Formatierung, Profile,
@@ -486,11 +600,11 @@ validiert Eingaben einmal. Interne Aufrufer gewährleisten ihre Voraussetzungen;
 Der Sucheinstieg nimmt eine unveränderliche, validierte Konfiguration an:
 
 ```swift
-let configuration = try BrickSearchConfiguration(
+let configuration = try EulerCore.Configuration(
     from: 1, to: 1000, algorithm: .euclid, mode: .sidePairs,
     workers: 3, rangeSize: 250
 )
-let addOns = BrickSearchAddOns(enabled: true, tripletCount: true)
+let addOns = EulerCore.AddOns(enabled: true, tripletCount: true)
 for try await batch in EulerCore.batches(configuration, addOns: addOns) {
     print(batch.edges, batch.bricks, batch.tripletCount as Any)
 }
@@ -502,12 +616,12 @@ Jedes Element enthält Bereichsgrenzen, Ziegel und den zugehörigen optionalen
 Tripelcount; die Ziegel innerhalb eines Batches haben keine garantierte Reihenfolge.
 Ohne Add-on-Einstellungen werden weder Fortschritt noch Tripelzahl erfasst;
 `tripletCount` ist dann `nil`. Ein optionales Fortschrittsobjekt wird über
-`BrickSearchAddOns` übergeben. `sidePairCapacity` reserviert in der Seitenpaartabelle Plätze
+`EulerCore.AddOns` übergeben. `sidePairCapacity` reserviert in der Seitenpaartabelle Plätze
 je belegter Partnerliste; standardmäßig ist der Wert 0. `cancellation` prüft innerhalb
 eines Bereichs auf Abbruch. `filterStatistics` liefert bei Brute Force, Gauß und Euklid SidePairs je Batch
-`BrickSearchFilterStatistics`; `signposts` markiert Bereiche für Instruments.
+`EulerCore.FilterStatistics`; `signposts` markiert Bereiche für Instruments.
 Der Hauptschalter deaktiviert alle Zusatzleistungen. Jeder Batch trägt den
-Suchvertrag des Laufs (`BrickSearchContract`: Suchweg, vollständige Optionen,
+Suchvertrag des Laufs (`EulerCore.Contract`: Suchweg, vollständige Optionen,
 Kantengrenzen, Core-Version; `Codable`), die Grundlage für Herkunft und
 Vollständigkeit gespeicherter Ergebnisse. Workerzahl, Bereichsgröße und Add-ons
 gehören nicht dazu, weil sie keine Ergebnisse ändern.
@@ -516,16 +630,16 @@ ihre Arbeit beim Erstellen und unterstützt kooperativen Task-Abbruch.
 
 Der Bereich gilt für alle drei Kanten. Die maximale Kante ist
 `EulerCore.maximumEdge` (3.037.000.499). Ungültige Einstellungen werfen
-`BrickSearchError` bereits bei Erstellung der Konfiguration; Abbruch wirft
+`EulerCore.Error` bereits bei Erstellung der Konfiguration; Abbruch wirft
 `CancellationError`. Die Batches umfassen Skalierungen; ihre Reihenfolge hängt
 vom Abschluss der Bereiche ab. `tripletCount` zählt erzeugte
 Tripel/Seitenpaare einschließlich Skalierungen; bei abgeschalteter Zählung und
 bei direkter Brute Force ist es `nil`.
 
-Bereichsauswahl: `BrickSearchConfiguration(…, selection: [201...300, 801...1000])`
+Bereichsauswahl: `EulerCore.Configuration(…, selection: [201...300, 801...1000])`
 sucht nur diese Bereiche größter Kanten. Die Bereiche liegen innerhalb der
 globalen Grenzen, sind aufsteigend und überlappen nicht (angrenzend ist erlaubt);
-sonst folgt `BrickSearchError.emptySelection`, `.selectionOutsideEdges` oder
+sonst folgt `EulerCore.Error.emptySelection`, `.selectionOutsideEdges` oder
 `.overlappingSelection` mit den betroffenen Bereichen. Profil und CLI prüfen die Auswahl
 nicht selbst, sondern geben diese Meldungen weiter (nur `start ≤ end` je Bereich
 prüft das Profil, weil sonst kein Bereich entsteht). Die globale Untergrenze gilt
@@ -550,7 +664,7 @@ Aufrufer eingeführt; unterschiedliche Suchverträge bleiben getrennt.
 
 Die öffentliche Suche besteht aus `EulerCore.batches(configuration)` und
 `EulerCore.maximumEdge`. Dazu kommen die Typen für Konfiguration, Algorithmus,
-Modus, Suchweg (`BrickSearchPath`, Optionen), Suchvertrag, Fehler, Suchergebnis und `Brick`.
+Modus, Suchweg (`EulerCore.Path`, Optionen), Suchvertrag, Fehler, Suchergebnis und `Brick`.
 Workerzahl und Bereichsgröße sind über `configuration.workers` und
 `configuration.rangeSize` lesbar; die separate `RangeConfiguration` bleibt intern.
 Die früheren synchronen Fassaden (`runScan`, `runScanWithCounts`,
@@ -562,7 +676,7 @@ sind entfernt. Direkte Referenzläufe erfolgen über dieselbe Suche mit `.direct
 und die gemeinsame enge m-Grenze. Die Ziegelbildung bleibt unterschiedlich,
 und direkte Brute Force dient weiter als unabhängige Referenz. Die interne
 Tripelerzeugung begrenzt beide Katheten auf den Suchbereich. Der Core benötigt
-weder CLI/GUI noch `Sources/Configuration`. Die [Core-Diagramme](docs/diagramme/README.md)
+weder CLI/GUI noch `Sources/Configuration` oder `Sources/Storage`. Die [Core-Diagramme](docs/diagramme/README.md)
 zeigen Struktur, Suchwege, Add-ons und innere Schleifen.
 
 ## Richtlinien & Begriffe

@@ -6,7 +6,7 @@
 /// (je Add-on ein Typ unter `AddOns/`). Add-ons dürfen
 /// Ergebnisse nicht verändern; sie beobachten, steuern den Abbruch oder
 /// reservieren Speicher.
-protocol SearchHooks {
+protocol SearchHooks: SidePairReservation {
     /// Meldet einen Schleifenschritt; Abbruch und Fortschritt wählen ihren Takt selbst.
     /// - Parameters:
     ///   - offset: Nullbasierte Position im Bereich.
@@ -21,10 +21,6 @@ protocol SearchHooks {
 
     /// Ob ein Suchweg mit eigener Zählung Tripel zählen soll.
     var countsTriplets: Bool { get }
-
-    /// Bereitet eine Partnerzeile vor dem Eintragen vor.
-    /// - Parameter row: Partnerzeile der größten Kante.
-    func reserve(_ row: inout [Side])
 
     /// Schließt einen Bereich mit selbst gezählten Tripeln ab.
     /// - Parameter count: Gezählte Tripel; ohne `countsTriplets` bedeutungslos.
@@ -51,7 +47,7 @@ protocol SearchHooks {
 
 /// Beobachtbare Schritte der Filterstatistik.
 enum FilterEvent: Int, CaseIterable {
-    case candidate, parityRejected, residueRejected, squareCheck, hit
+    case candidate, lowerBoundRejected, parityRejected, residueRejected, squareCheck, hit
     case scale, unusableScale, mask, rejectedMask, partner, largerPartner, rejectedPartner, pairCheck, pairHit
     case primitiveSkippedEdge, primitiveSkippedPair, primitiveSavedPairCheck, nonPrimitiveHit
 }

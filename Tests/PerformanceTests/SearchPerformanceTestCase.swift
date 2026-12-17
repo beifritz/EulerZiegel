@@ -5,14 +5,14 @@ import EulerZiegelCore
 /// Gemeinsamer Messablauf der Performance-Tests; Bereiche aus `MeasurementRange`, enthält selbst keine Tests.
 class SearchPerformanceTestCase: XCTestCase {
     /// Alle Add-ons außer Signposts an, mit eigenem Fortschritt je Iteration.
-    func fullAddOns(_ configuration: BrickSearchConfiguration, filterStatistics: Bool = false) -> BrickSearchAddOns {
-        BrickSearchAddOns(enabled: true, cancellation: true, progress: BrickSearchProgress(configuration: configuration),
+    func fullAddOns(_ configuration: EulerCore.Configuration, filterStatistics: Bool = false) -> EulerCore.AddOns {
+        EulerCore.AddOns(enabled: true, cancellation: true, progress: EulerCore.Progress(configuration: configuration),
                           tripletCount: true, sidePairCapacity: 4, filterStatistics: filterStatistics)
     }
 
     /// Ein Worker, ein einziger Bereich `1…range.upper`.
-    func makeConfiguration(algorithm: BrickSearchAlgorithm, mode: BrickSearchMode, range: MeasurementRange, options: BrickSearchOptions = [:]) throws -> BrickSearchConfiguration {
-        try BrickSearchConfiguration(
+    func makeConfiguration(algorithm: EulerCore.Algorithm, mode: EulerCore.Mode, range: MeasurementRange, options: EulerCore.Options = [:]) throws -> EulerCore.Configuration {
+        try EulerCore.Configuration(
             from: 1, to: range.upper, algorithm: algorithm, mode: mode, options: options,
             workers: 1, rangeSize: range.upper
         )
@@ -26,7 +26,7 @@ class SearchPerformanceTestCase: XCTestCase {
     }
 
     /// Misst einen Suchlauf und prüft die Ziegelzahl des Bereichs.
-    func runSearch(_ configuration: BrickSearchConfiguration, range: MeasurementRange, addOns: BrickSearchAddOns = .init()) {
+    func runSearch(_ configuration: EulerCore.Configuration, range: MeasurementRange, addOns: EulerCore.AddOns = .init()) {
         let expectedCount = range.bricks
         let completion = XCTestExpectation(description: "Suchlauf abgeschlossen")
         let result = SearchResult()

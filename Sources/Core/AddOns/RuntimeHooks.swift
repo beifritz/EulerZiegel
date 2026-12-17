@@ -27,7 +27,7 @@ struct RuntimeHooks: SearchHooks {
     /// - Parameters:
     ///   - addOns: Eingeschaltete Add-on-Einstellungen.
     ///   - range: Bereich, auf den sich der Fortschritt bezieht.
-    init(_ addOns: BrickSearchAddOns, range: ClosedRange<Edge>) {
+    init(_ addOns: EulerCore.AddOns, range: ClosedRange<Edge>) {
         self.init(cancellation: addOns.cancellation,
                   progress: addOns.progress.map { progress in { progress.update(range: range, fraction: $0) } },
                   tripletCount: addOns.tripletCount,

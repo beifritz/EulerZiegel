@@ -42,6 +42,31 @@ private let lifecycleTimeout: Duration = .seconds(30)
 @Suite("GUI-Suchlebenszyklus")
 @MainActor
 struct ScanLifecycleTests {
+    @Test("Kleinste Kante bleibt im Profil erhalten und begrenzt den Scan")
+    func minimumEdge() async throws {
+        let model = ScanViewModel()
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        model.profile.run.ranges = [.init(start: 240, end: 240)]
+        model.profile.run.minEdge = 44
+        try RunProfileStore.save(model.makeProfile(), to: url)
+        model.profile.run.minEdge = 1
+        model.loadProfile(from: url)
+        #expect(model.profile.run.minEdge == 44)
+        for minimum in [44, 45] {
+            model.profile.run.minEdge = minimum
+            model.scan()
+            await model.scanTask?.value
+            #expect(model.errorMessage == nil)
+            #expect(model.brickCount == (minimum == 44 ? 1 : 0))
+        }
+        for invalid in [0, 241] {
+            model.profile.run.minEdge = invalid
+            #expect(throws: ProfileError.self) { try model.makeProfile() }
+        }
+    }
+
+
     private func waitForStart(_ gate: SearchGate, key: Int) async throws {
         let deadline = ContinuousClock.now.advanced(by: lifecycleTimeout)
         while !(await gate.contains(key)), ContinuousClock.now < deadline {
@@ -149,8 +174,8 @@ struct ScanLifecycleTests {
     }
 
     @Test("Alle Verfahren verwenden den asynchronen Core",
-          arguments: [BrickSearchAlgorithm.euclid, .bruteForce, .gaussian])
-    func knownBrick(algorithm: BrickSearchAlgorithm) async {
+          arguments: [EulerCore.Algorithm.euclid, .bruteForce, .gaussian])
+    func knownBrick(algorithm: EulerCore.Algorithm) async {
         let model = ScanViewModel()
         model.profile.search.algorithm = algorithm
         model.profile.run.ranges = [.init(start: 1, end: 240)]
@@ -332,10 +357,10 @@ func guiTripletCount() async throws {
 @Test("GUI summiert die Filterstatistik je Bereich und setzt sie beim Neustart zurück")
 @MainActor
 func guiFilterStatistics() async throws {
-    var first = BrickSearchFilterStatistics()
+    var first = EulerCore.FilterStatistics()
     first.candidates = 100; first.parityRejected = 25; first.residueRejected = 30; first.squareChecks = 45; first.hits = 2
-    var second = BrickSearchFilterStatistics()
-    second.candidates = 60; second.squareChecks = 60; second.hits = 1
+    var second = EulerCore.FilterStatistics()
+    second.candidates = 60; second.lowerBoundRejected = 16; second.squareChecks = 44; second.hits = 1
     let model = ScanViewModel(batchSearch: { [first, second] _, deliver in
         await deliver(1...100, [], first, nil)
         await deliver(101...200, [], second, nil)
@@ -349,6 +374,8 @@ func guiFilterStatistics() async throws {
     model.profile.search.algorithm = .gaussian
     let path = try #require(model.progressPath)
     #expect(FilterStatisticsText.summary(total, for: path).contains("Kandidaten 160"))
+    #expect(total.lowerBoundRejected == 16)
+    #expect(FilterStatisticsText.summary(total, for: path).contains("Unterkante 16 (10"))
     let empty = ScanViewModel(batchSearch: { _, deliver in await deliver(1...200, [], nil, nil) })
     empty.profile.run.ranges = [.init(start: 1, end: 200)]
     empty.scan()
@@ -356,22 +383,22 @@ func guiFilterStatistics() async throws {
     #expect(empty.filterStatistics == nil)
 }
 
-@Test("Filtergruppen passen zum Suchweg und verwenden jeden Zähler nur einmal", arguments: BrickSearchPath.all)
-func filterGroupsMatchPath(_ path: BrickSearchPath) {
+@Test("Filtergruppen passen zum Suchweg und verwenden jeden Zähler nur einmal", arguments: EulerCore.Path.all)
+func filterGroupsMatchPath(_ path: EulerCore.Path) {
     let counters = path.filterGroups.flatMap(\.counters)
     #expect(!counters.isEmpty == path.addOns.contains(.filterStatistics))
     #expect(Set(counters.map(\.field)).count == counters.count)
     #expect(counters.filter(\.showsProgress).count == (counters.isEmpty ? 0 : 2))
-    let empty = BrickSearchFilterStatistics()
+    let empty = EulerCore.FilterStatistics()
     #expect(FilterStatisticsText.summary(empty, for: path) == "keine Schritte")
     #expect(FilterStatisticsText.progress(empty, for: path) == nil)
 }
 
 @Test("Der Suchweg bestimmt die Bedeutung gemischter Rohwerte und die Basis gesparter Prüfungen")
 func filterGroupsSelectCounters() throws {
-    let brute = try #require(BrickSearchPath.find(algorithm: .bruteForce, mode: .sidePairs))
-    let euclid = try #require(BrickSearchPath.find(algorithm: .euclid, mode: .sidePairs))
-    var values = BrickSearchFilterStatistics()
+    let brute = try #require(EulerCore.Path.find(algorithm: .bruteForce, mode: .sidePairs))
+    let euclid = try #require(EulerCore.Path.find(algorithm: .euclid, mode: .sidePairs))
+    var values = EulerCore.FilterStatistics()
     values.candidates = 100
     values.hits = 7
     values.pairChecks = 30
@@ -390,10 +417,10 @@ func filterGroupsSelectCounters() throws {
 
 @Test("Text der Filterstatistik mit Anteilen und Hinweis für andere Suchwege")
 func filterStatisticsText() throws {
-    let brute = try #require(BrickSearchPath.find(algorithm: .bruteForce, mode: .direct))
-    let gaussian = try #require(BrickSearchPath.find(algorithm: .gaussian, mode: .direct))
-    let euclid = try #require(BrickSearchPath.find(algorithm: .euclid, mode: .sidePairs))
-    var statistics = BrickSearchFilterStatistics()
+    let brute = try #require(EulerCore.Path.find(algorithm: .bruteForce, mode: .direct))
+    let gaussian = try #require(EulerCore.Path.find(algorithm: .gaussian, mode: .direct))
+    let euclid = try #require(EulerCore.Path.find(algorithm: .euclid, mode: .sidePairs))
+    var statistics = EulerCore.FilterStatistics()
     statistics.candidates = 200; statistics.parityRejected = 50; statistics.residueRejected = 62; statistics.squareChecks = 88; statistics.hits = 3
     let text = FilterStatisticsText.summary(statistics, for: brute)
     #expect(text.contains("Kandidaten 200"))
@@ -401,11 +428,11 @@ func filterStatisticsText() throws {
     #expect(text.contains("Quadratprüfungen 88 (44"))
     #expect(text.hasSuffix("Treffer 3"))
     #expect(!text.contains("Skalierungen"))
-    var gauss = BrickSearchFilterStatistics()
+    var gauss = EulerCore.FilterStatistics()
     gauss.scales = 40; gauss.unusableScales = 10; gauss.masks = 30; gauss.partners = 12; gauss.largerPartners = 18; gauss.pairChecks = 20; gauss.pairHits = 1
     #expect(FilterStatisticsText.progress(statistics, for: brute) == "Kandidaten 200 | Treffer 3")
     #expect(FilterStatisticsText.progress(gauss, for: gaussian) == "Paarprüfungen 20 | Treffer 1")
-    var pairs = BrickSearchFilterStatistics()
+    var pairs = EulerCore.FilterStatistics()
     #expect(FilterStatisticsText.progress(pairs, for: euclid) == nil)
     pairs.pairChecks = 42
     pairs.pairHits = 2

@@ -232,7 +232,7 @@ struct ProfileTests {
         ])
         #expect(options.configuration.selection == [10...300])
         #expect(options.configuration.path.id == "brute-force/direct")
-        #expect(CapabilityText.selectedOptions(options.profile) == "parity=on, residues=off")
+        #expect(CapabilityText.selectedOptions(options.profile) == "lowerBound=on, parity=on, residues=off")
         #expect(options.showAll)
     }
 
@@ -330,9 +330,9 @@ extension ProfileTests {
         #expect(defaults.profile.run.rangeSize == 100_000)
         for algorithm in ["euclid", "brute-force", "gaussian"] {
             for mode in ["direct", "side-pairs"] {
-                let algorithmValue = try #require(BrickSearchAlgorithm(rawValue: algorithm))
-                let modeValue = try #require(BrickSearchMode(rawValue: mode))
-                let path = try #require(BrickSearchPath.find(algorithm: algorithmValue, mode: modeValue))
+                let algorithmValue = try #require(EulerCore.Algorithm(rawValue: algorithm))
+                let modeValue = try #require(EulerCore.Mode(rawValue: mode))
+                let path = try #require(EulerCore.Path.find(algorithm: algorithmValue, mode: modeValue))
                 // Jede Achse mit jedem Wert einzeln über --option.
                 for (key, value) in [("", "")] + path.options.flatMap({ axis in axis.values.map { (axis.key, $0) } }) {
                     let optionArguments = key.isEmpty ? [] : ["--option", "\(key)=\(value)"]
@@ -381,19 +381,19 @@ func sidePairCapacitySetting() throws {
         _ = try CLIOptions.parse(["--side-pair-capacity", "-1"])
         Issue.record("Negative Reservierung in der CLI akzeptiert")
     } catch let error as ProfileError {
-        #expect(error.message == BrickSearchError.invalidSidePairCapacity.localizedDescription)
+        #expect(error.message == EulerCore.Error.invalidSidePairCapacity.localizedDescription)
     }
     profile.addOns.path.sidePairCapacity = -1
     for enabled in [true, false] {
         profile.addOns.enabled = enabled
-        #expect(throws: BrickSearchError.invalidSidePairCapacity) {
+        #expect(throws: EulerCore.Error.invalidSidePairCapacity) {
             try profile.coreAddOns().validate()
         }
         do {
             try profile.validate()
             Issue.record("Negative Reservierung im Profil akzeptiert")
         } catch let error as ProfileError {
-            #expect(error.message == BrickSearchError.invalidSidePairCapacity.localizedDescription)
+            #expect(error.message == EulerCore.Error.invalidSidePairCapacity.localizedDescription)
         }
     }
     let old = """
@@ -405,7 +405,7 @@ func sidePairCapacitySetting() throws {
 @Test("Fähigkeitstabelle und Hinweis auf wirkungslose Add-ons")
 func capabilityText() {
     let table = CapabilityText.table()
-    #expect(table.contains("| brute-force/direct | parity=off/on, residues=off/on | Filter | – | – | ja |"))
+    #expect(table.contains("| brute-force/direct | lowerBound=off/on, parity=off/on, residues=off/on | Filter | – | – | ja |"))
     #expect(table.contains("| gaussian/side-pairs | masks=half/all, factors=sieve/trial | schnell | ja | ja | ja |"))
     #expect(table.contains("| gaussian/direct (bevorzugt) | masks=half/all, factors=sieve/trial | schnell | ja | – | ja |"))
     #expect(table.contains("| euclid/side-pairs (bevorzugt) | generator=mn/mn-step/berggren | schnell | ja | ja | ja |"))
@@ -424,7 +424,7 @@ func capabilityText() {
 struct AddOnCatalogTests {
     @Test("Katalog deckt alle Core-Add-ons in fester Reihenfolge ab")
     func coversCore() {
-        #expect(AddOnCatalog.all.map(\.addOn) == BrickSearchAddOn.allCases)
+        #expect(AddOnCatalog.all.map(\.addOn) == EulerCore.AddOn.allCases)
         #expect(Set(AddOnCatalog.all.map(\.cliOption)).count == AddOnCatalog.all.count)
     }
 

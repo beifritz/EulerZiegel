@@ -73,9 +73,9 @@ struct GaussianSidePairSearchTests {
     @Test("Ziegel und Seitenpaare stimmen mit Euklid und Brute Force überein",
           arguments: [1...1_000, 44...500, 45...500, 240...240, 88...480])
     func matchesOtherAlgorithms(range: ClosedRange<Edge>) async throws {
-        let euclid = try await searchAll(try BrickSearchConfiguration(from: range.lowerBound, to: range.upperBound, algorithm: .euclid))
-        let brute = try await searchAll(try BrickSearchConfiguration(from: range.lowerBound, to: range.upperBound, algorithm: .bruteForce))
-        let configuration = try BrickSearchConfiguration(from: range.lowerBound, to: range.upperBound)
+        let euclid = try await searchAll(try EulerCore.Configuration(from: range.lowerBound, to: range.upperBound, algorithm: .euclid))
+        let brute = try await searchAll(try EulerCore.Configuration(from: range.lowerBound, to: range.upperBound, algorithm: .bruteForce))
+        let configuration = try EulerCore.Configuration(from: range.lowerBound, to: range.upperBound)
         for size in [1, 71, range.count] {
             var bricks: [Brick] = []
             var count = 0
@@ -91,7 +91,7 @@ struct GaussianSidePairSearchTests {
             #expect(bricks.sorted() == brute.bricks)
             #expect(count == euclid.tripletCount)
         }
-        let direct = try await searchAll(try BrickSearchConfiguration(from: range.lowerBound, to: range.upperBound, algorithm: .gaussian, mode: .direct, rangeSize: 71))
+        let direct = try await searchAll(try EulerCore.Configuration(from: range.lowerBound, to: range.upperBound, algorithm: .gaussian, mode: .direct, rangeSize: 71))
         #expect(direct.bricks == euclid.bricks)
         #expect(direct.tripletCount == euclid.tripletCount)
         if range == 1...1_000 { #expect(euclid.bricks.count == 5) }
@@ -101,7 +101,7 @@ struct GaussianSidePairSearchTests {
     @Test("Bereiche über der Blockgröße stimmen mit Euklid überein")
     func multipleBlocks() async throws {
         let range = 50_000...(50_000 + 2 * GaussianSidePairSearch.blockSize + 17)
-        let configuration = try BrickSearchConfiguration(from: 1, to: range.upperBound)
+        let configuration = try EulerCore.Configuration(from: 1, to: range.upperBound)
         let primitives = try EuclidSidePairSearch.primitivePairs(maxEdge: range.upperBound, source: EuclidAllN.self)
         let euclid = try EuclidSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: range, primitives: primitives, hooks: RuntimeHooks())
         let gauss = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: range, hooks: RuntimeHooks())
@@ -115,7 +115,7 @@ struct GaussianSidePairSearchTests {
 
     @Test("Bereichsfunktion liefert dieselben Ziegel wie die direkte Suche")
     func preparedWorker() async throws {
-        let configuration = try BrickSearchConfiguration(from: 1, to: 300)
+        let configuration = try EulerCore.Configuration(from: 1, to: 300)
         let worker = try GaussianSidePairSearch.prepare(configuration)
         let result = try await worker(1...300)
         let direct = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 1...300, hooks: RuntimeHooks())
@@ -145,7 +145,7 @@ struct GaussianFaceGeneratorTests {
 
     @Test("Ziegel bis 1000: Erzeuger und Zerlegung rekonstruieren jede Fläche")
     func bricksUpToThousand() throws {
-        let configuration = try BrickSearchConfiguration(from: 1, to: 1_000)
+        let configuration = try EulerCore.Configuration(from: 1, to: 1_000)
         let bricks = try GaussianSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 1...1_000, hooks: RuntimeHooks()).bricks
         #expect(bricks.count == 5)
         for brick in bricks {
@@ -191,7 +191,7 @@ struct GaussianFaceGeneratorTests {
 
 @Suite("Gauß-Varianten als Typen")
 struct GaussianVariantTests {
-    private static let variants: [BrickSearchOptions] = [[:], ["masks": "all"], ["factors": "trial"], ["masks": "all", "factors": "trial"]]
+    private static let variants: [EulerCore.Options] = [[:], ["masks": "all"], ["factors": "trial"], ["masks": "all", "factors": "trial"]]
 
     /// In Debug-Builds prüft `forEachPartner` zusätzlich per `assert`, dass jeder
     /// Erzeuger primitiv ist und das Paar rekonstruiert.
@@ -214,10 +214,10 @@ struct GaussianVariantTests {
     }
 
     @Test("Alle Varianten liefern in beiden Modi dieselben Ziegel und Tripel wie Euklid", arguments: variants)
-    func variantsMatchEuclid(variant: BrickSearchOptions) async throws {
-        let euclid = try await searchAll(try BrickSearchConfiguration(from: 1, to: 20_000, algorithm: .euclid))
-        for mode in [BrickSearchMode.direct, .sidePairs] {
-            let configuration = try BrickSearchConfiguration(from: 1, to: 20_000, algorithm: .gaussian, mode: mode, options: variant, workers: 3, rangeSize: 1_777)
+    func variantsMatchEuclid(variant: EulerCore.Options) async throws {
+        let euclid = try await searchAll(try EulerCore.Configuration(from: 1, to: 20_000, algorithm: .euclid))
+        for mode in [EulerCore.Mode.direct, .sidePairs] {
+            let configuration = try EulerCore.Configuration(from: 1, to: 20_000, algorithm: .gaussian, mode: mode, options: variant, workers: 3, rangeSize: 1_777)
             let gauss = try await searchAll(configuration)
             #expect(gauss.bricks == euclid.bricks)
             #expect(gauss.tripletCount == euclid.tripletCount)
@@ -228,9 +228,9 @@ struct GaussianVariantTests {
 @Suite("Filterstatistik der Gauß-Suche")
 struct GaussianFilterStatisticsTests {
     /// Summiert Statistik, Tripel und Ziegel aller Batches.
-    private func run(_ configuration: BrickSearchConfiguration, statistics: Bool = true)
-        async throws -> (statistics: BrickSearchFilterStatistics?, triplets: Int, bricks: [Brick]) {
-        var total: BrickSearchFilterStatistics?
+    private func run(_ configuration: EulerCore.Configuration, statistics: Bool = true)
+        async throws -> (statistics: EulerCore.FilterStatistics?, triplets: Int, bricks: [Brick]) {
+        var total: EulerCore.FilterStatistics?
         var triplets = 0
         var bricks: [Brick] = []
         for try await batch in EulerCore.batches(configuration, addOns: .init(enabled: true, tripletCount: true, filterStatistics: statistics)) {
@@ -242,11 +242,11 @@ struct GaussianFilterStatisticsTests {
     }
 
     @Test("Zählwerte sind konsistent, gleich in beiden Modi und ändern keine Ergebnisse",
-          arguments: [[:], ["masks": "all"], ["factors": "trial"]] as [BrickSearchOptions])
-    func consistent(variant: BrickSearchOptions) async throws {
-        var reference: BrickSearchFilterStatistics?
-        for mode in [BrickSearchMode.direct, .sidePairs] {
-            let configuration = try BrickSearchConfiguration(from: 1, to: 3_000, algorithm: .gaussian, mode: mode, options: variant, workers: 2, rangeSize: 700)
+          arguments: [[:], ["masks": "all"], ["factors": "trial"]] as [EulerCore.Options])
+    func consistent(variant: EulerCore.Options) async throws {
+        var reference: EulerCore.FilterStatistics?
+        for mode in [EulerCore.Mode.direct, .sidePairs] {
+            let configuration = try EulerCore.Configuration(from: 1, to: 3_000, algorithm: .gaussian, mode: mode, options: variant, workers: 2, rangeSize: 700)
             let counted = try await run(configuration)
             let plain = try await run(configuration, statistics: false)
             let statistics = try #require(counted.statistics)
@@ -265,8 +265,8 @@ struct GaussianFilterStatisticsTests {
 
     @Test("Maskenregeln: all prüft doppelt so viele Masken und verwirft die Hälfte")
     func masks() async throws {
-        let half = try #require(try await run(BrickSearchConfiguration(from: 1, to: 3_000, algorithm: .gaussian)).statistics)
-        let all = try #require(try await run(BrickSearchConfiguration(from: 1, to: 3_000, algorithm: .gaussian, options: ["masks": "all"])).statistics)
+        let half = try #require(try await run(EulerCore.Configuration(from: 1, to: 3_000, algorithm: .gaussian)).statistics)
+        let all = try #require(try await run(EulerCore.Configuration(from: 1, to: 3_000, algorithm: .gaussian, options: ["masks": "all"])).statistics)
         #expect(half.rejectedMasks == 0 && all.masks == 2 * half.masks && all.rejectedMasks == half.masks)
         #expect(all.partners == half.partners && all.largerPartners == half.largerPartners)
         #expect(all.pairChecks == half.pairChecks && all.pairHits == half.pairHits)
@@ -274,7 +274,7 @@ struct GaussianFilterStatisticsTests {
 
     @Test("Untergrenze verwirft kleine Partner")
     func minimum() async throws {
-        let statistics = try #require(try await run(BrickSearchConfiguration(from: 1_000, to: 3_000, algorithm: .gaussian)).statistics)
+        let statistics = try #require(try await run(EulerCore.Configuration(from: 1_000, to: 3_000, algorithm: .gaussian)).statistics)
         #expect(statistics.rejectedPartners > 0 && statistics.largerPartners > 0)
     }
 }
@@ -282,24 +282,24 @@ struct GaussianFilterStatisticsTests {
 @Suite("Nur primitive Ziegel")
 struct PrimitiveBrickTests {
     /// Gefundene Ziegel eines Suchwegs.
-    private func bricks(_ path: BrickSearchPath, minEdge: Edge, ranges: ClosedRange<Edge>) async throws -> [Brick] {
-        let configuration = try BrickSearchConfiguration(from: minEdge, to: ranges.upperBound, algorithm: path.algorithm, mode: path.mode,
+    private func bricks(_ path: EulerCore.Path, minEdge: Edge, ranges: ClosedRange<Edge>) async throws -> [Brick] {
+        let configuration = try EulerCore.Configuration(from: minEdge, to: ranges.upperBound, algorithm: path.algorithm, mode: path.mode,
                                                          workers: 3, rangeSize: 7_777, selection: [ranges])
         return try await searchAll(configuration).bricks
     }
 
     @Test("Schnellpfade liefern dieselben primitiven Ziegel wie Euklid direct (volle Suche, gefiltert)",
-          arguments: BrickSearchPath.all.filter { $0.searchesPrimitiveBricks && $0.algorithm != .bruteForce },
+          arguments: EulerCore.Path.all.filter { $0.searchesPrimitiveBricks && $0.algorithm != .bruteForce },
           [(1, 1...60_000), (500, 500...80_000), (1, 30_001...90_000)] as [(Edge, ClosedRange<Edge>)])
-    func fastPathMatchesFilteredSearch(path: BrickSearchPath, bounds: (minEdge: Edge, ranges: ClosedRange<Edge>)) async throws {
-        let reference = try #require(BrickSearchPath.find(algorithm: .euclid, mode: .direct))
+    func fastPathMatchesFilteredSearch(path: EulerCore.Path, bounds: (minEdge: Edge, ranges: ClosedRange<Edge>)) async throws {
+        let reference = try #require(EulerCore.Path.find(algorithm: .euclid, mode: .direct))
         let expected = try await bricks(reference, minEdge: bounds.minEdge, ranges: bounds.ranges)
         #expect(!expected.isEmpty && expected.allSatisfy(\.isPrimitive))
         #expect(try await bricks(path, minEdge: bounds.minEdge, ranges: bounds.ranges) == expected)
     }
 
-    @Test("Alle Suchwege liefern nur primitive Ziegel; ihre Vielfachen ergeben alle Ziegel", arguments: BrickSearchPath.all)
-    func allPathsAgree(path: BrickSearchPath) async throws {
+    @Test("Alle Suchwege liefern nur primitive Ziegel; ihre Vielfachen ergeben alle Ziegel", arguments: EulerCore.Path.all)
+    func allPathsAgree(path: EulerCore.Path) async throws {
         let all = try BruteForceDirectSearch.scan(from: 1, to: 3_000, filters: [])
         let primitive = try await bricks(path, minEdge: 1, ranges: 1...3_000)
         #expect(primitive == all.filter(\.isPrimitive))
@@ -316,19 +316,19 @@ struct PrimitiveBrickTests {
     }
 
     /// Aufsummierte Filterstatistik eines Laufs.
-    private func statistics(_ path: BrickSearchPath, to upper: Edge) async throws -> BrickSearchFilterStatistics {
-        let configuration = try BrickSearchConfiguration(from: 1, to: upper, algorithm: path.algorithm, mode: path.mode,
+    private func statistics(_ path: EulerCore.Path, to upper: Edge) async throws -> EulerCore.FilterStatistics {
+        let configuration = try EulerCore.Configuration(from: 1, to: upper, algorithm: path.algorithm, mode: path.mode,
                                                          workers: 2, rangeSize: 1_111)
-        var total = BrickSearchFilterStatistics()
-        for try await batch in EulerCore.batches(configuration, addOns: BrickSearchAddOns(enabled: true, filterStatistics: true)) {
-            total = total + (batch.filterStatistics ?? BrickSearchFilterStatistics())
+        var total = EulerCore.FilterStatistics()
+        for try await batch in EulerCore.batches(configuration, addOns: EulerCore.AddOns(enabled: true, filterStatistics: true)) {
+            total = total + (batch.filterStatistics ?? EulerCore.FilterStatistics())
         }
         return total
     }
 
     @Test("Filterstatistik der Primitivsuche: Schnellpfade zählen gleich",
-          arguments: BrickSearchPath.all.filter { $0.searchesPrimitiveBricks && $0.algorithm != .bruteForce })
-    func primitiveStatistics(path: BrickSearchPath) async throws {
+          arguments: EulerCore.Path.all.filter { $0.searchesPrimitiveBricks && $0.algorithm != .bruteForce })
+    func primitiveStatistics(path: EulerCore.Path) async throws {
         let upper = 20_000
         let primitive = try await statistics(path, to: upper)
         // Bis 20.000: 29 primitive von 320 Ziegeln.
@@ -342,8 +342,8 @@ struct PrimitiveBrickTests {
 
     @Test("Brute Force side-pairs zählt die Seitenpaartabelle wie Gauß side-pairs")
     func bruteForceSidePairStatistics() async throws {
-        let bruteForce = try await statistics(try #require(BrickSearchPath.find(algorithm: .bruteForce, mode: .sidePairs)), to: 3_000)
-        let gaussian = try await statistics(try #require(BrickSearchPath.find(algorithm: .gaussian, mode: .sidePairs)), to: 3_000)
+        let bruteForce = try await statistics(try #require(EulerCore.Path.find(algorithm: .bruteForce, mode: .sidePairs)), to: 3_000)
+        let gaussian = try await statistics(try #require(EulerCore.Path.find(algorithm: .gaussian, mode: .sidePairs)), to: 3_000)
         #expect(bruteForce.pairHits == 10 && bruteForce.pairHits == gaussian.pairHits)
         #expect(bruteForce.pairChecks == gaussian.pairChecks && bruteForce.primitiveSavedPairChecks == gaussian.primitiveSavedPairChecks)
         #expect(bruteForce.nonPrimitiveHits == gaussian.nonPrimitiveHits)
@@ -353,7 +353,7 @@ struct PrimitiveBrickTests {
 
     @Test("Filter-Fallback zählt die verworfenen nicht-primitiven Ziegel")
     func fallbackStatistics() async throws {
-        let path = try #require(BrickSearchPath.find(algorithm: .bruteForce, mode: .direct))
+        let path = try #require(EulerCore.Path.find(algorithm: .bruteForce, mode: .direct))
         let statistics = try await statistics(path, to: 3_000)
         #expect(statistics.nonPrimitiveHits == 39 - 10)
         #expect(statistics.primitiveSkippedEdges + statistics.primitiveSkippedPairs == 0)
@@ -361,7 +361,7 @@ struct PrimitiveBrickTests {
 
     @Test("Schnellpfad bei allen SidePairs-Wegen und Gauß direct")
     func fastPaths() {
-        #expect(BrickSearchPath.all.filter(\.searchesPrimitiveBricks).map(\.id)
+        #expect(EulerCore.Path.all.filter(\.searchesPrimitiveBricks).map(\.id)
                 == ["euclid/side-pairs", "brute-force/side-pairs", "gaussian/direct", "gaussian/side-pairs"])
     }
 }

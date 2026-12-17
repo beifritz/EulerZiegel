@@ -2,7 +2,166 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
-## [Unreleased]
+## [0.9.0] - 2026-12-17
+
+- [VI] Präfix `Brick`/`BrickSearch` entfällt in API, Storage und Dateinamen. Öffentliche
+  Core-Typen stehen im Namensraum `EulerCore` (`EulerCore.Configuration`, `.Path`, `.Options`,
+  `.Progress`, `.Batch`, `.Contract`, `.Coverage`, `.Check`, `.Error`, `.StoreError` …);
+  Dateien in `Core/API` heißen wie der Typ (`Configuration.swift`, `Path.swift`, `Batch.swift`,
+  `Contract.swift`, `Coverage.swift`, `FilterGroup.swift`). Storage: `SQLiteStore`,
+  `SearchStore`, `CheckStore`, `SearchRun`, `SearchRunStatus` in `SQLiteStore.swift`,
+  `SearchStore.swift`, `SearchRun.swift`. `Brick` und `Edge` bleiben. Suchvertrag,
+  Reihenkennungen, Schema und Profilformat sind unverändert; ältere Abschnitte nennen die
+  alten Namen.
+- CLI: `--version` gibt Core-Version, Build und Git-Stand aus; `--help` beginnt mit
+  derselben Zeile.
+- Brute Force bietet die dynamische Unterkante als Option `lowerBound` an
+  (Standard `on`). Direkt und SidePairs zählen übersprungene Partner als
+  Kandidaten und weisen sie unter „Unterkante“ aus. Die vollständigen Optionen
+  ergeben neue Reihenkennungen. Ältere Reihen bleiben lesbar.
+
+- Im Scan ist die kleinste Kante unter „Lauf“ wie bei `--min-edge` editierbar.
+  Die GUI weist auf Werte außerhalb von 1 bis zum ersten Bereichsstart hin.
+- Die DB-Verwaltung merkt sich die letzte Datei zum manuellen Wiederöffnen.
+  Leere Datenbankansichten verweisen auf die Seitenleiste.
+- Die Seitenleiste bündelt Öffnen, Anlegen und Schließen der Datenbank für
+  alle Ansichten. Neue Ablagen überschreiben keine vorhandenen Dateien.
+- Im Raster 1-2-5 ist die maximale Core-Kante der letzte Rastpunkt.
+- Im Scan schlägt „Lauf abstimmen“ Workerzahl und Bereichsgröße für die Auswahl
+  vor. Paketanzahl und mögliche Parallelität folgen den eingestellten Werten.
+- Der Bereichseditor verteilt das Blockraster nach der Bereichsgröße und gibt
+  großen Kanten im Raster 1-2-5 mehr Platz. Beide Griffe nutzen den festen Balken
+  als Bezugspunkt. Tests decken Skalen, Einrasten und Laufvorschläge ab.
+
+- Das Prüfskript für die dynamische Unterkante untersucht mit `--abstaende`
+  beide Partnerrollen bis zur Core-Grenze und gleicht die Treffer mit SQLite ab.
+
+- Für Ziegel mit zwei primitiven Flächen ist die Teilbarkeit des dritten
+  Skalierungsfaktors durch 120 bewiesen. Die Flächenanalyse prüft diese Regel.
+
+- Die Untersuchung zur dynamischen Unterkante dokumentiert sichere Grenzen je
+  Partnerparität und zählt entfallende Brute-Force-Kandidaten außerhalb des Core.
+
+- Die Auswertung `docs/Experimente/legpair-flaechen.py` bestimmt die drei
+  Flächenpaare je gespeichertem Ziegel, ihre Grundformen und Skalierungsfaktoren
+  außerhalb der Suche. Der Tripelzähler bleibt unverändert.
+
+- Im Scan lassen sich Profil, Core und Ziegelliste einzeln einklappen und
+  über Trenner in der Höhe anpassen. Die Profilkarten und der Fortschrittsbalken
+  nutzen die verfügbare Breite. Das App-Fenster lässt sich bis auf eine
+  Mindestgröße von 960 × 620 Punkten verkleinern.
+
+- GUI: Scan-Einstellungen als gruppiertes Formular mit eigenem Abschnitt „Bereiche“. [VI]
+  Entscheidung: Bereichsliste mit Anlegen/Entfernen, logarithmischer Doppelregler
+  (1 … `EulerCore.maximumEdge`) mit Start/Ende-Feldern und umschaltbarem Raster
+  (frei / 1-2-5 / Bereichsgröße, Sitzungszustand); Textfeld im `--ranges`-Format bleibt.
+- GUI: Prüf-Sheet folgt der Inhaltsgröße (`presentationSizing(.fitted)`) und ist
+  vergrößerbar; vorher schnitt die feste Formularbreite die Aktivitätsanzeige ab.
+- GUI: Gemeinsame Aktivitätsanzeige `RunActivityView` für Scan und Prüf-Sheet. [VI]
+  Entscheidung: Raster mit festen Zeilen je Phase (Status, Fortschritt, Dauer, Anteil),
+  Batches und Laufzeit, darunter ein Ergebnisblock mit festen Feldern (Scan: Ziegel, Tripel,
+  Filter; Prüfung: geprüft, übereinstimmend, abweichend, übersprungen); „–“ für Unbekanntes.
+- GUI: „Prüfen…“ öffnete ein leeres Sheet, weil Reihe und Modell als getrennte Zustände
+  gesetzt wurden und das Sheet das Modell noch nicht sah; beide liegen jetzt in einem Wert.
+- [VI] Nach jedem Tag wird `main` nach `develop` zurückgeführt (Schritt 6 beim Merge nach
+  `main`). Bisher lagen `v0.3.0` bis `v0.7.0` nur auf `main`; Läufe von `develop` trugen
+  daher `v0.2.2-…` als Git-Stand. Einmalig nachgeholt, inhaltlich neutral.
+
+## [0.8.0] - 2026-12-17
+
+- [VI] Versionierung: Versionen werden auf `develop` vergeben (Minor bei abgeschlossenem
+  Arbeitsblock, Schemaänderung oder geändertem Verhalten von Suche, Prüfung oder Ablage;
+  Patch bei Fehlerbehebungen), Tags nur beim Merge nach `main`. Build-Nummer steigt mit
+  jedem Versionssprung und Archiv-Build. Regel in `AGENTS.md`. Version 0.8.0 (Build 12).
+- GUI: Prüfläufe (`--check`/`--recheck`) über „Reihen → Prüfen…“ (`CheckSheet`,
+  `CheckViewModel`): Prüfverfahren, Worker, Bereichsgröße und Add-ons aus dem Scan-Profil
+  vorbelegt; Recheck, Bereichseinschränkung, Vorschau der zu prüfenden und teilweise
+  erfassten Bereiche, Selbstprüfungs-Hinweis; Ergebnis als Zähler und Tabelle abweichender
+  Bereiche (`CheckResultsTable`), Ziegel bei Auswahl. Suchweg-Picker als gemeinsame
+  `SearchPathSection` für Scan und Prüfung.
+- [VI] Entscheidung: Prüfen als Sheet in „Reihen“ statt Modus-Umschalter im Scan; der Scan
+  bleibt reine Suche. Reihe, Recheck und Einschränkung bleiben außerhalb des Profils.
+- Prüfläufe zerlegen abgelegte Bereiche in Batches der Prüfer-Bereichsgröße (`--range-size`,
+  Profil); Vergleich und Ablage bleiben je abgelegtem Bereich, die Prüfdauer ist die Summe der
+  Batch-Rechenzeiten. Workerzahl wirkt damit auch bei wenigen großen Bereichen (Reihe 3 in
+  `dev.sqlite`, Brute Force direkt, 4 Worker, Bereichsgröße 10.000: 2,6 s statt 8,3 s
+  Rechenzeit). Abgelegte Bereiche, die `--ranges` nur teilweise erfasst, meldet die CLI als
+  übersprungen (`StoredCheck.partiallyCovered`). README: Schemaversion 4 korrigiert.
+- [VI] Bereichsbegriffe getrennt: Bereichsauswahl (was gerechnet wird), Batch
+  (Ausführungseinheit mit Bereichsgröße) und abgelegter Bereich (Einheit für Funde,
+  Abdeckung und Prüfung) im Glossar. Raster für Batch-Grenzen als offener Punkt vermerkt.
+- CLI-Ausgabe überarbeitet: Startblock einmal vor dem Lauf (mit Rechner, Ablage und
+  Abdeckung), Endblock nur mit Ergebnis, Dauer und Ablagebestand statt wiederholter
+  Einstellungen; Ablagezeilen erscheinen nicht mehr zwischen den Fortschrittszeilen.
+  Ziegelliste nummeriert, ohne `--all` die ersten und letzten drei. Der Prüflauf zeigt
+  die tatsächlich geprüften Bereiche und die angepasste Bereichsgröße.
+- Reproduzierbare Performancevergleiche abgeschlossen: CLI und GUI-Laufdetails zeigen
+  Ausführungsparameter, Rechner und Rechenzeit der Bereiche (`BrickStoreSQLite.rangeTimes`).
+  `--check … --recheck` prüft auch bestandene Bereiche erneut; Selbstprüfungen mit
+  unterschiedlicher Workerzahl sind so als Wiederholungsmessungen vergleichbar.
+- Ablage-Schemaversion 4: `runs` speichert Workerzahl, Bereichsgröße, geplante Auswahl,
+  Add-ons, Build-Konfiguration, Mac-Modell, Kernzahl und macOS-Version
+  (`BrickSearchRun.Execution`, `BrickSearchRun.Host`); `ranges` und `checks` speichern die
+  Rechenzeit je Bereich. Migration 3 → 4 ergänzt die Spalten, ältere Läufe bleiben NULL.
+  `Daten/dev.sqlite` ist migriert.
+- `BrickSearchBatch.elapsed` liefert die Rechenzeit eines Bereichs im Worker; `RangeExecutor`
+  misst sie ohne Wartezeit und ohne Verarbeitung beim Empfänger. Noch nicht abgelegt.
+- [VI] Performancevergleiche: Wiederholungen laufen als Selbstprüfung ohne neue Laufart;
+  zusätzlich zur Gesamtdauer wird die Dauer je abgelegtem Bereich erfasst; Build-Konfiguration
+  und Hardware (Mac-Modell, Kernzahl, macOS-Version) werden beim Laufbeginn gespeichert.
+- [VI] Die Dauer je Bereich misst der Core im Worker (`BrickSearchBatch.elapsed`);
+  die öffentliche Core-API wird dafür erweitert.
+- Die Ergebnisablage liegt in `Sources/Storage` (`BrickStoreSQLite`, `BrickSearchStore`,
+  `StoredSearch`, `StoredCheck`, `StoreLocation`); `BrickSearchRun` und
+  `BrickSearchRunStatus` stehen in eigener Datei. `Sources/Configuration` behält Profile,
+  Add-on-Katalog und Darstellungshilfen. Beide Ordner sind in CLI, GUI und Unit-Tests
+  eingebunden; Verhalten, SQLite-Schema und Profilformat sind unverändert.
+- [VI] Configuration und Storage sollen unabhängig voneinander auf den Core
+  zugreifen. CLI und GUI verbinden die beiden Bereiche.
+- [VI] Gespeicherte Laufdaten sollen reproduzierbare Performancevergleiche
+  ermöglichen. Die Ausführungsparameter bleiben vom Suchvertrag getrennt.
+
+- Der GUI-Umbau ist abgeschlossen. `AppDestination` steuert die Seitenleiste der
+  `NavigationSplitView`. Neben `ScanView` stehen `SeriesListView`, `RunsListView`,
+  `BricksListView` und `StatsView` bereit. Das beobachtbare `StoreViewModel`
+  verwaltet Öffnen, Neuladen, Reihen und Läufe unabhängig vom `ScanViewModel`.
+  Scan und Ziegelliste nutzen die ausgelagerte Ansicht `BrickDetails`.
+
+- GUI-Scans können fehlende Bereiche in der geöffneten SQLite-Ablage speichern.
+  Die App aktualisiert den Bestand nach Abschluss oder Abbruch. Der Schalter
+  „In Datenbank ablegen“ wird beim Profil- und Datenbankwechsel zurückgesetzt.
+
+- „Ziegel“ zeigt gespeicherte Reihen mit derselben sortierbaren Tabelle,
+  Seitennavigation und Detailansicht wie „Scan“. „DB-Stats“ zeigt den Bestand
+  und lädt ihn auf Anfrage neu. Die Gesamtzahl stammt aus der Tabelle `bricks`,
+  damit Funde aus mehreren Reihen nur einmal zählen.
+
+- [VI] Die Mindestbreite des App-Fensters beträgt für die Tabellen 1.980 Punkte.
+
+- „Läufe“ zeigt gespeicherte Such- und Prüfläufe mit Status und Dauer an.
+  Die Auswahl einer Zeile zeigt UUID, Core-Version, Git-Stand, Suchweg,
+  Optionen und bei Prüfungen die geprüfte Reihe.
+
+- Die macOS-App öffnet unter „Reihen“ auf Anfrage eine SQLite-Ablage und zeigt
+  Abdeckung, Ziegelzahl und Prüfstand je Reihe. Scheitert ein Wechsel, bleibt
+  die bisherige Ablage mit ihren Daten erhalten.
+
+- [VI] Für `testEuclidSidePairsAddOns` und `testEuclidSidePairsStep` steigt die
+  zulässige relative Standardabweichung von 10 auf 15 %. Die Vergleichszeiten
+  und die Grenzwerte für Laufzeitverschlechterungen bleiben unverändert.
+
+- `AGENTS.md` enthält eine projektweite Orientierung für Ablage, Namen und Stil.
+  Die genaue Abgrenzung der sechs Bereiche und ihre Stilregeln bleiben offen.
+
+- Das Schema für Markdown-Anweisungen steht in `AGENTS.md`. Die GUI-Aufgaben
+  folgen diesem Aufbau. Für Schritt 5 gilt die Entscheidung [VI], `storesResults`
+  nur im GUI-Zustand zu halten und das Profilformat unverändert zu lassen.
+
+- `SidePairTable.add` benötigt für die Reservierung nur noch das interne Protokoll
+  `SidePairReservation`. Die Such-Hooks und das Kapazitäts-Add-on erfüllen diesen Vertrag.
+
+- Die macOS-App zeigt „Scan“ in einer Seitenleiste und die bestehende
+  Suchoberfläche im Detailbereich. Jedes Fenster verwaltet seine eigene Auswahl.
 
 ## [0.7.0] - 2026-12-15
 

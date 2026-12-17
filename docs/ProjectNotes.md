@@ -19,6 +19,8 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
 ### GUI
 
+- `StoredScanTests/stop()` schlägt im Gesamtlauf gelegentlich fehl (kein Bereich vor Stop
+  abgelegt), isoliert grün; Test zeitunabhängig machen. [CA]
 - Filterstatistik grafisch darstellen.
 - Zusätzliche Eigenschaften oder Sortierungen zum Erkunden der Ziegel bei
   konkretem Bedarf auswählen.
@@ -52,15 +54,23 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 - Ergebnisablage erweitern nach Bedarf [VI]: Profilfeld statt nur CLI `--store`,
   GUI-Anbindung (Bestand und Prüfstand erkunden, Lücken anzeigen); Umgang mit Tripeln
   und skalierten Ziegeln.
-- Prüfläufe mit langsamen Verfahren (Brute Force) brauchen kleine Bereiche; Prüfung
-  großer abgelegter Bereiche in Teilstücken bei Bedarf klären.
+- Batch-Grenzen am Raster ausrichten [VI]: Fortsetzungen zerlegen Lücken heute ab deren
+  Anfang mit der aktuellen Bereichsgröße, abgelegte Bereiche werden dadurch unregelmäßig
+  (Reihe 1 in `dev.sqlite`: 1.271 Bereiche, Größen 10 … 2.000.000). Vorschlag: Grenzen auf
+  Vielfache der Bereichsgröße ab der Untergrenze legen; offen, wie Läufe mit anderer
+  Bereichsgröße einsortiert werden.
 - Entscheidung [VI]: Bis auf Weiteres nur SQLite. MariaDB (läuft auf dem NAS) erst als
-  zweite Umsetzung von `BrickSearchStore`, wenn das Schema zur Ruhe gekommen ist.
+  zweite Umsetzung von `SearchStore`, wenn das Schema zur Ruhe gekommen ist.
 - Offen aus dem Speicherexperiment (`archive/datenspeicherung`): Handhabung großer
   Such- und Prüfbereiche, Dauerlauf, mehrere Schreiber, Stromausfall, verlässliche
   Testreferenz.
 
 ### Mathematik und Forschung
+
+- [CA] [Kleine Diagonalabstände](Experimente/Diagonalabstaende.md) ohne obere
+  Suchgrenze untersuchen. Für gerades `a` und ungeraden Partner bleibt Abstand 1
+  offen, für ungerades `a` bleiben 2, 6, 8 und 10. Allgemeine Beweise oder
+  Gegenbeispiele für beide Partnerrollen suchen.
 
 - Gauß-Erzeuger (`Brick.gaussianFaceGenerators` im Test-Target, erste Beobachtungen in
   `docs/Experimente/GaussAuswertung.md`): faire, nach Erzeugernorm gewichtete
@@ -68,8 +78,79 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
   abgleichen; Nutzung für GUI und Speicherung.
 - Zählreihen primitiver Ziegel bis zur größten Kante X aufbauen; daraus
   Formvergleiche, Zählkurven und überprüfbare Vermutungen entwickeln.
-- Ausblick: Die Raumdiagonale ist eine Summe dreier Quadrate; dafür wären
-  Quaternionen statt Gaußscher Zahlen der passende Rahmen.
+
+#### Forschungsprojekt „Blumenstrauß“ – Euler-Ziegel als Richtungen [VI]
+
+**Ziel**
+
+Wie viel von einem Euler-Ziegel steckt schon in den Richtungen seiner drei
+Flächenpaare? Lässt sich aus ihrem Zusammenspiel die Form eines Ziegels erkennen
+und vielleicht sogar erzeugen, bevor wir seine Kantenlängen kennen?
+
+Das Bild von [VI] ist ein Blumenstrauß. Alle Ziegel gehen als Vektoren vom
+selben Ursprung aus. Jeder Stiel steht für eine Richtung im Raum. Betrachtet
+man einen einzelnen Stiel von drei Seiten, sieht man seine Projektionen auf
+die Koordinatenebenen, also die drei `LegPair` eines `Brick`. Wie hängen diese
+drei Richtungen zusammen? Was sieht man, wenn man viele Stiele nach ihrer
+Richtung ordnet und einzelne Winkelbereiche herausgreift?
+
+Der Reiz liegt darin, geometrisch zu denken und exakt mit ganzen Zahlen und
+Brüchen zu rechnen. Winkel vergleichen, ohne Winkel auszurechnen. Richtungen
+auf eine gemeinsame Fläche bringen, ohne jeden Vektor auf Länge eins zu teilen.
+
+**Voraussetzungen**
+
+Mit einem Ziegel und Papier beginnen. Danach die [Flächenanalyse](Experimente/LegPairFlaechen.md)
+und die primitiven Ziegel aus `Daten/dev.sqlite` als Vergleichsbestand verwenden.
+Begriffe wie projektive Koordinaten, rationale Trigonometrie und gaußsche
+ganze Zahlen jeweils am Beispiel erklären, sobald sie eine Frage beantworten.
+
+**Umfang**
+
+Eigenständiges, in Etappen teilbares Experiment. Den Zeitpunkt legt [VI] fest.
+Die laufende Reihenfolge für Core, GUI und CLI bleibt davon unberührt.
+Zunächst außerhalb der produktiven Suche arbeiten. Eine Visualisierung oder
+ein neuer Suchweg kann später aus den Erkenntnissen entstehen.
+
+**Vorgehen [CA]**
+
+1. **Drei Flächen, ein Ziegel.** Für `(240, 117, 44)` die Paare `(a,b)`,
+   `(a,c)` und `(b,c)` auf ihre Grundformen `(80,39)`, `(60,11)` und
+   `(117,44)` kürzen. Die Faktoren 3, 4 und 1 zunächst beiseitelegen.
+   Wie lassen sich die gemeinsamen Kanten allein aus den Richtungen wiederfinden?
+2. **Form vor Größe.** Die Steigungen `p = b/a`, `q = c/a` und `r = c/b`
+   erfüllen `q = p · r`. Zwei bestimmen die dritte. Untersuchen, wann zwei
+   pythagoräische Richtungen eine dritte pythagoräische Richtung liefern.
+   Für einen gekürzten Bruch `u/v` muss `u² + v²` ein Quadrat sein. Aus
+   `(1,p,q)` durch Beseitigen der Nenner und Kürzen mit dem ggT den
+   primitiven Ziegel rekonstruieren.
+3. **Den Strauß aufteilen.** Jeden Strahl durch die Ebene `a = 1` schneiden.
+   Der Punkt `(b/a,c/a)` beschreibt seine Richtung exakt. So lassen sich
+   Bereiche durch rationale Grenzen abstecken und per Kreuzmultiplikation
+   prüfen. Für die gegenseitige Neigung zweier Strahlen auch das Verhältnis
+   `|u × v|² / (|u|² · |v|²)` untersuchen. Es genügt, quadrierte Längen
+   und Skalarprodukte zu kennen. Bei großen Zahlen Überläufe vermeiden.
+4. **Muster prüfen.** Teilen sich Ziegel mit derselben primitiven Flächenrichtung
+   bestimmte Linien oder Familien im Schnittbild? Häufungen und Lücken bei
+   wachsenden Suchgrenzen vergleichen. Beachten, dass gleich große Flächen im
+   Schnittbild unterschiedlich große Raumwinkel abdecken.
+5. **Erzeuger untersuchen.** Die drei Richtungen auf ihre gaußschen Erzeuger
+   zurückführen. Prüfen, ob sich die Verträglichkeit der Flächen schon an
+   diesen Erzeugern erkennen lässt. Als offene Vertiefung untersuchen, was
+   Quaternionen zur Beschreibung räumlicher Drehungen beitragen und welche
+   Drehungen die drei ganzzahligen Flächendiagonalen erhalten.
+
+**Prüfung**
+
+- Einen Ziegel und mehrere Vielfache auf denselben Punkt abbilden. Für jeden
+  Ziegel des Vergleichsbestands aus zwei Richtungen die dritte und alle drei
+  primitiven Kanten exakt zurückgewinnen. Auch unverträgliche Paare testen.
+- Prüfen, ob die Konstruktion selbständig Ziegel erzeugt oder lediglich bekannte
+  Ziegel anders beschreibt. Einen möglichen Erzeuger für kleine Grenzen mit
+  einer vollständigen Referenzsuche vergleichen.
+- Beobachtungen, Gegenbeispiele und Beweise je Etappe getrennt festhalten.
+  Eine ganzzahlige Raumdiagonale ist eine zusätzliche Frage und keine
+  Voraussetzung für das Experiment.
 
 ## Zurückgestellt
 

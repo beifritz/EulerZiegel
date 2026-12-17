@@ -7,11 +7,11 @@
 /// SidePairs-Suchwege für verstreut eintreffende Paare brauchen, entfällt; der
 /// Speicher je Bereich bleibt auf die Partner einer Kante begrenzt.
 enum GaussianDirectSearch: CountsTriplets, CountsFilterSteps, SearchesPrimitiveBricks, PreferredSearchPath {
-    static let filterGroups: [BrickSearchFilterGroup] = [.gaussian, .skippedEdgesAndPairs]
-    static let algorithm = BrickSearchAlgorithm.gaussian
-    static let mode = BrickSearchMode.direct
+    static let filterGroups: [EulerCore.FilterGroup] = [.gaussian, .skippedEdgesAndPairs]
+    static let algorithm = EulerCore.Algorithm.gaussian
+    static let mode = EulerCore.Mode.direct
     static let summary = "Partner je Kante paarweise prüfen, ohne Seitenpaartabelle"
-    static var optionAxes: [BrickSearchOptionAxis] { GaussianOptions.axes }
+    static var optionAxes: [EulerCore.OptionAxis] { GaussianOptions.axes }
 
     /// Sucht in einem Bereich größter Kanten.
     /// - Parameters:
@@ -21,14 +21,14 @@ enum GaussianDirectSearch: CountsTriplets, CountsFilterSteps, SearchesPrimitiveB
     /// - Returns: Bereichsergebnis mit Ziegeln ohne festgelegte Reihenfolge und
     ///   Tripelzahl, sofern gezählt.
     /// - Throws: CancellationError bei Task-Abbruch, sofern die Hooks ihn prüfen.
-    static func scan<H: SearchHooks>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, hooks: H) throws -> RangeResult {
+    static func scan<H: SearchHooks>(configuration: EulerCore.Configuration, largestEdges: ClosedRange<Edge>, hooks: H) throws -> RangeResult {
         // Strategie einmal je Bereich wählen; die Schleifen werden je Typ spezialisiert.
         try configuration.withGaussianStrategy(ScanWork(configuration: configuration, largestEdges: largestEdges, hooks: hooks))
     }
 
     /// Direktsuche eines Bereichs, je Gauß-Strategie spezialisiert.
     private struct ScanWork<H: SearchHooks>: GaussianStrategyWork {
-        let configuration: BrickSearchConfiguration
+        let configuration: EulerCore.Configuration
         let largestEdges: ClosedRange<Edge>
         let hooks: H
 
@@ -45,7 +45,7 @@ enum GaussianDirectSearch: CountsTriplets, CountsFilterSteps, SearchesPrimitiveB
     /// `a ≡ 2 (mod 4)` entfallen ganz; bei geradem `a` wird nur ein ungerader mit einem durch
     /// 4 teilbaren Partner geprüft. Treffer mit gemeinsamem ungeraden Faktor werden verworfen.
     private static func scan<H: SearchHooks, S: GaussianStrategy>(
-        configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, hooks: H, strategy: S.Type
+        configuration: EulerCore.Configuration, largestEdges: ClosedRange<Edge>, hooks: H, strategy: S.Type
     ) throws -> RangeResult {
         var bricks: [Brick] = []
         var count = 0
@@ -123,11 +123,11 @@ enum GaussianDirectSearch: CountsTriplets, CountsFilterSteps, SearchesPrimitiveB
         }
     }
 
-    static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: BrickSearchConfiguration, prepared: Void, hooks: H) throws -> RangeResult {
+    static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: EulerCore.Configuration, prepared: Void, hooks: H) throws -> RangeResult {
         try scan(configuration: configuration, largestEdges: range, hooks: hooks)
     }
 
-    static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
+    static func prepare(_ configuration: EulerCore.Configuration, addOns: EulerCore.AddOns = .init()) throws -> RangeWorker {
         try makeFilterCountingWorker(configuration, addOns: addOns)
     }
 }

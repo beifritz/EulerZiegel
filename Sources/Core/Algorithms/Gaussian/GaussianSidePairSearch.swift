@@ -8,12 +8,12 @@
 /// Primzahlpotenz ganz an einen Faktor (unitäre Zerlegung); so entstehen genau
 /// `2^(ω(a') − 1)` Erzeuger ohne Probieren.
 enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps, SearchesPrimitiveBricks {
-    static let filterGroups: [BrickSearchFilterGroup] = [.gaussian, .skippedEdgesAndPairs]
-    static let algorithm = BrickSearchAlgorithm.gaussian
-    static let mode = BrickSearchMode.sidePairs
+    static let filterGroups: [EulerCore.FilterGroup] = [.gaussian, .skippedEdgesAndPairs]
+    static let algorithm = EulerCore.Algorithm.gaussian
+    static let mode = EulerCore.Mode.sidePairs
     static let summary = "Partner je Kante aus Gaußschen Zahlen mit gemeinsamer Ziegelsuche"
     static let searchPhase = "Zerlegen und Suchen"
-    static var optionAxes: [BrickSearchOptionAxis] { GaussianOptions.axes }
+    static var optionAxes: [EulerCore.OptionAxis] { GaussianOptions.axes }
 
     /// Kanten je Siebblock; begrenzt den Speicher unabhängig von der Bereichsgröße.
     static let blockSize = 65_536
@@ -142,14 +142,14 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterStep
     ///   - hooks: Add-ons; `NoHooks` ergibt die Grundfunktion.
     /// - Returns: Anzahl der Seitenpaare, sofern gezählt, und Ziegel ohne festgelegte Reihenfolge.
     /// - Throws: CancellationError bei Task-Abbruch, sofern die Hooks ihn prüfen.
-    static func searchSidePairs<H: SearchHooks>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
+    static func searchSidePairs<H: SearchHooks>(configuration: EulerCore.Configuration, largestEdges: ClosedRange<Edge>, hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
         // Strategie einmal je Bereich wählen; die Schleifen werden je Typ spezialisiert.
         try configuration.withGaussianStrategy(SidePairsWork(configuration: configuration, largestEdges: largestEdges, hooks: hooks))
     }
 
     /// Seitenpaarsuche eines Bereichs, je Gauß-Strategie spezialisiert.
     private struct SidePairsWork<H: SearchHooks>: GaussianStrategyWork {
-        let configuration: BrickSearchConfiguration
+        let configuration: EulerCore.Configuration
         let largestEdges: ClosedRange<Edge>
         let hooks: H
 
@@ -180,7 +180,7 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterStep
                 try hooks.step(a - largestEdges.lowerBound, of: largestEdges.count)
                 if a & 3 == 2 { hooks.countFilter(.primitiveSkippedEdge); continue }
                 forEachPartner(of: a, factors: source.factors(of: a), minimum: minimum, workspace: &workspace, masks: S.Masks.self, hooks: hooks) { partner in
-                    if partner.value & 3 != 2 { table.add(LegPair(high: a, low: partner.value), hooks: hooks) } else { hooks.countFilter(.primitiveSkippedPair) }
+                    if partner.value & 3 != 2 { table.add(LegPair(high: a, low: partner.value), reservation: hooks) } else { hooks.countFilter(.primitiveSkippedPair) }
                 }
             }
             blockStart = blockEnd + 1
@@ -189,17 +189,17 @@ enum GaussianSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterStep
         return (hooks.finish(count: table.count), table.bricks)
     }
 
-    static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: BrickSearchConfiguration, prepared: Void, hooks: H) throws -> RangeResult {
+    static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: EulerCore.Configuration, prepared: Void, hooks: H) throws -> RangeResult {
         let result = try searchSidePairs(configuration: configuration, largestEdges: range, hooks: hooks)
         return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount)
     }
 
-    static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
+    static func prepare(_ configuration: EulerCore.Configuration, addOns: EulerCore.AddOns = .init()) throws -> RangeWorker {
         try makeFilterCountingWorker(configuration, addOns: addOns)
     }
 }
 
-extension BrickSearchFilterGroup {
+extension EulerCore.FilterGroup {
     /// Zerlegung und Partnererzeugung beider Gauß-Wege.
     static let gaussian = Self(title: nil, counters: [
         .init("Skalierungen", \.scales),

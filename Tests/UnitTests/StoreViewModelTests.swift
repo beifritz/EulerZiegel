@@ -1,0 +1,256 @@
+import Foundation
+import Testing
+@testable import EulerZiegelCore
+
+@Suite("GUI-Ergebnisablage")
+@MainActor
+struct StoreViewModelTests {
+    @Test("Letzte Datei bleibt nach Schließen und Neustart nur als Angebot erhalten")
+    func recentDatabase() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = temporaryStoreURL()
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            removeStore(url)
+        }
+        let first = StoreViewModel(defaults: defaults)
+        try await first.create(url: url)
+        first.close()
+        let next = StoreViewModel(defaults: defaults)
+        #expect(next.store == nil && next.lastStoreURL == url)
+        await next.reopenLastStore()
+        #expect(next.storeURL == url)
+        next.close()
+        removeStore(url)
+        await next.reopenLastStore()
+        #expect(next.store == nil && next.errorMessage != nil)
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+    }
+
+    @Test("Neue Datenbank schützt vorhandene Dateien und lässt sich wieder öffnen")
+    func createAndClose() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let model = StoreViewModel()
+        try await model.create(url: url)
+        #expect(model.storeURL == url)
+        await #expect(throws: (any Error).self) { try await model.create(url: url) }
+        #expect(model.storeURL == url)
+        model.isSaving = true
+        model.close()
+        #expect(model.storeURL == url)
+        model.isSaving = false
+        model.close()
+        #expect(model.store == nil && model.errorMessage == nil)
+        try await model.open(url: url)
+        #expect(model.storeURL == url)
+    }
+
+    @Test("Reihen teilen sich Ziegel und zählen bestätigte Bereiche je Reihe")
+    func bricksAndStatistics() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let model = StoreViewModel()
+        let euclid = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 500)
+        let direct = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .bruteForce, mode: .direct)
+        for configuration in [euclid, direct] {
+            let search = try StoredSearch(url: url, configuration: configuration)
+            _ = try await search.run(profileName: "Suche", addOns: .init()) { _ in }
+        }
+        try await model.open(url: url)
+        let rows = try await model.bricks(series: euclid.contract.series)
+        let otherRows = try await model.bricks(series: direct.contract.series)
+        #expect(rows == otherRows && rows.count == 5)
+        #expect(model.series.count == 2 && model.brickCount == 5)
+        #expect(model.checkRunCount == 0 && model.checkedRangeCount == 0)
+
+        let check = try StoredCheck(store: SQLiteStore(url: url), reference: euclid.contract.series,
+                                    checker: direct, within: nil)
+        _ = try await check.run(profileName: "Prüfung", addOns: .init()) { _ in }
+        try await model.reload()
+        #expect(model.runs.count == 3 && model.checkRunCount == 1)
+        #expect(model.checkedRangeCount == 2 && model.brickCount == 5)
+    }
+
+    @Test("Öffnen auf Anfrage, Neuladen und Wechsel zu einer leeren Ablage")
+    func loadSeries() async throws {
+        let url = temporaryStoreURL()
+        let other = temporaryStoreURL()
+        defer {
+            removeStore(url)
+            removeStore(other)
+        }
+        let model = StoreViewModel()
+        try await model.reload()
+        #expect(model.store == nil)
+        let writer = try SQLiteStore(url: url)
+        try await model.open(url: url)
+        #expect(model.storeURL == url)
+        #expect(model.series.isEmpty && model.runs.isEmpty)
+
+        let configuration = try EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 500)
+        let search = try StoredSearch(url: url, configuration: configuration)
+        _ = try await search.run(profileName: "GUI", addOns: .init()) { _ in }
+        try writer.begin(SearchRun(profileName: "Fortsetzung", contract: configuration.contract))
+        try await model.reload()
+        #expect(model.runs.first?.profileName == "Fortsetzung")
+        #expect(model.series == (try writer.series()))
+        #expect(model.runs == Array(try writer.runs().reversed()))
+        let row = try #require(model.series.first)
+        #expect(row.ranges == 2 && row.upperEdge == 1_000)
+        #expect(row.bricks == 5 && row.checkedRanges == 0)
+
+        _ = try SQLiteStore(url: other)
+        try await model.open(url: other)
+        #expect(model.storeURL == other)
+        #expect(model.series.isEmpty && model.runs.isEmpty)
+    }
+
+    @Test("Fehler beim Öffnen erhält den Bestand und lässt einen neuen Versuch zu")
+    func invalidDatabase() async throws {
+        let url = temporaryStoreURL()
+        let invalid = temporaryStoreURL()
+        defer {
+            removeStore(url)
+            removeStore(invalid)
+        }
+        let model = StoreViewModel()
+        let writer = try SQLiteStore(url: url)
+        let contract = try EulerCore.Configuration(from: 1, to: 1_000).contract
+        try writer.begin(SearchRun(profileName: "Leer", contract: contract))
+        try await model.open(url: url)
+        let original = model.store
+        #expect(try #require(model.series.first).upperEdge == nil)
+        try Data("Keine SQLite-Datei".utf8).write(to: invalid)
+        await #expect(throws: (any Error).self) { try await model.open(url: invalid) }
+        #expect(model.store === original)
+        #expect(model.lastStoreURL == url)
+        #expect(model.series.count == 1 && model.runs.count == 1)
+        #expect(model.errorMessage != nil && !model.isLoading)
+        try await model.reload()
+        #expect(model.errorMessage == nil)
+    }
+}
+
+@Suite("GUI-Scan mit Ergebnisablage")
+@MainActor
+struct StoredScanTests {
+    @Test("Nur fehlende Bereiche werden berechnet und vollständig abgedeckte Läufe entfallen")
+    func continuation() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let storage = StoreViewModel()
+        try await storage.open(url: url)
+        let model = ScanViewModel()
+        model.profile.run.rangeSize = 250
+        model.profile.run.ranges = [.init(start: 1, end: 500)]
+        model.scan(store: storage)
+        await model.scanTask?.value
+        #expect(model.errorMessage == nil)
+        #expect(storage.series.first?.ranges == 2)
+        #expect(storage.runs.first?.status == .finished)
+        let first = model.rows
+
+        model.profile.run.ranges = [.init(start: 1, end: 1_000)]
+        model.scan(store: storage)
+        await model.scanTask?.value
+        #expect(storage.series.first?.ranges == 4)
+        #expect(storage.runs.count == 2)
+        #expect(model.phaseProgress?.totalRanges == 2)
+        #expect(first.count + model.rows.count == 5)
+        #expect(model.rows.allSatisfy { $0.a > 500 })
+        #expect(storage.brickCount == 5)
+
+        model.scan(store: storage)
+        await model.scanTask?.value
+        #expect(storage.runs.count == 2)
+        #expect(model.rows.isEmpty && model.progress == 1)
+        #expect(model.phaseProgress == nil && !storage.isSaving)
+        model.scan()
+        await model.scanTask?.value
+        #expect(model.rows.count == 5 && storage.runs.count == 2)
+    }
+
+    @Test("Stop erhält abgeschlossene Bereiche und aktualisiert den Laufstatus")
+    func stop() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let storage = StoreViewModel()
+        try await storage.open(url: url)
+        let model = ScanViewModel()
+        model.profile.run.workers = 1
+        model.profile.run.rangeSize = 500
+        model.profile.run.ranges = [.init(start: 1, end: 1_000_000)]
+        model.scan(store: storage)
+        let task = model.scanTask
+        let deadline = ContinuousClock.now + .seconds(5)
+        while model.isScanning && model.progress == nil && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        model.stop()
+        await task?.value
+        #expect(storage.runs.first?.status == .cancelled)
+        #expect((storage.series.first?.ranges ?? 0) > 0)
+        #expect(storage.brickCount == model.rows.count)
+        #expect(!model.isScanning && !storage.isSaving)
+    }
+
+    @Test("Prüfen in Reihen zählt Bereiche, überspringt bestandene und wiederholt sie mit Recheck")
+    func check() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let euclid = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 250)
+        _ = try await StoredSearch(url: url, configuration: euclid).run(profileName: "Suche", addOns: .init()) { _ in }
+        try manipulate(url, "DELETE FROM findings WHERE a = 240")
+        let storage = StoreViewModel()
+        try await storage.open(url: url)
+        let series = try #require(storage.series.first)
+
+        var profile = RunProfile()
+        profile.search = .init(algorithm: .gaussian, mode: .direct)
+        profile.run.workers = 3
+        profile.run.rangeSize = 40
+        let model = CheckViewModel(profile: profile)
+        model.prepare(series: series, storage: storage)
+        let plan = try #require(model.plan)
+        #expect(plan.ranges.count == 4 && !plan.isSelfCheck && model.errorMessage == nil)
+        #expect(plan.configuration?.rangeSize == 40 && plan.configuration?.workers == 3)
+
+        model.run(storage: storage)
+        #expect(model.isRunning && storage.isSaving)
+        await model.task?.value
+        #expect(model.errorMessage == nil && !model.isRunning && !storage.isSaving)
+        #expect(model.checkedCount == 4 && model.matchedCount == 3)
+        let mismatch = try #require(model.mismatches.first)
+        #expect(model.mismatches.count == 1 && mismatch.check.edges == 1...250)
+        #expect(mismatch.check.missing == [try #require(Brick(a: 240, b: 117, c: 44))] && mismatch.check.extra.isEmpty)
+        #expect(storage.checkRunCount == 1 && storage.checkedRangeCount == 3)
+        // Nach dem Lauf neu vorbereitet: nur der abweichende Bereich bleibt offen.
+        #expect(model.plan?.ranges == [1...250])
+
+        model.recheck = true
+        model.within = [.init(start: 200, end: 1_000)]
+        model.prepare(series: series, storage: storage)
+        #expect(model.plan?.ranges == [251...500, 501...750, 751...1_000])
+        #expect(model.plan?.partiallyCovered == [1...250])
+        model.run(storage: storage)
+        await model.task?.value
+        #expect(model.checkedCount == 3 && model.matchedCount == 3 && model.mismatches.isEmpty)
+        #expect(storage.checkRunCount == 2)
+    }
+
+    @Test("Die Ablageoption bleibt außerhalb des Profils")
+    func profileSwitch() throws {
+        let model = ScanViewModel()
+        #expect(!model.storesResults)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        model.storesResults = true
+        let data = try RunProfileStore.encode(model.makeProfile())
+        #expect(!String(decoding: data, as: UTF8.self).contains("storesResults"))
+        try data.write(to: url)
+        model.loadProfile(from: url)
+        #expect(model.errorMessage == nil && !model.storesResults)
+    }
+}

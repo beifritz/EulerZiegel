@@ -1,15 +1,15 @@
 /// Seitenpaarsuche durch direkte Prüfung der Flächendiagonalen.
 enum BruteForceSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps, SearchesPrimitiveBricks, PreferredSearchPath {
-    static let filterGroups: [BrickSearchFilterGroup] = [
+    static let filterGroups: [EulerCore.FilterGroup] = [
         .bruteForce,
         .init(title: nil, counters: [.init("Paarprüfungen", \.pairChecks), .init("Ziegel", \.pairHits)]),
         .skippedEdgesAndPairs
     ]
-    static let algorithm = BrickSearchAlgorithm.bruteForce
-    static let mode = BrickSearchMode.sidePairs
+    static let algorithm = EulerCore.Algorithm.bruteForce
+    static let mode = EulerCore.Mode.sidePairs
     static let summary = "Brute-Force-Seitenpaare mit gemeinsamer Ziegelsuche"
     static let searchPhase = "Seitenpaare und Suche"
-    static var optionAxes: [BrickSearchOptionAxis] { BruteForceOptions.axes }
+    static var optionAxes: [EulerCore.OptionAxis] { BruteForceOptions.axes }
 
     /// Sucht in einem Bereich größter Kanten.
     /// - Parameters:
@@ -18,14 +18,14 @@ enum BruteForceSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSt
     ///   - hooks: Add-ons des Bereichs. Nur `FilterCountingHooks` liefert die Filterstatistik.
     /// - Returns: Anzahl der Seitenpaare, sofern gezählt, und Ziegel ohne festgelegte Reihenfolge.
     /// - Throws: CancellationError bei Task-Abbruch, sofern die Hooks ihn prüfen.
-    static func searchSidePairs<H: SearchHooks>(configuration: BrickSearchConfiguration, largestEdges: ClosedRange<Edge>, hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
+    static func searchSidePairs<H: SearchHooks>(configuration: EulerCore.Configuration, largestEdges: ClosedRange<Edge>, hooks: H) throws -> (sidePairCount: Int?, bricks: [Brick]) {
         // Filtertyp einmal je Bereich wählen; die innerste Schleife wird je Typ spezialisiert.
         try BruteForceOptions.withFilter(configuration.options, FindPairs(configuration: configuration, largestEdges: largestEdges, hooks: hooks))
     }
 
     /// Paarsuche eines Bereichs, je Filtertyp spezialisiert.
     private struct FindPairs<H: SearchHooks>: BruteForceFilterWork {
-        let configuration: BrickSearchConfiguration
+        let configuration: EulerCore.Configuration
         let largestEdges: ClosedRange<Edge>
         let hooks: H
 
@@ -42,7 +42,9 @@ enum BruteForceSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSt
                 guard minimum < a else { continue }
                 let high = Side(a)
                 let square = high.square
-                for b in minimum..<a {
+                let start = F.Bound.start(of: a, minimum: minimum)
+                countLowerBoundSkips(start - minimum, hooks: hooks)
+                for b in start..<a {
                     hooks.countFilter(.candidate)
                     guard F.Parity.allows(a, b) else { hooks.countFilter(.parityRejected); continue }
                     let low = Side(b)
@@ -51,7 +53,7 @@ enum BruteForceSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSt
                     hooks.countFilter(.squareCheck)
                     if perfectSquareRoot(sum) != nil {
                         hooks.countFilter(.hit)
-                        if b & 3 == 2 { hooks.countFilter(.primitiveSkippedPair) } else { table.add(LegPair(high: a, low: b), hooks: hooks) }
+                        if b & 3 == 2 { hooks.countFilter(.primitiveSkippedPair) } else { table.add(LegPair(high: a, low: b), reservation: hooks) }
                     }
                 }
             }
@@ -60,12 +62,12 @@ enum BruteForceSidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSt
         }
     }
 
-    static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: BrickSearchConfiguration, prepared: Void, hooks: H) throws -> RangeResult {
+    static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: EulerCore.Configuration, prepared: Void, hooks: H) throws -> RangeResult {
         let result = try searchSidePairs(configuration: configuration, largestEdges: range, hooks: hooks)
         return RangeResult(largestEdgeRange: range, bricks: result.bricks, sidePairCount: result.sidePairCount)
     }
 
-    static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
+    static func prepare(_ configuration: EulerCore.Configuration, addOns: EulerCore.AddOns = .init()) throws -> RangeWorker {
         try makeFilterCountingWorker(configuration, addOns: addOns)
     }
 }

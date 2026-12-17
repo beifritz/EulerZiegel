@@ -1,0 +1,128 @@
+import EulerZiegelCore
+import Foundation
+
+/// Gemeinsamer Ablauf eines Prüflaufs für CLI und GUI.
+///
+/// Ein Prüfverfahren rechnet die abgelegten Bereiche einer Reihe nach und vergleicht
+/// je abgelegtem Bereich mit dem Bestand. Die Batches folgen der Bereichsgröße des Prüfers;
+/// große abgelegte Bereiche werden zerlegt und nach dem letzten Batch verglichen. Abgelegt
+/// wird nur das Ergebnis (`checks`, `check_differences`); die Funde des Prüfverfahrens
+/// selbst nicht. Geprüft werden
+/// Bereiche ohne bestandene Prüfung durch dasselbe Verfahren mit denselben Optionen;
+/// mit `recheck` alle abgelegten Bereiche, z. B. für Wiederholungsmessungen.
+struct StoredCheck {
+    /// Ablage mit der geprüften Reihe.
+    let store: SQLiteStore
+    /// Geprüfte Reihe.
+    let series: SQLiteStore.Series
+    /// Abgelegte Bereiche, die dieser Lauf prüft, aufsteigend.
+    let ranges: [ClosedRange<Edge>]
+    /// Abgelegte Kandidaten, die die Einschränkung nur teilweise überdeckt; sie werden nicht geprüft.
+    let partiallyCovered: [ClosedRange<Edge>]
+    /// Konfiguration des Prüfverfahrens; nil, wenn nichts zu prüfen ist.
+    let configuration: EulerCore.Configuration?
+    /// Ob Prüfverfahren und Reihe übereinstimmen (keine unabhängige Prüfung).
+    let isSelfCheck: Bool
+
+    /// Bestimmt Reihe, ungeprüfte Bereiche und die Prüfkonfiguration.
+    /// - Parameters:
+    ///   - store: Geöffnete Ablage.
+    ///   - reference: Kennung (`series.id`) oder Name der Reihe.
+    ///   - checker: Prüfverfahren mit Workerzahl und Bereichsgröße der Batches; seine Untergrenze
+    ///     muss der Reihe entsprechen.
+    ///   - recheck: Auch Bereiche prüfen, die dieses Verfahren bereits bestanden haben.
+    ///   - within: Bereiche größter Kanten, in denen geprüft wird; ein abgelegter Bereich muss
+    ///     ganz in einem davon liegen. nil prüft alle abgelegten Bereiche.
+    /// - Throws: `EulerCore.StoreError` bei unbekannter Reihe oder abweichender Untergrenze.
+    init(store: SQLiteStore, reference: String, checker: EulerCore.Configuration, recheck: Bool = false,
+         within: [ClosedRange<Edge>]? = nil) throws {
+        guard let series = try store.series(reference) else {
+            throw EulerCore.StoreError.inconsistent("unbekannte Reihe \(reference)")
+        }
+        guard checker.edges.lowerBound == series.lowerEdge else {
+            throw EulerCore.StoreError.incompatibleContract(
+                stored: series.name, requested: "Prüfung ab \(checker.edges.lowerBound) (Untergrenze der Reihe: \(series.lowerEdge))")
+        }
+        self.store = store
+        self.series = series
+        isSelfCheck = checker.contract.series == series.name
+        let candidates = (recheck ? try store.ranges(series: series.name).map(\.edges)
+                                  : try store.uncheckedRanges(series: series.name, checker: checker.contract))
+            .sorted { $0.lowerBound < $1.lowerBound }
+        let selected = candidates.filter { range in
+            within?.contains { $0.lowerBound <= range.lowerBound && range.upperBound <= $0.upperBound } ?? true
+        }
+        ranges = selected
+        partiallyCovered = candidates.filter { range in
+            !selected.contains(range) && (within?.contains { $0.overlaps(range) } ?? false)
+        }
+        guard let last = selected.last else {
+            configuration = nil
+            return
+        }
+        // Der Core zerlegt jeden ausgewählten Bereich einzeln; kein Batch überschreitet
+        // die Grenze eines abgelegten Bereichs.
+        configuration = try EulerCore.Configuration(
+            from: series.lowerEdge, to: last.upperBound, algorithm: checker.algorithm, mode: checker.mode,
+            options: checker.options, workers: checker.workers, rangeSize: checker.rangeSize, selection: ranges)
+    }
+
+    /// Prüft die Bereiche und legt je abgelegtem Bereich das Ergebnis ab, sobald alle seine
+    /// Batches vorliegen. Die abgelegte Dauer ist die Summe der Batch-Rechenzeiten.
+    /// - Parameters:
+    ///   - profileName: Profilname für die Laufdaten.
+    ///   - addOns: Add-on-Einstellungen; Fortschritt sollte zu `configuration` passen.
+    ///   - deliver: Erhält jedes abgelegte Prüfergebnis.
+    /// - Returns: Abgeschlossener Lauf; nil, wenn nichts zu prüfen war.
+    /// - Throws: Such-, Abbruch- oder Schreibfehler; der Lauf ist dann bereits mit Status abgeschlossen.
+    ///   Nur vollständig berechnete Bereiche sind abgelegt.
+    @discardableResult
+    func run(profileName: String, addOns: EulerCore.AddOns,
+             deliver: (EulerCore.Check) async throws -> Void) async throws -> SearchRun? {
+        guard let configuration else { return nil }
+        let run = SearchRun(profileName: profileName, contract: configuration.contract, checkedSeries: series.name,
+                                 execution: .init(configuration: configuration, addOns: addOns))
+        try store.begin(run)
+        let clock = ContinuousClock()
+        let started = clock.now
+        func seconds() -> Double { started.duration(to: clock.now).inSeconds }
+        // Teilergebnisse je abgelegtem Bereich (Index in `ranges`); Batches kommen ungeordnet.
+        var pending: [Int: (covered: Int, bricks: [Brick], elapsed: Duration)] = [:]
+        do {
+            for try await batch in EulerCore.batches(configuration, addOns: addOns) {
+                let index = rangeIndex(containing: batch.edges.lowerBound)
+                let range = ranges[index]
+                var part = pending[index] ?? (0, [], .zero)
+                part.covered += batch.edges.count
+                part.bricks += batch.bricks
+                part.elapsed += batch.elapsed
+                guard part.covered == range.count else {
+                    pending[index] = part
+                    continue
+                }
+                pending[index] = nil
+                let stored = try store.storedBricks(series: series.name, in: range)
+                let check = EulerCore.Check(edges: range, stored: stored, found: part.bricks)
+                try store.record(check, run: run.id, elapsed: part.elapsed)
+                try await deliver(check)
+            }
+            try Task.checkCancellation()
+            try store.finish(run: run.id, seconds: seconds(), status: .finished)
+        } catch {
+            try? store.finish(run: run.id, seconds: seconds(), status: error is CancellationError ? .cancelled : .failed)
+            throw error
+        }
+        return try store.runs().first { $0.id == run.id }
+    }
+
+    /// Index des abgelegten Bereichs, der die Kante enthält (binäre Suche in `ranges`).
+    private func rangeIndex(containing edge: Edge) -> Int {
+        var low = 0
+        var high = ranges.count - 1
+        while low < high {
+            let middle = (low + high + 1) / 2
+            if ranges[middle].lowerBound <= edge { low = middle } else { high = middle - 1 }
+        }
+        return low
+    }
+}

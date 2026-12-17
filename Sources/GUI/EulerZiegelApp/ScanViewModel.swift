@@ -48,6 +48,9 @@ struct ResultPage {
 @Observable
 final class ScanViewModel {
     var profile = RunProfile()
+    /// Bewusste Auswahl für die aktuelle GUI-Sitzung, unabhängig vom JSON-Profil.
+    var storesResults = false
+    private var isStoredScan = false
 
     var errorMessage: String?
     private var allRows: [BrickRow] = []
@@ -119,13 +122,13 @@ final class ScanViewModel {
     private(set) var resultDescription = ""
     private(set) var progress: Double?
     /// Aufsummierte Brute-Force-Filterstatistik des laufenden oder letzten Suchlaufs.
-    private(set) var filterStatistics: BrickSearchFilterStatistics?
+    private(set) var filterStatistics: EulerCore.FilterStatistics?
     /// Aufsummierte Tripelzahl; nil, solange kein Bereich eine Zählung liefert.
     private(set) var tripletCount: Int?
-    private(set) var phaseProgress: BrickSearchProgress.Snapshot?
+    private(set) var phaseProgress: EulerCore.Progress.Snapshot?
     /// Suchweg des laufenden oder letzten Suchlaufs; liefert die Phasennamen der Anzeige.
-    private(set) var progressPath: BrickSearchPath?
-    @ObservationIgnored private var searchProgress: BrickSearchProgress?
+    private(set) var progressPath: EulerCore.Path?
+    @ObservationIgnored private var searchProgress: EulerCore.Progress?
     private var completedEdges = 0
     private(set) var elapsed: Duration = .zero
     @ObservationIgnored private var startedAt: ContinuousClock.Instant?
@@ -133,8 +136,8 @@ final class ScanViewModel {
 
     /// Austauschbare Suche für deterministische Tests.
     /// Parameter: Bereich, Ziegel, Filterstatistik und Tripelzahl des Bereichs (je nil, wenn nicht erfasst).
-    typealias BatchHandler = @Sendable (ClosedRange<Edge>, [Brick], BrickSearchFilterStatistics?, Int?) async -> Void
-    typealias Search = @Sendable (RunProfile, BrickSearchConfiguration, BrickSearchProgress?, @escaping BatchHandler) async throws -> Void
+    typealias BatchHandler = @Sendable (ClosedRange<Edge>, [Brick], EulerCore.FilterStatistics?, Int?) async -> Void
+    typealias Search = @Sendable (RunProfile, EulerCore.Configuration, EulerCore.Progress?, @escaping BatchHandler) async throws -> Void
 
     @ObservationIgnored private let search: Search
     @ObservationIgnored private(set) var scanTask: Task<Void, Never>?
@@ -174,6 +177,7 @@ final class ScanViewModel {
         do {
             let profile = try RunProfileStore.load(from: url)
             self.profile = profile
+            storesResults = false
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
@@ -182,17 +186,32 @@ final class ScanViewModel {
 
     /// Startet die Suche mit einem unveränderlichen Abbild der aktuellen Einstellungen.
     func scan() {
+        startScan(storage: nil)
+    }
+
+    /// Startet einen fortsetzbaren Scan in der aktuell geöffneten Ablage.
+    /// - Parameter store: Geöffnete Ablage und ihre nach Laufende zu aktualisierenden Daten.
+    func scan(store: StoreViewModel) {
+        guard store.store != nil, !store.isLoading, !store.isSaving else { return }
+        startScan(storage: store)
+    }
+
+    /// Verwendet dieselbe Ergebnisanzeige für freie und gespeicherte Scans.
+    /// - Parameter storage: Bei nil wird der vollständige Auftrag ohne Ablage ausgeführt.
+    private func startScan(storage: StoreViewModel?) {
         guard !isScanning else { return }
         let profile = self.profile
-        let configuration: BrickSearchConfiguration
+        let configuration: EulerCore.Configuration
         do {
             configuration = try profile.configuration()
-
         } catch {
             errorMessage = error.localizedDescription
             return
         }
         errorMessage = nil
+        let database = storage?.store
+        storage?.isSaving = true
+        isStoredScan = database != nil
         isScanning = true
         rowsUpdateRevision += 1
         rowsUpdateTask?.cancel()
@@ -207,7 +226,7 @@ final class ScanViewModel {
         progress = nil
         filterStatistics = nil
         tripletCount = nil
-        searchProgress = profile.collectsProgress ? BrickSearchProgress(configuration: configuration) : nil
+        searchProgress = database == nil && profile.collectsProgress ? EulerCore.Progress(configuration: configuration) : nil
         progressPath = configuration.path
         phaseProgress = nil
         if let snapshot = searchProgress?.snapshotIfAvailable() {
@@ -235,18 +254,27 @@ final class ScanViewModel {
         let runID = UUID()
         activeRunID = runID
         let search = self.search
-        let searchProgress = self.searchProgress
-        let totalEdges = configuration.selection.reduce(0) { $0 + $1.count }
+        let initialProgress = searchProgress
         scanTask = Task { [weak self] in
             // Explizit außerhalb des MainActor rechnen und Abbruch weiterreichen.
-            let worker = Task.detached(priority: .userInitiated) {
+            let worker = Task.detached(priority: .userInitiated) { [weak self] in
                 try Task.checkCancellation()
-                try await search(profile, configuration, searchProgress) { [weak self] range, bricks, statistics, triplets in
+                let stored = try database.map { try StoredSearch(store: $0, configuration: configuration) }
+                if let stored, stored.remaining == nil {
+                    await MainActor.run {
+                        guard let self, self.activeRunID == runID else { return }
+                        self.resultDescription += String(localized: " – bereits vollständig abgedeckt")
+                    }
+                    return
+                }
+                let requested = stored?.remaining ?? configuration
+                let totalEdges = requested.selection.reduce(0) { $0 + $1.count }
+                let deliver: BatchHandler = { [weak self] range, bricks, statistics, triplets in
                     await MainActor.run {
                         guard let self, self.activeRunID == runID else { return }
                         self.pendingRows.append(contentsOf: bricks.map { BrickRow(brick: $0) })
                         if let statistics {
-                            self.filterStatistics = (self.filterStatistics ?? BrickSearchFilterStatistics()) + statistics
+                            self.filterStatistics = (self.filterStatistics ?? EulerCore.FilterStatistics()) + statistics
                         }
                         if let triplets {
                             self.tripletCount = (self.tripletCount ?? 0) + triplets
@@ -259,6 +287,20 @@ final class ScanViewModel {
                         self.completedEdges += range.upperBound - range.lowerBound + 1
                         self.progress = Double(self.completedEdges) / Double(totalEdges)
                     }
+                }
+                if let stored {
+                    let progress = profile.collectsProgress ? EulerCore.Progress(configuration: requested) : nil
+                    await MainActor.run {
+                        guard let self, self.activeRunID == runID else { return }
+                        self.searchProgress = progress
+                    }
+                    try Task.checkCancellation()
+                    let addOns = profile.coreAddOns(progress: progress, forceCancellation: true)
+                    try await stored.run(profileName: profile.name, addOns: addOns) { batch in
+                        await deliver(batch.edges, batch.bricks, batch.filterStatistics, batch.tripletCount)
+                    }
+                } else {
+                    try await search(profile, configuration, initialProgress, deliver)
                 }
             }
             do {
@@ -296,6 +338,15 @@ final class ScanViewModel {
             await self.rowsUpdateTask?.value
             guard self.activeRunID == runID else { return }
             self.finishTiming()
+            if let storage {
+                do {
+                    try await storage.reload()
+                } catch {
+                    self.errorMessage = self.errorMessage ?? error.localizedDescription
+                }
+                storage.isSaving = false
+                self.isStoredScan = false
+            }
             self.activeRunID = nil
             self.isScanning = false
             self.scanTask = nil
@@ -313,6 +364,11 @@ final class ScanViewModel {
     /// Bricht die Berechnung kooperativ ab und behält bisherige Teilergebnisse.
     func stop() {
         guard activeRunID != nil else { return }
+        // Erst nach dem Status-Update in SQLite einen neuen gespeicherten Lauf zulassen.
+        if isStoredScan {
+            scanTask?.cancel()
+            return
+        }
         activeRunID = nil
         if pendingRows.isEmpty { updateVisibleRows() } else { flushPendingRows() }
         if let snapshot = searchProgress?.snapshotIfAvailable() {
@@ -325,5 +381,31 @@ final class ScanViewModel {
         scanTask = nil
         isScanning = false
         resultDescription = "Abgebrochen – Ergebnis unvollständig"
+    }
+}
+
+extension RunProfile.Run {
+    /// Zählt Pakete je Auswahlintervall, da der Core an jeder Lücke neu beginnt.
+    func batchCount(size: Int) -> Int? {
+        guard size > 0, !ranges.isEmpty else { return nil }
+        var previous = 0
+        var count = 0
+        for range in ranges {
+            guard range.start > previous, range.start <= range.end,
+                  range.end <= EulerCore.maximumEdge else { return nil }
+            count += (range.end - range.start) / size + 1
+            previous = range.end
+        }
+        return count
+    }
+
+    /// Startwert für die manuelle Abstimmung. Kleine Läufe zusammenhalten,
+    /// größere auf etwa vier Pakete je aktivem Prozessor verteilen.
+    mutating func suggestParallelism(processors: Int) {
+        guard let edges = batchCount(size: 1) else { return }
+        let cores = min(edges, max(1, processors))
+        let target = (edges - 1) / (4 * cores) + 1
+        rangeSize = min(edges, EulerCore.Configuration.defaultRangeSize, max(10_000, target))
+        workers = min(cores, batchCount(size: rangeSize) ?? 1)
     }
 }

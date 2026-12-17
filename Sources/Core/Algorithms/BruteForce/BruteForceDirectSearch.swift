@@ -10,19 +10,19 @@
 /// Die Schleifen erzeugen ausschließlich kanonische Kombinationen
 /// `a > b > c`. Dadurch entstehen keine Duplikate.
 enum BruteForceDirectSearch: CountsFilterSteps {
-    static let filterGroups: [BrickSearchFilterGroup] = [
+    static let filterGroups: [EulerCore.FilterGroup] = [
         .bruteForce, .init(title: "Primitiv", counters: [.init("ggT > 1 verworfen", \.nonPrimitiveHits)])
     ]
-    static let algorithm = BrickSearchAlgorithm.bruteForce
-    static let mode = BrickSearchMode.direct
+    static let algorithm = EulerCore.Algorithm.bruteForce
+    static let mode = EulerCore.Mode.direct
     static let summary = "Direkte Kantenkombinationen"
-    static var optionAxes: [BrickSearchOptionAxis] { BruteForceOptions.axes }
+    static var optionAxes: [EulerCore.OptionAxis] { BruteForceOptions.axes }
 
     /// Prüft Kantenkombinationen direkt und ruft die Abbruchprüfung auf.
     /// - Parameters:
     ///   - lowerBound: Kleinste positive Kante.
     ///   - upperBound: Größte Kante.
-    ///   - options: Optionen `parity` und `residues`; fehlende Achsen gelten als `off`.
+    ///   - options: Standard ist `lowerBound=on`, `parity=off`, `residues=off`.
     ///   - largestEdges: Teilbereich für a; b und c behalten die globalen Grenzen.
     ///   - hooks: Add-ons des Bereichs. Nur `FilterCountingHooks` liefert die Filterstatistik.
     /// - Returns: Kanonisch sortierte Ziegel.
@@ -30,7 +30,7 @@ enum BruteForceDirectSearch: CountsFilterSteps {
     static func scan<H: SearchHooks>(
         from lowerBound: Edge,
         to upperBound: Edge,
-        options: BrickSearchOptions = [:],
+        options: EulerCore.Options = [:],
         largestEdges: ClosedRange<Edge>,
         hooks: H
     ) throws -> [Brick] {
@@ -58,7 +58,7 @@ enum BruteForceDirectSearch: CountsFilterSteps {
         hooks: H,
         filter: F.Type
     ) throws -> [Brick] {
-        // Grenzen prüft BrickSearchConfiguration; ein Ziegel braucht drei verschiedene Kanten.
+        // Grenzen prüft EulerCore.Configuration; ein Ziegel braucht drei verschiedene Kanten.
         precondition(lowerBound >= 1)
         assert(upperBound <= EulerCore.maximumEdge)
         guard upperBound - lowerBound >= 2 else { return [] }
@@ -72,7 +72,9 @@ enum BruteForceDirectSearch: CountsFilterSteps {
             try hooks.step(a - first, of: last - first + 1)
             let aSide = Side(a)
             let aSquare = aSide.square
-            let bRange = lowerBound..<a
+            let start = F.Bound.start(of: a, minimum: lowerBound)
+            countLowerBoundSkips(start - lowerBound, hooks: hooks)
+            let bRange = start..<a
             let bStep = F.Parity.skipsOddPairs && a.isOdd ? 2 : 1
             let bStart =
                 bStep == 2
@@ -86,7 +88,8 @@ enum BruteForceDirectSearch: CountsFilterSteps {
                 let bSquare = bSide.square
                 guard hasPerfectFaceDiagonal(aSquare, bSquare, filter: F.self, hooks: hooks) else { continue }
 
-                let cRange = lowerBound..<b
+                countLowerBoundSkips(start - lowerBound, hooks: hooks)
+                let cRange = start..<b
                 let requiresEvenC =
                     F.Parity.skipsOddPairs && (a.isOdd || b.isOdd)
                 let cStep = requiresEvenC ? 2 : 1
@@ -122,19 +125,22 @@ enum BruteForceDirectSearch: CountsFilterSteps {
         // Suche, damit die Hauptschleife unverändert bleibt (ohne Filterstatistik entfällt sie).
         if F.Parity.skipsOddPairs {
             var skipped = 0
-            for a in first...last where a.isOdd { skipped += oddCount(in: lowerBound..<a) }
+            for a in first...last where a.isOdd {
+                let start = F.Bound.start(of: a, minimum: lowerBound)
+                skipped += oddCount(in: start..<a)
+            }
             countParitySkips(skipped, hooks: hooks)
         }
         _ = hooks.finish(count: 0)
         return bricks
     }
 
-    static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: BrickSearchConfiguration, prepared: Void, hooks: H) throws -> RangeResult {
+    static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: EulerCore.Configuration, prepared: Void, hooks: H) throws -> RangeResult {
         RangeResult(largestEdgeRange: range, bricks: try scan(from: configuration.edges.lowerBound, to: configuration.edges.upperBound,
                                                               options: configuration.options, largestEdges: range, hooks: hooks))
     }
 
-    static func prepare(_ configuration: BrickSearchConfiguration, addOns: BrickSearchAddOns = .init()) throws -> RangeWorker {
+    static func prepare(_ configuration: EulerCore.Configuration, addOns: EulerCore.AddOns = .init()) throws -> RangeWorker {
         try makeFilterCountingWorker(configuration, addOns: addOns)
     }
 
