@@ -325,14 +325,18 @@ Abweichungen in `check_differences`), nicht die Funde des Prüfverfahrens. Gepr�
 werden Bereiche ohne bestandene Prüfung durch dasselbe Verfahren mit denselben
 Optionen; `--recheck` prüft auch bereits bestandene Bereiche erneut, etwa um eine
 Selbstprüfung mit anderer Workerzahl als Wiederholungsmessung zu nutzen. `--ranges`
-begrenzt sie auf ganz darin liegende Bereiche, ohne Angabe gelten alle. Die kleinste Kante stammt von der Reihe, ein
+begrenzt sie auf ganz darin liegende abgelegte Bereiche, ohne Angabe gelten alle; nur
+teilweise erfasste meldet die CLI als übersprungen. Worker und `--range-size` gelten für
+die Batches des Prüfers: Große abgelegte Bereiche werden zerlegt und nach dem letzten
+Batch verglichen; die abgelegte Prüfdauer ist die Summe der Batch-Rechenzeiten. Die
+kleinste Kante stammt von der Reihe, ein
 abweichendes `--min-edge` ist ein Fehler. Prüft das Verfahren seine eigene
 Reihe, weist die CLI darauf hin (keine unabhängige Prüfung). Ausgabe je abweichendem
 Bereich mit den Ziegeln, Zusammenfassung `Prüfung: X Bereiche, Y übereinstimmend,
 Z abweichend`; Exit-Code 1 bei Abweichung. Abgebrochene Prüfläufe lassen sich
 fortsetzen.
 
-Schema (Version 3 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
+Schema (Version 4 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
 Spaltennamen und Typen auch für MariaDB gewählt, Fremdschlüssel aktiv). Dateien der
 früheren Einzelablage (Schema 1 und 2) werden abgelehnt und neu gerechnet:
 

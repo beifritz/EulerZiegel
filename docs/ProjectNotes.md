@@ -51,8 +51,6 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 - Ergebnisablage erweitern nach Bedarf [VI]: Profilfeld statt nur CLI `--store`,
   GUI-Anbindung (Bestand und Prüfstand erkunden, Lücken anzeigen); Umgang mit Tripeln
   und skalierten Ziegeln.
-- Prüfläufe mit langsamen Verfahren (Brute Force) brauchen kleine Bereiche; Prüfung
-  großer abgelegter Bereiche in Teilstücken bei Bedarf klären.
 - Batch-Grenzen am Raster ausrichten [VI]: Fortsetzungen zerlegen Lücken heute ab deren
   Anfang mit der aktuellen Bereichsgröße, abgelegte Bereiche werden dadurch unregelmäßig
   (Reihe 1 in `dev.sqlite`: 1.271 Bereiche, Größen 10 … 2.000.000). Vorschlag: Grenzen auf

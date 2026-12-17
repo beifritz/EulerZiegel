@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Prüfläufe zerlegen abgelegte Bereiche in Batches der Prüfer-Bereichsgröße (`--range-size`,
+  Profil); Vergleich und Ablage bleiben je abgelegtem Bereich, die Prüfdauer ist die Summe der
+  Batch-Rechenzeiten. Workerzahl wirkt damit auch bei wenigen großen Bereichen (Reihe 3 in
+  `dev.sqlite`, Brute Force direkt, 4 Worker, Bereichsgröße 10.000: 2,6 s statt 8,3 s
+  Rechenzeit). Abgelegte Bereiche, die `--ranges` nur teilweise erfasst, meldet die CLI als
+  übersprungen (`StoredCheck.partiallyCovered`). README: Schemaversion 4 korrigiert.
 - [VI] Bereichsbegriffe getrennt: Bereichsauswahl (was gerechnet wird), Batch
   (Ausführungseinheit mit Bereichsgröße) und abgelegter Bereich (Einheit für Funde,
   Abdeckung und Prüfung) im Glossar. Raster für Batch-Grenzen als offener Punkt vermerkt.

@@ -111,7 +111,7 @@ private func writeSettings(_ options: CLIOptions, effective: BrickSearchConfigur
     let minEdge = profile.run.minEdge == 1 ? "" : " | kleinste Kante ab \(profile.run.minEdge.formatted(.number))"
     if let effective {
         writeOutput("Lauf: größte Kante \(rangeText(effective.edges)) | Worker: \(effective.workers.formatted(.number))"
-            + " | Bereichsgröße: \(effective.rangeSize.formatted(.number)) (längster geprüfter Bereich)\n")
+            + " | Bereichsgröße: \(effective.rangeSize.formatted(.number))\n")
     } else {
         writeOutput("Lauf: größte Kante \(edges)\(minEdge) | Worker: \(profile.run.workers.formatted(.number)) | Bereichsgröße: \(profile.run.rangeSize.formatted(.number))\n")
     }
@@ -235,6 +235,9 @@ private func runCheck(_ options: CLIOptions) async -> Int {
         writeOutput("Geprüfte Reihe: \(check.series.id) | \(check.series.name) | zu prüfen: \(check.ranges.count.formatted(.number)) Bereiche\(span)\n")
         if check.isSelfCheck {
             writeOutput("Hinweis: Prüfverfahren entspricht der Reihe; keine unabhängige Prüfung.\n")
+        }
+        if !check.partiallyCovered.isEmpty {
+            writeOutput("Hinweis: \(check.partiallyCovered.count.formatted(.number)) Bereiche nur teilweise in der Auswahl – übersprungen\n")
         }
     } catch {
         writeError("Fehler: \(error.localizedDescription)\n")

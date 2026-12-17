@@ -109,6 +109,47 @@ struct StoredCheckTests {
         return results
     }
 
+    @Test("Große abgelegte Bereiche werden in Batches des Prüfers zerlegt und je Bereich verglichen",
+          arguments: [1, 4])
+    func batchesWithinStoredRanges(workers: Int) async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let stored = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 500)
+        try await StoredSearch(url: url, configuration: stored).run(profileName: "Bestand", addOns: .init()) { _ in }
+        let series = stored.contract.series
+        try manipulate(url, "DELETE FROM findings WHERE a = 240")
+
+        let gauss = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .gaussian, workers: workers, rangeSize: 30)
+        let check = try StoredCheck(store: BrickStoreSQLite(url: url), reference: series, checker: gauss)
+        #expect(check.ranges == [1...500, 501...1_000] && check.partiallyCovered.isEmpty)
+        #expect(check.configuration?.rangeSize == 30 && check.configuration?.workers == workers)
+        var results: [BrickSearchCheck] = []
+        try await check.run(profileName: "Prüfung", addOns: .init()) { results.append($0) }
+        results.sort { $0.edges.lowerBound < $1.edges.lowerBound }
+        #expect(results.map(\.edges) == [1...500, 501...1_000])
+        #expect(results.map(\.isMatch) == [false, true])
+        #expect(results[0].missing == [try brick(240, 117, 44)] && results[0].extra.isEmpty)
+        #expect(results.map(\.stored).reduce(0, +) == 4)
+        #expect(try storedChecks(url, series: series).map(\.edges).sorted { $0.lowerBound < $1.lowerBound } == [1...500, 501...1_000])
+        let run = try #require(try BrickStoreSQLite(url: url).runs().first { $0.checkedSeries == series })
+        #expect(run.execution?.rangeSize == 30 && run.execution?.selection == [1...500, 501...1_000])
+    }
+
+    @Test("Nur teilweise in der Einschränkung liegende Bereiche werden gemeldet und nicht geprüft")
+    func partiallyCovered() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let stored = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 500)
+        try await StoredSearch(url: url, configuration: stored).run(profileName: "Bestand", addOns: .init()) { _ in }
+        let gauss = try BrickSearchConfiguration(from: 1, to: 1_000, algorithm: .gaussian)
+        let check = try StoredCheck(store: BrickStoreSQLite(url: url), reference: stored.contract.series,
+                                    checker: gauss, within: [1...700])
+        #expect(check.ranges == [1...500] && check.partiallyCovered == [501...1_000])
+        let outside = try StoredCheck(store: BrickStoreSQLite(url: url), reference: stored.contract.series,
+                                      checker: gauss, within: [2_000...3_000])
+        #expect(outside.configuration == nil && outside.partiallyCovered.isEmpty)
+    }
+
     @Test("Unabhängige Verfahren bestätigen den Bestand; bestandene Bereiche werden nicht erneut geprüft")
     func matches() async throws {
         let url = temporaryStoreURL()
@@ -263,7 +304,8 @@ struct StoredCheckTests {
             runs.append(try #require(try await stored.run(profileName: "Messung", addOns: .init()) { #expect($0.isMatch) }))
         }
         #expect(runs.map { $0.execution?.workers } == [1, 2])
-        #expect(runs.map { $0.execution?.rangeSize } == [100, 100])
+        // Die Bereichsgröße ist die des Prüfers (Standard), nicht die der abgelegten Bereiche.
+        #expect(runs.map { $0.execution?.rangeSize } == [BrickSearchConfiguration.defaultRangeSize, BrickSearchConfiguration.defaultRangeSize])
         #expect(try runs.map { try store.rangeTimes(run: $0.id)?.count } == [5, 5])
     }
 

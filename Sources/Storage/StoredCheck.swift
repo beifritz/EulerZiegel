@@ -4,8 +4,10 @@ import Foundation
 /// Gemeinsamer Ablauf eines Prüflaufs für CLI und GUI.
 ///
 /// Ein Prüfverfahren rechnet die abgelegten Bereiche einer Reihe nach und vergleicht
-/// je Bereich direkt mit dem Bestand. Abgelegt wird nur das Ergebnis (`checks`,
-/// `check_differences`); die Funde des Prüfverfahrens selbst nicht. Geprüft werden
+/// je abgelegtem Bereich mit dem Bestand. Die Batches folgen der Bereichsgröße des Prüfers;
+/// große abgelegte Bereiche werden zerlegt und nach dem letzten Batch verglichen. Abgelegt
+/// wird nur das Ergebnis (`checks`, `check_differences`); die Funde des Prüfverfahrens
+/// selbst nicht. Geprüft werden
 /// Bereiche ohne bestandene Prüfung durch dasselbe Verfahren mit denselben Optionen;
 /// mit `recheck` alle abgelegten Bereiche, z. B. für Wiederholungsmessungen.
 struct StoredCheck {
@@ -13,8 +15,10 @@ struct StoredCheck {
     let store: BrickStoreSQLite
     /// Geprüfte Reihe.
     let series: BrickStoreSQLite.Series
-    /// Bereiche, die dieser Lauf prüft.
+    /// Abgelegte Bereiche, die dieser Lauf prüft, aufsteigend.
     let ranges: [ClosedRange<Edge>]
+    /// Abgelegte Kandidaten, die die Einschränkung nur teilweise überdeckt; sie werden nicht geprüft.
+    let partiallyCovered: [ClosedRange<Edge>]
     /// Konfiguration des Prüfverfahrens; nil, wenn nichts zu prüfen ist.
     let configuration: BrickSearchConfiguration?
     /// Ob Prüfverfahren und Reihe übereinstimmen (keine unabhängige Prüfung).
@@ -24,7 +28,8 @@ struct StoredCheck {
     /// - Parameters:
     ///   - store: Geöffnete Ablage.
     ///   - reference: Kennung (`series.id`) oder Name der Reihe.
-    ///   - checker: Prüfverfahren; seine Untergrenze muss der Reihe entsprechen.
+    ///   - checker: Prüfverfahren mit Workerzahl und Bereichsgröße der Batches; seine Untergrenze
+    ///     muss der Reihe entsprechen.
     ///   - recheck: Auch Bereiche prüfen, die dieses Verfahren bereits bestanden haben.
     ///   - within: Bereiche größter Kanten, in denen geprüft wird; ein abgelegter Bereich muss
     ///     ganz in einem davon liegen. nil prüft alle abgelegten Bereiche.
@@ -41,27 +46,36 @@ struct StoredCheck {
         self.store = store
         self.series = series
         isSelfCheck = checker.contract.series == series.name
-        let candidates = recheck ? try store.ranges(series: series.name).map(\.edges)
-                                 : try store.uncheckedRanges(series: series.name, checker: checker.contract)
-        ranges = candidates
-            .filter { range in within?.contains { $0.lowerBound <= range.lowerBound && range.upperBound <= $0.upperBound } ?? true }
-        guard let last = ranges.last, let longest = ranges.map(\.count).max() else {
+        let candidates = (recheck ? try store.ranges(series: series.name).map(\.edges)
+                                  : try store.uncheckedRanges(series: series.name, checker: checker.contract))
+            .sorted { $0.lowerBound < $1.lowerBound }
+        let selected = candidates.filter { range in
+            within?.contains { $0.lowerBound <= range.lowerBound && range.upperBound <= $0.upperBound } ?? true
+        }
+        ranges = selected
+        partiallyCovered = candidates.filter { range in
+            !selected.contains(range) && (within?.contains { $0.overlaps(range) } ?? false)
+        }
+        guard let last = selected.last else {
             configuration = nil
             return
         }
-        // Ein Batch je abgelegtem Bereich: Bereichsgröße = längster Bereich.
+        // Der Core zerlegt jeden ausgewählten Bereich einzeln; kein Batch überschreitet
+        // die Grenze eines abgelegten Bereichs.
         configuration = try BrickSearchConfiguration(
             from: series.lowerEdge, to: last.upperBound, algorithm: checker.algorithm, mode: checker.mode,
-            options: checker.options, workers: checker.workers, rangeSize: longest, selection: ranges)
+            options: checker.options, workers: checker.workers, rangeSize: checker.rangeSize, selection: ranges)
     }
 
-    /// Prüft die Bereiche und legt je Bereich das Ergebnis ab.
+    /// Prüft die Bereiche und legt je abgelegtem Bereich das Ergebnis ab, sobald alle seine
+    /// Batches vorliegen. Die abgelegte Dauer ist die Summe der Batch-Rechenzeiten.
     /// - Parameters:
     ///   - profileName: Profilname für die Laufdaten.
     ///   - addOns: Add-on-Einstellungen; Fortschritt sollte zu `configuration` passen.
     ///   - deliver: Erhält jedes abgelegte Prüfergebnis.
     /// - Returns: Abgeschlossener Lauf; nil, wenn nichts zu prüfen war.
     /// - Throws: Such-, Abbruch- oder Schreibfehler; der Lauf ist dann bereits mit Status abgeschlossen.
+    ///   Nur vollständig berechnete Bereiche sind abgelegt.
     @discardableResult
     func run(profileName: String, addOns: BrickSearchAddOns,
              deliver: (BrickSearchCheck) async throws -> Void) async throws -> BrickSearchRun? {
@@ -72,11 +86,24 @@ struct StoredCheck {
         let clock = ContinuousClock()
         let started = clock.now
         func seconds() -> Double { started.duration(to: clock.now).inSeconds }
+        // Teilergebnisse je abgelegtem Bereich (Index in `ranges`); Batches kommen ungeordnet.
+        var pending: [Int: (covered: Int, bricks: [Brick], elapsed: Duration)] = [:]
         do {
             for try await batch in EulerCore.batches(configuration, addOns: addOns) {
-                let stored = try store.storedBricks(series: series.name, in: batch.edges)
-                let check = BrickSearchCheck(edges: batch.edges, stored: stored, found: batch.bricks)
-                try store.record(check, run: run.id, elapsed: batch.elapsed)
+                let index = rangeIndex(containing: batch.edges.lowerBound)
+                let range = ranges[index]
+                var part = pending[index] ?? (0, [], .zero)
+                part.covered += batch.edges.count
+                part.bricks += batch.bricks
+                part.elapsed += batch.elapsed
+                guard part.covered == range.count else {
+                    pending[index] = part
+                    continue
+                }
+                pending[index] = nil
+                let stored = try store.storedBricks(series: series.name, in: range)
+                let check = BrickSearchCheck(edges: range, stored: stored, found: part.bricks)
+                try store.record(check, run: run.id, elapsed: part.elapsed)
                 try await deliver(check)
             }
             try Task.checkCancellation()
@@ -86,5 +113,16 @@ struct StoredCheck {
             throw error
         }
         return try store.runs().first { $0.id == run.id }
+    }
+
+    /// Index des abgelegten Bereichs, der die Kante enthält (binäre Suche in `ranges`).
+    private func rangeIndex(containing edge: Edge) -> Int {
+        var low = 0
+        var high = ranges.count - 1
+        while low < high {
+            let middle = (low + high + 1) / 2
+            if ranges[middle].lowerBound <= edge { low = middle } else { high = middle - 1 }
+        }
+        return low
     }
 }
