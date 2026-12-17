@@ -9,8 +9,8 @@ struct SeriesListView: View {
     /// Aktuelles Scan-Profil; belegt das Prüfverfahren beim Öffnen vor.
     let profile: RunProfile
     @State private var selection: BrickStoreSQLite.Series.ID?
-    @State private var checkSeries: BrickStoreSQLite.Series?
-    @State private var checkViewModel: CheckViewModel?
+    /// Offener Prüflauf; Reihe und Modell in einem Wert, damit das Sheet beide zugleich erhält.
+    @State private var check: CheckRequest?
 
     var body: some View {
         StoreView(title: "Reihen", viewModel: viewModel) {
@@ -41,18 +41,22 @@ struct SeriesListView: View {
                 }
             }
         }
-        .sheet(item: $checkSeries) { series in
-            if let checkViewModel {
-                CheckSheet(series: series, viewModel: checkViewModel, storage: viewModel)
-            }
+        .sheet(item: $check) { request in
+            CheckSheet(series: request.series, viewModel: request.viewModel, storage: viewModel)
         }
     }
 
     private func openCheck(_ id: BrickStoreSQLite.Series.ID?) {
         guard let series = viewModel.series.first(where: { $0.id == id }) else { return }
-        checkViewModel = CheckViewModel(profile: profile)
-        checkSeries = series
+        check = CheckRequest(series: series, viewModel: CheckViewModel(profile: profile))
     }
+}
+
+/// Reihe und Modell eines geöffneten Prüf-Sheets.
+private struct CheckRequest: Identifiable {
+    let series: BrickStoreSQLite.Series
+    let viewModel: CheckViewModel
+    var id: ObjectIdentifier { ObjectIdentifier(viewModel) }
 }
 
 extension BrickStoreSQLite.Series: Identifiable {}

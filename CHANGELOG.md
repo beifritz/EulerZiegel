@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- GUI: „Prüfen…“ öffnete ein leeres Sheet, weil Reihe und Modell als getrennte Zustände
+  gesetzt wurden und das Sheet das Modell noch nicht sah; beide liegen jetzt in einem Wert.
 - [VI] Nach jedem Tag wird `main` nach `develop` zurückgeführt (Schritt 6 beim Merge nach
   `main`). Bisher lagen `v0.3.0` bis `v0.7.0` nur auf `main`; Läufe von `develop` trugen
   daher `v0.2.2-…` als Git-Stand. Einmalig nachgeholt, inhaltlich neutral.
