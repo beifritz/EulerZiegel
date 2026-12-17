@@ -19,12 +19,17 @@ struct CLIOptions {
     /// Ob Bereiche größter Kanten ausdrücklich gewählt sind (`--ranges` oder Profil);
     /// sonst prüft `--check` alle abgelegten Bereiche.
     var hasExplicitRange = false
+    /// Ob Worker und Bereichsgröße mit `--tune` vorgeschlagen wurden.
+    var tuned = false
 
     /// Liest CLI-Argumente und lädt bei Bedarf das Profil.
-    /// - Parameter arguments: Argumente ohne Programmnamen.
+    /// - Parameters:
+    ///   - arguments: Argumente ohne Programmnamen.
+    ///   - processors: Aktive Prozessorkerne für `--tune`.
     /// - Returns: Validierte Such- und Ausgabeoptionen.
     /// - Throws: Ein Argument-, Datei- oder Profilfehler.
-    static func parse(_ arguments: [String]) throws -> CLIOptions {
+    static func parse(_ arguments: [String],
+                      processors: Int = ProcessInfo.processInfo.activeProcessorCount) throws -> CLIOptions {
         var profile = RunProfile(ranges: [.init(start: 1, end: 100)])
         var profilePath: String?
         var hasSearchArguments = false
@@ -36,6 +41,9 @@ struct CLIOptions {
         var listSeries = false
         var recheck = false
         var hasExplicitRange = false
+        var tune = false
+        var workersGiven = false
+        var rangeSizeGiven = false
         var addOnsOverride: Bool?
         var modeGiven = false
         // Einzelne Add-ons aus dem Katalog; werden nach dem Laden eines Profils angewandt.
@@ -44,9 +52,10 @@ struct CLIOptions {
 
         while index < arguments.count {
             let argument = arguments[index]
-            if argument == "--all" || argument == "--series" || argument == "--recheck" {
+            if ["--all", "--series", "--recheck", "--tune"].contains(argument) {
                 switch argument {
                 case "--all": showAll = true
+                case "--tune": tune = true
                 case "--series": listSeries = true; usesStore = true
                 default: recheck = true
                 }
@@ -87,8 +96,8 @@ struct CLIOptions {
                 }
                 switch argument {
                 case "--min-edge": profile.run.minEdge = number
-                case "--workers": profile.run.workers = number
-                default: profile.run.rangeSize = number
+                case "--workers": profile.run.workers = number; workersGiven = true
+                default: profile.run.rangeSize = number; rangeSizeGiven = true
                 }
                 hasSearchArguments = true
             case "--check":
@@ -163,6 +172,17 @@ struct CLIOptions {
         }
         if let addOnsOverride { profile.addOns.enabled = addOnsOverride }
         for override in addOnOverrides { override(&profile.addOns) }
+        if tune {
+            // Ohne --ranges prüft --check die abgelegten Bereiche; die kennt der Vorschlag nicht.
+            guard checkSeries == nil || hasExplicitRange else {
+                throw ProfileError(message: "--tune mit --check nur zusammen mit --ranges angeben.")
+            }
+            let given = profile.run
+            profile.run.suggestParallelism(processors: processors)
+            // Ausdrücklich angegebene Werte haben Vorrang.
+            if workersGiven { profile.run.workers = given.workers }
+            if rangeSizeGiven { profile.run.rangeSize = given.rangeSize }
+        }
         let configuration = try profile.configuration()
         guard checkSeries == nil || !listSeries else {
             throw ProfileError(message: "--check und --series nicht zusammen angeben.")
@@ -172,6 +192,6 @@ struct CLIOptions {
         }
         return CLIOptions(profile: profile, configuration: configuration, showAll: showAll, usesStore: usesStore,
                           storePath: storePath, checkSeries: checkSeries, listSeries: listSeries, recheck: recheck,
-                          hasExplicitRange: hasExplicitRange)
+                          hasExplicitRange: hasExplicitRange, tuned: tune)
     }
 }

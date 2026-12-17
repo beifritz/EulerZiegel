@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] CLI: `--tune` schlägt Worker und Bereichsgröße wie „Lauf abstimmen“ in der GUI vor;
+  ausdrückliche `--workers`/`--range-size` haben Vorrang, mit `--check` nur zusammen mit `--ranges`.
+  `batchCount` und `suggestParallelism` liegen dafür in `Configuration/RunProfile.swift`
+  statt in der GUI. Die Startausgabe markiert abgestimmte Werte mit `(--tune)`.
+
 ## [0.9.1] - 2026-12-17
 
 - GUI: Previews mit Beispiel-Datenbank für Reihen, Läufe, Ziegel, DB-Stats und das Prüf-Sheet.

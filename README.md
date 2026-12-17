@@ -128,8 +128,11 @@ CLI-Zahleneingaben werden mit dem regionalen Zahlenformat von Foundation gelesen
 einen gültigen Zahlenanfang übernehmen: `1x` wird beispielsweise als `1`
 gelesen. Zahlen in
 GUI und CLI werden entsprechend dem Regionsformat ausgegeben. JSON-Profile
-enthalten weiterhin unformatierte Zahlen. `--workers` und `--range-size` erwarten positive ganze Zahlen. `--ranges`
-wählt Bereiche der größten Kante `a` (Standard `1-100`), z. B. `--ranges 1-1000000` oder
+enthalten weiterhin unformatierte Zahlen. `--workers` und `--range-size` erwarten positive ganze Zahlen.
+`--tune` schlägt beide Werte aus den gewählten Bereichen und den aktiven Prozessorkernen vor
+(Regel wie „Lauf abstimmen“ in der GUI); ausdrücklich angegebene `--workers`/`--range-size`
+haben Vorrang. Mit `--check` ist `--tune` nur zusammen mit `--ranges` möglich.
+`--ranges` wählt Bereiche der größten Kante `a` (Standard `1-100`), z. B. `--ranges 1-1000000` oder
 `--ranges 201-300,801-1000`; ein einzelner Wert `500` steht für `500-500`. `b` und `c`
 sind nur durch `--min-edge` (kleinste Kante `c`, Standard 1) begrenzt;
 `--ranges 1000-2000` liefert also alle Ziegel mit `a` in 1000…2000, auch
@@ -230,6 +233,7 @@ und wird im Profil gespeichert. Eine andere Untergrenze ergibt eine eigene
 Ergebnisreihe. Die Bereiche der größten Kante bleiben beim Ändern erhalten.
 
 „Lauf abstimmen“ setzt einmalig einen Vorschlag für die aktuelle Auswahl.
+Die CLI-Option `--tune` nutzt dieselbe Regel.
 Die App zählt ausgewählte Kanten ohne Lücken und zielt auf vier Pakete je
 aktivem Prozessorkern. Die Paketgröße liegt zwischen 10.000 und 100.000
 Kanten, höchstens so groß wie die Auswahl. Jeder getrennte Bereich beginnt
