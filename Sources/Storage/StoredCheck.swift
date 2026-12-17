@@ -8,7 +8,7 @@ import Foundation
 /// große abgelegte Bereiche werden zerlegt und nach dem letzten Batch verglichen. Abgelegt
 /// wird nur das Ergebnis (`checks`, `check_differences`); die Funde des Prüfverfahrens
 /// selbst nicht. Geprüft werden
-/// Bereiche ohne bestandene Prüfung durch dasselbe Verfahren mit denselben Optionen;
+/// Bereiche ohne aktuellen Erfolg desselben Verfahrens mit denselben Optionen;
 /// mit `recheck` alle abgelegten Bereiche, z. B. für Wiederholungsmessungen.
 struct StoredCheck {
     /// Ablage mit der geprüften Reihe.

@@ -4,6 +4,15 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] GUI: „Reihe prüfen…“ öffnet den Prüfmodus direkt im Scanner. Bestandswerte sind
+  schreibgeschützt. „Automatisch abstimmen“ folgt der Bereichsauswahl und berücksichtigt
+  bei der Ausführung offene Lücken bzw. die ausgewählten Prüfbereiche.
+- [CA] Storage: Pro Bereich und Prüfer gilt das jüngste Ergebnis. CLI und GUI zählen
+  aktuelle Abweichungen vor unabhängigen Erfolgen und reinen Selbstprüfungen.
+  Frühere Prüfungen bleiben gespeichert. Das Schema bleibt unverändert.
+- [VI] Storage: Ungültige, skalierte oder bereichsfremde Ziegel verwerfen die gesamte
+  Batch-Transaktion. Negativtests sichern Rollback und widersprüchliche Rechecks ab.
+
 - [CA] GUI: Vorschauen mit Beispieldaten werden wie `previewStore` nur im Debug-Build
   kompiliert. Damit baut die App auch in Release.
 
@@ -13,7 +22,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   `StoredCheck` meldet auf Wunsch jeden berechneten Batch. Stop bleibt bei
   eingeklappter Core-Anzeige erreichbar.
 
-- [VI] CLI: `--tune` schlägt Worker und Bereichsgröße wie „Lauf abstimmen“ in der GUI vor;
+- [VI] CLI: `--tune` schlägt Worker und Bereichsgröße wie die GUI-Automatik vor;
   ausdrückliche `--workers`/`--range-size` haben Vorrang, mit `--check` nur zusammen mit `--ranges`.
   `batchCount` und `suggestParallelism` liegen dafür in `Configuration/RunProfile.swift`
   statt in der GUI. Die Startausgabe markiert abgestimmte Werte mit `(--tune)`.

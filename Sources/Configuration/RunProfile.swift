@@ -316,7 +316,17 @@ extension RunProfile.Run {
         return count
     }
 
-    /// Schlägt Worker und Bereichsgröße vor (GUI „Lauf abstimmen“, CLI `--tune`).
+    /// Übernimmt nur die Ausführungswerte für die tatsächlich anstehenden Bereiche.
+    mutating func tune(for selection: [ClosedRange<Edge>], processors: Int) {
+        guard !selection.isEmpty else { return }
+        var pending = self
+        pending.ranges = selection.map { RunProfile.EdgeRange(start: $0.lowerBound, end: $0.upperBound) }
+        pending.suggestParallelism(processors: processors)
+        workers = pending.workers
+        rangeSize = pending.rangeSize
+    }
+
+    /// Schlägt Worker und Bereichsgröße vor (GUI-Automatik, CLI `--tune`).
     ///
     /// Kleine Läufe bleiben zusammen, größere werden auf etwa vier Pakete je aktivem
     /// Prozessor verteilt. Ungültige Bereiche lassen die Werte unverändert.

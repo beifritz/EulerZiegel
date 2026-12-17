@@ -192,7 +192,9 @@ private func listSeries(_ options: CLIOptions) -> Int {
         for item in series {
             let upper = item.upperEdge.map { $0.formatted(.number) } ?? "–"
             writeOutput("\(item.id) | \(item.name) | bis \(upper) | Bereiche: \(item.ranges.formatted(.number))"
-                + " | Ziegel: \(item.bricks.formatted(.number)) | geprüft: \(item.checkedRanges.formatted(.number))\n")
+                + " | Ziegel: \(item.bricks.formatted(.number)) | nur selbst: \(item.selfCheckedRanges.formatted(.number))"
+                + " | unabhängig: \(item.independentRanges.formatted(.number))"
+                + " | abweichend: \(item.mismatchedRanges.formatted(.number))\n")
         }
         return 0
     } catch {

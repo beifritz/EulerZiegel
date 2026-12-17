@@ -12,11 +12,16 @@ struct CheckSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Reihe \(series.id) prüfen").font(.title2)
             Text(series.name).foregroundStyle(.secondary).textSelection(.enabled)
+            Text("Bestand · kleinste Kante ab \(series.lowerEdge) · \(series.ranges) Bereiche · größte Kante \(series.upperEdge?.formatted() ?? "–")")
+                .textSelection(.enabled)
             Form {
                 SearchPathSection(search: $viewModel.profile.search)
                 Section("Lauf") {
+                    Toggle("Automatisch abstimmen", isOn: $viewModel.automaticTuning)
                     TextField("Workerzahl", value: $viewModel.profile.run.workers, format: .number)
+                        .disabled(viewModel.automaticTuning)
                     TextField("Bereichsgröße", value: $viewModel.profile.run.rangeSize, format: .number)
+                        .disabled(viewModel.automaticTuning)
                     Toggle("Bestandene Bereiche erneut prüfen", isOn: $viewModel.recheck)
                     TextField("Bereiche einschränken (leer = alle)", value: $viewModel.within,
                               format: OptionalEdgeRangeListFormat(), prompt: Text("1-1000000"))
@@ -53,6 +58,7 @@ struct CheckSheet: View {
         .presentationSizing(.fitted)
         .interactiveDismissDisabled(viewModel.isRunning)
         .onAppear { viewModel.prepare(series: series, storage: storage) }
+        .onChange(of: viewModel.automaticTuning) { viewModel.prepare(series: series, storage: storage) }
         .onChange(of: viewModel.profile) { viewModel.prepare(series: series, storage: storage) }
         .onChange(of: viewModel.recheck) { viewModel.prepare(series: series, storage: storage) }
         .onChange(of: viewModel.within) { viewModel.prepare(series: series, storage: storage) }

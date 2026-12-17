@@ -50,7 +50,10 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         let ranges: Int
         let upperEdge: Edge?
         let bricks: Int
-        let checkedRanges: Int
+        let selfCheckedRanges: Int
+        let independentRanges: Int
+        let mismatchedRanges: Int
+        var checkedRanges: Int { selfCheckedRanges + independentRanges }
     }
 
     let url: URL
@@ -310,6 +313,10 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                         [.int(series), .int(batch.edges.lowerBound), .int(batch.edges.upperBound), .text(run.uuidString),
                          .real(batch.elapsed.inSeconds)])
             for brick in batch.bricks {
+                guard let valid = Brick(a: brick.a, b: brick.b, c: brick.c), valid.isPrimitive,
+                      batch.edges.contains(brick.a) else {
+                    throw EulerCore.StoreError.inconsistent("Ungültiger Fund \(brick) im Bereich \(batch.edges)")
+                }
                 try execute("INSERT OR IGNORE INTO bricks (a, b, c) VALUES (?, ?, ?)", [.int(brick.a), .int(brick.b), .int(brick.c)])
                 try execute("INSERT INTO findings (series_id, a, b, c, range_start) VALUES (?, ?, ?, ?, ?)",
                             [.int(series), .int(brick.a), .int(brick.b), .int(brick.c), .int(batch.edges.lowerBound)])
@@ -329,10 +336,11 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         guard let id = try seriesID(series) else { throw EulerCore.StoreError.inconsistent("unbekannte Reihe \(series)") }
         return try query("""
             SELECT start_edge, end_edge FROM ranges r
-            WHERE r.series_id = ? AND NOT EXISTS (
-                SELECT 1 FROM checks JOIN runs ON checks.run_id = runs.id
-                WHERE checks.series_id = r.series_id AND checks.start_edge = r.start_edge
-                  AND checks.result = 'matched' AND runs.path = ? AND runs.options = ?)
+            WHERE r.series_id = ? AND COALESCE((
+                SELECT c.result FROM checks c JOIN runs u ON c.run_id = u.id
+                WHERE c.series_id = r.series_id AND c.start_edge = r.start_edge
+                  AND u.path = ? AND u.options = ?
+                ORDER BY c.id DESC LIMIT 1), '') <> 'matched'
             ORDER BY start_edge
             """, [.int(id), .text(checker.path), .text(Self.optionsText(checker.options))]) { $0.int(0)...$0.int(1) }
     }
@@ -378,16 +386,34 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     /// Alle Reihen mit Abdeckung und Prüfstand, nach Kennung.
     func series() throws -> [Series] {
         try query("""
+            WITH history AS (
+                SELECT c.series_id, c.start_edge, c.result, u.path, u.options,
+                       ROW_NUMBER() OVER (
+                           PARTITION BY c.series_id, c.start_edge, u.path, u.options ORDER BY c.id DESC
+                       ) AS position
+                FROM checks c JOIN runs u ON u.id = c.run_id
+            ), status AS (
+                SELECT h.series_id, h.start_edge,
+                       MAX(CASE WHEN h.result = 'mismatch' THEN 3
+                                WHEN h.path <> s.path OR h.options <> s.options THEN 2
+                                ELSE 1 END) AS priority
+                FROM history h JOIN series s ON s.id = h.series_id
+                WHERE h.position = 1 GROUP BY h.series_id, h.start_edge
+            )
             SELECT s.id, s.name, s.path, s.options, s.lower_edge,
                    (SELECT COUNT(*) FROM ranges r WHERE r.series_id = s.id),
                    (SELECT MAX(end_edge) FROM ranges r WHERE r.series_id = s.id),
                    (SELECT COUNT(*) FROM findings f WHERE f.series_id = s.id),
-                   (SELECT COUNT(DISTINCT start_edge) FROM checks c WHERE c.series_id = s.id AND c.result = 'matched')
-            FROM series s ORDER BY s.id
+                   COUNT(CASE WHEN t.priority = 1 THEN 1 END),
+                   COUNT(CASE WHEN t.priority = 2 THEN 1 END),
+                   COUNT(CASE WHEN t.priority = 3 THEN 1 END)
+            FROM series s LEFT JOIN status t ON t.series_id = s.id
+            GROUP BY s.id ORDER BY s.id
             """) { row in
             Series(id: row.int(0), name: row.text(1), path: row.text(2), options: Self.options(row.text(3)),
                    lowerEdge: row.int(4), ranges: row.int(5), upperEdge: row.isNull(6) ? nil : row.int(6),
-                   bricks: row.int(7), checkedRanges: row.int(8))
+                   bricks: row.int(7), selfCheckedRanges: row.int(8), independentRanges: row.int(9),
+                   mismatchedRanges: row.int(10))
         }
     }
 

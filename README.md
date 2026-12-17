@@ -130,7 +130,7 @@ gelesen. Zahlen in
 GUI und CLI werden entsprechend dem Regionsformat ausgegeben. JSON-Profile
 enthalten weiterhin unformatierte Zahlen. `--workers` und `--range-size` erwarten positive ganze Zahlen.
 `--tune` schlägt beide Werte aus den gewählten Bereichen und den aktiven Prozessorkernen vor
-(Regel wie „Lauf abstimmen“ in der GUI); ausdrücklich angegebene `--workers`/`--range-size`
+(Regel wie „Automatisch abstimmen“ in der GUI); ausdrücklich angegebene `--workers`/`--range-size`
 haben Vorrang. Mit `--check` ist `--tune` nur zusammen mit `--ranges` möglich.
 `--ranges` wählt Bereiche der größten Kante `a` (Standard `1-100`), z. B. `--ranges 1-1000000` oder
 `--ranges 201-300,801-1000`; ein einzelner Wert `500` steht für `500-500`. `b` und `c`
@@ -182,10 +182,17 @@ oder Speicherns sind diese Aktionen gesperrt.
 per Klick. Der Pfad bleibt nach dem Schließen und nach einem Neustart lokal
 gespeichert. Die App startet ohne geöffnete Datenbank.
 Die Tabelle unter „Reihen“ zeigt je Reihe den Namen, die Anzahl der Bereiche, die größte
-abgedeckte Kante, die Anzahl der Ziegel und die Anzahl geprüfter Bereiche.
+abgedeckte Kante, die Anzahl der Ziegel und getrennte Anzahlen für ausschließlich selbst
+geprüfte, unabhängig geprüfte und abweichende Bereiche. Je Bereich und Prüfer
+(Suchweg und Optionen) gilt der jüngste Eintrag in `checks`. Eine aktuelle
+Abweichung hat Vorrang vor Erfolgen anderer Prüfer, danach zählt die unabhängige
+Prüfung vor der Selbstprüfung. Die Historie bleibt erhalten.
 Bei einer Reihe ohne abgedeckte Bereiche steht „–“ für die größte Kante.
 
-„Prüfen…“ (Knopf oder Kontextmenü) startet für die gewählte Reihe einen Prüflauf wie
+Im Scanner öffnet „Reihe prüfen…“ für die gewählte Reihe den Prüfmodus.
+Dazu muss eine Datenbank mit berechneten Bereichen geöffnet sein. Reihe,
+Untergrenze und Abdeckung sind schreibgeschützt. „Schließen“ kehrt zum
+unveränderten Scan zurück. Auch „Prüfen…“ unter „Reihen“ (Knopf oder Kontextmenü) startet für die gewählte Reihe einen Prüflauf wie
 `--check`. Suchweg, Optionen, Workerzahl, Bereichsgröße und Add-ons übernimmt das Sheet
 beim Öffnen aus dem Scan-Profil; Änderungen im Sheet bleiben dort. „Bestandene Bereiche
 erneut prüfen“ entspricht `--recheck`, „Bereiche einschränken“ (leer = alle) `--ranges`.
@@ -232,15 +239,18 @@ Der Wert gilt für alle Bereiche, liegt zwischen 1 und dem ersten Bereichsstart
 und wird im Profil gespeichert. Eine andere Untergrenze ergibt eine eigene
 Ergebnisreihe. Die Bereiche der größten Kante bleiben beim Ändern erhalten.
 
-„Lauf abstimmen“ setzt einmalig einen Vorschlag für die aktuelle Auswahl.
+„Automatisch abstimmen“ aktualisiert Worker und Bereichsgröße bei Änderungen
+der Auswahl und sperrt beide Eingaben, bis die Automatik ausgeschaltet wird.
+Der Schalter gilt für den jeweiligen Dialog bzw. die Scan-Sitzung. Im JSON
+stehen die Zahlenwerte. Bei gespeicherten Scans wird beim Start nochmals für
+die offenen Lücken gerechnet, im Prüfmodus für die gewählten Bestandsbereiche.
 Die CLI-Option `--tune` nutzt dieselbe Regel.
 Die App zählt ausgewählte Kanten ohne Lücken und zielt auf vier Pakete je
 aktivem Prozessorkern. Die Paketgröße liegt zwischen 10.000 und 100.000
 Kanten, höchstens so groß wie die Auswahl. Jeder getrennte Bereich beginnt
 ein eigenes Paket. Die vorgeschlagene Workerzahl ist auf die Anzahl der
 Pakete und aktiven Kerne begrenzt. Die Anzeige nennt Paketanzahl und mögliche
-Parallelität. Nach Änderungen kann man den Vorschlag erneut anwenden oder
-beide Werte frei einstellen. Die tatsächliche Laufzeit hängt auch vom Suchweg
+Parallelität. Die tatsächliche Laufzeit hängt auch vom Suchweg
 und der Lage der Bereiche ab.
 
 Der Abschnitt „Bereiche (größte Kante)“ listet die Bereiche des Profils; „Bereich
@@ -361,14 +371,16 @@ Datenbank; jeder Bereich verweist auf seinen Lauf und trägt seine Rechenzeit. N
 gespeicherten Lauf gibt die CLI Rechner und Rechenzeit der Bereiche (Anzahl, Summe,
 längster) aus. Nach einem Abbruch (Ctrl-C) bleiben gelieferte Bereiche gültig, der nächste
 Aufruf ergänzt die Lücken. `--store` rechnet nur die
-fehlenden Teile dieser Bereiche. Skalierte Ziegel werden nicht abgelegt.
+fehlenden Teile dieser Bereiche. Vor der Ablage prüft die Datenbankanbindung alle drei Flächendiagonalen,
+Primitivität und Bereichszugehörigkeit. Ein ungültiger Fund verwirft den
+gesamten aktuellen Batch einschließlich seiner Bereichsmarkierung.
 
 **Prüflauf** (`--check <id|Name>`): Das Verfahren aus den Suchargumenten
 (`--algo`, `--mode`, `--option`) rechnet die abgelegten Bereiche der Reihe nach und
 vergleicht je Bereich mit dem Bestand. Abgelegt wird nur das Ergebnis (`checks`,
 Abweichungen in `check_differences`), nicht die Funde des Prüfverfahrens. Geprüft
-werden Bereiche ohne bestandene Prüfung durch dasselbe Verfahren mit denselben
-Optionen; `--recheck` prüft auch bereits bestandene Bereiche erneut, etwa um eine
+werden Bereiche, deren letzte Prüfung mit demselben Verfahren und denselben
+Optionen fehlt oder abweicht; `--recheck` prüft auch bereits bestandene Bereiche erneut, etwa um eine
 Selbstprüfung mit anderer Workerzahl als Wiederholungsmessung zu nutzen. `--ranges`
 begrenzt sie auf ganz darin liegende abgelegte Bereiche, ohne Angabe gelten alle; nur
 teilweise erfasste meldet die CLI als übersprungen. Worker und `--range-size` gelten für

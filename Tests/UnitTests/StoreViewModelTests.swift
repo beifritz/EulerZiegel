@@ -136,6 +136,37 @@ struct StoreViewModelTests {
 @Suite("GUI-Scan mit Ergebnisablage")
 @MainActor
 struct StoredScanTests {
+    @Test("Automatik stimmt gespeicherte Scans und Prüfungen auf offene Bereiche ab")
+    func automaticTuning() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let storage = StoreViewModel()
+        try await storage.open(url: url)
+        let model = ScanViewModel()
+        model.profile.run.ranges = [.init(start: 1, end: 500)]
+        model.automaticTuning = true
+        #expect(model.profile.run.rangeSize == 500 && model.profile.run.workers == 1)
+        model.scan(store: storage)
+        await model.scanTask?.value
+        model.profile.run.ranges = [.init(start: 1, end: 800)]
+        model.scan(store: storage)
+        await model.scanTask?.value
+        #expect(storage.runs.first?.execution?.rangeSize == 300)
+        #expect(model.profile.run.rangeSize == 800)
+        let series = try #require(storage.series.first)
+        let checker = CheckViewModel(profile: model.profile)
+        checker.automaticTuning = true
+        checker.within = [.init(start: 501, end: 800)]
+        checker.prepare(series: series, storage: storage)
+        #expect(checker.plan?.configuration?.rangeSize == 300)
+        #expect(checker.plan?.configuration?.edges.lowerBound == series.lowerEdge)
+        #expect(model.profile.run.rangeSize == 800)
+        checker.automaticTuning = false
+        checker.profile.run.rangeSize = 42
+        checker.prepare(series: series, storage: storage)
+        #expect(checker.plan?.configuration?.rangeSize == 42)
+    }
+
     @Test("Nur fehlende Bereiche werden berechnet und vollständig abgedeckte Läufe entfallen")
     func continuation() async throws {
         let url = temporaryStoreURL()

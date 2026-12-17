@@ -22,7 +22,7 @@ protocol SearchStore {
     /// - Parameters:
     ///   - batch: Bereichsergebnis aus `EulerCore.batches`.
     ///   - run: Kennung des laufenden Laufs.
-    /// - Throws: Bei Überlappung, unbekanntem Lauf oder Schreibfehlern.
+    /// - Throws: Bei ungültigem Fund, Überlappung, unbekanntem Lauf oder Schreibfehlern.
     mutating func record(_ batch: EulerCore.Batch, run: UUID) throws
 
     /// Schließt einen Lauf mit Dauer und Status ab.
@@ -36,7 +36,7 @@ protocol SearchStore {
 
 /// Ergebnisablage, die Prüfläufe gegen ihren Bestand unterstützt.
 protocol CheckStore: SearchStore {
-    /// Abgelegte Bereiche einer Reihe ohne bestandene Prüfung durch dieses Prüfverfahren.
+    /// Abgelegte Bereiche einer Reihe ohne aktuellen Erfolg dieses Prüfverfahrens.
     /// - Parameters:
     ///   - series: Geprüfte Ergebnisreihe.
     ///   - checker: Vertrag des Prüfverfahrens; Suchweg und Optionen bestimmen „dieselbe Prüfung“.

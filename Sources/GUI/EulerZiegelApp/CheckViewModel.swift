@@ -18,6 +18,7 @@ struct CheckRow: Identifiable, Equatable, Sendable {
 final class CheckViewModel {
     /// Prüfverfahren und Ausführungsparameter; Bereiche und Untergrenze kommen von der Reihe.
     var profile: RunProfile
+    var automaticTuning = false
     /// Auch Bereiche prüfen, die dieses Verfahren bereits bestanden hat (`--recheck`).
     var recheck = false
     /// Einschränkung auf Bereiche größter Kanten; leer prüft alle abgelegten Bereiche.
@@ -53,6 +54,8 @@ final class CheckViewModel {
     /// - Parameter profile: Scan-Profil, dessen Suchweg und Ausführungsparameter den Prüfer vorbelegen.
     init(profile: RunProfile) {
         self.profile = profile
+        if profile.run.workers < 1 { self.profile.run.workers = EulerCore.Configuration.defaultWorkers }
+        if profile.run.rangeSize < 1 { self.profile.run.rangeSize = EulerCore.Configuration.defaultRangeSize }
     }
 
     /// Bestimmt zu prüfende und nur teilweise erfasste Bereiche für die aktuelle Einstellung.
@@ -67,12 +70,19 @@ final class CheckViewModel {
             return
         }
         do {
-            let checker = try EulerCore.Configuration(
-                from: series.lowerEdge, to: max(series.upperEdge ?? series.lowerEdge, series.lowerEdge),
-                algorithm: profile.search.algorithm, mode: profile.search.mode, options: profile.search.options,
-                workers: profile.run.workers, rangeSize: profile.run.rangeSize)
-            plan = try StoredCheck(store: database, reference: series.name, checker: checker, recheck: recheck,
-                                   within: within.isEmpty ? nil : within.map { $0.start...$0.end })
+            func makePlan(workers: Int, size: Int) throws -> StoredCheck {
+                let checker = try EulerCore.Configuration(
+                    from: series.lowerEdge, to: series.upperEdge ?? series.lowerEdge,
+                    algorithm: profile.search.algorithm, mode: profile.search.mode, options: profile.search.options,
+                    workers: workers, rangeSize: size)
+                return try StoredCheck(store: database, reference: series.name, checker: checker, recheck: recheck,
+                                       within: within.isEmpty ? nil : within.map { $0.start...$0.end })
+            }
+            if automaticTuning {
+                let pending = try makePlan(workers: 1, size: EulerCore.Configuration.defaultRangeSize)
+                profile.run.tune(for: pending.ranges, processors: ProcessInfo.processInfo.activeProcessorCount)
+            }
+            plan = try makePlan(workers: profile.run.workers, size: profile.run.rangeSize)
             errorMessage = nil
         } catch {
             plan = nil

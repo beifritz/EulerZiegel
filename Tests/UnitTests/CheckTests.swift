@@ -182,6 +182,31 @@ struct StoredCheckTests {
         #expect(try storedChecks(url, series: series).count == 25)
     }
 
+    @Test("Jüngste Prüfung je Prüfer entscheidet, Abweichungen bleiben sichtbar")
+    func latestCheck() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let name = try await storeEuclid(url, to: 300)
+        let store = try SQLiteStore(url: url)
+        let euclid = try EulerCore.Configuration(from: 1, to: 300, algorithm: .euclid)
+        let gauss = try EulerCore.Configuration(from: 1, to: 300, algorithm: .gaussian)
+        _ = try await check(url, name, euclid)
+        #expect(try store.series().first?.selfCheckedRanges == 3)
+        _ = try await check(url, name, gauss)
+        #expect(try store.series().first?.independentRanges == 3)
+        try manipulate(url, "DELETE FROM findings WHERE a = 240")
+        let repeatPlan = try StoredCheck(store: store, reference: name, checker: gauss, recheck: true)
+        try await repeatPlan.run(profileName: "Wiederholung", addOns: .init()) { _ in }
+        let row = try #require(try store.series().first)
+        #expect(row.checkedRanges == 2 && row.mismatchedRanges == 1)
+        #expect(try store.uncheckedRanges(series: name, checker: gauss.contract) == [201...300])
+        #expect(try store.uncheckedRanges(series: name, checker: euclid.contract).isEmpty)
+        try manipulate(url, "INSERT INTO findings SELECT id, 240, 117, 44, 201 FROM series")
+        #expect(try await check(url, name, gauss).map(\.edges) == [201...300])
+        #expect(try store.series().first?.independentRanges == 3)
+        #expect(try storedInt(url, "SELECT COUNT(*) FROM checks") == 10)
+    }
+
     @Test("Fehlender Fund im Bestand wird als Abweichung mit dem Ziegel abgelegt")
     func mismatch() async throws {
         let url = temporaryStoreURL()

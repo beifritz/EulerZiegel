@@ -15,39 +15,12 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
-### Ablage, Prüfmodus und Laufabstimmung [VI]
+### Verfahrensabhängige Laufabstimmung [VI]
 
-**Ziel**
-
-Bestände gegen fehlerhafte Funde schützen, Prüfergebnisse nachvollziehbar
-anzeigen und die Ausführung an die tatsächlich gewählten Bereiche anpassen.
-
-**Vorgehen**
-
-1. In `SQLiteStore.record` vor dem Schreiben jeden Ziegel mathematisch und auf
-   Primitivität prüfen. Im Fehlerfall den ganzen Batch zurückrollen.
-2. Für jeden Bestandsbereich und Prüfer (Suchweg und Optionen) das jüngste
-   Ergebnis werten. Nach einem widersprüchlichen Recheck bleibt der Bereich
-   offen. Historie und ursprüngliche Funde unverändert lassen.
-3. Negativtests in StoreTests und CheckTests ergänzen, insbesondere für
-   (5, 4, 3), skalierte Ziegel und die Folge matched → mismatch → matched.
-4. Selbstprüfung und unabhängige Prüfung je Bereich unterscheiden. Suchweg
-   und Optionen mit der Reihe vergleichen. Worker und Paketgröße sind frei.
-5. Scan und Prüfung in der GUI verbinden. Prüfung nur mit geöffneter DB,
-   Reihe wählen, Bestandswerte einschließlich minEdge und Abdeckung nur lesen.
-   Prüfer separat einstellen, Scan-Profil bewahren. StoredCheck vergleicht nur
-   vollständige Bestandsbereiche, auch bei anderer Paketgröße oder Abbruch.
-6. Dauerhafte GUI-Automatik für Worker und Bereichsgröße bei Bereichsänderungen
-   und für offene Bereiche. Manuelle Eingabe erhalten. RunProfile.suggestParallelism
-   ist auch Grundlage für CLI --tune.
-7. Verfahrensabhängige Abstimmung auf einem Experimentbranch in Release
-   untersuchen. Vergleichbare Eingaben und Ergebnisse dokumentieren, keine
-   ungeprüfte Heuristik in die reguläre Suche übernehmen.
-
-**Prüfung**
-
-Temporäre Datenbanken, UnitTests, Debug- und Release-Build sowie GUI-Vorschau.
-Für das Experiment Messwerte und Grenzen im Forschungslog festhalten.
+1. Auf einem Experimentbranch die GUI-/CLI-Regel aus `RunProfile.suggestParallelism`
+   in Release mit anderen Paketgrößen und Workerzahlen vergleichen.
+2. Gleiche Suchaufträge und Ergebnisse sicherstellen. Messwerte und Grenzen im
+   Forschungslog dokumentieren. Keine ungeprüfte Heuristik übernehmen.
 
 ## Backlog
 

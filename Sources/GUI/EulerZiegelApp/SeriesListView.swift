@@ -30,7 +30,9 @@ struct SeriesListView: View {
                             }
                         }
                         TableColumn("Ziegel") { Text($0.bricks, format: .number) }
-                        TableColumn("Geprüfte Bereiche") { Text($0.checkedRanges, format: .number) }
+                        TableColumn("Nur selbst") { Text($0.selfCheckedRanges, format: .number) }
+                        TableColumn("Unabhängig") { Text($0.independentRanges, format: .number) }
+                        TableColumn("Abweichend") { Text($0.mismatchedRanges, format: .number) }
                     }
                     .contextMenu(forSelectionType: SQLiteStore.Series.ID.self) { ids in
                         Button("Prüfen…") { openCheck(ids.first) }
@@ -53,7 +55,7 @@ struct SeriesListView: View {
 }
 
 /// Reihe und Modell eines geöffneten Prüf-Sheets.
-private struct CheckRequest: Identifiable {
+struct CheckRequest: Identifiable {
     let series: SQLiteStore.Series
     let viewModel: CheckViewModel
     var id: ObjectIdentifier { ObjectIdentifier(viewModel) }

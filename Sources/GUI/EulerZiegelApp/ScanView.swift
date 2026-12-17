@@ -9,6 +9,7 @@ struct ScanView: View {
     @State private var isImporting = false
     @State private var isExporting = false
     @State private var exportItem: ProfileExport?
+    @State private var check: CheckRequest?
     @State private var layout = ScanPaneLayout()
 
     var body: some View {
@@ -29,6 +30,17 @@ struct ScanView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 #endif
+                Spacer()
+                Menu("Reihe prüfen…") {
+                    ForEach(storeViewModel.series) { series in
+                        Button(series.name) {
+                            check = CheckRequest(series: series, viewModel: CheckViewModel(profile: viewModel.profile))
+                        }
+                    }
+                }
+                .fixedSize()
+                .disabled(viewModel.isScanning || storeViewModel.store == nil || storeViewModel.series.isEmpty
+                          || storeViewModel.isLoading || storeViewModel.isSaving)
             }
 
             GeometryReader { geometry in
@@ -66,6 +78,10 @@ struct ScanView: View {
         }
         .padding()
         .frame(minWidth: 480, minHeight: 560)
+        .sheet(item: $check) { request in
+            CheckSheet(series: request.series, viewModel: request.viewModel, storage: storeViewModel)
+        }
+        .onChange(of: viewModel.profile.run.ranges) { viewModel.updateParallelism() }
         .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json]) { result in
             switch result {
             case .success(let url): viewModel.loadProfile(from: url)
@@ -401,25 +417,22 @@ private struct ProfileEditor: View {
                     Text("Die kleinste Kante muss mindestens 1 sein und darf den ersten Bereichsstart nicht überschreiten.")
                         .foregroundStyle(.secondary)
                 }
+                Toggle("Automatisch abstimmen", isOn: $viewModel.automaticTuning)
                 LabeledContent("Workerzahl") {
                     TextField("Workerzahl", value: $viewModel.profile.run.workers, format: .number)
                         .labelsHidden()
                         .multilineTextAlignment(.trailing)
                         .frame(width: 160)
                 }
+                .disabled(viewModel.automaticTuning)
                 LabeledContent("Bereichsgröße") {
                     TextField("Bereichsgröße", value: $viewModel.profile.run.rangeSize, format: .number)
                         .labelsHidden()
                         .multilineTextAlignment(.trailing)
                         .frame(width: 160)
                 }
+                .disabled(viewModel.automaticTuning)
                 HStack {
-                    Button("Lauf abstimmen") {
-                        viewModel.profile.run.suggestParallelism(processors: ProcessInfo.processInfo.activeProcessorCount)
-                    }
-                    .disabled(viewModel.profile.run.batchCount(size: 1) == nil)
-                    .help("Schlägt Workerzahl und Bereichsgröße anhand der Auswahl und der aktiven Prozessorkerne vor.")
-                    Spacer()
                     if let count = viewModel.profile.run.batchCount(size: viewModel.profile.run.rangeSize),
                        viewModel.profile.run.workers > 0 {
                         Text("Pakete: \(count) · Parallel bis zu \(min(count, viewModel.profile.run.workers))")
