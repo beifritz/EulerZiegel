@@ -80,9 +80,17 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
   über `EULERZIEGEL_STORE` gesetzt) gilt für `develop` und Experimente ohne Schemaänderung. Experimente, die das Schema ändern,
   nutzen eine eigene Datei (`--store <Datei>` bzw. `EULERZIEGEL_STORE`). Referenzdaten
   kommen später aus geprüften `main`-Ständen.
+- Versionen werden auf `develop` vergeben, Tags nur auf `main`; nicht jede Version erhält einen Tag.
+- Minor (`0.x.0`) erhöhen, wenn ein zusammenhängender Arbeitsblock fertig ist, und immer bei
+  Schemaänderung oder geändertem Verhalten von Suche, Prüfung oder Ablage.
+- Patch (`0.x.y`) erhöhen bei reinen Fehlerbehebungen, Doku- oder Ausgabeänderungen.
+- Bei jedem Versionssprung und jedem Archiv-Build `CURRENT_PROJECT_VERSION` um 1 erhöhen.
+- Beim Versionssprung `MARKETING_VERSION` und `CURRENT_PROJECT_VERSION` in allen
+  Build-Konfigurationen setzen und `[Unreleased]` im `CHANGELOG.md` im selben Commit zu
+  `## [x.y.z] - Datum` abschließen; Betreff `Version x.y.z (Build n)`.
 - Beim Merge nach `main`:
-  1. `MARKETING_VERSION` und `CURRENT_PROJECT_VERSION` prüfen.
-  2. `CHANGELOG.md` aktualisieren.
+  1. Prüfen, dass der übernommene Stand eine abgeschlossene Version ist (sonst vorher Versionssprung).
+  2. `CHANGELOG.md` auf Vollständigkeit prüfen.
   3. Die Diagramme unter `docs/diagramme/core/` mit dem Code abgleichen
      (alle Suchwege, Add-ons/Hooks, Hotpath-Schleifen) und bei Bedarf aktualisieren.
   4. Den Stand bauen und die relevanten Tests ausführen.

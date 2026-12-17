@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-17
+
+- [VI] Versionierung: Versionen werden auf `develop` vergeben (Minor bei abgeschlossenem
+  Arbeitsblock, Schemaänderung oder geändertem Verhalten von Suche, Prüfung oder Ablage;
+  Patch bei Fehlerbehebungen), Tags nur beim Merge nach `main`. Build-Nummer steigt mit
+  jedem Versionssprung und Archiv-Build. Regel in `AGENTS.md`. Version 0.8.0 (Build 12).
 - GUI: Prüfläufe (`--check`/`--recheck`) über „Reihen → Prüfen…“ (`CheckSheet`,
   `CheckViewModel`): Prüfverfahren, Worker, Bereichsgröße und Add-ons aus dem Scan-Profil
   vorbelegt; Recheck, Bereichseinschränkung, Vorschau der zu prüfenden und teilweise
