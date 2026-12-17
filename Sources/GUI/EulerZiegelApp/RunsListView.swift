@@ -120,3 +120,8 @@ private extension SearchRun {
             .map { "\($0.key)=\($0.value)" }.joined(separator: ", ")
     }
 }
+
+#Preview("Läufe ohne Datenbank") {
+    RunsListView(viewModel: StoreViewModel())
+        .frame(width: 800, height: 500)
+}

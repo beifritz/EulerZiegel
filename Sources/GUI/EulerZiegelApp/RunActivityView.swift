@@ -126,3 +126,19 @@ struct RunActivityRow: View {
     }
 }
 
+
+#Preview("Aktivität ohne Lauf") {
+    RunActivityView(snapshot: nil, path: nil, isRunning: false, elapsed: nil) {
+        RunActivityRow(label: "Ziegel", value: "–")
+        RunActivityRow(label: "Tripel", value: "–")
+    }
+    .padding()
+}
+
+#Preview("Aktivität läuft") {
+    RunActivityView(snapshot: nil, path: nil, isRunning: true, elapsed: .seconds(12)) {
+        RunActivityRow(label: "Ziegel", value: 704.formatted())
+        RunActivityRow(label: "Filter", value: "Kandidaten 1.234.567, Treffer 704 – lange Werte brechen um")
+    }
+    .padding()
+}

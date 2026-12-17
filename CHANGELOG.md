@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- GUI: Previews (`#Preview`) für Canvas: Bereichseditor, Ziegeldetails, Ziegeltabelle,
+  abweichende Prüfbereiche, Aktivitätsanzeige (ohne Lauf, läuft) sowie Reihen, Läufe, Ziegel
+  und DB-Stats ohne Datenbank. Previews brauchen das Debug-Schema `EulerZiegelApp`.
 - [VI] Algorithmen-Typen stehen in Namensräumen je Verfahren: `BruteForce.DirectSearch`,
   `.SidePairSearch`, `.Options`, `.Filter`, `.FilterWork`, `.CombinedFilter`, Regeln
   (`.ParityRule`, `.LowerBoundRule` …); `Euclid.DirectSearch`, `.AllN`, `.OddStep`,

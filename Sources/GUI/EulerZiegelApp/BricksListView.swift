@@ -62,3 +62,8 @@ private struct StoredBrickTable: View {
         }
     }
 }
+
+#Preview("Ziegel ohne Datenbank") {
+    BricksListView(viewModel: StoreViewModel())
+        .frame(width: 800, height: 500)
+}

@@ -208,3 +208,15 @@ struct EdgeRangeEditor: View {
         selection = min(selection, ranges.count - 1)
     }
 }
+
+#Preview("Bereichseditor") {
+    @Previewable @State var ranges = [RunProfile.EdgeRange(start: 1, end: 1_000_000),
+                                      RunProfile.EdgeRange(start: 5_000_001, end: 6_000_000)]
+    Form {
+        Section("Bereiche (größte Kante)") {
+            EdgeRangeEditor(ranges: $ranges, rangeSize: 1_000_000)
+        }
+    }
+    .formStyle(.grouped)
+    .frame(width: 560, height: 520)
+}

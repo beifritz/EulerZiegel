@@ -28,3 +28,8 @@ struct StatsView: View {
         }
     }
 }
+
+#Preview("DB-Stats ohne Datenbank") {
+    StatsView(viewModel: StoreViewModel())
+        .frame(width: 800, height: 500)
+}

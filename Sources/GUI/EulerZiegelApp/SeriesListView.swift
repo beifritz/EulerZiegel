@@ -60,3 +60,8 @@ private struct CheckRequest: Identifiable {
 }
 
 extension SQLiteStore.Series: Identifiable {}
+
+#Preview("Reihen ohne Datenbank") {
+    SeriesListView(viewModel: StoreViewModel(), profile: RunProfile())
+        .frame(width: 800, height: 500)
+}

@@ -54,3 +54,11 @@ struct CheckResultsTable: View {
         }
     }
 }
+
+#Preview("Abweichende Prüfbereiche") {
+    @Previewable @State var selection: CheckRow.ID?
+    let missing = [Brick(a: 240, b: 117, c: 44)].compactMap { $0 }
+    let rows = [CheckRow(check: EulerCore.Check(edges: 1...250, stored: [], found: missing))]
+    CheckResultsTable(rows: rows, selection: $selection)
+        .frame(width: 700, height: 240)
+}

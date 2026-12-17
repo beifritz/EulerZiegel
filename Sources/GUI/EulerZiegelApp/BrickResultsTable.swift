@@ -54,3 +54,12 @@ struct BrickResultsTable: View {
         }
     }
 }
+
+#Preview("Ziegeltabelle") {
+    @Previewable @State var selected: Brick?
+    @Previewable @State var sortOrder = [KeyPathComparator(\BrickRow.a)]
+    let rows = [Brick(a: 240, b: 117, c: 44), Brick(a: 275, b: 252, c: 240),
+                Brick(a: 693, b: 480, c: 140)].compactMap { $0 }.map(BrickRow.init(brick:))
+    BrickResultsTable(rows: rows, selectedBrick: $selected, sortOrder: $sortOrder)
+        .frame(width: 700, height: 300)
+}
