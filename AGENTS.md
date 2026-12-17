@@ -95,6 +95,8 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
      (alle Suchwege, Add-ons/Hooks, Hotpath-Schleifen) und bei Bedarf aktualisieren.
   4. Den Stand bauen und die relevanten Tests ausführen.
   5. Einen annotierten Git-Tag im Format `vMAJOR.MINOR.PATCH` setzen.
+  6. `main` nach `develop` zurückführen (`git merge --no-ff main`), damit der Tag von
+     `develop` aus erreichbar ist und `git describe` in den Laufdaten den Meilenstein nennt.
 - Während der Aufbau- und Forschungsphase Versionen unter `1.0.0` verwenden.
 - Pushen nur durch [VI] oder nach ausdrücklicher Freigabe.
 

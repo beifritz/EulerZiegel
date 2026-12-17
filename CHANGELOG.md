@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Nach jedem Tag wird `main` nach `develop` zurückgeführt (Schritt 6 beim Merge nach
+  `main`). Bisher lagen `v0.3.0` bis `v0.7.0` nur auf `main`; Läufe von `develop` trugen
+  daher `v0.2.2-…` als Git-Stand. Einmalig nachgeholt, inhaltlich neutral.
+
 ## [0.8.0] - 2026-12-17
 
 - [VI] Versionierung: Versionen werden auf `develop` vergeben (Minor bei abgeschlossenem
