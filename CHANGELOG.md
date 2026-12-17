@@ -2,6 +2,21 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
+## [Unreleased]
+
+- [VI] GUI: Prüfbereiche werden ab 1 nach aufsteigenden Kanten nummeriert.
+  Auswahl über Regler, Nummern, Anzahl oder Liste. Der Prüfer stimmt Worker und
+  Paketgröße unabhängig vom Scan ab. Die Kreisreihe zählt Bestandsbereiche,
+  die Vorschau nennt zusätzlich die Zahl der Rechenpakete.
+
+- [VI] GUI und CLI: Die Automatik strebt weniger als 100 Pakete an. [CA] Dafür
+  vergrößert sie Pakete auf höchstens 200.000 Kanten, wenn mindestens vier
+  Pakete je aktivem Kern bleiben. Ab 100 Bereichen entfällt die Kreisreihe.
+- [VI] GUI: Scan und Prüfung teilen Bereichseditor und Ausführungsfelder.
+  Der Prüfregler rastet an gespeicherten Bereichsgrenzen ein. Bestandswerte
+  bleiben schreibgeschützt. Ungültige Zwischeneingaben sperren den Prüfstart
+  und erzeugen keinen ungültigen Swift-Bereich mehr.
+
 ## [0.10.0] - 2026-12-17
 
 - [CA] Experiment Laufabstimmung: 144 Release-Läufe auf zehn Kernen. Kleinere

@@ -3,7 +3,7 @@ import SwiftUI
 /// Zeigt die Abdeckung und den Prüfstand der Reihen einer gewählten SQLite-Ablage.
 ///
 /// „Prüfen…“ öffnet für die gewählte Reihe einen Prüflauf; das Prüfverfahren startet mit
-/// Suchweg und Ausführungsparametern des Scan-Profils.
+/// Suchweg und Add-ons des Scan-Profils und eigener automatischer Abstimmung.
 struct SeriesListView: View {
     let viewModel: StoreViewModel
     /// Aktuelles Scan-Profil; belegt das Prüfverfahren beim Öffnen vor.

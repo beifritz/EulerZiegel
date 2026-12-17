@@ -11,6 +11,8 @@ struct CoreActivityView: View {
     let tripletCount: Int?
     let filterStatistics: EulerCore.FilterStatistics?
     let activeCount: Int
+    /// Eine Prüfung bestätigt einen Bestandsbereich erst nach seinem letzten Paket.
+    var checkProgress: (completed: Int, total: Int)? = nil
     var onStop: (() -> Void)?
 
     var body: some View {
@@ -33,14 +35,14 @@ struct CoreActivityView: View {
             }
             Divider()
             HStack {
-                Text("Bereiche").fixedSize()
-                if let snapshot {
-                    if snapshot.totalRanges < 80 {
+                Text(checkProgress == nil ? "Bereiche" : "Geprüfte Bereiche").fixedSize()
+                if let counts = checkProgress ?? snapshot.map({ (completed: $0.completedRanges, total: $0.totalRanges) }) {
+                    if counts.total <= RunProfile.Run.preferredBatchLimit {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 9), spacing: 4)],
                                   alignment: .leading, spacing: 4) {
-                            ForEach(0..<snapshot.totalRanges, id: \.self) { index in
-                                let done = index < snapshot.completedRanges
-                                let active = isRunning && index < snapshot.completedRanges + activeCount
+                            ForEach(0..<counts.total, id: \.self) { index in
+                                let done = index < counts.completed
+                                let active = isRunning && index < counts.completed + activeCount
                                 Circle()
                                     .strokeBorder(.secondary, lineWidth: done || active ? 0 : 1)
                                     .background(Circle().fill(Color.accentColor.opacity(done ? 1 : active ? 0.4 : 0)))
@@ -52,9 +54,9 @@ struct CoreActivityView: View {
                     } else {
                         Spacer(minLength: 0)
                     }
-                    Text("\(snapshot.completedRanges) / \(snapshot.totalRanges)")
+                    Text("\(counts.completed) / \(counts.total)")
                         .fixedSize()
-                        .accessibilityValue("\(snapshot.completedRanges) von \(snapshot.totalRanges) erledigt, \(isRunning ? activeCount : 0) in Arbeit")
+                        .accessibilityValue("\(counts.completed) von \(counts.total) erledigt, \(isRunning ? activeCount : 0) in Arbeit")
                 } else {
                     Spacer()
                     Text("–")
@@ -130,7 +132,7 @@ private struct AlgoStatsView: View {
 #Preview("Suchwege") {
     VStack(spacing: 24) {
         ForEach(EulerCore.Algorithm.allCases, id: \.self) { algorithm in
-            if let configuration = try? EulerCore.Configuration(from: 1, to: 7900, algorithm: algorithm, rangeSize: 100) {
+            if let configuration = try? EulerCore.Configuration(from: 1, to: 9900, algorithm: algorithm, rangeSize: 100) {
                 CoreActivityView(snapshot: EulerCore.Progress(configuration: configuration).snapshot(),
                                  path: configuration.path, isRunning: true, elapsed: .seconds(42),
                                  brickCount: 1204, tripletCount: nil, filterStatistics: .init(),

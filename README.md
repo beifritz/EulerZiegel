@@ -193,14 +193,26 @@ Im Scanner öffnet „Reihe prüfen…“ für die gewählte Reihe den Prüfmodu
 Dazu muss eine Datenbank mit berechneten Bereichen geöffnet sein. Reihe,
 Untergrenze und Abdeckung sind schreibgeschützt. „Schließen“ kehrt zum
 unveränderten Scan zurück. Auch „Prüfen…“ unter „Reihen“ (Knopf oder Kontextmenü) startet für die gewählte Reihe einen Prüflauf wie
-`--check`. Suchweg, Optionen, Workerzahl, Bereichsgröße und Add-ons übernimmt das Sheet
-beim Öffnen aus dem Scan-Profil; Änderungen im Sheet bleiben dort. „Bestandene Bereiche
-erneut prüfen“ entspricht `--recheck`, „Bereiche einschränken“ (leer = alle) `--ranges`.
-Vor dem Start zeigt das Sheet die Zahl zu prüfender abgelegter Bereiche, nur teilweise
-erfasste Bereiche und ob es eine Selbstprüfung ist. Während des Laufs zeigt es den
-Fortschritt der Batches, danach geprüfte, übereinstimmende und abweichende Bereiche; die
-Tabelle listet nur abweichende Bereiche, die Auswahl einer Zeile zeigt die fehlenden und
-überzähligen Ziegel. Reihe, Recheck und Einschränkung gehören nicht zum JSON-Profil.
+`--check`. Suchweg, Optionen und Add-ons stammen aus einer Kopie des Scan-Profils.
+Worker und Paketgröße werden beim Öffnen für die Prüfung automatisch abgestimmt.
+Zum manuellen Einstellen „Automatisch abstimmen“ ausschalten.
+
+„Bereiche einschränken“ wählt ganze Bestandsbereiche nach ihrer Nummer. Die
+Nummerierung beginnt bei 1 und folgt der aufsteigenden größten Kante. Lücken
+zählen nicht mit. Die Nummern beziehen sich auf den aktuellen Bestand und können
+sich nach dem Füllen von Lücken verschieben. Im Regler hat jeder Bereich die
+gleiche Breite. „Von Nr.“ und „Bis Nr.“ schließen beide Grenzen ein. „Anzahl“
+verschiebt das Ende bei festem Start. Beispiel: 287 bis 663 ergibt 377 Bereiche.
+„Als Text“ akzeptiert auch mehrere Abschnitte wie `1-3,7-9`. In der CLI bezeichnet
+`--ranges` weiterhin Kantenwerte. Ungültige Nummern oder Überschneidungen
+sperren die Prüfung bis zur Korrektur.
+
+Ohne Einschränkung gilt die ganze Reihe. „Bestandene Bereiche erneut prüfen“
+entspricht `--recheck`. Die Vorschau zählt die tatsächlich zu prüfenden Bereiche
+und ihre Arbeitspakete. Jedes Paket bleibt innerhalb eines Bestandsbereichs.
+Erst wenn alle seine Pakete vorliegen, wird der Bereich verglichen und das
+Ergebnis gespeichert. Die Tabelle zeigt Abweichungen mit fehlenden und
+überzähligen Ziegeln. Die Prüfeinstellungen bleiben im Dialog.
 
 Unter „Läufe“ stehen die neuesten Such- und Prüfläufe oben. Die Tabelle zeigt
 Start, Profil, Reihe, Bereich, Dauer in Minuten und Sekunden, Status und Art.
@@ -246,9 +258,12 @@ stehen die Zahlenwerte. Bei gespeicherten Scans wird beim Start nochmals für
 die offenen Lücken gerechnet, im Prüfmodus für die gewählten Bestandsbereiche.
 Die CLI-Option `--tune` nutzt dieselbe Regel.
 Die App zählt ausgewählte Kanten ohne Lücken und zielt auf vier Pakete je
-aktivem Prozessorkern. Die Paketgröße liegt zwischen 10.000 und 100.000
+aktivem Prozessorkern. Die erste Schätzung liegt zwischen 10.000 und 100.000
 Kanten, höchstens so groß wie die Auswahl. Jeder getrennte Bereich beginnt
-ein eigenes Paket. Die vorgeschlagene Workerzahl ist auf die Anzahl der
+ein eigenes Paket. Ab 100 Paketen sucht die Automatik die kleinste größere
+Paketgröße, die höchstens 99 Pakete ergibt. Sie übernimmt den Vorschlag nur
+bis 200.000 Kanten je Paket und bei mindestens vier Paketen je aktivem Kern.
+Andernfalls bleibt die erste Schätzung erhalten. Manuelle Werte bleiben frei. Die vorgeschlagene Workerzahl ist auf die Anzahl der
 Pakete und aktiven Kerne begrenzt. Die Anzeige nennt Paketanzahl und mögliche
 Parallelität. Die tatsächliche Laufzeit hängt auch vom Suchweg
 und der Lage der Bereiche ab.
@@ -291,13 +306,15 @@ mitteln die Anteile aller Bereiche gleichgewichtet, auch noch nicht gestartete B
 zählen als null. Die Rückmeldungen erfolgen gebündelt aus äußeren Schleifen; die Werte
 sind keine Zeitprognose. Ein vollständig abgeschlossener Bereich zählt separat.
 Scan und Prüf-Sheet zeigen Phasen, Laufzeit, Suchfortschritt und erledigte Bereiche.
-Unter 80 Bereichen stehen volle Kreise für abgeschlossene, gedimmte für aktive und
-leere für geplante Bereiche. Ab 80 entfällt die Kreisreihe. Ohne Fortschritts-Add-on
-bleiben die Phasen und Bereichszahlen unbekannt. Die Laufzeit wird weiter angezeigt.
+Unter 100 Bereichen stehen volle Kreise für abgeschlossene, gedimmte für aktive und
+leere für geplante Bereiche. Ab 100 entfällt die Kreisreihe. Ohne Fortschritts-Add-on
+bleiben die Phasen und die Bereichszahlen beim Scan unbekannt. Die Prüfung
+zählt gespeicherte Prüfergebnisse auch ohne dieses Add-on. Die Laufzeit bleibt sichtbar.
 Ziegel, Tripel und optionale Filterzähler für Gauß und Brute Force werden mit jedem
 empfangenen Batch aktualisiert. Ohne Tripelzählung steht bei Tripeln „–“.
-Die Prüfung zeigt zusätzlich geprüfte, übereinstimmende, abweichende und übersprungene
-Bestandsbereiche. Der erreichte Stand bleibt nach Abschluss oder Abbruch sichtbar.
+Im Prüfmodus zählt die Kreisreihe Bestandsbereiche, der Fortschrittsbalken
+zeigt den Rechenfortschritt der Pakete. Übereinstimmungen und Abweichungen
+werden getrennt gezählt. Der erreichte Stand bleibt nach Abschluss oder Abbruch sichtbar.
 **Stop** bricht kooperativ ab; bereits angezeigte Ziegel bleiben als unvollständiges
 Ergebnis erhalten. Ein sofortiger Neustart bleibt gegen verspätete Abschlüsse geschützt.
 Während der Suche sind Bearbeitung und Dateiaktionen gesperrt. Die Tabelle zeigt Kanten a/b/c,

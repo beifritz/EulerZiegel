@@ -302,6 +302,9 @@ struct RunProfile: Codable, Equatable, Sendable {
 }
 
 extension RunProfile.Run {
+    /// Weiches Ziel der Abstimmung und Obergrenze für die Einzelanzeige.
+    static let preferredBatchLimit = 99
+
     /// Zählt Pakete je Auswahlintervall, da der Core an jeder Lücke neu beginnt.
     func batchCount(size: Int) -> Int? {
         guard size > 0, !ranges.isEmpty else { return nil }
@@ -336,6 +339,26 @@ extension RunProfile.Run {
         let cores = min(edges, max(1, processors))
         let target = (edges - 1) / (4 * cores) + 1
         rangeSize = min(edges, EulerCore.Configuration.defaultRangeSize, max(10_000, target))
+        let limit = Self.preferredBatchLimit
+        // Bei Lücken zählt jedes Reststück. Suche die kleinste passende Paketgröße,
+        // höchstens die doppelte Standardgröße, um große Arbeitsmengen zu begrenzen.
+        if 4 * cores <= limit, ranges.count <= limit, let count = batchCount(size: rangeSize), count > limit {
+            var low = rangeSize + 1
+            var high = min(edges, 2 * EulerCore.Configuration.defaultRangeSize)
+            if let minimum = batchCount(size: high), minimum <= limit {
+                while low < high {
+                    let middle = low + (high - low) / 2
+                    if let batches = batchCount(size: middle), batches <= limit {
+                        high = middle
+                    } else {
+                        low = middle + 1
+                    }
+                }
+                if let batches = batchCount(size: low), batches >= 4 * cores {
+                    rangeSize = low
+                }
+            }
+        }
         workers = min(cores, batchCount(size: rangeSize) ?? 1)
     }
 }

@@ -82,11 +82,26 @@ enum EdgeScale {
     }
 }
 
-/// Balken mit zwei Schiebern für Start und Ende eines Bereichs auf logarithmischer Skala.
+extension EdgeScale {
+    /// Im Prüfmodus belegt jeder gespeicherte Bereich einen gleich breiten Abschnitt.
+    /// So bleiben auch kleine Batches neben Lücken und großen Batches erreichbar.
+    static func storedSelection(_ numbers: ClosedRange<Int>, current: RunProfile.EdgeRange,
+                                position: Double, isStart: Bool) -> RunProfile.EdgeRange {
+        let boundary = Int((min(1, max(0, position)) * Double(numbers.count)).rounded())
+        let number = numbers.lowerBound + boundary - (isStart ? 0 : 1)
+        let start = min(numbers.upperBound, max(numbers.lowerBound, current.start))
+        let end = min(numbers.upperBound, max(numbers.lowerBound, current.end))
+        return isStart ? .init(start: min(number, end), end: end)
+                       : .init(start: start, end: max(number, start))
+    }
+}
+
+/// Zwei Schieber auf der logarithmischen Scan-Skala oder den Grenzen des Bestands.
 struct LogRangeSlider: View {
     @Binding var range: RunProfile.EdgeRange
     let raster: EdgeRaster
     let rangeSize: Int
+    var numbers: ClosedRange<Int>?
 
     @State private var draggingStart: Bool?
     private let thumb: CGFloat = 16
@@ -94,8 +109,8 @@ struct LogRangeSlider: View {
     var body: some View {
         GeometryReader { geometry in
             let width = max(1, geometry.size.width - thumb)
-            let lower = CGFloat(EdgeScale.position(of: range.start, raster: raster, rangeSize: rangeSize)) * width
-            let upper = CGFloat(EdgeScale.position(of: range.end, raster: raster, rangeSize: rangeSize)) * width
+            let lower = position(isStart: true) * width
+            let upper = position(isStart: false) * width
             ZStack(alignment: .leading) {
                 Capsule().fill(.quaternary).frame(height: 4)
                     .padding(.horizontal, thumb / 2)
@@ -115,6 +130,10 @@ struct LogRangeSlider: View {
                     : abs(origin - lower) < abs(origin - upper))
                 draggingStart = isStart
                 let position = Double((value.location.x - thumb / 2) / width)
+                if let numbers {
+                    range = EdgeScale.storedSelection(numbers, current: range, position: position, isStart: isStart)
+                    return
+                }
                 let raw = EdgeScale.edge(at: position, raster: raster, rangeSize: rangeSize)
                 let edge = EdgeScale.snap(raw, raster: raster, rangeSize: rangeSize, isStart: isStart)
                 let size = max(1, min(rangeSize, EdgeScale.maximum))
@@ -132,6 +151,14 @@ struct LogRangeSlider: View {
         .frame(height: 28)
     }
 
+    private func position(isStart: Bool) -> CGFloat {
+        guard let numbers else {
+            return CGFloat(EdgeScale.position(of: isStart ? range.start : range.end, raster: raster, rangeSize: rangeSize))
+        }
+        let number = min(numbers.upperBound, max(numbers.lowerBound, isStart ? range.start : range.end))
+        return CGFloat(number - numbers.lowerBound + (isStart ? 0 : 1)) / CGFloat(numbers.count)
+    }
+
     private func handle(at x: CGFloat) -> some View {
         Circle()
             .fill(.white)
@@ -147,14 +174,29 @@ struct LogRangeSlider: View {
 struct EdgeRangeEditor: View {
     @Binding var ranges: [RunProfile.EdgeRange]
     let rangeSize: Int
+    var storedRanges: [ClosedRange<Int>] = []
     @State private var selection = 0
     @State private var raster: EdgeRaster = .decades
 
+    /// Beim Prüfen begrenzen die benachbarten Auswahlen den beweglichen Abschnitt.
+    private var selectableNumbers: ClosedRange<Int>? {
+        guard !storedRanges.isEmpty, ranges.indices.contains(selection) else { return nil }
+        let previous = selection > 0 ? max(0, ranges[selection - 1].end) : 0
+        let next = selection + 1 < ranges.count ? ranges[selection + 1].start : storedRanges.count + 1
+        guard previous < storedRanges.count, next > previous + 1 else { return nil }
+        return (previous + 1)...min(storedRanges.count, next - 1)
+    }
+
     var body: some View {
-        Picker("Raster", selection: $raster) {
-            ForEach(EdgeRaster.allCases, id: \.self) { Text($0.title).tag($0) }
+        if storedRanges.isEmpty {
+            Picker("Raster", selection: $raster) {
+                ForEach(EdgeRaster.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+        } else {
+            Text("Die Bereiche sind nach aufsteigender Kante nummeriert. Lücken zählen nicht mit.")
+                .foregroundStyle(.secondary)
         }
-        .pickerStyle(.segmented)
         ForEach(ranges.indices, id: \.self) { index in
             HStack {
                 Image(systemName: index == selection ? "largecircle.fill.circle" : "circle")
@@ -162,41 +204,74 @@ struct EdgeRangeEditor: View {
                 Text("\(ranges[index].start.formatted()) – \(ranges[index].end.formatted())")
                     .monospacedDigit()
                 Spacer()
-                Text("\(Double(ranges[index].end - ranges[index].start + 1), format: .number.notation(.compactName)) Kanten")
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
+                if storedRanges.isEmpty {
+                    let count = max(0, Double(ranges[index].end) - Double(ranges[index].start) + 1)
+                    Text("\(count, format: .number.notation(.compactName)) Kanten")
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                } else if ranges[index].start > 0, ranges[index].end <= storedRanges.count,
+                          ranges[index].start <= ranges[index].end {
+                    let first = storedRanges[ranges[index].start - 1]
+                    let last = storedRanges[ranges[index].end - 1]
+                    Text("Kanten \(first.lowerBound) – \(last.upperBound)")
+                        .foregroundStyle(.secondary)
+                }
             }
             .contentShape(Rectangle())
             .onTapGesture { selection = index }
         }
         if ranges.indices.contains(selection) {
-            LogRangeSlider(range: $ranges[selection], raster: raster, rangeSize: rangeSize)
+            let available = selectableNumbers
+            if storedRanges.isEmpty || available != nil {
+                LogRangeSlider(range: $ranges[selection], raster: raster, rangeSize: rangeSize, numbers: available)
+            }
             if raster == .rangeSize && ranges[selection].end <= rangeSize {
                 Text("Im ersten Block ist nur Start 1 möglich. Für andere Werte „frei“ wählen oder die Bereichsgröße verkleinern.")
                     .foregroundStyle(.secondary)
             }
             HStack {
-                TextField("Start", value: $ranges[selection].start, format: .number)
-                TextField("Ende", value: $ranges[selection].end, format: .number)
+                TextField(storedRanges.isEmpty ? "Start" : "Von Nr.", value: $ranges[selection].start, format: .number)
+                TextField(storedRanges.isEmpty ? "Ende" : "Bis Nr.", value: $ranges[selection].end, format: .number)
+                if let available, available.contains(ranges[selection].start),
+                   available.contains(ranges[selection].end), ranges[selection].start <= ranges[selection].end {
+                    let start = ranges[selection].start
+                    let end = $ranges[selection].end
+                    let maximum = available.upperBound - start + 1
+                    TextField("Anzahl", value: Binding(
+                        get: { end.wrappedValue - start + 1 },
+                        set: { end.wrappedValue = start - 1 + min(maximum, max(1, $0)) }
+                    ), format: .number)
+                    Stepper("Anzahl", value: end, in: start...available.upperBound)
+                        .labelsHidden()
+                }
             }
         }
         HStack {
             Button("Bereich hinzufügen", systemImage: "plus") { add() }
+                .disabled((ranges.map(\.end).max() ?? 0) >= (storedRanges.isEmpty ? EdgeScale.maximum : storedRanges.count))
             Button("Entfernen", systemImage: "minus") { remove() }
                 .disabled(ranges.count <= 1)
             Spacer()
-            Text("1 … \(EdgeScale.maximum.formatted())").font(.caption).foregroundStyle(.secondary)
+            Text("1 … \(storedRanges.isEmpty ? EdgeScale.maximum : storedRanges.count)").font(.caption).foregroundStyle(.secondary)
         }
-        // Bereiche auch als Text wie bei `--ranges`; ungültige Eingaben werden verworfen.
+        // Im Prüfmodus bezeichnet die Liste Nummern, beim Scan Kanten.
         LabeledContent("Als Text") {
-            TextField("Als Text", value: $ranges, format: RunProfile.EdgeRangeListFormat(), prompt: Text("1-1000,5001-6000"))
+            TextField("Als Text", value: $ranges, format: RunProfile.EdgeRangeListFormat(), prompt: storedRanges.isEmpty ? Text("1-1000,5001-6000") : Text("1-3,5"))
                 .labelsHidden()
+                .onChange(of: ranges.count) { selection = min(selection, max(0, ranges.count - 1)) }
         }
     }
 
-    /// Neuer Bereich direkt hinter dem letzten, eine Bereichsgröße lang.
+    /// Fügt den nächsten Bestandsbereich oder beim Scan einen neuen Block an.
     private func add() {
-        let start = min(EdgeScale.maximum, (ranges.map(\.end).max() ?? 0) + 1)
+        let previous = ranges.map(\.end).max() ?? 0
+        if !storedRanges.isEmpty {
+            guard previous >= 0, previous < storedRanges.count else { return }
+            ranges.append(.init(start: previous + 1, end: previous + 1))
+            selection = ranges.count - 1
+            return
+        }
+        let start = max(0, min(EdgeScale.maximum - 1, previous)) + 1
         let end = min(EdgeScale.maximum, start + max(1, min(rangeSize, EdgeScale.maximum)) - 1)
         ranges.append(RunProfile.EdgeRange(start: start, end: end))
         selection = ranges.count - 1
@@ -219,4 +294,16 @@ struct EdgeRangeEditor: View {
     }
     .formStyle(.grouped)
     .frame(width: 560, height: 520)
+}
+
+#Preview("Prüfbereiche mit Lücke") {
+    @Previewable @State var ranges = [RunProfile.EdgeRange(start: 2, end: 3)]
+    Form {
+        Section("Prüfauswahl nach Bereichsnummer") {
+            EdgeRangeEditor(ranges: $ranges, rangeSize: 10_000,
+                            storedRanges: [1...300_000, 300_001...500_000, 800_001...2_000_000])
+        }
+    }
+    .formStyle(.grouped)
+    .frame(width: 720, height: 360)
 }

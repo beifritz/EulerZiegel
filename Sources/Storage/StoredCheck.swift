@@ -119,7 +119,7 @@ struct StoredCheck {
     }
 
     /// Index des abgelegten Bereichs, der die Kante enthält (binäre Suche in `ranges`).
-    private func rangeIndex(containing edge: Edge) -> Int {
+    func rangeIndex(containing edge: Edge) -> Int {
         var low = 0
         var high = ranges.count - 1
         while low < high {

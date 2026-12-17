@@ -350,6 +350,31 @@ struct SearchPathSection: View {
     }
 }
 
+/// Ausführungsparameter für freie Scans und Bestandsprüfungen.
+struct ParallelismFields: View {
+    @Binding var run: RunProfile.Run
+    @Binding var automaticTuning: Bool
+    var sizeLabel: LocalizedStringKey = "Bereichsgröße"
+
+    var body: some View {
+        Toggle("Automatisch abstimmen", isOn: $automaticTuning)
+        LabeledContent("Workerzahl") {
+            TextField("Workerzahl", value: $run.workers, format: .number)
+                .labelsHidden()
+                .multilineTextAlignment(.trailing)
+                .frame(width: 160)
+        }
+        .disabled(automaticTuning)
+        LabeledContent(sizeLabel) {
+            TextField(sizeLabel, value: $run.rangeSize, format: .number)
+                .labelsHidden()
+                .multilineTextAlignment(.trailing)
+                .frame(width: 160)
+        }
+        .disabled(automaticTuning)
+    }
+}
+
 /// Editierbare Sucheinstellungen ohne Datei- oder Suchlogik.
 private struct ProfileEditor: View {
     @Bindable var viewModel: ScanViewModel
@@ -417,21 +442,7 @@ private struct ProfileEditor: View {
                     Text("Die kleinste Kante muss mindestens 1 sein und darf den ersten Bereichsstart nicht überschreiten.")
                         .foregroundStyle(.secondary)
                 }
-                Toggle("Automatisch abstimmen", isOn: $viewModel.automaticTuning)
-                LabeledContent("Workerzahl") {
-                    TextField("Workerzahl", value: $viewModel.profile.run.workers, format: .number)
-                        .labelsHidden()
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 160)
-                }
-                .disabled(viewModel.automaticTuning)
-                LabeledContent("Bereichsgröße") {
-                    TextField("Bereichsgröße", value: $viewModel.profile.run.rangeSize, format: .number)
-                        .labelsHidden()
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 160)
-                }
-                .disabled(viewModel.automaticTuning)
+                ParallelismFields(run: $viewModel.profile.run, automaticTuning: $viewModel.automaticTuning)
                 HStack {
                     if let count = viewModel.profile.run.batchCount(size: viewModel.profile.run.rangeSize),
                        viewModel.profile.run.workers > 0 {
