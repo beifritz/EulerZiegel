@@ -2,8 +2,9 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
-## [Unreleased]
+## [0.13.0] - 2026-12-18
 
+- [VI] Anwendung 0.13.0 (Build 19), Core 0.12.0 (Build 17).
 - [VI] Die GUI teilt aktive Pakete in fertige und noch in Arbeit befindliche Pakete auf.
 - [CA] Die CLI beendet die Fortschrittsausgabe bei Erfolg, Stop und Fehler einheitlich.
   Die GUI übernimmt Zeit und letzten Arbeitsstand einmal je Scan.
@@ -20,8 +21,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 - [CA] Core liefert die Fortschrittswerte aktiver Pakete im Snapshot. Scan und Prüfung
   zeigen eine breitenabhängige Kreisreihe und bei mehreren Paketen einzelne Balken
   mit Laufzeit im flexiblen Raster. Beim Verkleinern schließen hintere Pakete
-  die Lücken. Die GUI zeigt den mittleren
-  Durchsatz und gruppiert Stop und Gesamtlaufzeit in der Kopfzeile.
+  die Lücken. Die GUI zeigt den mittleren Durchsatz und gruppiert Stop und Gesamtlaufzeit in der Kopfzeile.
   Die CLI ergänzt den Scanfortschritt im Terminal um einen Gesamtbalken.
 
 ## [0.12.1] - 2026-12-18
