@@ -116,9 +116,9 @@ private func writeSettings(_ options: CLIOptions, effective: EulerCore.Configura
     } else {
         writeOutput("Lauf: größte Kante \(edges)\(minEdge) | Worker: \(profile.run.workers.formatted(.number)) | Bereichsgröße: \(profile.run.rangeSize.formatted(.number))\(tuned)\n")
     }
-    writeOutput("Add-ons: \(onOff(profile.addOns.enabled))"
-        + " | allgemein: \(AddOnCatalog.summary(AddOnCatalog.general, in: profile.addOns))"
-        + " | Suchweg: \(AddOnCatalog.summary(AddOnCatalog.path, in: profile.addOns))\n")
+    writeOutput("Add-ons: \(onOff(profile.addOns.enabled))\n"
+        + "  allgemein: \(AddOnCatalog.summary(AddOnCatalog.general, in: profile.addOns))\n"
+        + "  Suchweg: \(AddOnCatalog.summary(AddOnCatalog.path, in: profile.addOns))\n")
     if let hint = CapabilityText.ineffectiveHint(profile) {
         writeOutput("Hinweis: \(hint)\n")
     }
