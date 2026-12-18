@@ -128,8 +128,11 @@ CLI-Zahleneingaben werden mit dem regionalen Zahlenformat von Foundation gelesen
 einen gültigen Zahlenanfang übernehmen: `1x` wird beispielsweise als `1`
 gelesen. Zahlen in
 GUI und CLI werden entsprechend dem Regionsformat ausgegeben. JSON-Profile
-enthalten weiterhin unformatierte Zahlen. `--workers` und `--range-size` erwarten positive ganze Zahlen. `--ranges`
-wählt Bereiche der größten Kante `a` (Standard `1-100`), z. B. `--ranges 1-1000000` oder
+enthalten weiterhin unformatierte Zahlen. `--workers` und `--range-size` erwarten positive ganze Zahlen.
+`--tune` schlägt beide Werte aus den gewählten Bereichen und den aktiven Prozessorkernen vor
+(Regel wie „Automatisch abstimmen“ in der GUI); ausdrücklich angegebene `--workers`/`--range-size`
+haben Vorrang. Mit `--check` ist `--tune` nur zusammen mit `--ranges` möglich.
+`--ranges` wählt Bereiche der größten Kante `a` (Standard `1-100`), z. B. `--ranges 1-1000000` oder
 `--ranges 201-300,801-1000`; ein einzelner Wert `500` steht für `500-500`. `b` und `c`
 sind nur durch `--min-edge` (kleinste Kante `c`, Standard 1) begrenzt;
 `--ranges 1000-2000` liefert also alle Ziegel mit `a` in 1000…2000, auch
@@ -179,18 +182,37 @@ oder Speicherns sind diese Aktionen gesperrt.
 per Klick. Der Pfad bleibt nach dem Schließen und nach einem Neustart lokal
 gespeichert. Die App startet ohne geöffnete Datenbank.
 Die Tabelle unter „Reihen“ zeigt je Reihe den Namen, die Anzahl der Bereiche, die größte
-abgedeckte Kante, die Anzahl der Ziegel und die Anzahl geprüfter Bereiche.
+abgedeckte Kante, die Anzahl der Ziegel und getrennte Anzahlen für ausschließlich selbst
+geprüfte, unabhängig geprüfte und abweichende Bereiche. Je Bereich und Prüfer
+(Suchweg und Optionen) gilt der jüngste Eintrag in `checks`. Eine aktuelle
+Abweichung hat Vorrang vor Erfolgen anderer Prüfer, danach zählt die unabhängige
+Prüfung vor der Selbstprüfung. Die Historie bleibt erhalten.
 Bei einer Reihe ohne abgedeckte Bereiche steht „–“ für die größte Kante.
 
-„Prüfen…“ (Knopf oder Kontextmenü) startet für die gewählte Reihe einen Prüflauf wie
-`--check`. Suchweg, Optionen, Workerzahl, Bereichsgröße und Add-ons übernimmt das Sheet
-beim Öffnen aus dem Scan-Profil; Änderungen im Sheet bleiben dort. „Bestandene Bereiche
-erneut prüfen“ entspricht `--recheck`, „Bereiche einschränken“ (leer = alle) `--ranges`.
-Vor dem Start zeigt das Sheet die Zahl zu prüfender abgelegter Bereiche, nur teilweise
-erfasste Bereiche und ob es eine Selbstprüfung ist. Während des Laufs zeigt es den
-Fortschritt der Batches, danach geprüfte, übereinstimmende und abweichende Bereiche; die
-Tabelle listet nur abweichende Bereiche, die Auswahl einer Zeile zeigt die fehlenden und
-überzähligen Ziegel. Reihe, Recheck und Einschränkung gehören nicht zum JSON-Profil.
+Im Scanner öffnet „Reihe prüfen…“ für die gewählte Reihe den Prüfmodus.
+Dazu muss eine Datenbank mit berechneten Bereichen geöffnet sein. Reihe,
+Untergrenze und Abdeckung sind schreibgeschützt. „Schließen“ kehrt zum
+unveränderten Scan zurück. Auch „Prüfen…“ unter „Reihen“ (Knopf oder Kontextmenü) startet für die gewählte Reihe einen Prüflauf wie
+`--check`. Suchweg, Optionen und Add-ons stammen aus einer Kopie des Scan-Profils.
+Worker und Paketgröße werden beim Öffnen für die Prüfung automatisch abgestimmt.
+Zum manuellen Einstellen „Automatisch abstimmen“ ausschalten.
+
+„Bereiche einschränken“ wählt ganze Bestandsbereiche nach ihrer Nummer. Die
+Nummerierung beginnt bei 1 und folgt der aufsteigenden größten Kante. Lücken
+zählen nicht mit. Die Nummern beziehen sich auf den aktuellen Bestand und können
+sich nach dem Füllen von Lücken verschieben. Im Regler hat jeder Bereich die
+gleiche Breite. „Von Nr.“ und „Bis Nr.“ schließen beide Grenzen ein. „Anzahl“
+verschiebt das Ende bei festem Start. Beispiel: 287 bis 663 ergibt 377 Bereiche.
+„Als Text“ akzeptiert auch mehrere Abschnitte wie `1-3,7-9`. In der CLI bezeichnet
+`--ranges` weiterhin Kantenwerte. Ungültige Nummern oder Überschneidungen
+sperren die Prüfung bis zur Korrektur.
+
+Ohne Einschränkung gilt die ganze Reihe. „Bestandene Bereiche erneut prüfen“
+entspricht `--recheck`. Die Vorschau zählt die tatsächlich zu prüfenden Bereiche
+und ihre Arbeitspakete. Jedes Paket bleibt innerhalb eines Bestandsbereichs.
+Erst wenn alle seine Pakete vorliegen, wird der Bereich verglichen und das
+Ergebnis gespeichert. Die Tabelle zeigt Abweichungen mit fehlenden und
+überzähligen Ziegeln. Die Prüfeinstellungen bleiben im Dialog.
 
 Unter „Läufe“ stehen die neuesten Such- und Prüfläufe oben. Die Tabelle zeigt
 Start, Profil, Reihe, Bereich, Dauer in Minuten und Sekunden, Status und Art.
@@ -229,14 +251,21 @@ Der Wert gilt für alle Bereiche, liegt zwischen 1 und dem ersten Bereichsstart
 und wird im Profil gespeichert. Eine andere Untergrenze ergibt eine eigene
 Ergebnisreihe. Die Bereiche der größten Kante bleiben beim Ändern erhalten.
 
-„Lauf abstimmen“ setzt einmalig einen Vorschlag für die aktuelle Auswahl.
+„Automatisch abstimmen“ aktualisiert Worker und Bereichsgröße bei Änderungen
+der Auswahl und sperrt beide Eingaben, bis die Automatik ausgeschaltet wird.
+Der Schalter gilt für den jeweiligen Dialog bzw. die Scan-Sitzung. Im JSON
+stehen die Zahlenwerte. Bei gespeicherten Scans wird beim Start nochmals für
+die offenen Lücken gerechnet, im Prüfmodus für die gewählten Bestandsbereiche.
+Die CLI-Option `--tune` nutzt dieselbe Regel.
 Die App zählt ausgewählte Kanten ohne Lücken und zielt auf vier Pakete je
-aktivem Prozessorkern. Die Paketgröße liegt zwischen 10.000 und 100.000
+aktivem Prozessorkern. Die erste Schätzung liegt zwischen 10.000 und 100.000
 Kanten, höchstens so groß wie die Auswahl. Jeder getrennte Bereich beginnt
-ein eigenes Paket. Die vorgeschlagene Workerzahl ist auf die Anzahl der
+ein eigenes Paket. Ab 100 Paketen sucht die Automatik die kleinste größere
+Paketgröße, die höchstens 99 Pakete ergibt. Sie übernimmt den Vorschlag nur
+bis 200.000 Kanten je Paket und bei mindestens vier Paketen je aktivem Kern.
+Andernfalls bleibt die erste Schätzung erhalten. Manuelle Werte bleiben frei. Die vorgeschlagene Workerzahl ist auf die Anzahl der
 Pakete und aktiven Kerne begrenzt. Die Anzeige nennt Paketanzahl und mögliche
-Parallelität. Nach Änderungen kann man den Vorschlag erneut anwenden oder
-beide Werte frei einstellen. Die tatsächliche Laufzeit hängt auch vom Suchweg
+Parallelität. Die tatsächliche Laufzeit hängt auch vom Suchweg
 und der Lage der Bereiche ab.
 
 Der Abschnitt „Bereiche (größte Kante)“ listet die Bereiche des Profils; „Bereich
@@ -275,17 +304,20 @@ der Suchweg (`EulerCore.Path.preparationPhase`/`searchPhase`, z. B. „Skalieren
 Suchen“ bei Euklid SidePairs). Die Phasenwerte
 mitteln die Anteile aller Bereiche gleichgewichtet, auch noch nicht gestartete Bereiche
 zählen als null. Die Rückmeldungen erfolgen gebündelt aus äußeren Schleifen; die Werte
-sind keine Zeitprognose. Ein vollständig abgeschlossener Bereich zählt separat.
-Scan und Prüf-Sheet zeigen den Arbeitsstand in derselben Anzeige mit festen Plätzen: ein
-Raster mit je einer Zeile für Vorbereitung und Suche (Status, Fortschritt der Suchphase,
-Dauer, Anteil an der Core-Suchlaufzeit), darunter abgeschlossene Batches und Laufzeit,
-dann der Ergebnisblock – im Scan Ziegel (während des Laufs alle empfangenen), Tripel und
-Filterstatistik, bei der Prüfung geprüfte, übereinstimmende, abweichende und teilweise
-erfasste (übersprungene) Bereiche. Unbekannte Werte zeigen „–“, etwa ohne
-Fortschritts-Add-on. Prozentwerte beschreiben Arbeits- bzw. Zeitanteile, keine
-Restzeitprognose; die Tabellenaufbereitung zählt nicht zur Core-Laufzeit. Der erreichte
-Stand bleibt nach Abschluss oder Abbruch sichtbar. Zwischenstände erscheinen erst, wenn
-die Auswahl in mehrere Batches zerfällt; bei großer Bereichsgröße entsprechend spät.
+sind keine Zeitprognose. Die Hooks prüfen den Abbruch alle 256 äußeren Schritte.
+Das Fortschritts-Add-on bestimmt aus der Schrittzahl jedes Arbeitspakets
+einen eigenen Abstand (Zweierpotenz, mindestens 256 Schritte). Es meldet
+höchstens 256 Zwischenstände je Paket und immer den Abschluss. Ein vollständig abgeschlossener Bereich zählt separat.
+Scan und Prüf-Sheet zeigen Phasen, Laufzeit, Suchfortschritt und erledigte Bereiche.
+Unter 100 Bereichen stehen volle Kreise für abgeschlossene, gedimmte für aktive und
+leere für geplante Bereiche. Ab 100 entfällt die Kreisreihe. Ohne Fortschritts-Add-on
+bleiben die Phasen und die Bereichszahlen beim Scan unbekannt. Die Prüfung
+zählt gespeicherte Prüfergebnisse auch ohne dieses Add-on. Die Laufzeit bleibt sichtbar.
+Ziegel, Tripel und optionale Filterzähler für Gauß und Brute Force werden mit jedem
+empfangenen Batch aktualisiert. Ohne Tripelzählung steht bei Tripeln „–“.
+Im Prüfmodus zählt die Kreisreihe Bestandsbereiche, der Fortschrittsbalken
+zeigt den Rechenfortschritt der Pakete. Übereinstimmungen und Abweichungen
+werden getrennt gezählt. Der erreichte Stand bleibt nach Abschluss oder Abbruch sichtbar.
 **Stop** bricht kooperativ ab; bereits angezeigte Ziegel bleiben als unvollständiges
 Ergebnis erhalten. Ein sofortiger Neustart bleibt gegen verspätete Abschlüsse geschützt.
 Während der Suche sind Bearbeitung und Dateiaktionen gesperrt. Die Tabelle zeigt Kanten a/b/c,
@@ -359,14 +391,16 @@ Datenbank; jeder Bereich verweist auf seinen Lauf und trägt seine Rechenzeit. N
 gespeicherten Lauf gibt die CLI Rechner und Rechenzeit der Bereiche (Anzahl, Summe,
 längster) aus. Nach einem Abbruch (Ctrl-C) bleiben gelieferte Bereiche gültig, der nächste
 Aufruf ergänzt die Lücken. `--store` rechnet nur die
-fehlenden Teile dieser Bereiche. Skalierte Ziegel werden nicht abgelegt.
+fehlenden Teile dieser Bereiche. Vor der Ablage prüft die Datenbankanbindung alle drei Flächendiagonalen,
+Primitivität und Bereichszugehörigkeit. Ein ungültiger Fund verwirft den
+gesamten aktuellen Batch einschließlich seiner Bereichsmarkierung.
 
 **Prüflauf** (`--check <id|Name>`): Das Verfahren aus den Suchargumenten
 (`--algo`, `--mode`, `--option`) rechnet die abgelegten Bereiche der Reihe nach und
 vergleicht je Bereich mit dem Bestand. Abgelegt wird nur das Ergebnis (`checks`,
 Abweichungen in `check_differences`), nicht die Funde des Prüfverfahrens. Geprüft
-werden Bereiche ohne bestandene Prüfung durch dasselbe Verfahren mit denselben
-Optionen; `--recheck` prüft auch bereits bestandene Bereiche erneut, etwa um eine
+werden Bereiche, deren letzte Prüfung mit demselben Verfahren und denselben
+Optionen fehlt oder abweicht; `--recheck` prüft auch bereits bestandene Bereiche erneut, etwa um eine
 Selbstprüfung mit anderer Workerzahl als Wiederholungsmessung zu nutzen. `--ranges`
 begrenzt sie auf ganz darin liegende abgelegte Bereiche, ohne Angabe gelten alle; nur
 teilweise erfasste meldet die CLI als übersprungen. Worker und `--range-size` gelten für
@@ -504,8 +538,10 @@ Die CLI-Optionen `--add-ons`, `--cancellation`, `--progress`, `--signposts`,
 `--triplet-count`, `--filter-stats` (je `on|off`) und `--side-pair-capacity <zahl>`
 überschreiben die Profilwerte; `--help` zeigt sie nach Suchweg, Lauf und Add-ons
 gruppiert und beginnt mit der Versionszeile. `--version` gibt nur diese aus:
-Core-Version mit Build und Git-Stand des Builds, z. B.
-`eulerziegel 0.8.0 (12), v0.8.0-3-g1234abcd5678`.
+Anwendung und Core haben eigene Versionen und Buildnummern, gefolgt vom gemeinsamen
+Git-Stand, z. B. `eulerziegel 0.11.0 (16), Core 0.10.0 (15), 0fb6b54`.
+GUI und CLI verwenden dieselbe Anwendungsversion. In `runs.core_version` steht
+die Version des tatsächlich geladenen Frameworks einschließlich Core-Build.
 Der Core prüft Grenzen und erlaubte
 Kombinationen; die Profilschicht prüft zusätzlich Format und Namen.
 
@@ -530,11 +566,11 @@ Sources/
 ├── Core/
 │   ├── API/     Öffentliche Konfiguration, Suchwege, Optionen, Suchvertrag, Brick, Batch und EulerCore
 │   ├── Algorithms/  Suchwege je Verfahren mit eigener Mathematik und Optionsachsen
-│   │   ├── Euclid/      direkt, SidePairs, Erzeugungsquellen, EuclidParameters, EuclidLegPairGenerator
+│   │   ├── Euclid/      direkt, SidePairs, Erzeugungsquellen, Euclid.Parameters, Euclid.LegPairGenerator
 │   │   ├── BruteForce/  direkt, SidePairs, Filter
 │   │   └── Gaussian/    direkt, SidePairs, Strategien, GaussInt
 │   ├── Search/  SearchPath, SearchDispatcher, RangeExecutor, SearchHooks und SidePairTable
-│   ├── AddOns/  Add-ons und RuntimeHooks
+│   ├── AddOns/  Add-ons und AddOns.RuntimeHooks
 │   └── Math/    Gemeinsame Zahlentheorie: LegPair, Side, MathHelpers, SegmentedFactorSieve
 ├── CLI/        Kommandozeilenbedienung
 ├── GUI/        SwiftUI-Oberfläche und Ansichtsmodell
@@ -545,9 +581,9 @@ Tests/
 └── PerformanceTests/  Target EulerZiegelPerformanceTests (XCTest-Messungen)
 ```
 
-Die sechs Suchwege sind nach Algorithmus und Modus benannt: `EuclidDirectSearch`,
-`EuclidSidePairSearch`, `BruteForceDirectSearch`, `BruteForceSidePairSearch`,
-`GaussianDirectSearch` und `GaussianSidePairSearch`. Jeder Suchweg ist ein Typ, der
+Die sechs Suchwege sind nach Algorithmus und Modus benannt: `Euclid.DirectSearch`,
+`Euclid.SidePairSearch`, `BruteForce.DirectSearch`, `BruteForce.SidePairSearch`,
+`Gaussian.DirectSearch` und `Gaussian.SidePairSearch`. Jeder Suchweg ist ein Typ, der
 `SearchPath` erfüllt; Fähigkeiten, Optionsachsen und Phasennamen für Fortschrittsanzeigen
 beschreibt er selbst, `EulerCore.Path` veröffentlicht sie für CLI, GUI und Profil.
 Die Seitenpaarsuchen teilen die `SidePairTable`: Je Verfahren erzeugt der Suchweg die
@@ -671,7 +707,7 @@ Die früheren synchronen Fassaden (`runScan`, `runScanWithCounts`,
 `runBruteForceScan`, `generateTriplets`), `isSameParity` und `BrickSearchStrategy`
 sind entfernt. Direkte Referenzläufe erfolgen über dieselbe Suche mit `.direct`.
 
-`EuclidParameters` und `EuclidLegPairGenerator` liegen intern unter
+`Euclid.Parameters` und `Euclid.LegPairGenerator` liegen intern unter
 `Sources/Core/Algorithms/Euclid`, `LegPair` und `MathHelpers` unter `Sources/Core/Math`. Beide Euklid-Wege nutzen dieselbe primitive Erzeugung
 und die gemeinsame enge m-Grenze. Die Ziegelbildung bleibt unterschiedlich,
 und direkte Brute Force dient weiter als unabhängige Referenz. Die interne

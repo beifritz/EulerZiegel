@@ -1,4 +1,5 @@
 import SwiftUI
+import EulerZiegelCore
 
 /// Eigenschaften der gewählten Zeile; Diagonalen sind ausdrücklich Näherungen.
 struct BrickDetails: View {
@@ -27,5 +28,12 @@ struct BrickDetails: View {
             }
             .frame(maxHeight: 180)
         }
+    }
+}
+
+#Preview("Ziegeldetails") {
+    if let brick = Brick(a: 240, b: 117, c: 44) {
+        BrickDetails(row: BrickRow(brick: brick))
+            .frame(width: 420, height: 320)
     }
 }

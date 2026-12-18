@@ -41,26 +41,26 @@ func searchAll(_ configuration: EulerCore.Configuration) async throws -> TestSea
 }
 
 // Referenzaufruf der direkten Brute Force ohne Add-ons.
-extension BruteForceDirectSearch {
+extension BruteForce.DirectSearch {
     static func scan(from lowerBound: Edge, to upperBound: Edge, filters: FilterSet) throws -> [Brick] {
         try scan(from: lowerBound, to: upperBound, options: filters.options, largestEdges: lowerBound...upperBound, hooks: NoHooks())
     }
 }
 
 // Testaufruf der Produktionsschritte für Ergebnisvergleiche; Standardquelle m/n.
-extension EuclidDirectSearch {
+extension Euclid.DirectSearch {
     static func generateLegPairs(aStart: Edge, aEnd: Edge) throws -> [LegPair] {
-        try generateLegPairs(aStart: aStart, aEnd: aEnd, source: EuclidAllN.self)
+        try generateLegPairs(aStart: aStart, aEnd: aEnd, source: Euclid.AllN.self)
     }
 
     static func prepare(aStart: Edge, aEnd: Edge) throws -> Prepared {
-        try prepare(aStart: aStart, aEnd: aEnd, source: EuclidAllN.self)
+        try prepare(aStart: aStart, aEnd: aEnd, source: Euclid.AllN.self)
     }
 
     static func buildBricks(aStart: Edge, aEnd: Edge) throws -> TestSearchResult {
         guard aStart > 0, aStart <= aEnd else { return TestSearchResult(bricks: [], tripletCount: 0) }
         let prepared = try prepare(aStart: aStart, aEnd: aEnd)
-        let result = try scan(prepared, largestEdges: aStart...aEnd, hooks: RuntimeHooks())
+        let result = try scan(prepared, largestEdges: aStart...aEnd, hooks: AddOns.RuntimeHooks())
         return TestSearchResult(bricks: result.bricks, tripletCount: result.sidePairCount)
     }
 }
@@ -201,14 +201,14 @@ struct MathHelpersTests {
     @Test("Residuenfilter akzeptiert Quadrate")
     func residueFilterAcceptsSquares() {
         for value in [0, 1, 4, 9, 16, 25, 49, 64, 81] {
-            #expect(SquareResidues.allows(SquareSum(value)))
+            #expect(BruteForce.SquareResidues.allows(SquareSum(value)))
         }
     }
 
     @Test("Residuenfilter verwirft sichere Nichtquadrate")
     func residueFilterRejectsNonSquares() {
         for value in [2, 3, 6, 7, 10, 15] {
-            #expect(!SquareResidues.allows(SquareSum(value)))
+            #expect(!BruteForce.SquareResidues.allows(SquareSum(value)))
         }
     }
 
@@ -229,7 +229,7 @@ func legPairCanonicalIdentity() {
 struct EuclidTripletTests {
     @Test("Parameter erzeugen ein primitives Tripel")
     func scaledTriplet() {
-        let parameters = EuclidParameters(m: 2, n: 1)
+        let parameters = Euclid.Parameters(m: 2, n: 1)
 
         #expect(parameters.isPrimitiveCondition)
         #expect(parameters.legPair() == LegPair(high: 4, low: 3))
@@ -237,7 +237,7 @@ struct EuclidTripletTests {
 
     @Test("Generator liefert die ersten primitiven Tripel")
     func firstPrimitiveTriplets() throws {
-        var generator = EuclidLegPairGenerator(mStart: 2, mEnd: 4)
+        var generator = Euclid.LegPairGenerator(mStart: 2, mEnd: 4)
         let triplets = try (0..<3).compactMap { _ in try generator.next() }
 
         #expect(
@@ -260,7 +260,7 @@ func legPairsMatchIndependentEnumeration() throws {
                 expected.insert(LegPair(high: high, low: low))
             }
         }
-        let actual = try EuclidDirectSearch.generateLegPairs(aStart: bounds.lowerBound, aEnd: bounds.upperBound)
+        let actual = try Euclid.DirectSearch.generateLegPairs(aStart: bounds.lowerBound, aEnd: bounds.upperBound)
         #expect(Set(actual) == expected)
         #expect(actual.count == expected.count)
     }
@@ -277,7 +277,7 @@ func legPairsAtParameterBoundaries() throws {
                     expected.insert(LegPair(high: high, low: low))
                 }
             }
-            let actual = try EuclidDirectSearch.generateLegPairs(aStart: minimum, aEnd: maximum)
+            let actual = try Euclid.DirectSearch.generateLegPairs(aStart: minimum, aEnd: maximum)
             #expect(Set(actual) == expected)
             #expect(actual.count == expected.count)
         }
@@ -288,7 +288,7 @@ func legPairsAtParameterBoundaries() throws {
 struct TripletScaleTests {
     @Test("Hypotenuse darf oberhalb der Kantengrenze liegen")
     func hypotenuseIsUnbounded() throws {
-        let triplets = try EuclidDirectSearch.generateLegPairs(
+        let triplets = try Euclid.DirectSearch.generateLegPairs(
             aStart: 6, aEnd: 8
         )
         #expect(triplets == [LegPair(high: 8, low: 6)])
@@ -298,8 +298,8 @@ struct TripletScaleTests {
           arguments: [(44, 240), (45, 240), (88, 480)])
     func boundedBricks(bounds: (Edge, Edge)) throws {
         #expect(
-            try EuclidDirectSearch.buildBricks(aStart: bounds.0, aEnd: bounds.1).bricks.sorted()
-                == (try BruteForceDirectSearch.scan(from: bounds.0, to: bounds.1, filters: []).sorted())
+            try Euclid.DirectSearch.buildBricks(aStart: bounds.0, aEnd: bounds.1).bricks.sorted()
+                == (try BruteForce.DirectSearch.scan(from: bounds.0, to: bounds.1, filters: []).sorted())
         )
     }
 }
@@ -308,9 +308,9 @@ struct TripletScaleTests {
 struct SearchCountTests {
     @Test("Euclid zählt die verwendbaren Tripel und liefert bekannte Ziegel")
     func euclidCounts() throws {
-        let result = try EuclidDirectSearch.buildBricks(aStart: 1, aEnd: 240)
+        let result = try Euclid.DirectSearch.buildBricks(aStart: 1, aEnd: 240)
         #expect(result.bricks == [Brick(uncheckedA: 44, b: 117, c: 240)])
-        let usableTriplets = try EuclidDirectSearch.generateLegPairs(aStart: 1, aEnd: 240)
+        let usableTriplets = try Euclid.DirectSearch.generateLegPairs(aStart: 1, aEnd: 240)
             .filter { $0.low.value >= 1 && $0.high.value <= 240 && $0.fitsPrimitiveBrick }
         #expect(result.tripletCount == usableTriplets.count)
     }
@@ -318,7 +318,7 @@ struct SearchCountTests {
     @Test("Leere Euclid-Bereiche liefern null Tripel",
           arguments: [(1, 2), (1, 1), (4, 4)])
     func emptyCounts(bounds: (Edge, Edge)) throws {
-        let result = try EuclidDirectSearch.buildBricks(aStart: bounds.0, aEnd: bounds.1)
+        let result = try Euclid.DirectSearch.buildBricks(aStart: bounds.0, aEnd: bounds.1)
         #expect(result.bricks.isEmpty)
         #expect(result.tripletCount == 0)
     }
@@ -355,21 +355,21 @@ struct BrickTests {
 
     @Test("Scan findet den kleinsten bekannten Euler-Ziegel")
     func findsKnownEulerBrick() throws {
-        let bricks = try EuclidDirectSearch.buildBricks(aStart: 1, aEnd: 300).bricks
+        let bricks = try Euclid.DirectSearch.buildBricks(aStart: 1, aEnd: 300).bricks
 
         #expect(bricks.contains(Brick(uncheckedA: 44, b: 117, c: 240)))
     }
 
     @Test("Brute Force findet den kleinsten bekannten Euler-Ziegel")
     func bruteForceFindsKnownEulerBrick() throws {
-        let bricks = try BruteForceDirectSearch.scan(from: 1, to: 240, filters: [])
+        let bricks = try BruteForce.DirectSearch.scan(from: 1, to: 240, filters: [])
 
         #expect(bricks == [Brick(uncheckedA: 44, b: 117, c: 240)])
     }
 
     @Test("Brute Force findet exakt zehn Euler-Ziegel bis 1000")
     func bruteForceGoldenCount() throws {
-        let bricks = try BruteForceDirectSearch.scan(from: 1, to: 1_000, filters: [])
+        let bricks = try BruteForce.DirectSearch.scan(from: 1, to: 1_000, filters: [])
 
         #expect(bricks.count == 10)
     }
@@ -456,4 +456,23 @@ struct FilterSet: OptionSet, Sendable, Hashable {
         let residue = value & 15
         return residue == 0 || residue == 1 || residue == 4 || residue == 9
     }
+}
+
+@Test("Aktive Bereiche ab dem Start bis zum Abschluss oder Abbruch")
+func activeProgressRanges() throws {
+    let configuration = try EulerCore.Configuration(from: 1, to: 300, rangeSize: 100)
+    let progress = EulerCore.Progress(configuration: configuration)
+    progress.started()
+    progress.prepared()
+    progress.update(range: 1...100, fraction: 0)
+    progress.update(range: 101...200, fraction: 0.5)
+    let snapshot = progress.snapshot()
+    #expect(snapshot.activeRanges == [1, 101])
+    #expect(snapshot.searchFraction == 0.5 / 3)
+    progress.update(range: 101...200, fraction: 1)
+    progress.finished(range: 101...200)
+    #expect(progress.snapshot().activeRanges == [1])
+    progress.ended()
+    #expect(progress.snapshot().activeRanges.isEmpty)
+    #expect(progress.snapshot().completedRanges == 1)
 }

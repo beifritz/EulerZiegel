@@ -3,7 +3,7 @@ import SwiftUI
 /// Zeigt die Abdeckung und den Prüfstand der Reihen einer gewählten SQLite-Ablage.
 ///
 /// „Prüfen…“ öffnet für die gewählte Reihe einen Prüflauf; das Prüfverfahren startet mit
-/// Suchweg und Ausführungsparametern des Scan-Profils.
+/// Suchweg und Add-ons des Scan-Profils und eigener automatischer Abstimmung.
 struct SeriesListView: View {
     let viewModel: StoreViewModel
     /// Aktuelles Scan-Profil; belegt das Prüfverfahren beim Öffnen vor.
@@ -30,7 +30,9 @@ struct SeriesListView: View {
                             }
                         }
                         TableColumn("Ziegel") { Text($0.bricks, format: .number) }
-                        TableColumn("Geprüfte Bereiche") { Text($0.checkedRanges, format: .number) }
+                        TableColumn("Nur selbst") { Text($0.selfCheckedRanges, format: .number) }
+                        TableColumn("Unabhängig") { Text($0.independentRanges, format: .number) }
+                        TableColumn("Abweichend") { Text($0.mismatchedRanges, format: .number) }
                     }
                     .contextMenu(forSelectionType: SQLiteStore.Series.ID.self) { ids in
                         Button("Prüfen…") { openCheck(ids.first) }
@@ -53,10 +55,24 @@ struct SeriesListView: View {
 }
 
 /// Reihe und Modell eines geöffneten Prüf-Sheets.
-private struct CheckRequest: Identifiable {
+struct CheckRequest: Identifiable {
     let series: SQLiteStore.Series
     let viewModel: CheckViewModel
     var id: ObjectIdentifier { ObjectIdentifier(viewModel) }
 }
 
 extension SQLiteStore.Series: Identifiable {}
+
+#Preview("Reihen ohne Datenbank") {
+    SeriesListView(viewModel: StoreViewModel(), profile: RunProfile())
+        .frame(width: 800, height: 500)
+}
+
+#if DEBUG
+#Preview("Reihen mit Beispieldaten") {
+    @Previewable @State var model = StoreViewModel()
+    SeriesListView(viewModel: model, profile: RunProfile())
+        .frame(width: 900, height: 560)
+        .previewStore(model)
+}
+#endif

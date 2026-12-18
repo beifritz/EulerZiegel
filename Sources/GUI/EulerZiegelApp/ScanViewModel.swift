@@ -48,6 +48,15 @@ struct ResultPage {
 @Observable
 final class ScanViewModel {
     var profile = RunProfile()
+    var automaticTuning = false {
+        didSet { updateParallelism() }
+    }
+
+    func updateParallelism() {
+        guard automaticTuning, !isScanning else { return }
+        profile.run.suggestParallelism(processors: ProcessInfo.processInfo.activeProcessorCount)
+    }
+
     /// Bewusste Auswahl für die aktuelle GUI-Sitzung, unabhängig vom JSON-Profil.
     var storesResults = false
     private var isStoredScan = false
@@ -121,10 +130,13 @@ final class ScanViewModel {
     private(set) var isScanning = false
     private(set) var resultDescription = ""
     private(set) var progress: Double?
-    /// Aufsummierte Brute-Force-Filterstatistik des laufenden oder letzten Suchlaufs.
+    /// Aufsummierte Filterstatistik des laufenden oder letzten Suchlaufs.
     private(set) var filterStatistics: EulerCore.FilterStatistics?
     /// Aufsummierte Tripelzahl; nil, solange kein Bereich eine Zählung liefert.
     private(set) var tripletCount: Int?
+    var inProgress: Set<Edge> {
+        isScanning ? phaseProgress?.activeRanges ?? [] : []
+    }
     private(set) var phaseProgress: EulerCore.Progress.Snapshot?
     /// Suchweg des laufenden oder letzten Suchlaufs; liefert die Phasennamen der Anzeige.
     private(set) var progressPath: EulerCore.Path?
@@ -177,6 +189,7 @@ final class ScanViewModel {
         do {
             let profile = try RunProfileStore.load(from: url)
             self.profile = profile
+            updateParallelism()
             storesResults = false
             errorMessage = nil
         } catch {
@@ -200,6 +213,8 @@ final class ScanViewModel {
     /// - Parameter storage: Bei nil wird der vollständige Auftrag ohne Ablage ausgeführt.
     private func startScan(storage: StoreViewModel?) {
         guard !isScanning else { return }
+        updateParallelism()
+        let tune = automaticTuning
         let profile = self.profile
         let configuration: EulerCore.Configuration
         do {
@@ -259,7 +274,13 @@ final class ScanViewModel {
             // Explizit außerhalb des MainActor rechnen und Abbruch weiterreichen.
             let worker = Task.detached(priority: .userInitiated) { [weak self] in
                 try Task.checkCancellation()
-                let stored = try database.map { try StoredSearch(store: $0, configuration: configuration) }
+                let stored = try database.map { database in
+                    let initial = try StoredSearch(store: database, configuration: configuration)
+                    guard tune, !initial.missing.isEmpty else { return initial }
+                    var adjusted = profile
+                    adjusted.run.tune(for: initial.missing, processors: ProcessInfo.processInfo.activeProcessorCount)
+                    return try StoredSearch(store: database, configuration: adjusted.configuration())
+                }
                 if let stored, stored.remaining == nil {
                     await MainActor.run {
                         guard let self, self.activeRunID == runID else { return }
@@ -293,6 +314,9 @@ final class ScanViewModel {
                     await MainActor.run {
                         guard let self, self.activeRunID == runID else { return }
                         self.searchProgress = progress
+                        if tune {
+                            self.resultDescription += String(localized: " · offene Bereiche mit \(requested.workers) Worker(n), Paketgröße \(requested.rangeSize)")
+                        }
                     }
                     try Task.checkCancellation()
                     let addOns = profile.coreAddOns(progress: progress, forceCancellation: true)
@@ -381,31 +405,5 @@ final class ScanViewModel {
         scanTask = nil
         isScanning = false
         resultDescription = "Abgebrochen – Ergebnis unvollständig"
-    }
-}
-
-extension RunProfile.Run {
-    /// Zählt Pakete je Auswahlintervall, da der Core an jeder Lücke neu beginnt.
-    func batchCount(size: Int) -> Int? {
-        guard size > 0, !ranges.isEmpty else { return nil }
-        var previous = 0
-        var count = 0
-        for range in ranges {
-            guard range.start > previous, range.start <= range.end,
-                  range.end <= EulerCore.maximumEdge else { return nil }
-            count += (range.end - range.start) / size + 1
-            previous = range.end
-        }
-        return count
-    }
-
-    /// Startwert für die manuelle Abstimmung. Kleine Läufe zusammenhalten,
-    /// größere auf etwa vier Pakete je aktivem Prozessor verteilen.
-    mutating func suggestParallelism(processors: Int) {
-        guard let edges = batchCount(size: 1) else { return }
-        let cores = min(edges, max(1, processors))
-        let target = (edges - 1) / (4 * cores) + 1
-        rangeSize = min(edges, EulerCore.Configuration.defaultRangeSize, max(10_000, target))
-        workers = min(cores, batchCount(size: rangeSize) ?? 1)
     }
 }

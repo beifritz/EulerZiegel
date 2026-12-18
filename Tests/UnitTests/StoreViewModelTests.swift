@@ -136,6 +136,38 @@ struct StoreViewModelTests {
 @Suite("GUI-Scan mit Ergebnisablage")
 @MainActor
 struct StoredScanTests {
+    @Test("Automatik stimmt gespeicherte Scans und Prüfungen auf offene Bereiche ab")
+    func automaticTuning() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let storage = StoreViewModel()
+        try await storage.open(url: url)
+        let model = ScanViewModel()
+        model.profile.run.ranges = [.init(start: 1, end: 500)]
+        model.automaticTuning = true
+        #expect(model.profile.run.rangeSize == 500 && model.profile.run.workers == 1)
+        model.scan(store: storage)
+        await model.scanTask?.value
+        model.profile.run.ranges = [.init(start: 1, end: 800)]
+        model.scan(store: storage)
+        await model.scanTask?.value
+        #expect(storage.runs.first?.execution?.rangeSize == 300)
+        #expect(model.profile.run.rangeSize == 800)
+        let series = try #require(storage.series.first)
+        let checker = CheckViewModel(profile: model.profile)
+        checker.automaticTuning = true
+        checker.within = [.init(start: 2, end: 2)]
+        checker.prepare(series: series, storage: storage)
+        #expect(checker.storedSize == 300...500)
+        #expect(checker.plan?.configuration?.rangeSize == 300)
+        #expect(checker.plan?.configuration?.edges.lowerBound == series.lowerEdge)
+        #expect(model.profile.run.rangeSize == 800)
+        checker.automaticTuning = false
+        checker.profile.run.rangeSize = 42
+        checker.prepare(series: series, storage: storage)
+        #expect(checker.plan?.configuration?.rangeSize == 42)
+    }
+
     @Test("Nur fehlende Bereiche werden berechnet und vollständig abgedeckte Läufe entfallen")
     func continuation() async throws {
         let url = temporaryStoreURL()
@@ -196,6 +228,33 @@ struct StoredScanTests {
         #expect(!model.isScanning && !storage.isSaving)
     }
 
+    @Test("Ungültige Zwischeneingaben sperren den Prüfstart bis zur Korrektur")
+    func editingCheckRanges() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let configuration = try EulerCore.Configuration(from: 1, to: 500, rangeSize: 100,
+                                                        selection: [101...200, 401...500])
+        try await StoredSearch(url: url, configuration: configuration).run(profileName: "Test", addOns: .init()) { _ in }
+        let storage = StoreViewModel()
+        try await storage.open(url: url)
+        let series = try #require(storage.series.first)
+        let model = CheckViewModel(profile: RunProfile())
+        model.prepare(series: series, storage: storage)
+        model.restrictRanges(true)
+        #expect(model.within == [.init(start: 1, end: 2)])
+        for text in ["2-1", "0-1", "1-3", "1-2,2-2"] {
+            model.within = try RunProfile.EdgeRange.list(text)
+            model.prepare(series: series, storage: storage)
+            #expect(model.plan == nil && model.errorMessage != nil)
+        }
+        model.within = [.init(start: 2, end: 2)]
+        model.prepare(series: series, storage: storage)
+        #expect(model.plan?.ranges == [401...500] && model.errorMessage == nil)
+        model.restrictRanges(false)
+        model.prepare(series: series, storage: storage)
+        #expect(model.plan?.ranges == [101...200, 401...500])
+    }
+
     @Test("Prüfen in Reihen zählt Bereiche, überspringt bestandene und wiederholt sie mit Recheck")
     func check() async throws {
         let url = temporaryStoreURL()
@@ -212,6 +271,13 @@ struct StoredScanTests {
         profile.run.workers = 3
         profile.run.rangeSize = 40
         let model = CheckViewModel(profile: profile)
+        #expect(model.automaticTuning)
+        model.prepare(series: series, storage: storage)
+        #expect(model.storedSize == 250...250)
+        #expect(model.plan?.configuration?.rangeSize == 250)
+        model.automaticTuning = false
+        model.profile.run.workers = 3
+        model.profile.run.rangeSize = 40
         model.prepare(series: series, storage: storage)
         let plan = try #require(model.plan)
         #expect(plan.ranges.count == 4 && !plan.isSelfCheck && model.errorMessage == nil)
@@ -221,7 +287,8 @@ struct StoredScanTests {
         #expect(model.isRunning && storage.isSaving)
         await model.task?.value
         #expect(model.errorMessage == nil && !model.isRunning && !storage.isSaving)
-        #expect(model.checkedCount == 4 && model.matchedCount == 3)
+        #expect(model.total == 4 && model.checkedCount == 4 && model.matchedCount == 3)
+        #expect(model.phaseProgress?.totalRanges == 28)
         let mismatch = try #require(model.mismatches.first)
         #expect(model.mismatches.count == 1 && mismatch.check.edges == 1...250)
         #expect(mismatch.check.missing == [try #require(Brick(a: 240, b: 117, c: 44))] && mismatch.check.extra.isEmpty)
@@ -230,10 +297,10 @@ struct StoredScanTests {
         #expect(model.plan?.ranges == [1...250])
 
         model.recheck = true
-        model.within = [.init(start: 200, end: 1_000)]
+        model.within = [.init(start: 2, end: 4)]
         model.prepare(series: series, storage: storage)
         #expect(model.plan?.ranges == [251...500, 501...750, 751...1_000])
-        #expect(model.plan?.partiallyCovered == [1...250])
+        #expect(model.plan?.partiallyCovered.isEmpty == true)
         model.run(storage: storage)
         await model.task?.value
         #expect(model.checkedCount == 3 && model.matchedCount == 3 && model.mismatches.isEmpty)

@@ -2,6 +2,84 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
+## [0.12.0] - 2026-12-18
+
+- [VI] Anwendung 0.12.0 (Build 17), Core 0.11.0 (Build 16).
+- [CA] Core: Das Fortschritts-Add-on begrenzt alle Suchwege auf höchstens
+  256 Zwischenmeldungen je Arbeitspaket plus Abschluss. Die Sonderregel
+  in Euklid SidePairs entfällt. Der Abbruch wird weiter alle 256 Schritte
+  geprüft. Messungen unter `docs/Experimente/EuclidFortschritt.md`.
+
+## [0.11.0] - 2026-12-17
+
+- [VI] Anwendung 0.11.0 (Build 16), Core 0.10.0 (Build 15). Beide Versionslinien
+  und Buildnummern werden getrennt geführt. `--version` und `--help` nennen beide
+  sowie den gemeinsamen Git-Stand. Die Datenbank speichert weiterhin die Core-Version.
+
+- [VI] GUI: Prüfbereiche werden ab 1 nach aufsteigenden Kanten nummeriert.
+  Auswahl über Regler, Nummern, Anzahl oder Liste. Der Prüfer stimmt Worker und
+  Paketgröße unabhängig vom Scan ab. Die Kreisreihe zählt Bestandsbereiche,
+  die Vorschau nennt zusätzlich die Zahl der Rechenpakete.
+
+- [VI] GUI und CLI: Die Automatik strebt weniger als 100 Pakete an. [CA] Dafür
+  vergrößert sie Pakete auf höchstens 200.000 Kanten, wenn mindestens vier
+  Pakete je aktivem Kern bleiben. Ab 100 Bereichen entfällt die Kreisreihe.
+- [VI] GUI: Scan und Prüfung teilen Bereichseditor und Ausführungsfelder.
+  Der Prüfregler rastet an gespeicherten Bereichsgrenzen ein. Bestandswerte
+  bleiben schreibgeschützt. Ungültige Zwischeneingaben sperren den Prüfstart
+  und erzeugen keinen ungültigen Swift-Bereich mehr.
+
+## [0.10.0] - 2026-12-17
+
+- [CA] Experiment Laufabstimmung: 144 Release-Läufe auf zehn Kernen. Kleinere
+  Pakete halfen Brute Force, verteuerten aber Euklid SidePairs. Die allgemeine
+  Abstimmung bleibt unverändert. Messwerte und Skript unter `docs/Experimente/`.
+
+- [VI] GUI: „Reihe prüfen…“ öffnet den Prüfmodus direkt im Scanner. Bestandswerte sind
+  schreibgeschützt. „Automatisch abstimmen“ folgt der Bereichsauswahl und berücksichtigt
+  bei der Ausführung offene Lücken bzw. die ausgewählten Prüfbereiche.
+- [CA] Storage: Pro Bereich und Prüfer gilt das jüngste Ergebnis. CLI und GUI zählen
+  aktuelle Abweichungen vor unabhängigen Erfolgen und reinen Selbstprüfungen.
+  Frühere Prüfungen bleiben gespeichert. Das Schema bleibt unverändert.
+- [VI] Storage: Ungültige, skalierte oder bereichsfremde Ziegel verwerfen die gesamte
+  Batch-Transaktion. Negativtests sichern Rollback und widersprüchliche Rechecks ab.
+
+- [CA] GUI: Vorschauen mit Beispieldaten werden wie `previewStore` nur im Debug-Build
+  kompiliert. Damit baut die App auch in Release.
+
+- [CA] GUI: `CoreActivityView` zeigt in Scan und Prüfung Phasen, Laufzeit, Fortschritt,
+  Ziegel, Tripel und die zum Suchweg passenden Filterzähler. Unter 80 Bereichen zeigen
+  Kreise den Arbeitsstand. `Progress.Snapshot` liefert aktive Bereichsanfänge,
+  `StoredCheck` meldet auf Wunsch jeden berechneten Batch. Stop bleibt bei
+  eingeklappter Core-Anzeige erreichbar.
+
+- [VI] CLI: `--tune` schlägt Worker und Bereichsgröße wie die GUI-Automatik vor;
+  ausdrückliche `--workers`/`--range-size` haben Vorrang, mit `--check` nur zusammen mit `--ranges`.
+  `batchCount` und `suggestParallelism` liegen dafür in `Configuration/RunProfile.swift`
+  statt in der GUI. Die Startausgabe markiert abgestimmte Werte mit `(--tune)`.
+
+## [0.9.1] - 2026-12-17
+
+- GUI: Previews mit Beispiel-Datenbank für Reihen, Läufe, Ziegel, DB-Stats und das Prüf-Sheet.
+  `.previewStore(model)` (nur Debug, `PreviewStore.swift`) legt je Preview eine eigene temporäre
+  Ablage an (Euklid und Gauß direkt bis 20.000, eine Prüfung; 29 Ziegel, 3 Läufe) und zeigt
+  Lade- oder Fehlerzustand.
+- GUI: Previews (`#Preview`) für Canvas: Bereichseditor, Ziegeldetails, Ziegeltabelle,
+  abweichende Prüfbereiche, Aktivitätsanzeige (ohne Lauf, läuft) sowie Reihen, Läufe, Ziegel
+  und DB-Stats ohne Datenbank. Previews brauchen das Debug-Schema `EulerZiegelApp`.
+- [VI] Algorithmen-Typen stehen in Namensräumen je Verfahren: `BruteForce.DirectSearch`,
+  `.SidePairSearch`, `.Options`, `.Filter`, `.FilterWork`, `.CombinedFilter`, Regeln
+  (`.ParityRule`, `.LowerBoundRule` …); `Euclid.DirectSearch`, `.AllN`, `.OddStep`,
+  `.BerggrenTree`, `.Parameters`, `.LegPairGenerator` …; `Gaussian.DirectSearch`, `.Strategy`,
+  `.StrategyWork`, `.CombinedStrategy` (vorher `CombinedGaussian`), `.MaskRule`, `.HalfMasks` ….
+  Dateinamen und `GaussInt` bleiben. Verhalten und öffentliche API unverändert.
+- [VI] Add-on-Typen des Core stehen im internen Namensraum `AddOns` (`AddOns.Cancellation`,
+  `.Progress`, `.TripletCount`, `.SidePairCapacity`, `.FilterCountingHooks`, `.FilterCounter`,
+  `.RuntimeHooks`); Dateien in `Core/AddOns` ohne Suffix `AddOn` (`Cancellation.swift`,
+  `Progress.swift`, `TripletCount.swift`, `SidePairCapacity.swift`, `FilterStatistics.swift`).
+  Algorithmen behalten das Verfahrenspräfix im Dateinamen, weil gleichnamige Dateien in einem
+  Modul nicht bauen. Verhalten und öffentliche API unverändert.
+
 ## [0.9.0] - 2026-12-17
 
 - [VI] Präfix `Brick`/`BrickSearch` entfällt in API, Storage und Dateinamen. Öffentliche

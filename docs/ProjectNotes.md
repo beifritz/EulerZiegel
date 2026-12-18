@@ -19,6 +19,9 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
 ### GUI
 
+- Einmaliger Testabsturz „os_unfair_lock is corrupt“ (2026-12-17, Gesamtlauf parallel zu einem
+  `xcodebuild` des Performance-Targets), Wiederholung 505/505 grün; bei erneutem Auftreten die
+  Sperren in `EulerCore.Progress` und `AddOns.FilterCounter` prüfen. [CA]
 - `StoredScanTests/stop()` schlägt im Gesamtlauf gelegentlich fehl (kein Bereich vor Stop
   abgelegt), isoliert grün; Test zeitunabhängig machen. [CA]
 - Filterstatistik grafisch darstellen.
@@ -29,16 +32,14 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
 ### CLI und Ausgabe
 
+- Kompakte Fortschrittszeile prüfen, etwa `Bereiche 3/12  Ziegel 1.204  0:42`.
+  ANSI und Cursorsteuerung bleiben zurückgestellt. [CA]
 - Für größere Ergebnismengen bereichsweise Ausgabe oder Export prüfen. GUI und
   CLI sammeln derzeit sämtliche Ziegel im Speicher; die öffentliche
   Bereichsfolge allein beseitigt diese Speichergrenze nicht.
 
 ### Core und Performance
 
-- Fortschrittskosten bei vielen Workern (Euklid ~12 %) mit dem vorhandenen
-  Schalter erneut vergleichen und Verringerung prüfen. Bei Hotpath-Vergleichen
-  bleibt Fortschritt eingeschaltet; Messungen ohne Fortschritt ordnen seinen
-  Anteil ein.
 - Fortschrittsauswertung und Anzeige für CLI und GUI bei konkretem Bedarf
   weiterentwickeln; zusätzliche Core-Daten sind noch nicht festgelegt.
 - Signposts in Instruments sichtprüfen.

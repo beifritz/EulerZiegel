@@ -28,3 +28,17 @@ struct StatsView: View {
         }
     }
 }
+
+#Preview("DB-Stats ohne Datenbank") {
+    StatsView(viewModel: StoreViewModel())
+        .frame(width: 800, height: 500)
+}
+
+#if DEBUG
+#Preview("DB-Stats mit Beispieldaten") {
+    @Previewable @State var model = StoreViewModel()
+    StatsView(viewModel: model)
+        .frame(width: 900, height: 560)
+        .previewStore(model)
+}
+#endif

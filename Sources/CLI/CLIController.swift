@@ -109,11 +109,12 @@ private func writeSettings(_ options: CLIOptions, effective: EulerCore.Configura
     writeOutput("Suchweg: \(CapabilityText.pathName(profile.search.algorithm, profile.search.mode)) | Optionen: \(CapabilityText.selectedOptions(profile))\n")
     let edges = profile.run.rangesText
     let minEdge = profile.run.minEdge == 1 ? "" : " | kleinste Kante ab \(profile.run.minEdge.formatted(.number))"
+    let tuned = options.tuned ? " (--tune)" : ""
     if let effective {
         writeOutput("Lauf: größte Kante \(rangeText(effective.edges)) | Worker: \(effective.workers.formatted(.number))"
-            + " | Bereichsgröße: \(effective.rangeSize.formatted(.number))\n")
+            + " | Bereichsgröße: \(effective.rangeSize.formatted(.number))\(tuned)\n")
     } else {
-        writeOutput("Lauf: größte Kante \(edges)\(minEdge) | Worker: \(profile.run.workers.formatted(.number)) | Bereichsgröße: \(profile.run.rangeSize.formatted(.number))\n")
+        writeOutput("Lauf: größte Kante \(edges)\(minEdge) | Worker: \(profile.run.workers.formatted(.number)) | Bereichsgröße: \(profile.run.rangeSize.formatted(.number))\(tuned)\n")
     }
     writeOutput("Add-ons: \(onOff(profile.addOns.enabled))"
         + " | allgemein: \(AddOnCatalog.summary(AddOnCatalog.general, in: profile.addOns))"
@@ -146,6 +147,8 @@ private let usage = """
       Lauf:                 --ranges <von>-<bis>,… (Bereiche der größten Kante a, z. B. 1-1000000)
                             --min-edge <Int> (kleinste Kante c, Standard 1; bildet eine eigene Reihe)
                             --workers <Int>  --range-size <Int>
+                            --tune (Worker und Bereichsgröße aus Bereichen und Prozessorkernen vorschlagen;
+                            ausdrücklich angegebene Werte haben Vorrang)
       Ablage:               --store [<Datei.sqlite>] (primitive Ziegel ablegen, nur fehlende Bereiche rechnen;
                             ohne Pfad die zentrale Datenbank ~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite bzw. $\(StoreLocation.environmentKey))
                             --check <id|Name> (Reihe mit dem Suchweg der Suchargumente nachrechnen und vergleichen)
@@ -157,9 +160,13 @@ private let usage = """
 
     """
 
-/// Version des Core mit Git-Stand des Builds, z. B. `eulerziegel 0.8.0 (12), v0.8.0-3-g1234abcd5678`.
+/// Anwendung und eingebetteter Core mit ihren jeweiligen Buildnummern und gemeinsamem Git-Stand.
 private var versionLine: String {
-    "eulerziegel \(EulerCore.version)" + (EulerCore.gitRevision.map { ", \($0)" } ?? "")
+    let info = Bundle.main.infoDictionary
+    let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+    let build = info?["CFBundleVersion"] as? String ?? "?"
+    let revision = EulerCore.gitRevision.map { ", \($0)" } ?? ""
+    return "eulerziegel \(version) (\(build)), Core \(EulerCore.version)\(revision)"
 }
 
 private func writeOutput(_ message: String) {
@@ -189,7 +196,9 @@ private func listSeries(_ options: CLIOptions) -> Int {
         for item in series {
             let upper = item.upperEdge.map { $0.formatted(.number) } ?? "–"
             writeOutput("\(item.id) | \(item.name) | bis \(upper) | Bereiche: \(item.ranges.formatted(.number))"
-                + " | Ziegel: \(item.bricks.formatted(.number)) | geprüft: \(item.checkedRanges.formatted(.number))\n")
+                + " | Ziegel: \(item.bricks.formatted(.number)) | nur selbst: \(item.selfCheckedRanges.formatted(.number))"
+                + " | unabhängig: \(item.independentRanges.formatted(.number))"
+                + " | abweichend: \(item.mismatchedRanges.formatted(.number))\n")
         }
         return 0
     } catch {

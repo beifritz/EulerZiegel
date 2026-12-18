@@ -3,11 +3,11 @@ flowchart TD
     Worker["SearchPath.makeWorker"]
     FilterWorker["CountsFilterSteps.makeFilterCountingWorker<br/>Alle außer Euklid direkt"]
     NoHooks["NoHooks"]
-    Runtime["RuntimeHooks<br/>Abbruch, Fortschritt, Tripelzahl, Reservierung"]
-    Counting["FilterCountingHooks<br/>Umhüllt RuntimeHooks und liefert die Filterstatistik<br/>FilterCounter: Zählerfeld je FilterEvent"]
+    Runtime["AddOns.RuntimeHooks<br/>Abbruch, Fortschritt, Tripelzahl, Reservierung"]
+    Counting["AddOns.FilterCountingHooks<br/>Umhüllt AddOns.RuntimeHooks und liefert die Filterstatistik<br/>AddOns.FilterCounter: Zählerfeld je FilterEvent"]
     Scan["scanRange&lt;H: SearchHooks&gt;<br/>Je Hook-Typ spezialisiert"]
-    Executor["RangeExecutor<br/>Rechenzeit je Bereich, optionale Signposts prepare und range"]
-    Result["RangeResult<br/>Filterstatistik bei aktivem FilterCountingHooks"]
+    Executor["RangeExecutor<br/>Bereichsstart und Abschluss an Progress, Rechenzeit je Bereich, optionale Signposts prepare und range"]
+    Result["RangeResult<br/>Filterstatistik bei aktivem AddOns.FilterCountingHooks"]
 
     Metadata["CountsFilterSteps.filterGroups<br/>Zähler, Bezugsgrößen und Fortschrittsauswahl"]
     Metadata -.-> Descriptor["EulerCore.Path.filterGroups<br/>Beschreibung für CLI und GUI"]
@@ -22,8 +22,8 @@ flowchart TD
     Scan --> Result
     Result --> Fallback["Ohne Schnellpfad (Euklid direkt, Brute Force direkt)<br/>onlyPrimitive filtert und ergänzt verworfene Treffer bei aktiver Statistik"]
 
-    Scan -.-> Step["step<br/>Abbruch und Fortschritt alle 256 Schritte"]
-    Scan -.-> Checkpoint["checkpoint<br/>Abbruchprüfung in Euklid direkt und Gauß direkt"]
+    Scan -.-> Step["step<br/>RuntimeHooks prüft Abbruch alle 256 Schritte<br/>AddOns.Progress meldet höchstens 256 Zwischenstände je Paket"]
+    Scan -.-> Checkpoint["checkpoint<br/>Abbruch alle 256 Schritte<br/>Euklid direkt und Gauß direkt"]
     Scan -.-> Reserve["SidePairReservation.reserve<br/>Zeilenkapazität in SidePairTable.add"]
     Scan -.-> Finish["finish<br/>Fortschritt abschließen, optional Tripelzahl liefern"]
     Scan -.-> Filter["countFilter / countFilter(times:)<br/>Paarprüfungen, Treffer und Einsparungen<br/>Nachzählung nur bei countsFilterSteps"]

@@ -10,18 +10,47 @@ struct CheckRow: Identifiable, Equatable, Sendable {
 
 /// Zustand und Ablauf eines Prüflaufs aus der Ansicht „Reihen“ (wie `--check`).
 ///
-/// Das Prüfverfahren (Suchweg, Optionen, Worker, Bereichsgröße, Add-ons) stammt aus einer Kopie
-/// des Scan-Profils und ist im Sheet änderbar. Reihe, Recheck und Einschränkung sind
+/// Suchweg, Optionen und Add-ons stammen aus dem Scan-Profil. Der Prüfer
+/// stimmt Worker und Paketgröße eigenständig ab. Reihe, Recheck und Einschränkung sind
 /// Sitzungszustand. `StoredCheck` bestimmt die Bereiche und legt die Ergebnisse ab.
 @MainActor
 @Observable
 final class CheckViewModel {
     /// Prüfverfahren und Ausführungsparameter; Bereiche und Untergrenze kommen von der Reihe.
     var profile: RunProfile
+    var automaticTuning = true
     /// Auch Bereiche prüfen, die dieses Verfahren bereits bestanden hat (`--recheck`).
     var recheck = false
-    /// Einschränkung auf Bereiche größter Kanten; leer prüft alle abgelegten Bereiche.
+    /// Einsbasierte Nummern der Bestandsbereiche in Kantenreihenfolge. Leer bedeutet alle.
     var within: [RunProfile.EdgeRange] = []
+    /// Grenzen der abgeschlossenen Batches, unabhängig vom gewählten Prüfer.
+    private(set) var storedRanges: [ClosedRange<Edge>] = []
+
+    func restrictRanges(_ enabled: Bool) {
+        guard enabled, !storedRanges.isEmpty else {
+            within = []
+            return
+        }
+        within = [.init(start: 1, end: storedRanges.count)]
+    }
+
+    var storedSize: ClosedRange<Int>? {
+        let sizes = storedRanges.map(\.count)
+        guard let smallest = sizes.min(), let largest = sizes.max() else { return nil }
+        return smallest...largest
+    }
+
+    /// Angefangene Bestandsbereiche zählen auch zwischen zwei Arbeitspaketen als aktiv.
+    private var pending: Set<Edge> = []
+
+    func activeCount(_ snapshot: EulerCore.Progress.Snapshot?) -> Int {
+        guard isRunning, let plan, total <= RunProfile.Run.preferredBatchLimit else { return 0 }
+        var active = pending
+        for edge in snapshot?.activeRanges ?? [] {
+            active.insert(plan.ranges[plan.rangeIndex(containing: edge)].lowerBound)
+        }
+        return active.count
+    }
 
     /// Vorbereiteter Prüflauf zur aktuellen Einstellung; nil bei Fehler.
     private(set) var plan: StoredCheck?
@@ -33,6 +62,10 @@ final class CheckViewModel {
     private(set) var matchedCount = 0
     private(set) var mismatches: [CheckRow] = []
     var selection: CheckRow.ID?
+    private(set) var brickCount = 0
+    private(set) var tripletCount: Int?
+    private(set) var filterStatistics: EulerCore.FilterStatistics?
+    private(set) var startedAt: ContinuousClock.Instant?
     /// Wanduhrdauer des letzten Laufs.
     private(set) var elapsed: Duration?
     /// Abschlusszeile des letzten Laufs, z. B. bei Abbruch.
@@ -46,12 +79,13 @@ final class CheckViewModel {
     /// Laufende Aufgabe; Tests warten darauf.
     private(set) var task: Task<Void, Never>?
 
-    /// - Parameter profile: Scan-Profil, dessen Suchweg und Ausführungsparameter den Prüfer vorbelegen.
+    /// - Parameter profile: Scan-Profil für Suchweg, Optionen und Add-ons.
     init(profile: RunProfile) {
         self.profile = profile
+        self.profile.run = .init()
     }
 
-    /// Bestimmt zu prüfende und nur teilweise erfasste Bereiche für die aktuelle Einstellung.
+    /// Übersetzt die Bereichsnummern in Kantengrenzen und bereitet die Prüfung vor.
     /// - Parameters:
     ///   - series: Geprüfte Reihe.
     ///   - storage: Geöffnete Ablage.
@@ -63,12 +97,40 @@ final class CheckViewModel {
             return
         }
         do {
-            let checker = try EulerCore.Configuration(
-                from: series.lowerEdge, to: max(series.upperEdge ?? series.lowerEdge, series.lowerEdge),
-                algorithm: profile.search.algorithm, mode: profile.search.mode, options: profile.search.options,
-                workers: profile.run.workers, rangeSize: profile.run.rangeSize)
-            plan = try StoredCheck(store: database, reference: series.name, checker: checker, recheck: recheck,
-                                   within: within.isEmpty ? nil : within.map { $0.start...$0.end })
+            if storedRanges.isEmpty || plan?.series.id != series.id {
+                storedRanges = try database.ranges(series: series.name).map(\.edges)
+            }
+            // Während der Eingabe darf der Anfang vorübergehend über dem Ende liegen.
+            var selection: [ClosedRange<Edge>] = []
+            var previous = 0
+            for range in within {
+                guard range.start > previous, range.start <= range.end, range.end <= storedRanges.count else {
+                    throw ProfileError(message: String(localized: "Bereichsnummern von 1 bis \(storedRanges.count) aufsteigend und ohne Überschneidungen eingeben."))
+                }
+                let first = storedRanges[range.start - 1]
+                let last = storedRanges[range.end - 1]
+                selection.append(first.lowerBound...last.upperBound)
+                previous = range.end
+            }
+            func makePlan(workers: Int, size: Int) throws -> StoredCheck {
+                let checker = try EulerCore.Configuration(
+                    from: series.lowerEdge, to: series.upperEdge ?? series.lowerEdge,
+                    algorithm: profile.search.algorithm, mode: profile.search.mode, options: profile.search.options,
+                    workers: workers, rangeSize: size)
+                return try StoredCheck(store: database, reference: series.name, checker: checker, recheck: recheck,
+                                       within: selection.isEmpty ? nil : selection)
+            }
+            if automaticTuning {
+                let pending = try makePlan(workers: 1, size: EulerCore.Configuration.defaultRangeSize)
+                var run = profile.run
+                run.tune(for: pending.ranges, processors: ProcessInfo.processInfo.activeProcessorCount)
+                // Ein Paket darf keine Grenze zwischen zwei Bestandsbereichen überschreiten.
+                if let largest = pending.ranges.map(\.count).max() {
+                    run.rangeSize = min(run.rangeSize, largest)
+                }
+                if run != profile.run { profile.run = run }
+            }
+            plan = try makePlan(workers: profile.run.workers, size: profile.run.rangeSize)
             errorMessage = nil
         } catch {
             plan = nil
@@ -81,6 +143,10 @@ final class CheckViewModel {
     func run(storage: StoreViewModel) {
         guard !isRunning, !storage.isSaving, let plan, let configuration = plan.configuration else { return }
         total = plan.ranges.count
+        pending.removeAll()
+        brickCount = 0
+        tripletCount = nil
+        filterStatistics = nil
         checkedCount = 0
         matchedCount = 0
         mismatches = []
@@ -96,10 +162,13 @@ final class CheckViewModel {
         phaseProgress = nil
         progressPath = configuration.path
         let started = ContinuousClock.now
+        startedAt = started
         task = Task { [weak self] in
             let worker = Task.detached(priority: .userInitiated) { [weak self] in
                 let addOns = profile.coreAddOns(progress: progress, forceCancellation: true)
-                try await plan.run(profileName: profile.name, addOns: addOns) { check in
+                try await plan.run(profileName: profile.name, addOns: addOns, onBatch: { [weak self] batch in
+                    await self?.accept(batch)
+                }) { check in
                     await self?.accept(check)
                 }
             }
@@ -122,7 +191,19 @@ final class CheckViewModel {
         task?.cancel()
     }
 
+    private func accept(_ batch: EulerCore.Batch) {
+        if total <= RunProfile.Run.preferredBatchLimit, let plan {
+            pending.insert(plan.ranges[plan.rangeIndex(containing: batch.edges.lowerBound)].lowerBound)
+        }
+        brickCount += batch.bricks.count
+        if let count = batch.tripletCount { tripletCount = (tripletCount ?? 0) + count }
+        if let statistics = batch.filterStatistics {
+            filterStatistics = (filterStatistics ?? EulerCore.FilterStatistics()) + statistics
+        }
+    }
+
     private func accept(_ check: EulerCore.Check) {
+        pending.remove(check.edges.lowerBound)
         checkedCount += 1
         if check.isMatch {
             matchedCount += 1

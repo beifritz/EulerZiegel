@@ -301,6 +301,68 @@ struct RunProfile: Codable, Equatable, Sendable {
     }
 }
 
+extension RunProfile.Run {
+    /// Weiches Ziel der Abstimmung und Obergrenze für die Einzelanzeige.
+    static let preferredBatchLimit = 99
+
+    /// Zählt Pakete je Auswahlintervall, da der Core an jeder Lücke neu beginnt.
+    func batchCount(size: Int) -> Int? {
+        guard size > 0, !ranges.isEmpty else { return nil }
+        var previous = 0
+        var count = 0
+        for range in ranges {
+            guard range.start > previous, range.start <= range.end,
+                  range.end <= EulerCore.maximumEdge else { return nil }
+            count += (range.end - range.start) / size + 1
+            previous = range.end
+        }
+        return count
+    }
+
+    /// Übernimmt nur die Ausführungswerte für die tatsächlich anstehenden Bereiche.
+    mutating func tune(for selection: [ClosedRange<Edge>], processors: Int) {
+        guard !selection.isEmpty else { return }
+        var pending = self
+        pending.ranges = selection.map { RunProfile.EdgeRange(start: $0.lowerBound, end: $0.upperBound) }
+        pending.suggestParallelism(processors: processors)
+        workers = pending.workers
+        rangeSize = pending.rangeSize
+    }
+
+    /// Schlägt Worker und Bereichsgröße vor (GUI-Automatik, CLI `--tune`).
+    ///
+    /// Kleine Läufe bleiben zusammen, größere werden auf etwa vier Pakete je aktivem
+    /// Prozessor verteilt. Ungültige Bereiche lassen die Werte unverändert.
+    /// - Parameter processors: Anzahl aktiver Prozessorkerne.
+    mutating func suggestParallelism(processors: Int) {
+        guard let edges = batchCount(size: 1) else { return }
+        let cores = min(edges, max(1, processors))
+        let target = (edges - 1) / (4 * cores) + 1
+        rangeSize = min(edges, EulerCore.Configuration.defaultRangeSize, max(10_000, target))
+        let limit = Self.preferredBatchLimit
+        // Bei Lücken zählt jedes Reststück. Suche die kleinste passende Paketgröße,
+        // höchstens die doppelte Standardgröße, um große Arbeitsmengen zu begrenzen.
+        if 4 * cores <= limit, ranges.count <= limit, let count = batchCount(size: rangeSize), count > limit {
+            var low = rangeSize + 1
+            var high = min(edges, 2 * EulerCore.Configuration.defaultRangeSize)
+            if let minimum = batchCount(size: high), minimum <= limit {
+                while low < high {
+                    let middle = low + (high - low) / 2
+                    if let batches = batchCount(size: middle), batches <= limit {
+                        high = middle
+                    } else {
+                        low = middle + 1
+                    }
+                }
+                if let batches = batchCount(size: low), batches >= 4 * cores {
+                    rangeSize = low
+                }
+            }
+        }
+        workers = min(cores, batchCount(size: rangeSize) ?? 1)
+    }
+}
+
 extension RunProfile {
     /// Liest das Profilformat mit Blöcken `search`, `run` und `addOns`.
     /// - Parameter decoder: Decoder der Profildatei.

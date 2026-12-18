@@ -81,20 +81,29 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
   nutzen eine eigene Datei (`--store <Datei>` bzw. `EULERZIEGEL_STORE`). Referenzdaten
   kommen später aus geprüften `main`-Ständen.
 - Versionen werden auf `develop` vergeben, Tags nur auf `main`; nicht jede Version erhält einen Tag.
-- Minor (`0.x.0`) erhöhen, wenn ein zusammenhängender Arbeitsblock fertig ist, und immer bei
-  Schemaänderung oder geändertem Verhalten von Suche, Prüfung oder Ablage.
-- Patch (`0.x.y`) erhöhen bei reinen Fehlerbehebungen, Doku- oder Ausgabeänderungen.
-- Bei jedem Versionssprung und jedem Archiv-Build `CURRENT_PROJECT_VERSION` um 1 erhöhen.
-- Beim Versionssprung `MARKETING_VERSION` und `CURRENT_PROJECT_VERSION` in allen
-  Build-Konfigurationen setzen und `[Unreleased]` im `CHANGELOG.md` im selben Commit zu
-  `## [x.y.z] - Datum` abschließen; Betreff `Version x.y.z (Build n)`.
+- Zwei Versionslinien mit eigenen Buildnummern führen. Die Anwendung umfasst GUI, CLI,
+  Configuration und Storage. Das Framework `EulerZiegelCore` hat seine eigene Version.
+- Bei Änderungen ausschließlich an der Anwendung bleiben Core-Version und Core-Build unverändert.
+- Bei einer neuen Core-Version auch die Anwendung erhöhen, die den Core ausliefert.
+- Je betroffener Linie Minor (`0.x.0`) für einen abgeschlossenen Arbeitsblock oder geändertes
+  Verhalten erhöhen, insbesondere für neue Suchverfahren im Core und Schema- oder
+  Prüfablaufänderungen in der Anwendung.
+- Je betroffener Linie Patch (`0.x.y`) bei reinen Fehlerbehebungen, Doku- oder Ausgabeänderungen erhöhen.
+- Bei jedem Versionssprung und jedem Archiv-Build der jeweiligen Linie
+  `CURRENT_PROJECT_VERSION` um 1 erhöhen. Ein App-Archiv erhöht allein den Anwendungsbuild.
+- `MARKETING_VERSION` und `CURRENT_PROJECT_VERSION` in Debug und Release für die Anwendung
+  auf Projektebene setzen. App, CLI und Tests erben die Werte. Die Core-Werte direkt am
+  Target `EulerZiegelCore` setzen.
+- Beim Versionssprung `[Unreleased]` im `CHANGELOG.md` im selben Commit zu
+  `## [x.y.z] - Datum` mit der Anwendungsversion abschließen. Beide Versionen und Builds
+  im Abschnitt nennen. Betreff `Version x.y.z (Build n)`.
 - Beim Merge nach `main`:
   1. Prüfen, dass der übernommene Stand eine abgeschlossene Version ist (sonst vorher Versionssprung).
   2. `CHANGELOG.md` auf Vollständigkeit prüfen.
   3. Die Diagramme unter `docs/diagramme/core/` mit dem Code abgleichen
      (alle Suchwege, Add-ons/Hooks, Hotpath-Schleifen) und bei Bedarf aktualisieren.
   4. Den Stand bauen und die relevanten Tests ausführen.
-  5. Einen annotierten Git-Tag im Format `vMAJOR.MINOR.PATCH` setzen.
+  5. Einen annotierten Git-Tag zur Anwendungsversion im Format `vMAJOR.MINOR.PATCH` setzen.
   6. `main` nach `develop` zurückführen (`git merge --no-ff main`), damit der Tag von
      `develop` aus erreichbar ist und `git describe` in den Laufdaten den Meilenstein nennt.
 - Während der Aufbau- und Forschungsphase Versionen unter `1.0.0` verwenden.

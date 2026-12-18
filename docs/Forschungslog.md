@@ -8,6 +8,50 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-18 – Gemeinsames Meldebudget für alle Suchwege
+
+Euklid SidePairs mit Fortschritt bis 100 Mio. brauchte im Mittel 10,414 s
+mit dem gemeinsamen Hook und 10,796 s mit dem festen Meldeabstand im
+Suchweg. Je zwei Release-Läufe, kein belastbarer Geschwindigkeitsunterschied.
+Alle sechs Suchwege lieferten im Vorher-Nachher-Vergleich identische Listen.
+[Messwerte und Gegenproben](Experimente/EuclidFortschritt.md#folgeexperiment-am-18122026--meldebudget-im-hook)
+
+## 2026-12-18 – Fortschrittsmeldungen bei Euklid SidePairs gebündelt
+
+Auf zehn Kernen sank die mittlere Release-Laufzeit mit Fortschritt bis
+100 Mio. von 46,216 auf 10,561 s. Ohne Fortschritt stieg sie von 10,585
+auf 11,105 s (je zwei Läufe). Der gemeinsame Fortschritt wird alle 65.536
+Paare aktualisiert, der Abbruch weiter alle 256 Paare geprüft.
+Alle Fundlisten und Tripelzahlen stimmten je Obergrenze überein.
+[Diagnose, Varianten und Messskript](Experimente/EuclidFortschritt.md)
+
+## 2026-12-18 – Fortschrittskosten bei Euklid SidePairs [VI]
+
+CLI-Einzelmessungen in Release auf MacBookPro18,1, macOS 27.2.1, jeweils
+ab 1 mit `--tune`, zehn Workern, Abbruch und Tripelzählung an. Mehrzeit
+bezogen auf den Lauf ohne Fortschritt.
+
+| Suchweg | maxA | Paketgröße | Fortschritt aus | Fortschritt an | Mehrzeit |
+|---|---:|---:|---:|---:|---:|
+| Euklid SidePairs (mn) | 100 Mio. | 100.000 | 9,457 s | 42,966 s | +354,3 % |
+| Gauß direkt (half, sieve) | 100 Mio. | 100.000 | 7,757 s | 7,940 s | +2,4 % |
+| Euklid direkt (mn) | 10 Mio. | 101.011 | 17,319 s | 18,771 s | +8,4 % |
+
+Euklid SidePairs mit `Profiles/Misc/100mil-Release.json` (Reservierung 4),
+die direkten Wege mit Standardprofil (Reservierung 0). Bei 100 Mio. jeweils
+1.884 Ziegel und 231.918.559 Tripel, bei 10 Mio. 704 Ziegel und 20.107.366
+Tripel. Die Zähler stimmen je Messpaar überein. Vollständige Fundlisten
+wurden nicht verglichen. [VI] beobachtet die Verlangsamung bei Euklid
+SidePairs auch in der GUI. Ursache und Reproduzierbarkeit sind offen.
+
+## 2026-12-17 – Laufabstimmung nach Suchweg
+
+Auf zehn Kernen war Brute Force mit 500er-Paketen und zehn Workern in vier
+Fällen deutlich schneller als die Automatik mit zwei Paketen. Kleinere
+Pakete verteuerten Euklid SidePairs, Gauß direkt profitierte leicht.
+Alle 144 Release-Läufe lieferten je Auswahl gleiche Ziegellisten.
+[Messwerte und Skript](Experimente/Laufabstimmung.md)
+
 ## 2026-12-17 – Dynamische Unterkante bei Brute Force
 
 Die allgemeine Schranke spart in drei Release-Reihen direkt rund 2 % und

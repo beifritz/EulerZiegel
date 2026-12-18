@@ -29,6 +29,34 @@ struct EdgeRangeEditorTests {
         }
     }
 
+    @Test func storedBoundaries() {
+        let stored = 1...3
+        let all = RunProfile.EdgeRange(start: 1, end: 3)
+        let left = EdgeScale.storedSelection(stored, current: all, position: 0.34, isStart: true)
+        #expect(left == .init(start: 2, end: 3))
+        let right = EdgeScale.storedSelection(stored, current: left, position: 0, isStart: false)
+        #expect(right == .init(start: 2, end: 2))
+        #expect(EdgeScale.storedSelection(stored, current: right, position: 1, isStart: true) == right)
+    }
+
+    @Test func preferredBatchCount() {
+        var run = RunProfile.Run(ranges: [.init(start: 1, end: 10_000_000)])
+        run.suggestParallelism(processors: 10)
+        #expect(run.batchCount(size: run.rangeSize) == 99)
+        #expect(run.workers == 10)
+        run.suggestParallelism(processors: 32)
+        #expect(run.batchCount(size: run.rangeSize) == 128)
+        run.ranges = [.init(start: 1, end: 5_000_000), .init(start: 6_000_001, end: 11_000_000)]
+        run.suggestParallelism(processors: 10)
+        #expect(run.batchCount(size: run.rangeSize) == 98)
+        run.ranges = [.init(start: 1, end: 100_000_000)]
+        run.suggestParallelism(processors: 10)
+        #expect(run.rangeSize == 100_000)
+        run.ranges = (0..<100).map { .init(start: 2 * $0 + 1, end: 2 * $0 + 1) }
+        run.suggestParallelism(processors: 10)
+        #expect(run.batchCount(size: run.rangeSize) == 100)
+    }
+
     @Test func suggestions() {
         var run = RunProfile.Run()
         run.suggestParallelism(processors: 10)

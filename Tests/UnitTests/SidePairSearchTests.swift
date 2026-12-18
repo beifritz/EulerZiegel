@@ -4,7 +4,7 @@ import Testing
 @Test("Seitenpaartabelle reserviert beide Partnerlisten ohne weitere Such-Hooks")
 func sidePairReservation() {
     var table = SidePairTable(range: 240...240)
-    let reservation = SidePairCapacityAddOn(capacity: 32)
+    let reservation = AddOns.SidePairCapacity(capacity: 32)
     table.add(LegPair(high: 240, low: 117), reservation: reservation)
     table.add(LegPair(high: 240, low: 44), reservation: reservation)
 
@@ -41,7 +41,7 @@ func sidePairPartnerOrder() throws {
     let config = try EulerCore.Configuration(from: 1, to: 240)
     for partners in [[44, 117, 50], [117, 50, 44], [50, 44, 117]] {
         let primitives = partners.map { LegPair(high: 240, low: $0) }
-        let result = try EuclidSidePairSearch.searchSidePairs(configuration: config, largestEdges: 240...240, primitives: primitives, hooks: RuntimeHooks())
+        let result = try Euclid.SidePairSearch.searchSidePairs(configuration: config, largestEdges: 240...240, primitives: primitives, hooks: AddOns.RuntimeHooks())
         #expect(result.bricks == expected)
     }
 }
@@ -311,8 +311,8 @@ func batchWorkerError() async throws {
     let low = 3 * scale
     let high = 4 * scale
     let config = try EulerCore.Configuration(from: low, to: maximum, algorithm: .euclid)
-    let result = try EuclidSidePairSearch.searchSidePairs(configuration: config, largestEdges: high...high,
-                              primitives: [LegPair(high: 4, low: 3)], hooks: RuntimeHooks())
+    let result = try Euclid.SidePairSearch.searchSidePairs(configuration: config, largestEdges: high...high,
+                              primitives: [LegPair(high: 4, low: 3)], hooks: AddOns.RuntimeHooks())
     #expect(result.sidePairCount == 1)
     #expect(Side(high).perfectFaceDiagonal(with: Side(low)) == 5 * scale)
 
@@ -328,7 +328,7 @@ func directEuclidParameterUpperBound() throws {
     let maximum = EulerCore.maximumEdge
     let m = (maximum + 1) / 2
     let n = m - 1
-    let parameters = EuclidParameters(m: m, n: n)
+    let parameters = Euclid.Parameters(m: m, n: n)
     let pair = parameters.legPair()
     let wideM = UInt128(m)
     let wideN = UInt128(n)
@@ -338,7 +338,7 @@ func directEuclidParameterUpperBound() throws {
     #expect(pair.high.value > maximum)
     #expect(UInt128(pair.high.value) <= UInt128(Int.max))
 
-    var generator = EuclidLegPairGenerator(mStart: m, mEnd: m)
+    var generator = Euclid.LegPairGenerator(mStart: m, mEnd: m)
     let first = try generator.next()
     #expect(first != nil)
     #expect(first.map { UInt128($0.high.value) } == wideM * wideM - 1)
@@ -347,7 +347,7 @@ func directEuclidParameterUpperBound() throws {
 
 @Test func exactPrimitiveGeneratorBound() {
     for edge in Array(1...2000) + [99_999_999, 100_000_000, EulerCore.maximumEdge] {
-        let m = EuclidParameters.maximumM(maxEdge: edge)
+        let m = Euclid.Parameters.maximumM(maxEdge: edge)
         let limit = 2 * UInt64(edge) * UInt64(edge)
         let square = UInt64(m * m)
         let nextSquare = UInt64((m + 1) * (m + 1))
@@ -365,7 +365,7 @@ func directEuclidParameterUpperBound() throws {
                 if squares.contains(high * high + low * low) { expected.insert([high, low]) }
             }
         }
-        let actual = try EuclidSidePairSearch.primitivePairs(maxEdge: maximum, source: EuclidAllN.self)
+        let actual = try Euclid.SidePairSearch.primitivePairs(maxEdge: maximum, source: Euclid.AllN.self)
         #expect(Set(actual.map { [$0.high.value, $0.low.value] }) == expected)
         #expect(actual.count == expected.count)
     }
@@ -376,7 +376,7 @@ func coreNumericBounds() throws {
     let edge = CoreGlobal.maximumEdge
     let square = SquareSum(edge) * SquareSum(edge)
     #expect(!square.addingReportingOverflow(square).overflow)
-    let m = EuclidParameters.maximumM(maxEdge: edge)
+    let m = Euclid.Parameters.maximumM(maxEdge: edge)
     let mSquared = m.multipliedReportingOverflow(by: m)
     #expect(!mSquared.overflow)
     let twiceSquared = mSquared.partialValue.multipliedReportingOverflow(by: 2)
@@ -421,6 +421,46 @@ struct SearchHookTests {
         }
     }
 
+    @Test("Euklid SidePairs bündelt Fortschritt und meldet den Abschluss")
+    func euclidProgressCadence() throws {
+        let configuration = try EulerCore.Configuration(from: 1, to: 4, algorithm: .euclid, mode: .sidePairs)
+        // Paar außerhalb des Teilbereichs hält den Test unabhängig von der Ziegelsuche.
+        let primitives = Array(repeating: LegPair(high: 4, low: 3), count: 131_072)
+        let fractions = Fractions()
+        let hooks = AddOns.RuntimeHooks(progress: { fractions.values.append($0) })
+        _ = try Euclid.SidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 1...3,
+                                                     primitives: primitives, hooks: hooks)
+        #expect(fractions.values == (0...256).map { Double($0) / 256 })
+    }
+
+    @Test("Meldebudget je Paket einschließlich Grenzfällen",
+          arguments: [0, 1, 255, 256, 257, 65_536, 65_537, 131_072, 17_860_000])
+    func progressBudget(total: Int) throws {
+        let fractions = Fractions()
+        let hooks = AddOns.RuntimeHooks(progress: { fractions.values.append($0) })
+        for offset in stride(from: 0, to: total, by: 256) {
+            try hooks.step(offset, of: total)
+        }
+        _ = hooks.finish(count: 0)
+        var interval = 256
+        while (total - 1) / interval >= 256 { interval *= 2 }
+        let expected = stride(from: 0, to: total, by: interval).map { Double($0) / Double(total) }
+        #expect(fractions.values == expected + [1])
+        #expect(fractions.values.count <= 257)
+    }
+
+    @Test("Abbruch am ersten Kontrollpunkt zwischen zwei Meldungen")
+    func cancellationBetweenReports() async throws {
+        let task = Task {
+            let hooks = AddOns.RuntimeHooks(progress: { fraction in
+                if fraction == 0 { withUnsafeCurrentTask { $0?.cancel() } }
+            })
+            try hooks.step(0, of: 131_072)
+            try hooks.step(256, of: 131_072)
+        }
+        await #expect(throws: CancellationError.self) { try await task.value }
+    }
+
     @Test("Alle Hook-Varianten liefern dieselben Ziegel", arguments: configurations)
     func variantsMatch(configuration: EulerCore.Configuration) throws {
         try checkVariants(Self.path(of: configuration), configuration)
@@ -435,7 +475,7 @@ struct SearchHookTests {
         let base = try search(hooks: NoHooks())
         #expect(base.sidePairCount == nil)
         #expect(!base.bricks.isEmpty)
-        let counted = try search(hooks: RuntimeHooks())
+        let counted = try search(hooks: AddOns.RuntimeHooks())
         #expect(counted.bricks.sorted() == base.bricks.sorted())
         let countsTriplets = configuration.path.addOns.contains(.tripletCount)
         #expect((counted.sidePairCount != nil) == countsTriplets)
@@ -443,7 +483,7 @@ struct SearchHookTests {
             for tripletCount in [false, true] {
                 for capacity in [0, 4] {
                     let fractions = Fractions()
-                    let hooks = RuntimeHooks(cancellation: cancellation, progress: { fractions.values.append($0) },
+                    let hooks = AddOns.RuntimeHooks(cancellation: cancellation, progress: { fractions.values.append($0) },
                                              tripletCount: tripletCount, sidePairCapacity: capacity)
                     let result = try search(hooks: hooks)
                     #expect(result.bricks.sorted() == base.bricks.sorted())
@@ -465,12 +505,12 @@ struct SearchHookTests {
         let prepared = try P.prepareRun(configuration)
         let checked = Task { () throws -> Int in
             withUnsafeCurrentTask { $0?.cancel() }
-            return try P.scanRange(300...1_200, configuration: configuration, prepared: prepared, hooks: RuntimeHooks(cancellation: true)).bricks.count
+            return try P.scanRange(300...1_200, configuration: configuration, prepared: prepared, hooks: AddOns.RuntimeHooks(cancellation: true)).bricks.count
         }
         await #expect(throws: CancellationError.self) { try await checked.value }
         let unchecked = Task { () throws -> Int in
             withUnsafeCurrentTask { $0?.cancel() }
-            return try P.scanRange(300...1_200, configuration: configuration, prepared: prepared, hooks: RuntimeHooks(cancellation: false)).bricks.count
+            return try P.scanRange(300...1_200, configuration: configuration, prepared: prepared, hooks: AddOns.RuntimeHooks(cancellation: false)).bricks.count
         }
         #expect(try await unchecked.value > 0)
     }
@@ -483,10 +523,10 @@ struct FilterStatisticsTests {
     @Test("SidePairs: Zählwerte sind konsistent und ändern keine Ergebnisse", arguments: filters)
     func sidePairs(filters: FilterSet) throws {
         let configuration = try EulerCore.Configuration(from: 44, to: 1_200, algorithm: .bruteForce, options: filters.options)
-        let plain = RuntimeHooks()
-        let base = try BruteForceSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 300...1_200, hooks: plain)
-        let counting = FilterCountingHooks(RuntimeHooks())
-        let result = try BruteForceSidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 300...1_200, hooks: counting)
+        let plain = AddOns.RuntimeHooks()
+        let base = try BruteForce.SidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 300...1_200, hooks: plain)
+        let counting = AddOns.FilterCountingHooks(AddOns.RuntimeHooks())
+        let result = try BruteForce.SidePairSearch.searchSidePairs(configuration: configuration, largestEdges: 300...1_200, hooks: counting)
         let statistics = counting.filterStatistics
         #expect(result.bricks.sorted() == base.bricks.sorted())
         #expect(statistics.candidates == statistics.lowerBoundRejected + statistics.parityRejected + statistics.residueRejected + statistics.squareChecks)
@@ -497,9 +537,9 @@ struct FilterStatisticsTests {
 
     @Test("Direkt: Zählwerte sind konsistent und ändern keine Ergebnisse", arguments: filters)
     func direct(filters: FilterSet) throws {
-        let base = try BruteForceDirectSearch.scan(from: 44, to: 700, filters: filters)
-        let counting = FilterCountingHooks(RuntimeHooks())
-        let bricks = try BruteForceDirectSearch.scan(from: 44, to: 700, options: filters.options, largestEdges: 44...700, hooks: counting)
+        let base = try BruteForce.DirectSearch.scan(from: 44, to: 700, filters: filters)
+        let counting = AddOns.FilterCountingHooks(AddOns.RuntimeHooks())
+        let bricks = try BruteForce.DirectSearch.scan(from: 44, to: 700, options: filters.options, largestEdges: 44...700, hooks: counting)
         let statistics = counting.filterStatistics
         #expect(bricks.sorted() == base.sorted())
         // Per Schrittweite übersprungene Paare zählen als Kandidat und Paritätsablehnung.
@@ -514,12 +554,12 @@ struct FilterStatisticsTests {
         // a = 12: b ab 5, gültige Partner 5 und 9. Je vier Positionen
         // entfallen für b und für jede der beiden c-Schleifen.
         let config = try EulerCore.Configuration(from: 1, to: 12, algorithm: .bruteForce, options: filters.options)
-        let pairs = FilterCountingHooks(RuntimeHooks())
-        _ = try BruteForceSidePairSearch.searchSidePairs(configuration: config, largestEdges: 12...12, hooks: pairs)
+        let pairs = AddOns.FilterCountingHooks(AddOns.RuntimeHooks())
+        _ = try BruteForce.SidePairSearch.searchSidePairs(configuration: config, largestEdges: 12...12, hooks: pairs)
         #expect(pairs.filterStatistics.candidates == 11)
         #expect(pairs.filterStatistics.lowerBoundRejected == (filters.contains(.lowerBound) ? 4 : 0))
-        let direct = FilterCountingHooks(RuntimeHooks())
-        _ = try BruteForceDirectSearch.scan(from: 1, to: 12, options: filters.options, largestEdges: 12...12, hooks: direct)
+        let direct = AddOns.FilterCountingHooks(AddOns.RuntimeHooks())
+        _ = try BruteForce.DirectSearch.scan(from: 1, to: 12, options: filters.options, largestEdges: 12...12, hooks: direct)
         #expect(direct.filterStatistics.lowerBoundRejected == (filters.contains(.lowerBound) ? 12 : 0))
     }
 
@@ -529,8 +569,8 @@ struct FilterStatisticsTests {
         #expect(firstPartner(of: 4, minimum: 1) == 3)
         #expect(firstPartner(of: 8, minimum: 1) == 5)
         #expect(firstPartner(of: 240, minimum: 44) == 44)
-        let bricks = try BruteForceDirectSearch.scan(
-            from: 88, to: 480, largestEdges: 480...480, hooks: RuntimeHooks()
+        let bricks = try BruteForce.DirectSearch.scan(
+            from: 88, to: 480, largestEdges: 480...480, hooks: AddOns.RuntimeHooks()
         )
         #expect(bricks.contains(Brick(uncheckedA: 480, b: 234, c: 88)))
     }
@@ -538,8 +578,8 @@ struct FilterStatisticsTests {
     @Test("Direkt: Parität per Schrittweite ergibt fast dieselbe Kandidatenzahl wie ohne Filter")
     func directParityCandidates() throws {
         func statistics(_ options: EulerCore.Options) throws -> EulerCore.FilterStatistics {
-            let counting = FilterCountingHooks(RuntimeHooks())
-            _ = try BruteForceDirectSearch.scan(from: 1, to: 2_000, options: options, largestEdges: 1...2_000, hooks: counting)
+            let counting = AddOns.FilterCountingHooks(AddOns.RuntimeHooks())
+            _ = try BruteForce.DirectSearch.scan(from: 1, to: 2_000, options: options, largestEdges: 1...2_000, hooks: counting)
             return counting.filterStatistics
         }
         // Zahlen wie mit der CLI: `--ranges 1-2000 --option residues=on [--option parity=on]`.
@@ -588,10 +628,10 @@ func signpostsKeepResults(algorithm: EulerCore.Algorithm) async throws {
 @Suite("Brute-Force-Filter als Typen")
 struct BruteForceFilterTypeTests {
     /// Zählt Abweichungen eines Filtertyps von der Laufzeitreferenz `FilterSet`.
-    private struct Mismatches: BruteForceFilterWork {
+    private struct Mismatches: BruteForce.FilterWork {
         let filters: FilterSet
 
-        func run<F: BruteForceFilter>(_ filter: F.Type) -> Int {
+        func run<F: BruteForce.Filter>(_ filter: F.Type) -> Int {
             var count = F.Parity.skipsOddPairs == filters.contains(.parity) ? 0 : 1
             for a in 1...40 {
                 let start = filters.contains(.lowerBound) ? firstPartner(of: a, minimum: 1) : 1
@@ -608,7 +648,7 @@ struct BruteForceFilterTypeTests {
     @Test("Alle acht Kombinationen entsprechen der Laufzeitreferenz",
           arguments: FilterSet.combinations)
     func typesMatchRuntime(filters: FilterSet) throws {
-        #expect(try BruteForceOptions.withFilter(filters.options, Mismatches(filters: filters)) == 0)
+        #expect(try BruteForce.Options.withFilter(filters.options, Mismatches(filters: filters)) == 0)
     }
 }
 
@@ -616,9 +656,9 @@ struct BruteForceFilterTypeTests {
 struct EuclidGeneratorTests {
     @Test("Alle drei Quellen liefern dieselben primitiven Paare", arguments: [1, 4, 5, 100, 1_000, 30_000])
     func sourcesAgree(maxEdge: Edge) throws {
-        let reference = try EuclidSidePairSearch.primitivePairs(maxEdge: maxEdge, source: EuclidAllN.self)
-        let step = try EuclidSidePairSearch.primitivePairs(maxEdge: maxEdge, source: EuclidOddStep.self)
-        let tree = try EuclidSidePairSearch.primitivePairs(maxEdge: maxEdge, source: BerggrenTree.self)
+        let reference = try Euclid.SidePairSearch.primitivePairs(maxEdge: maxEdge, source: Euclid.AllN.self)
+        let step = try Euclid.SidePairSearch.primitivePairs(maxEdge: maxEdge, source: Euclid.OddStep.self)
+        let tree = try Euclid.SidePairSearch.primitivePairs(maxEdge: maxEdge, source: Euclid.BerggrenTree.self)
         #expect(Set(step) == Set(reference) && step.count == reference.count)
         #expect(Set(tree) == Set(reference) && tree.count == reference.count)
         #expect(reference.allSatisfy { gcd($0.high.value, $0.low.value) == 1 })
@@ -626,8 +666,8 @@ struct EuclidGeneratorTests {
 
     @Test("Skalierte Paare der Direktsuche sind je Quelle gleich", arguments: [(1, 240), (44, 1_000), (300, 5_000)])
     func scaledPairsAgree(bounds: (Edge, Edge)) throws {
-        let reference = try EuclidDirectSearch.generateLegPairs(aStart: bounds.0, aEnd: bounds.1, source: EuclidAllN.self)
-        #expect(try EuclidDirectSearch.generateLegPairs(aStart: bounds.0, aEnd: bounds.1, source: EuclidOddStep.self) == reference)
-        #expect(try EuclidDirectSearch.generateLegPairs(aStart: bounds.0, aEnd: bounds.1, source: BerggrenTree.self) == reference)
+        let reference = try Euclid.DirectSearch.generateLegPairs(aStart: bounds.0, aEnd: bounds.1, source: Euclid.AllN.self)
+        #expect(try Euclid.DirectSearch.generateLegPairs(aStart: bounds.0, aEnd: bounds.1, source: Euclid.OddStep.self) == reference)
+        #expect(try Euclid.DirectSearch.generateLegPairs(aStart: bounds.0, aEnd: bounds.1, source: Euclid.BerggrenTree.self) == reference)
     }
 }

@@ -324,3 +324,23 @@ struct StoreSQLiteTests {
         #expect(url.lastPathComponent == "x.sqlite")
     }
 }
+
+@Test("Ungültiger Fund verwirft den gesamten Batch", arguments: [
+    Brick(uncheckedA: 5, b: 4, c: 3),
+    Brick(uncheckedA: 480, b: 234, c: 88)
+])
+func rejectsInvalidBatch(_ invalid: Brick) throws {
+    let url = temporaryStoreURL()
+    defer { removeStore(url) }
+    let store = try SQLiteStore(url: url)
+    let configuration = try EulerCore.Configuration(from: 1, to: 500)
+    let run = SearchRun(profileName: "Negativtest", contract: configuration.contract)
+    try store.begin(run)
+    let valid = try #require(Brick(a: 240, b: 117, c: 44))
+    let batch = EulerCore.Batch(edges: 1...500, bricks: [valid, invalid], tripletCount: nil,
+                                contract: configuration.contract, elapsed: .zero)
+    #expect(throws: EulerCore.StoreError.self) { try store.record(batch, run: run.id) }
+    for table in ["bricks", "findings", "ranges"] {
+        #expect(try storedInt(url, "SELECT COUNT(*) FROM \(table)") == 0)
+    }
+}

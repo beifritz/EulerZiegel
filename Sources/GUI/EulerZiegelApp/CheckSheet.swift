@@ -11,23 +11,46 @@ struct CheckSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Reihe \(series.id) prüfen").font(.title2)
-            Text(series.name).foregroundStyle(.secondary).textSelection(.enabled)
             Form {
-                SearchPathSection(search: $viewModel.profile.search)
-                Section("Lauf") {
-                    TextField("Workerzahl", value: $viewModel.profile.run.workers, format: .number)
-                    TextField("Bereichsgröße", value: $viewModel.profile.run.rangeSize, format: .number)
-                    Toggle("Bestandene Bereiche erneut prüfen", isOn: $viewModel.recheck)
-                    TextField("Bereiche einschränken (leer = alle)", value: $viewModel.within,
-                              format: OptionalEdgeRangeListFormat(), prompt: Text("1-1000000"))
+                Section("Bestand") {
+                    LabeledContent("Reihe", value: series.name)
+                    LabeledContent("Kleinste Kante ab (c)", value: series.lowerEdge.formatted())
+                    if let size = viewModel.storedSize {
+                        LabeledContent("Bereichsgröße") {
+                            if size.lowerBound == size.upperBound {
+                                Text("\(size.lowerBound) Kanten")
+                            } else {
+                                Text("\(size.lowerBound) – \(size.upperBound) Kanten")
+                            }
+                        }
+                    }
+                    if let first = viewModel.storedRanges.first, let last = viewModel.storedRanges.last {
+                        LabeledContent("Größte Kante (a)") {
+                            Text("\(first.lowerBound) – \(last.upperBound) · \(series.ranges) Bereiche")
+                        }
+                    }
                 }
-                .disabled(viewModel.isRunning)
-                Section {
-                    planSummary
+                .textSelection(.enabled)
+                SearchPathSection(search: $viewModel.profile.search)
+                Section("Ausführung der Prüfung") {
+                    ParallelismFields(run: $viewModel.profile.run, automaticTuning: $viewModel.automaticTuning, sizeLabel: "Paketgröße")
+                    Toggle("Bestandene Bereiche erneut prüfen", isOn: $viewModel.recheck)
+                }
+                Section("Prüfauswahl nach Bereichsnummer") {
+                    Toggle("Bereiche einschränken", isOn: Binding(
+                        get: { !viewModel.within.isEmpty },
+                        set: { viewModel.restrictRanges($0) }
+                    ))
+                    .disabled(viewModel.storedRanges.isEmpty)
+                    if !viewModel.within.isEmpty {
+                        EdgeRangeEditor(ranges: $viewModel.within, rangeSize: viewModel.profile.run.rangeSize,
+                                        storedRanges: viewModel.storedRanges)
+                    }
                 }
             }
             .formStyle(.grouped)
             .disabled(viewModel.isRunning)
+            planSummary
             status
             if !viewModel.mismatches.isEmpty || viewModel.checkedCount > 0 {
                 CheckResultsTable(rows: viewModel.mismatches, selection: $viewModel.selection,
@@ -38,9 +61,7 @@ struct CheckSheet: View {
                 Button("Schließen") { dismiss() }
                     .keyboardShortcut(.cancelAction)
                     .disabled(viewModel.isRunning)
-                if viewModel.isRunning {
-                    Button("Stop") { viewModel.stop() }
-                } else {
+                if !viewModel.isRunning {
                     Button("Prüfen") { viewModel.run(storage: storage) }
                         .keyboardShortcut(.defaultAction)
                         .disabled(viewModel.plan?.configuration == nil || storage.isSaving)
@@ -55,22 +76,23 @@ struct CheckSheet: View {
         .presentationSizing(.fitted)
         .interactiveDismissDisabled(viewModel.isRunning)
         .onAppear { viewModel.prepare(series: series, storage: storage) }
+        .onChange(of: viewModel.automaticTuning) { viewModel.prepare(series: series, storage: storage) }
         .onChange(of: viewModel.profile) { viewModel.prepare(series: series, storage: storage) }
         .onChange(of: viewModel.recheck) { viewModel.prepare(series: series, storage: storage) }
         .onChange(of: viewModel.within) { viewModel.prepare(series: series, storage: storage) }
     }
 
-    /// Vorschau des Laufs: zu prüfende und übersprungene Bereiche, Selbstprüfung.
+    /// Zeigt die verbleibenden Bestandsbereiche und die Zahl der Rechenpakete.
     @ViewBuilder private var planSummary: some View {
         if let plan = viewModel.plan {
             if plan.ranges.isEmpty {
                 Text("Nichts zu prüfen")
             } else {
-                LabeledContent("Zu prüfen", value: "\(plan.ranges.count.formatted()) Bereiche")
-            }
-            if !plan.partiallyCovered.isEmpty {
-                Text("\(plan.partiallyCovered.count.formatted()) Bereiche nur teilweise in der Auswahl – übersprungen")
-                    .foregroundStyle(.orange)
+                let size = viewModel.profile.run.rangeSize
+                let packages = plan.ranges.reduce(0) { $0 + ($1.count - 1) / max(1, size) + 1 }
+                LabeledContent("Zu prüfen") {
+                    Text("\(plan.ranges.count) Bereiche · \(packages) Pakete")
+                }
             }
             if plan.isSelfCheck {
                 Text("Selbstprüfung – Prüfverfahren entspricht der Reihe, keine unabhängige Prüfung")
@@ -85,15 +107,22 @@ struct CheckSheet: View {
     /// Arbeitsstand und Zähler; während des Laufs alle 0,2 s aus dem Core gelesen.
     private var status: some View {
         VStack(alignment: .leading, spacing: 4) {
-            TimelineView(.animation(minimumInterval: 0.2, paused: !viewModel.isRunning)) { context in
-                RunActivityView(snapshot: currentSnapshot, path: viewModel.progressPath,
-                                isRunning: viewModel.isRunning, elapsed: currentElapsed(at: context.date)) {
-                    RunActivityRow(label: "Geprüft", value: counted("\(viewModel.checkedCount.formatted()) / \(viewModel.total.formatted())"))
-                    RunActivityRow(label: "übereinstimmend", value: counted(viewModel.matchedCount.formatted()))
-                    RunActivityRow(label: "abweichend", value: counted(viewModel.mismatches.count.formatted()))
-                    RunActivityRow(label: "übersprungen", value: (viewModel.plan?.partiallyCovered.count ?? 0).formatted())
-                }
+            TimelineView(.animation(minimumInterval: 0.2, paused: !viewModel.isRunning)) { _ in
+                let snapshot = currentSnapshot
+                CoreActivityView(
+                    snapshot: snapshot, path: viewModel.progressPath, isRunning: viewModel.isRunning,
+                    elapsed: viewModel.isRunning ? viewModel.startedAt?.duration(to: .now) : viewModel.elapsed,
+                    brickCount: viewModel.brickCount, tripletCount: viewModel.tripletCount,
+                    filterStatistics: viewModel.filterStatistics, activeCount: viewModel.activeCount(snapshot),
+                    checkProgress: viewModel.total > 0 ? (viewModel.checkedCount, viewModel.total) : nil,
+                    onStop: { viewModel.stop() }
+                )
             }
+            HStack(spacing: 16) {
+                Text("Übereinstimmend \(counted(viewModel.matchedCount.formatted()))")
+                Text("Abweichend \(counted(viewModel.mismatches.count.formatted()))")
+            }
+            .monospacedDigit()
             if !viewModel.resultDescription.isEmpty {
                 Text(viewModel.resultDescription).foregroundStyle(.secondary)
             }
@@ -104,28 +133,23 @@ struct CheckSheet: View {
         viewModel.isRunning ? viewModel.progress?.snapshotIfAvailable() ?? viewModel.phaseProgress : viewModel.phaseProgress
     }
 
-    /// Laufzeit: während des Laufs aus dem Core-Stand, danach die gemessene Wanduhrdauer.
-    private func currentElapsed(at date: Date) -> Duration? {
-        viewModel.isRunning ? currentSnapshot?.elapsed : viewModel.elapsed
-    }
-
     /// Zähler erst nach einem Start; vorher „–“.
     private func counted(_ text: String) -> String {
         viewModel.isRunning || viewModel.elapsed != nil ? text : "–"
     }
 }
 
-/// Bereichsliste wie `RunProfile.EdgeRangeListFormat`, ein leeres Feld bedeutet keine Einschränkung.
-private struct OptionalEdgeRangeListFormat: ParseableFormatStyle {
-    var parseStrategy: Strategy { Strategy() }
-
-    func format(_ value: [RunProfile.EdgeRange]) -> String {
-        value.isEmpty ? "" : RunProfile.EdgeRangeListFormat().format(value)
-    }
-
-    struct Strategy: ParseStrategy {
-        func parse(_ value: String) throws -> [RunProfile.EdgeRange] {
-            value.trimmingCharacters(in: .whitespaces).isEmpty ? [] : try RunProfile.EdgeRange.list(value)
+#if DEBUG
+#Preview("Prüf-Sheet mit Beispieldaten") {
+    @Previewable @State var storage = StoreViewModel()
+    @Previewable @State var check = CheckViewModel(profile: RunProfile())
+    Group {
+        if let series = storage.series.first {
+            CheckSheet(series: series, viewModel: check, storage: storage)
+        } else {
+            Color.clear.frame(width: 820, height: 640)
         }
     }
+    .previewStore(storage)
 }
+#endif

@@ -143,7 +143,7 @@ struct SelectionProfileTests {
     func smallEdges() async throws {
         let options = try CLIOptions.parse(["--ranges", "1000-2000"])
         let bricks = try await searchAll(options.configuration).bricks
-        let expected = try BruteForceDirectSearch.scan(from: 1, to: 2_000, filters: []).filter { $0.a >= 1_000 && $0.isPrimitive }
+        let expected = try BruteForce.DirectSearch.scan(from: 1, to: 2_000, filters: []).filter { $0.a >= 1_000 && $0.isPrimitive }
         #expect(bricks == expected && !bricks.isEmpty)
         #expect(bricks.contains { $0.c < 1_000 })
         #expect(bricks.allSatisfy { (1_000...2_000).contains($0.a) })

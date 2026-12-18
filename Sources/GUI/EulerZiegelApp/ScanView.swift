@@ -9,6 +9,7 @@ struct ScanView: View {
     @State private var isImporting = false
     @State private var isExporting = false
     @State private var exportItem: ProfileExport?
+    @State private var check: CheckRequest?
     @State private var layout = ScanPaneLayout()
 
     var body: some View {
@@ -29,6 +30,17 @@ struct ScanView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 #endif
+                Spacer()
+                Menu("Reihe prüfen…") {
+                    ForEach(storeViewModel.series) { series in
+                        Button(series.name) {
+                            check = CheckRequest(series: series, viewModel: CheckViewModel(profile: viewModel.profile))
+                        }
+                    }
+                }
+                .fixedSize()
+                .disabled(viewModel.isScanning || storeViewModel.store == nil || storeViewModel.series.isEmpty
+                          || storeViewModel.isLoading || storeViewModel.isSaving)
             }
 
             GeometryReader { geometry in
@@ -50,22 +62,26 @@ struct ScanView: View {
                 }
             }
 
-            Button(viewModel.isScanning ? "Stop" : "Scan") {
-                if viewModel.isScanning {
-                    viewModel.stop()
-                } else {
+            if !viewModel.isScanning {
+                Button("Scan") {
                     if viewModel.storesResults {
                         viewModel.scan(store: storeViewModel)
                     } else {
                         viewModel.scan()
                     }
                 }
+                .buttonStyle(.borderedProminent)
+                .disabled(viewModel.storesResults && storeViewModel.isLoading)
+            } else if !layout.isOpen(.core) {
+                Button("Stop") { viewModel.stop() }
             }
-            .buttonStyle(.borderedProminent)
-            .disabled(!viewModel.isScanning && viewModel.storesResults && storeViewModel.isLoading)
         }
         .padding()
         .frame(minWidth: 480, minHeight: 560)
+        .sheet(item: $check) { request in
+            CheckSheet(series: request.series, viewModel: request.viewModel, storage: storeViewModel)
+        }
+        .onChange(of: viewModel.profile.run.ranges) { viewModel.updateParallelism() }
         .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json]) { result in
             switch result {
             case .success(let url): viewModel.loadProfile(from: url)
@@ -271,27 +287,20 @@ private struct ScanStatus: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            RunActivityView(expandsProgress: true, snapshot: viewModel.phaseProgress, path: viewModel.progressPath,
-                            isRunning: viewModel.isScanning,
-                            elapsed: viewModel.isScanning || !viewModel.resultDescription.isEmpty ? viewModel.elapsed : nil) {
-                RunActivityRow(label: "Ziegel", value: (viewModel.isScanning ? viewModel.receivedBrickCount : viewModel.brickCount).formatted())
-                RunActivityRow(label: "Tripel", value: viewModel.tripletCount?.formatted() ?? "–")
-                RunActivityRow(label: "Filter", value: filterText)
-            }
+            CoreActivityView(
+                snapshot: viewModel.phaseProgress, path: viewModel.progressPath,
+                isRunning: viewModel.isScanning,
+                elapsed: viewModel.isScanning || !viewModel.resultDescription.isEmpty ? viewModel.elapsed : nil,
+                brickCount: viewModel.isScanning ? viewModel.receivedBrickCount : viewModel.brickCount,
+                tripletCount: viewModel.tripletCount, filterStatistics: viewModel.filterStatistics,
+                activeCount: viewModel.inProgress.count, onStop: { viewModel.stop() }
+            )
             if !viewModel.resultDescription.isEmpty {
                 Text(viewModel.resultDescription)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
-    }
-
-    /// Filterstatistik des Suchwegs oder Hinweis, warum sie fehlt.
-    private var filterText: String {
-        if let statistics = viewModel.filterStatistics, let path = viewModel.progressPath {
-            return FilterStatisticsText.summary(statistics, for: path)
-        }
-        return FilterStatisticsText.unavailableHint(for: viewModel.profile) ?? "–"
     }
 }
 
@@ -338,6 +347,31 @@ struct SearchPathSection: View {
             get: { search.options[axis.key] ?? axis.defaultValue },
             set: { search.options[axis.key] = $0 == axis.defaultValue ? nil : $0 }
         )
+    }
+}
+
+/// Ausführungsparameter für freie Scans und Bestandsprüfungen.
+struct ParallelismFields: View {
+    @Binding var run: RunProfile.Run
+    @Binding var automaticTuning: Bool
+    var sizeLabel: LocalizedStringKey = "Bereichsgröße"
+
+    var body: some View {
+        Toggle("Automatisch abstimmen", isOn: $automaticTuning)
+        LabeledContent("Workerzahl") {
+            TextField("Workerzahl", value: $run.workers, format: .number)
+                .labelsHidden()
+                .multilineTextAlignment(.trailing)
+                .frame(width: 160)
+        }
+        .disabled(automaticTuning)
+        LabeledContent(sizeLabel) {
+            TextField(sizeLabel, value: $run.rangeSize, format: .number)
+                .labelsHidden()
+                .multilineTextAlignment(.trailing)
+                .frame(width: 160)
+        }
+        .disabled(automaticTuning)
     }
 }
 
@@ -408,25 +442,8 @@ private struct ProfileEditor: View {
                     Text("Die kleinste Kante muss mindestens 1 sein und darf den ersten Bereichsstart nicht überschreiten.")
                         .foregroundStyle(.secondary)
                 }
-                LabeledContent("Workerzahl") {
-                    TextField("Workerzahl", value: $viewModel.profile.run.workers, format: .number)
-                        .labelsHidden()
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 160)
-                }
-                LabeledContent("Bereichsgröße") {
-                    TextField("Bereichsgröße", value: $viewModel.profile.run.rangeSize, format: .number)
-                        .labelsHidden()
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 160)
-                }
+                ParallelismFields(run: $viewModel.profile.run, automaticTuning: $viewModel.automaticTuning)
                 HStack {
-                    Button("Lauf abstimmen") {
-                        viewModel.profile.run.suggestParallelism(processors: ProcessInfo.processInfo.activeProcessorCount)
-                    }
-                    .disabled(viewModel.profile.run.batchCount(size: 1) == nil)
-                    .help("Schlägt Workerzahl und Bereichsgröße anhand der Auswahl und der aktiven Prozessorkerne vor.")
-                    Spacer()
                     if let count = viewModel.profile.run.batchCount(size: viewModel.profile.run.rangeSize),
                        viewModel.profile.run.workers > 0 {
                         Text("Pakete: \(count) · Parallel bis zu \(min(count, viewModel.profile.run.workers))")

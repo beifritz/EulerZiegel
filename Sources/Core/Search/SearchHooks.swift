@@ -2,7 +2,7 @@
 ///
 /// Ein Suchweg ist generisch über seine Hooks und wird je Variante getrennt
 /// spezialisiert: `NoHooks` ergibt die Grundfunktion ohne Zusatzarbeit,
-/// `RuntimeHooks` bündelt alle äußeren Add-ons mit Laufzeitschaltern
+/// `AddOns.RuntimeHooks` bündelt alle äußeren Add-ons mit Laufzeitschaltern
 /// (je Add-on ein Typ unter `AddOns/`). Add-ons dürfen
 /// Ergebnisse nicht verändern; sie beobachten, steuern den Abbruch oder
 /// reservieren Speicher.

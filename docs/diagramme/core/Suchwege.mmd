@@ -4,26 +4,26 @@ flowchart TD
     Result["RangeResult"]
 
     subgraph Euclid["Euklid"]
-        EOptions["generator<br/>EuclidAllN, EuclidOddStep oder BerggrenTree"]
-        EGenerator["EuclidLegPairGenerator<br/>Primitive Kathetenpaare"]
-        EDirect["EuclidDirectSearch<br/>Tripelgraph vorbereiten und kombinieren<br/>Tripel nur ohne Kathete mit Rest 2 modulo 4 zählen"]
-        EPairs["EuclidSidePairSearch<br/>Skaliert primitive Paare"]
+        EOptions["generator<br/>Euclid.AllN, Euclid.OddStep oder Euclid.BerggrenTree"]
+        EGenerator["Euclid.LegPairGenerator<br/>Primitive Kathetenpaare"]
+        EDirect["Euclid.DirectSearch<br/>Tripelgraph vorbereiten und kombinieren<br/>Tripel nur ohne Kathete mit Rest 2 modulo 4 zählen"]
+        EPairs["Euclid.SidePairSearch<br/>Skaliert primitive Paare"]
         EOptions --> EGenerator
         EGenerator --> EDirect & EPairs
     end
 
     subgraph BruteForce["Brute Force"]
-        BOptions["lowerBound, parity und residues<br/>CombinedFilter&lt;Bound, Parity, Residue&gt;"]
-        BDirect["BruteForceDirectSearch<br/>Größte Kante im übergebenen Bereich<br/>b und c ab Profilminimum oder dynamischer Unterkante<br/>Übersprungene Partner vor Parität zählen"]
-        BPairs["BruteForceSidePairSearch<br/>Prüft Kathetenpaare"]
+        BOptions["lowerBound, parity und residues<br/>BruteForce.CombinedFilter&lt;Bound, Parity, Residue&gt;"]
+        BDirect["BruteForce.DirectSearch<br/>Größte Kante im übergebenen Bereich<br/>b und c ab Profilminimum oder dynamischer Unterkante<br/>Übersprungene Partner vor Parität zählen"]
+        BPairs["BruteForce.SidePairSearch<br/>Prüft Kathetenpaare"]
         BOptions --> BDirect & BPairs
     end
 
     subgraph Gaussian["Gauß"]
-        GOptions["masks und factors<br/>HalfMasks oder AllMasks<br/>SieveFactors oder TrialFactors"]
+        GOptions["masks und factors<br/>Gaussian.HalfMasks oder Gaussian.AllMasks<br/>Gaussian.SieveFactors oder Gaussian.TrialFactors"]
         GPartners["forEachPartner<br/>Primfaktoren und Gaußsche Zahlen"]
-        GDirect["GaussianDirectSearch<br/>Gepufferte Partner paarweise prüfen"]
-        GPairs["GaussianSidePairSearch<br/>Liefert Partner an die Tabelle"]
+        GDirect["Gaussian.DirectSearch<br/>Gepufferte Partner paarweise prüfen"]
+        GPairs["Gaussian.SidePairSearch<br/>Liefert Partner an die Tabelle"]
         GOptions --> GPartners
         GPartners --> GDirect & GPairs
     end

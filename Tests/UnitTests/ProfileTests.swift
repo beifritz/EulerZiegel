@@ -30,6 +30,19 @@ func groupedIntegerInput() throws {
     }
 }
 
+@Test("--tune schlägt Worker und Bereichsgröße vor, ausdrückliche Werte haben Vorrang")
+func cliTune() throws {
+    let tuned = try CLIOptions.parse(["--ranges", "1-5000000", "--tune"], processors: 10)
+    #expect(tuned.tuned && tuned.profile.run.workers == 10 && tuned.profile.run.rangeSize == 100_000)
+    #expect(tuned.configuration.workers == 10 && tuned.configuration.rangeSize == 100_000)
+    let mixed = try CLIOptions.parse(["--tune", "--workers", "3", "--ranges", "1-5000000"], processors: 10)
+    #expect(mixed.profile.run.workers == 3 && mixed.profile.run.rangeSize == 100_000)
+    let plain = try CLIOptions.parse(["--ranges", "1-5000000"], processors: 10)
+    #expect(!plain.tuned && plain.profile.run.workers == EulerCore.Configuration.defaultWorkers)
+    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--check", "1", "--tune"], processors: 10) }
+    #expect(try CLIOptions.parse(["--check", "1", "--ranges", "1-1000", "--tune"], processors: 10).tuned)
+}
+
 @Test @MainActor func groupedGuiAndCLIInput() throws {
     let value = 1_000.formatted(.number)
     let model = ScanViewModel()
