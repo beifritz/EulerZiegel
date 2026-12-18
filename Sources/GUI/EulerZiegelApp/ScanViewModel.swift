@@ -134,8 +134,8 @@ final class ScanViewModel {
     private(set) var filterStatistics: EulerCore.FilterStatistics?
     /// Aufsummierte Tripelzahl; nil, solange kein Bereich eine Zählung liefert.
     private(set) var tripletCount: Int?
-    var inProgress: Set<Edge> {
-        isScanning ? phaseProgress?.activeRanges ?? [] : []
+    var activePackageCount: Int {
+        isScanning ? (phaseProgress?.activeFractions.count ?? 0) : 0
     }
     private(set) var phaseProgress: EulerCore.Progress.Snapshot?
     /// Suchweg des laufenden oder letzten Suchlaufs; liefert die Phasennamen der Anzeige.
@@ -159,8 +159,7 @@ final class ScanViewModel {
     init() {
         self.search = { profile, configuration, progress, deliver in
             let addOns = profile.coreAddOns(progress: progress, forceCancellation: true)
-            for try await batch in EulerCore.batches(configuration, addOns: addOns) {
-                try Task.checkCancellation()
+            try await EulerCore.forEachBatch(configuration, addOns: addOns) { batch in
                 await deliver(batch.edges, batch.bricks, batch.filterStatistics, batch.tripletCount)
             }
         }
@@ -336,7 +335,6 @@ final class ScanViewModel {
                 try Task.checkCancellation()
                 guard let self, self.activeRunID == runID else { return }
                 self.progress = 1
-                self.phaseProgress = self.searchProgress?.snapshot()
             } catch {
                 guard let self, self.activeRunID == runID else { return }
                 if error is CancellationError {
@@ -347,21 +345,12 @@ final class ScanViewModel {
                 }
             }
             guard let self, self.activeRunID == runID else { return }
-            self.phaseProgress = self.searchProgress?.snapshot()
-            if let phase = self.phaseProgress {
-                self.elapsed = phase.elapsed
-            } else if let start = self.startedAt {
-                self.elapsed = start.duration(to: .now)
-            }
-            self.startedAt = nil
-            self.timer?.invalidate()
-            self.timer = nil
+            self.finishTiming(snapshot: self.searchProgress?.snapshot())
             await self.rowsUpdateTask?.value
             guard self.activeRunID == runID else { return }
             self.flushPendingRowsInBackground()
             await self.rowsUpdateTask?.value
             guard self.activeRunID == runID else { return }
-            self.finishTiming()
             if let storage {
                 do {
                     try await storage.reload()
@@ -378,8 +367,13 @@ final class ScanViewModel {
     }
 
     /// Hält die verstrichene monotone Zeit fest.
-    private func finishTiming() {
-        if let startedAt { elapsed = startedAt.duration(to: ContinuousClock().now) }
+    private func finishTiming(snapshot: EulerCore.Progress.Snapshot?) {
+        if let snapshot {
+            phaseProgress = snapshot
+            elapsed = snapshot.elapsed
+        } else if let startedAt {
+            elapsed = startedAt.duration(to: .now)
+        }
         startedAt = nil
         timer?.invalidate()
         timer = nil
@@ -395,12 +389,7 @@ final class ScanViewModel {
         }
         activeRunID = nil
         if pendingRows.isEmpty { updateVisibleRows() } else { flushPendingRows() }
-        if let snapshot = searchProgress?.snapshotIfAvailable() {
-            phaseProgress = snapshot
-            elapsed = snapshot.elapsed
-            startedAt = nil
-        }
-        finishTiming()
+        finishTiming(snapshot: searchProgress?.snapshotIfAvailable())
         scanTask?.cancel()
         scanTask = nil
         isScanning = false

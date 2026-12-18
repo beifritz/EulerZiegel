@@ -91,7 +91,7 @@ struct StoredCheck {
         // Teilergebnisse je abgelegtem Bereich (Index in `ranges`); Batches kommen ungeordnet.
         var pending: [Int: (covered: Int, bricks: [Brick], elapsed: Duration)] = [:]
         do {
-            for try await batch in EulerCore.batches(configuration, addOns: addOns) {
+            try await EulerCore.forEachBatch(configuration, addOns: addOns) { batch in
                 await onBatch?(batch)
                 let index = rangeIndex(containing: batch.edges.lowerBound)
                 let range = ranges[index]
@@ -101,7 +101,7 @@ struct StoredCheck {
                 part.elapsed += batch.elapsed
                 guard part.covered == range.count else {
                     pending[index] = part
-                    continue
+                    return
                 }
                 pending[index] = nil
                 let stored = try store.storedBricks(series: series.name, in: range)

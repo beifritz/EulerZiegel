@@ -46,6 +46,7 @@ extension BruteForce {
                     let start = F.Bound.start(of: a, minimum: minimum)
                     countLowerBoundSkips(start - minimum, hooks: hooks)
                     for b in start..<a {
+                        try hooks.checkpoint(b - start)
                         hooks.countFilter(.candidate)
                         guard F.Parity.allows(a, b) else { hooks.countFilter(.parityRejected); continue }
                         let low = Side(b)

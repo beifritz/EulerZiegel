@@ -12,7 +12,15 @@ extension EulerCore {
             /// Anzahl vollständig abgeschlossener Bereiche.
             public let completedRanges: Int
             /// Untergrenzen der aktuell bearbeiteten Bereiche.
-            public let activeRanges: Set<Edge>
+            public var activeRanges: Set<Edge> { Set(activeFractions.keys) }
+            /// Paketfortschritt nach Untergrenze, einschließlich gerade gestarteter Pakete.
+            public let activeFractions: [Edge: Double]
+            /// Laufzeit ab dem ersten Signal bis höchstens zur ersten vollständigen Meldung.
+            public let activeDurations: [Edge: Duration]
+            /// Anzahl der Kanten in vollständig abgeschlossenen Paketen.
+            public let completedEdges: Int
+            /// Maximale Anzahl gleichzeitig bearbeitbarer Pakete dieses Laufs.
+            public let parallelism: Int
             /// Gesamtzahl der Bereiche einschließlich des letzten Teilbereichs.
             public let totalRanges: Int
             /// Verstrichene Zeit der Core-Suche und ihrer beiden Phasen.
@@ -25,9 +33,14 @@ extension EulerCore {
 
         private let lock = NSLock()
         private let totalRanges: Int
+        private let parallelism: Int
         private var preparing = true
         private var searchTotal = 0.0
         private var completed = 0
+        private var completedEdges = 0
+        private var packageStarts: [Edge: ContinuousClock.Instant] = [:]
+        // Zwischen 100 % und der Übernahme durch die TaskGroup kann Wartezeit liegen.
+        private var finishedDurations: [Edge: Duration] = [:]
         private var searchByRange: [Edge: Double] = [:]
         private var startedAt: ContinuousClock.Instant?
         private var preparedAt: ContinuousClock.Instant?
@@ -37,6 +50,7 @@ extension EulerCore {
         /// - Parameter configuration: Bereichsauswahl und Bereichsgröße.
         public init(configuration: EulerCore.Configuration) {
             totalRanges = configuration.workRangeCount
+            parallelism = min(configuration.workers, configuration.workRangeCount)
         }
 
         /// Liest eine konsistente Momentaufnahme.
@@ -58,8 +72,15 @@ extension EulerCore {
             let end = endedAt ?? .now
             let start = startedAt ?? preparedAt ?? end
             let preparationEnd = preparedAt ?? end
+            var durations: [Edge: Duration] = [:]
+            if endedAt == nil {
+                durations = packageStarts.mapValues { $0.duration(to: end) }
+                for (edge, duration) in finishedDurations { durations[edge] = duration }
+            }
             return Snapshot(isPreparing: preparing, searchFraction: min(1, searchTotal / Double(totalRanges)),
-                            completedRanges: completed, activeRanges: endedAt == nil ? Set(searchByRange.keys) : [],
+                            completedRanges: completed, activeFractions: endedAt == nil ? searchByRange : [:],
+                            activeDurations: durations,
+                            completedEdges: completedEdges, parallelism: parallelism,
                             totalRanges: totalRanges,
                             elapsed: start.duration(to: end), preparationDuration: start.duration(to: preparationEnd),
                             searchDuration: preparedAt.map { $0.duration(to: end) })
@@ -89,16 +110,23 @@ extension EulerCore {
             defer { lock.unlock() }
             let value = min(1, max(0, fraction))
             let key = range.lowerBound
-            let previous = searchByRange[key, default: 0]
-            if value > previous || searchByRange[key] == nil {
-                searchTotal += value - previous
+            let previous = searchByRange[key]
+            if previous == nil { packageStarts[key] = .now }
+            if value > (previous ?? -1) {
+                searchTotal += value - (previous ?? 0)
                 searchByRange[key] = value
+                if value == 1, let start = packageStarts.removeValue(forKey: key) {
+                    finishedDurations[key] = start.duration(to: .now)
+                }
             }
         }
 
         func finished(range: ClosedRange<Edge>) {
             lock.lock()
             completed += 1
+            completedEdges += range.count
+            finishedDurations.removeValue(forKey: range.lowerBound)
+            packageStarts.removeValue(forKey: range.lowerBound)
             searchByRange.removeValue(forKey: range.lowerBound)
             lock.unlock()
         }

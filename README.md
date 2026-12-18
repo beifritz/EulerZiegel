@@ -154,8 +154,9 @@ ohne `--all` die ersten und letzten drei Ziegel, mit `--all` alle. Beim Prüflau
 zeigt die Zeile „Lauf“ die tatsächlich geprüften Bereiche und die angepasste
 Bereichsgröße. Fortschritt, Ziegelzahl und Laufzeit stehen auf stderr und werden etwa
 sekündlich als kompakte Zeile ausgegeben, z. B. `Suche 38 % | Bereiche 21/60 | Ziegel 959 | 3,009s`;
-jede Zeile zeigt die gerade aktive Phase. Prozentwerte zählen abgeschlossene
-Kantenbereiche, nicht die verbleibende Zeit. Die Zeile „Dauer“ im Endblock nennt
+jede Zeile zeigt die gerade aktive Phase. Beim Scan zeigt ein Balken aus `#` und `-` den
+gesamten Suchfortschritt im freien Platz der Terminalzeile. Bei umgeleitetem stderr
+entfällt der Balken. Prozentwerte berücksichtigen auch angefangene Pakete. Die Zeile „Dauer“ im Endblock nennt
 zusätzlich Dauer und Anteil der Vorbereitung. Ctrl-C bricht kooperativ ab, gibt empfangene Ergebnisse
 als unvollständig aus und liefert Exitcode 130. Ungültige Argumente oder Profile
 liefern Exitcode 2.
@@ -260,12 +261,9 @@ stehen die Zahlenwerte. Bei gespeicherten Scans wird beim Start nochmals für
 die offenen Lücken gerechnet, im Prüfmodus für die gewählten Bestandsbereiche.
 Die CLI-Option `--tune` nutzt dieselbe Regel.
 Die App zählt ausgewählte Kanten ohne Lücken und zielt auf vier Pakete je
-aktivem Prozessorkern. Die erste Schätzung liegt zwischen 10.000 und 100.000
+aktivem Prozessorkern. Die vorgeschlagene Paketgröße liegt zwischen 10.000 und 100.000
 Kanten, höchstens so groß wie die Auswahl. Jeder getrennte Bereich beginnt
-ein eigenes Paket. Ab 100 Paketen sucht die Automatik die kleinste größere
-Paketgröße, die höchstens 99 Pakete ergibt. Sie übernimmt den Vorschlag nur
-bis 200.000 Kanten je Paket und bei mindestens vier Paketen je aktivem Kern.
-Andernfalls bleibt die erste Schätzung erhalten. Manuelle Werte bleiben frei. Die vorgeschlagene Workerzahl ist auf die Anzahl der
+ein eigenes Paket. Manuelle Werte bleiben frei. Die vorgeschlagene Workerzahl ist auf die Anzahl der
 Pakete und aktiven Kerne begrenzt. Die Anzeige nennt Paketanzahl und mögliche
 Parallelität. Die tatsächliche Laufzeit hängt auch vom Suchweg
 und der Lage der Bereiche ab.
@@ -307,12 +305,22 @@ Suchen“ bei Euklid SidePairs). Die Phasenwerte
 mitteln die Anteile aller Bereiche gleichgewichtet, auch noch nicht gestartete Bereiche
 zählen als null. Die Rückmeldungen erfolgen gebündelt aus äußeren Schleifen; die Werte
 sind keine Zeitprognose. Die Hooks prüfen den Abbruch alle 256 äußeren Schritte.
+Beide Brute-Force-Wege prüfen zusätzlich innerhalb der langen Partnerschleifen.
 Das Fortschritts-Add-on bestimmt aus der Schrittzahl jedes Arbeitspakets
 einen eigenen Abstand (Zweierpotenz, mindestens 256 Schritte). Es meldet
 höchstens 256 Zwischenstände je Paket und immer den Abschluss. Ein vollständig abgeschlossener Bereich zählt separat.
 Scan und Prüf-Sheet zeigen Phasen, Laufzeit, Suchfortschritt und erledigte Bereiche.
-Unter 100 Bereichen stehen volle Kreise für abgeschlossene, gedimmte für aktive und
-leere für geplante Bereiche. Ab 100 entfällt die Kreisreihe. Ohne Fortschritts-Add-on
+Die Kreisreihe fasst je nach Breite mehrere Bereiche pro Kreis zusammen. Volle Kreise
+stehen für abgeschlossene, gedimmte für aktive und leere für geplante Bereiche.
+Bei mehreren Paketen zeigt die GUI den Fortschritt jedes aktiven Pakets mit seiner
+Untergrenze und Laufzeit. „In Arbeit“ zählt gestartete Pakete unter 100 %.
+„Fertig“ zählt Pakete ab 100 % bis zur Übernahme durch den Core. Während dieser
+Wartezeit bleibt die Paketzeit stehen. Beide Gruppen bilden zusammen die aktiven Pakete. Neue Pakete füllen freie Plätze. Schrumpft das Raster, rücken nur
+Pakete von den wegfallenden Plätzen nach. Die Spaltenzahl richtet sich nach Breite und Parallelität.
+Der Durchsatz zählt die Kanten abgeschlossener Pakete pro Sekunde Suchzeit
+ohne Vorbereitung und erscheint nach dem ersten abgeschlossenen Paket.
+Bei Platzmangel lässt sich die Anzeige scrollen. Bei einem einzigen Paket
+zeigt der Gesamtbalken bereits dessen Fortschritt. Ohne Fortschritts-Add-on
 bleiben die Phasen und die Bereichszahlen beim Scan unbekannt. Die Prüfung
 zählt gespeicherte Prüfergebnisse auch ohne dieses Add-on. Die Laufzeit bleibt sichtbar.
 Ziegel, Tripel und optionale Filterzähler für Gauß und Brute Force werden mit jedem
@@ -648,6 +656,8 @@ for try await batch in EulerCore.batches(configuration, addOns: addOns) {
 }
 ```
 
+GUI, CLI und Ablage verwenden `EulerCore.forEachBatch`. Damit erreicht ein Abbruch
+die Rechentasks auch während der Verarbeitung eines Pakets.
 Für laufende Ergebnisse liefert `EulerCore.batches(configuration)` einen
 `AsyncThrowingStream` abgeschlossener, disjunkter Bereiche in Abschlussreihenfolge.
 Jedes Element enthält Bereichsgrenzen, Ziegel und den zugehörigen optionalen
@@ -688,7 +698,7 @@ und der Fortschritt zählt nur diese Stücke. So lassen sich fehlende Bereiche
 eines Laufs mit demselben Suchvertrag nachrechnen.
 
 `SearchDispatcher` wählt die Bereichsfunktion und bereitet sie einmal pro Lauf vor.
-`RangeExecutor` verwaltet Bereiche, begrenzte Parallelität und Abbruch für `EulerCore.batches`;
+`RangeExecutor` verwaltet Bereiche, begrenzte Parallelität und Abbruch für beide Sucheinstiege;
 auch ein einzelner Worker läuft in der Task-Gruppe. Teilbereiche
 begrenzen nur die größte Kante; kleinere Partner beachten die globalen Grenzen.
 Euklid/Direkt bereitet einmal den global begrenzten Tripelgraphen seriell vor;
@@ -700,7 +710,7 @@ verwenden denselben Bereichsablauf; direkte Brute Force bleibt eine unabhängige
 Referenz. Zusätzliche Wrapper oder öffentliche Typen werden nur für konkrete
 Aufrufer eingeführt; unterschiedliche Suchverträge bleiben getrennt.
 
-Die öffentliche Suche besteht aus `EulerCore.batches(configuration)` und
+Die öffentliche Suche umfasst `EulerCore.batches`, `EulerCore.forEachBatch` und
 `EulerCore.maximumEdge`. Dazu kommen die Typen für Konfiguration, Algorithmus,
 Modus, Suchweg (`EulerCore.Path`, Optionen), Suchvertrag, Fehler, Suchergebnis und `Brick`.
 Workerzahl und Bereichsgröße sind über `configuration.workers` und

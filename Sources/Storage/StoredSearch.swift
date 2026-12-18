@@ -57,7 +57,7 @@ struct StoredSearch {
         let started = clock.now
         func seconds() -> Double { started.duration(to: clock.now).inSeconds }
         do {
-            for try await batch in EulerCore.batches(remaining, addOns: addOns) {
+            try await EulerCore.forEachBatch(remaining, addOns: addOns) { batch in
                 try store.record(batch, run: run.id)
                 try await deliver(batch)
             }

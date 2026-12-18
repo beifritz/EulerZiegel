@@ -3,6 +3,7 @@ import EulerZiegelCore
 
 /// Gemeinsamer Arbeitsstand für Scan und Prüfung.
 struct CoreActivityView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let snapshot: EulerCore.Progress.Snapshot?
     let path: EulerCore.Path?
     let isRunning: Bool
@@ -26,6 +27,10 @@ struct CoreActivityView: View {
                           active: snapshot?.isPreparing == false)
                 Spacer()
                 Text(elapsed?.formatted(RunDurationFormat.style) ?? "–")
+                if isRunning, let onStop {
+                    Button("Stop", systemImage: "stop.fill", action: onStop)
+                        .controlSize(.small)
+                }
             }
             HStack {
                 Text("Fortschritt")
@@ -37,23 +42,7 @@ struct CoreActivityView: View {
             HStack {
                 Text(checkProgress == nil ? "Bereiche" : "Geprüfte Bereiche").fixedSize()
                 if let counts = checkProgress ?? snapshot.map({ (completed: $0.completedRanges, total: $0.totalRanges) }) {
-                    if counts.total <= RunProfile.Run.preferredBatchLimit {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 9), spacing: 4)],
-                                  alignment: .leading, spacing: 4) {
-                            ForEach(0..<counts.total, id: \.self) { index in
-                                let done = index < counts.completed
-                                let active = isRunning && index < counts.completed + activeCount
-                                Circle()
-                                    .strokeBorder(.secondary, lineWidth: done || active ? 0 : 1)
-                                    .background(Circle().fill(Color.accentColor.opacity(done ? 1 : active ? 0.4 : 0)))
-                                    .frame(width: 9, height: 9)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityHidden(true)
-                    } else {
-                        Spacer(minLength: 0)
-                    }
+                    RangeDots(completed: counts.completed, active: isRunning ? activeCount : 0, total: counts.total)
                     Text("\(counts.completed) / \(counts.total)")
                         .fixedSize()
                         .accessibilityValue("\(counts.completed) von \(counts.total) erledigt, \(isRunning ? activeCount : 0) in Arbeit")
@@ -63,32 +52,140 @@ struct CoreActivityView: View {
                 }
             }
             Divider()
-            Grid(alignment: .leading, horizontalSpacing: 12) {
-                GridRow {
-                    Text("Ziegel").frame(maxWidth: .infinity, alignment: .leading)
-                    Text(brickCount, format: .number).gridColumnAlignment(.trailing)
-                    Text("Tripel").frame(maxWidth: .infinity, alignment: .leading)
-                    Text(tripletCount?.formatted() ?? "–").gridColumnAlignment(.trailing)
-                }
-                if let filterStatistics, let path {
-                    AlgoStatsView(path: path, statistics: filterStatistics)
+            HStack(alignment: .top, spacing: 24) {
+                counters
+                if let snapshot, snapshot.completedEdges > 0, let duration = snapshot.searchDuration {
+                    let parts = duration.components
+                    let seconds = Double(parts.seconds) + Double(parts.attoseconds) / 1e18
+                    if seconds > 0 {
+                        let rate = Double(snapshot.completedEdges) / seconds
+                        Text("\(rate, format: .number.precision(.fractionLength(0))) Kanten/s")
+                            .foregroundStyle(.secondary)
+                            .help("Abgeschlossene Kanten je Sekunde seit Beginn der Suche")
+                    }
                 }
             }
-            if isRunning, let onStop {
+            if isRunning, let snapshot, snapshot.totalRanges > 1, !snapshot.isPreparing {
                 Divider()
-                Button("Stop", action: onStop)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                PackageProgress(snapshot: snapshot)
             }
         }
         .monospacedDigit()
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private var counters: some View {
+        Grid(alignment: .leading, horizontalSpacing: 12) {
+            GridRow {
+                Text("Ziegel").foregroundStyle(.secondary)
+                Text(brickCount, format: .number).gridColumnAlignment(.trailing)
+                Text("Tripel").foregroundStyle(.secondary)
+                Text(tripletCount?.formatted() ?? "–").gridColumnAlignment(.trailing)
+            }
+            if let filterStatistics, let path {
+                AlgoStatsView(path: path, statistics: filterStatistics)
+            }
+        }
+    }
+
     private func phaseIcon(done: Bool, active: Bool) -> some View {
-        let running = active && isRunning
+        let running = active && isRunning && !done
         return Image(systemName: done ? "checkmark" : running ? "arrow.triangle.2.circlepath" : "minus")
+            .symbolEffect(.rotate, isActive: running && !reduceMotion)
             .foregroundStyle(done || running ? Color.accentColor : .secondary)
             .accessibilityLabel(done ? Text("Fertig") : running ? Text("Läuft") : Text("Nicht abgeschlossen"))
+    }
+}
+
+/// Eine Zeile fasst bei Platzmangel mehrere Bereiche je Kreis zusammen.
+private struct RangeDots: View {
+    let completed: Int
+    let active: Int
+    let total: Int
+
+    var body: some View {
+        Canvas { context, size in
+            let count = min(total, Int((size.width + 4) / 13))
+            guard count > 0 else { return }
+            let done = completed == total ? count : min(count - 1, Int(Double(completed) / Double(total) * Double(count)))
+            let busy = active > 0 ? max(1, Int((Double(active) / Double(total) * Double(count)).rounded())) : 0
+            for index in 0..<count {
+                let circle = Path(ellipseIn: CGRect(x: CGFloat(index) * 13 + 0.5, y: 0.5, width: 8, height: 8))
+                if index < done + busy {
+                    context.fill(circle, with: .color(Color.accentColor.opacity(index < done ? 1 : 0.4)))
+                } else {
+                    context.stroke(circle, with: .color(.secondary), lineWidth: 1)
+                }
+            }
+        }
+        .frame(height: 9)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Verteilt aktive Pakete auf die verfügbaren Spalten. Im Prüf-Sheet kann
+/// die verfügbare Höhe kleiner sein als die benötigte Höhe des Rasters.
+private struct PackageProgress: View {
+    let snapshot: EulerCore.Progress.Snapshot
+    @ScaledMetric private var columnWidth: CGFloat = 240
+    @State private var width: CGFloat = 0
+    @State private var slots: [EulerZiegelCore.Edge] = []
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            let active = snapshot.activeFractions.count
+            let ready = snapshot.activeFractions.values.count { $0 == 1 }
+            Text("Aktive Pakete: \(active) von \(snapshot.parallelism) · davon \(ready) fertig · \(active - ready) in Arbeit")
+                .font(.subheadline.weight(.medium))
+            ViewThatFits(in: .vertical) {
+                bars.fixedSize(horizontal: false, vertical: true)
+                ScrollView { bars }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onChange(of: snapshot.activeRanges, initial: true) { _, active in
+            updateSlots(active)
+        }
+    }
+
+    /// Behält alle noch passenden Plätze und füllt Lücken mit neuen oder hinteren Paketen.
+    private func updateSlots(_ active: Set<EulerZiegelCore.Edge>) {
+        let visible = slots.prefix(active.count)
+        var incoming = active.subtracting(visible).sorted().makeIterator()
+        var next = visible.compactMap { active.contains($0) ? $0 : incoming.next() }
+        while let edge = incoming.next() { next.append(edge) }
+        slots = next
+    }
+
+    private var bars: some View {
+        let capacity = max(1, Int((width + 20) / (columnWidth + 20)))
+        let count = min(capacity, snapshot.parallelism)
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 20), count: count)
+        return LazyVGrid(columns: columns, spacing: 12) {
+            ForEach(slots, id: \.self) { edge in
+                if let fraction = snapshot.activeFractions[edge] {
+                    VStack(spacing: 4) {
+                        HStack(spacing: 6) {
+                            Text("ab \(edge)")
+                            Spacer(minLength: 0)
+                            if let duration = snapshot.activeDurations[edge] {
+                                Text(duration.formatted(.units(allowed: [.minutes, .seconds], width: .narrow,
+                                                               fractionalPart: .show(length: 1))))
+                                    .foregroundStyle(.secondary)
+                            }
+                            Text(fraction, format: .percent.precision(.fractionLength(0)).rounded(rule: .down))
+                                .fontWeight(.medium)
+                                .frame(minWidth: 46, alignment: .trailing)
+                        }
+                        .font(.callout)
+                        ProgressView(value: fraction)
+                            .progressViewStyle(.linear)
+                            .accessibilityLabel("Paket ab \(edge)")
+                    }
+                }
+            }
+        }
     }
 }
 

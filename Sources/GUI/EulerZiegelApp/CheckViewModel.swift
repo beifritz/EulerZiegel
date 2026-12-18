@@ -44,7 +44,7 @@ final class CheckViewModel {
     private var pending: Set<Edge> = []
 
     func activeCount(_ snapshot: EulerCore.Progress.Snapshot?) -> Int {
-        guard isRunning, let plan, total <= RunProfile.Run.preferredBatchLimit else { return 0 }
+        guard isRunning, let plan else { return 0 }
         var active = pending
         for edge in snapshot?.activeRanges ?? [] {
             active.insert(plan.ranges[plan.rangeIndex(containing: edge)].lowerBound)
@@ -192,7 +192,7 @@ final class CheckViewModel {
     }
 
     private func accept(_ batch: EulerCore.Batch) {
-        if total <= RunProfile.Run.preferredBatchLimit, let plan {
+        if let plan {
             pending.insert(plan.ranges[plan.rangeIndex(containing: batch.edges.lowerBound)].lowerBound)
         }
         brickCount += batch.bricks.count

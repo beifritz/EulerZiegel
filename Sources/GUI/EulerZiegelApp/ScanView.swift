@@ -293,7 +293,7 @@ private struct ScanStatus: View {
                 elapsed: viewModel.isScanning || !viewModel.resultDescription.isEmpty ? viewModel.elapsed : nil,
                 brickCount: viewModel.isScanning ? viewModel.receivedBrickCount : viewModel.brickCount,
                 tripletCount: viewModel.tripletCount, filterStatistics: viewModel.filterStatistics,
-                activeCount: viewModel.inProgress.count, onStop: { viewModel.stop() }
+                activeCount: viewModel.activePackageCount, onStop: { viewModel.stop() }
             )
             if !viewModel.resultDescription.isEmpty {
                 Text(viewModel.resultDescription)

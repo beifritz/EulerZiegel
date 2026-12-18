@@ -35,6 +35,8 @@ func cliTune() throws {
     let tuned = try CLIOptions.parse(["--ranges", "1-5000000", "--tune"], processors: 10)
     #expect(tuned.tuned && tuned.profile.run.workers == 10 && tuned.profile.run.rangeSize == 100_000)
     #expect(tuned.configuration.workers == 10 && tuned.configuration.rangeSize == 100_000)
+    let large = try CLIOptions.parse(["--ranges", "1-10000000", "--tune"], processors: 10)
+    #expect(large.configuration.rangeSize == 100_000 && large.configuration.workers == 10)
     let mixed = try CLIOptions.parse(["--tune", "--workers", "3", "--ranges", "1-5000000"], processors: 10)
     #expect(mixed.profile.run.workers == 3 && mixed.profile.run.rangeSize == 100_000)
     let plain = try CLIOptions.parse(["--ranges", "1-5000000"], processors: 10)

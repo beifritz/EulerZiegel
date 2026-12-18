@@ -118,6 +118,41 @@ struct ScanLifecycleTests {
         #expect(model.errorMessage == nil)
     }
 
+    @Test("Nach Stop eines parallelen Brute-Force-Laufs startet ein einzelnes Paket",
+          arguments: [EulerCore.Mode.direct, .sidePairs])
+    func restartBruteForce(mode: EulerCore.Mode) async throws {
+        let model = ScanViewModel()
+        model.profile.search = .init(algorithm: .bruteForce, mode: mode, options: ["lowerBound": "off"])
+        model.profile.run.workers = 42
+        model.profile.run.rangeSize = 250
+        model.profile.run.ranges = [.init(start: 1, end: 12_000)]
+        model.scan()
+        defer { model.stop() }
+        let deadline = ContinuousClock.now.advanced(by: lifecycleTimeout)
+        while model.activePackageCount == 0, model.isScanning, ContinuousClock.now < deadline {
+            // Wie ein Klick auf Stop unabhängig vom ausgelasteten Rechenpool warten.
+            await withCheckedContinuation { continuation in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) { continuation.resume() }
+            }
+        }
+        try #require(model.activePackageCount > 0)
+        model.stop()
+        model.profile.search = mode == .direct
+            ? .init(algorithm: .gaussian, mode: .direct)
+            : .init(algorithm: .bruteForce, mode: .direct, options: ["lowerBound": "off"])
+        model.profile.run.workers = 8
+        model.profile.run.rangeSize = 1_000
+        model.profile.run.ranges = [.init(start: 1, end: 1_000)]
+        model.scan()
+        let timeout = ContinuousClock.now.advanced(by: lifecycleTimeout)
+        while model.isScanning, ContinuousClock.now < timeout {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(!model.isScanning)
+        #expect(model.errorMessage == nil)
+        #expect(model.brickCount == 5)
+    }
+
     @Test("Tabelle entspricht der Referenz und sortiert jede Kante numerisch")
     func tableSorting() async throws {
         let model = ScanViewModel()

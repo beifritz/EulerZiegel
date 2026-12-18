@@ -128,14 +128,41 @@ public enum EulerCore {
     ///   Fehler und `CancellationError` bei Abbruch während der Iteration.
     public static func batches(_ configuration: EulerCore.Configuration, addOns: EulerCore.AddOns = .init()) -> AsyncThrowingStream<EulerCore.Batch, any Swift.Error> {
         do {
-            try addOns.validate()
+            return try startSearch(configuration, addOns: addOns).stream
         } catch {
             return AsyncThrowingStream { $0.finish(throwing: error) }
         }
+    }
+
+    /// Liefert Pakete in Abschlussreihenfolge und leitet Stop auch während der Übergabe weiter.
+    /// - Parameters:
+    ///   - configuration: Geprüfter Suchauftrag.
+    ///   - addOns: Zusatzleistungen des Laufs.
+    ///   - deliver: Verarbeitet jeweils ein abgeschlossenes Paket.
+    /// - Throws: Fehler der Suche oder Übergabe sowie CancellationError bei Abbruch.
+    public static func forEachBatch(_ configuration: Configuration, addOns: AddOns,
+                                    deliver: (Batch) async throws -> Void) async throws {
+        try Task.checkCancellation()
+        let run = try startSearch(configuration, addOns: addOns)
+        try await withTaskCancellationHandler {
+            defer { run.task.cancel() }
+            for try await batch in run.stream {
+                try Task.checkCancellation()
+                try await deliver(batch)
+            }
+            try Task.checkCancellation()
+        } onCancel: {
+            run.task.cancel()
+        }
+    }
+
+    private static func startSearch(_ configuration: Configuration, addOns: AddOns) throws
+        -> (stream: AsyncThrowingStream<Batch, any Swift.Error>, task: Task<Void, Never>) {
+        try addOns.validate()
         let progress = addOns.enabled ? addOns.progress : nil
         // Kategorie „Points of Interest“: erscheint im Time-Profiler-Template ohne zusätzliches Instrument.
         let signposter = addOns.enabled && addOns.signposts ? OSSignposter(subsystem: "de.beifritz.EulerZiegel", category: .pointsOfInterest) : nil
-        return RangeExecutor.batches(configuration, makeWorker: { try SearchDispatcher.prepare(configuration, addOns: addOns) },
+        return RangeExecutor.start(configuration, makeWorker: { try SearchDispatcher.prepare(configuration, addOns: addOns) },
                                      progress: progress, signposter: signposter)
     }
 }

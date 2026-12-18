@@ -2,6 +2,28 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
+## [Unreleased]
+
+- [VI] Die GUI teilt aktive Pakete in fertige und noch in Arbeit befindliche Pakete auf.
+- [CA] Die CLI beendet die Fortschrittsausgabe bei Erfolg, Stop und Fehler einheitlich.
+  Die GUI übernimmt Zeit und letzten Arbeitsstand einmal je Scan.
+- [VI] In Scan und Prüfung drehen sich die Kreispfeile der aktiven Phase auch
+  ohne neue Fortschrittsmeldungen, sofern „Bewegung reduzieren“ ausgeschaltet ist.
+- [CA] Scan und Prüfung leiten Stop über `EulerCore.forEachBatch` direkt an den
+  Rechentask weiter, auch wenn GUI, CLI oder Ablage gerade ein Ergebnis übernehmen.
+- [CA] Brute Force prüft Stop auch in den inneren Partnerschleifen. Der
+  RangeExecutor überspringt bei Abbruch noch nicht gestartete Pakete.
+- [CA] Die Paketlaufzeit stoppt beim ersten Erreichen von 100 %. Die GUI rundet
+  laufende Pakete nicht vorzeitig auf 100 % auf.
+- [VI] GUI und CLI stimmen die Paketgröße ohne 99er-Ziel ab. Die Automatik
+  zielt auf vier Pakete je aktivem Kern mit höchstens 100.000 Kanten je Paket.
+- [CA] Core liefert die Fortschrittswerte aktiver Pakete im Snapshot. Scan und Prüfung
+  zeigen eine breitenabhängige Kreisreihe und bei mehreren Paketen einzelne Balken
+  mit Laufzeit im flexiblen Raster. Beim Verkleinern schließen hintere Pakete
+  die Lücken. Die GUI zeigt den mittleren
+  Durchsatz und gruppiert Stop und Gesamtlaufzeit in der Kopfzeile.
+  Die CLI ergänzt den Scanfortschritt im Terminal um einen Gesamtbalken.
+
 ## [0.12.1] - 2026-12-18
 
 - [VI] Anwendung 0.12.1 (Build 18), Core 0.11.0 (Build 16) unverändert.

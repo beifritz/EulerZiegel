@@ -270,6 +270,37 @@ func batchCancellationStopsWorker() async throws {
     await probe.waitForStop()
 }
 
+@Test("Stop erreicht den Core auch bei angehaltener Ergebnisübernahme")
+func cancellationDuringDelivery() async throws {
+    let config = try EulerCore.Configuration(from: 1, to: 1_000_000, algorithm: .bruteForce,
+                                             mode: .direct, workers: 1, rangeSize: 100)
+    let progress = EulerCore.Progress(configuration: config)
+    let gate = BatchCancellationProbe()
+    let consumer = Task {
+        try await EulerCore.forEachBatch(config, addOns: .init(enabled: true, cancellation: true, progress: progress)) { _ in
+            await gate.markStarted()
+            await gate.waitForStop()
+        }
+    }
+    await gate.waitForStart()
+    consumer.cancel()
+    // Erst ein beendeter Lauf liefert dauerhaft dieselbe verstrichene Zeit.
+    let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+    var before = progress.snapshot()
+    repeat {
+        try await Task.sleep(for: .milliseconds(10))
+        let after = progress.snapshot()
+        if before.elapsed == after.elapsed { break }
+        before = after
+    } while ContinuousClock.now < deadline
+    let stopped = progress.snapshot()
+    await gate.markStopped()
+    await #expect(throws: CancellationError.self) { try await consumer.value }
+    #expect(stopped.elapsed == before.elapsed)
+    #expect(stopped.activeRanges.isEmpty)
+    #expect(stopped.completedRanges < stopped.totalRanges)
+}
+
 private enum BatchTestError: Error { case workerFailed }
 
 @Test("Fehler eines Batch-Workers werden weitergegeben")

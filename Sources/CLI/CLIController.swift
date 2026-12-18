@@ -55,7 +55,19 @@ private actor CLIProgress {
         if let filterStatistics, let progress = FilterStatisticsText.progress(filterStatistics, for: path) {
             parts.append("Filter: \(progress)")
         }
-        writeError(parts.joined(separator: " | ") + "\n")
+        var line = parts.joined(separator: " | ")
+        var window = winsize()
+        if let phase, phase.searchDuration != nil,
+           ioctl(STDERR_FILENO, TIOCGWINSZ, &window) == 0 {
+            let width = Int(window.ws_col) - line.count - 4
+            if width > 0 {
+                let filled = phase.completedRanges == phase.totalRanges ? width
+                    : min(width - 1, Int(phase.searchFraction * Double(width)))
+                line += " [" + String(repeating: "#", count: filled)
+                    + String(repeating: "-", count: width - filled) + "]"
+            }
+        }
+        writeError(line + "\n")
     }
 
     /// Schreibt den Endblock: Ergebnis, Dauer, Angaben zur Ablage und eine Auswahl der Ziegel.
@@ -370,8 +382,7 @@ struct CLIController {
                 let footer = ["Ablage: \(total.formatted(.number)) primitive Ziegel in \(ranges.formatted(.number)) Bereichen der Reihe"]
                 return footer + (run.flatMap { rangeTimesLine($0, store: stored.store) }.map { [$0] } ?? [])
             }
-            for try await batch in EulerCore.batches(configuration, addOns: addOns) {
-                try Task.checkCancellation()
+            try await EulerCore.forEachBatch(configuration, addOns: addOns) { batch in
                 await progress.accept(batch)
             }
             try Task.checkCancellation()
@@ -387,28 +398,22 @@ struct CLIController {
             }
         }
         defer {
-            timer.cancel()
             interrupt.cancel()
             signal(SIGINT, previousHandler)
         }
 
-        do {
-            let footer = try await search.value
-            timer.cancel()
-            await timer.value
-            if options.profile.collectsProgress { await progress.status() }
+        let result = await search.result
+        timer.cancel()
+        await timer.value
+        if options.profile.collectsProgress { await progress.status() }
+        switch result {
+        case .success(let footer):
             await progress.finish(incomplete: false, footer: footer)
             return 0
-        } catch is CancellationError {
-            timer.cancel()
-            await timer.value
-            if options.profile.collectsProgress { await progress.status() }
+        case .failure(is CancellationError):
             await progress.finish(incomplete: true)
             return 130
-        } catch {
-            timer.cancel()
-            await timer.value
-            if options.profile.collectsProgress { await progress.status() }
+        case .failure(let error):
             await progress.finish(incomplete: true, reason: "Fehler")
             writeError("Fehler: \(error.localizedDescription)\n")
             return 2

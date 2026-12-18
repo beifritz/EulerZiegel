@@ -39,16 +39,16 @@ struct EdgeRangeEditorTests {
         #expect(EdgeScale.storedSelection(stored, current: right, position: 1, isStart: true) == right)
     }
 
-    @Test func preferredBatchCount() {
+    @Test func automaticBatchSizeBounds() {
         var run = RunProfile.Run(ranges: [.init(start: 1, end: 10_000_000)])
         run.suggestParallelism(processors: 10)
-        #expect(run.batchCount(size: run.rangeSize) == 99)
-        #expect(run.workers == 10)
+        #expect(run.batchCount(size: run.rangeSize) == 100)
+        #expect(run.workers == 10 && run.rangeSize == 100_000)
         run.suggestParallelism(processors: 32)
         #expect(run.batchCount(size: run.rangeSize) == 128)
         run.ranges = [.init(start: 1, end: 5_000_000), .init(start: 6_000_001, end: 11_000_000)]
         run.suggestParallelism(processors: 10)
-        #expect(run.batchCount(size: run.rangeSize) == 98)
+        #expect(run.batchCount(size: run.rangeSize) == 100)
         run.ranges = [.init(start: 1, end: 100_000_000)]
         run.suggestParallelism(processors: 10)
         #expect(run.rangeSize == 100_000)

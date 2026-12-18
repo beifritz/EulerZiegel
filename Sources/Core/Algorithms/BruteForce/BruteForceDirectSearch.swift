@@ -85,6 +85,7 @@ extension BruteForce {
                 guard let bStart else { continue }
 
                 for b in stride(from: bStart, to: bRange.upperBound, by: bStep) {
+                    try hooks.checkpoint(b - bStart)
                     let bSide = Side(b)
                     let bSquare = bSide.square
                     guard hasPerfectFaceDiagonal(aSquare, bSquare, filter: F.self, hooks: hooks) else { continue }
@@ -108,6 +109,7 @@ extension BruteForce {
                         to: cRange.upperBound,
                         by: cStep
                     ) {
+                        try hooks.checkpoint(c - cStart)
                         let cSide = Side(c)
                         let cSquare = cSide.square
                         guard hasPerfectFaceDiagonal(aSquare, cSquare, filter: F.self, hooks: hooks) else {
