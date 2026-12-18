@@ -2,8 +2,9 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
-## [Unreleased]
+## [0.12.1] - 2026-12-18
 
+- [VI] Anwendung 0.12.1 (Build 18), Core 0.11.0 (Build 16) unverändert.
 - [VI] Entscheidung: `gaussian/direct` bleibt Standard für Gauß;
   `gaussian/side-pairs` bleibt als Vergleichsweg erhalten.
 - [CA] Tests: `StoredScanTests/stop()` wartet bis zu 60 s statt 5 s auf den ersten
