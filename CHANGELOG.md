@@ -2,8 +2,9 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
-## [Unreleased]
+## [0.12.0] - 2026-12-18
 
+- [VI] Anwendung 0.12.0 (Build 17), Core 0.11.0 (Build 16).
 - [CA] Core: Das Fortschritts-Add-on begrenzt alle Suchwege auf höchstens
   256 Zwischenmeldungen je Arbeitspaket plus Abschluss. Die Sonderregel
   in Euklid SidePairs entfällt. Der Abbruch wird weiter alle 256 Schritte
