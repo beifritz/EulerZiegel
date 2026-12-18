@@ -12,6 +12,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 - [CA] CLI: Kompakte Fortschrittszeile, z. B. `Suche 38 % | Bereiche 21/60 | Ziegel 959 | 3,009s`.
   Die doppelte Laufzeit und der Phasenanteil entfallen in der laufenden Zeile; die Zeile
   „Dauer“ im Endblock nennt dafür einmal Dauer und Anteil der Vorbereitung.
+- [CA] Doku: `docs/ProjectNotes.md` aufgeräumt. MariaDB steht unter „Zurückgestellt“,
+  das Zielbild nennt SQLite als aktuelle Ablage; Befund zu Signposts ergänzt
+  (Standardkonto ohne Lesezugriff auf den Log-Speicher).
 
 ## [0.12.0] - 2026-12-18
 

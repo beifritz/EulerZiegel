@@ -38,7 +38,11 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
 - Fortschrittsauswertung und Anzeige für CLI und GUI bei konkretem Bedarf
   weiterentwickeln; zusätzliche Core-Daten sind noch nicht festgelegt.
-- Signposts in Instruments sichtprüfen.
+- Signposts in Instruments sichtprüfen. Befund 2026-12-18 [CA]: Der Code sendet die
+  Intervalle `prepare`/`range` korrekt (Kategorie Points of Interest), Instruments zeigt
+  aber nichts („log archive is corrupt or incomplete“). Ursache: Das Standardkonto ohne
+  Admin-Rechte darf den Log-Speicher `/var/db/diagnostics` nicht lesen. Aufzeichnung per
+  `su <Admin>` und `sudo xcrun xctrace record … --signposts on` wiederholen und auswerten.
 - Optional: schnelleres Laufzeitniveau von Euklid SidePairs gezielt festhalten
   (Registerbelegung der Skalierschleife, siehe
   `docs/Experimente/EuclidSidePairsLaufzeitniveaus.md`). Bis dahin Euklid
@@ -54,19 +58,16 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
   (Reihe 1 in `dev.sqlite`: 1.271 Bereiche, Größen 10 … 2.000.000). Vorschlag: Grenzen auf
   Vielfache der Bereichsgröße ab der Untergrenze legen; offen, wie Läufe mit anderer
   Bereichsgröße einsortiert werden.
-- Entscheidung [VI]: Bis auf Weiteres nur SQLite. MariaDB (läuft auf dem NAS) erst als
-  zweite Umsetzung von `SearchStore`, wenn das Schema zur Ruhe gekommen ist.
 - Offen aus dem Speicherexperiment (`archive/datenspeicherung`): Handhabung großer
   Such- und Prüfbereiche, Dauerlauf, mehrere Schreiber, Stromausfall, verlässliche
   Testreferenz.
 
 ### Mathematik und Forschung
 
-- [CA] [Kleine Diagonalabstände](Experimente/Diagonalabstaende.md) ohne obere
+- [Kleine Diagonalabstände](Experimente/Diagonalabstaende.md) ohne obere
   Suchgrenze untersuchen. Für gerades `a` und ungeraden Partner bleibt Abstand 1
   offen, für ungerades `a` bleiben 2, 6, 8 und 10. Allgemeine Beweise oder
-  Gegenbeispiele für beide Partnerrollen suchen.
-
+  Gegenbeispiele für beide Partnerrollen suchen. [CA]
 - Gauß-Erzeuger (`Brick.gaussianFaceGenerators` im Test-Target, erste Beobachtungen in
   `docs/Experimente/GaussAuswertung.md`): faire, nach Erzeugernorm gewichtete
   Grundlinie; gehäufte Erzeuger wie `22+17i` mit bekannten Ziegelfamilien
@@ -151,6 +152,8 @@ ein neuer Suchweg kann später aus den Erkenntnissen entstehen.
 
 - GPU-Ansätze und Rechenzentrumsbetrieb.
 - CLI: Fortschrittszeile per ANSI/Cursorsteuerung an Ort und Stelle überschreiben. [CA]
+- MariaDB (läuft auf dem NAS) als zweite Umsetzung von `SearchStore`, sobald das Schema
+  zur Ruhe gekommen ist; bis dahin nur SQLite [VI].
 
 ## Zielbild [VI]
 
@@ -209,5 +212,5 @@ Arbeitsblock außerhalb dieser Aufteilung.
   Ergebnisvergleiche und Prüfungen sollen Vertrauen in eine spätere
   Testreferenz schaffen. Beobachtungen und nachgewiesene Vollständigkeit
   unterscheiden.
-- SQL-Schema und konkrete Speichertechnik bleiben offen. Der Core bleibt
-  unabhängig von der Speicherung.
+- Gespeichert wird vorerst in SQLite; das Schema darf sich noch ändern. Der Core
+  bleibt unabhängig von der Speicherung.
