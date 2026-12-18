@@ -2,15 +2,12 @@ import SwiftUI
 
 /// Zeigt die Abdeckung und den Prüfstand der Reihen einer gewählten SQLite-Ablage.
 ///
-/// „Prüfen…“ öffnet für die gewählte Reihe einen Prüflauf; das Prüfverfahren startet mit
-/// Suchweg und Add-ons des Scan-Profils und eigener automatischer Abstimmung.
+/// „Prüfen…“ wechselt zur gewählten Reihe im Prüfmodus. Der Start erfolgt dort.
 struct SeriesListView: View {
     let viewModel: StoreViewModel
-    /// Aktuelles Scan-Profil; belegt das Prüfverfahren beim Öffnen vor.
-    let profile: RunProfile
+    let scan: ScanViewModel
+    let openCheck: (SQLiteStore.Series) -> Void
     @State private var selection: SQLiteStore.Series.ID?
-    /// Offener Prüflauf; Reihe und Modell in einem Wert, damit das Sheet beide zugleich erhält.
-    @State private var check: CheckRequest?
 
     var body: some View {
         StoreView(title: "Reihen", viewModel: viewModel) {
@@ -35,43 +32,34 @@ struct SeriesListView: View {
                         TableColumn("Abweichend") { Text($0.mismatchedRanges, format: .number) }
                     }
                     .contextMenu(forSelectionType: SQLiteStore.Series.ID.self) { ids in
-                        Button("Prüfen…") { openCheck(ids.first) }
-                            .disabled(ids.count != 1 || viewModel.isSaving)
+                        checkButton(ids.count == 1 ? ids.first : nil)
                     }
-                    Button("Prüfen…") { openCheck(selection) }
-                        .disabled(selection == nil || viewModel.isSaving)
+                    checkButton(selection)
                 }
             }
         }
-        .sheet(item: $check) { request in
-            CheckSheet(series: request.series, viewModel: request.viewModel, storage: viewModel)
+    }
+
+    private func checkButton(_ id: SQLiteStore.Series.ID?) -> some View {
+        let series = viewModel.series.first { $0.id == id && $0.ranges > 0 }
+        return Button("Prüfen…") {
+            if let series { openCheck(series) }
         }
+        .disabled(series == nil || scan.isScanning || (viewModel.isSaving && series != viewModel.check?.series))
     }
-
-    private func openCheck(_ id: SQLiteStore.Series.ID?) {
-        guard let series = viewModel.series.first(where: { $0.id == id }) else { return }
-        check = CheckRequest(series: series, viewModel: CheckViewModel(profile: profile))
-    }
-}
-
-/// Reihe und Modell eines geöffneten Prüf-Sheets.
-struct CheckRequest: Identifiable {
-    let series: SQLiteStore.Series
-    let viewModel: CheckViewModel
-    var id: ObjectIdentifier { ObjectIdentifier(viewModel) }
 }
 
 extension SQLiteStore.Series: Identifiable {}
 
 #Preview("Reihen ohne Datenbank") {
-    SeriesListView(viewModel: StoreViewModel(), profile: RunProfile())
+    SeriesListView(viewModel: StoreViewModel(), scan: ScanViewModel()) { _ in }
         .frame(width: 800, height: 500)
 }
 
 #if DEBUG
 #Preview("Reihen mit Beispieldaten") {
     @Previewable @State var model = StoreViewModel()
-    SeriesListView(viewModel: model, profile: RunProfile())
+    SeriesListView(viewModel: model, scan: ScanViewModel()) { _ in }
         .frame(width: 900, height: 560)
         .previewStore(model)
 }

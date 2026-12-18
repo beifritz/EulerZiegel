@@ -9,14 +9,31 @@ struct ScanView: View {
     @State private var isImporting = false
     @State private var isExporting = false
     @State private var exportItem: ProfileExport?
-    @State private var check: CheckRequest?
-    @State private var layout = ScanPaneLayout()
+    @Binding var mode: ScanMode
+    @Binding var layout: ScanPaneLayout
+
+    private var request: CheckRequest? { mode == .check ? storeViewModel.check : nil }
+    private var locked: Bool { viewModel.isScanning || storeViewModel.isSaving }
+    private var running: Bool { request?.viewModel.isRunning ?? viewModel.isScanning }
+
+    private var modeSelection: Binding<ScanMode> {
+        Binding(get: { mode }, set: { target in
+            mode.select(target, scan: viewModel, storage: storeViewModel)
+        })
+    }
 
     var body: some View {
         VStack(spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("EulerZiegel")
-                    .font(.title)
+                Group {
+                    if let request {
+                        Text("Reihe \(request.series.id) prüfen")
+                    } else {
+                        Text("Scan")
+                    }
+                }
+                .font(.title)
+                .fixedSize()
                 #if Debug
                 Text("Debug")
                     .font(.caption)
@@ -31,16 +48,25 @@ struct ScanView: View {
                     .foregroundStyle(.secondary)
                 #endif
                 Spacer()
-                Menu("Reihe prüfen…") {
-                    ForEach(storeViewModel.series) { series in
-                        Button(series.name) {
-                            check = CheckRequest(series: series, viewModel: CheckViewModel(profile: viewModel.profile))
+                if let request {
+                    Menu {
+                        ForEach(storeViewModel.checkableSeries) { series in
+                            Button(series.name) { storeViewModel.selectCheck(series, scan: viewModel) }
                         }
+                    } label: {
+                        Text(request.series.name).lineLimit(1).truncationMode(.middle)
                     }
+                    .frame(maxWidth: 360)
+                    .disabled(locked || storeViewModel.isLoading)
                 }
+                Picker("Modus", selection: modeSelection) {
+                    Text("Scan").tag(ScanMode.scan)
+                    Text("Prüfen").tag(ScanMode.check)
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
                 .fixedSize()
-                .disabled(viewModel.isScanning || storeViewModel.store == nil || storeViewModel.series.isEmpty
-                          || storeViewModel.isLoading || storeViewModel.isSaving)
+                .disabled(running || storeViewModel.isLoading || storeViewModel.checkableSeries.isEmpty)
             }
 
             GeometryReader { geometry in
@@ -62,29 +88,34 @@ struct ScanView: View {
                 }
             }
 
-            if !viewModel.isScanning {
-                Button("Scan") {
-                    if viewModel.storesResults {
-                        viewModel.scan(store: storeViewModel)
-                    } else {
-                        viewModel.scan()
+            if !running {
+                HStack(spacing: 12) {
+                    if let request {
+                        VStack(alignment: .leading, spacing: 2) {
+                            CheckPlanSummary(viewModel: request.viewModel)
+                        }
+                        Spacer()
                     }
+                    Button(mode == .scan ? "Scan" : "Prüfen") {
+                        mode.start(scan: viewModel, storage: storeViewModel)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(locked || storeViewModel.isLoading ||
+                              (mode == .check && request?.viewModel.plan?.configuration == nil))
                 }
-                .buttonStyle(.borderedProminent)
-                .disabled(viewModel.storesResults && storeViewModel.isLoading)
             } else if !layout.isOpen(.core) {
-                Button("Stop") { viewModel.stop() }
+                Button("Stop") {
+                    if let request { request.viewModel.stop() } else { viewModel.stop() }
+                }
             }
         }
         .padding()
         .frame(minWidth: 480, minHeight: 560)
-        .sheet(item: $check) { request in
-            CheckSheet(series: request.series, viewModel: request.viewModel, storage: storeViewModel)
-        }
         .onChange(of: viewModel.profile.run.ranges) { viewModel.updateParallelism() }
         .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json]) { result in
             switch result {
-            case .success(let url): viewModel.loadProfile(from: url)
+            case .success(let url):
+                if !locked { viewModel.loadProfile(from: url) }
             case .failure(let error): viewModel.errorMessage = error.localizedDescription
             }
         }
@@ -116,14 +147,14 @@ struct ScanView: View {
                 HStack(spacing: 8) {
                     Image(systemName: layout.isOpen(pane) ? "chevron.down" : "chevron.right")
                         .frame(width: 14)
-                    Text(pane.title).font(.headline)
+                    Text(pane.title(checking: request != nil)).font(.headline)
                     Spacer()
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityValue(layout.isOpen(pane) ? Text("Ausgeklappt") : Text("Eingeklappt"))
-            if pane == .profile && layout.isOpen(pane) {
+            if request == nil && pane == .profile && layout.isOpen(pane) {
                 profileActions
             }
         }
@@ -144,15 +175,25 @@ struct ScanView: View {
                 }
             }
         }
-        .disabled(viewModel.isScanning)
+        .disabled(locked)
     }
 
     @ViewBuilder
     private func paneContent(_ pane: ScanPane) -> some View {
+        if let request {
+            CheckPane(pane: pane, request: request, storage: storeViewModel, locked: locked)
+                .id(request.series.id)
+        } else {
+            scanContent(pane)
+        }
+    }
+
+    @ViewBuilder
+    private func scanContent(_ pane: ScanPane) -> some View {
         switch pane {
         case .profile:
             ProfileEditor(viewModel: viewModel, storeURL: storeViewModel.storeURL)
-                .disabled(viewModel.isScanning)
+                .disabled(locked)
         case .core:
             ScrollView {
                 ScanStatus(viewModel: viewModel)
@@ -189,14 +230,14 @@ struct ScanView: View {
 
 }
 
-private enum ScanPane: CaseIterable {
+enum ScanPane: CaseIterable {
     case profile, core, bricks
 
-    var title: LocalizedStringKey {
+    func title(checking: Bool) -> LocalizedStringKey {
         switch self {
-        case .profile: "Profil"
+        case .profile: checking ? "Bestand und Prüfung" : "Profil"
         case .core: "Core"
-        case .bricks: "Ziegelliste"
+        case .bricks: checking ? "Abweichungen" : "Ziegelliste"
         }
     }
 
@@ -210,7 +251,7 @@ private enum ScanPane: CaseIterable {
 
 /// Verteilt die freie Höhe nach Anteilen. Eingeklappte Bereiche behalten ihren Anteil
 /// für das nächste Öffnen, während die übrigen den frei gewordenen Platz nutzen.
-private struct ScanPaneLayout {
+struct ScanPaneLayout {
     static let headerHeight: CGFloat = 34
     static let separatorHeight: CGFloat = 12
     private var collapsed: Set<ScanPane> = []
@@ -375,6 +416,30 @@ struct ParallelismFields: View {
     }
 }
 
+/// Gemeinsame, breitenabhängige Anordnung der Scan- und Prüfeinstellungen.
+struct SettingsGrid<Content: View>: View {
+    @ViewBuilder let sections: () -> Content
+
+    var body: some View {
+        ScrollView {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 540), spacing: 12, alignment: .top)], spacing: 12) {
+                ForEach(sections: sections()) { section in
+                    GroupBox {
+                        Form { section.content }
+                            .formStyle(.columns)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(6)
+                    } label: {
+                        section.header
+                    }
+                }
+            }
+            .padding(10)
+        }
+        .textFieldStyle(.roundedBorder)
+    }
+}
+
 /// Editierbare Sucheinstellungen ohne Datei- oder Suchlogik.
 private struct ProfileEditor: View {
     @Bindable var viewModel: ScanViewModel
@@ -389,22 +454,7 @@ private struct ProfileEditor: View {
     }
 
     var body: some View {
-        ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 540), spacing: 12, alignment: .top)], spacing: 12) {
-                ForEach(sections: sections) { section in
-                    GroupBox {
-                        Form { section.content }
-                            .formStyle(.columns)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(6)
-                    } label: {
-                        section.header
-                    }
-                }
-            }
-            .padding(10)
-        }
-        .textFieldStyle(.roundedBorder)
+        SettingsGrid { sections }
     }
 
     private var sections: some View {
@@ -512,16 +562,18 @@ private struct ProfileExport: Transferable {
 }
 
 #Preview {
-    ScanView(viewModel: ScanViewModel(), storeViewModel: StoreViewModel())
+    @Previewable @State var layout = ScanPaneLayout()
+    ScanView(viewModel: ScanViewModel(), storeViewModel: StoreViewModel(), mode: .constant(.scan), layout: $layout)
         .frame(width: 1100, height: 900)
 }
 
 #Preview("Ergebnisse und Details") {
+    @Previewable @State var layout = ScanPaneLayout()
     let model = ScanViewModel(batchSearch: { profile, deliver in
         let bricks = [Brick(a: 240, b: 117, c: 44), Brick(a: 480, b: 234, c: 88)].compactMap { $0 }
         await deliver(profile.run.span, bricks, nil, nil)
     })
-    ScanView(viewModel: model, storeViewModel: StoreViewModel())
+    ScanView(viewModel: model, storeViewModel: StoreViewModel(), mode: .constant(.scan), layout: $layout)
         .frame(width: 760, height: 620)
         .task {
             model.scan()

@@ -23,7 +23,7 @@ struct CheckResultsTable: View {
                     Text(row.check.extra.count.formatted()).monospacedDigit()
                 }
             }
-            .frame(minHeight: 180)
+            .frame(minHeight: 60)
             .overlay {
                 if rows.isEmpty && !isScanning {
                     Text("Keine Abweichungen")
@@ -32,7 +32,8 @@ struct CheckResultsTable: View {
                 }
             }
             if let selection, let row = rows.first(where: { $0.id == selection }) {
-                differences(row.check)
+                ScrollView { differences(row.check) }
+                    .frame(maxHeight: 140)
             }
         }
     }

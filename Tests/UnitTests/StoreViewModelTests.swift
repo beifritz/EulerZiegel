@@ -232,6 +232,104 @@ struct StoredScanTests {
         #expect(!model.isScanning && !storage.isSaving)
     }
 
+    @Test("Fenster teilen den Prüfauftrag und sperren konkurrierende Starts")
+    func sharedCheck() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let storage = StoreViewModel()
+        let scan = ScanViewModel()
+        var first = ScanMode.scan
+        var second = ScanMode.scan
+        first.select(.check, scan: scan, storage: storage)
+        #expect(first == .scan)
+        for algorithm in [EulerCore.Algorithm.euclid, .gaussian] {
+            let config = try EulerCore.Configuration(from: 1, to: 500, algorithm: algorithm, rangeSize: 250)
+            try await StoredSearch(url: url, configuration: config).run(profileName: "Test", addOns: .init()) { _ in }
+        }
+        try await storage.open(url: url)
+        first.select(.check, scan: scan, storage: storage)
+        let request = try #require(storage.check)
+        #expect(request.series == storage.series.first)
+        let original = scan.profile
+        request.viewModel.profile.search = .init(algorithm: .bruteForce, mode: .direct)
+        #expect(scan.profile == original)
+        first.select(.scan, scan: scan, storage: storage)
+        #expect(first == .scan)
+        first.select(.check, scan: scan, storage: storage)
+        #expect(storage.check?.viewModel === request.viewModel)
+
+        first.start(scan: scan, storage: storage)
+        #expect(request.viewModel.isRunning)
+        second.start(scan: scan, storage: storage)
+        #expect(!scan.isScanning)
+        second.select(.check, scan: scan, storage: storage)
+        #expect(second == .check)
+        second.select(.scan, scan: scan, storage: storage)
+        #expect(second == .check)
+        let other = try #require(storage.series.last)
+        #expect(!storage.selectCheck(other, scan: scan))
+        storage.close()
+        #expect(storage.store != nil)
+        await request.viewModel.task?.value
+        #expect(storage.check?.viewModel === request.viewModel)
+        #expect(request.viewModel.checkedCount == 2)
+        #expect(request.viewModel.plan?.ranges.isEmpty == true)
+        first.select(.scan, scan: scan, storage: storage)
+        first.start(scan: scan, storage: storage)
+        #expect(scan.isScanning)
+        request.viewModel.recheck = true
+        second.start(scan: scan, storage: storage)
+        #expect(!request.viewModel.isRunning)
+        await scan.scanTask?.value
+
+        second.select(.check, scan: scan, storage: storage, series: other)
+        let replacement = try #require(storage.check)
+        #expect(replacement.series == other)
+        #expect(replacement.viewModel !== request.viewModel)
+        #expect(replacement.viewModel.checkedCount == 0)
+        second.start(scan: scan, storage: storage)
+        let observer = try #require(storage.check?.viewModel)
+        observer.stop()
+        await replacement.viewModel.task?.value
+        #expect(!observer.isRunning && !storage.isSaving)
+        #expect(observer.resultDescription.contains("abgebrochen"))
+        let otherURL = temporaryStoreURL()
+        defer { removeStore(otherURL) }
+        try await storage.create(url: otherURL)
+        #expect(storage.check == nil)
+        #expect(!storage.selectCheck(scan: scan))
+        try await storage.open(url: url)
+        #expect(storage.check == nil)
+        first.select(.check, scan: scan, storage: storage)
+        storage.close()
+        #expect(storage.check == nil)
+    }
+
+    @Test("Neue Bestandsbereiche verwerfen eine alte Nummernauswahl")
+    func refreshCheckSelection() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let storage = StoreViewModel()
+        let scan = ScanViewModel()
+        for start in [501, 1] {
+            let config = try EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 500,
+                                                     selection: [start...(start + 499)])
+            try await StoredSearch(url: url, configuration: config).run(profileName: "Test", addOns: .init()) { _ in }
+            if start == 501 {
+                try await storage.open(url: url)
+                #expect(storage.selectCheck(scan: scan))
+                storage.check?.viewModel.restrictRanges(true)
+                #expect(storage.check?.viewModel.within.count == 1)
+            } else {
+                try await storage.reload()
+                let model = try #require(storage.check?.viewModel)
+                #expect(model.within.isEmpty)
+                #expect(model.storedRanges == [1...500, 501...1_000])
+                #expect(model.plan?.ranges == model.storedRanges)
+            }
+        }
+    }
+
     @Test("Ungültige Zwischeneingaben sperren den Prüfstart bis zur Korrektur")
     func editingCheckRanges() async throws {
         let url = temporaryStoreURL()

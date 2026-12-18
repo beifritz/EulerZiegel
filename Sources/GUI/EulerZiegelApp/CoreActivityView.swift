@@ -123,7 +123,7 @@ private struct RangeDots: View {
     }
 }
 
-/// Verteilt aktive Pakete auf die verfügbaren Spalten. Im Prüf-Sheet kann
+/// Verteilt aktive Pakete auf die verfügbaren Spalten. Im Core-Bereich kann
 /// die verfügbare Höhe kleiner sein als die benötigte Höhe des Rasters.
 private struct PackageProgress: View {
     let snapshot: EulerCore.Progress.Snapshot

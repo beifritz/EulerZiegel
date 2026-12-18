@@ -89,7 +89,8 @@ final class CheckViewModel {
     /// - Parameters:
     ///   - series: Geprüfte Reihe.
     ///   - storage: Geöffnete Ablage.
-    func prepare(series: SQLiteStore.Series, storage: StoreViewModel) {
+    ///   - reloadRanges: Liest nach einem Neuladen auch die aktuellen Bereichsgrenzen.
+    func prepare(series: SQLiteStore.Series, storage: StoreViewModel, reloadRanges: Bool = false) {
         guard !isRunning else { return }
         guard let database = storage.store else {
             plan = nil
@@ -97,8 +98,11 @@ final class CheckViewModel {
             return
         }
         do {
-            if storedRanges.isEmpty || plan?.series.id != series.id {
-                storedRanges = try database.ranges(series: series.name).map(\.edges)
+            if reloadRanges || storedRanges.isEmpty || plan?.series.id != series.id {
+                let updated = try database.ranges(series: series.name).map(\.edges)
+                // Angefügte Bereiche verschieben keine bisherigen Nummern.
+                if !updated.starts(with: storedRanges) { within = [] }
+                storedRanges = updated
             }
             // Während der Eingabe darf der Anfang vorübergehend über dem Ende liegen.
             var selection: [ClosedRange<Edge>] = []
@@ -141,7 +145,8 @@ final class CheckViewModel {
     /// Startet den vorbereiteten Prüflauf; die Ablage ist währenddessen für andere Läufe gesperrt.
     /// - Parameter storage: Geöffnete Ablage; wird nach dem Lauf neu gelesen.
     func run(storage: StoreViewModel) {
-        guard !isRunning, !storage.isSaving, let plan, let configuration = plan.configuration else { return }
+        guard !isRunning, !storage.isSaving, !storage.isLoading,
+              let plan, plan.store === storage.store, let configuration = plan.configuration else { return }
         total = plan.ranges.count
         pending.removeAll()
         brickCount = 0
@@ -237,6 +242,48 @@ final class CheckViewModel {
             let message = errorMessage
             prepare(series: current, storage: storage)
             errorMessage = message ?? errorMessage
+        }
+    }
+}
+
+/// Der Prüfauftrag lebt mit der geöffneten Datenbank und wird von allen Fenstern geteilt.
+struct CheckRequest {
+    let series: SQLiteStore.Series
+    let viewModel: CheckViewModel
+}
+
+/// Nur die Ansicht des Arbeitsbereichs ist fensterlokal.
+enum ScanMode {
+    case scan, check
+
+    /// Ein zweites Fenster kann zur laufenden Arbeit wechseln, aber nicht von ihr weg.
+    @MainActor
+    mutating func select(_ target: ScanMode, scan: ScanViewModel, storage: StoreViewModel,
+                         series: SQLiteStore.Series? = nil) {
+        switch target {
+        case .scan:
+            if storage.check?.viewModel.isRunning != true { self = .scan }
+        case .check:
+            if storage.selectCheck(series, scan: scan) { self = .check }
+        }
+    }
+
+    /// Prüft die appweite Laufsperre unmittelbar vor dem Start in jedem Fenster.
+    @MainActor
+    func start(scan: ScanViewModel, storage: StoreViewModel) {
+        guard !scan.isScanning, !storage.isSaving, !storage.isLoading else { return }
+        switch self {
+        case .scan:
+            if scan.storesResults {
+                guard storage.store != nil else { return }
+                scan.scan(store: storage)
+            } else {
+                scan.scan()
+            }
+        case .check:
+            guard let request = storage.check else { return }
+            request.viewModel.prepare(series: request.series, storage: storage)
+            request.viewModel.run(storage: storage)
         }
     }
 }

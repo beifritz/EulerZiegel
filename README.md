@@ -192,11 +192,28 @@ Abweichung hat Vorrang vor Erfolgen anderer Prüfer, danach zählt die unabhäng
 Prüfung vor der Selbstprüfung. Die Historie bleibt erhalten.
 Bei einer Reihe ohne abgedeckte Bereiche steht „–“ für die größte Kante.
 
-Im Scanner öffnet „Reihe prüfen…“ für die gewählte Reihe den Prüfmodus.
-Dazu muss eine Datenbank mit berechneten Bereichen geöffnet sein. Reihe,
-Untergrenze und Abdeckung sind schreibgeschützt. „Schließen“ kehrt zum
-unveränderten Scan zurück. Auch „Prüfen…“ unter „Reihen“ (Knopf oder Kontextmenü) startet für die gewählte Reihe einen Prüflauf wie
-`--check`. Suchweg, Optionen und Add-ons stammen aus einer Kopie des Scan-Profils.
+**Scan und Prüfen** wechseln über den Umschalter im Kopf der Scan-Ansicht.
+„Prüfen“ ist verfügbar, sobald die geöffnete Datenbank mindestens eine Reihe mit
+berechneten Bereichen enthält. Beim ersten Wechsel ist die erste solche Reihe
+ausgewählt. Das Menü neben dem Umschalter wechselt die Reihe. „Prüfen…“ unter
+„Reihen“ (Knopf oder Kontextmenü) öffnet dieselbe Ansicht mit der gewählten Reihe.
+Erst „Prüfen“ unten startet den Lauf. Der Prüfplan daneben zeigt den Umfang.
+
+„Bestand und Prüfung“, „Core“ und „Abweichungen“ ersetzen im Prüfmodus die
+Scan-Bereiche. Untergrenze und Abdeckung sind schreibgeschützt. Suchweg,
+Optionen und Add-ons stammen aus einer Kopie des Scan-Profils. Änderungen am
+Prüfverfahren lassen das Scan-Profil unverändert. Beim Umschalten bleiben
+Prüfeinstellungen und Ergebnisse erhalten. Ein Reihenwechsel beginnt mit einer
+neuen Kopie. Schließen oder Wechseln der Datenbank beendet den Prüfmodus.
+Wenn neue Bereiche die Nummerierung verschieben, entfällt die bisherige Auswahl.
+
+**Mehrere Fenster** lassen sich mit ⌘N öffnen. Jedes Fenster hat seine eigene
+Seitenleistenauswahl, seinen Modus und seine Bereichshöhen. Alle Fenster teilen
+Datenbank, Scan-Profil, Prüfauftrag und Ergebnisse. Es läuft immer nur ein Scan
+oder eine Prüfung. Neue Fenster zeigen den laufenden Modus. Andere Fenster
+können zur laufenden Arbeit wechseln und sie mit „Stop“ abbrechen. Die Seitenleiste
+bleibt nutzbar. Das Schließen eines einzelnen Fensters lässt die Arbeit weiterlaufen.
+
 Worker und Paketgröße werden beim Öffnen für die Prüfung automatisch abgestimmt.
 Zum manuellen Einstellen „Automatisch abstimmen“ ausschalten.
 
@@ -215,7 +232,7 @@ entspricht `--recheck`. Die Vorschau zählt die tatsächlich zu prüfenden Berei
 und ihre Arbeitspakete. Jedes Paket bleibt innerhalb eines Bestandsbereichs.
 Erst wenn alle seine Pakete vorliegen, wird der Bereich verglichen und das
 Ergebnis gespeichert. Die Tabelle zeigt Abweichungen mit fehlenden und
-überzähligen Ziegeln. Die Prüfeinstellungen bleiben im Dialog.
+überzähligen Ziegeln. Die Ergebnisse bleiben nach einem Wechsel der Seitenleiste sichtbar, sobald man zur Prüfung zurückkehrt.
 
 Unter „Läufe“ stehen die neuesten Such- und Prüfläufe oben. Die Tabelle zeigt
 Start, Profil, Reihe, Bereich, Dauer in Minuten und Sekunden, Status und Art.
@@ -309,7 +326,7 @@ Beide Brute-Force-Wege prüfen zusätzlich innerhalb der langen Partnerschleifen
 Das Fortschritts-Add-on bestimmt aus der Schrittzahl jedes Arbeitspakets
 einen eigenen Abstand (Zweierpotenz, mindestens 256 Schritte). Es meldet
 höchstens 256 Zwischenstände je Paket und immer den Abschluss. Ein vollständig abgeschlossener Bereich zählt separat.
-Scan und Prüf-Sheet zeigen Phasen, Laufzeit, Suchfortschritt und erledigte Bereiche.
+Scan und Prüfung zeigen Phasen, Laufzeit, Suchfortschritt und erledigte Bereiche.
 Die Kreisreihe fasst je nach Breite mehrere Bereiche pro Kreis zusammen. Volle Kreise
 stehen für abgeschlossene, gedimmte für aktive und leere für geplante Bereiche.
 Bei mehreren Paketen zeigt die GUI den Fortschritt jedes aktiven Pakets mit seiner

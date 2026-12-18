@@ -43,6 +43,14 @@ private struct AppNavigationView: View {
     let viewModel: ScanViewModel
     let storeViewModel: StoreViewModel
     @State private var selection: AppDestination = .scan
+    @State private var mode: ScanMode
+    @State private var layout = ScanPaneLayout()
+
+    init(viewModel: ScanViewModel, storeViewModel: StoreViewModel) {
+        self.viewModel = viewModel
+        self.storeViewModel = storeViewModel
+        _mode = State(initialValue: storeViewModel.check?.viewModel.isRunning == true ? .check : .scan)
+    }
 
     var body: some View {
         NavigationSplitView(columnVisibility: .constant(.all)) {
@@ -57,9 +65,12 @@ private struct AppNavigationView: View {
         } detail: {
             switch selection {
             case .scan:
-                ScanView(viewModel: viewModel, storeViewModel: storeViewModel)
+                ScanView(viewModel: viewModel, storeViewModel: storeViewModel, mode: $mode, layout: $layout)
             case .series:
-                SeriesListView(viewModel: storeViewModel, profile: viewModel.profile)
+                SeriesListView(viewModel: storeViewModel, scan: viewModel) { series in
+                    mode.select(.check, scan: viewModel, storage: storeViewModel, series: series)
+                    if mode == .check && storeViewModel.check?.series.id == series.id { selection = .scan }
+                }
             case .runs:
                 RunsListView(viewModel: storeViewModel)
             case .bricks:
@@ -68,7 +79,13 @@ private struct AppNavigationView: View {
                 StatsView(viewModel: storeViewModel)
             }
         }
-        .onChange(of: storeViewModel.storeURL) { viewModel.storesResults = false }
+        .onChange(of: storeViewModel.store.map(ObjectIdentifier.init)) {
+            viewModel.storesResults = false
+            mode = .scan
+        }
+        .onChange(of: storeViewModel.check == nil) {
+            if storeViewModel.check == nil { mode = .scan }
+        }
         .frame(minWidth: 960, idealWidth: 1320, minHeight: 620, idealHeight: 960)
     }
 }

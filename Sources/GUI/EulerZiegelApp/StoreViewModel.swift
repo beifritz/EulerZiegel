@@ -18,6 +18,22 @@ final class StoreViewModel {
     private(set) var store: SQLiteStore?
     var storeURL: URL? { store?.url }
     private(set) var series: [SQLiteStore.Series] = []
+    private(set) var check: CheckRequest?
+    var checkableSeries: [SQLiteStore.Series] { series.filter { $0.ranges > 0 } }
+
+    /// Ohne Vorgabe bleibt die bisherige Auswahl erhalten. Ein Reihenwechsel beginnt neu.
+    @discardableResult
+    func selectCheck(_ requested: SQLiteStore.Series? = nil, scan: ScanViewModel) -> Bool {
+        guard !scan.isScanning else { return false }
+        if let check, requested == nil || requested == check.series { return true }
+        guard !isLoading, !isSaving, let selected = requested ?? checkableSeries.first,
+              selected.ranges > 0, series.contains(selected) else { return false }
+        let model = CheckViewModel(profile: scan.profile)
+        model.prepare(series: selected, storage: self)
+        check = CheckRequest(series: selected, viewModel: model)
+        return true
+    }
+
     /// Neueste Läufe zuerst.
     private(set) var runs: [SearchRun] = []
     private(set) var brickCount = 0
@@ -62,6 +78,7 @@ final class StoreViewModel {
     /// Gibt die Ablage und alle aus ihr geladenen Daten nach Abschluss laufender Zugriffe frei.
     func close() {
         guard !isSaving, !isLoading else { return }
+        check = nil
         store = nil
         series = []
         runs = []
@@ -111,7 +128,16 @@ final class StoreViewModel {
                 let store = try source()
                 return try (store, store.series(), Array(store.runs().reversed()), store.brickCount())
             }.value
+            if store !== snapshot.0 { check = nil }
             (store, series, runs, brickCount) = snapshot
+            if let current = check {
+                if let updated = series.first(where: { $0.id == current.series.id && $0.ranges > 0 }) {
+                    check = CheckRequest(series: updated, viewModel: current.viewModel)
+                    current.viewModel.prepare(series: updated, storage: self, reloadRanges: true)
+                } else {
+                    check = nil
+                }
+            }
             if lastStoreURL != snapshot.0.url {
                 lastStoreURL = snapshot.0.url
                 defaults?.set(snapshot.0.url, forKey: Self.lastStoreKey)
