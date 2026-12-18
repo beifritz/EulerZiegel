@@ -2,8 +2,9 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
-## [Unreleased]
+## [0.14.0] - 2026-12-19
 
+- [VI] Anwendung 0.14.0 (Build 20), Core 0.12.0 (Build 17) unverändert.
 - [VI] Scan und Prüfung teilen sich die dreigeteilte Scan-Ansicht. „Prüfen…“ unter
   „Reihen“ wählt die Reihe aus. Der Start erfolgt im Prüfmodus neben dem Prüfplan.
 - [VI] Alle Fenster teilen Prüfauftrag, Ergebnisse und Laufsperre. Navigation, Modus
