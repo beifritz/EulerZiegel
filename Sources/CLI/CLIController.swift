@@ -31,29 +31,31 @@ private actor CLIProgress {
         bricks.append(contentsOf: batch.bricks)
     }
 
+    /// Schreibt eine kompakte Fortschrittszeile, z. B.
+    /// `Suche 38 % | Bereiche 21/60 | Ziegel 959 | 3,009s`.
+    /// Die Phasenaufteilung der Laufzeit steht nur im Endblock.
     func status() {
         let phase = phaseProgress?.snapshot()
         let elapsed = phase?.elapsed ?? started.duration(to: .now)
-        var counts = "Ziegel: \(bricks.count.formatted(.number)) | Laufzeit: \(elapsed.formatted(RunDurationFormat.style))"
-        if let filterStatistics, let progress = FilterStatisticsText.progress(filterStatistics, for: path) {
-            counts += " | Filter: \(progress)"
-        }
-        var line: String
+        var parts: [String] = []
         if let phase {
-            let preparation = path.preparationPhase
-            let areas = "Bereiche: \(phase.completedRanges)/\(phase.totalRanges)"
             if phase.isPreparing {
-                line = "Vorbereitung (\(preparation)): \(RunDurationFormat.share(phase.preparationDuration, of: phase.elapsed)) | \(areas) | \(counts)"
-            } else if let duration = phase.searchDuration {
-                let fraction = phase.searchFraction.formatted(.percent.precision(.fractionLength(0)))
-                line = "\(path.searchPhase): \(fraction) | \(RunDurationFormat.share(duration, of: phase.elapsed)) | \(areas) | \(counts)"
+                parts.append("Vorbereitung (\(path.preparationPhase))")
+            } else if phase.searchDuration != nil {
+                parts.append("\(path.searchPhase) \(phase.searchFraction.formatted(.percent.precision(.fractionLength(0))))")
             } else {
-                line = "Vorbereitung | \(areas) | \(counts)"
+                parts.append("Vorbereitung")
             }
+            parts.append("Bereiche \(phase.completedRanges)/\(phase.totalRanges)")
         } else {
-            line = "Vorbereitung | \(counts)"
+            parts.append("Vorbereitung")
         }
-        writeError(line + "\n")
+        parts.append("Ziegel \(bricks.count.formatted(.number))")
+        parts.append(elapsed.formatted(RunDurationFormat.style))
+        if let filterStatistics, let progress = FilterStatisticsText.progress(filterStatistics, for: path) {
+            parts.append("Filter: \(progress)")
+        }
+        writeError(parts.joined(separator: " | ") + "\n")
     }
 
     /// Schreibt den Endblock: Ergebnis, Dauer, Angaben zur Ablage und eine Auswahl der Ziegel.
@@ -62,7 +64,8 @@ private actor CLIProgress {
     ///   - reason: Grund bei unvollständigem Ergebnis.
     ///   - footer: Zusätzliche Zeilen, z. B. Bestand und Bereichszeiten der Ablage.
     func finish(incomplete: Bool, reason: String = "abgebrochen", footer: [String] = []) {
-        let duration = phaseProgress?.snapshot().elapsed ?? started.duration(to: .now)
+        let phase = phaseProgress?.snapshot()
+        let duration = phase?.elapsed ?? started.duration(to: .now)
         let sorted = bricks.sorted()
         writeOutput(incomplete ? "\nErgebnis unvollständig (\(reason))\n" : "\nErgebnis vollständig\n")
         writeOutput("Euler-Bricks: \(sorted.count.formatted(.number))\n")
@@ -74,7 +77,11 @@ private actor CLIProgress {
         } else if let hint = FilterStatisticsText.unavailableHint(for: options.profile) {
             writeOutput("Filter: \(hint)\n")
         }
-        writeOutput("Dauer: \(duration.formatted(RunDurationFormat.style))\n")
+        var durationLine = "Dauer: \(duration.formatted(RunDurationFormat.style))"
+        if let phase {
+            durationLine += " | Vorbereitung (\(path.preparationPhase)): \(RunDurationFormat.share(phase.preparationDuration, of: phase.elapsed))"
+        }
+        writeOutput(durationLine + "\n")
         for line in footer { writeOutput(line + "\n") }
         writeBricks(sorted, all: options.showAll)
     }

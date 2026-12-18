@@ -22,8 +22,6 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 - Einmaliger Testabsturz „os_unfair_lock is corrupt“ (2026-12-17, Gesamtlauf parallel zu einem
   `xcodebuild` des Performance-Targets), Wiederholung 505/505 grün; bei erneutem Auftreten die
   Sperren in `EulerCore.Progress` und `AddOns.FilterCounter` prüfen. [CA]
-- `StoredScanTests/stop()` schlägt im Gesamtlauf gelegentlich fehl (kein Bereich vor Stop
-  abgelegt), isoliert grün; Test zeitunabhängig machen. [CA]
 - Filterstatistik grafisch darstellen.
 - Zusätzliche Eigenschaften oder Sortierungen zum Erkunden der Ziegel bei
   konkretem Bedarf auswählen.
@@ -32,8 +30,6 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
 ### CLI und Ausgabe
 
-- Kompakte Fortschrittszeile prüfen, etwa `Bereiche 3/12  Ziegel 1.204  0:42`.
-  ANSI und Cursorsteuerung bleiben zurückgestellt. [CA]
 - Für größere Ergebnismengen bereichsweise Ausgabe oder Export prüfen. GUI und
   CLI sammeln derzeit sämtliche Ziegel im Speicher; die öffentliche
   Bereichsfolge allein beseitigt diese Speichergrenze nicht.
@@ -43,8 +39,6 @@ Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 - Fortschrittsauswertung und Anzeige für CLI und GUI bei konkretem Bedarf
   weiterentwickeln; zusätzliche Core-Daten sind noch nicht festgelegt.
 - Signposts in Instruments sichtprüfen.
-- Entscheidung [VI]: `gaussian/direct` als Standard für Gauß oder beide Modi
-  gleichrangig behalten (`docs/Experimente/GaussDirektAuswertung.md`).
 - Optional: schnelleres Laufzeitniveau von Euklid SidePairs gezielt festhalten
   (Registerbelegung der Skalierschleife, siehe
   `docs/Experimente/EuclidSidePairsLaufzeitniveaus.md`). Bis dahin Euklid
@@ -156,6 +150,7 @@ ein neuer Suchweg kann später aus den Erkenntnissen entstehen.
 ## Zurückgestellt
 
 - GPU-Ansätze und Rechenzentrumsbetrieb.
+- CLI: Fortschrittszeile per ANSI/Cursorsteuerung an Ort und Stelle überschreiben. [CA]
 
 ## Zielbild [VI]
 

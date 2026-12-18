@@ -153,8 +153,10 @@ Bestand und Rechenzeit der Bereiche) und der sortierten, nummerierten Ziegellist
 ohne `--all` die ersten und letzten drei Ziegel, mit `--all` alle. Beim Prüflauf
 zeigt die Zeile „Lauf“ die tatsächlich geprüften Bereiche und die angepasste
 Bereichsgröße. Fortschritt, Ziegelzahl und Laufzeit stehen auf stderr und werden etwa
-sekündlich ausgegeben; jede Zeile zeigt die gerade aktive Phase. Prozentwerte zählen abgeschlossene
-Kantenbereiche, nicht die verbleibende Zeit. Ctrl-C bricht kooperativ ab, gibt empfangene Ergebnisse
+sekündlich als kompakte Zeile ausgegeben, z. B. `Suche 38 % | Bereiche 21/60 | Ziegel 959 | 3,009s`;
+jede Zeile zeigt die gerade aktive Phase. Prozentwerte zählen abgeschlossene
+Kantenbereiche, nicht die verbleibende Zeit. Die Zeile „Dauer“ im Endblock nennt
+zusätzlich Dauer und Anteil der Vorbereitung. Ctrl-C bricht kooperativ ab, gibt empfangene Ergebnisse
 als unvollständig aus und liefert Exitcode 130. Ungültige Argumente oder Profile
 liefern Exitcode 2.
 Mit `--progress off` entfallen die laufenden Fortschrittszeilen; die Abschlussdauer bleibt sichtbar.

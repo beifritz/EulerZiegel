@@ -216,10 +216,14 @@ struct StoredScanTests {
         model.profile.run.ranges = [.init(start: 1, end: 1_000_000)]
         model.scan(store: storage)
         let task = model.scanTask
-        let deadline = ContinuousClock.now + .seconds(5)
+        // `progress` entsteht erst, nachdem ein Bereich in SQLite abgelegt ist. Die Frist
+        // schützt nur vor Hängern; unter Last (Gesamtlauf) darf der erste Bereich dauern.
+        let deadline = ContinuousClock.now + .seconds(60)
         while model.isScanning && model.progress == nil && ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(5))
         }
+        try #require(model.isScanning && model.progress != nil,
+                     "Vor Stop muss mindestens ein Bereich abgelegt und der Scan noch aktiv sein")
         model.stop()
         await task?.value
         #expect(storage.runs.first?.status == .cancelled)

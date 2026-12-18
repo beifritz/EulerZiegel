@@ -2,6 +2,17 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
+## [Unreleased]
+
+- [VI] Entscheidung: `gaussian/direct` bleibt Standard für Gauß;
+  `gaussian/side-pairs` bleibt als Vergleichsweg erhalten.
+- [CA] Tests: `StoredScanTests/stop()` wartet bis zu 60 s statt 5 s auf den ersten
+  abgelegten Bereich und meldet ein Ausbleiben gesondert. Unter Last im Gesamtlauf lief
+  die kurze Frist ab, bevor ein Bereich in SQLite stand.
+- [CA] CLI: Kompakte Fortschrittszeile, z. B. `Suche 38 % | Bereiche 21/60 | Ziegel 959 | 3,009s`.
+  Die doppelte Laufzeit und der Phasenanteil entfallen in der laufenden Zeile; die Zeile
+  „Dauer“ im Endblock nennt dafür einmal Dauer und Anteil der Vorbereitung.
+
 ## [0.12.0] - 2026-12-18
 
 - [VI] Anwendung 0.12.0 (Build 17), Core 0.11.0 (Build 16).
