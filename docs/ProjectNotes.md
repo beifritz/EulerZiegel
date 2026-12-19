@@ -62,6 +62,65 @@ Rechenzeiten werden addiert. Bereits gespeicherte Prüfgrenzen bleiben erhalten.
    auch während einer einzelnen langen Kante prüfen. Kontroll- und Testlauf
    mit gleicher Pufferung und gleichen Fortschrittsmeldungen wiederholen.
 
+### Lange Läufe – Task-Priorität und CPU-Zeit [VI]
+
+**Ziel**
+
+Nach der Workerzeit und vor unabhängigen Fensterläufen ermitteln, mit welcher
+Einstellung der Mac beim Scannen und Prüfen für andere Arbeit gut nutzbar bleibt.
+Bis zum Abschluss des Versuchs steuern alle Fenster denselben Lauf.
+
+**Umfang**
+
+Für Liefertakt, Durchsatz, Restzeit und Kalibrierung zählt weiterhin die
+verstrichene Zeit ohne bestätigte Pausen. Wartezeiten auf CPU-Zuteilung
+gehören dazu. CPU-Zeit zunächst nur im Experiment erheben. Keine Änderungen
+an Profilen, Datenbankschema oder Voreinstellungen vor der Auswertung.
+
+**Vorgehen**
+
+1. Jeweils einen Scan oder eine Prüfung im Release-Build ausführen. Für vier
+   und zehn Worker jeweils `.userInitiated`, `.utility` und `.background`
+   vergleichen. Suchweg, Optionen, Paketgröße, Auswahl und Ausgangsbestand
+   konstant halten. Kalibrierwerte nach Priorität trennen.
+2. Jeden Fall mehrfach ohne Fremdlast und parallel zu demselben Xcode-Build
+   messen. Auch die Builddauer ohne Suche erfassen. Besonders zehn Worker
+   mit `.background` gegen vier mit `.userInitiated` vergleichen.
+3. In `ScanViewModel`, `CheckViewModel` und `RangeExecutor` angeforderte und
+   wirksame Priorität bis zu den Workern prüfen. Eine mögliche Anhebung
+   beim Warten auf `worker.value` mit Instruments untersuchen.
+4. Prozess-CPU-Zeit aus Benutzer- und Systemzeit über dasselbe aktive Intervall
+   wie die Laufzeit ermitteln. Den Quotienten als mittlere Zahl gleichzeitig
+   genutzter logischer Kerne ausweisen. GUI und Ablage zählen im selben Prozess
+   mit. Bei mehreren gleichzeitigen Läufen ist dieser Wert keinem einzelnen
+   Lauf eindeutig zuzuordnen. Keine Zeitabfragen in den Suchschleifen.
+
+**Prüfung**
+
+Gleiche Funde und Prüfergebnisse voraussetzen. Lieferabstände, Durchsatz,
+Builddauer, Bedienbarkeit von Xcode und App sowie Stop-Latenz gegenüberstellen.
+Hardware, Build, Streuung und Messgrenzen dokumentieren. Erst danach über
+einen Nebenhermodus entscheiden.
+
+### Bereichsreservierung und unabhängige Fenster [CA]
+
+**Ziel**
+
+Nach dem Prioritätsversuch mit SQLite mehrere eigenständige Clients simulieren.
+
+**Vorgehen**
+
+1. Für Scan und Prüfung festlegen, wie Clients Arbeit reservieren, bestätigen
+   und bei Pause, Stop, Absturz oder Verbindungsverlust wieder freigeben.
+   Reservierungen getrennt von dauerhaft bestätigter Abdeckung führen.
+2. Im Experiment jedem Fenster ein eigenes Profil, einen eigenen Auftrag
+   und eine eigene Laufsteuerung geben. Datenbank und rechnerbezogene
+   Kalibrierung gemeinsam nutzen. Mit drei Fenstern prüfen, dass Pause und
+   Stop nur den jeweiligen Lauf betreffen und keine Arbeit doppelt vergeben wird.
+3. Danach GUI und mehrere CLI-Prozesse gegen dieselbe SQLite-Datei testen.
+   Nach Ausfall eines Clients müssen offene Bereiche wieder verfügbar sein.
+   MariaDB bleibt bis zu einem stabilen Schema zurückgestellt.
+
 ### Laufzeitanalyse – Prognose vor dynamischer Paketvergabe absichern [VI]
 
 **Ziel**
@@ -88,16 +147,7 @@ einer anderen Größe und die Restzeit müssen separat überprüft werden.
    Einzelworker, Kernzahl und Überbelegung vergleichen. Kleinste Workerzahl
    nahe dem besten Durchsatz bevorzugen. Vorbereitung und Filterkosten
    getrennt betrachten.
-4. Für lange Scans und Prüfungen die Task-Priorität separat untersuchen [VI].
-   Bei zehn Workern `.userInitiated`, `.utility` und `.background` vergleichen.
-   Dieselbe Reihe mit vier Workern wiederholen. Auftrag und Paketgröße
-   konstant halten. Jeweils ohne Fremdlast und während eines reproduzierbaren
-   Xcode-Builds messen. Builddauer ohne Suche als Referenz erfassen.
-   Durchsatz, Reaktionsfähigkeit der Oberfläche und Stop-Latenz vergleichen.
-   In `ScanViewModel`, `CheckViewModel` und `RangeExecutor` die tatsächlich
-   wirksame Priorität prüfen, einschließlich möglicher Anhebung beim Warten
-   auf `worker.value`. Messwerte für die Kalibrierung nach Priorität trennen.
-5. Speicherung lokaler Erfahrungswerte zurückstellen. Bei Bedarf Hardware,
+4. Speicherung lokaler Erfahrungswerte zurückstellen. Bei Bedarf Hardware,
    Build, Suchweg, Optionen, Add-ons und Lage der Auswahl unterscheiden.
 
 ### GUI: „Dimensionen“ – gefundene Euler-Ziegel begreifbar machen [VI]

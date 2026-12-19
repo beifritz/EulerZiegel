@@ -2,6 +2,11 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
+## [Unreleased]
+
+- [VI] Gemeinsame Laufsteuerung mit drei Fenstern manuell geprüft. Die Bedienung funktioniert wie erwartet.
+- [VI] Den Vergleich von Task-Priorität und CPU-Zeit nach der Workerzeit und vor unabhängigen Fensterläufen eingeplant. Für den Liefertakt bleibt die aktive Laufzeit maßgeblich.
+
 ## [0.18.0] - 2026-12-19
 
 - [VI] Anwendung 0.18.0 (Build 26), Core 0.15.0 (Build 20).
