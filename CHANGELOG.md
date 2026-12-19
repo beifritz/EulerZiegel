@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Für jedes Experiment einen eigenen Ordner mit allen zugehörigen Dateien unter `docs/Experimente/` festgelegt.
+
 - [VI] Pause und Fortsetzen für Scan und Prüfung vorgesehen. Stop bleibt im CoreCockpit, der Start in der jeweiligen Ansicht.
 
 - [CA] Architekturcheck für Scan und Prüfung dokumentiert. Risiken bei parallelen Lesezugriffen, Laufabschluss und Teillieferungen priorisiert.

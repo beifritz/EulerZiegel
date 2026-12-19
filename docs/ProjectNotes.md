@@ -287,6 +287,13 @@ nur bis zum Beenden der App. Die CLI kann die Grundregel reproduzieren.
 
 ## Backlog
 
+### Experimentdokumentation
+
+- [VI] Altbestand unter `docs/Experimente/` nach der Ordnerregel in
+  [AGENTS.md](../AGENTS.md) migrieren. Zusammengehörige Dateien anhand der
+  Auswertungen und des Forschungslogs zuordnen. Verweise, relative Pfade in
+  Skripten und Aufrufbeispiele aktualisieren und anschließend prüfen.
+
 ### GUI
 
 - Einmaliger Testabsturz „os_unfair_lock is corrupt“ (2026-12-17, Gesamtlauf parallel zu einem

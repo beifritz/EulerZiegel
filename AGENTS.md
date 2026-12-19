@@ -71,6 +71,8 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
 
 ## Git und Versionierung
 - Regulär auf `develop` arbeiten.
+- Unter `docs/Experimente/` erhält jedes Experiment einen eigenen Ordner für
+  seine Dokumentation, Skripte und alle zugehörigen Dateien.
 - Für Experimente Ausgangsstand auf `develop` committen und `experiment/...` erstellen.
 - Erfolgreiche Experimente geprüft nach `develop` übernehmen und den Branch löschen.
 - Verworfene Experimente löschen oder bei weiterem Nutzen unter `archive/...` erhalten.
