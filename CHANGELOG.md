@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [CA] Architekturcheck für Scan und Prüfung dokumentiert. Risiken bei parallelen Lesezugriffen, Laufabschluss und Teillieferungen priorisiert.
+
 - [VI] Projektkontext für neue Chats und Agenten dokumentiert und als Einstieg in `AGENTS.md` verankert.
 - [VI] Vor der produktiven Integration der Workerzeit zuerst Laufsteuerung,
   Nebenläufigkeit und Zuständigkeit für die gepufferte Ablage prüfen.

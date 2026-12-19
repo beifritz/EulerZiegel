@@ -16,9 +16,9 @@ Er probiert die GUI selbst aus, auch in Debug und mit ungewöhnlichen
 Kombinationen wie einem Paket für zehn Worker oder 42 Workern auf zehn
 Kernen. Solche Fälle zeigen, wo Anzeige und tatsächliche Arbeit auseinanderfallen.
 
-Bei der Übergabe war der nächste vereinbarte Schritt ein Architekturcheck
-vor der Integration der Workerzeit. Die Zustimmung zum Check umfasst zunächst
-die Bestandsaufnahme. Für strukturelle Änderungen gilt die Abstimmung aus
+Der [Architekturcheck](Architekturcheck.md) beschreibt die Zuständigkeiten
+für Laufsteuerung und Ablage vor der Integration der Workerzeit.
+Für strukturelle Änderungen gilt die Abstimmung aus
 AGENTS.md. Eine Nebenfrage oder eine Idee im Gespräch ist noch kein Bauauftrag.
 
 ## Was als Ergebnis zählt
