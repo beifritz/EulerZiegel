@@ -15,6 +15,28 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
+### Workerzeit – Teillieferungen bis zur Ablage prüfen [VI]
+
+**Ziel**
+
+[Versuch zur Workerzeit](Experimente/Workerzeit.md) für beide Brute-Force-Wege
+auf einem Experiment-Branch bis zum Empfänger weiterführen. Den Liefertakt
+unabhängig von Paketgröße und Kalibrierung behandeln.
+
+**Vorgehen**
+
+1. Originalauftrag und abgeschlossenen Teilbereich auseinanderhalten. Pro
+   Worker nur vollständig berechnete a-Kanten liefern. Kein zusätzliches
+   Zählen beim Paketabschluss. Den Fortschritt je Originalauftrag führen.
+2. Tatsächlichen Stop während einer langen Kante, langsame Empfänger und
+   Fehler beim Schreiben mit einer temporären Datenbank testen. Nur bestätigte
+   Bereiche beim Neustart überspringen. Im Prüfmodus einen Bestandsbereich
+   erst nach vollständiger Abdeckung vergleichen.
+3. In Release bei vier und zehn Workern die Zeit bis zur sichtbaren Lieferung,
+   Wartezeiten, Speicherbedarf und Gesamtdauer mit und ohne SQLite messen.
+   Mehrere Wellen, kurze Reststücke und eine Kante länger als der Takt prüfen.
+   Erst danach über eine Integration entscheiden.
+
 ### Laufzeitanalyse – Prognose vor dynamischer Paketvergabe absichern [VI]
 
 **Ziel**
