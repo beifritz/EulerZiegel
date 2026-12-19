@@ -64,12 +64,7 @@ enum RangeExecutor {
     ///   - makeWorker: Bereitet die Bereichsfunktion für diesen Lauf vor.
     ///   - progress: Optionaler gemeinsam genutzter Fortschritt.
     ///   - signposter: Markiert Vorbereitung und Bereiche als Intervalle für Instruments.
-    /// - Returns: Bereichsergebnisse in Abschlussreihenfolge.
-    static func batches(_ configuration: EulerCore.Configuration, makeWorker: @escaping @Sendable () throws -> RangeWorker, progress: EulerCore.Progress? = nil, signposter: OSSignposter? = nil) -> AsyncThrowingStream<EulerCore.Batch, any Error> {
-        start(configuration, makeWorker: makeWorker, progress: progress, signposter: signposter).stream
-    }
-
-    /// Behält den Rechentask für direkten Abbruch auch während der Ergebnisverarbeitung.
+    /// - Returns: Bereichsergebnisse in Abschlussreihenfolge und Rechentask für den direkten Abbruch.
     static func start(_ configuration: EulerCore.Configuration, makeWorker: @escaping @Sendable () throws -> RangeWorker, progress: EulerCore.Progress? = nil, signposter: OSSignposter? = nil) -> (stream: AsyncThrowingStream<EulerCore.Batch, any Error>, task: Task<Void, Never>) {
         let (stream, continuation) = AsyncThrowingStream<EulerCore.Batch, any Error>.makeStream()
         let contract = configuration.contract

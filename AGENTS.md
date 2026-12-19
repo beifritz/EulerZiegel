@@ -23,6 +23,19 @@
 - Keine fachlich unabhängigen Änderungen ohne vorherige Abstimmung vornehmen.
 - Abgeschlossene Arbeiten und wichtige Entscheidungen im `CHANGELOG.md` festhalten.
 
+## Testpflege
+
+- Bei größeren Änderungen die betroffenen Tests und vor einem Meilenstein
+  die Testsuite auf überholte Annahmen, doppelte Fälle und wirkungslose
+  Prüfungen durchsehen.
+- Bei ausschließlich aus Tests aufgerufenem Code in `Sources/` zuerst den
+  produktiven Einstieg prüfen. Entbehrliche Umwege entfernen und reine
+  Testhilfen im Testtarget halten. Dokumentierte öffentliche APIs,
+  Vorschauen und Fehlerpfade bei der Bewertung berücksichtigen.
+- Vor dem Entfernen eines Tests prüfen, wo seine fachliche Aussage erhalten
+  bleibt. Fehlerhafte Erwartungen am aktuellen Vertrag überprüfen und
+  echte Regressionen im Produktivcode beheben.
+
 ## Projektordnung
 
 - Ordne Änderungen in Code, Tests, Profilen und Dokumentation fachlich ein.

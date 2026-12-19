@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Regelmäßige Testpflege bei größeren Änderungen und vor Meilensteinen in `AGENTS.md` festgehalten.
+- [CA] Den nur von Tests verwendeten Einstieg `RangeExecutor.batches` entfernt. Die Tests verwenden wie der Core `RangeExecutor.start`.
+- [CA] Doppelte Grenz- und Referenzprüfungen zusammengeführt. Der Worker-Test prüft zehn Pakete bei drei Workern auf vollständige Lieferung und die Parallelitätsgrenze.
+
 - [CA] Prüfpläne außerhalb des MainActors erstellen, überholte Eingaben verwerfen und die gelesene Auswahl für die automatische Abstimmung wiederverwenden.
 - [CA] Gespeicherte Scans und Prüfungen melden Fehler beim Laufabschluss zusammen mit der ursprünglichen Ursache. Ein später Stop erhält den bestätigten Erfolg.
 - [CA] SQLite-Zugriffe auf derselben Verbindung über vollständige Transaktionen und Statusänderungen hinweg gesperrt.

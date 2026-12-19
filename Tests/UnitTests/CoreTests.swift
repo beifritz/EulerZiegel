@@ -7,18 +7,10 @@ import Foundation
 import Testing
 @testable import EulerZiegelCore
 
-@Test func exactDiagonalsAtArithmeticBoundaries() throws {
-    let maximum = EulerCore.maximumEdge
-    let scale = maximum / 4
+@Test("Exakte Flächendiagonale nahe der maximalen Kantenlänge")
+func exactDiagonalsAtArithmeticBoundaries() {
+    let scale = EulerCore.maximumEdge / 4
     #expect(Side(3 * scale).perfectFaceDiagonal(with: Side(4 * scale)) == 5 * scale)
-    #expect(integerSquareRoot(UInt64.max) == 4_294_967_295)
-    let root: UInt64 = 4_000_000_000
-    #expect(perfectSquareRoot(root * root) == Int(root))
-    #expect(perfectSquareRoot(root * root - 1) == nil)
-    #expect(perfectSquareRoot(root * root + 1) == nil)
-    #expect(throws: EulerCore.Error.invalidEdgeRange(start: 1, end: maximum + 1)) {
-        try EulerCore.Configuration(from: 1, to: maximum + 1)
-    }
 }
 
 /// Sammelt Batches für Ergebnisvergleiche in den Tests.
@@ -141,7 +133,7 @@ struct CoreIntegrationTests {
     }
 
     @Test("Ungültige Grenzen werden geworfen statt einen Range-Trap auszulösen",
-          arguments: [(0, 10), (10, 1), (1, Int.max)])
+          arguments: [(0, 10), (10, 1), (1, EulerCore.maximumEdge + 1), (1, Int.max)])
     func invalidBounds(bounds: (Edge, Edge)) {
         #expect(throws: EulerCore.Error.invalidEdgeRange(start: bounds.0, end: bounds.1)) {
             try EulerCore.Configuration(from: bounds.0, to: bounds.1)
@@ -175,7 +167,7 @@ func streamingDoesNotWaitForGroup() async throws {
             return RangeResult(largestEdgeRange: range, bricks: [])
         }
     }
-    var iterator = RangeExecutor.batches(config, makeWorker: makeWorker).makeAsyncIterator()
+    var iterator = RangeExecutor.start(config, makeWorker: makeWorker).stream.makeAsyncIterator()
     let first = try await iterator.next()
     #expect(first?.edges == 2...2)
     await gate.release()
@@ -295,7 +287,7 @@ struct TripletScaleTests {
     }
 
     @Test("Ziegelsuche stimmt auch bei Untergrenzen mit Brute Force überein",
-          arguments: [(44, 240), (45, 240), (88, 480)])
+          arguments: [(1, 300), (44, 240), (45, 240), (88, 480)])
     func boundedBricks(bounds: (Edge, Edge)) throws {
         #expect(
             try Euclid.DirectSearch.buildBricks(aStart: bounds.0, aEnd: bounds.1).bricks.sorted()
@@ -326,38 +318,25 @@ struct SearchCountTests {
 
 @Suite("Euler-Ziegel")
 struct BrickTests {
-    @Test("Öffentlicher Initializer prüft Kantengrenzen")
+    @Test("Ungültige Kanten werden an jeder Position abgelehnt")
     func brickBounds() {
-        #expect(Brick(a: 44, b: 240, c: 117) == Brick(a: 240, b: 117, c: 44))
-        #expect(Brick(a: 0, b: 240, c: 117) == nil)
-        #expect(Brick(a: -44, b: 240, c: 117) == nil)
-        #expect(Brick(a: Int.min, b: Int.max, c: 1) == nil)
-        #expect(Brick(a: EulerCore.maximumEdge + 1, b: 240, c: 117) == nil)
-    }
-
-    @Test("Öffentlicher Initializer lehnt ungültige Ziegel ab")
-    func invalidBrick() {
+        for invalid in [Int.min, -44, 0, EulerCore.maximumEdge + 1, Int.max] {
+            #expect(Brick(a: invalid, b: 240, c: 117) == nil)
+            #expect(Brick(a: 240, b: invalid, c: 117) == nil)
+            #expect(Brick(a: 240, b: 117, c: invalid) == nil)
+        }
+        // Positive Kanten mit nur einer ganzzahligen Flächendiagonale.
         #expect(Brick(a: 4, b: 3, c: 1) == nil)
-        #expect(Brick(a: 240, b: 117, c: 0) == nil)
-        #expect(Brick(a: 240, b: 117, c: -44) == nil)
-        #expect(Brick(a: Int.min, b: 1, c: Int.max) == nil)
-        #expect(Brick(a: EulerCore.maximumEdge + 1, b: 117, c: 44) == nil)
     }
 
     @Test("Kanten werden kanonisch sortiert")
     func canonicalOrdering() throws {
         let brick = try #require(Brick(a: 44, b: 240, c: 117))
 
+        #expect(brick == Brick(a: 240, b: 117, c: 44))
         #expect(brick.a == 240)
         #expect(brick.b == 117)
         #expect(brick.c == 44)
-    }
-
-    @Test("Scan findet den kleinsten bekannten Euler-Ziegel")
-    func findsKnownEulerBrick() throws {
-        let bricks = try Euclid.DirectSearch.buildBricks(aStart: 1, aEnd: 300).bricks
-
-        #expect(bricks.contains(Brick(uncheckedA: 44, b: 117, c: 240)))
     }
 
     @Test("Brute Force findet den kleinsten bekannten Euler-Ziegel")
@@ -379,7 +358,7 @@ struct BrickTests {
 extension MathHelpersTests {
     @Test("Integer-Wurzel und Quadratprüfung bleiben an Grenzen exakt")
     func squareRootBoundaries() {
-        for root: UInt64 in [1, 2, 94_906_265, 100_000_000, 2_479_000_000, 3_037_000_499, 4_294_967_295] {
+        for root: UInt64 in [1, 2, 94_906_265, 100_000_000, 2_479_000_000, 3_037_000_499, 4_000_000_000, 4_294_967_295] {
             let square = root * root
             #expect(integerSquareRoot(square) == root)
             #expect(integerSquareRoot(square - 1) == root - 1)
