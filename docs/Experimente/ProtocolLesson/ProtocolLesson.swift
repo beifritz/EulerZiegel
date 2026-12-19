@@ -1,7 +1,7 @@
 // ProtocolLesson.swift
 // Lernbeispiel [VI]: Protokolle für Add-ons, Filter und Suchwege, vereinfacht nach EulerZiegel.
 // Nicht Teil eines Targets; eigenständig ausführen:
-//   swiftc -O -parse-as-library docs/Experimente/ProtocolLesson.swift -o /tmp/lesson && /tmp/lesson
+//   swiftc -O -parse-as-library docs/Experimente/ProtocolLesson/ProtocolLesson.swift -o /tmp/lesson && /tmp/lesson
 // Gemessen 2026-12-12 (n = 6.000): generisch ~0,026 s, existenziell (`any`, Filter zur Laufzeit gewählt) ~0,047 s.
 
 

@@ -1,7 +1,7 @@
 # Forschungslog
 
 Datierte Kurzeinträge zu Experimenten, Messungen und mathematischen Beobachtungen,
-neueste oben. Ausführliche Auswertungen und Skripte liegen unter `docs/Experimente/`;
+neueste oben. Ausführliche Auswertungen und Skripte stehen im [Experimentverzeichnis](Experimente/README.md).
 Codeänderungen und Entscheidungen stehen im [Changelog](../CHANGELOG.md), offene
 Aufgaben in den [ProjectNotes](ProjectNotes.md).
 
@@ -30,7 +30,7 @@ geprüft. Die Messung schließt das Zeichnen des Fensters nicht ein.
 
 ## 2026-12-19 – Workerzeit und erste Datenlieferung
 
-Im [optimierten Einzelversuch](Experimente/Workerzeit.md) lieferten vier
+Im [optimierten Einzelversuch](Experimente/Workerzeit/README.md) lieferten vier
 Brute-Force-Tasks bei großen Kanten im Sekundentakt 46 statt 4 Teilresultate
 direkt und 18 statt 4 mit SidePairs. Die längste Lieferpause direkt sank von
 rund 20,48 s auf höchstens 1,21 s. Die Gesamtdauer blieb im Direktversuch
@@ -47,7 +47,7 @@ einheitlichen Zeitansatz je Kante 53,47 bis 54,84 %. Bei individuell auf
 zehn Sekunden zugeschnittenen Paketen lag die mittlere Zielabweichung
 je Lauf mit vier Workern bei 0,20 bis 1,83 %, mit zehn bei 3,05 bis 6,56 %.
 Die Probe erfasste bereits alle Startpunkte. Mehrere Wellen und unbekannte
-Kantenlagen sind offen. [Messwerte und Aufruf](Experimente/PaketzeitKantenlage.md).
+Kantenlagen sind offen. [Messwerte und Aufruf](Experimente/PaketzeitKantenlage/README.md).
 
 ## 2026-12-19 – Kantenlage bei Brute Force, kurze Pakete
 
@@ -140,7 +140,7 @@ Euklid SidePairs mit Fortschritt bis 100 Mio. brauchte im Mittel 10,414 s
 mit dem gemeinsamen Hook und 10,796 s mit dem festen Meldeabstand im
 Suchweg. Je zwei Release-Läufe, kein belastbarer Geschwindigkeitsunterschied.
 Alle sechs Suchwege lieferten im Vorher-Nachher-Vergleich identische Listen.
-[Messwerte und Gegenproben](Experimente/EuclidFortschritt.md#folgeexperiment-am-18122026--meldebudget-im-hook)
+[Messwerte und Gegenproben](Experimente/EuclidFortschritt/README.md#folgeexperiment-am-18122026--meldebudget-im-hook)
 
 ## 2026-12-18 – Fortschrittsmeldungen bei Euklid SidePairs gebündelt
 
@@ -149,7 +149,7 @@ Auf zehn Kernen sank die mittlere Release-Laufzeit mit Fortschritt bis
 auf 11,105 s (je zwei Läufe). Der gemeinsame Fortschritt wird alle 65.536
 Paare aktualisiert, der Abbruch weiter alle 256 Paare geprüft.
 Alle Fundlisten und Tripelzahlen stimmten je Obergrenze überein.
-[Diagnose, Varianten und Messskript](Experimente/EuclidFortschritt.md)
+[Diagnose, Varianten und Messskript](Experimente/EuclidFortschritt/README.md)
 
 ## 2026-12-18 – Fortschrittskosten bei Euklid SidePairs [VI]
 
@@ -176,18 +176,18 @@ Auf zehn Kernen war Brute Force mit 500er-Paketen und zehn Workern in vier
 Fällen deutlich schneller als die Automatik mit zwei Paketen. Kleinere
 Pakete verteuerten Euklid SidePairs, Gauß direkt profitierte leicht.
 Alle 144 Release-Läufe lieferten je Auswahl gleiche Ziegellisten.
-[Messwerte und Skript](Experimente/Laufabstimmung.md)
+[Messwerte und Skript](Experimente/Laufabstimmung/README.md)
 
 ## 2026-12-17 – Dynamische Unterkante bei Brute Force
 
 Die allgemeine Schranke spart in drei Release-Reihen direkt rund 2 % und
 bei SidePairs rund 15 % Zeit. Die strengere Schranke für ungerade Kanten
 spart zusätzliche Kandidaten, liefert aber keinen konsistenten Zeitvorteil
-gegenüber der allgemeinen Schranke. [Messwerte und Prüfung](Experimente/UnterkanteBruteForce.md)
+gegenüber der allgemeinen Schranke. [Messwerte und Prüfung](Experimente/UnterkanteBruteForce/README.md)
 
 ## 2026-12-17 – Kleine Diagonalabstände bis zur Core-Grenze
 
-- [Vollständige Suche für Abstände 1 bis 14](Experimente/Diagonalabstaende.md)
+- [Vollständige Suche für Abstände 1 bis 14](Experimente/Diagonalabstaende/README.md)
   bis zur größten Kante 3.037.000.499. Sechs Treffer bei fünf primitiven
   Ziegeln. Für c treten 3, 4, 5, 11 und 14 auf, für b nur 12.
 - Bei ungeradem a sind Abstände mit Rest 4 modulo 8 allgemein ausgeschlossen.
@@ -196,7 +196,7 @@ gegenüber der allgemeinen Schranke. [Messwerte und Prüfung](Experimente/Unterk
 ## 2026-12-17 – Teilbarkeit der dritten Fläche durch 120
 
 - Bei zwei primitiven Flächen ist der ggT der beiden geraden Kanten immer
-  durch 120 teilbar. Der [Beweis](Experimente/LegPairFlaechen.md#beweis-der-teilbarkeit-durch-120)
+  durch 120 teilbar. Der [Beweis](Experimente/LegPairFlaechen/README.md#beweis-der-teilbarkeit-durch-120)
   nutzt die gemeinsame ungerade Kante und Quadratreste modulo 16, 3 und 5.
 - Gegenprobe mit `Daten/dev.sqlite` (7.045 Ziegel, 16 passende Fälle).
   Der ggT der 16 Faktoren ist 120. Damit ist kein größerer gemeinsamer
@@ -213,7 +213,7 @@ gegenüber der allgemeinen Schranke. [Messwerte und Prüfung](Experimente/Unterk
   also h = 4. In einem primitiven Ziegel gilt das für jedes gerade Kantenpaar,
   weil jede gerade Kante mit der ungeraden ein pythagoräisches Paar bildet.
   Bei (240, 117, 44) ist die Grenze für c mit d = 244 exakt erreicht.
-- [Skript](Experimente/dynamische-unterkante.py) mit `Daten/dev.sqlite` als Argument.
+- [Skript](Experimente/DynamischeUnterkante/dynamische-unterkante.py) mit `Daten/dev.sqlite` als Argument.
   Geprüft wurden beide Partner der 7.045 Ziegel sowie alle ganzzahligen Flächenpaare
   bis a = 2.000. Kleinste beobachtete Abstände für c bei geradem a und ungeradem c,
   ungeradem a sowie zwei geraden Kanten sind 3, 14 und 4. Die ersten beiden
@@ -231,7 +231,7 @@ gegenüber der allgemeinen Schranke. [Messwerte und Prüfung](Experimente/Unterk
   primitive und 19.597 skalierte Paare. 4.541 primitive Grundformen kommen
   bei mehreren Ziegeln vor.
 - Bei 16 Ziegeln sind zwei Flächen primitiv. Der ggT der 16 übrigen
-  Skalierungsfaktoren beträgt 120. [Auswertung und Skript](Experimente/LegPairFlaechen.md)
+  Skalierungsfaktoren beträgt 120. [Auswertung und Skript](Experimente/LegPairFlaechen/README.md)
 
 
 ## 2026-12-15 – Brute Force direkt und Universal-Archiv für 0.7.0
@@ -250,14 +250,14 @@ gegenüber der allgemeinen Schranke. [Messwerte und Prüfung](Experimente/Unterk
 
 - 430 Unit-Tests grün. Dieselben 144 CLI-Aufrufe ergaben 53 von 1.484 Testtreffern
   ohne CLI-Treffer. Die vier identifizierten Stellen sind entfallen.
-  [Kontrolllauf](Experimente/CoverageZweige.md).
+  [Kontrolllauf](Experimente/CoverageZweige/README.md).
 
 ## 2026-12-15 – Coverage der Unit-Tests und der CLI
 
 - Stand 380329b, 429 Unit-Tests grün. Zwei Durchläufe mit je 144 CLI-Aufrufen
   ergaben dieselben 67 von 1.499 durch Tests erreichten Quellpositionen ohne
   CLI-Treffer. Die Aufruferprüfung ergab vier interne Kandidaten.
-  [Auswertung und Skript](Experimente/CoverageZweige.md).
+  [Auswertung und Skript](Experimente/CoverageZweige/README.md).
 
 ## 2026-12-15 – Vorabbelegung der Seitenpaarlisten
 
@@ -307,7 +307,7 @@ gegenüber der allgemeinen Schranke. [Messwerte und Prüfung](Experimente/Unterk
 ## 2026-12-15 – Euklid SidePairs nach einzelnen Add-ons
 
 - `v0.5.0` (93fc91e, eigener Worktree) gegen `develop` (18be566), jeweils
-  `EulerZiegelCLI (Release)`. `docs/Experimente/ab-messung.py`, fünf Läufe je Seite
+  `EulerZiegelCLI (Release)`. `docs/Experimente/EuclidAddOnVergleich/ab-messung.py`, fünf Läufe je Seite
   in wechselnder Reihenfolge, `--algo euclid --mode side-pairs --ranges 1-10000000
   --workers 1`, Bereichsgröße 100.000, Reservierung 0. Die Wrapper starteten jede
   CLI mit `/usr/bin/time -l`. Median der CLI-Dauer und relative Änderung der
@@ -499,7 +499,7 @@ gegenüber der allgemeinen Schranke. [Messwerte und Prüfung](Experimente/Unterk
 - Wiederaufnahme braucht die globale Untergrenze: Für `1...240` liegt `(240, 117, 44)`
   im Bereich `200...240`, ein eigener Suchvertrag `200...240` fände ihn nicht.
 - SQLite-Prototyp bis 100.000: 65 primitive Ziegel, Datei 32.768 Byte.
-- Auswertung: [DatenspeicherungStand](Experimente/DatenspeicherungStand.md).
+- Auswertung: [DatenspeicherungStand](Experimente/Datenspeicherung/README.md).
 
 ## 2026-12-14 – Laufzeitniveaus Euklid SidePairs
 
@@ -507,7 +507,7 @@ gegenüber der allgemeinen Schranke. [Messwerte und Prüfung](Experimente/Unterk
   ohne Änderung am Suchcode. Ursache: Registerbelegung der äußeren Skalierschleife;
   `@inline`-Attribute ändern das Niveau nicht.
 - Folgerung: Euklid SidePairs nur vorher/nachher unter gleichen Bedingungen vergleichen.
-- Auswertung: [EuclidSidePairsLaufzeitniveaus](Experimente/EuclidSidePairsLaufzeitniveaus.md).
+- Auswertung: [EuclidSidePairsLaufzeitniveaus](Experimente/EuclidSidePairsLaufzeitniveaus/README.md).
 
 ## 2026-12-13 – Optionen als Typen (`experiment/addon-modules`)
 
@@ -515,33 +515,33 @@ gegenüber der allgemeinen Schranke. [Messwerte und Prüfung](Experimente/Unterk
   Varianten liefern bis 10 Mio. 180.953 Ziegel und 26.809.924 Tripel.
 - Euklid `mn-step` ohne messbaren Vorteil; `berggren` bei SidePairs langsamer
   (+11 % im Performance-Schema, +28 % bis 10 Mio.).
-- Auswertung: [AddonModulesAuswertung](Experimente/AddonModulesAuswertung.md).
+- Auswertung: [AddonModulesAuswertung](Experimente/AddonModules/README.md).
 
 ## 2026-12-12 – Gauß ohne Seitenpaartabelle (`experiment/gauss-direct`)
 
 - `gaussian/direct` liefert dieselben Ziegel wie `gaussian/side-pairs`, ist schneller
   und braucht bis 100 Mio. 62 % weniger Speicher (318 statt 842 MB).
-- Auswertung: [GaussDirektAuswertung](Experimente/GaussDirektAuswertung.md).
+- Auswertung: [GaussDirektAuswertung](Experimente/GaussDirekt/README.md).
 
 ## 2026-12-12 – Generisch gegen existenziell (Lernbeispiel)
 
 - Vereinfachtes Modell, n = 6.000: generisch ≈ 0,026 s, mit `any` und Laufzeitwahl
   ≈ 0,047 s. Grundlage der Regel „keine Existentials in inneren Schleifen“.
-- Beispiele: [ProtocolLesson.swift](Experimente/ProtocolLesson.swift),
-  [CapabilityLesson.swift](Experimente/CapabilityLesson.swift).
+- Beispiele: [ProtocolLesson.swift](Experimente/ProtocolLesson/ProtocolLesson.swift),
+  [CapabilityLesson.swift](Experimente/ProtocolLesson/CapabilityLesson.swift).
 
 ## 2026-12-11 – Add-ons über Hooks (`experiment/addons`)
 
 - Add-ons als Hook-Typen mit eigener Spezialisierung ohne Add-ons (`NoHooks`);
   Filterstatistik kostet etwa das 2,5-Fache der Laufzeit und bekommt eine eigene
   Spezialisierung.
-- Auswertung: [AddonsAuswertung](Experimente/AddonsAuswertung.md).
+- Auswertung: [AddonsAuswertung](Experimente/Addons/README.md).
 
 ## 2026-12-10 – Flächenerzeuger primitiver Ziegel (Gauß)
 
 - Jede Fläche als `k · w²` mit primitivem Gaußschen Erzeuger `w`; einige Erzeuger
   (z. B. `22+17i`, `59+40i`, `88+7i`) treten gehäuft auf. Grundlinie nach
   Erzeugernorm noch nicht gewichtet.
-- Auswertung: [GaussAuswertung](Experimente/GaussAuswertung.md), Programme
-  [GaussAuswertung.swift](Experimente/GaussAuswertung.swift) und
-  [GaussMessung.swift](Experimente/GaussMessung.swift).
+- Auswertung: [GaussAuswertung](Experimente/Gauss/README.md), Programme
+  [GaussAuswertung.swift](Experimente/Gauss/GaussAuswertung.swift) und
+  [GaussMessung.swift](Experimente/Gauss/GaussMessung.swift).

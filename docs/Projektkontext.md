@@ -71,7 +71,7 @@ bleibt als Ziel erhalten, ungefähr gleiche **Arbeit** zu verteilen.
 Bei Brute Force wächst der Aufwand häufig mit a. Die Summe der a-Werte eines
 Intervalls war bei langen Paketen an bekannten Startpunkten ein guter
 Anhaltspunkt. Bei kurzen Paketen oder anderen Suchwegen kann der Zusammenhang
-anders aussehen. Die [Messung zur Kantenlage](Experimente/PaketzeitKantenlage.md)
+anders aussehen. Die [Messung zur Kantenlage](Experimente/PaketzeitKantenlage/README.md)
 belegt keine allgemeingültige Formel. Insbesondere können kleinere Pakete
 bei Euklid wiederholtes Durchlaufen vorbereiteter Daten verursachen.
 
@@ -91,7 +91,7 @@ Kerne tatsächlich rechnen.
 ## Workerzeit und die Analogie zur Blockverwaltung
 
 [VI]s Ausgangsfrage war, wann endlich Daten ankommen. „Workerzeit“ meint
-hier den gewünschten Liefertakt. Im [ersten Versuch](Experimente/Workerzeit.md)
+hier den gewünschten Liefertakt. Im [ersten Versuch](Experimente/Workerzeit/README.md)
 signalisiert ein externer Taktgeber den Lieferwunsch. Jeder Worker merkt sich
 die Generation selbst und beendet zuerst seine aktuelle a-Kante. Eine teure
 Einzelkante kann den Takt überschreiten. Bei Euklid belegt eine teilweise

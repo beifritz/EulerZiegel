@@ -8,6 +8,8 @@ Ich verbinde meine Freude an Mathematik und Programmierung mit dem Entdecken. Zi
 
 ## Überblick
 
+Das [Experimentverzeichnis](docs/Experimente/README.md) führt zu den Auswertungen und Messskripten.
+
 - Kommandozeile und einfache SwiftUI-Oberfläche mit gemeinsamen JSON-Laufprofilen.
 - Trennung von Berechnung, Datenmodell und Darstellung.
 - Iteratives Vorgehen: erst lauffähig, dann gezielt optimieren.
@@ -119,7 +121,7 @@ Spalte `primitiv`. Die Tripelzahl zählt auf allen Wegen nur Seitenpaare ohne Ka
 Optionen verändern nie die gefundenen Ziegel, nur den Weg dorthin. Eine Option,
 die der Suchweg nicht kennt, ist ein Fehler. `gaussian/direct` braucht weniger
 Speicher und ist schneller als `gaussian/side-pairs` (siehe
-`docs/Experimente/GaussDirektAuswertung.md`).
+[Auswertung zu Gauß direkt](docs/Experimente/GaussDirekt/README.md)).
 
 Alle sechs Suchwege unterstützen mehrere Worker und Teilbereiche. Die CLI gibt
 die Sucheinstellungen vor dem Start und in der Abschlussübersicht aus.

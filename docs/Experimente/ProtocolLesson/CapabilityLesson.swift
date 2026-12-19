@@ -1,7 +1,7 @@
 // CapabilityLesson.swift
 // Lernbeispiel [VI]: Fähigkeiten eines Suchwegs als Protokolle statt als Tabelle.
 // Nicht Teil eines Targets; eigenständig ausführen:
-//   swiftc -parse-as-library docs/Experimente/CapabilityLesson.swift -o /tmp/capabilities && /tmp/capabilities
+//   swiftc -parse-as-library docs/Experimente/ProtocolLesson/CapabilityLesson.swift -o /tmp/capabilities && /tmp/capabilities
 // Kernaussage: Eine Eigenheit wie "gaussian/direct hat keine Seitenpaartabelle, also ist
 // sidePairCapacity wirkungslos" folgt aus der fehlenden Konformität zu `UsesSidePairTable`;
 // `reserveRows(GaussianDirect.self, …)` scheitert bereits beim Kompilieren.

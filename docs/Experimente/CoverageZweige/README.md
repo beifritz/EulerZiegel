@@ -64,7 +64,7 @@ CLI-Gegenstück. Dateien außerhalb des Test-Targets gehen nicht in den Vergleic
 2. Im Projektstamm mit Python ab 3.9 den eigenen Xcode-Buildordner angeben.
 
 ```sh
-python3 docs/Experimente/coverage-zweige.py "$HOME/Library/Developer/Xcode/DerivedData/EulerZiegel-<Kennung>/Build"
+python3 docs/Experimente/CoverageZweige/coverage-zweige.py "$HOME/Library/Developer/Xcode/DerivedData/EulerZiegel-<Kennung>/Build"
 ```
 
 Bei mehreren Profilen den Pfad zur passenden `Coverage.profdata` als zweites

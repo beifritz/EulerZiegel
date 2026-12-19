@@ -17,7 +17,7 @@ Er verändert weder das Xcode-Projekt noch die Datenbank.
 wd=$(mktemp -d)
 swiftc -module-cache-path "$wd/cache" -O -whole-module-optimization -swift-version 6 \
   -parse-as-library $(git ls-files 'Sources/Core/*.swift') \
-  docs/Experimente/Workerzeit.swift -o "$wd/workerzeit"
+  docs/Experimente/Workerzeit/Workerzeit.swift -o "$wd/workerzeit"
 "$wd/workerzeit" --check
 "$wd/workerzeit" --small --live
 "$wd/workerzeit" --small

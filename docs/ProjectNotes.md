@@ -5,7 +5,7 @@ nach Themen, am Ende das Zielbild als Referenz.
 
 - Erledigtes und Entscheidungen: [Changelog](../CHANGELOG.md)
 - Experimente, Messungen und mathematische Beobachtungen:
-  [Forschungslog](Forschungslog.md), ausführlich unter `docs/Experimente/`
+  [Forschungslog](Forschungslog.md), ausführlich im [Experimentverzeichnis](Experimente/README.md)
 - Arbeitsregeln: [AGENTS.md](../AGENTS.md), Nutzung und API: [README.md](../README.md),
   Begriffe: [Glossar](Glossar.md)
 
@@ -113,7 +113,7 @@ einer anderen Größe und die Restzeit müssen separat überprüft werden.
 
 **Vorgehen**
 
-1. [Versuch zur Kantenlage](Experimente/PaketzeitKantenlage.md) auf mehrere
+1. [Versuch zur Kantenlage](Experimente/PaketzeitKantenlage/README.md) auf mehrere
    aufeinanderfolgende Paketwellen ausweiten. Im Release-Build Probe und
    Test räumlich trennen, auch bei Lücken und kurzen Reststücken. Die
    Workerzahl innerhalb eines Vergleichs konstant halten. Bei SidePairs
@@ -278,13 +278,6 @@ nur bis zum Beenden der App. Die CLI kann die Grundregel reproduzieren.
 
 ## Backlog
 
-### Experimentdokumentation
-
-- [VI] Altbestand unter `docs/Experimente/` nach der Ordnerregel in
-  [AGENTS.md](../AGENTS.md) migrieren. Zusammengehörige Dateien anhand der
-  Auswertungen und des Forschungslogs zuordnen. Verweise, relative Pfade in
-  Skripten und Aufrufbeispiele aktualisieren und anschließend prüfen.
-
 ### GUI
 
 - Einmaliger Testabsturz „os_unfair_lock is corrupt“ (2026-12-17, Gesamtlauf parallel zu einem
@@ -313,7 +306,7 @@ nur bis zum Beenden der App. Die CLI kann die Grundregel reproduzieren.
   `su <Admin>` und `sudo xcrun xctrace record … --signposts on` wiederholen und auswerten.
 - Optional: schnelleres Laufzeitniveau von Euklid SidePairs gezielt festhalten
   (Registerbelegung der Skalierschleife, siehe
-  `docs/Experimente/EuclidSidePairsLaufzeitniveaus.md`). Bis dahin Euklid
+  `docs/Experimente/EuclidSidePairsLaufzeitniveaus/README.md`). Bis dahin Euklid
   SidePairs nur vorher/nachher unter gleichen Bedingungen vergleichen.
 
 ### Daten und Speicherung
@@ -332,12 +325,12 @@ nur bis zum Beenden der App. Die CLI kann die Grundregel reproduzieren.
 
 ### Mathematik und Forschung
 
-- [Kleine Diagonalabstände](Experimente/Diagonalabstaende.md) ohne obere
+- [Kleine Diagonalabstände](Experimente/Diagonalabstaende/README.md) ohne obere
   Suchgrenze untersuchen. Für gerades `a` und ungeraden Partner bleibt Abstand 1
   offen, für ungerades `a` bleiben 2, 6, 8 und 10. Allgemeine Beweise oder
   Gegenbeispiele für beide Partnerrollen suchen. [CA]
 - Gauß-Erzeuger (`Brick.gaussianFaceGenerators` im Test-Target, erste Beobachtungen in
-  `docs/Experimente/GaussAuswertung.md`): faire, nach Erzeugernorm gewichtete
+  `docs/Experimente/Gauss/README.md`): faire, nach Erzeugernorm gewichtete
   Grundlinie; gehäufte Erzeuger wie `22+17i` mit bekannten Ziegelfamilien
   abgleichen; Nutzung für GUI und Speicherung.
 - Zählreihen primitiver Ziegel bis zur größten Kante X aufbauen; daraus
@@ -364,7 +357,7 @@ auf eine gemeinsame Fläche bringen, ohne jeden Vektor auf Länge eins zu teilen
 
 **Voraussetzungen**
 
-Mit einem Ziegel und Papier beginnen. Danach die [Flächenanalyse](Experimente/LegPairFlaechen.md)
+Mit einem Ziegel und Papier beginnen. Danach die [Flächenanalyse](Experimente/LegPairFlaechen/README.md)
 und die primitiven Ziegel aus `Daten/dev.sqlite` als Vergleichsbestand verwenden.
 Begriffe wie projektive Koordinaten, rationale Trigonometrie und gaußsche
 ganze Zahlen jeweils am Beispiel erklären, sobald sie eine Frage beantworten.

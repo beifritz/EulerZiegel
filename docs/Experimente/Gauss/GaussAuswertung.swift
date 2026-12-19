@@ -4,7 +4,7 @@
 //
 // Bau und Lauf aus dem Repository-Wurzelverzeichnis:
 //   mkdir -p /tmp/gauss-auswertung
-//   cp docs/Experimente/GaussAuswertung.swift /tmp/gauss-auswertung/main.swift
+//   cp docs/Experimente/Gauss/GaussAuswertung.swift /tmp/gauss-auswertung/main.swift
 //   grep -v '@testable import' Tests/UnitTests/GaussianAnalysis.swift > /tmp/gauss-auswertung/analyse.swift
 //   swiftc -O -module-name EulerZiegelCore $(find Sources/Core -name '*.swift') \
 //       /tmp/gauss-auswertung/analyse.swift /tmp/gauss-auswertung/main.swift -o /tmp/gauss-auswertung/auswertung

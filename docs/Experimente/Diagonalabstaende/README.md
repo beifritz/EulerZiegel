@@ -10,12 +10,12 @@ Die Suche umfasst alle primitiven Ziegel bis a = 3.037.000.499
 ## Reproduktion
 
 ```sh
-python3 docs/Experimente/dynamische-unterkante.py Daten/dev.sqlite --abstaende
+python3 docs/Experimente/DynamischeUnterkante/dynamische-unterkante.py Daten/dev.sqlite --abstaende
 ```
 
 Die Datenbank wird nur lesend zum Vergleich benutzt. Der Vergleichsbestand vom
 17.12.2026 umfasst 7.045 verschiedene Ziegel mit größter Kante 3.036.602.976.
-Die Schranken 1, 2 und 4 sind im [Forschungslog](../Forschungslog.md#2026-12-17--dynamische-unterkante-für-flächenpaare) begründet.
+Die Schranken 1, 2 und 4 sind im [Forschungslog](../../Forschungslog.md#2026-12-17--dynamische-unterkante-für-flächenpaare) begründet.
 
 ## Allgemeine Ausschlüsse
 

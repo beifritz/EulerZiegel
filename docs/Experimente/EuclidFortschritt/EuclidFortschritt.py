@@ -1,4 +1,4 @@
-"""Aufruf: python3 docs/Experimente/EuclidFortschritt.py CLI Messordner Kennung"""
+"""Aufruf: python3 docs/Experimente/EuclidFortschritt/EuclidFortschritt.py CLI Messordner Kennung"""
 import hashlib
 import pathlib
 import re

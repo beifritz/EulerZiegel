@@ -11,7 +11,7 @@ Das [Skript](legpair-flaechen.py) öffnet die Ablage nur lesend. Aufruf im
 Projektverzeichnis mit Python ab 3.9
 
 ```sh
-python3 docs/Experimente/legpair-flaechen.py Daten/dev.sqlite
+python3 docs/Experimente/LegPairFlaechen/legpair-flaechen.py Daten/dev.sqlite
 ```
 
 Für jedes Paar ist der ggT der beiden Kanten der Skalierungsfaktor. Die Division

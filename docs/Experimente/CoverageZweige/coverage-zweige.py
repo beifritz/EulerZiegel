@@ -1,7 +1,7 @@
 """Vergleicht ausgeführte Swift-Regionen der Unit-Tests und echter CLI-Prozesse.
 
 Nach der Testaktion des Schemas EulerZiegelCLI im Projektstamm aufrufen:
-python3 docs/Experimente/coverage-zweige.py <DerivedData-Projekt>/Build
+python3 docs/Experimente/CoverageZweige/coverage-zweige.py <DerivedData-Projekt>/Build
 Optional als zweites Argument die Coverage.profdata der Testaktion angeben.
 """
 import itertools

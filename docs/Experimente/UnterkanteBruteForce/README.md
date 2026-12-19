@@ -52,7 +52,7 @@ Die einfache Basis wird für beide Wege übernommen.
    `let h = a & 1 == 1 ? 2 : 1` setzen und als Wurzelargument
    `UInt64(h * (2 * a + h) - 1)` verwenden. Für die ursprüngliche Basis
    denselben Ausdruck mit konstantem `h = 1` verwenden.
-3. `python3 docs/Experimente/unterkante-vergleich.py ref/eulerziegel basis/eulerziegel paritaet/eulerziegel`
+3. `python3 docs/Experimente/UnterkanteBruteForce/unterkante-vergleich.py ref/eulerziegel basis/eulerziegel paritaet/eulerziegel`
    mit den jeweiligen Binärpfaden ausführen. Das Skript vergleicht vor der
    Messung alle sechs Suchwege und bei Brute Force alle vier Filterkombinationen.
    Es prüft leere Intervalle, den Grenztreffer bei 240 mit Mindestkante 44

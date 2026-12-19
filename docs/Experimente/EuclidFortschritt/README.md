@@ -8,9 +8,9 @@ macOS 27.2.1. Die Läufe verwenden keine Datenbank. Das
 Eine vor und nach dem Umbau identische Referenzablage für die Listen verwenden.
 
 ```sh
-python3 docs/Experimente/EuclidFortschritt.py /Pfad/zur/Release-CLI/eulerziegel /tmp/ez-vergleich vorher
+python3 docs/Experimente/EuclidFortschritt/EuclidFortschritt.py /Pfad/zur/Release-CLI/eulerziegel /tmp/ez-vergleich vorher
 # Nach dem Umbau die CLI in Release neu bauen.
-python3 docs/Experimente/EuclidFortschritt.py /Pfad/zur/Release-CLI/eulerziegel /tmp/ez-vergleich nachher
+python3 docs/Experimente/EuclidFortschritt/EuclidFortschritt.py /Pfad/zur/Release-CLI/eulerziegel /tmp/ez-vergleich nachher
 ```
 
 Der Hauptvergleich nutzt `Profiles/Misc/100mil-Release.json --tune`, Generator
@@ -70,7 +70,7 @@ C wählt dieselben Zeitpunkte wie B. Der Aufruf von `reportStep` alle 256
 Paare bleibt mit `@inline(never)` außerhalb des eingebetteten Schleifencodes.
 In der untersuchten Release-Binärdatei zeigt `otool -tvV` Aufrufe für die
 Laufzeit-Hooks, keinen Aufruf der NoHooks-Spezialisierung. Die beobachteten
-[Laufzeitniveaus](EuclidSidePairsLaufzeitniveaus.md) sind ein Grund, die
+[Laufzeitniveaus](../EuclidSidePairsLaufzeitniveaus/README.md) sind ein Grund, die
 Variante bei Compilerwechsel erneut zu messen.
 
 Bei eingeschaltetem Fortschritt entfielen im Ausgangsstand 1,204 und 1,173 s

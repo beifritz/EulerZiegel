@@ -16,7 +16,7 @@ Reihenfolge. Gemessen wird „Dauer“ der CLI in Millisekunden. Vollständige
 sortierte Ziegellisten müssen für dieselbe Auswahl in allen Läufen übereinstimmen.
 
 ```sh
-python3 docs/Experimente/Laufabstimmung.py /Pfad/zur/Release-CLI/eulerziegel
+python3 docs/Experimente/Laufabstimmung/Laufabstimmung.py /Pfad/zur/Release-CLI/eulerziegel
 ```
 
 Die festen Workerzahlen beziehen sich auf diesen Zehnkernrechner. Andere

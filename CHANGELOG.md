@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] 27 Dateien in eigene Experimentordner überführt, die [Übersicht](docs/Experimente/README.md) ergänzt und Verweise einschließlich historischer Pfade aktualisiert.
+
 - [VI] Regelmäßige Testpflege bei größeren Änderungen und vor Meilensteinen in `AGENTS.md` festgehalten.
 - [CA] Den nur von Tests verwendeten Einstieg `RangeExecutor.batches` entfernt. Die Tests verwenden wie der Core `RangeExecutor.start`.
 - [CA] Doppelte Grenz- und Referenzprüfungen zusammengeführt. Der Worker-Test prüft zehn Pakete bei drei Workern auf vollständige Lieferung und die Parallelitätsgrenze.
@@ -136,7 +138,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 - [CA] Core: Das Fortschritts-Add-on begrenzt alle Suchwege auf höchstens
   256 Zwischenmeldungen je Arbeitspaket plus Abschluss. Die Sonderregel
   in Euklid SidePairs entfällt. Der Abbruch wird weiter alle 256 Schritte
-  geprüft. Messungen unter `docs/Experimente/EuclidFortschritt.md`.
+  geprüft. Messungen unter `docs/Experimente/EuclidFortschritt/README.md`.
 
 ## [0.11.0] - 2026-12-17
 
@@ -248,7 +250,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 - Die Untersuchung zur dynamischen Unterkante dokumentiert sichere Grenzen je
   Partnerparität und zählt entfallende Brute-Force-Kandidaten außerhalb des Core.
 
-- Die Auswertung `docs/Experimente/legpair-flaechen.py` bestimmt die drei
+- Die Auswertung `docs/Experimente/LegPairFlaechen/legpair-flaechen.py` bestimmt die drei
   Flächenpaare je gespeichertem Ziegel, ihre Grundformen und Skalierungsfaktoren
   außerhalb der Suche. Der Tripelzähler bleibt unverändert.
 
@@ -382,7 +384,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   Prüfergebnisse und Abweichungen unabhängig vom produktiven Speicherzugriff.
 
 - Coverage der 429 Unit-Tests mit 144 CLI-Aufrufen verglichen. Vier interne Stellen
-  mit ausschließlich Testaufrufern identifiziert. [Befund und Skript](docs/Experimente/CoverageZweige.md)
+  mit ausschließlich Testaufrufern identifiziert. [Befund und Skript](docs/Experimente/CoverageZweige/README.md)
   dokumentieren die Abgrenzung zu GUI, öffentlicher API und Fehlerpfaden.
 
 - Die Suchwege beschreiben ihre Filterzähler über `BrickSearchPath.filterGroups`.
@@ -410,7 +412,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   `Brick.gaussianFaceGenerators`, `GaussianPrimePower` und die `GaussInt`-Teile
   `conjugate`, `norm`, `legPair(scale:)`, `dividedExactly`, `generator(of:)`,
   `primeFactors()` liegen in `Tests/UnitTests/GaussianAnalysis.swift`; im Core bleiben
-  Produkt, Quadrat und `isPrimitiveGenerator`. `docs/Experimente/GaussAuswertung.swift`
+  Produkt, Quadrat und `isPrimitiveGenerator`. `docs/Experimente/Gauss/GaussAuswertung.swift`
   bindet die Datei beim Bau ein.
 
 - `BrickSearchConfiguration` und `Brick(a:b:c:)` prüfen die Kantengrenzen [VI].
@@ -754,7 +756,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   SidePairs und Gauß direkt aufgeteilt. Der Diagrammindex verlinkt alle fünf Ansichten.
 
 - Identität, Bereichsabdeckung und Wiederaufnahme: Ergebnisse aus dem pausierten
-  `experiment/datenspeicherung` in `docs/Experimente/DatenspeicherungStand.md`
+  `experiment/datenspeicherung` in `docs/Experimente/Datenspeicherung/README.md`
   zusammengefasst. Entscheidung [VI]: erster Umsetzungsschritt ist eine
   öffentliche Bereichsauswahl im Core bei fester globaler Untergrenze.
 
@@ -766,7 +768,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   langsamen Build auf dem Stack), die der Optimierer je Build unterschiedlich
   wählt; kein Ausrichtungseffekt. `@inline(__always)`/`@inline(never)` an
   `SidePairTable.init` ändern das Niveau nicht (Experiment verworfen).
-  Auswertung in `docs/Experimente/EuclidSidePairsLaufzeitniveaus.md`.
+  Auswertung in `docs/Experimente/EuclidSidePairsLaufzeitniveaus/README.md`.
 
 - `docs/ProjectNotes.md` neu gegliedert [VI]: oben „Nächstes“ (nummeriert),
   dann Backlog nach Themen (GUI, CLI und Ausgabe, Core und Performance, Daten und
@@ -912,7 +914,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   Messbedingungen; neue Baseline setzt [VI].
 
 - `experiment/addon-modules`, Vorarbeit und Schritt 1: Kennzahlen und „Kandidat“
-  je Suchweg in `docs/Experimente/AddonModulesAuswertung.md`;
+  je Suchweg in `docs/Experimente/AddonModules/README.md`;
   `Sources/Configuration/AddOnCatalog.swift` beschreibt alle Add-ons einmal.
   CLI-Einlesen, `--help`, Einstellungsübersicht und GUI-Abschnitte leiten sich
   daraus ab; Profilformat und Ausgaben unverändert, Core unberührt. Tests
@@ -960,7 +962,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 - Plan für `experiment/gauss-filter` und die Lernübung `experiment/addon-modules`
   in `docs/ProjectNotes.md` unter „Nächstes“ festgehalten [VI].
 
-- Experiment-Skripte `docs/Experimente/GaussAuswertung.swift` und `GaussMessung.swift`
+- Experiment-Skripte `docs/Experimente/Gauss/GaussAuswertung.swift` und `GaussMessung.swift`
   von `.swift.txt` nach `.swift` umbenannt [VI] und aus dem CLI-Target ausgenommen;
   Verweise angepasst.
 
@@ -979,7 +981,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   Schemas grün (233 Core-Tests, Performance-Tests: Gauß direkt 0,316 s gegenüber
   Gauß-Seitenpaaren 0,369 s).
 
-- Lernbeispiel `docs/Experimente/CapabilityLesson.swift` [VI]: Fähigkeiten je
+- Lernbeispiel `docs/Experimente/ProtocolLesson/CapabilityLesson.swift` [VI]: Fähigkeiten je
   Suchweg als Protokolle (`CountsTriplets`, `UsesSidePairTable`, `AcceptsFilters`);
   Tabelle aus Konformitäten, Compiler-Fehler bei Reservierung für Wege ohne
   Seitenpaartabelle. Aus dem CLI-Target ausgenommen; in ProjectNotes als Variante
@@ -993,10 +995,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   1…10 Mio./1 Worker 8,83 → 7,79 s, Speicherspitze 98 → 41 MB;
   100 Mio./100 Worker 16,57 → 14,04 s, 842 → 318 MB. Performance-Test 1…600.000
   0,369 → 0,316 s; neue Tests `testGaussianDirect`/`…AddOns`, Baselines setzt [VI].
-  Auswertung in `docs/Experimente/GaussDirektAuswertung.md`.
+  Auswertung in `docs/Experimente/GaussDirekt/README.md`.
 
 - Experiment `experiment/addons` nach `develop` übernommen [VI]. Kernpunkte
-  (Details in den folgenden Einträgen und `docs/Experimente/AddonsAuswertung.md`):
+  (Details in den folgenden Einträgen und `docs/Experimente/Addons/README.md`):
   - Add-ons über `SearchHooks` in allen fünf Suchwegen; `NoHooks` ergibt die
     Grundfunktion, `RuntimeHooks` die Add-ons mit Laufzeitschaltern,
     `FilterCountingHooks` die Brute-Force-Filterstatistik.
@@ -1011,7 +1013,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
     der innersten Schleife braucht jedes Add-on einen eigenen Typ, schon eine
     Laufzeitprüfung je Kandidat kostete bis zu 50 %.
 
-- Lernbeispiel `docs/Experimente/ProtocolLesson.swift` [VI]: Protokolle für Add-ons,
+- Lernbeispiel `docs/Experimente/ProtocolLesson/ProtocolLesson.swift` [VI]: Protokolle für Add-ons,
   Filter und Suchwege, vereinfacht nach EulerZiegel; aus dem CLI-Target
   ausgenommen. Messung n = 6.000: generisch ~0,026 s, `any` mit zur Laufzeit
   gewähltem Filter ~0,047 s; wird der konkrete Typ direkt übergeben, optimiert
@@ -1066,7 +1068,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   Vergleich develop (Worktree, zwei Läufe) gegen `experiment/addons`, Release,
   10 Iterationen: Grundfunktion und Add-ons an innerhalb der Streuung gleich
   (z. B. Gauß/SidePairs 0,372 / 0,374 / 0,372 s, BF/SidePairs 0,319 / 0,318 /
-  0,317 s); Filterstatistik 0,760 s. Tabelle in `docs/Experimente/AddonsAuswertung.md`.
+  0,317 s); Filterstatistik 0,760 s. Tabelle in `docs/Experimente/Addons/README.md`.
 - Brute-Force-Performance-Tests auf 1…30.000 (492 Ziegel) angehoben, da 1…20.000
   zu stark schwankte [VI]; Baselines neu gesetzt. develop (lokal gleiche Grenze)
   gegen Experiment: BF/Direkt 1,259 / 1,256 s, BF/SidePairs 0,714 / 0,715 s,
@@ -1127,7 +1129,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   alle an 8,68 s, `RuntimeHooks` ohne Add-on 8,74 s, nur Abbruch 8,75 s, nur
   Fortschritt 8,73 s, nur Tripelzahl 8,84 s, nur Reservierung 8,57 s.
   Unterschiede ≤ ~2 %; keine messbaren Kosten der Hooks. Alle Varianten liefern
-  dieselben 180.953 Ziegel. Auswertung in `docs/Experimente/AddonsAuswertung.md`.
+  dieselben 180.953 Ziegel. Auswertung in `docs/Experimente/Addons/README.md`.
 
 - Seitenpaare als `LegPair` weitergeben: `SidePairCollector.addPair(_:)` erhält das
   Paar statt `high`/`low`, neu ist `Brick(uncheckedPair:c:)`. Euklid-, Gauß- und
@@ -1164,7 +1166,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   Das Speicherexperiment ist dafür auf `experiment/datenspeicherung` pausiert.
 
 - Gauß-Suche einmalig gegen Euklid/SidePairs eingeordnet
-  (`docs/Experimente/GaussMessung.swift.txt`, Core-Quellen mit `swiftc -O`, nicht
+  (`docs/Experimente/Gauss/GaussMessung.swift`, Core-Quellen mit `swiftc -O`, nicht
   der Xcode-Release-Build; Stand `71631a2`, Swift 6.4.2, M1 Pro, 16 GB). Ein Worker,
   ein Bereich, Tripelzählung aus, Median aus drei Messungen nach Aufwärmlauf;
   Euklid einschließlich Vorbereitung der primitiven Paare.
@@ -1197,7 +1199,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   der Hypotenuse, `primeFactors()` zerlegt `w` in Gaußsche Primzahlen bis auf eine
   Einheit; `Brick.faceGenerators` (intern, `FaceGenerator`) liefert alle drei
   Flächen. Tests rekonstruieren Flächen und Erzeuger für alle Ziegel bis 1000.
-  Erste Auswertung (`docs/Experimente/GaussAuswertung.md`, Beobachtungen):
+  Erste Auswertung (`docs/Experimente/Gauss/README.md`, Beobachtungen):
   bis 1 Mio. 242 primitive Ziegel mit 726 Flächen, aber nur 459 verschiedenen
   Erzeugern (`22+17i` 14×); nur 76 Flächen primitiv. Abweichungen gegenüber allen
   primitiven Paaren beim Primzahlanteil sind wegen deutlich kleinerer Erzeuger-

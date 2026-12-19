@@ -11,7 +11,7 @@
 #       -derivedDataPath /tmp/ez-neu-build build
 #
 # Lauf: je Argument ein Suchweg mit Optionen, z. B.
-#   python3 docs/Experimente/ab-messung.py \
+#   python3 docs/Experimente/EuclidAddOnVergleich/ab-messung.py \
 #       --alt /tmp/ez-alt-build/Build/Products/Release/eulerziegel \
 #       --neu /tmp/ez-neu-build/Build/Products/Release/eulerziegel \
 #       "--algo euclid --mode side-pairs" "--algo euclid --mode side-pairs --progress --triplet-count"

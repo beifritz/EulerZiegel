@@ -21,9 +21,9 @@ Die folgenden Befehle nacheinander aus dem Projektverzeichnis ausführen.
 `ez` steht für die Release-CLI. Ohne `--repeat` wird nur die Probe gerechnet.
 
 ```sh
-python3 docs/Experimente/paketzeit-kantenlage.py ez --repeat 2
-python3 docs/Experimente/paketzeit-kantenlage.py ez --target-workers 4 --repeat 2
-python3 docs/Experimente/paketzeit-kantenlage.py ez --target-workers 10 --repeat 2
+python3 docs/Experimente/PaketzeitKantenlage/paketzeit-kantenlage.py ez --repeat 2
+python3 docs/Experimente/PaketzeitKantenlage/paketzeit-kantenlage.py ez --target-workers 4 --repeat 2
+python3 docs/Experimente/PaketzeitKantenlage/paketzeit-kantenlage.py ez --target-workers 10 --repeat 2
 ```
 
 1. Je Suchweg bei 1, 2, 4 und 6 Millionen plus eins jeweils 512 Kanten

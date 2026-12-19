@@ -86,6 +86,8 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
 - Regulär auf `develop` arbeiten.
 - Unter `docs/Experimente/` erhält jedes Experiment einen eigenen Ordner für
   seine Dokumentation, Skripte und alle zugehörigen Dateien.
+- Jedes Experiment erhält eine `README.md` als Einstieg und einen Eintrag
+  im [Experimentverzeichnis](docs/Experimente/README.md).
 - Für Experimente Ausgangsstand auf `develop` committen und `experiment/...` erstellen.
 - Erfolgreiche Experimente geprüft nach `develop` übernehmen und den Branch löschen.
 - Verworfene Experimente löschen oder bei weiterem Nutzen unter `archive/...` erhalten.
