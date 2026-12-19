@@ -2,6 +2,15 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
+## [Unreleased]
+
+- [VI] Laufzeitanalyse in GUI und CLI für Scan und Prüfung mit aktivem
+  Fortschritt. Der Beobachtungsmodus schätzt die Restzeit und empfiehlt
+  eine Paketgröße für dieselbe Auswahl, ohne die Ausführung zu ändern.
+- [CA] Der Core fasst vorhandene Paketzeiten je Lauf zusammen. Ab dem
+  zweiten Messwert vergleicht er Vorhersage und tatsächliche Laufzeit
+  unter Berücksichtigung der Paketlänge. Keine zusätzlichen Zeitabfragen.
+
 ## [0.16.0] - 2026-12-19
 
 - [CA] Anwendung 0.16.0 (Build 23), Core 0.13.0 (Build 18).

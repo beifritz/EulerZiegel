@@ -140,7 +140,7 @@ private struct CheckStatus: View {
             TimelineView(.animation(minimumInterval: 0.2, paused: !viewModel.isRunning)) { _ in
                 let snapshot = currentSnapshot
                 CoreActivityView(
-                    snapshot: snapshot, path: viewModel.progressPath, isRunning: viewModel.isRunning,
+                    snapshot: snapshot, path: viewModel.progressPath, targetSeconds: viewModel.analysisTarget, isRunning: viewModel.isRunning,
                     elapsed: viewModel.isRunning ? viewModel.startedAt?.duration(to: .now) : viewModel.elapsed,
                     brickCount: viewModel.brickCount, tripletCount: viewModel.tripletCount,
                     filterStatistics: viewModel.filterStatistics, activeCount: viewModel.activeCount(snapshot),

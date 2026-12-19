@@ -142,6 +142,8 @@ final class ScanViewModel {
         isScanning ? (phaseProgress?.activeFractions.count ?? 0) : 0
     }
     private(set) var phaseProgress: EulerCore.Progress.Snapshot?
+    /// Die beim Start gewählte Zielzeit bleibt für die Auswertung erhalten.
+    private(set) var analysisTarget = 30
     /// Suchweg des laufenden oder letzten Suchlaufs; liefert die Phasennamen der Anzeige.
     private(set) var progressPath: EulerCore.Path?
     @ObservationIgnored private var searchProgress: EulerCore.Progress?
@@ -246,6 +248,7 @@ final class ScanViewModel {
         filterStatistics = nil
         tripletCount = nil
         searchProgress = database == nil && profile.collectsProgress ? EulerCore.Progress(configuration: configuration) : nil
+        analysisTarget = calibration.tuning.seconds(for: configuration)
         progressPath = configuration.path
         phaseProgress = nil
         if let snapshot = searchProgress?.snapshotIfAvailable() {

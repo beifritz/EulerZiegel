@@ -31,7 +31,11 @@ struct PackageTuning: Sendable, Equatable {
     var targets: [String: Int] = [:]
 
     func seconds(for configuration: EulerCore.Configuration) -> Int {
-        targets[configuration.path.id] ?? (configuration.algorithm == .bruteForce ? 10 : 30)
+        seconds(for: configuration.path)
+    }
+
+    func seconds(for path: EulerCore.Path) -> Int {
+        targets[path.id] ?? (path.algorithm == .bruteForce ? 10 : 30)
     }
 
     /// Die Paketzeit begrenzt die Größe zusätzlich zum Ziel von vier Paketen je Kern.

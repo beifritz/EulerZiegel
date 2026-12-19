@@ -106,7 +106,7 @@ enum RangeExecutor {
                     }
                     while let (result, elapsed) = try await group.next() {
                         try Task.checkCancellation()
-                        progress?.finished(range: result.largestEdgeRange)
+                        progress?.finished(range: result.largestEdgeRange, elapsed: elapsed)
                         continuation.yield(EulerCore.Batch(edges: result.largestEdgeRange, bricks: result.bricks, tripletCount: result.sidePairCount, filterStatistics: result.filterStatistics, contract: contract,
                                                              elapsed: elapsed))
                         addRange()

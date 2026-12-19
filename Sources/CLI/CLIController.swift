@@ -3,6 +3,15 @@ import Dispatch
 import EulerZiegelCore
 import Foundation
 
+/// Verwendet dieselben Messgrößen und Zielzeiten wie die App ohne Sitzungskalibrierung.
+private func writeAnalysis(_ phase: EulerCore.Progress.Snapshot?, path: EulerCore.Path) {
+    guard let phase, let analysis = RunAnalysis(phase, targetSeconds: PackageTuning().seconds(for: path)) else { return }
+    writeOutput("Laufzeitanalyse: \(analysis.rateText) Kanten/s | \(analysis.measurements)\n")
+    writeOutput("\(analysis.recommendation)\n")
+    if let last = analysis.lastComparison { writeOutput(last + "\n") }
+    if let comparison = analysis.comparison { writeOutput(comparison + "\n") }
+}
+
 /// Sammelt Teilresultate und schreibt die laufende Terminalausgabe.
 private actor CLIProgress {
     private let options: CLIOptions
@@ -55,6 +64,10 @@ private actor CLIProgress {
         if let filterStatistics, let progress = FilterStatisticsText.progress(filterStatistics, for: path) {
             parts.append("Filter: \(progress)")
         }
+        if let phase, let analysis = RunAnalysis(phase, targetSeconds: PackageTuning().seconds(for: path)),
+           let remaining = analysis.remainingText {
+            parts.append("\(analysis.rateText) Kanten/s · noch ca. \(remaining)")
+        }
         var line = parts.joined(separator: " | ")
         var window = winsize()
         if let phase, phase.searchDuration != nil,
@@ -94,6 +107,7 @@ private actor CLIProgress {
             durationLine += " | Vorbereitung (\(path.preparationPhase)): \(RunDurationFormat.share(phase.preparationDuration, of: phase.elapsed))"
         }
         writeOutput(durationLine + "\n")
+        writeAnalysis(phase, path: path)
         for line in footer { writeOutput(line + "\n") }
         writeBricks(sorted, all: options.showAll)
     }
@@ -284,6 +298,21 @@ private func runCheck(_ options: CLIOptions) async -> Int {
     let tally = CheckTally()
     let phaseProgress = options.profile.collectsProgress ? EulerCore.Progress(configuration: configuration) : nil
     let addOns = options.profile.coreAddOns(progress: phaseProgress)
+    let observer = Task {
+        guard let phaseProgress else { return }
+        while !Task.isCancelled {
+            do { try await Task.sleep(for: .seconds(1)) } catch { return }
+            let snapshot = phaseProgress.snapshot()
+            if let analysis = RunAnalysis(snapshot, targetSeconds: PackageTuning().seconds(for: configuration)),
+               let remaining = analysis.remainingText {
+                writeError("Prüfung | Pakete \(snapshot.completedRanges)/\(snapshot.totalRanges) | \(analysis.rateText) Kanten/s · noch ca. \(remaining)\n")
+            }
+        }
+    }
+    defer {
+        observer.cancel()
+        writeAnalysis(phaseProgress?.snapshot(), path: configuration.path)
+    }
     let task = Task {
         try await check.run(profileName: options.profile.name, addOns: addOns) { await tally.accept($0) }
     }

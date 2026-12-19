@@ -160,7 +160,9 @@ entfällt der Balken. Prozentwerte berücksichtigen auch angefangene Pakete. Die
 zusätzlich Dauer und Anteil der Vorbereitung. Ctrl-C bricht kooperativ ab, gibt empfangene Ergebnisse
 als unvollständig aus und liefert Exitcode 130. Ungültige Argumente oder Profile
 liefern Exitcode 2.
-Mit `--progress off` entfallen die laufenden Fortschrittszeilen; die Abschlussdauer bleibt sichtbar.
+Bei aktivem Fortschritt zeigt die CLI für Scan und Prüfung nach der ersten
+Paketwelle eine geschätzte Restzeit und im Endblock die Laufzeitanalyse.
+Mit `--progress off` entfallen Fortschrittszeilen und Analyse. Die Abschlussdauer bleibt sichtbar.
 `--add-ons off` schaltet alle Add-ons ab (Abbruch innerhalb eines Bereichs,
 Fortschritt, Tripelzählung, Seitenpaar-Reservierung, Filterstatistik, Signposts);
 die gespeicherten Einzeleinstellungen bleiben erhalten.
@@ -370,6 +372,31 @@ Wartezeit bleibt die Paketzeit stehen. Beide Gruppen bilden zusammen die aktiven
 Pakete von den wegfallenden Plätzen nach. Die Spaltenzahl richtet sich nach Breite und Parallelität.
 Der Durchsatz zählt die Kanten abgeschlossener Pakete pro Sekunde Suchzeit
 ohne Vorbereitung und erscheint nach dem ersten abgeschlossenen Paket.
+„Laufzeitanalyse“ lässt sich nach dem ersten messbaren Paket aufklappen.
+GUI und CLI werten ausschließlich die im aktuellen Lauf abgeschlossenen
+Pakete aus. Der Gesamtdurchsatz bezieht sich auf die seit der Vorbereitung
+verstrichene Suchzeit. Die Rate je Worker teilt dieselbe Kantenanzahl durch
+die Summe der Paketzeiten. Parallel verbrachte Zeit zählt dort mehrfach.
+Die Restzeit teilt die noch nicht abgeschlossenen Kanten durch den
+Gesamtdurchsatz. Laufende Pakete zählen dabei ganz, Lücken gar nicht.
+Bei teurer werdenden Kanten und wenigen Restpaketen kann die Schätzung
+deutlich abweichen. Nach Stop entfällt sie.
+
+Der Vorschlag für eine Wiederholung verwendet den gemessenen Durchsatz
+je Worker und die beim Start gewählte Zielzeit. Die CLI nutzt 10 Sekunden
+für Brute Force, sonst 30 Sekunden. Die Größe ist auf den längsten
+Auswahlbereich und ungefähr vier Pakete je paralleler Aufgabe begrenzt.
+Der Vorschlag darf über 100.000 liegen. Er verändert weder die laufende
+Suche noch die Einstellungen oder die Kalibrierung.
+
+Ab dem zweiten messbaren Paket zeigt die Analyse, wie lange dessen
+tatsächliche Kantenzahl beim bisherigen mittleren Durchsatz je Worker
+gedauert hätte. Die Reihenfolge ist die der Paketabschlüsse, auch bei
+gleichzeitig gestarteten Paketen. Der Prognosefehler teilt die Summe
+der absoluten Zeitabweichungen durch die Summe der verglichenen Zeiten.
+Er bewertet die Durchsatzannahme. Die vorgeschlagene Paketgröße wird
+im Beobachtungsmodus nicht ausgeführt.
+
 Bei Platzmangel lässt sich die Anzeige scrollen. Bei einem einzigen Paket
 zeigt der Gesamtbalken bereits dessen Fortschritt. Ohne Fortschritts-Add-on
 bleiben die Phasen und die Bereichszahlen beim Scan unbekannt. Die Prüfung

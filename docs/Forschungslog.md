@@ -8,6 +8,45 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-19 – Laufzeitanalyse im Beobachtungsmodus
+
+Release, MacBookPro18,1, macOS 27.2.1, Standardoptionen, 10 Worker,
+`--ranges 1-<Bis> --range-size <Paket> --all`, ohne Datenbank. Zeiten in
+Sekunden in Ausführungsreihenfolge. Der Fehler bezieht sich auf Paketzeiten,
+nicht auf die Restzeit. Alle vier Ausführungen je Zeile lieferten dieselben
+Trefferlisten und Tripelzahlen. Die Stichprobe zeigt keinen groben Einbruch,
+ist aber für eine Aussage über kleine Laufzeitunterschiede zu kurz.
+
+| Suchweg | Bis | Paket | Aus | An | An | Aus | Fehler der beiden Läufe mit Anzeige |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Brute Force direkt | 80.000 | 100 | 1,150 | 1,023 | 1,021 | 1,014 | 49,9 / 49,9 % |
+| Brute Force SidePairs | 80.000 | 100 | 0,492 | 0,498 | 0,497 | 0,498 | 48,0 / 48,0 % |
+| Gauß direkt | 10.000.000 | 100.000 | 0,657 | 0,657 | 0,659 | 0,656 | 17,2 / 16,5 % |
+| Gauß SidePairs | 10.000.000 | 100.000 | 0,806 | 0,796 | 0,816 | 0,786 | 14,8 / 14,7 % |
+| Euklid direkt | 800.000 | 100.000 | 0,932 | 0,878 | 0,881 | 0,884 | 19,9 / 19,7 % |
+| Euklid SidePairs | 10.000.000 | 100.000 | 0,598 | 0,612 | 0,587 | 0,583 | 22,3 / 17,7 % |
+
+Zusatzprobe mit je einer frischen SQLite-Datei und denselben Auswahlen.
+`ranges` in Einfügereihenfolge (`rowid`) auswerten. Vor jedem Paket die
+bisherige Zeitsumme durch die bisherige Kantenzahl teilen und mit der
+Paketlänge multiplizieren. Danach beide Summen mit dem angegebenen Faktor
+gewichten und die aktuellen Werte addieren. Fehler wie in der README ab
+Paket zwei. Die Reihenfolge der Ablage kann von der Kantenfolge abweichen.
+
+| Suchweg | Pakete | Faktor 1 | 15/16 | 7/8 | 3/4 |
+|---|---:|---:|---:|---:|---:|
+| Brute Force direkt | 800 | 46,2 % | 31,7 % | 32,0 % | 33,0 % |
+| Brute Force SidePairs | 800 | 47,7 % | 32,2 % | 33,3 % | 34,6 % |
+| Gauß direkt | 100 | 17,9 % | 18,0 % | 18,3 % | 18,7 % |
+| Gauß SidePairs | 100 | 21,9 % | 22,0 % | 22,3 % | 22,9 % |
+| Euklid direkt | 8 | 17,2 % | 16,4 % | 15,6 % | 14,1 % |
+| Euklid SidePairs | 100 | 28,9 % | 23,9 % | 21,8 % | 20,1 % |
+
+Jüngere Messwerte stärker zu gewichten hilft hier vor allem Brute Force.
+Der Fehler bleibt hoch. Die Messung liefert keine belastbare Grundlage für
+eine allgemeine automatische Nachregelung. Die Pakete waren deutlich kürzer
+als die Zielzeit von 10 bis 60 Sekunden.
+
 ## 2026-12-19 – Kleine Pakete und Fortschritt innerhalb einer Kante
 
 Release auf MacBookPro18,1, macOS 27.2.1, Standardoptionen, 10 Worker,

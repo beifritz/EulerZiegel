@@ -87,6 +87,8 @@ final class CheckViewModel {
     private(set) var progress: EulerCore.Progress?
     /// Letzte Momentaufnahme nach dem Lauf; während des Laufs liest die Ansicht `progress`.
     private(set) var phaseProgress: EulerCore.Progress.Snapshot?
+    /// Die beim Start gewählte Zielzeit bleibt für die Auswertung erhalten.
+    private(set) var analysisTarget = 30
     /// Suchweg des laufenden oder letzten Prüflaufs (Phasennamen).
     private(set) var progressPath: EulerCore.Path?
     /// Laufende Aufgabe; Tests warten darauf.
@@ -180,6 +182,7 @@ final class CheckViewModel {
         let progress = profile.collectsProgress ? EulerCore.Progress(configuration: configuration) : nil
         self.progress = progress
         phaseProgress = nil
+        analysisTarget = calibration.tuning.seconds(for: configuration)
         progressPath = configuration.path
         let started = ContinuousClock.now
         startedAt = started

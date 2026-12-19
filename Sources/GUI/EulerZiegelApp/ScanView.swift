@@ -338,7 +338,7 @@ private struct ScanStatus: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             CoreActivityView(
-                snapshot: viewModel.phaseProgress, path: viewModel.progressPath,
+                snapshot: viewModel.phaseProgress, path: viewModel.progressPath, targetSeconds: viewModel.analysisTarget,
                 isRunning: viewModel.isScanning,
                 elapsed: viewModel.isScanning || !viewModel.resultDescription.isEmpty ? viewModel.elapsed : nil,
                 brickCount: viewModel.isScanning ? viewModel.receivedBrickCount : viewModel.brickCount,

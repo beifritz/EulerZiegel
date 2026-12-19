@@ -6,6 +6,7 @@ struct CoreActivityView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let snapshot: EulerCore.Progress.Snapshot?
     let path: EulerCore.Path?
+    var targetSeconds: Int = 30
     let isRunning: Bool
     let elapsed: Duration?
     let brickCount: Int
@@ -52,18 +53,39 @@ struct CoreActivityView: View {
                 }
             }
             Divider()
+            let analysis = snapshot.flatMap { RunAnalysis($0, targetSeconds: targetSeconds) }
             HStack(alignment: .top, spacing: 24) {
                 counters
-                if let snapshot, snapshot.completedEdges > 0, let duration = snapshot.searchDuration {
-                    let parts = duration.components
-                    let seconds = Double(parts.seconds) + Double(parts.attoseconds) / 1e18
-                    if seconds > 0 {
-                        let rate = Double(snapshot.completedEdges) / seconds
-                        Text("\(rate, format: .number.precision(.fractionLength(0))) Kanten/s")
-                            .foregroundStyle(.secondary)
-                            .help("Abgeschlossene Kanten je Sekunde seit Beginn der Suche")
+                if let analysis {
+                    Text("\(analysis.rateText) Kanten/s")
+                        .foregroundStyle(.secondary)
+                        .help("Abgeschlossene Kanten je Sekunde seit Beginn der Suche")
+                }
+            }
+            if let analysis {
+                DisclosureGroup {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(analysis.measurements)
+                        Text(analysis.recommendation)
+                            .help("Nur für eine Wiederholung der Auswahl. Der laufende Scan bleibt unverändert.")
+                        if let last = analysis.lastComparison { Text(last) }
+                        if let comparison = analysis.comparison {
+                            Text(comparison)
+                                .help("Summe der absoluten Zeitfehler geteilt durch die Dauer der verglichenen Pakete. Das erste Paket liefert den Startwert.")
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+                } label: {
+                    HStack {
+                        Text("Laufzeitanalyse")
+                        if isRunning, let remaining = analysis.remainingText {
+                            Text("Noch ca. \(remaining)").foregroundStyle(.secondary)
+                        }
                     }
                 }
+                .font(.caption)
             }
             if isRunning, let snapshot, snapshot.totalRanges > 1, !snapshot.isPreparing {
                 Divider()
@@ -240,3 +262,28 @@ private struct AlgoStatsView: View {
     .padding()
     .frame(width: 480)
 }
+
+#if DEBUG
+private struct AnalysisPreview: PreviewModifier {
+    static func makeSharedContext() async throws -> (EulerCore.Progress.Snapshot, Int) {
+        let config = try EulerCore.Configuration(from: 1, to: 10_000, workers: 2, rangeSize: 1_000)
+        let progress = EulerCore.Progress(configuration: config)
+        var count = 0
+        for try await batch in EulerCore.batches(config, addOns: .init(enabled: true, progress: progress)) {
+            count += batch.bricks.count
+        }
+        return (progress.snapshot(), count)
+    }
+
+    func body(content: Content, context: (EulerCore.Progress.Snapshot, Int)) -> some View {
+        CoreActivityView(snapshot: context.0, path: nil, isRunning: false, elapsed: context.0.elapsed,
+                         brickCount: context.1, tripletCount: nil, filterStatistics: nil, activeCount: 0)
+            .padding()
+            .frame(width: 480)
+    }
+}
+
+#Preview("Laufzeitanalyse", traits: .modifier(AnalysisPreview())) {
+    EmptyView()
+}
+#endif

@@ -15,32 +15,32 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
-### Laufzeitanalyse und universeller Tuner [VI]
+### Laufzeitanalyse – Prognose vor dynamischer Paketvergabe absichern [VI]
 
 **Ziel**
 
-Aus den Paketzeiten pro Suchweg Empfehlungen ableiten. Zunächst nur beobachten.
-Ergebnisse, Bereichsgrenzen, Abbruch, Workerzahl und Datenbank bleiben unverändert.
+Stufen 5 bis 7 des Bauplans nur bei belastbarer Prognose angehen.
+README „Laufzeitanalyse“, Forschungslog vom 19.12.2026 und
+`RunAnalysis` in Configuration als Einstieg verwenden. Der angezeigte
+Fehler bewertet die Paketzeit bei tatsächlicher Paketgröße. Die Wirkung
+einer anderen Größe und die Restzeit müssen separat überprüft werden.
 
 **Vorgehen**
 
-1. Je abgeschlossenem Paket Kantenzahl und vorhandene Laufzeit auswerten.
-   Keine Uhr im Hotpath. Keine Paketliste im Speicher halten.
-2. Gesamtdurchsatz ohne Vorbereitung von der Rate je Worker unterscheiden.
-   Restzeit für die tatsächlich anstehende Auswahl schätzen, Lücken überspringen.
-3. In Scan und Prüfung bei aktivem Fortschritt eine Paketgröße zur Zielzeit
-   vorschlagen. GUI und CLI verwenden dieselbe Rechnung. Keine Rückkopplung.
-4. Vorhersage aus früheren Paketen auf die tatsächlich gelieferte Paketgröße
-   umrechnen und mit der Dauer vergleichen. Einzelpakete, Abbruch, Teilpakete
-   und kurze Läufe testen. In Release alle Suchwege mit und ohne Anzeige prüfen.
-5. Nur bei belastbarer Prognose dynamische Paketgrößen auf einem Experiment-Branch
-   erproben. Änderungen glätten und begrenzen. Keine vorab vergebenen Pakete
-   ändern. Prüfgrenzen, Reststücke und Wiederaufnahme nach Stop absichern.
-6. Workerzahl separat bei konstantem Auftrag und Paketgröße variieren. 1 Worker,
-   Kernzahl und Überbelegung vergleichen. Kleinste Workerzahl nahe am besten
-   Gesamtdurchsatz bevorzugen. Vorbereitung und Filterkosten getrennt betrachten.
-7. Lokale Erfahrungswerte erst bei Bedarf dauerhaft speichern. Hardware, Build,
-   Suchweg, Optionen, Add-ons und Lage der Auswahl unterscheiden.
+1. Zunächst auf festen Paketen im Release-Build die Kantenlage als
+   Einflussgröße untersuchen. Vergleich mit dem bisherigen Mittel und
+   dem gewichteten Mittel aus dem Forschungslog. Breite und eng begrenzte
+   Auswahlen, Lücken, Teilpakete und Laufzeiten nahe 10 bis 60 s einbeziehen.
+   Prognosen gegen unabhängige Wiederholungsläufe prüfen.
+2. Erst danach dynamische Pakete auf einem Experiment-Branch erproben.
+   Änderungen glätten und begrenzen. Bereits vergebene Bereiche beibehalten.
+   Reststücke, Abbruch, Wiederaufnahme und Prüfgrenzen absichern.
+3. Workerzahl separat bei konstantem Auftrag und Paketgröße variieren.
+   Einzelworker, Kernzahl und Überbelegung vergleichen. Kleinste Workerzahl
+   nahe dem besten Durchsatz bevorzugen. Vorbereitung und Filterkosten
+   getrennt betrachten.
+4. Speicherung lokaler Erfahrungswerte zurückstellen. Bei Bedarf Hardware,
+   Build, Suchweg, Optionen, Add-ons und Lage der Auswahl unterscheiden.
 
 ### GUI: „Dimensionen“ – gefundene Euler-Ziegel begreifbar machen [VI]
 
