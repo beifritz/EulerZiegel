@@ -99,3 +99,48 @@ Daher lässt sich die Laufzeitdifferenz nicht allein dem Takt zuschreiben.
 In SQLite bleibt jedes Teilstück ein eigener Bestandsbereich. Viele kleine
 Bereiche können spätere Prüfungen und das Laden der Reihe verteuern.
 Vor einer Übernahme diese Kosten und die Fortschrittsanzeige prüfen.
+
+## Speicherintervalle mit identischen Teillieferungen
+
+Nach dem Bauen den Versuch mit folgender Option starten.
+
+```sh
+TICK_MS=20 "$wd/versuch" --puffer
+```
+
+Vier Worker bearbeiten 1–49.970 und 50.101–100.037 in Paketen zu höchstens
+5.000 Kanten. Pro Suchweg wird einmal aufgezeichnet. Danach werden dieselben
+Lieferungen in Ankunftsreihenfolge in je eine frische temporäre Datenbank
+eingespielt. Fenster ab Suchstart in der Reihenfolge sofort, 100, 500,
+1.000 ms und zurück. Nur unmittelbar benachbarte Teile innerhalb eines
+Fensters werden vor dem Schreiben vereinigt. Jede zusammenhängende Gruppe
+erhält ihre eigene Transaktion. Am Ende wird der Rest geschrieben.
+
+Die Intervalle sind simuliert. Die Schreibzeit umfasst Sortieren, Bündeln
+und Speichern ohne Wartezeit auf die Suche. Laden umfasst das erneute Öffnen
+mit StoredSearch und Einlesen der Abdeckung bei warmem Systemcache.
+Prüfen umfasst Planung, Gauß-Suche und Ablage der Prüfergebnisse. Die
+Spalte „Puffer“ zeigt die höchste Zahl gemeinsam ausstehender Kanten direkt
+vor dem Schreiben. Sie ist kein gemessener Datenverlust. Bei sofortiger
+Ablage steht höchstens die aktuelle Lieferung aus.
+
+Messung am 19.12.2026 auf demselben Mac. Zeiten in ms, Mittel aus zwei
+Einspielungen je Zustand. Ein einzelner Suchlauf je Weg liefert die Daten.
+
+| Weg | Fenster ms | Bereiche | Puffer in Kanten | Schreiben | Laden | Prüfen |
+|---|---:|---:|---:|---:|---:|---:|
+| Direkt | sofort | 605 | 3.108 | 63,02 | 1,16 | 37,00 |
+| Direkt | 100 | 130 | 14.248 | 7,51 | 0,67 | 9,48 |
+| Direkt | 500 | 34 | 40.246 | 2,46 | 0,53 | 8,44 |
+| Direkt | 1.000 | 17 | 57.780 | 1,60 | 0,48 | 8,35 |
+| SidePairs | sofort | 268 | 5.000 | 20,51 | 0,78 | 15,48 |
+| SidePairs | 100 | 62 | 25.354 | 3,87 | 0,62 | 8,50 |
+| SidePairs | 500 | 14 | 61.848 | 1,28 | 0,51 | 9,20 |
+| SidePairs | 1.000 | 9 | 88.256 | 0,95 | 0,48 | 9,35 |
+
+Alle 16 Datenbanken enthielten dieselben Treffer wie die jeweilige
+Aufzeichnung, exakt 99.907 abgedeckte Kanten und keine Überbrückung der
+Lücke. Die Summe der ans Schreiben übergebenen Paketzeiten blieb exakt
+erhalten. Gauß bestätigte alle gespeicherten Bereiche. Größere Fenster
+senkten die Schreibkosten weiter, beschleunigten die Prüfung aber kaum
+oder gar nicht. Aus dem kurzen Versuch folgt kein optimaler Produktivwert.

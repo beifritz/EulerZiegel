@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [CA] Im separaten SQLite-Versuch dieselben Teillieferungen sofort und
+  gebündelt gespeichert und alle entstandenen Bereiche mit Gauß geprüft.
 - [CA] Workerzeit im separaten Versuch mit ScanViewModel und temporärer
   SQLite-Ablage geprüft, einschließlich Stop, Wiederaufnahme, Schreibfehler,
   langsamer Übergabe und Unterbrechung einer Prüfung.
