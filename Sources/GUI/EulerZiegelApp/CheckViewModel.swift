@@ -26,6 +26,18 @@ final class CheckViewModel {
     /// Grenzen der abgeschlossenen Batches, unabhängig vom gewählten Prüfer.
     private(set) var storedRanges: [ClosedRange<Edge>] = []
 
+    /// Aktualisiert die Zählgrundlage des Editors zusammen mit dem Prüfplan.
+    func setRecheck(_ enabled: Bool, series: SQLiteStore.Series, storage: StoreViewModel) {
+        guard !isRunning, recheck != enabled else { return }
+        recheck = enabled
+        prepare(series: series, storage: storage)
+    }
+
+    /// Ohne Filter zählen alle Nummern, sonst nur Kandidaten des aktuellen Prüfers.
+    var editorCandidates: [ClosedRange<Edge>]? {
+        recheck ? nil : (plan?.candidates ?? [])
+    }
+
     func restrictRanges(_ enabled: Bool) {
         guard enabled, !storedRanges.isEmpty else {
             within = []

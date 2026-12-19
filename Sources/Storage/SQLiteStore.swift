@@ -53,7 +53,15 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         let selfCheckedRanges: Int
         let independentRanges: Int
         let mismatchedRanges: Int
+        /// Häufigkeit einschließlich Wiederholungen und abweichender Ergebnisse.
+        let checkCount: Int
+        let leastChecks: Int
+        let mostChecks: Int
         var checkedRanges: Int { selfCheckedRanges + independentRanges }
+        var uncheckedRanges: Int { ranges - checkedRanges - mismatchedRanges }
+        var checksPerRange: ClosedRange<Int> {
+            (uncheckedRanges > 0 ? 0 : leastChecks)...mostChecks
+        }
     }
 
     let url: URL
@@ -394,11 +402,13 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                 FROM checks c JOIN runs u ON u.id = c.run_id
             ), status AS (
                 SELECT h.series_id, h.start_edge,
-                       MAX(CASE WHEN h.result = 'mismatch' THEN 3
+                       COUNT(*) AS attempts,
+                       MAX(CASE WHEN h.position <> 1 THEN 0
+                                WHEN h.result = 'mismatch' THEN 3
                                 WHEN h.path <> s.path OR h.options <> s.options THEN 2
                                 ELSE 1 END) AS priority
                 FROM history h JOIN series s ON s.id = h.series_id
-                WHERE h.position = 1 GROUP BY h.series_id, h.start_edge
+                GROUP BY h.series_id, h.start_edge
             )
             SELECT s.id, s.name, s.path, s.options, s.lower_edge,
                    (SELECT COUNT(*) FROM ranges r WHERE r.series_id = s.id),
@@ -406,14 +416,16 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                    (SELECT COUNT(*) FROM findings f WHERE f.series_id = s.id),
                    COUNT(CASE WHEN t.priority = 1 THEN 1 END),
                    COUNT(CASE WHEN t.priority = 2 THEN 1 END),
-                   COUNT(CASE WHEN t.priority = 3 THEN 1 END)
+                   COUNT(CASE WHEN t.priority = 3 THEN 1 END),
+                   COALESCE(SUM(t.attempts), 0), COALESCE(MIN(t.attempts), 0), COALESCE(MAX(t.attempts), 0)
             FROM series s LEFT JOIN status t ON t.series_id = s.id
             GROUP BY s.id ORDER BY s.id
             """) { row in
             Series(id: row.int(0), name: row.text(1), path: row.text(2), options: Self.options(row.text(3)),
                    lowerEdge: row.int(4), ranges: row.int(5), upperEdge: row.isNull(6) ? nil : row.int(6),
                    bricks: row.int(7), selfCheckedRanges: row.int(8), independentRanges: row.int(9),
-                   mismatchedRanges: row.int(10))
+                   mismatchedRanges: row.int(10), checkCount: row.int(11),
+                   leastChecks: row.int(12), mostChecks: row.int(13))
         }
     }
 

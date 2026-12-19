@@ -199,6 +199,12 @@ ausgewählt. Das Menü neben dem Umschalter wechselt die Reihe. „Prüfen…“
 „Reihen“ (Knopf oder Kontextmenü) öffnet dieselbe Ansicht mit der gewählten Reihe.
 Erst „Prüfen“ unten startet den Lauf. Der Prüfplan daneben zeigt den Umfang.
 
+Der Prüfstand im Bestand gilt für die gesamte Reihe und alle Prüfverfahren.
+„Offen“ bezeichnet Bereiche ohne gespeicherte Prüfung. Abweichungen werden
+separat ausgewiesen. Die Prüfungen insgesamt und je Bereich enthalten auch
+Wiederholungen. Unterschiedliche Häufigkeiten erscheinen als Spanne, z. B.
+„0–3 je Bereich“. Nach dem Lauf wird der Bestand aktualisiert.
+
 „Bestand und Prüfung“, „Core“ und „Abweichungen“ ersetzen im Prüfmodus die
 Scan-Bereiche. Untergrenze und Abdeckung sind schreibgeschützt. Suchweg,
 Optionen und Add-ons stammen aus einer Kopie des Scan-Profils. Änderungen am
@@ -212,7 +218,8 @@ Seitenleistenauswahl, seinen Modus und seine Bereichshöhen. Alle Fenster teilen
 Datenbank, Scan-Profil, Prüfauftrag und Ergebnisse. Es läuft immer nur ein Scan
 oder eine Prüfung. Neue Fenster zeigen den laufenden Modus. Andere Fenster
 können zur laufenden Arbeit wechseln und sie mit „Stop“ abbrechen. Die Seitenleiste
-bleibt nutzbar. Das Schließen eines einzelnen Fensters lässt die Arbeit weiterlaufen.
+bleibt nutzbar. Ein Klick auf „Scan läuft“ oder „Prüfung läuft“ oben in der
+Seitenleiste führt direkt zum laufenden Vorgang. Das Schließen eines einzelnen Fensters lässt die Arbeit weiterlaufen.
 
 Worker und Paketgröße werden beim Öffnen für die Prüfung automatisch abgestimmt.
 Zum manuellen Einstellen „Automatisch abstimmen“ ausschalten.
@@ -222,7 +229,15 @@ Nummerierung beginnt bei 1 und folgt der aufsteigenden größten Kante. Lücken
 zählen nicht mit. Die Nummern beziehen sich auf den aktuellen Bestand und können
 sich nach dem Füllen von Lücken verschieben. Im Regler hat jeder Bereich die
 gleiche Breite. „Von Nr.“ und „Bis Nr.“ schließen beide Grenzen ein. „Anzahl“
-verschiebt das Ende bei festem Start. Beispiel: 287 bis 663 ergibt 377 Bereiche.
+zählt mit „Vom Start“ vorwärts und mit „Vom Ende“ rückwärts. Die jeweils
+andere Grenze wird angepasst. Ohne erneute Prüfung zählt „Anzahl“ nur
+Bereiche, die der gewählte Prüfer noch nicht bestanden hat. Die Nummern bleiben
+unverändert. Sind von Nr. 1 bis 5 nur 2 und 4 offen, zeigt „Anzahl“ den Wert 2.
+Mit erneuter Prüfung zählt jede Nummer im Abschnitt. Beim Umschalten wechselt
+das Feld sofort zwischen „Anzahl (offen)“ und „Anzahl (alle)“. Die Grenzen bleiben gleich.
+„Ganzer Abschnitt“ erweitert die Auswahl bis zu den benachbarten Abschnitten
+oder den Grenzen der Reihe. So lassen sich auch verstreute Reste einsammeln.
+Die Richtung bestimmt die Auswahl, die parallele Berechnung bleibt unverändert.
 „Als Text“ akzeptiert auch mehrere Abschnitte wie `1-3,7-9`. In der CLI bezeichnet
 `--ranges` weiterhin Kantenwerte. Ungültige Nummern oder Überschneidungen
 sperren die Prüfung bis zur Korrektur.

@@ -23,6 +23,20 @@ enum EdgeRaster: Hashable, CaseIterable {
 enum EdgeScale {
     static let maximum = EulerCore.maximumEdge
 
+    /// Ordnet offene Bereiche ihren ursprünglichen Nummern bis zur nächsten Auswahl zu.
+    static func checkNumbers(stored: [ClosedRange<Int>], candidates: [ClosedRange<Int>],
+                             available: ClosedRange<Int>) -> [Int] {
+        let eligible = Set(candidates)
+        return available.filter { eligible.contains(stored[$0 - 1]) }
+    }
+
+    /// Wählt die bewegliche Grenze nach der Zahl tatsächlich anstehender Bereiche.
+    static func checkBoundary(count: Int, numbers: [Int], fromEnd: Bool) -> Int? {
+        guard !numbers.isEmpty else { return nil }
+        let amount = min(numbers.count, max(1, count))
+        return numbers[fromEnd ? numbers.count - amount : amount - 1]
+    }
+
     /// Im Blockraster beginnt die logarithmische Skala mit einem ganzen Block.
     /// Bei 1-2-5 liegt die Mitte der freien Skala bei rund 30 Prozent.
     static func position(of edge: EulerZiegelCore.Edge, raster: EdgeRaster, rangeSize: Int) -> Double {
@@ -175,6 +189,9 @@ struct EdgeRangeEditor: View {
     @Binding var ranges: [RunProfile.EdgeRange]
     let rangeSize: Int
     var storedRanges: [ClosedRange<Int>] = []
+    /// nil zählt beim erneuten Prüfen alle Nummern, eine leere Liste zählt keine.
+    var candidates: [ClosedRange<Int>]?
+    @State private var fromEnd = false
     @State private var selection = 0
     @State private var raster: EdgeRaster = .decades
 
@@ -194,7 +211,10 @@ struct EdgeRangeEditor: View {
             }
             .pickerStyle(.segmented)
         } else {
-            Text("Die Bereiche sind nach aufsteigender Kante nummeriert. Lücken zählen nicht mit.")
+            Text(candidates == nil
+                 ? "Nummeriert nach aufsteigender Kante, ohne Lücken."
+                 : "Anzahl zählt nur Bereiche, die dieser Prüfer noch nicht bestanden hat.")
+                .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(.secondary)
         }
         ForEach(ranges.indices, id: \.self) { index in
@@ -229,20 +249,54 @@ struct EdgeRangeEditor: View {
                 Text("Im ersten Block ist nur Start 1 möglich. Für andere Werte „frei“ wählen oder die Bereichsgröße verkleinern.")
                     .foregroundStyle(.secondary)
             }
+            if let available, available.contains(ranges[selection].start),
+               available.contains(ranges[selection].end), ranges[selection].start <= ranges[selection].end {
+                HStack {
+                    Picker("Zählen", selection: $fromEnd) {
+                        Text("Vom Start →").tag(false)
+                        Text("← Vom Ende").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    Button("Ganzer Abschnitt") {
+                        ranges[selection] = .init(start: available.lowerBound, end: available.upperBound)
+                    }
+                    .help("Bis zu den benachbarten Auswahlen erweitern. Bestandene Bereiche bleiben bei ausgeschalteter Wiederholung ausgenommen.")
+                }
+            }
             HStack {
                 TextField(storedRanges.isEmpty ? "Start" : "Von Nr.", value: $ranges[selection].start, format: .number)
                 TextField(storedRanges.isEmpty ? "Ende" : "Bis Nr.", value: $ranges[selection].end, format: .number)
                 if let available, available.contains(ranges[selection].start),
                    available.contains(ranges[selection].end), ranges[selection].start <= ranges[selection].end {
-                    let start = ranges[selection].start
-                    let end = $ranges[selection].end
-                    let maximum = available.upperBound - start + 1
-                    TextField("Anzahl", value: Binding(
-                        get: { end.wrappedValue - start + 1 },
-                        set: { end.wrappedValue = start - 1 + min(maximum, max(1, $0)) }
-                    ), format: .number)
-                    Stepper("Anzahl", value: end, in: start...available.upperBound)
+                    let range = $ranges[selection]
+                    let limits = fromEnd ? available.lowerBound...range.wrappedValue.end
+                                         : range.wrappedValue.start...available.upperBound
+                    let numbers = candidates.map {
+                        EdgeScale.checkNumbers(stored: storedRanges, candidates: $0, available: limits)
+                    }
+                    let maximum = numbers?.count ?? limits.count
+                    let count = Binding<Int>(
+                        get: {
+                            let current = range.wrappedValue
+                            return numbers?.count { $0 >= current.start && $0 <= current.end }
+                                ?? (current.end - current.start + 1)
+                        },
+                        set: { value in
+                            let offset = min(maximum, max(1, value)) - 1
+                            guard maximum > 0 else { return }
+                            let boundary = numbers.flatMap {
+                                EdgeScale.checkBoundary(count: value, numbers: $0, fromEnd: fromEnd)
+                            } ?? (fromEnd ? limits.upperBound - offset : limits.lowerBound + offset)
+                            if fromEnd { range.wrappedValue.start = boundary }
+                            else { range.wrappedValue.end = boundary }
+                        }
+                    )
+                    TextField(candidates == nil ? "Anzahl (alle)" : "Anzahl (offen)", value: count, format: .number)
+                        .id(candidates == nil)
+                        .disabled(maximum == 0)
+                    Stepper("Anzahl", value: count, in: min(1, count.wrappedValue)...maximum)
                         .labelsHidden()
+                        .disabled(maximum == 0)
                 }
             }
         }

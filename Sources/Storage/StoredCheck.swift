@@ -15,6 +15,8 @@ struct StoredCheck {
     let store: SQLiteStore
     /// Geprüfte Reihe.
     let series: SQLiteStore.Series
+    /// Für den Prüfer anstehende Bereiche vor der manuellen Einschränkung.
+    let candidates: [ClosedRange<Edge>]
     /// Abgelegte Bereiche, die dieser Lauf prüft, aufsteigend.
     let ranges: [ClosedRange<Edge>]
     /// Abgelegte Kandidaten, die die Einschränkung nur teilweise überdeckt; sie werden nicht geprüft.
@@ -46,7 +48,7 @@ struct StoredCheck {
         self.store = store
         self.series = series
         isSelfCheck = checker.contract.series == series.name
-        let candidates = (recheck ? try store.ranges(series: series.name).map(\.edges)
+        candidates = (recheck ? try store.ranges(series: series.name).map(\.edges)
                                   : try store.uncheckedRanges(series: series.name, checker: checker.contract))
             .sorted { $0.lowerBound < $1.lowerBound }
         let selected = candidates.filter { range in

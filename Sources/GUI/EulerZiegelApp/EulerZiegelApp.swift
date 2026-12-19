@@ -57,6 +57,26 @@ private struct AppNavigationView: View {
             List(AppDestination.allCases, id: \.self, selection: $selection) { destination in
                 destination.label
             }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if viewModel.isScanning || storeViewModel.check?.viewModel.isRunning == true {
+                    Button {
+                        mode = viewModel.isScanning ? .scan : .check
+                        selection = .scan
+                    } label: {
+                        HStack(spacing: 6) {
+                            ProgressView().controlSize(.small)
+                            Text(viewModel.isScanning ? "Scan läuft" : "Prüfung läuft")
+                                .font(.subheadline.weight(.semibold))
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(10)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("Zum laufenden Vorgang wechseln")
+                    Divider()
+                }
+            }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 StoreControls(viewModel: storeViewModel)
             }

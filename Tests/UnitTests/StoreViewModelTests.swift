@@ -100,6 +100,7 @@ struct StoreViewModelTests {
         let row = try #require(model.series.first)
         #expect(row.ranges == 2 && row.upperEdge == 1_000)
         #expect(row.bricks == 5 && row.checkedRanges == 0)
+        #expect(row.uncheckedRanges == 2 && row.checkCount == 0 && row.checksPerRange == 0...0)
 
         _ = try SQLiteStore(url: other)
         try await model.open(url: other)
@@ -352,6 +353,7 @@ struct StoredScanTests {
         model.within = [.init(start: 2, end: 2)]
         model.prepare(series: series, storage: storage)
         #expect(model.plan?.ranges == [401...500] && model.errorMessage == nil)
+        #expect(model.plan?.candidates == [101...200, 401...500])
         model.restrictRanges(false)
         model.prepare(series: series, storage: storage)
         #expect(model.plan?.ranges == [101...200, 401...500])
@@ -398,7 +400,15 @@ struct StoredScanTests {
         // Nach dem Lauf neu vorbereitet: nur der abweichende Bereich bleibt offen.
         #expect(model.plan?.ranges == [1...250])
 
-        model.recheck = true
+        model.restrictRanges(true)
+        let selection = model.within
+        #expect(model.editorCandidates == [1...250])
+        model.setRecheck(true, series: series, storage: storage)
+        #expect(model.editorCandidates == nil && model.plan?.ranges.count == 4)
+        model.setRecheck(false, series: series, storage: storage)
+        #expect(model.editorCandidates == [1...250] && model.plan?.ranges.count == 1)
+        #expect(model.within == selection)
+        model.setRecheck(true, series: series, storage: storage)
         model.within = [.init(start: 2, end: 4)]
         model.prepare(series: series, storage: storage)
         #expect(model.plan?.ranges == [251...500, 501...750, 751...1_000])

@@ -52,28 +52,52 @@ private struct CheckForm: View {
                         Text("\(first.lowerBound) – \(last.upperBound) · \(series.ranges) Bereiche")
                     }
                 }
+                LabeledContent("Prüfstand") {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("\(series.checkedRanges) bestanden · \(series.mismatchedRanges) abweichend")
+                        if series.ranges > 0 {
+                            let share = Double(series.uncheckedRanges) / Double(series.ranges)
+                            Text("\(series.uncheckedRanges) offen (\(share, format: .percent.precision(.fractionLength(0...2))))")
+                        }
+                    }
+                }
+                LabeledContent("Prüfungen") {
+                    let counts = series.checksPerRange
+                    if counts.lowerBound == counts.upperBound {
+                        Text("\(series.checkCount) insgesamt · \(counts.lowerBound) je Bereich")
+                    } else {
+                        Text("\(series.checkCount) insgesamt · \(counts.lowerBound)–\(counts.upperBound) je Bereich")
+                    }
+                }
+                .help("Alle gespeicherten Bereichsprüfungen einschließlich Wiederholungen und Abweichungen")
             }
             .textSelection(.enabled)
             SearchPathSection(search: $viewModel.profile.search)
             Section("Ausführung der Prüfung") {
                 ParallelismFields(run: $viewModel.profile.run, automaticTuning: $viewModel.automaticTuning, sizeLabel: "Paketgröße")
-                Toggle("Bestandene Bereiche erneut prüfen", isOn: $viewModel.recheck)
+                Toggle("Bestandene Bereiche erneut prüfen", isOn: Binding(
+                    get: { viewModel.recheck },
+                    set: { viewModel.setRecheck($0, series: series, storage: storage) }
+                ))
             }
             Section("Prüfauswahl nach Bereichsnummer") {
-                Toggle("Bereiche einschränken", isOn: Binding(
-                    get: { !viewModel.within.isEmpty },
-                    set: { viewModel.restrictRanges($0) }
-                ))
-                .disabled(viewModel.storedRanges.isEmpty)
-                if !viewModel.within.isEmpty {
-                    EdgeRangeEditor(ranges: $viewModel.within, rangeSize: viewModel.profile.run.rangeSize,
-                                    storedRanges: viewModel.storedRanges)
+                VStack(alignment: .leading, spacing: 8) {
+                    Toggle("Bereiche einschränken", isOn: Binding(
+                        get: { !viewModel.within.isEmpty },
+                        set: { viewModel.restrictRanges($0) }
+                    ))
+                    .disabled(viewModel.storedRanges.isEmpty)
+                    if !viewModel.within.isEmpty {
+                        EdgeRangeEditor(ranges: $viewModel.within, rangeSize: viewModel.profile.run.rangeSize,
+                                        storedRanges: viewModel.storedRanges,
+                                        candidates: viewModel.editorCandidates)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .onChange(of: viewModel.automaticTuning) { viewModel.prepare(series: series, storage: storage) }
         .onChange(of: viewModel.profile) { viewModel.prepare(series: series, storage: storage) }
-        .onChange(of: viewModel.recheck) { viewModel.prepare(series: series, storage: storage) }
         .onChange(of: viewModel.within) { viewModel.prepare(series: series, storage: storage) }
     }
 }
@@ -146,6 +170,7 @@ private struct CheckPreview: PreviewModifier {
         let storage = StoreViewModel()
         await storage.loadPreviewData()
         storage.selectCheck(scan: ScanViewModel())
+        storage.check?.viewModel.restrictRanges(true)
         return storage
     }
 
@@ -160,6 +185,9 @@ private struct CheckPreview: PreviewModifier {
     @Previewable @State var layout = ScanPaneLayout()
     @Previewable @State var mode = ScanMode.check
     ScanView(viewModel: scan, storeViewModel: storage, mode: $mode, layout: $layout)
-        .frame(width: 1280, height: 900)
+        .frame(width: 1180, height: 1020)
+        .onAppear {
+            if layout.isOpen(.bricks) { layout.toggle(.bricks) }
+        }
 }
 #endif

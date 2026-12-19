@@ -160,6 +160,9 @@ struct StoredCheckTests {
         let directChecks = try await check(url, "1", direct, within: [1...700])
         #expect(directChecks.map(\.edges) == (0..<7).map { $0 * 100 + 1...$0 * 100 + 100 })
         #expect(directChecks.allSatisfy { $0.isMatch })
+        let partial = try #require(try SQLiteStore(url: url).series().first)
+        #expect(partial.uncheckedRanges == 3 && partial.checkedRanges == 7)
+        #expect(partial.checkCount == 7 && partial.checksPerRange == 0...1)
 
         let gauss = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .gaussian, mode: .sidePairs)
         let gaussChecks = try await check(url, series, gauss)
@@ -199,12 +202,17 @@ struct StoredCheckTests {
         try await repeatPlan.run(profileName: "Wiederholung", addOns: .init()) { _ in }
         let row = try #require(try store.series().first)
         #expect(row.checkedRanges == 2 && row.mismatchedRanges == 1)
+        #expect(row.uncheckedRanges == 0 && row.checkCount == 9)
+        #expect(row.checksPerRange == 3...3)
         #expect(try store.uncheckedRanges(series: name, checker: gauss.contract) == [201...300])
         #expect(try store.uncheckedRanges(series: name, checker: euclid.contract).isEmpty)
         try manipulate(url, "INSERT INTO findings SELECT id, 240, 117, 44, 201 FROM series")
         #expect(try await check(url, name, gauss).map(\.edges) == [201...300])
         #expect(try store.series().first?.independentRanges == 3)
         #expect(try storedInt(url, "SELECT COUNT(*) FROM checks") == 10)
+        let corrected = try #require(try store.series().first)
+        #expect(corrected.checkCount == 10 && corrected.checksPerRange == 3...4)
+        #expect(corrected.uncheckedRanges == 0 && corrected.mismatchedRanges == 0)
     }
 
     @Test("Fehlender Fund im Bestand wird als Abweichung mit dem Ziegel abgelegt")

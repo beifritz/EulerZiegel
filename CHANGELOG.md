@@ -2,6 +2,18 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
+## [Unreleased]
+
+- [VI] Offene Bereiche lassen sich vom Start oder Ende abzählen. „Ganzer Abschnitt“
+  erfasst verstreute Reste ohne Änderung der gespeicherten Grenzen und Prüfhistorie.
+- [VI] Bei ausgeschalteter Wiederholungsprüfung überspringen „Anzahl“ und
+  Schrittregler bereits bestandene Bereiche des gewählten Prüfers. Der Schalter
+  aktualisiert Anzahl und Prüfplan gemeinsam, ohne die Grenzen zu verschieben.
+- [VI] Die Seitenleiste zeigt laufende Scans und Prüfungen und führt per Klick zurück.
+  Die Prüfauswahl nutzt die Kartenbreite für Regler und Eingaben.
+- [VI] Der Bestand zeigt bestandene, abweichende und offene Bereiche mit offenem
+  Anteil sowie die Zahl der Bereichsprüfungen insgesamt und je Bereich.
+
 ## [0.14.0] - 2026-12-19
 
 - [VI] Anwendung 0.14.0 (Build 20), Core 0.12.0 (Build 17) unverändert.

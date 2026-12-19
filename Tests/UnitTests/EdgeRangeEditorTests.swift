@@ -2,6 +2,24 @@ import Testing
 import EulerZiegelCore
 
 struct EdgeRangeEditorTests {
+    @Test func pendingCheckNumbers() {
+        let stored = [1...100, 301...400, 401...500, 601...700, 701...800]
+        let candidates = [stored[1], stored[3], stored[4]]
+        let numbers = EdgeScale.checkNumbers(stored: stored, candidates: candidates, available: 1...4)
+        #expect(numbers == [2, 4])
+        #expect(EdgeScale.checkNumbers(stored: stored, candidates: candidates, available: 3...5) == [4, 5])
+        #expect(EdgeScale.checkNumbers(stored: stored, candidates: [], available: 1...5).isEmpty)
+    }
+
+    @Test func checkBoundaryAcrossGaps() {
+        let open = [2, 4, 7, 11, 12]
+        #expect(EdgeScale.checkBoundary(count: 2, numbers: open, fromEnd: false) == 4)
+        #expect(EdgeScale.checkBoundary(count: 2, numbers: open, fromEnd: true) == 11)
+        #expect(EdgeScale.checkBoundary(count: 20, numbers: open, fromEnd: true) == 2)
+        #expect(EdgeScale.checkBoundary(count: 20, numbers: open, fromEnd: false) == 12)
+        #expect(EdgeScale.checkBoundary(count: 1, numbers: [], fromEnd: true) == nil)
+    }
+
     @Test func scaleRoundTrip() {
         for raster in EdgeRaster.allCases {
             for edge in [1, 2, 100, 100_001, 5_000_000, EdgeScale.maximum] {
