@@ -1,6 +1,6 @@
 # Architekturcheck vor der Workerzeit
 
-Stand 806d581 auf develop. Die Empfehlungen [CA] betreffen die geplante
+Ausgangsstand 806d581 auf develop. Die Empfehlungen [CA] betreffen die geplante
 Lieferung von Teilergebnissen während eines laufenden Arbeitspakets.
 
 ## Wer steuert und wer bestätigt?
@@ -25,42 +25,33 @@ schützen die Anzeige vor verspäteten Ergebnissen, während die alte Rechnung
 noch auslaufen kann. Bei Datenbankläufen bleibt die Sperre bis zum Neuladen
 bestehen. Neue Einstiegspunkte müssen dieselbe Startprüfung verwenden.
 
-## Vor der Integration
+## Absicherung der Ablage
 
-1. **Leser von offenen Schreibtransaktionen trennen.** In
-   [SQLiteStore](../Sources/Storage/SQLiteStore.swift) umfasst `transaction`
-   mehrere Aufrufe. `FULLMUTEX` serialisiert einzelne SQLite-Aufrufe.
-   `StoreViewModel.bricks` und `rangeTimes` können währenddessen über dieselbe
-   Verbindung lesen. So könnte eine Tabelle Funde zeigen, die ein späterer
-   Fehler im selben Bereich wieder zurückrollt. Kleinster Schritt wäre ein
-   gemeinsamer serieller Zugriff für ganze Transaktionen und alle Zugriffe
-   auf diese Verbindung, außerhalb des MainActors. Für unabhängige Leser
-   kommt alternativ eine eigene Leseverbindung infrage.
-   **Test** – Nach dem ersten Fund den Schreiber anhalten, parallel lesen,
-   dann durch einen ungültigen zweiten Fund zurückrollen. Kein Leser darf
-   den ersten Fund sehen. Bei Erfolg muss der ganze Bereich sichtbar sein.
+- [SQLiteStore](../Sources/Storage/SQLiteStore.swift) schützt die Verbindung
+  mit einer rekursiven Sperre. Sie umfasst die Transaktion von BEGIN bis
+  COMMIT oder ROLLBACK sowie die Statusänderung samt `sqlite3_changes`.
+  Leser derselben Verbindung warten auf den Abschluss. Andere Verbindungen
+  behalten die Sicht ihres SQLite-Snapshots.
+- `CheckViewModel` erstellt den Prüfplan außerhalb des MainActors. Datenbank,
+  Revision und Eingaben müssen bei der Übernahme noch passen. Die Automatik
+  verwendet die gelesene Auswahl für die endgültige Paketverteilung weiter.
+- Beide Laufarten schreiben den Endstatus einmal über `SQLiteStore.complete`.
+  Schlägt das bei einem bereits fehlgeschlagenen Lauf fehl, bleiben beide
+  Ursachen sichtbar. In der Datenbank kann der Eintrag dann weiterhin als
+  laufend erscheinen. Ein später Stop überschreibt keinen bestätigten Erfolg.
 
-2. **Laufabschluss eindeutig melden.** Beide Speicherabläufe unterdrücken
-   mit `try?` einen Fehler beim Eintragen von Abbruch oder Fehlschlag.
-   Ein Lauf könnte als laufend stehen bleiben. Außerdem prüft
-   `ScanViewModel.startScan` nach erfolgreicher Rückkehr erneut auf Abbruch.
-   Stop zwischen bestätigtem Abschluss und GUI-Fortsetzung könnte den
-   gespeicherten Erfolg als unvollständig darstellen. Abschlussfehler neben
-   dem ursprünglichen Fehler melden und den bestätigten Status übernehmen.
-   **Test** – Schreibfehler und zusätzlich fehlschlagendes `finish` simulieren.
-   Separat Stop unmittelbar nach erfolgreichem `finish` auslösen und GUI
-   und Datenbank vergleichen.
+## Vor der Integration der Workerzeit [CA]
 
-3. **Teillieferungen begrenzen und vollständig zuordnen.**
-   [RangeExecutor](../Sources/Core/Search/RangeExecutor.swift) liefert über
-   einen unbegrenzten Stream. [EulerCore](../Sources/Core/API/EulerCore.swift)
-   verarbeitet Ergebnisse nacheinander. Häufigere Lieferungen könnten bei
-   langsamer Ablage beliebig auflaufen. Vor der Umstellung den Produzenten
-   bei vollem Puffer warten lassen. Keine Ergebnisse verwerfen.
-   `StoredCheck` summiert Kantenanzahlen und setzt disjunkte Teile voraus.
-   **Test** – Langsamen Schreiber, vertauschte Teile, Duplikat mit gleich
-   großer Lücke und Stop bei vollem Puffer prüfen. Speicher muss begrenzt
-   bleiben, eine lückenhafte Prüfung darf nie als vollständig zählen.
+**Teillieferungen begrenzen und vollständig zuordnen.**
+[RangeExecutor](../Sources/Core/Search/RangeExecutor.swift) liefert über
+einen unbegrenzten Stream. [EulerCore](../Sources/Core/API/EulerCore.swift)
+verarbeitet Ergebnisse nacheinander. Häufigere Lieferungen könnten bei
+langsamer Ablage beliebig auflaufen. Vor der Umstellung den Produzenten
+bei vollem Puffer warten lassen. Keine Ergebnisse verwerfen.
+`StoredCheck` summiert Kantenanzahlen und setzt disjunkte Teile voraus.
+**Test** – Langsamen Schreiber, vertauschte Teile, Duplikat mit gleich
+großer Lücke und Stop bei vollem Puffer prüfen. Speicher muss begrenzt
+bleiben, eine lückenhafte Prüfung darf nie als vollständig zählen.
 
 ## Beispiel für die Ablage [CA]
 
@@ -78,23 +69,20 @@ Bestandsgrenzen und frühere Prüfhistorie bleiben erhalten.
 
 ## Was warten kann
 
-- `CheckViewModel.prepare` liest bei Änderungen auf dem MainActor Bereiche
-  und baut bei Automatik mehrfach einen Prüfplan. Zuerst eine Auswahl für
-  Abstimmung und Startkonfiguration wiederverwenden. Bei Hintergrundabfragen
-  veraltete Antworten anhand von Datenbank, Reihe und Eingabestand verwerfen.
-  Mit fragmentierter Reihe und schnellem Wechsel zwischen offen und allen
-  Bereichen testen. Bei einer gemeinsamen Zugriffssperre vorher sicherstellen,
-  dass die GUI auf keinen Schreiber warten muss.
 - `ScanView` hat bereits Teilansichten. Für einen gemeinsamen Laufcontroller
   oder eine Aufteilung von `SQLiteStore` allein nach Dateigröße fehlt ein
-  konkreter Nutzen. Zuerst die Transaktionsgrenze klären.
+  konkreter Nutzen.
 
 ## Nachweise und Grenzen
 
-Zehn gezielte Xcode-Testfälle zu gemeinsamem Prüfauftrag, Stop, Neustart,
-Fortsetzung, Prüfauswahl, Teilabdeckung und Tabellenpuffer bestanden.
 Ein isolierter SQLite-Versuch im WAL-Modus zeigte vor Rollback auf der
 Schreibverbindung einen Fund, auf der zweiten Verbindung keinen. Danach
-sahen beide null. Das belegt die Sichtbarkeit in SQLite. Die möglichen
-Zeitabläufe in der App wurden beim Lesen des Codes erkannt und bislang
-nicht gezielt in der GUI reproduziert.
+sahen beide null. `isolatedTransaction` testet die Sperre mit einem parallelen
+Leser für Commit und Rollback. `rejectsInvalidBatch` prüft das Zurückrollen
+eines gültigen und eines ungültigen Fundes im selben Paket.
+
+`failedCompletion` erzwingt beide Schreibfehler per SQLite-Trigger.
+`lateStop` löst Stop beim Neuladen nach dem Commit aus. `sharedCheck` und
+`editingCheckRanges` prüfen die gemeinsame Steuerung und wechselnde Auswahl
+auf Ebene der Ansichtsmodelle. Eine manuelle Bedienprobe mit zwei Fenstern
+ist davon getrennt.

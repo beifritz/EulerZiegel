@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [CA] Prüfpläne außerhalb des MainActors erstellen, überholte Eingaben verwerfen und die gelesene Auswahl für die automatische Abstimmung wiederverwenden.
+- [CA] Gespeicherte Scans und Prüfungen melden Fehler beim Laufabschluss zusammen mit der ursprünglichen Ursache. Ein später Stop erhält den bestätigten Erfolg.
+- [CA] SQLite-Zugriffe auf derselben Verbindung über vollständige Transaktionen und Statusänderungen hinweg gesperrt.
+
 - [VI] Für jedes Experiment einen eigenen Ordner mit allen zugehörigen Dateien unter `docs/Experimente/` festgelegt.
 
 - [VI] Pause und Fortsetzen für Scan und Prüfung vorgesehen. Stop bleibt im CoreCockpit, der Start in der jeweiligen Ansicht.

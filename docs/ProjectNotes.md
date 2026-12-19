@@ -15,21 +15,6 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
-### Vor der Workerzeit die Ablage absichern [CA]
-
-**Voraussetzungen**
-
-Die Änderungen aus dem [Architekturcheck](Architekturcheck.md) mit [VI]
-abstimmen. Die zugehörigen Fehlerfälle und Tests stehen dort.
-
-**Vorgehen**
-
-1. Lesezugriffe während einer Schreibtransaktion isolieren.
-2. Fehler beim Laufabschluss sichtbar machen und späten Stop mit dem
-   gespeicherten Status abgleichen.
-3. Vor produktiven Teillieferungen den Rückstau begrenzen und die lückenlose
-   Abdeckung je Bestandsbereich sicherstellen.
-
 ### Pause und Fortsetzen für Scan und Prüfung [VI]
 
 **Ziel**
@@ -73,6 +58,12 @@ Nach Fortsetzen müssen Funde, Zähler und bestätigte Bereiche mit einem
 durchgehenden Referenzlauf übereinstimmen, ohne doppelte Prüfungen.
 
 ### Workerzeit – Lieferzeit und Bestandsgrenzen entkoppeln [CA]
+
+**Voraussetzungen**
+
+Vor produktiven Teillieferungen den Rückstau begrenzen und die lückenlose
+Abdeckung je Bestandsbereich sicherstellen. Fehlerfälle und Pufferbeispiel
+stehen im [Architekturcheck](Architekturcheck.md).
 
 **Ziel**
 
