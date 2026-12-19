@@ -8,6 +8,17 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-19 – Brute Force mit langen Paketen an bekannten Kantenlagen
+
+Vier Startpunkte, zwei unabhängige Release-Läufe je Suchweg und feste
+Paketgrößen. Für Paketzeiten um 10 bis 60 Sekunden betrug der Fehler
+mit der Summe der a-Werte als Arbeitsmaß 0,41 bis 1,38 %, mit einem
+einheitlichen Zeitansatz je Kante 53,47 bis 54,84 %. Bei individuell auf
+zehn Sekunden zugeschnittenen Paketen lag die mittlere Zielabweichung
+je Lauf mit vier Workern bei 0,20 bis 1,83 %, mit zehn bei 3,05 bis 6,56 %.
+Die Probe erfasste bereits alle Startpunkte. Mehrere Wellen und unbekannte
+Kantenlagen sind offen. [Messwerte und Aufruf](Experimente/PaketzeitKantenlage.md).
+
 ## 2026-12-19 – Kantenlage bei Brute Force, kurze Pakete
 
 Anwendung 0.17.1, Core 0.14.0, Release auf MacBookPro18,1. Je Zeile zwei
