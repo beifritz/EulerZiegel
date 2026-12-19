@@ -15,6 +15,7 @@
 
 ## Arbeitsweise
 - Aufgaben in der aufgeführten Reihenfolge und in kleinen, überprüfbaren Schritten bearbeiten.
+- Zu Beginn eines neuen Chats `docs/Projektkontext.md` für die Hintergründe und „Nächstes“ in `docs/ProjectNotes.md` für den aktuellen Auftrag lesen.
 - Vor Änderungen `README.md`, `CHANGELOG.md` und die für die Aufgabe relevante Projektdokumentation beachten.
 - Änderungen angemessen validieren:
   - Codeänderungen bauen und relevante Tests ausführen.
@@ -186,6 +187,7 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
   - `AGENTS.md`: dauerhafte Arbeits-, Git- und Versionsregeln
   - `README.md`: Projektzweck, Aufbau und Nutzung
   - `docs/Glossar.md`: Begriffe und verbindliche Benennungen
+  - `docs/Projektkontext.md`: Gründe für Entwurfsentscheidungen und Kontext für neue Agenten
   - `docs/ProjectNotes.md`: offene Aufgaben und Prioritäten (oben Nächstes, dann Backlog nach Themen,
     Zurückgestellt, unten Zielbild; keine Rückblicke)
   - `CHANGELOG.md`: abgeschlossene Arbeiten und Entscheidungen; je Version `## [x.y.z] - Datum`,
