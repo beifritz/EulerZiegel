@@ -13,7 +13,7 @@ struct ScanView: View {
     @Binding var layout: ScanPaneLayout
 
     private var request: CheckRequest? { mode == .check ? storeViewModel.check : nil }
-    private var locked: Bool { viewModel.isScanning || storeViewModel.isSaving }
+    private var locked: Bool { viewModel.isScanning || storeViewModel.isSaving || viewModel.calibration.isMeasuring }
     private var running: Bool { request?.viewModel.isRunning ?? viewModel.isScanning }
 
     private var modeSelection: Binding<ScanMode> {
@@ -66,7 +66,7 @@ struct ScanView: View {
                 .labelsHidden()
                 .pickerStyle(.segmented)
                 .fixedSize()
-                .disabled(running || storeViewModel.isLoading || storeViewModel.checkableSeries.isEmpty)
+                .disabled(running || viewModel.calibration.isMeasuring || storeViewModel.isLoading || storeViewModel.checkableSeries.isEmpty)
             }
 
             GeometryReader { geometry in
@@ -88,7 +88,13 @@ struct ScanView: View {
                 }
             }
 
-            if !running {
+            if viewModel.calibration.isMeasuring {
+                HStack {
+                    ProgressView().controlSize(.small)
+                    Text("Kalibrierung läuft …")
+                    Button("Stop") { viewModel.calibration.stop() }
+                }
+            } else if !running {
                 HStack(spacing: 12) {
                     if let request {
                         VStack(alignment: .leading, spacing: 2) {
@@ -112,6 +118,9 @@ struct ScanView: View {
         .padding()
         .frame(minWidth: 480, minHeight: 560)
         .onChange(of: viewModel.profile.run.ranges) { viewModel.updateParallelism() }
+        .onChange(of: viewModel.profile.run.minEdge) { viewModel.updateParallelism() }
+        .onChange(of: viewModel.profile.search) { viewModel.updateParallelism() }
+        .onChange(of: viewModel.calibration.tuning, initial: true) { viewModel.updateParallelism() }
         .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json]) { result in
             switch result {
             case .success(let url):
@@ -416,6 +425,50 @@ struct ParallelismFields: View {
     }
 }
 
+/// Die Zielzeit verändert nur den Vorschlag. Gemessen wird ausschließlich per Knopfdruck.
+struct CalibrationFields: View {
+    let session: CalibrationSession
+    let configuration: EulerCore.Configuration
+    let profile: RunProfile
+
+    var body: some View {
+        let sample = session.tuning.measurements[.init(configuration)]
+        let target = Binding<Int>(
+            get: { session.tuning.seconds(for: configuration) },
+            set: { session.tuning.targets[configuration.path.id] = $0 }
+        )
+        LabeledContent("Zielzeit je Paket") {
+            Picker("Zielzeit je Paket", selection: target) {
+                ForEach(10...60, id: \.self) { seconds in
+                    Text("\(seconds) s").tag(seconds)
+                }
+            }
+            .labelsHidden()
+            .frame(width: 92)
+        }
+        .help("Richtwert nach der Messung. Kurze Pakete halten mehrere Worker beschäftigt.")
+        LabeledContent("Kalibrierung") {
+            HStack {
+                Text(sample == nil ? "Nicht vorhanden" : "Vorhanden")
+                    .foregroundStyle(.secondary)
+                Button(sample == nil ? "Jetzt messen" : "Neu messen") {
+                    session.measure(configuration, profile: profile)
+                }
+            }
+        }
+        if let sample {
+            LabeledContent("Gemessen bis") { Text(sample.upperEdge, format: .number) }
+            LabeledContent("Je Worker") {
+                Text("\(sample.edgesPerSecond, format: .number.precision(.significantDigits(1...3))) Kanten/s")
+            }
+            .help("Durchsatz des langsamsten Probepakets ohne Vorbereitung")
+        }
+        if let message = session.message {
+            Text(message).foregroundStyle(.secondary)
+        }
+    }
+}
+
 /// Gemeinsame, breitenabhängige Anordnung der Scan- und Prüfeinstellungen.
 struct SettingsGrid<Content: View>: View {
     @ViewBuilder let sections: () -> Content
@@ -493,6 +546,10 @@ private struct ProfileEditor: View {
                         .foregroundStyle(.secondary)
                 }
                 ParallelismFields(run: $viewModel.profile.run, automaticTuning: $viewModel.automaticTuning)
+                if viewModel.automaticTuning, let configuration = try? viewModel.profile.configuration() {
+                    CalibrationFields(session: viewModel.calibration, configuration: configuration,
+                                      profile: viewModel.profile)
+                }
                 HStack {
                     if let count = viewModel.profile.run.batchCount(size: viewModel.profile.run.rangeSize),
                        viewModel.profile.run.workers > 0 {
@@ -563,8 +620,13 @@ private struct ProfileExport: Transferable {
 
 #Preview {
     @Previewable @State var layout = ScanPaneLayout()
-    ScanView(viewModel: ScanViewModel(), storeViewModel: StoreViewModel(), mode: .constant(.scan), layout: $layout)
-        .frame(width: 1100, height: 900)
+    @Previewable @State var model = ScanViewModel()
+    ScanView(viewModel: model, storeViewModel: StoreViewModel(), mode: .constant(.scan), layout: $layout)
+        .frame(width: 1420, height: 1120)
+        .onAppear {
+            model.automaticTuning = true
+            if layout.isOpen(.bricks) { layout.toggle(.bricks) }
+        }
 }
 
 #Preview("Ergebnisse und Details") {

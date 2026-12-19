@@ -317,11 +317,11 @@ extension RunProfile.Run {
     }
 
     /// Übernimmt nur die Ausführungswerte für die tatsächlich anstehenden Bereiche.
-    mutating func tune(for selection: [ClosedRange<Edge>], processors: Int) {
+    mutating func tune(for selection: [ClosedRange<Edge>], processors: Int, limit: Int? = nil) {
         guard !selection.isEmpty else { return }
         var pending = self
         pending.ranges = selection.map { RunProfile.EdgeRange(start: $0.lowerBound, end: $0.upperBound) }
-        pending.suggestParallelism(processors: processors)
+        pending.suggestParallelism(processors: processors, limit: limit)
         workers = pending.workers
         rangeSize = pending.rangeSize
     }
@@ -330,12 +330,18 @@ extension RunProfile.Run {
     ///
     /// Kleine Läufe bleiben zusammen, größere werden auf etwa vier Pakete je aktivem
     /// Prozessor verteilt. Ungültige Bereiche lassen die Werte unverändert.
-    /// - Parameter processors: Anzahl aktiver Prozessorkerne.
-    mutating func suggestParallelism(processors: Int) {
+    /// - Parameters:
+    ///   - processors: Anzahl aktiver Prozessorkerne.
+    ///   - limit: Optionale Obergrenze für rechenintensive oder kalibrierte Pakete.
+    mutating func suggestParallelism(processors: Int, limit: Int? = nil) {
         guard let edges = batchCount(size: 1) else { return }
         let cores = min(edges, max(1, processors))
         let target = (edges - 1) / (4 * cores) + 1
-        rangeSize = min(edges, EulerCore.Configuration.defaultRangeSize, max(10_000, target))
+        if let limit {
+            rangeSize = min(target, max(1, limit))
+        } else {
+            rangeSize = min(edges, EulerCore.Configuration.defaultRangeSize, max(10_000, target))
+        }
         workers = min(cores, batchCount(size: rangeSize) ?? 1)
     }
 }

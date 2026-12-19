@@ -2,6 +2,14 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
+## [Unreleased]
+
+- [VI] Scan und Prüfung teilen die optionale Kalibrierung je App-Sitzung.
+  Die Zielzeit von 10 bis 60 Sekunden gilt je Paket. Proben schreiben keine
+  Ergebnisse und ändern keinen Prüfstand.
+- [CA] Die Automatik in GUI und CLI begrenzt Brute-Force-Pakete abhängig
+  von Build und höchster ausgewählter Kante bis hinunter zu einer Kante.
+
 ## [0.14.1] - 2026-12-19
 
 - [CA] Anwendung 0.14.1 (Build 21), Core 0.12.0 (Build 17) unverändert.

@@ -485,3 +485,41 @@ func primitiveOnlyRemoved() throws {
     #expect(throws: (any Error).self) { try RunProfileStore.decode(Data(legacy.utf8)) }
     #expect(throws: (any Error).self) { try CLIOptions.parse(["--ranges", "1-240", "--primitive", "off"]) }
 }
+
+@Test("Kalibrierung berücksichtigt Lücken und die größte noch offene Kante")
+func calibrationSelection() throws {
+    let config = try EulerCore.Configuration(from: 1, to: 100_000_000, algorithm: .bruteForce,
+        mode: .direct, selection: [1...100, 999_901...1_000_000])
+    let sample = try PackageTuning.sample(config, processors: 2)
+    #expect(sample.selection.count == 4)
+    #expect(sample.selection.last?.upperBound == 1_000_000)
+    for part in sample.selection {
+        #expect(config.selection.contains { $0.lowerBound <= part.lowerBound && part.upperBound <= $0.upperBound })
+    }
+    #expect(PackageTuning.bruteForceLimit(upperEdge: 1_000_000, debug: true) == 1)
+    #expect(PackageTuning.bruteForceLimit(upperEdge: 1_000_000, debug: false) == 100)
+    var tuning = PackageTuning()
+    tuning.measurements[.init(config)] = .init(upperEdge: 1_000_000, edgesPerSecond: 100)
+    #expect(tuning.limit(for: config) == 750)
+    tuning.targets[config.path.id] = 60
+    #expect(tuning.limit(for: config) == 4_500)
+    let other = try EulerCore.Configuration(from: 1, to: 100_000_000, algorithm: .bruteForce, mode: .direct)
+    #expect(tuning.measurements[.init(other)] == nil)
+}
+
+@Test("Abbruch einer neuen Probe erhält die Sitzungskalibrierung")
+@MainActor
+func calibrationCancellation() async throws {
+    let profile = RunProfile(ranges: [.init(start: 1, end: 10_000)], algorithm: .gaussian)
+    let config = try profile.configuration()
+    let session = CalibrationSession()
+    session.measure(config, profile: profile, timeoutAfter: .seconds(60))
+    await session.task?.value
+    let previous = try #require(session.tuning.measurements[.init(config)], Comment(rawValue: session.message ?? "Ohne Meldung"))
+    #expect(previous.edgesPerSecond > 0)
+    session.measure(config, profile: profile, timeoutAfter: .seconds(60))
+    session.stop()
+    await session.task?.value
+    #expect(!session.isMeasuring)
+    #expect(session.tuning.measurements[.init(config)] == previous)
+}

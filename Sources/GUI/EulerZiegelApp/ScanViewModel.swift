@@ -47,6 +47,7 @@ struct ResultPage {
 @MainActor
 @Observable
 final class ScanViewModel {
+    let calibration = CalibrationSession()
     var profile = RunProfile()
     var automaticTuning = false {
         didSet { updateParallelism() }
@@ -54,7 +55,10 @@ final class ScanViewModel {
 
     func updateParallelism() {
         guard automaticTuning, !isScanning else { return }
-        profile.run.suggestParallelism(processors: ProcessInfo.processInfo.activeProcessorCount)
+        let processors = ProcessInfo.processInfo.activeProcessorCount
+        var proposal = profile
+        proposal.suggestParallelism(processors: processors, tuning: calibration.tuning)
+        if profile.run != proposal.run { profile.run = proposal.run }
     }
 
     /// Bewusste Auswahl für die aktuelle GUI-Sitzung, unabhängig vom JSON-Profil.
@@ -211,9 +215,10 @@ final class ScanViewModel {
     /// Verwendet dieselbe Ergebnisanzeige für freie und gespeicherte Scans.
     /// - Parameter storage: Bei nil wird der vollständige Auftrag ohne Ablage ausgeführt.
     private func startScan(storage: StoreViewModel?) {
-        guard !isScanning else { return }
+        guard !isScanning, !calibration.isMeasuring else { return }
         updateParallelism()
         let tune = automaticTuning
+        let tuning = calibration.tuning
         let profile = self.profile
         let configuration: EulerCore.Configuration
         do {
@@ -277,7 +282,9 @@ final class ScanViewModel {
                     let initial = try StoredSearch(store: database, configuration: configuration)
                     guard tune, !initial.missing.isEmpty else { return initial }
                     var adjusted = profile
-                    adjusted.run.tune(for: initial.missing, processors: ProcessInfo.processInfo.activeProcessorCount)
+                    let limit = initial.remaining.flatMap { tuning.limit(for: $0) }
+                    adjusted.run.tune(for: initial.missing, processors: ProcessInfo.processInfo.activeProcessorCount,
+                                      limit: limit)
                     return try StoredSearch(store: database, configuration: adjusted.configuration())
                 }
                 if let stored, stored.remaining == nil {

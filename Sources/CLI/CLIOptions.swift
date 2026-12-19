@@ -178,7 +178,7 @@ struct CLIOptions {
                 throw ProfileError(message: "--tune mit --check nur zusammen mit --ranges angeben.")
             }
             let given = profile.run
-            profile.run.suggestParallelism(processors: processors)
+            profile.suggestParallelism(processors: processors)
             // Ausdrücklich angegebene Werte haben Vorrang.
             if workersGiven { profile.run.workers = given.workers }
             if rangeSizeGiven { profile.run.rangeSize = given.rangeSize }

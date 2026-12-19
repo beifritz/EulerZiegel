@@ -75,6 +75,10 @@ private struct CheckForm: View {
             SearchPathSection(search: $viewModel.profile.search)
             Section("Ausführung der Prüfung") {
                 ParallelismFields(run: $viewModel.profile.run, automaticTuning: $viewModel.automaticTuning, sizeLabel: "Paketgröße")
+                if viewModel.automaticTuning, let configuration = viewModel.plan?.configuration {
+                    CalibrationFields(session: viewModel.calibration, configuration: configuration,
+                                      profile: viewModel.profile)
+                }
                 Toggle("Bestandene Bereiche erneut prüfen", isOn: Binding(
                     get: { viewModel.recheck },
                     set: { viewModel.setRecheck($0, series: series, storage: storage) }
@@ -96,6 +100,7 @@ private struct CheckForm: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+        .onChange(of: viewModel.calibration.tuning) { viewModel.prepare(series: series, storage: storage) }
         .onChange(of: viewModel.automaticTuning) { viewModel.prepare(series: series, storage: storage) }
         .onChange(of: viewModel.profile) { viewModel.prepare(series: series, storage: storage) }
         .onChange(of: viewModel.within) { viewModel.prepare(series: series, storage: storage) }
@@ -170,7 +175,10 @@ private struct CheckPreview: PreviewModifier {
         let storage = StoreViewModel()
         await storage.loadPreviewData()
         storage.selectCheck(scan: ScanViewModel())
-        storage.check?.viewModel.restrictRanges(true)
+        if let request = storage.check {
+            request.viewModel.setRecheck(true, series: request.series, storage: storage)
+            request.viewModel.restrictRanges(true)
+        }
         return storage
     }
 

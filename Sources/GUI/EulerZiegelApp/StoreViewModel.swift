@@ -24,11 +24,11 @@ final class StoreViewModel {
     /// Ohne Vorgabe bleibt die bisherige Auswahl erhalten. Ein Reihenwechsel beginnt neu.
     @discardableResult
     func selectCheck(_ requested: SQLiteStore.Series? = nil, scan: ScanViewModel) -> Bool {
-        guard !scan.isScanning else { return false }
+        guard !scan.isScanning, !scan.calibration.isMeasuring else { return false }
         if let check, requested == nil || requested == check.series { return true }
         guard !isLoading, !isSaving, let selected = requested ?? checkableSeries.first,
               selected.ranges > 0, series.contains(selected) else { return false }
-        let model = CheckViewModel(profile: scan.profile)
+        let model = CheckViewModel(profile: scan.profile, calibration: scan.calibration)
         model.prepare(series: selected, storage: self)
         check = CheckRequest(series: selected, viewModel: model)
         return true

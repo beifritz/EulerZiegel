@@ -259,6 +259,19 @@ struct StoredScanTests {
         first.select(.check, scan: scan, storage: storage)
         #expect(storage.check?.viewModel === request.viewModel)
 
+        #expect(request.viewModel.calibration === scan.calibration)
+        request.viewModel.prepare(series: request.series, storage: storage)
+        let probe = try #require(request.viewModel.plan?.configuration)
+        let database = try #require(storage.store)
+        let runs = try database.runs().count
+        scan.calibration.measure(probe, profile: request.viewModel.profile, timeoutAfter: .seconds(60))
+        first.start(scan: scan, storage: storage)
+        second.start(scan: scan, storage: storage)
+        #expect(!scan.isScanning && !request.viewModel.isRunning)
+        await scan.calibration.task?.value
+        #expect(try database.runs().count == runs)
+        #expect(scan.calibration.tuning.measurements[.init(probe)] != nil)
+
         first.start(scan: scan, storage: storage)
         #expect(request.viewModel.isRunning)
         second.start(scan: scan, storage: storage)

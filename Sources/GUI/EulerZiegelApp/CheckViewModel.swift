@@ -17,6 +17,7 @@ struct CheckRow: Identifiable, Equatable, Sendable {
 @Observable
 final class CheckViewModel {
     /// Prüfverfahren und Ausführungsparameter; Bereiche und Untergrenze kommen von der Reihe.
+    let calibration: CalibrationSession
     var profile: RunProfile
     var automaticTuning = true
     /// Auch Bereiche prüfen, die dieses Verfahren bereits bestanden hat (`--recheck`).
@@ -92,7 +93,8 @@ final class CheckViewModel {
     private(set) var task: Task<Void, Never>?
 
     /// - Parameter profile: Scan-Profil für Suchweg, Optionen und Add-ons.
-    init(profile: RunProfile) {
+    init(profile: RunProfile, calibration: CalibrationSession = CalibrationSession()) {
+        self.calibration = calibration
         self.profile = profile
         self.profile.run = .init()
     }
@@ -139,7 +141,8 @@ final class CheckViewModel {
             if automaticTuning {
                 let pending = try makePlan(workers: 1, size: EulerCore.Configuration.defaultRangeSize)
                 var run = profile.run
-                run.tune(for: pending.ranges, processors: ProcessInfo.processInfo.activeProcessorCount)
+                let limit = pending.configuration.flatMap { calibration.tuning.limit(for: $0) }
+                run.tune(for: pending.ranges, processors: ProcessInfo.processInfo.activeProcessorCount, limit: limit)
                 // Ein Paket darf keine Grenze zwischen zwei Bestandsbereichen überschreiten.
                 if let largest = pending.ranges.map(\.count).max() {
                     run.rangeSize = min(run.rangeSize, largest)
@@ -157,7 +160,7 @@ final class CheckViewModel {
     /// Startet den vorbereiteten Prüflauf; die Ablage ist währenddessen für andere Läufe gesperrt.
     /// - Parameter storage: Geöffnete Ablage; wird nach dem Lauf neu gelesen.
     func run(storage: StoreViewModel) {
-        guard !isRunning, !storage.isSaving, !storage.isLoading,
+        guard !isRunning, !calibration.isMeasuring, !storage.isSaving, !storage.isLoading,
               let plan, plan.store === storage.store, let configuration = plan.configuration else { return }
         total = plan.ranges.count
         pending.removeAll()
@@ -283,7 +286,7 @@ enum ScanMode {
     /// Prüft die appweite Laufsperre unmittelbar vor dem Start in jedem Fenster.
     @MainActor
     func start(scan: ScanViewModel, storage: StoreViewModel) {
-        guard !scan.isScanning, !storage.isSaving, !storage.isLoading else { return }
+        guard !scan.isScanning, !scan.calibration.isMeasuring, !storage.isSaving, !storage.isLoading else { return }
         switch self {
         case .scan:
             if scan.storesResults {

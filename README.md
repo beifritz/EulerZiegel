@@ -291,14 +291,29 @@ der Auswahl und sperrt beide Eingaben, bis die Automatik ausgeschaltet wird.
 Der Schalter gilt für den jeweiligen Dialog bzw. die Scan-Sitzung. Im JSON
 stehen die Zahlenwerte. Bei gespeicherten Scans wird beim Start nochmals für
 die offenen Lücken gerechnet, im Prüfmodus für die gewählten Bestandsbereiche.
-Die CLI-Option `--tune` nutzt dieselbe Regel.
-Die App zählt ausgewählte Kanten ohne Lücken und zielt auf vier Pakete je
-aktivem Prozessorkern. Die vorgeschlagene Paketgröße liegt zwischen 10.000 und 100.000
-Kanten, höchstens so groß wie die Auswahl. Jeder getrennte Bereich beginnt
-ein eigenes Paket. Manuelle Werte bleiben frei. Die vorgeschlagene Workerzahl ist auf die Anzahl der
-Pakete und aktiven Kerne begrenzt. Die Anzeige nennt Paketanzahl und mögliche
-Parallelität. Die tatsächliche Laufzeit hängt auch vom Suchweg
-und der Lage der Bereiche ab.
+Die App und die CLI mit `--tune` streben vier Pakete je aktivem Kern an.
+Getrennte Bereiche beginnen jeweils ein eigenes Paket. Die Workerzahl ist auf
+die verfügbaren Pakete und aktiven Kerne begrenzt. Ohne Messung liegen die
+Vorschläge für Euklid und Gauß bei 10.000 bis 100.000 Kanten, höchstens so
+vielen wie ausgewählt. Brute Force erlaubt bis hinunter zu einer Kante und
+berücksichtigt die höchste ausgewählte Kante sowie Debug oder Release.
+
+In der App startet „Jetzt messen“ eine kurze Probe ohne Datenbankeinträge.
+Die Probe verteilt bis zu zwei Pakete je Kern über die Auswahl und schließt
+die höchste Kante ein. Nach drei Sekunden einschließlich Vorbereitung fordert
+die App den Abbruch an. Bei Abbruch oder Fehler bleibt eine frühere Messung
+erhalten. „Neu messen“ ersetzt sie nach erfolgreichem Abschluss.
+
+Die Zielzeit von 10 bis 60 Sekunden je Paket wirkt nach der Messung. Vorgabe
+sind 10 Sekunden für Brute Force und 30 Sekunden für die übrigen Suchwege.
+Die App verwendet den Durchsatz des langsamsten Probepakets ohne Vorbereitung.
+Die Zeit ist ein Richtwert. Kleine Auswahlen, Bestandsgrenzen und die Verteilung
+auf mehrere Worker können deutlich kürzere Pakete ergeben.
+
+Alle Fenster teilen die Messwerte bis zum Beenden der App. Suchweg, Optionen,
+kleinste Kante und Größenordnung der höchsten gewählten Kante bestimmen, ob
+eine Messung passt. Ein Wechsel der Zielzeit je Suchweg nutzt dieselbe Messung.
+Die CLI verwendet die Grundregel ohne Messung.
 
 Der Abschnitt „Bereiche (größte Kante)“ listet die Bereiche des Profils; „Bereich
 hinzufügen“ legt einen neuen hinter dem letzten an (eine Bereichsgröße lang),

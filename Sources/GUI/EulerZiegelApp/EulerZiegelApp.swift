@@ -58,7 +58,11 @@ private struct AppNavigationView: View {
                 destination.label
             }
             .safeAreaInset(edge: .top, spacing: 0) {
-                if viewModel.isScanning || storeViewModel.check?.viewModel.isRunning == true {
+                if viewModel.calibration.isMeasuring {
+                    Button("Messung stoppen", systemImage: "stop.fill") { viewModel.calibration.stop() }
+                        .controlSize(.small)
+                        .padding(8)
+                } else if viewModel.isScanning || storeViewModel.check?.viewModel.isRunning == true {
                     Button {
                         mode = viewModel.isScanning ? .scan : .check
                         selection = .scan
@@ -79,6 +83,7 @@ private struct AppNavigationView: View {
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 StoreControls(viewModel: storeViewModel)
+                    .disabled(viewModel.calibration.isMeasuring)
             }
             .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 300)
             .toolbar(removing: .sidebarToggle)
