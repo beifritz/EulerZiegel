@@ -71,6 +71,9 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
   Bei Bedarf die Bedingung voranstellen, etwa „Beim Merge nach main …“.
 - Offene Aufgaben in `docs/ProjectNotes.md` führen, Bedienanleitungen in `README.md`.
   Anweisungen an einer Stelle pflegen und andernorts darauf verweisen.
+- Jede offene Aufgabe einmal führen. Bei Abschluss, Übernahme oder Verwerfung
+  aus den Projektnotizen entfernen. Entscheidungen im Changelog festhalten,
+  Messungen im Forschungslog. Pausierte Experimente bleiben offen.
 - Für kurze Aufgaben reicht ein Stichpunkt. Mehrteilige Anleitungen erhalten eine
   sprechende Überschrift und folgende Abschnitte in dieser Reihenfolge.
   Nur Abschnitte mit Inhalt verwenden.
@@ -209,6 +212,7 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
     Zurückgestellt, unten Zielbild; keine Rückblicke)
   - `CHANGELOG.md`: abgeschlossene Arbeiten und Entscheidungen; je Version `## [x.y.z] - Datum`,
     darin flache deutsche Spiegelstriche, neueste oben (ältere Abschnitte bleiben unverändert)
+  - `docs/Entwuerfe/`: ausführliche Ideen vor dem ersten Versuch. Die Priorität steht in den Projektnotizen.
   - `docs/Forschungslog.md`: datierte Kurzeinträge zu Experimenten, Messungen und mathematischen
     Beobachtungen, neueste oben
   - `docs/Experimente/`: ausführliche Auswertungen und Skripte, auf die das Forschungslog verweist

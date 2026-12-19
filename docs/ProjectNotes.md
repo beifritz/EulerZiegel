@@ -9,11 +9,10 @@ nach Themen, am Ende das Zielbild als Referenz.
 - Arbeitsregeln: [AGENTS.md](../AGENTS.md), Nutzung und API: [README.md](../README.md),
   Begriffe: [Glossar](Glossar.md)
 
-Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git nachvollziehbar.
+[VI] legt die Reihenfolge fest. [CA] kennzeichnet Vorschläge. Der Backlog
+enthält weitere offene Fragen ohne feste Reihenfolge.
 
 ## Nächstes
-
-Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
 ### Workerzeit – Lieferzeit und Bestandsgrenzen entkoppeln [CA]
 
@@ -29,10 +28,10 @@ Vor produktiven Teillieferungen den Rückstau begrenzen und die lückenlose
 Abdeckung je Bestandsbereich sicherstellen. Fehlerfälle und Pufferbeispiel
 stehen im [Architekturcheck](Architekturcheck.md).
 
+**Umfang**
+
 Bei langen Einzelpaketen untersuchen, ob der Liefertakt frühere Pausen
 ohne zusätzliche Uhrabfragen in den Suchschleifen ermöglicht.
-
-**Umfang**
 
 Als Anregung dient die Blockverwaltung eines Dateisystems [VI]. Drei Größen
 unabhängig wählen und damit die Fragmentierung des Bestands begrenzen:
@@ -48,25 +47,45 @@ Rechenzeiten werden addiert. Bereits gespeicherte Prüfgrenzen bleiben erhalten.
 
 **Vorgehen**
 
-1. Identische Aufträge mit festem Abschluss, 1 s und 10 s Takt vergleichen.
+1. Auf einem Experiment-Branch die Ersatzfunktion `forEachBatch` in
+   [Takt.swift](Experimente/WorkerzeitAblage/Takt.swift) an `control:` anpassen.
+   Den Versuch mit `build.sh` bauen und Pause, Fortsetzen und Stop prüfen.
+   Die Pausensteuerung muss bis zu den Workern durchgereicht werden.
+2. Identische Aufträge mit festem Abschluss, 1 s und 10 s Takt vergleichen.
    Kosten der Einzelkantenaufrufe und der Datenbank getrennt messen. Anzahl
    der Bestandsbereiche, Ladezeit und Dauer eines späteren Prüflaufs erfassen.
-2. Die [aufgezeichneten Lieferungen](Experimente/WorkerzeitAblage/README.md#speicherintervalle-mit-identischen-teillieferungen)
+3. Die [aufgezeichneten Lieferungen](Experimente/WorkerzeitAblage/README.md#speicherintervalle-mit-identischen-teillieferungen)
    durch einen echten zeitgesteuerten Puffer ersetzen. Auch bei ausbleibender
-   Folgelieferung die Frist einhalten. Bei regulärem Ende und Stop
+   Folgelieferung die Frist einhalten. Bei Pause, regulärem Ende und Stop
    den Restpuffer schreiben. Auch einen Prozessabbruch vor dem Schreiben und
    einen Fehler während der Transaktion testen. Bei Wiederaufnahme zählt
    für `Coverage` nur der bestätigte Bestand. Den Aufwand für die erneute
    Berechnung ungesicherter Teilstücke gegen die vermiedene Fragmentierung abwägen.
-3. Den b-Fortschritt auf das Originalpaket umrechnen und im echten App-Fenster
+4. Den b-Fortschritt auf das Originalpaket umrechnen und im echten App-Fenster
    auch während einer einzelnen langen Kante prüfen. Kontroll- und Testlauf
    mit gleicher Pufferung und gleichen Fortschrittsmeldungen wiederholen.
 
-### Lange Läufe – Task-Priorität und CPU-Zeit [VI]
+**Prüfung**
+
+Auch bei langsamer Ablage muss der Puffer begrenzt bleiben. Bei vollem
+Puffer warten die Lieferanten. Nach Fortsetzung müssen Abdeckung und Funde
+dem Kontrolllauf entsprechen, ohne Lücken oder Doppelzählung. Erst dann
+über produktive Teillieferungen entscheiden.
+
+### Reihenfolge danach
+
+1. [Task-Priorität und CPU-Zeit](#lange-läufe) messen.
+2. [Reservierungen und unabhängige Fenster](#mehrere-clients) mit SQLite erproben.
+3. Denselben Versuch auf GUI und parallele CLI-Prozesse ausweiten.
+4. [Laufzeitprognosen](#laufzeitanalyse) prüfen, bevor Pakete dynamisch vergeben werden.
+
+## Backlog
+
+### Lange Läufe
 
 **Ziel**
 
-Nach der Workerzeit und vor unabhängigen Fensterläufen ermitteln, mit welcher
+[VI] Ermitteln, mit welcher
 Einstellung der Mac beim Scannen und Prüfen für andere Arbeit gut nutzbar bleibt.
 Bis zum Abschluss des Versuchs steuern alle Fenster denselben Lauf.
 
@@ -102,11 +121,11 @@ Builddauer, Bedienbarkeit von Xcode und App sowie Stop-Latenz gegenüberstellen.
 Hardware, Build, Streuung und Messgrenzen dokumentieren. Erst danach über
 einen Nebenhermodus entscheiden.
 
-### Bereichsreservierung und unabhängige Fenster [CA]
+### Mehrere Clients
 
 **Ziel**
 
-Nach dem Prioritätsversuch mit SQLite mehrere eigenständige Clients simulieren.
+[CA] Mit SQLite mehrere eigenständige Clients simulieren.
 
 **Vorgehen**
 
@@ -119,13 +138,12 @@ Nach dem Prioritätsversuch mit SQLite mehrere eigenständige Clients simulieren
    Stop nur den jeweiligen Lauf betreffen und keine Arbeit doppelt vergeben wird.
 3. Danach GUI und mehrere CLI-Prozesse gegen dieselbe SQLite-Datei testen.
    Nach Ausfall eines Clients müssen offene Bereiche wieder verfügbar sein.
-   MariaDB bleibt bis zu einem stabilen Schema zurückgestellt.
 
-### Laufzeitanalyse – Prognose vor dynamischer Paketvergabe absichern [VI]
+### Laufzeitanalyse
 
 **Ziel**
 
-Stufen 5 bis 7 des Bauplans nur bei belastbarer Prognose angehen.
+[VI] Prüfen, wie gut sich Paketdauer und Restzeit vorhersagen lassen.
 README „Laufzeitanalyse“, Forschungslog vom 19.12.2026 und
 `RunAnalysis` in Configuration als Einstieg verwenden. Der angezeigte
 Fehler bewertet die Paketzeit bei tatsächlicher Paketgröße. Die Wirkung
@@ -140,124 +158,26 @@ einer anderen Größe und die Restzeit müssen separat überprüft werden.
    mit zehn Workern die Überschreitung der Zielzeit überprüfen. Den Fehler
    von Paketdauer und Restzeit getrennt ausweisen. Gleiche Suchaufträge
    mit fester Paketgröße als Kontrolle rechnen.
-2. Erst danach dynamische Pakete auf einem Experiment-Branch erproben.
+2. Nur bei belastbarer Prognose dynamische, zusammenhängende Pakete auf einem Experiment-Branch erproben.
    Änderungen glätten und begrenzen. Bereits vergebene Bereiche beibehalten.
    Reststücke, Abbruch, Wiederaufnahme und Prüfgrenzen absichern.
 3. Workerzahl separat bei konstantem Auftrag und Paketgröße variieren.
    Einzelworker, Kernzahl und Überbelegung vergleichen. Kleinste Workerzahl
    nahe dem besten Durchsatz bevorzugen. Vorbereitung und Filterkosten
    getrennt betrachten.
-4. Speicherung lokaler Erfahrungswerte zurückstellen. Bei Bedarf Hardware,
-   Build, Suchweg, Optionen, Add-ons und Lage der Auswahl unterscheiden.
 
-### GUI: „Dimensionen“ – gefundene Euler-Ziegel begreifbar machen [VI]
+4. Prüfen, ob Paketzeiten abgeschlossener Läufe die nächste Abstimmung
+   bei vergleichbarer Kantenlage verbessern. [CA]
 
-**Ziel**
+### GUI
 
-Jemand, der neben dem Scanner sitzt, soll ohne mathematische Vorkenntnisse
-verstehen, wie groß ein Fund wäre. Zwei Fragen führen durch die Darstellung.
-Wie groß wäre dieser eine Ziegel? Wie viel Platz nähmen alle Ziegel dieses
-Laufs zusammen ein, wenn man ihr Material zu einem Würfel formen könnte?
+- [Entwurf „Dimensionen“](Entwuerfe/Dimensionen.md) für Einzelvolumen und
+  Gesamtvolumen der Funde anhand vertrauter Vergleichsobjekte erproben. [VI]
+- Filterstatistik grafisch darstellen.
+- Für eine Klassifikation der Raumdiagonale eine exakte Prüfung ergänzen.
+  Die angezeigte Näherung genügt dafür nicht.
 
-Die Kantenzahlen sind einheitenlos. Erst der frei gewählte Maßstab macht
-daraus ein Gedankenexperiment. Bei 1 mm je Kanteneinheit wird aus dem
-Ziegel (240, 117, 44) ein handlicher Quader von 24 × 11,7 × 4,4 cm mit
-rund 1,24 Litern Volumen. Beim Fund (99.988.560, 58.793.931, 2.868.580)
-wäre allein die längste Kante fast 100 km lang. Der Vergleich soll diese
-Spanne anschaulich machen, auch wenn man die Zahlen nicht mitliest.
-
-**Voraussetzungen**
-
-README „GUI“ und die Übernahme der Pakete in `ScanViewModel` lesen.
-`ScanView`, `CoreActivityView`, die Ziegelliste und ihre Detailansicht
-auf geeignete Einbauorte prüfen. Die folgenden Details sind ein Vorschlag
-[CA] für den ersten Schritt.
-
-**Umfang**
-
-- Im Scan eine einklappbare Sektion „Dimensionen“ unter der Core-Anzeige
-  vorsehen. Scan und Stop müssen in kleinen Fenstern erreichbar bleiben.
-  Die Anzeige funktioniert auch ohne Datenbank und ohne Fortschritts-Add-on.
-- „Einzelziegel“ folgt dem zuletzt übernommenen Treffer, bis der Nutzer
-  einen Ziegel in der Tabelle auswählt. Die Auswahl hat Vorrang, auch wenn
-  neue Pakete eintreffen. Nach Abwahl wieder dem letzten Treffer folgen.
-  Bei parallelen Paketen bestimmt die Empfangsreihenfolge den letzten Fund.
-- „Sammlung“ umfasst alle übernommenen Treffer des aktuellen Scans,
-  unabhängig von Tabellenseite und Sortierung. Bei einem gespeicherten
-  Scan zählen nur neue Funde. Keine alten Bestände oder Prüftreffer addieren.
-- Maßstab sichtbar und umschaltbar, zunächst 1 mm je Kanteneinheit.
-  Auswahl von nm, µm, mm, cm und m. Ein Wechsel aktualisiert beide Ansichten
-  sofort und lässt Suchprofil, laufende Suche und gespeicherte Daten unberührt.
-- Später denkbar sind eine maßstäbliche 3D-Ansicht mit Vergleichsobjekt,
-  der Vergleich zweier Ziegel und Auswertungen je Reihe, Tabellenauswahl
-  oder über alle eindeutigen Ziegel der Datenbank. Diese Erweiterungen
-  bleiben außerhalb des ersten Schritts.
-
-**Vorgehen**
-
-1. Je übernommenem Paket einmal Volumensumme, letzten Treffer und
-   volumenmäßig größten Ziegel aktualisieren. An der Übernahme in
-   `pendingRows` ansetzen. Beim Übertragen nach `allRows` nicht erneut
-   zählen. Keine Berechnungen in den Suchschleifen oder pro Timer-Tick.
-   Core, CLI und Datenbankschema bleiben unverändert.
-2. In Kanteneinheiten rechnen. Für die Anzeige alle drei Faktoren vor
-   der Multiplikation in `Double` umwandeln, da das Produkt den Bereich
-   von `Int` überschreiten kann. Längen mit dem Maßstab multiplizieren,
-   Volumina mit dessen dritter Potenz. Die Kubikwurzel des Gesamtvolumens
-   liefert die Kantenlänge des gleich großen Würfels. Passende Einheiten
-   und regionale Zahlenformate verwenden. Erst bei der Ausgabe runden.
-3. Im Einzelbild einen proportionalen Quader mit den drei Kantenlängen,
-   Volumen und einem vertrauten Vergleich zeigen. In der Sammlung Anzahl,
-   Gesamtvolumen, größten Ziegel und Würfelkante zeigen. Eine kurze Aussage
-   wie „Das entspricht etwa 3 Badewannen“ soll für sich verständlich sein.
-   Gleicher Rauminhalt bedeutet weder gleiche Form noch gleiche Länge.
-4. Eine nach Volumen geordnete Reihe von Vergleichsobjekten aufbauen,
-   etwa Zuckerwürfel, Literkarton, Badewanne, Auto, Haus, Schwimmbecken,
-   Pyramide, Kubikkilometer, Berg, Mond und Erde. Je Objekt Bezugsvolumen,
-   Definition und Quelle oder nachvollziehbare Modellmaße dokumentieren.
-   Bei Auto und Haus den umschließenden Quader ausdrücklich benennen.
-   Schätzungen kennzeichnen. Bei unklarer Bezugsgröße lieber einen
-   definierten Vergleichswürfel einsetzen.
-5. Letzten erreichten und nächsten Meilenstein mit Symbol und Namen zeigen.
-   Dazu den Anteil am nächsten Objekt als linearen Prozentwert ausgeben.
-   Eine Übersicht über viele Größenordnungen darf logarithmisch sein,
-   sofern sie als solche erkennbar ist. Unterhalb des ersten und oberhalb
-   des letzten Objekts sinnvolle Vergleiche anbieten. Bei mehreren Sprüngen
-   in einem Paket direkt den aktuellen Stand zeigen. Optional den neuen
-   Meilenstein kurz hervorheben, bei Maßstabswechsel keine Fundmeldung.
-
-**Prüfung**
-
-- Noch kein Fund, erster Fund, mehrere Pakete in wechselnder Reihenfolge,
-  Sortieren, Blättern, Auswahl und Abwahl prüfen. Stop behält den Teilstand,
-  ein neuer Scan beginnt leer. Zwei Fenster dürfen Funde nicht doppelt zählen.
-- Für (240, 117, 44) bei 1 mm exakt 1.235.520 mm³ vor der Anzeige-Rundung
-  erwarten. Wechsel auf 1 cm verzehnfacht die Längen und vertausendfacht
-  das Volumen. Der große Beispielfund ergibt bei 1 mm rund 16.863,58 km³.
-- Sehr große Kanten, exakte Schwellen, übersprungene Meilensteine und
-  Rückwechsel des Maßstabs testen. Rechenlogik mit Swift Testing absichern.
-  Vorschauen für leere, kleine und astronomische Größen sowie schmale
-  Fenster prüfen. Vergleiche müssen auch ohne Farbe verständlich sein.
-
-### Core: Fortschritt auf Anforderung erproben [VI]
-
-1. Auf einem Experiment-Branch die periodische Veröffentlichung mit einer
-   Anforderung durch den Beobachter vergleichen. GUI und CLI setzen beim
-   Lesen eine Generation. Jeder aktive Worker merkt sich lokal, welche
-   Generation er bedient hat. Kein Worker darf die Anforderung für die
-   anderen löschen. Langsame Leser dürfen keine Warteschlange erzeugen.
-2. Nur an günstigen Kontrollpunkten nachsehen. Keine Uhr im Hotpath.
-   Start, Abschluss, Abbruch und Ergebnisübergabe bleiben unabhängig vom
-   Leser. Tripel und Filter lokal zählen, Treffer paketweise übergeben.
-3. In Release für alle Suchwege ohne Leser, mit CLI- und GUI-Takt messen.
-   Laufzeit, Aktualität und Sperren vergleichen. Nur bei belegtem Vorteil
-   übernehmen. Referenz sind die begrenzten Meldungen je Paket.
-
-- Anschließend Paketzeiten abgeschlossener Läufe für die nächste Abstimmung
-  untersuchen. Kostenabhängig zugeschnittene, zusammenhängende Pakete als
-  eigenes Experiment behandeln. [CA]
-
-### GUI: Paketzeiten der Sitzungskalibrierung auf dem Mac prüfen [CA]
+#### Paketzeiten der Sitzungskalibrierung auf dem Mac prüfen [CA]
 
 **Ziel**
 
@@ -287,52 +207,47 @@ nur bis zum Beenden der App. Die CLI kann die Grundregel reproduzieren.
    die Paketgrenzen den Bestand respektieren und die Probe keine Prüfung
    verbucht. Ergebnisse mit Hardware und Build im Forschungslog festhalten.
 
-## Backlog
-
-### GUI
-
-- Einmaliger Testabsturz „os_unfair_lock is corrupt“ (2026-12-17, Gesamtlauf parallel zu einem
-  `xcodebuild` des Performance-Targets), Wiederholung 505/505 grün; bei erneutem Auftreten die
-  Sperren in `EulerCore.Progress` und `AddOns.FilterCounter` prüfen. [CA]
-- Filterstatistik grafisch darstellen.
-- Zusätzliche Eigenschaften oder Sortierungen zum Erkunden der Ziegel bei
-  konkretem Bedarf auswählen.
-- Exakte Raumdiagonalenprüfung für die Darstellung bei Bedarf ergänzen; die
-  angezeigten Näherungswerte erlauben keine solche Klassifikation.
-
 ### CLI und Ausgabe
 
 - Für größere Ergebnismengen bereichsweise Ausgabe oder Export prüfen. GUI und
-  CLI sammeln derzeit sämtliche Ziegel im Speicher; die öffentliche
+  CLI sammeln derzeit sämtliche Ziegel im Speicher. Die öffentliche
   Bereichsfolge allein beseitigt diese Speichergrenze nicht.
 
 ### Core und Performance
 
-- Fortschrittsauswertung und Anzeige für CLI und GUI bei konkretem Bedarf
-  weiterentwickeln; zusätzliche Core-Daten sind noch nicht festgelegt.
-- Signposts in Instruments sichtprüfen. Befund 2026-12-18 [CA]: Der Code sendet die
-  Intervalle `prepare`/`range` korrekt (Kategorie Points of Interest), Instruments zeigt
-  aber nichts („log archive is corrupt or incomplete“). Ursache: Das Standardkonto ohne
-  Admin-Rechte darf den Log-Speicher `/var/db/diagnostics` nicht lesen. Aufzeichnung per
-  `su <Admin>` und `sudo xcrun xctrace record … --signposts on` wiederholen und auswerten.
-- Optional: schnelleres Laufzeitniveau von Euklid SidePairs gezielt festhalten
-  (Registerbelegung der Skalierschleife, siehe
-  `docs/Experimente/EuclidSidePairsLaufzeitniveaus/README.md`). Bis dahin Euklid
-  SidePairs nur vorher/nachher unter gleichen Bedingungen vergleichen.
+- Falls `os_unfair_lock is corrupt` bei parallelem Testlauf und Build des
+  Performance-Targets erneut auftritt, die Sperren in `EulerCore.Progress`
+  und `AddOns.FilterCounter` prüfen. [CA]
+- In Instruments die Intervalle `prepare` und `range` unter Points of Interest
+  prüfen. Bei „log archive is corrupt or incomplete“ zuerst Leserechte
+  für `/var/db/diagnostics` und Vollständigkeit der Aufzeichnung klären.
+- Prüfen, ob sich das schnellere [Laufzeitniveau von Euklid SidePairs](Experimente/EuclidSidePairsLaufzeitniveaus/README.md)
+  über die Registerbelegung der Skalierschleife reproduzieren lässt.
+
+#### Fortschritt auf Anforderung erproben [VI]
+
+1. Auf einem Experiment-Branch die periodische Veröffentlichung mit einer
+   Anforderung durch den Beobachter vergleichen. GUI und CLI setzen beim
+   Lesen eine Generation. Jeder aktive Worker merkt sich lokal, welche
+   Generation er bedient hat. Kein Worker darf die Anforderung für die
+   anderen löschen. Langsame Leser dürfen keine Warteschlange erzeugen.
+2. Nur an günstigen Kontrollpunkten nachsehen. Keine Uhr im Hotpath.
+   Start, Abschluss, Abbruch und Ergebnisübergabe bleiben unabhängig vom
+   Leser. Tripel und Filter lokal zählen, Treffer paketweise übergeben.
+3. In Release für alle Suchwege ohne Leser, mit CLI- und GUI-Takt messen.
+   Laufzeit, Aktualität und Sperren vergleichen. Nur bei belegtem Vorteil
+   übernehmen. Referenz sind die begrenzten Meldungen je Paket.
 
 ### Daten und Speicherung
 
-- Ergebnisablage erweitern nach Bedarf [VI]: Profilfeld statt nur CLI `--store`,
-  GUI-Anbindung (Bestand und Prüfstand erkunden, Lücken anzeigen); Umgang mit Tripeln
-  und skalierten Ziegeln.
-- Batch-Grenzen am Raster ausrichten [VI]: Fortsetzungen zerlegen Lücken heute ab deren
-  Anfang mit der aktuellen Bereichsgröße, abgelegte Bereiche werden dadurch unregelmäßig
-  (Reihe 1 in `dev.sqlite`: 1.271 Bereiche, Größen 10 … 2.000.000). Vorschlag: Grenzen auf
-  Vielfache der Bereichsgröße ab der Untergrenze legen; offen, wie Läufe mit anderer
-  Bereichsgröße einsortiert werden.
-- Offen aus dem Speicherexperiment (`archive/datenspeicherung`): Handhabung großer
-  Such- und Prüfbereiche, Dauerlauf, mehrere Schreiber, Stromausfall, verlässliche
-  Testreferenz.
+- Lücken der bestätigten Abdeckung je Reihe in der GUI sichtbar machen.
+- Bei Fortsetzungen ein Raster ab der Untergrenze der Auswahl erproben.
+  Klären, wie Reststücke bei geänderter Bereichsgröße eingeordnet werden,
+  ohne gespeicherte Prüfgrenzen zu verschieben. [VI]
+- Große Such- und Prüfbereiche im Dauerlauf testen, einschließlich
+  Wiederanlauf nach Stromausfall. Eine unabhängig geprüfte Testreferenz aufbauen.
+- Ablage primitiver Tripel und Ableitung skalierter Ziegel untersuchen.
+  `bricks` bleibt primitiven Ziegeln vorbehalten.
 
 ### Mathematik und Forschung
 
@@ -346,82 +261,14 @@ nur bis zum Beenden der App. Die CLI kann die Grundregel reproduzieren.
   abgleichen; Nutzung für GUI und Speicherung.
 - Zählreihen primitiver Ziegel bis zur größten Kante X aufbauen; daraus
   Formvergleiche, Zählkurven und überprüfbare Vermutungen entwickeln.
-
-#### Forschungsprojekt „Blumenstrauß“ – Euler-Ziegel als Richtungen [VI]
-
-**Ziel**
-
-Wie viel von einem Euler-Ziegel steckt schon in den Richtungen seiner drei
-Flächenpaare? Lässt sich aus ihrem Zusammenspiel die Form eines Ziegels erkennen
-und vielleicht sogar erzeugen, bevor wir seine Kantenlängen kennen?
-
-Das Bild von [VI] ist ein Blumenstrauß. Alle Ziegel gehen als Vektoren vom
-selben Ursprung aus. Jeder Stiel steht für eine Richtung im Raum. Betrachtet
-man einen einzelnen Stiel von drei Seiten, sieht man seine Projektionen auf
-die Koordinatenebenen, also die drei `LegPair` eines `Brick`. Wie hängen diese
-drei Richtungen zusammen? Was sieht man, wenn man viele Stiele nach ihrer
-Richtung ordnet und einzelne Winkelbereiche herausgreift?
-
-Der Reiz liegt darin, geometrisch zu denken und exakt mit ganzen Zahlen und
-Brüchen zu rechnen. Winkel vergleichen, ohne Winkel auszurechnen. Richtungen
-auf eine gemeinsame Fläche bringen, ohne jeden Vektor auf Länge eins zu teilen.
-
-**Voraussetzungen**
-
-Mit einem Ziegel und Papier beginnen. Danach die [Flächenanalyse](Experimente/LegPairFlaechen/README.md)
-und die primitiven Ziegel aus `Daten/dev.sqlite` als Vergleichsbestand verwenden.
-Begriffe wie projektive Koordinaten, rationale Trigonometrie und gaußsche
-ganze Zahlen jeweils am Beispiel erklären, sobald sie eine Frage beantworten.
-
-**Umfang**
-
-Eigenständiges, in Etappen teilbares Experiment. Den Zeitpunkt legt [VI] fest.
-Die laufende Reihenfolge für Core, GUI und CLI bleibt davon unberührt.
-Zunächst außerhalb der produktiven Suche arbeiten. Eine Visualisierung oder
-ein neuer Suchweg kann später aus den Erkenntnissen entstehen.
-
-**Vorgehen [CA]**
-
-1. **Drei Flächen, ein Ziegel.** Für `(240, 117, 44)` die Paare `(a,b)`,
-   `(a,c)` und `(b,c)` auf ihre Grundformen `(80,39)`, `(60,11)` und
-   `(117,44)` kürzen. Die Faktoren 3, 4 und 1 zunächst beiseitelegen.
-   Wie lassen sich die gemeinsamen Kanten allein aus den Richtungen wiederfinden?
-2. **Form vor Größe.** Die Steigungen `p = b/a`, `q = c/a` und `r = c/b`
-   erfüllen `q = p · r`. Zwei bestimmen die dritte. Untersuchen, wann zwei
-   pythagoräische Richtungen eine dritte pythagoräische Richtung liefern.
-   Für einen gekürzten Bruch `u/v` muss `u² + v²` ein Quadrat sein. Aus
-   `(1,p,q)` durch Beseitigen der Nenner und Kürzen mit dem ggT den
-   primitiven Ziegel rekonstruieren.
-3. **Den Strauß aufteilen.** Jeden Strahl durch die Ebene `a = 1` schneiden.
-   Der Punkt `(b/a,c/a)` beschreibt seine Richtung exakt. So lassen sich
-   Bereiche durch rationale Grenzen abstecken und per Kreuzmultiplikation
-   prüfen. Für die gegenseitige Neigung zweier Strahlen auch das Verhältnis
-   `|u × v|² / (|u|² · |v|²)` untersuchen. Es genügt, quadrierte Längen
-   und Skalarprodukte zu kennen. Bei großen Zahlen Überläufe vermeiden.
-4. **Muster prüfen.** Teilen sich Ziegel mit derselben primitiven Flächenrichtung
-   bestimmte Linien oder Familien im Schnittbild? Häufungen und Lücken bei
-   wachsenden Suchgrenzen vergleichen. Beachten, dass gleich große Flächen im
-   Schnittbild unterschiedlich große Raumwinkel abdecken.
-5. **Erzeuger untersuchen.** Die drei Richtungen auf ihre gaußschen Erzeuger
-   zurückführen. Prüfen, ob sich die Verträglichkeit der Flächen schon an
-   diesen Erzeugern erkennen lässt. Als offene Vertiefung untersuchen, was
-   Quaternionen zur Beschreibung räumlicher Drehungen beitragen und welche
-   Drehungen die drei ganzzahligen Flächendiagonalen erhalten.
-
-**Prüfung**
-
-- Einen Ziegel und mehrere Vielfache auf denselben Punkt abbilden. Für jeden
-  Ziegel des Vergleichsbestands aus zwei Richtungen die dritte und alle drei
-  primitiven Kanten exakt zurückgewinnen. Auch unverträgliche Paare testen.
-- Prüfen, ob die Konstruktion selbständig Ziegel erzeugt oder lediglich bekannte
-  Ziegel anders beschreibt. Einen möglichen Erzeuger für kleine Grenzen mit
-  einer vollständigen Referenzsuche vergleichen.
-- Beobachtungen, Gegenbeispiele und Beweise je Etappe getrennt festhalten.
-  Eine ganzzahlige Raumdiagonale ist eine zusätzliche Frage und keine
-  Voraussetzung für das Experiment.
+- [Entwurf „Blumenstrauß“](Entwuerfe/Blumenstrauss.md) zu Richtungen der
+  drei Flächenpaare und ihrer Beziehung zur Ziegelform untersuchen. [VI]
 
 ## Zurückgestellt
 
+- Lokale Kalibrierwerte erst bei nachgewiesenem Nutzen über Sitzungen hinweg
+  speichern. Hardware, Build, Suchweg, Optionen, Add-ons, Priorität und
+  Kantenlage unterscheiden.
 - GPU-Ansätze und Rechenzentrumsbetrieb.
 - CLI: Fortschrittszeile per ANSI/Cursorsteuerung an Ort und Stelle überschreiben. [CA]
 - MariaDB (läuft auf dem NAS) als zweite Umsetzung von `SearchStore`, sobald das Schema
@@ -445,44 +292,19 @@ ein neuer Suchweg kann später aus den Erkenntnissen entstehen.
   verglichen; ältere Experimentmessungen sind nicht automatisch Messwerte des
   aktuellen Core.
 
-### Übergang vom Core zu GUI und CLI
-
-Der Core soll einen stabilen Stand erreichen, auf dem sich neue Suchideen wie
-Gauß mit wenigen, klaren Änderungen einbinden lassen. Jeder Suchweg soll seine
-Eigenheiten und Fähigkeiten nachvollziehbar beschreiben. Die gemeinsame
-Bereichsausführung und Ergebnisübergabe sollen von weiteren Suchwegen nutzbar
-sein. Grundlage sind die Suchweg-Typen mit `SearchPath`, Fähigkeitsprotokollen
-und dem gemeinsamen Gerüst `SidePairTable.scan` (siehe AGENTS.md, Architektur).
-
-Diese Core-Phase ist abgeschlossen, wenn der Einbau eines weiteren Suchwegs
-einen klaren Weg hat und GUI sowie CLI sich auf die dokumentierten Ergebnisdaten
-und Kennzahlen verlassen können. Den Einbauweg beschreibt AGENTS.md; ob die
-Phase abgeschlossen ist, entscheidet [VI]. Danach gilt als Arbeitsfokus **60 % GUI,
-30 % CLI und 10 % Core**. SQL-Speicherung ist ein eigener, zeitlich offener
-Arbeitsblock außerhalb dieser Aufteilung.
+Über den Abschluss der Core-Phase entscheidet [VI]. Voraussetzung sind ein
+klarer Einbauweg für neue Suchwege und verlässliche Ergebnisdaten für GUI
+und CLI. Danach gilt der Fokus **60 % GUI, 30 % CLI und 10 % Core**.
+SQL-Speicherung bleibt ein eigener Arbeitsblock außerhalb dieser Aufteilung.
 
 ### Nachvollziehbare Datensammlung
 
-- Primitive pythagoräische Tripel und Euler-Ziegel lokal und schrittweise
-  sammeln. Ob skalierte Daten dauerhaft gespeichert oder bei Bedarf abgeleitet
-  werden, bleibt zu untersuchen.
-- Datensätze anhand ihrer kanonischen mathematischen Werte eindeutig erkennen.
-  Jeder Datensatz verweist auf seinen Erzeugungslauf und dokumentierte Prüfungen;
-  verfügbare Erzeugungsparameter können diese Herkunft ergänzen.
-- Vollständigkeit gesondert vom einzelnen Fund festhalten: abgeschlossene
-  Suchbereiche mit Grenzen, Suchvertrag, Verfahren und Laufkennung dokumentieren.
-  Eine Sortierreihenfolge allein belegt keine lückenlose Abdeckung.
-- Einen späteren Dauerlauf so gestalten, dass abgeschlossene Bereiche dauerhaft
-  gesichert und nach Unterbrechungen fortgesetzt werden können. Der Bestand soll
-  sich schrittweise der jeweils gültigen maximalen Suchkante nähern.
-- Je Suchlauf Lauf-ID, Profilname, effektiv angewandte Konfiguration
-  einschließlich Überschreibungen, Softwareversion und Git-Stand erfassen.
-  Dauer und Abschlussstatus beim Ende des Laufs ergänzen. Funde und
-  abgeschlossene Bereiche über die Lauf-ID zuordnen. Damit lassen sich Messungen
-  vergleichen und später in SQL gespeicherte Ergebnisse nachvollziehen.
-- Hotpath-Untersuchungen bleiben eigenständige Messungen. Unabhängige
-  Ergebnisvergleiche und Prüfungen sollen Vertrauen in eine spätere
-  Testreferenz schaffen. Beobachtungen und nachgewiesene Vollständigkeit
-  unterscheiden.
-- Gespeichert wird vorerst in SQLite; das Schema darf sich noch ändern. Der Core
-  bleibt unabhängig von der Speicherung.
+Primitive Tripel und Ziegel anhand ihrer kanonischen Werte eindeutig erkennen.
+Herkunft und Prüfungen je Fund nachvollziehbar halten. Die Vollständigkeit
+eines Bereichs ergibt sich aus bestätigten Grenzen und Suchvertrag. Auch
+Bereiche ohne Fund zählen. Dauerläufe sollen nach Unterbrechungen an den
+offenen Stellen fortsetzen können.
+
+Lauf-ID, Profil, effektive Konfiguration, Softwareversion, Git-Stand, Dauer
+und Abschlussstatus machen Vergleiche nachvollziehbar. Unabhängige Prüfungen
+sichern die Testreferenz. Der Core bleibt von der Ablage unabhängig.

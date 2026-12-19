@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Projektplanung konsolidiert und die Entwürfe „Dimensionen“ und „Blumenstrauß“ separat verlinkt.
 - [VI] Gemeinsame Laufsteuerung mit drei Fenstern manuell geprüft. Die Bedienung funktioniert wie erwartet.
 - [VI] Den Vergleich von Task-Priorität und CPU-Zeit nach der Workerzeit und vor unabhängigen Fensterläufen eingeplant. Für den Liefertakt bleibt die aktive Laufzeit maßgeblich.
 

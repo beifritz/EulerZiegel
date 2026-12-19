@@ -118,6 +118,6 @@ Ein echter zeitgesteuerter Schreibpuffer ist damit noch nicht produktiv.
 [VI] möchte anderen Menschen zeigen können, wie groß ein Fund wäre.
 Eine frei gewählte physische Einheit macht aus abstrakten Kantenlängen
 einen anschaulichen Quader. Einzelziegel und Gesamtvolumen erzählen dabei
-unterschiedliche Geschichten. Der [Entwurf in den Projektnotizen](ProjectNotes.md)
+unterschiedliche Geschichten. Der [Entwurf „Dimensionen“](Entwuerfe/Dimensionen.md)
 beschreibt Vergleichsobjekte und Meilensteine. Diese Darstellung gehört an
 die Ergebnisübernahme und soll die mathematische Suche nicht belasten.
