@@ -30,6 +30,48 @@ abstimmen. Die zugehörigen Fehlerfälle und Tests stehen dort.
 3. Vor produktiven Teillieferungen den Rückstau begrenzen und die lückenlose
    Abdeckung je Bestandsbereich sicherstellen.
 
+### Pause und Fortsetzen für Scan und Prüfung [VI]
+
+**Ziel**
+
+Freie Scans, gespeicherte Scans und Prüfungen im selben Lauf pausieren und
+fortsetzen. Scan und Prüfen bleiben in der jeweiligen Ansicht, Stop bleibt
+im CoreCockpit.
+
+**Umfang**
+
+[CA] Pause und Fortsetzen als wechselnde Taste neben Stop im CoreCockpit
+anbieten. Alle Fenster zeigen denselben Laufzustand. Profil, Prüfauswahl und
+Datenbankbindung des laufenden Auftrags bleiben erhalten. Während der Pause
+bleibt ein weiterer Start gesperrt. Die erste Ausbaustufe gilt für die
+laufende App. Eine Wiederaufnahme nach App-Neustart ist eine eigene Aufgabe.
+
+**Vorgehen**
+
+1. [CA] In `RangeExecutor` bei einer Pause keine neuen Pakete mehr vergeben.
+   Während der Vorbereitung die Anforderung vormerken. Bereits vergebene
+   Pakete auslaufen lassen und Ergebnisse weiter abnehmen. Bis dahin
+   „Pause angefordert“ anzeigen. Bei einem einzigen langen Paket kann der
+   Lauf vorher enden. Dann gilt der reguläre Abschluss.
+2. [CA] Erst „Pausiert“ melden, wenn alle Lieferungen verarbeitet und
+   fällige Schreibvorgänge abgeschlossen sind. Keine Transaktion offen
+   halten. Teilstände einer Prüfung im Lauf bewahren. Nur vollständige
+   Bestandsbereiche als geprüft bestätigen.
+3. [CA] Ohne aktives Warten auf Fortsetzen oder Stop reagieren. Fortsetzen
+   setzt die Vergabe am nächsten offenen Paket fort. Pausenzeit aus aktiver
+   Laufzeit und Durchsatz herausrechnen. Stop und Fehler müssen auch während
+   des Wartens den regulären Abschluss auslösen können.
+4. [CA] Für sehr lange Einzelpakete später mit der Workerzeit prüfen,
+   ob frühere Haltepunkte ohne zusätzliche Uhrabfragen möglich sind.
+
+**Prüfung**
+
+Mit einem und vielen Paketen testen. Pause während Vorbereitung, Suche
+und Ablage anfordern, aus dem zweiten Fenster fortsetzen oder stoppen.
+Auch schnelles Umschalten, letzten Paketabschluss und Schreibfehler prüfen.
+Nach Fortsetzen müssen Funde, Zähler und bestätigte Bereiche mit einem
+durchgehenden Referenzlauf übereinstimmen, ohne doppelte Prüfungen.
+
 ### Workerzeit – Lieferzeit und Bestandsgrenzen entkoppeln [CA]
 
 **Ziel**
