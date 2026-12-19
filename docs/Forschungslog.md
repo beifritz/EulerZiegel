@@ -8,6 +8,15 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-19 – Teillieferungen vor dem Speichern bündeln
+
+[Identische Teillieferungen in 16 temporären Datenbanken](Experimente/WorkerzeitAblage/README.md#speicherintervalle-mit-identischen-teillieferungen)
+ergaben mit einem simulierten 100-ms-Fenster bei 20-ms-Liefertakt direkt
+130 statt 605 Bereiche und mit SidePairs 62 statt 268. Die Gauß-Prüfung
+bestätigte alle Bereiche. Bei längeren Fenstern stieg die ungesicherte
+Kantenzahl deutlich, der Prüflauf profitierte kaum noch. Der Versuch misst
+die Ablage separat und enthält keinen Prozessabsturz.
+
 ## 2026-12-19 – Workerzeit bis zum GUI-Modell und zur SQLite-Ablage
 
 [32 optimierte Vergleichsläufe](Experimente/WorkerzeitAblage/README.md)

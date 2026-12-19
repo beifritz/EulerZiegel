@@ -94,3 +94,16 @@ extension EulerCore {
         }
     }
 }
+
+extension EulerCore.Batch {
+    /// Nur innerhalb eines noch ungesicherten Puffers desselben Versuchslaufs verwenden.
+    public func joined(with next: Self) -> Self {
+        precondition(contract == next.contract && edges.upperBound + 1 == next.edges.lowerBound)
+        precondition((tripletCount == nil) == (next.tripletCount == nil))
+        precondition((filterStatistics == nil) == (next.filterStatistics == nil))
+        return Self(edges: edges.lowerBound...next.edges.upperBound, bricks: bricks + next.bricks,
+                    tripletCount: tripletCount.map { $0 + (next.tripletCount ?? 0) },
+                    filterStatistics: filterStatistics.map { $0 + (next.filterStatistics ?? .init()) },
+                    contract: contract, elapsed: elapsed + next.elapsed)
+    }
+}

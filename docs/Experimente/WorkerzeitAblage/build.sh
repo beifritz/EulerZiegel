@@ -14,4 +14,4 @@ swiftc "${flags[@]}" -module-name EulerZiegelCore -emit-module -emit-library \
     -emit-module-path "$out/EulerZiegelCore.swiftmodule" -Xlinker -install_name -Xlinker @rpath/libEulerZiegelCore.dylib
 swiftc "${flags[@]}" -I "$out" -L "$out" -lEulerZiegelCore -Xlinker -rpath -Xlinker @executable_path \
     Sources/{Configuration,Storage}/*.swift "$gui"/{ScanViewModel,StoreViewModel,CheckViewModel,CalibrationSession}.swift \
-    "$exp/Versuch.swift" -o "$out/versuch"
+    "$exp/Versuch.swift" "$exp/Puffer.swift" -o "$out/versuch"

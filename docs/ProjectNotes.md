@@ -42,7 +42,9 @@ Rechenzeiten werden addiert. Bereits gespeicherte Prüfgrenzen bleiben erhalten.
 1. Identische Aufträge mit festem Abschluss, 1 s und 10 s Takt vergleichen.
    Kosten der Einzelkantenaufrufe und der Datenbank getrennt messen. Anzahl
    der Bestandsbereiche, Ladezeit und Dauer eines späteren Prüflaufs erfassen.
-2. Sofortige und gebündelte Ablage vergleichen. Bei regulärem Ende und Stop
+2. Die [aufgezeichneten Lieferungen](Experimente/WorkerzeitAblage/README.md#speicherintervalle-mit-identischen-teillieferungen)
+   durch einen echten zeitgesteuerten Puffer ersetzen. Auch bei ausbleibender
+   Folgelieferung die Frist einhalten. Bei regulärem Ende und Stop
    den Restpuffer schreiben. Auch einen Prozessabbruch vor dem Schreiben und
    einen Fehler während der Transaktion testen. Bei Wiederaufnahme zählt
    für `Coverage` nur der bestätigte Bestand. Den Aufwand für die erneute

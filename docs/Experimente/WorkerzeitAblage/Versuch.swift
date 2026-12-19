@@ -12,7 +12,9 @@ private enum Versuch {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
                 defer { try? FileManager.default.removeItem(at: folder) }
                 let args = CommandLine.arguments
-                if args.count == 1 {
+                if args.dropFirst().first == "--puffer" {
+                    try await Puffer.test(folder)
+                } else if args.count == 1 {
                     for mode in [EulerCore.Mode.direct, .sidePairs] {
                         try await check(folder, mode)
                     }
