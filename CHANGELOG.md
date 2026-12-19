@@ -2,6 +2,11 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
+## [Unreleased]
+
+- [CA] Reproduzierbarer Release-Versuch zur Paketzeit beider Brute-Force-Wege
+  mit vier und zehn Workern. Die Messung läuft separat von der Automatik.
+
 ## [0.17.1] - 2026-12-19
 
 - [CA] Anwendung 0.17.1 (Build 25), Core 0.14.0 (Build 19) unverändert.

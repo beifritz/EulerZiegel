@@ -27,11 +27,13 @@ einer anderen Größe und die Restzeit müssen separat überprüft werden.
 
 **Vorgehen**
 
-1. Zunächst auf festen Paketen im Release-Build die Kantenlage als
-   Einflussgröße untersuchen. Vergleich mit dem bisherigen Mittel und
-   dem gewichteten Mittel aus dem Forschungslog. Breite und eng begrenzte
-   Auswahlen, Lücken, Teilpakete und Laufzeiten nahe 10 bis 60 s einbeziehen.
-   Prognosen gegen unabhängige Wiederholungsläufe prüfen.
+1. [Versuch zur Kantenlage](Experimente/PaketzeitKantenlage.md) auf mehrere
+   aufeinanderfolgende Paketwellen ausweiten. Im Release-Build Probe und
+   Test räumlich trennen, auch bei Lücken und kurzen Reststücken. Die
+   Workerzahl innerhalb eines Vergleichs konstant halten. Bei SidePairs
+   mit zehn Workern die Überschreitung der Zielzeit überprüfen. Den Fehler
+   von Paketdauer und Restzeit getrennt ausweisen. Gleiche Suchaufträge
+   mit fester Paketgröße als Kontrolle rechnen.
 2. Erst danach dynamische Pakete auf einem Experiment-Branch erproben.
    Änderungen glätten und begrenzen. Bereits vergebene Bereiche beibehalten.
    Reststücke, Abbruch, Wiederaufnahme und Prüfgrenzen absichern.
