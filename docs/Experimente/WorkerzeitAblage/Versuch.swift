@@ -17,6 +17,7 @@ private enum Versuch {
                 } else if args.count == 1 {
                     for mode in [EulerCore.Mode.direct, .sidePairs] {
                         try await check(folder, mode)
+                        if ProcessInfo.processInfo.environment["TICK_MS"] != nil { try await pause(folder, mode) }
                     }
                 } else {
                     guard args.count == 4, let n = Int(args[1]), [4, 10].contains(n),
@@ -61,6 +62,59 @@ private enum Versuch {
         let complete = try StoredSearch(url: url, configuration: config)
         let stored = try db.bricks(series: config.contract.series)
         try await verify(config, complete.remaining == nil, stored, stopped, folder, mode)
+    }
+
+    /// Pause, Fortsetzen und Stop innerhalb eines einzelnen langen Originalpakets.
+    /// Die Pause muss nach dem nächsten Takt greifen und darf keine Lieferung mehr zulassen.
+    static func pause(_ folder: URL, _ mode: EulerCore.Mode) async throws {
+        Measurement.deliveries.withLock { $0.removeAll() }
+        func deliveries() -> Int { Measurement.deliveries.withLock { $0.count } }
+        let url = folder.appendingPathComponent("pause-" + mode.rawValue + ".sqlite")
+        let storage = StoreViewModel()
+        try await storage.open(url: url)
+        guard let db = storage.store else { fatalError() }
+        let model = ScanViewModel()
+        let last = 50_000
+        model.profile = RunProfile(ranges: [.init(start: 1, end: last)], algorithm: .bruteForce,
+                                   mode: mode, workers: 1, rangeSize: last)
+        let config = try model.profile.configuration()
+        model.scan(store: storage)
+        while model.isScanning && deliveries() == 0 { try await Task.sleep(for: .milliseconds(2)) }
+        guard let control = model.control else { fatalError("Pausensteuerung fehlt") }
+        let requested = ContinuousClock.now
+        control.pause()
+        while control.state != .paused {
+            precondition(model.isScanning, "Paket endete vor der Pause")
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        let confirmed = requested.duration(to: .now)
+        let held = deliveries()
+        try await Task.sleep(for: .milliseconds(200))
+        precondition(deliveries() == held && control.state == .paused && model.isScanning)
+        let gap = try StoredSearch(url: url, configuration: config).missing
+        precondition(gap.count == 1 && gap[0].lowerBound > 1 && gap[0].upperBound == last)
+        control.resume()
+        while deliveries() == held { try await Task.sleep(for: .milliseconds(2)) }
+        model.stop()
+        await model.scanTask?.value
+        let stopped = try StoredSearch(url: url, configuration: config).missing
+        let status = try db.runs().first?.status
+        precondition(status == .cancelled && stopped.count == 1
+                     && stopped[0].lowerBound > gap[0].lowerBound && stopped[0].upperBound == last)
+        model.scan(store: storage)
+        await model.scanTask?.value
+        let complete = try StoredSearch(url: url, configuration: config)
+        let expected = try await reference(config)
+        let stored = try db.bricks(series: config.contract.series)
+        precondition(complete.remaining == nil && stored.sorted() == expected.sorted())
+        print(mode, "Pause bestätigt nach", confirmed, "bei Kante", gap[0].lowerBound - 1, "von", last, "Treffer", expected.count)
+    }
+
+    /// Treffer der normalen Suche mit festen Paketen.
+    nonisolated static func reference(_ config: EulerCore.Configuration) async throws -> [Brick] {
+        var expected: [Brick] = []
+        try await EulerCore.fixedBatches(config, addOns: .init()) { expected += $0.bricks }
+        return expected
     }
 
     nonisolated static func verify(_ config: EulerCore.Configuration, _ complete: Bool, _ stored: [Brick],

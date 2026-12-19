@@ -8,6 +8,15 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-19 – Pause im Taktversuch nach einem Takt
+
+Der [Workerzeit-Versuch](Experimente/WorkerzeitAblage/README.md#pause-innerhalb-eines-pakets)
+baut wieder mit Core 0.18.0. Bei 20 ms Takt bestätigte das GUI-Modell
+eine Pause innerhalb eines Pakets 1–50.000 nach rund 18–19 ms für
+beide Brute-Force-Wege. Während der Pause kam keine Lieferung. Nach
+Fortsetzen, Stop und Wiederaufnahme stimmten die 46 Treffer mit der
+normalen Suche überein. Zwei Durchläufe, nur GUI-Modell ohne Fenster.
+
 ## 2026-12-19 – Teillieferungen vor dem Speichern bündeln
 
 [Identische Teillieferungen in 16 temporären Datenbanken](Experimente/WorkerzeitAblage/README.md#speicherintervalle-mit-identischen-teillieferungen)

@@ -144,3 +144,32 @@ Lücke. Die Summe der ans Schreiben übergebenen Paketzeiten blieb exakt
 erhalten. Gauß bestätigte alle gespeicherten Bereiche. Größere Fenster
 senkten die Schreibkosten weiter, beschleunigten die Prüfung aber kaum
 oder gar nicht. Aus dem kurzen Versuch folgt kein optimaler Produktivwert.
+
+## Pause innerhalb eines Pakets
+
+Ab Version 0.18.0 übergeben `StoredSearch` und `StoredCheck` eine
+`RunControl` an `forEachBatch`. Die Versuchsfunktion in Takt.swift nimmt
+diese Steuerung entgegen und reicht sie im festen Fall an `fixedBatches`
+weiter. Im Taktfall reserviert sie jedes Teilstück einzeln und bestätigt
+es nach der Übernahme. Fortsetzungen begonnener Originalpakete haben
+Vorrang vor neuen Paketen. Bei Pause wartet ein einzelner Task auf die
+Fortsetzung. Eine Pause greift daher nach dem nächsten Takt und nicht
+erst am Ende des Originalpakets.
+
+Mit gesetztem `TICK_MS` prüft der Standardaufruf zusätzlich je Suchweg
+ein einzelnes Paket 1–50.000 mit einem Worker. Nach der ersten Lieferung
+fordert er die Pause an und wartet auf die Bestätigung. Danach erwartet
+er 200 ms lang keine weitere Lieferung und eine einzige offene Lücke bis
+50.000. Nach Fortsetzung und weiterer Lieferung folgt Stop. Die Lücke
+muss kleiner geworden sein. Die Wiederaufnahme muss alle Treffer der
+normalen Suche mit festen Paketen liefern.
+
+Messung am 19.12.2026, MacBookPro18,1, Swift 6.4.4, Core 0.18.0, 20 ms Takt:
+
+| Weg | Pause bestätigt nach ms | Bestätigt bis Kante | Treffer |
+|---|---:|---:|---:|
+| Direkt | 18,6 / 18,7 | 6.208 / 6.176 | 46 |
+| SidePairs | 18,2 / 18,7 | 8.569 / 8.616 | 46 |
+
+Zwei Durchläufe. Ohne Takt bestanden die bisherigen Prüfungen ebenfalls.
+Pause und Fortsetzen wurden nur im GUI-Modell ohne Fenster geprüft.
