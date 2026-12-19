@@ -8,6 +8,32 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-19 – Kantenlage bei Brute Force, kurze Pakete
+
+Anwendung 0.17.1, Core 0.14.0, Release auf MacBookPro18,1. Je Zeile zwei
+getrennte Läufe mit frischer temporärer SQLite-Datei, Standardoptionen,
+`--algo brute-force --workers 10 --range-size 100 --progress on`. Vergleich
+nachträglich in Einfügereihenfolge wie in der folgenden Laufzeitanalyse.
+Beim Lagemodell ersetzt die Summe der a-Werte eines Pakets die Kantenzahl
+als Maß für die Arbeit. Das Modell rechnet mit der tatsächlichen Länge
+einschließlich des Teilpakets mit 53 Kanten. Werte sind absolute Zeitfehler
+in Prozent der verglichenen Paketzeiten, jeweils erster / zweiter Lauf.
+
+| Modus | Auswahl | Mittel | Gewicht 15/16 | Kantenlage |
+|---|---|---:|---:|---:|
+| Direkt | 1–80.000 | 45,5 / 48,6 | 29,0 / 27,6 | 31,7 / 29,4 |
+| Direkt | 70.001–80.000 | 21,8 / 19,2 | 22,2 / 19,8 | 22,6 / 19,8 |
+| Direkt | 1–10.053 und 70.001–80.000 | 63,5 / 64,9 | 26,6 / 33,8 | 23,3 / 31,6 |
+| SidePairs | 1–80.000 | 46,1 / 47,8 | 24,7 / 22,1 | 28,7 / 25,1 |
+| SidePairs | 70.001–80.000 | 20,7 / 20,9 | 21,6 / 21,6 | 21,4 / 21,6 |
+| SidePairs | 1–10.053 und 70.001–80.000 | 60,3 / 60,0 | 25,7 / 26,6 | 27,3 / 27,7 |
+
+Bei großen Lücken hilft die Lage gegenüber dem einfachen Mittel. Das
+gewichtete Mittel ist bei SidePairs hier noch genauer. Im engen Abschnitt
+gewinnt das einfache Mittel. Jeder Lauf lernt aus seinen eigenen früheren
+Paketen. Die Übertragung auf andere Läufe und Paketzeiten von 10 bis 60 s
+bleibt offen. Keine Änderung der laufenden Paketvergabe.
+
 ## 2026-12-19 – Laufzeitanalyse im Beobachtungsmodus
 
 Release, MacBookPro18,1, macOS 27.2.1, Standardoptionen, 10 Worker,
