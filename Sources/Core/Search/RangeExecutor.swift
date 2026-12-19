@@ -64,12 +64,13 @@ enum RangeExecutor {
     ///   - makeWorker: Bereitet die Bereichsfunktion für diesen Lauf vor.
     ///   - progress: Optionaler gemeinsam genutzter Fortschritt.
     ///   - signposter: Markiert Vorbereitung und Bereiche als Intervalle für Instruments.
+    ///   - control: Sperrt die Paketvergabe bis zur Fortsetzung.
     /// - Returns: Bereichsergebnisse in Abschlussreihenfolge und Rechentask für den direkten Abbruch.
-    static func start(_ configuration: EulerCore.Configuration, makeWorker: @escaping @Sendable () throws -> RangeWorker, progress: EulerCore.Progress? = nil, signposter: OSSignposter? = nil) -> (stream: AsyncThrowingStream<EulerCore.Batch, any Error>, task: Task<Void, Never>) {
+    static func start(_ configuration: EulerCore.Configuration, makeWorker: @escaping @Sendable () throws -> RangeWorker, progress: EulerCore.Progress? = nil, signposter: OSSignposter? = nil, control: EulerCore.RunControl? = nil) -> (stream: AsyncThrowingStream<EulerCore.Batch, any Error>, task: Task<Void, Never>) {
         let (stream, continuation) = AsyncThrowingStream<EulerCore.Batch, any Error>.makeStream()
         let contract = configuration.contract
         let task = Task.detached(priority: .userInitiated) {
-            progress?.started()
+            progress?.started(control: control)
             do {
                 try Task.checkCancellation()
                 let preparation = signposter?.beginInterval("prepare", id: signposter?.makeSignpostID() ?? .exclusive,
@@ -77,34 +78,49 @@ enum RangeExecutor {
                 let worker = try makeWorker()
                 if let preparation { signposter?.endInterval("prepare", preparation) }
                 progress?.prepared()
-                try await withThrowingTaskGroup(of: (result: RangeResult, elapsed: Duration).self) { group in
+                try await withThrowingTaskGroup(of: (result: RangeResult, elapsed: Duration)?.self) { group in
                     var ranges = configuration.workRanges.makeIterator()
-                    func addRange() {
-                        guard let range = ranges.next() else { return }
-                        group.addTask {
-                            // Ein vor Stop eingereihtes Paket kann erst nach dem Abbruch starten.
-                            try Task.checkCancellation()
-                            let interval = signposter?.beginInterval("range", id: signposter?.makeSignpostID() ?? .exclusive,
-                                                                     "\(range.lowerBound)...\(range.upperBound)")
-                            defer { if let interval { signposter?.endInterval("range", interval) } }
-                            progress?.update(range: range, fraction: 0)
-                            let clock = ContinuousClock()
-                            let started = clock.now
-                            let result = try await worker(range)
-                            let elapsed = started.duration(to: clock.now)
-                            progress?.update(range: range, fraction: 1)
-                            return (result, elapsed)
+                    var next = ranges.next()
+                    var active = 0
+                    var waiting = false
+                    while true {
+                        try Task.checkCancellation()
+                        while active < configuration.workers, let range = next, !waiting {
+                            if let control, !control.reserve() {
+                                waiting = true
+                                group.addTask {
+                                    try await control.waitForResume()
+                                    return nil
+                                }
+                                break
+                            }
+                            active += 1
+                            next = ranges.next()
+                            group.addTask {
+                                // Ein vor Stop eingereihtes Paket kann erst nach dem Abbruch starten.
+                                try Task.checkCancellation()
+                                let interval = signposter?.beginInterval("range", id: signposter?.makeSignpostID() ?? .exclusive,
+                                                                         "\(range.lowerBound)...\(range.upperBound)")
+                                defer { if let interval { signposter?.endInterval("range", interval) } }
+                                progress?.update(range: range, fraction: 0)
+                                let clock = ContinuousClock()
+                                let started = clock.now
+                                let result = try await worker(range)
+                                let elapsed = started.duration(to: clock.now)
+                                progress?.update(range: range, fraction: 1)
+                                return (result, elapsed)
+                            }
                         }
-                    }
-                    for _ in 0..<min(configuration.workers, configuration.workRangeCount) {
-                        addRange()
-                    }
-                    while let (result, elapsed) = try await group.next() {
+                        guard let event = try await group.next() else { break }
+                        guard let (result, elapsed) = event else {
+                            waiting = false
+                            continue
+                        }
+                        active -= 1
                         try Task.checkCancellation()
                         progress?.finished(range: result.largestEdgeRange, elapsed: elapsed)
                         continuation.yield(EulerCore.Batch(edges: result.largestEdgeRange, bricks: result.bricks, tripletCount: result.sidePairCount, filterStatistics: result.filterStatistics, contract: contract,
                                                              elapsed: elapsed))
-                        addRange()
                     }
                 }
                 try Task.checkCancellation()

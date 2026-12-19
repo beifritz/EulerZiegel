@@ -469,3 +469,122 @@ func activeProgressRanges() throws {
     #expect(progress.snapshot().activeRanges.isEmpty)
     #expect(progress.snapshot().completedRanges == 1)
 }
+
+/// Die Frist schützt vor Hängern. Im parallelen Gesamtlauf kann schon das
+/// Einplanen des Produzenten und der GUI-Fortsetzung mehrere Sekunden dauern.
+func waitForPause(_ control: EulerCore.RunControl) async throws {
+    let deadline = ContinuousClock.now + .seconds(90)
+    while control.state == .requested && ContinuousClock.now < deadline {
+        try await Task.sleep(for: .milliseconds(5))
+    }
+    try #require(control.state == .paused)
+}
+
+@Suite("Pause an Paketgrenzen")
+struct RunControlTests {
+    @Test("Vorbereitung und zwei Pausen erhalten alle Pakete und die aktive Zeit", arguments: [1, 4])
+    func repeatedPause(workers: Int) async throws {
+        let config = try EulerCore.Configuration(from: 1, to: 500, workers: workers, rangeSize: 50)
+        let control = EulerCore.RunControl()
+        let progress = EulerCore.Progress(configuration: config)
+        let probe = WorkerProbe(threshold: workers)
+        let run = RangeExecutor.start(config, makeWorker: {
+            control.pause()
+            return { range in
+                if range.lowerBound <= workers * 50 {
+                    await probe.enter()
+                    await probe.waitUntilStarted()
+                    control.pause()
+                    await probe.leave()
+                }
+                return RangeResult(largestEdgeRange: range, bricks: [])
+            }
+        }, progress: progress, control: control)
+        defer { run.task.cancel() }
+        var ranges: [ClosedRange<Edge>] = []
+        var iterator = run.stream.makeAsyncIterator()
+        let deadline = ContinuousClock.now + .seconds(90)
+        while control.state == .running && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        try await waitForPause(control)
+        #expect(progress.snapshot().completedRanges == 0)
+        control.resume()
+        while let batch = try await iterator.next() {
+            ranges.append(batch.edges)
+            if ranges.count == 1 {
+                #expect(control.state == .requested)
+                try await Task.sleep(for: .milliseconds(10))
+                #expect(control.state == .requested)
+            }
+            control.delivered()
+            if ranges.count == workers {
+                try await waitForPause(control)
+                let frozen = progress.snapshot()
+                try await Task.sleep(for: .milliseconds(20))
+                #expect(progress.snapshot().elapsed == frozen.elapsed)
+                #expect(progress.snapshot().searchDuration == frozen.searchDuration)
+                #expect(frozen.completedRanges == workers)
+                control.resume()
+            }
+        }
+        #expect(ranges.flatMap { Array($0) }.sorted() == Array(1...500))
+    }
+
+    @Test("Stop weckt die Pause ohne Fortschritts-Add-on")
+    func cancelPaused() async throws {
+        let config = try EulerCore.Configuration(from: 1, to: 500)
+        let control = EulerCore.RunControl()
+        control.pause()
+        let task = Task {
+            try await EulerCore.forEachBatch(config, addOns: .init(), control: control) { _ in
+                Issue.record("Paket während Pause")
+            }
+        }
+        defer { task.cancel() }
+        try await waitForPause(control)
+        task.cancel()
+        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(control.state == .ended)
+    }
+
+    @Test("Fortsetzen während der letzten Tabellenübernahme verwirft die alte Pausenbestätigung")
+    func resumeWhileDraining() async throws {
+        let entered = StreamTestGate()
+        let release = StreamTestGate()
+        let control = EulerCore.RunControl {
+            await entered.release()
+            await release.wait()
+        }
+        let config = try EulerCore.Configuration(from: 1, to: 500, workers: 2, rangeSize: 50)
+        control.pause()
+        let task = Task {
+            var bricks: [Brick] = []
+            try await EulerCore.forEachBatch(config, addOns: .init(), control: control) { bricks += $0.bricks }
+            return bricks.sorted()
+        }
+        await entered.wait()
+        #expect(control.state == .requested)
+        control.resume()
+        await release.release()
+        let reference = try await searchAll(config)
+        #expect(try await task.value == reference.bricks)
+        #expect(control.state == .ended)
+    }
+
+    @Test("Eine zurückgenommene Pause und das letzte Paket blockieren den Abschluss nicht")
+    func lastPackage() async throws {
+        let config = try EulerCore.Configuration(from: 1, to: 500)
+        let control = EulerCore.RunControl()
+        control.pause()
+        control.resume()
+        #expect(control.state == .running)
+        var bricks: [Brick] = []
+        try await EulerCore.forEachBatch(config, addOns: .init(), control: control) { batch in
+            control.pause()
+            bricks += batch.bricks
+        }
+        #expect(control.state == .ended)
+        #expect(try await searchAll(config).bricks == bricks.sorted())
+    }
+}

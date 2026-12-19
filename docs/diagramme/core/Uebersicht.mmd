@@ -22,6 +22,10 @@ flowchart TD
     AddOns --> Entry
     Config --> Contract
     Entry --> Executor
+    Control["EulerCore.RunControl<br/>optional für forEachBatch"] -.->|Pause sperrt neue Pakete| Executor
+    Batch --> Delivery["forEachBatch wartet auf die Übernahme"]
+    Delivery -.->|Lieferung bestätigt| Control
+    Control -.->|Nach Auslaufen und Pufferübernahme| Pause["Pausiert bis Fortsetzen oder Stop"]
     Executor -->|Vorbereitung einmal je Lauf| Dispatcher
     Dispatcher --> Worker
     Executor --> Group

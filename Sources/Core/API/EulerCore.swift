@@ -138,17 +138,21 @@ public enum EulerCore {
     /// - Parameters:
     ///   - configuration: Geprüfter Suchauftrag.
     ///   - addOns: Zusatzleistungen des Laufs.
+    ///   - control: Optionale Pausensteuerung für genau diesen Lauf.
     ///   - deliver: Verarbeitet jeweils ein abgeschlossenes Paket.
     /// - Throws: Fehler der Suche oder Übergabe sowie CancellationError bei Abbruch.
-    public static func forEachBatch(_ configuration: Configuration, addOns: AddOns,
+    public static func forEachBatch(_ configuration: Configuration, addOns: AddOns, control: RunControl? = nil,
                                     deliver: (Batch) async throws -> Void) async throws {
+        try control?.begin()
+        defer { control?.end() }
         try Task.checkCancellation()
-        let run = try startSearch(configuration, addOns: addOns)
+        let run = try startSearch(configuration, addOns: addOns, control: control)
         try await withTaskCancellationHandler {
             defer { run.task.cancel() }
             for try await batch in run.stream {
                 try Task.checkCancellation()
                 try await deliver(batch)
+                control?.delivered()
             }
             try Task.checkCancellation()
         } onCancel: {
@@ -156,13 +160,134 @@ public enum EulerCore {
         }
     }
 
-    private static func startSearch(_ configuration: Configuration, addOns: AddOns) throws
+    private static func startSearch(_ configuration: Configuration, addOns: AddOns, control: RunControl? = nil) throws
         -> (stream: AsyncThrowingStream<Batch, any Swift.Error>, task: Task<Void, Never>) {
         try addOns.validate()
         let progress = addOns.enabled ? addOns.progress : nil
         // Kategorie „Points of Interest“: erscheint im Time-Profiler-Template ohne zusätzliches Instrument.
         let signposter = addOns.enabled && addOns.signposts ? OSSignposter(subsystem: "de.beifritz.EulerZiegel", category: .pointsOfInterest) : nil
         return RangeExecutor.start(configuration, makeWorker: { try SearchDispatcher.prepare(configuration, addOns: addOns) },
-                                     progress: progress, signposter: signposter)
+                                     progress: progress, signposter: signposter, control: control)
+    }
+}
+
+extension EulerCore {
+    /// Steuert die Paketvergabe eines einzelnen Aufrufs von `forEachBatch`.
+    /// Stop erfolgt weiterhin durch Abbruch des aufrufenden Tasks.
+    public final class RunControl: @unchecked Sendable {
+        /// Erst nach der letzten bestätigten Lieferung beginnt die Pausenzeit.
+        public enum State: Sendable { case running, requested, paused, ended }
+
+        private let lock = NSLock()
+        private var phase: State = .running
+        private var used = false
+        private var outstanding = 0
+        private var waiter: CheckedContinuation<Void, Never>?
+        private var generation = 0
+        private var pausedAt: ContinuousClock.Instant?
+        private var excluded: Duration = .zero
+        private let drain: (@Sendable () async -> Void)?
+
+        /// - Parameter beforePause: Veröffentlicht noch gepufferte Ergebnisse vor der Bestätigung.
+        public init(beforePause: (@Sendable () async -> Void)? = nil) {
+            drain = beforePause
+        }
+
+        /// Aktueller Zustand der Paketvergabe.
+        public var state: State { lock.withLock { phase } }
+
+        /// Sperrt neue Pakete. Bereits vergebene Pakete laufen aus.
+        public func pause() {
+            lock.withLock {
+                if phase == .running { phase = .requested }
+            }
+        }
+
+        /// Hebt auch eine noch ausstehende Pausenanforderung auf.
+        public func resume() { release(ending: false) }
+
+        /// Aktive Laufzeit seit dem Start dieses Laufs, ohne bestätigte Pausen.
+        public func elapsed(since start: ContinuousClock.Instant, until end: ContinuousClock.Instant = .now) -> Duration {
+            lock.withLock { max(.zero, start.duration(to: min(pausedAt ?? end, end)) - excluded) }
+        }
+
+        /// Ein zweiter Produzent könnte die wartende Fortsetzung des ersten überschreiben.
+        func begin() throws {
+            try lock.withLock {
+                guard !used else { throw ReusedControl() }
+                used = true
+            }
+        }
+
+        private struct ReusedControl: LocalizedError {
+            var errorDescription: String? { "Jeder Lauf benötigt eine eigene Pausensteuerung." }
+        }
+
+        func end() { release(ending: true) }
+
+        private func release(ending: Bool) {
+            let waiting = lock.withLock { () -> CheckedContinuation<Void, Never>? in
+                guard phase != .ended else { return nil }
+                generation += 1
+                if let pausedAt { excluded += pausedAt.duration(to: .now) }
+                pausedAt = nil
+                phase = ending ? .ended : .running
+                defer { waiter = nil }
+                return waiter
+            }
+            waiting?.resume()
+        }
+
+        /// Vergabe und Pausenanforderung haben dieselbe Synchronisationsgrenze.
+        func reserve() -> Bool {
+            lock.withLock {
+                guard phase == .running else { return false }
+                outstanding += 1
+                return true
+            }
+        }
+
+        func delivered() {
+            lock.withLock {
+                outstanding -= 1
+                if outstanding == 0, waiter != nil { confirmWhenDrained() }
+            }
+        }
+
+        /// Ein einzelner Warte-Task lässt die Gruppe weitere Ergebnisse abnehmen.
+        func waitForResume() async throws {
+            await withTaskCancellationHandler {
+                await withCheckedContinuation { continuation in
+                    lock.withLock {
+                        guard phase == .requested, !Task.isCancelled else {
+                            continuation.resume()
+                            return
+                        }
+                        waiter = continuation
+                        if outstanding == 0 { confirmWhenDrained() }
+                    }
+                }
+            } onCancel: { self.end() }
+            try Task.checkCancellation()
+            if state == .ended { throw CancellationError() }
+        }
+
+        /// Unter der Sperre aufrufen. Eine zurückgenommene Pause darf später nicht erneut greifen.
+        private func confirmWhenDrained() {
+            guard let drain else {
+                pausedAt = .now
+                phase = .paused
+                return
+            }
+            let token = generation
+            Task {
+                await drain()
+                lock.withLock {
+                    guard generation == token, phase == .requested else { return }
+                    pausedAt = .now
+                    phase = .paused
+                }
+            }
+        }
     }
 }

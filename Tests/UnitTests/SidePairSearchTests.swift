@@ -150,7 +150,7 @@ func globalLowerBound() async throws {
     #expect(!(try await searchAll(clipped).bricks).contains(Brick(uncheckedA: 240, b: 117, c: 44)))
 }
 
-private actor WorkerProbe {
+actor WorkerProbe {
     private(set) var active = 0
     private(set) var peak = 0
     private(set) var started = 0

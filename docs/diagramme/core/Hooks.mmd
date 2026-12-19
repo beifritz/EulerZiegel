@@ -11,6 +11,7 @@ flowchart TD
 
     Metadata["CountsFilterSteps.filterGroups<br/>Zähler, Bezugsgrößen und Fortschrittsauswahl"]
     Metadata -.-> Descriptor["EulerCore.Path.filterGroups<br/>Beschreibung für CLI und GUI"]
+    Control["RunControl<br/>Pause nur vor neuer Paketvergabe, unabhängig von Add-ons"] -.-> Executor
     Executor --> Prepare
     Prepare -->|Euklid direkt| Worker
     Prepare -->|CountsFilterSteps| FilterWorker

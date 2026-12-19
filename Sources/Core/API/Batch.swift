@@ -89,6 +89,7 @@ extension EulerCore {
         // Zwischen 100 % und der Übernahme durch die TaskGroup kann Wartezeit liegen.
         private var finishedDurations: [Edge: Duration] = [:]
         private var searchByRange: [Edge: Double] = [:]
+        private var control: RunControl?
         private var startedAt: ContinuousClock.Instant?
         private var preparedAt: ContinuousClock.Instant?
         private var endedAt: ContinuousClock.Instant?
@@ -136,12 +137,13 @@ extension EulerCore {
                             longestRange: longestRange, rangeSize: rangeSize,
                             completedEdges: completedEdges, parallelism: parallelism,
                             totalRanges: totalRanges,
-                            elapsed: start.duration(to: end), preparationDuration: start.duration(to: preparationEnd),
-                            searchDuration: preparedAt.map { $0.duration(to: end) })
+                            elapsed: control?.elapsed(since: start, until: end) ?? start.duration(to: end), preparationDuration: start.duration(to: preparationEnd),
+                            searchDuration: preparedAt.map { control?.elapsed(since: $0, until: end) ?? $0.duration(to: end) })
         }
 
-        func started() {
+        func started(control: RunControl? = nil) {
             lock.lock()
+            self.control = control
             startedAt = .now
             lock.unlock()
         }
