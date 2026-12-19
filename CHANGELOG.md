@@ -2,8 +2,9 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
-## [Unreleased]
+## [0.15.0] - 2026-12-19
 
+- [CA] Anwendung 0.15.0 (Build 22), Core 0.12.0 (Build 17) unverändert.
 - [VI] Scan und Prüfung teilen die optionale Kalibrierung je App-Sitzung.
   Die Zielzeit von 10 bis 60 Sekunden gilt je Paket. Proben schreiben keine
   Ergebnisse und ändern keinen Prüfstand.
