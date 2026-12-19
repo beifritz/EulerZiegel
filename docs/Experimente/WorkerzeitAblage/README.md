@@ -13,8 +13,9 @@ Das Skript baut ein optimiertes separates Modul. In einer temporären Kopie
 von EulerCore.swift wird der normale Einstieg in fixedBatches umbenannt.
 Takt.swift stellt unter dem Originalnamen die Versuchsvariante bereit.
 Für die Kontrolle und andere Verfahren ruft sie den normalen Einstieg auf.
-ScanViewModel, StoreViewModel, StoredSearch, StoredCheck und SQLiteStore
-werden aus den Projektquellen kompiliert. Es wird kein App-Fenster geöffnet.
+ScanViewModel, StoreViewModel, StoredCheck und SQLiteStore werden aus den
+Projektquellen kompiliert. StoredSearch stammt aus diesem Ordner und
+verhält sich ohne `STORE_MS` wie die Projektdatei. Es wird kein App-Fenster geöffnet.
 Jeder Prozess verwendet eine neue temporäre Datenbank oder keine Ablage.
 
 ```sh
@@ -232,3 +233,73 @@ zählen im Versuch keine Lieferungen, dort steht die Paketzahl.
 - Bei SidePairs ist das erste Paket schneller fertig als der erste Takt.
 - Für längere Läufe sind Fragmentierung und Prüfkosten erneut zu messen,
   bevor daraus ein Speicherintervall abgeleitet wird.
+
+## Zeitgesteuerter Schreibpuffer
+
+```sh
+"$wd/versuch" --ablage
+TICK_MS=1000 STORE_MS=10000 "$wd/versuch" --lang 10 direct db 400000 40000
+```
+
+[StoredSearch.swift](StoredSearch.swift) ersetzt im Versuch die Projektdatei.
+Mit `STORE_MS` nimmt ein `WriteBuffer` jedes berechnete Teil an und gibt
+es sofort an `deliver` weiter. SQLite übernimmt die Teile erst später.
+Vor dem Schreiben werden direkt benachbarte Teile vereinigt. Jede Gruppe
+erhält eine eigene Transaktion. Geschrieben wird in folgenden Fällen:
+
+- Das älteste Teil hat die Frist erreicht. Ein Wächter prüft das alle
+  20 ms, auch wenn keine Folgelieferung kommt.
+- Der Puffer enthält `STORE_MAX` Teile, Vorgabe 256. Der Lieferant schreibt
+  dann selbst und wartet so auf SQLite.
+- Die Pause ist bestätigt. Bei einer erst angeforderten Pause treffen noch
+  Teile ein, die sonst in eigenen Bereichen landen würden.
+- Der Lauf endet regulär. Nach Stop oder Fehler werden alle vollständig
+  empfangenen Teile gesichert, danach wird der Lauf abgeschlossen.
+
+Nach einem Schreibfehler bleiben die nicht geschriebenen Gruppen offen.
+Das nächste Teil oder das Ende meldet den Fehler, der Lauf gilt als
+fehlgeschlagen. Nach einem Absturz zählt für `Coverage` nur Geschriebenes.
+
+`--ablage` prüft je Brute-Force-Weg sechs Fälle. Alle bestanden am
+20.12.2026 in zwei Durchläufen.
+
+| Fall | Erwartung | Beobachtung Direkt / SidePairs |
+|---|---|---|
+| Frist ohne Folgelieferung, 200 ms | nach 50 ms nichts, nach 400 ms 1–300 bestätigt, Lauf noch aktiv | erfüllt |
+| Pause bei 60 s Frist | alle empfangenen Kanten bestätigt, höchstens ein Bereich je Paket | 63–64 Teile in 4 Bereichen |
+| Stop nach Fortsetzen | alle empfangenen Kanten bestätigt, Status `cancelled` | 8 Bereiche, rund 32.000 / 54.500 Kanten |
+| Voller Puffer, 8 Teile | nie mehr als 8 Teile ausstehend | höchstens 8, 407 / 216 Teile in 139 / 75 Bereichen |
+| Schreibfehler per Trigger | nur der erste Bereich ab 1 bestätigt, Status `failed` | rund 12.000 / 17.000 von 17.000 / 24.000 Kanten |
+| SIGKILL im Kindprozess, 150 ms Frist | bestätigt höchstens das Empfangene, Status `running` | rund 35.500 / 49.000 von 45.000 / 59.000 Kanten |
+
+Nach jedem Fall außer der Frist ergänzt der normale Ablauf die Lücken. Der
+Bestand muss danach der Suche ohne Ablage entsprechen. Diese Bedingung war
+in allen Fällen erfüllt.
+
+Messung im GUI-Modell am 20.12.2026, MacBookPro18,1, Swift 6.4.4.
+Auftrag 1–400.000 in Paketen zu 40.000, 10 Worker, 1 s Liefertakt.
+Load-Average vor dem Start 4,5. Mittel aus zwei Läufen, Reihenfolge
+sofort, 1 s, 10 s und zurück. Rohdaten: [ablage-2026-12-20.txt](ablage-2026-12-20.txt).
+
+| Weg | Speicherfrist | Dauer s | Erste Zeile s | Lieferungen | Bereiche | Laden ms | Prüfen ms |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Direkt | sofort | 41,42 | 2,55 | 216 | 216 | 0,61 | 23,5 |
+| Direkt | 1 s | 41,38 | 2,40 | 215 | 122,5 | 0,52 | 21,8 |
+| Direkt | 10 s | 41,43 | 2,48 | 216 | 21 | 0,43 | 21,8 |
+| SidePairs | sofort | 16,44 | 1,17 | 94 | 94 | 0,52 | 20,8 |
+| SidePairs | 1 s | 16,49 | 1,17 | 94 | 55,5 | 0,45 | 19,9 |
+| SidePairs | 10 s | 16,39 | 1,12 | 93,5 | 8 | 0,39 | 25,0 |
+
+Alle zwölf Läufe lieferten dieselben 138 Ziegel.
+
+### Einordnung
+
+- Eine frühe Anzeige erfordert keine sofortige Ablage. Die erste Zeile
+  erscheint unabhängig von der Speicherfrist.
+- Eine Frist von 10 s verringert die Bestandsbereiche um den Faktor 10
+  bis 12. Die Gesamtdauer ändert sich nicht messbar.
+- `deliver` meldet in dieser Fassung berechnete und nicht mehr abgelegte
+  Teile. Vor einer Übernahme beide Meldungen trennen, wie im
+  [Architekturcheck](../../Architekturcheck.md) beschrieben.
+- Nicht geprüft: langsame Ablage mit echter Wartezeit, StoredCheck mit
+  Puffer, das echte App-Fenster.

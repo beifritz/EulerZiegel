@@ -8,6 +8,15 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-20 – Zeitgesteuerter Schreibpuffer
+
+Ein [Schreibpuffer in der Versuchsfassung von StoredSearch](Experimente/WorkerzeitAblage/README.md#zeitgesteuerter-schreibpuffer)
+bestand Frist ohne Folgelieferung, Pause, Stop, vollen Puffer, Schreibfehler
+und SIGKILL für beide Brute-Force-Wege. Bei 1–400.000 und 1 s Liefertakt
+senkte eine Speicherfrist von 10 s die Bestandsbereiche von 216 auf 21
+(Direkt) bzw. von 94 auf 8 (SidePairs). Dauer und erste Zeile blieben
+unverändert. Je Zustand zwei Läufe mit zehn Workern.
+
 ## 2026-12-19 – Taktvergleich mit langen Paketen
 
 [64 optimierte Läufe](Experimente/WorkerzeitAblage/README.md#lange-pakete-mit-1-s-und-10-s-takt)

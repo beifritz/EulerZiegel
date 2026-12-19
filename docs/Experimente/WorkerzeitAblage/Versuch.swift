@@ -4,7 +4,7 @@ import SQLite3
 
 @main
 @MainActor
-private enum Versuch {
+enum Versuch {
     static func main() {
         Task {
             let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -14,6 +14,10 @@ private enum Versuch {
                 let args = CommandLine.arguments
                 if args.dropFirst().first == "--puffer" {
                     try await Puffer.test(folder)
+                } else if args.dropFirst().first == "--ablage" {
+                    try await Ablage.test(folder)
+                } else if args.count == 4, args[1] == "--absturz", let mode = EulerCore.Mode(rawValue: args[2]) {
+                    try await Ablage.crash(mode, args[3])
                 } else if args.dropFirst().first == "--lang" {
                     guard args.count == 7, let n = Int(args[2]), let mode = EulerCore.Mode(rawValue: args[3]),
                           let to = Int(args[5]), let size = Int(args[6]) else { exit(2) }

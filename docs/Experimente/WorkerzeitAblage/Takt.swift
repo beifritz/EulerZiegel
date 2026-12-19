@@ -15,6 +15,9 @@ private struct Slice: Sendable {
 public enum Measurement {
     public static let waits = Mutex<[Duration]>([])
     public static let deliveries = Mutex<[ContinuousClock.Instant]>([])
+    /// Vom Schreibpuffer angenommene Kanten und höchste Zahl gleichzeitig ausstehender Teile.
+    public static let received = Mutex<Int>(0)
+    public static let maxPending = Mutex<Int>(0)
 }
 
 extension EulerCore {
