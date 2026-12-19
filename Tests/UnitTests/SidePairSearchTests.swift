@@ -469,15 +469,35 @@ struct SearchHookTests {
     func progressBudget(total: Int) throws {
         let fractions = Fractions()
         let hooks = AddOns.RuntimeHooks(progress: { fractions.values.append($0) })
-        for offset in stride(from: 0, to: total, by: 256) {
+        for offset in stride(from: 0, to: total, by: total > 32_768 ? 256 : 1) {
             try hooks.step(offset, of: total)
         }
         _ = hooks.finish(count: 0)
-        var interval = 256
+        var interval = 1
         while (total - 1) / interval >= 256 { interval *= 2 }
         let expected = stride(from: 0, to: total, by: interval).map { Double($0) / Double(total) }
         #expect(fractions.values == expected + [1])
         #expect(fractions.values.count <= 257)
+    }
+
+    @Test("Brute Force meldet innerhalb einer einzelnen Kante und bei kleinen Paketen",
+          arguments: [1, 10, 100])
+    func partnerProgress(count: Int) throws {
+        let range = 10_000...(9_999 + count)
+        let config = try EulerCore.Configuration(from: 1, to: range.upperBound, algorithm: .bruteForce)
+        for direct in [true, false] {
+            let fractions = Fractions()
+            let hooks = AddOns.RuntimeHooks(progress: { fractions.values.append($0) })
+            if direct {
+                _ = try BruteForce.DirectSearch.scan(from: 1, to: range.upperBound, largestEdges: range, hooks: hooks)
+            } else {
+                _ = try BruteForce.SidePairSearch.searchSidePairs(configuration: config, largestEdges: range, hooks: hooks)
+            }
+            #expect(fractions.values.count > count + (count <= 16 ? 1 : 0))
+            #expect(fractions.values.count <= 257)
+            #expect(fractions.values == fractions.values.sorted())
+            #expect(fractions.values.last == 1)
+        }
     }
 
     @Test("Abbruch am ersten Kontrollpunkt zwischen zwei Meldungen")

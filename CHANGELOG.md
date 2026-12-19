@@ -2,6 +2,17 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
+## [Unreleased]
+
+- [VI] Alle Suchwege melden auch bei weniger als 256 äußeren Schritten
+  Zwischenstände. Beide Brute-Force-Wege nutzen bei bis zu 16 Schritten
+  zusätzlich die b-Position. Das gemeinsame Budget bleibt bei höchstens
+  256 Zwischenständen je Paket plus Abschluss. Keine Uhr im Suchpfad.
+- [CA] Beim Lesen des Fortschritts zählen abgeschlossene Pakete ganzzahlig.
+  So ergibt ein vollständiger Lauf trotz Rundung der Zwischenstände exakt 100 %.
+- [CA] Abbruchkontrollen bleiben unabhängig vom Meldeabstand. Tripel und
+  Filterstatistik werden weiterhin je Paket ausgewertet.
+
 ## [0.15.0] - 2026-12-19
 
 - [CA] Anwendung 0.15.0 (Build 22), Core 0.12.0 (Build 17) unverändert.

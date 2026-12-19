@@ -14,8 +14,8 @@ flowchart TD
 
     subgraph BruteForce["Brute Force"]
         BOptions["lowerBound, parity und residues<br/>BruteForce.CombinedFilter&lt;Bound, Parity, Residue&gt;"]
-        BDirect["BruteForce.DirectSearch<br/>Größte Kante im übergebenen Bereich<br/>b und c ab Profilminimum oder dynamischer Unterkante<br/>Abbruchprüfung in den b- und c-Schleifen<br/>Übersprungene Partner vor Parität zählen"]
-        BPairs["BruteForce.SidePairSearch<br/>Prüft Kathetenpaare"]
+        BDirect["BruteForce.DirectSearch<br/>Größte Kante im übergebenen Bereich<br/>b und c ab Profilminimum oder dynamischer Unterkante<br/>Abbruchprüfung in den b- und c-Schleifen<br/>b-Fortschritt bei bis zu 16 äußeren Schritten<br/>Übersprungene Partner vor Parität zählen"]
+        BPairs["BruteForce.SidePairSearch<br/>Prüft Kathetenpaare<br/>b-Fortschritt bei bis zu 16 äußeren Schritten"]
         BOptions --> BDirect & BPairs
     end
 

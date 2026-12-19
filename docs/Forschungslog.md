@@ -8,6 +8,26 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-19 – Kleine Pakete und Fortschritt innerhalb einer Kante
+
+Release auf MacBookPro18,1, macOS 27.2.1, Standardoptionen, 10 Worker,
+Bereich ab 1, `--all`, ohne Datenbank. Zeiten in Sekunden in Ausführungsreihenfolge.
+Die Trefferlisten und Tripelzahlen stimmten je Suchweg überein. Zwei Messungen
+je Zustand reichen nur zum Erkennen grober Einbrüche.
+
+| Suchweg | Bis | Paket | Aus | An | An | Aus |
+|---|---:|---:|---:|---:|---:|---:|
+| Brute Force direkt | 80.000 | 100 | 1,088 | 1,037 | 1,069 | 1,009 |
+| Brute Force SidePairs | 80.000 | 100 | 0,487 | 0,494 | 0,494 | 0,487 |
+| Gauß direkt | 10.000.000 | 100.000 | 0,671 | 0,686 | 0,681 | 0,678 |
+| Gauß SidePairs | 10.000.000 | 100.000 | 0,848 | 0,855 | 0,814 | 0,793 |
+| Euklid direkt | 800.000 | 100.000 | 0,863 | 0,853 | 0,867 | 0,847 |
+| Euklid SidePairs | 10.000.000 | 100.000 | 0,588 | 0,581 | 0,571 | 0,576 |
+
+Brute Force direkt mit `--ranges 500000001-500000001 --workers 1 --range-size 1 --progress on`
+meldete nach 1,001 s bereits 83 % bei 0/1 abgeschlossenen Paketen. Nach 1,147 s
+war das Paket fertig. Der Wert beschreibt die b-Position, keine Restzeit.
+
 ## 2026-12-18 – Gemeinsames Meldebudget für alle Suchwege
 
 Euklid SidePairs mit Fortschritt bis 100 Mio. brauchte im Mittel 10,414 s

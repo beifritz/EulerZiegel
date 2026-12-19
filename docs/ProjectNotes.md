@@ -15,6 +15,24 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
+### Core: Fortschritt auf Anforderung erproben [VI]
+
+1. Auf einem Experiment-Branch die periodische Veröffentlichung mit einer
+   Anforderung durch den Beobachter vergleichen. GUI und CLI setzen beim
+   Lesen eine Generation. Jeder aktive Worker merkt sich lokal, welche
+   Generation er bedient hat. Kein Worker darf die Anforderung für die
+   anderen löschen. Langsame Leser dürfen keine Warteschlange erzeugen.
+2. Nur an günstigen Kontrollpunkten nachsehen. Keine Uhr im Hotpath.
+   Start, Abschluss, Abbruch und Ergebnisübergabe bleiben unabhängig vom
+   Leser. Tripel und Filter lokal zählen, Treffer paketweise übergeben.
+3. In Release für alle Suchwege ohne Leser, mit CLI- und GUI-Takt messen.
+   Laufzeit, Aktualität und Sperren vergleichen. Nur bei belegtem Vorteil
+   übernehmen. Referenz sind die begrenzten Meldungen je Paket.
+
+- Anschließend Paketzeiten abgeschlossener Läufe für die nächste Abstimmung
+  untersuchen. Kostenabhängig zugeschnittene, zusammenhängende Pakete als
+  eigenes Experiment behandeln. [CA]
+
 ### GUI: Paketzeiten der Sitzungskalibrierung auf dem Mac prüfen [CA]
 
 **Ziel**

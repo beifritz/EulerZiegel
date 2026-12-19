@@ -354,7 +354,11 @@ zählen als null. Die Rückmeldungen erfolgen gebündelt aus äußeren Schleifen
 sind keine Zeitprognose. Die Hooks prüfen den Abbruch alle 256 äußeren Schritte.
 Beide Brute-Force-Wege prüfen zusätzlich innerhalb der langen Partnerschleifen.
 Das Fortschritts-Add-on bestimmt aus der Schrittzahl jedes Arbeitspakets
-einen eigenen Abstand (Zweierpotenz, mindestens 256 Schritte). Es meldet
+einen eigenen Abstand (Zweierpotenz ab einem Schritt). Bei bis zu 16 äußeren
+Schritten nutzen beide Brute-Force-Wege zusätzlich die Position im b-Intervall
+an den Abbruchkontrollpunkten. So kann selbst eine einzelne große Kante
+Zwischenstände liefern. Während einer langen c-Schleife bleibt der angezeigte
+Stand bis zum nächsten b-Kontrollpunkt unverändert. Das Add-on meldet
 höchstens 256 Zwischenstände je Paket und immer den Abschluss. Ein vollständig abgeschlossener Bereich zählt separat.
 Scan und Prüfung zeigen Phasen, Laufzeit, Suchfortschritt und erledigte Bereiche.
 Die Kreisreihe fasst je nach Breite mehrere Bereiche pro Kreis zusammen. Volle Kreise

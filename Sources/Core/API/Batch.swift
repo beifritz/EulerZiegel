@@ -35,7 +35,6 @@ extension EulerCore {
         private let totalRanges: Int
         private let parallelism: Int
         private var preparing = true
-        private var searchTotal = 0.0
         private var completed = 0
         private var completedEdges = 0
         private var packageStarts: [Edge: ContinuousClock.Instant] = [:]
@@ -77,6 +76,8 @@ extension EulerCore {
                 durations = packageStarts.mapValues { $0.duration(to: end) }
                 for (edge, duration) in finishedDurations { durations[edge] = duration }
             }
+            // Erst beim Lesen summieren. Abgeschlossene Pakete zählen als ganze Einheiten.
+            let searchTotal = Double(completed) + searchByRange.values.reduce(0, +)
             return Snapshot(isPreparing: preparing, searchFraction: min(1, searchTotal / Double(totalRanges)),
                             completedRanges: completed, activeFractions: endedAt == nil ? searchByRange : [:],
                             activeDurations: durations,
@@ -113,7 +114,6 @@ extension EulerCore {
             let previous = searchByRange[key]
             if previous == nil { packageStarts[key] = .now }
             if value > (previous ?? -1) {
-                searchTotal += value - (previous ?? 0)
                 searchByRange[key] = value
                 if value == 1, let start = packageStarts.removeValue(forKey: key) {
                     finishedDurations[key] = start.duration(to: .now)

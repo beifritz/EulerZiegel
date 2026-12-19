@@ -85,7 +85,7 @@ extension BruteForce {
                 guard let bStart else { continue }
 
                 for b in stride(from: bStart, to: bRange.upperBound, by: bStep) {
-                    try hooks.checkpoint(b - bStart)
+                    try hooks.partner(b - bStart, of: a - bStart)
                     let bSide = Side(b)
                     let bSquare = bSide.square
                     guard hasPerfectFaceDiagonal(aSquare, bSquare, filter: F.self, hooks: hooks) else { continue }
