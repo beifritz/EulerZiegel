@@ -8,6 +8,16 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-19 – Workerzeit und erste Datenlieferung
+
+Im [optimierten Einzelversuch](Experimente/Workerzeit.md) lieferten vier
+Brute-Force-Tasks bei großen Kanten im Sekundentakt 46 statt 4 Teilresultate
+direkt und 18 statt 4 mit SidePairs. Die längste Lieferpause direkt sank von
+rund 20,48 s auf höchstens 1,21 s. Die Gesamtdauer blieb im Direktversuch
+nahe 20,5 s. Gemessen wurde die Übergabe im Speicher, ohne GUI und SQLite.
+Der Teilstand mit anschließender Wiederaufnahme ergab dieselben Treffer und
+Zähler wie die vollständige Rechnung.
+
 ## 2026-12-19 – Brute Force mit langen Paketen an bekannten Kantenlagen
 
 Vier Startpunkte, zwei unabhängige Release-Läufe je Suchweg und feste

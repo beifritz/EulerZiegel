@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Separater Versuch zur Workerzeit bei Brute Force mit externem Takt,
+  vollständigen Teilbereichen und Kontrolle der Wiederaufnahme.
+
 - [CA] Reproduzierbarer Release-Versuch zur Paketzeit beider Brute-Force-Wege
   mit vier und zehn Workern. Die Messung läuft separat von der Automatik.
 
