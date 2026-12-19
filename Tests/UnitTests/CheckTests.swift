@@ -109,6 +109,28 @@ struct StoredCheckTests {
         return results
     }
 
+    @Test("Schreibfehler beim Auslaufen beendet die Prüfung ohne Pausenbestätigung")
+    func pauseWriteFailure() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let series = try await storeEuclid(url, to: 500)
+        let store = try SQLiteStore(url: url)
+        let config = try EulerCore.Configuration(from: 1, to: 500, workers: 1, rangeSize: 25)
+        let plan = try StoredCheck(store: store, reference: series, checker: config)
+        try manipulate(url, """
+            CREATE TRIGGER reject_check BEFORE INSERT ON checks BEGIN SELECT RAISE(ABORT, 'Prüffehler'); END;
+            """)
+        let control = EulerCore.RunControl()
+        await #expect(throws: EulerCore.StoreError.self) {
+            try await plan.run(profileName: "Pause", addOns: .init(), control: control, onBatch: { batch in
+                if batch.edges.upperBound == 100 { control.pause() }
+            }) { _ in Issue.record("Fehlgeschlagene Prüfung bestätigt") }
+        }
+        #expect(control.state == .ended)
+        #expect(try store.runs().last?.status == .failed)
+        #expect(try storedChecks(url, series: series).isEmpty)
+    }
+
     @Test("Große abgelegte Bereiche werden in Batches des Prüfers zerlegt und je Bereich verglichen",
           arguments: [1, 4])
     func batchesWithinStoredRanges(workers: Int) async throws {

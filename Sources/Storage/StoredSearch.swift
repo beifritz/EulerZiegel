@@ -43,11 +43,12 @@ struct StoredSearch {
     /// - Parameters:
     ///   - profileName: Profilname für die Laufdaten.
     ///   - addOns: Add-on-Einstellungen; Fortschritt sollte zu `remaining` passen.
+    ///   - control: Optionale Pausensteuerung des Laufs.
     ///   - deliver: Erhält jeden abgelegten Batch, z. B. für Ausgabe und Zählung.
     /// - Returns: Abgeschlossener Lauf; nil, wenn nichts fehlte.
     /// - Throws: Such-, Abbruch- oder Schreibfehler, gegebenenfalls zusammen mit einem Abschlussfehler.
     @discardableResult
-    func run(profileName: String, addOns: EulerCore.AddOns,
+    func run(profileName: String, addOns: EulerCore.AddOns, control: EulerCore.RunControl? = nil,
                       deliver: (EulerCore.Batch) async throws -> Void) async throws -> SearchRun? {
         guard let remaining else { return nil }
         let run = SearchRun(profileName: profileName, contract: remaining.contract,
@@ -55,9 +56,9 @@ struct StoredSearch {
         try store.begin(run)
         let clock = ContinuousClock()
         let started = clock.now
-        func seconds() -> Double { started.duration(to: clock.now).inSeconds }
+        func seconds() -> Double { (control?.elapsed(since: started) ?? started.duration(to: clock.now)).inSeconds }
         do {
-            try await EulerCore.forEachBatch(remaining, addOns: addOns) { batch in
+            try await EulerCore.forEachBatch(remaining, addOns: addOns, control: control) { batch in
                 try store.record(batch, run: run.id)
                 try await deliver(batch)
             }

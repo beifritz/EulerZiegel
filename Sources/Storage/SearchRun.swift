@@ -33,7 +33,7 @@ struct SearchRun: Sendable, Codable, Equatable, Identifiable {
     let execution: Execution?
     /// Rechner und Build; nil bei Läufen aus Schemaversion 3 oder älter (unbekannt).
     let host: Host?
-    /// Dauer in Sekunden; nil, solange der Lauf nicht abgeschlossen ist.
+    /// Aktive Dauer in Sekunden ohne bestätigte Pausen. Bis zum Abschluss nil.
     var seconds: Double?
     /// Abschlussstatus.
     var status: SearchRunStatus
