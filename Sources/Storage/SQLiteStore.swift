@@ -16,9 +16,11 @@ import SQLite3
 ///
 /// Jeder Bereich bzw. Prüfbereich wird in einer Transaktion geschrieben; im WAL-Modus
 /// können andere Programme (z. B. ein Datenbankbetrachter) während eines Laufs lesen.
-/// Für einen Schreiber gedacht. Die Verbindung wird serialisiert geöffnet
-/// (`SQLITE_OPEN_FULLMUTEX`), daher ist die Klasse über Tasks hinweg nutzbar.
+/// Die rekursive Sperre schützt auch mehrteilige Operationen auf derselben Verbindung.
+/// FULLMUTEX allein serialisiert nur einzelne SQLite-Aufrufe.
 final class SQLiteStore: CheckStore, @unchecked Sendable {
+    private let connectionLock = NSRecursiveLock()
+
     /// Kennung im Dateikopf (`PRAGMA application_id`), ASCII „EZbr“.
     static let applicationID: Int32 = 0x455A_6272
     /// Aktuelle Schemaversion (`PRAGMA user_version`).
@@ -333,6 +335,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     }
 
     func finish(run: UUID, seconds: Double, status: SearchRunStatus) throws {
+        connectionLock.lock()
+        defer { connectionLock.unlock() }
         try execute("UPDATE runs SET seconds = ?, status = ? WHERE id = ?",
                     [.real(seconds), .text(status.rawValue), .text(run.uuidString)])
         guard sqlite3_changes(db) == 1 else { throw EulerCore.StoreError.unknownRun(run) }
@@ -596,6 +600,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     }
 
     private func execute(_ sql: String, _ values: [Value] = []) throws {
+        connectionLock.lock()
+        defer { connectionLock.unlock() }
         let statement = try prepare(sql, values)
         defer { sqlite3_finalize(statement) }
         var code = sqlite3_step(statement)
@@ -604,6 +610,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     }
 
     private func query<T>(_ sql: String, _ values: [Value] = [], _ read: (Row) throws -> T) throws -> [T] {
+        connectionLock.lock()
+        defer { connectionLock.unlock() }
         let statement = try prepare(sql, values)
         defer { sqlite3_finalize(statement) }
         var result: [T] = []
@@ -624,7 +632,9 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     }
 
     /// Führt den Block als Schreibtransaktion aus; bei einem Fehler wird alles zurückgenommen.
-    private func transaction(_ body: () throws -> Void) throws {
+    func transaction(_ body: () throws -> Void) throws {
+        connectionLock.lock()
+        defer { connectionLock.unlock() }
         try execute("BEGIN IMMEDIATE")
         do {
             try body()

@@ -344,3 +344,31 @@ func rejectsInvalidBatch(_ invalid: Brick) throws {
         #expect(try storedInt(url, "SELECT COUNT(*) FROM \(table)") == 0)
     }
 }
+
+@Test("Parallele Leser sehen nur den endgültigen Laufstatus", arguments: [true, false])
+func isolatedTransaction(commit: Bool) throws {
+    let url = temporaryStoreURL()
+    defer { removeStore(url) }
+    let store = try SQLiteStore(url: url)
+    let run = SearchRun(profileName: "Isolation", contract: try EulerCore.Configuration(from: 1, to: 500).contract)
+    try store.begin(run)
+    let started = DispatchSemaphore(value: 0)
+    let finished = DispatchSemaphore(value: 0)
+    do {
+        try store.transaction {
+            try store.finish(run: run.id, seconds: 1, status: .finished)
+            DispatchQueue.global().async {
+                defer { finished.signal() }
+                started.signal()
+                let status = try? store.runs().first?.status
+                #expect(status == (commit ? .finished : .running))
+            }
+            #expect(started.wait(timeout: .now() + 5) == .success)
+            #expect(finished.wait(timeout: .now() + 0.05) == .timedOut)
+            if !commit { throw CancellationError() }
+        }
+    } catch is CancellationError {
+        #expect(!commit)
+    }
+    #expect(finished.wait(timeout: .now() + 5) == .success)
+}
