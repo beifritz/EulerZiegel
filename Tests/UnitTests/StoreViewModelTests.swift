@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import Testing
 @testable import EulerZiegelCore
 
@@ -159,6 +160,7 @@ struct StoredScanTests {
         checker.automaticTuning = true
         checker.within = [.init(start: 2, end: 2)]
         checker.prepare(series: series, storage: storage)
+        await checker.preparation?.value
         #expect(checker.storedSize == 300...500)
         #expect(checker.plan?.configuration?.rangeSize == 300)
         #expect(checker.plan?.configuration?.edges.lowerBound == series.lowerEdge)
@@ -166,6 +168,7 @@ struct StoredScanTests {
         checker.automaticTuning = false
         checker.profile.run.rangeSize = 42
         checker.prepare(series: series, storage: storage)
+        await checker.preparation?.value
         #expect(checker.plan?.configuration?.rangeSize == 42)
     }
 
@@ -203,6 +206,29 @@ struct StoredScanTests {
         model.scan()
         await model.scanTask?.value
         #expect(model.rows.count == 5 && storage.runs.count == 2)
+    }
+
+    @Test("Stop beim Neuladen nach dem Commit erhält den erfolgreichen Abschluss")
+    func lateStop() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let storage = StoreViewModel()
+        try await storage.open(url: url)
+        let model = ScanViewModel()
+        model.profile.run.ranges = [.init(start: 1, end: 500)]
+        model.scan(store: storage)
+        let task = try #require(model.scanTask)
+        withObservationTracking {
+            _ = storage.isLoading
+        } onChange: {
+            MainActor.assumeIsolated { model.stop() }
+        }
+        await task.value
+        #expect(task.isCancelled)
+        #expect(storage.runs.first?.status == .finished)
+        #expect(model.progress == 1 && model.errorMessage == nil)
+        #expect(!model.resultDescription.contains("Abgebrochen"))
+        #expect(!model.isScanning && !storage.isSaving)
     }
 
     @Test("Stop erhält abgeschlossene Bereiche und aktualisiert den Laufstatus")
@@ -261,6 +287,7 @@ struct StoredScanTests {
 
         #expect(request.viewModel.calibration === scan.calibration)
         request.viewModel.prepare(series: request.series, storage: storage)
+        await request.viewModel.preparation?.value
         let probe = try #require(request.viewModel.plan?.configuration)
         let database = try #require(storage.store)
         let runs = try database.runs().count
@@ -272,6 +299,8 @@ struct StoredScanTests {
         #expect(try database.runs().count == runs)
         #expect(scan.calibration.tuning.measurements[.init(probe)] != nil)
 
+        request.viewModel.prepare(series: request.series, storage: storage)
+        await request.viewModel.preparation?.value
         first.start(scan: scan, storage: storage)
         #expect(request.viewModel.isRunning)
         second.start(scan: scan, storage: storage)
@@ -301,6 +330,7 @@ struct StoredScanTests {
         #expect(replacement.series == other)
         #expect(replacement.viewModel !== request.viewModel)
         #expect(replacement.viewModel.checkedCount == 0)
+        await replacement.viewModel.preparation?.value
         second.start(scan: scan, storage: storage)
         let observer = try #require(storage.check?.viewModel)
         observer.stop()
@@ -332,6 +362,7 @@ struct StoredScanTests {
             if start == 501 {
                 try await storage.open(url: url)
                 #expect(storage.selectCheck(scan: scan))
+                await storage.check?.viewModel.preparation?.value
                 storage.check?.viewModel.restrictRanges(true)
                 #expect(storage.check?.viewModel.within.count == 1)
             } else {
@@ -356,19 +387,30 @@ struct StoredScanTests {
         let series = try #require(storage.series.first)
         let model = CheckViewModel(profile: RunProfile())
         model.prepare(series: series, storage: storage)
+        await model.preparation?.value
         model.restrictRanges(true)
         #expect(model.within == [.init(start: 1, end: 2)])
         for text in ["2-1", "0-1", "1-3", "1-2,2-2"] {
             model.within = try RunProfile.EdgeRange.list(text)
             model.prepare(series: series, storage: storage)
+            await model.preparation?.value
             #expect(model.plan == nil && model.errorMessage != nil)
         }
+        model.within = [.init(start: 1, end: 1)]
+        model.prepare(series: series, storage: storage)
+        let obsolete = model.preparation
         model.within = [.init(start: 2, end: 2)]
         model.prepare(series: series, storage: storage)
+        await model.preparation?.value
+        await obsolete?.value
         #expect(model.plan?.ranges == [401...500] && model.errorMessage == nil)
+        model.within = [.init(start: 1, end: 1)]
+        model.run(storage: storage)
+        #expect(!model.isRunning && !storage.isSaving)
         #expect(model.plan?.candidates == [101...200, 401...500])
         model.restrictRanges(false)
         model.prepare(series: series, storage: storage)
+        await model.preparation?.value
         #expect(model.plan?.ranges == [101...200, 401...500])
     }
 
@@ -390,12 +432,14 @@ struct StoredScanTests {
         let model = CheckViewModel(profile: profile)
         #expect(model.automaticTuning)
         model.prepare(series: series, storage: storage)
+        await model.preparation?.value
         #expect(model.storedSize == 250...250)
         #expect(model.plan?.configuration?.rangeSize == 250)
         model.automaticTuning = false
         model.profile.run.workers = 3
         model.profile.run.rangeSize = 40
         model.prepare(series: series, storage: storage)
+        await model.preparation?.value
         let plan = try #require(model.plan)
         #expect(plan.ranges.count == 4 && !plan.isSelfCheck && model.errorMessage == nil)
         #expect(plan.configuration?.rangeSize == 40 && plan.configuration?.workers == 3)
@@ -417,13 +461,17 @@ struct StoredScanTests {
         let selection = model.within
         #expect(model.editorCandidates == [1...250])
         model.setRecheck(true, series: series, storage: storage)
+        await model.preparation?.value
         #expect(model.editorCandidates == nil && model.plan?.ranges.count == 4)
         model.setRecheck(false, series: series, storage: storage)
+        await model.preparation?.value
         #expect(model.editorCandidates == [1...250] && model.plan?.ranges.count == 1)
         #expect(model.within == selection)
         model.setRecheck(true, series: series, storage: storage)
+        await model.preparation?.value
         model.within = [.init(start: 2, end: 4)]
         model.prepare(series: series, storage: storage)
+        await model.preparation?.value
         #expect(model.plan?.ranges == [251...500, 501...750, 751...1_000])
         #expect(model.plan?.partiallyCovered.isEmpty == true)
         model.run(storage: storage)

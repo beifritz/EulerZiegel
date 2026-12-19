@@ -68,7 +68,9 @@ final class CheckViewModel {
     /// Vorbereiteter Prüflauf zur aktuellen Einstellung; nil bei Fehler.
     private(set) var plan: StoredCheck?
     /// Fehler bei Vorbereitung oder Lauf.
-    private(set) var errorMessage: String?
+    var errorMessage: String? { runError ?? planningError }
+    private var runError: String?
+    private var planningError: String?
     private(set) var isRunning = false
     private(set) var total = 0
     private(set) var checkedCount = 0
@@ -101,69 +103,111 @@ final class CheckViewModel {
         self.profile.run = .init()
     }
 
-    /// Übersetzt die Bereichsnummern in Kantengrenzen und bereitet die Prüfung vor.
-    /// - Parameters:
-    ///   - series: Geprüfte Reihe.
-    ///   - storage: Geöffnete Ablage.
-    ///   - reloadRanges: Liest nach einem Neuladen auch die aktuellen Bereichsgrenzen.
+    private struct Inputs: Equatable, Sendable {
+        var profile: RunProfile
+        let automaticTuning: Bool
+        let tuning: PackageTuning
+        let recheck: Bool
+        var within: [RunProfile.EdgeRange]
+    }
+
+    private var inputs: Inputs {
+        Inputs(profile: profile, automaticTuning: automaticTuning, tuning: calibration.tuning,
+               recheck: recheck, within: within)
+    }
+
+    private var preparedInputs: Inputs?
+    private var revision = 0
+    private var needsRanges = true
+    private(set) var preparation: Task<Void, Never>?
+
+    /// Nur die neueste Auswahl derselben Datenbank darf den Prüfstart freigeben.
     func prepare(series: SQLiteStore.Series, storage: StoreViewModel, reloadRanges: Bool = false) {
         guard !isRunning else { return }
+        if !reloadRanges, let plan, plan.series == series, plan.store === storage.store,
+           preparedInputs == inputs { return }
+        needsRanges = needsRanges || reloadRanges || storedRanges.isEmpty || plan?.series.id != series.id
+        let refresh = needsRanges
+        revision += 1
+        preparation?.cancel()
+        let revision = revision
+        let input = inputs
+        plan = nil
         guard let database = storage.store else {
-            plan = nil
-            errorMessage = String(localized: "Keine Datenbank geöffnet.")
+            planningError = String(localized: "Keine Datenbank geöffnet.")
             return
         }
-        do {
-            if reloadRanges || storedRanges.isEmpty || plan?.series.id != series.id {
-                let updated = try database.ranges(series: series.name).map(\.edges)
-                // Angefügte Bereiche verschieben keine bisherigen Nummern.
-                if !updated.starts(with: storedRanges) { within = [] }
-                storedRanges = updated
+        let previous = storedRanges
+        preparation = Task { [weak self] in
+            do {
+                try Task.checkCancellation()
+                let result = try await Self.buildPlan(database: database, series: series, input: input,
+                                                      previous: previous, reloadRanges: refresh)
+                guard let self, self.revision == revision, database === storage.store, self.inputs == input else { return }
+                self.needsRanges = false
+                self.storedRanges = result.ranges
+                if self.within != result.input.within { self.within = result.input.within }
+                if self.profile.run != result.input.profile.run { self.profile.run = result.input.profile.run }
+                self.preparedInputs = result.input
+                self.plan = result.plan
+                self.planningError = nil
+            } catch {
+                guard let self, self.revision == revision, database === storage.store, self.inputs == input else { return }
+                self.planningError = error.localizedDescription
             }
-            // Während der Eingabe darf der Anfang vorübergehend über dem Ende liegen.
-            var selection: [ClosedRange<Edge>] = []
-            var previous = 0
-            for range in within {
-                guard range.start > previous, range.start <= range.end, range.end <= storedRanges.count else {
-                    throw ProfileError(message: String(localized: "Bereichsnummern von 1 bis \(storedRanges.count) aufsteigend und ohne Überschneidungen eingeben."))
-                }
-                let first = storedRanges[range.start - 1]
-                let last = storedRanges[range.end - 1]
-                selection.append(first.lowerBound...last.upperBound)
-                previous = range.end
-            }
-            func makePlan(workers: Int, size: Int) throws -> StoredCheck {
-                let checker = try EulerCore.Configuration(
-                    from: series.lowerEdge, to: series.upperEdge ?? series.lowerEdge,
-                    algorithm: profile.search.algorithm, mode: profile.search.mode, options: profile.search.options,
-                    workers: workers, rangeSize: size)
-                return try StoredCheck(store: database, reference: series.name, checker: checker, recheck: recheck,
-                                       within: selection.isEmpty ? nil : selection)
-            }
-            if automaticTuning {
-                let pending = try makePlan(workers: 1, size: EulerCore.Configuration.defaultRangeSize)
-                var run = profile.run
-                let limit = pending.configuration.flatMap { calibration.tuning.limit(for: $0) }
-                run.tune(for: pending.ranges, processors: ProcessInfo.processInfo.activeProcessorCount, limit: limit)
-                // Ein Paket darf keine Grenze zwischen zwei Bestandsbereichen überschreiten.
-                if let largest = pending.ranges.map(\.count).max() {
-                    run.rangeSize = min(run.rangeSize, largest)
-                }
-                if run != profile.run { profile.run = run }
-            }
-            plan = try makePlan(workers: profile.run.workers, size: profile.run.rangeSize)
-            errorMessage = nil
-        } catch {
-            plan = nil
-            errorMessage = error.localizedDescription
         }
+    }
+
+    /// Liest und plant außerhalb des MainActors, auch wenn gerade eine Transaktion läuft.
+    @concurrent
+    private nonisolated static func buildPlan(database: SQLiteStore, series: SQLiteStore.Series, input: Inputs,
+                                              previous: [ClosedRange<Edge>], reloadRanges: Bool) async throws
+        -> (plan: StoredCheck, ranges: [ClosedRange<Edge>], input: Inputs) {
+        var input = input
+        let storedRanges = reloadRanges || previous.isEmpty
+            ? try database.ranges(series: series.name).map(\.edges) : previous
+        try Task.checkCancellation()
+        // Angefügte Bereiche verschieben keine bisherigen Nummern.
+        if !storedRanges.starts(with: previous) { input.within = [] }
+        let search = input.profile.search
+        // Während der Eingabe darf der Anfang vorübergehend über dem Ende liegen.
+        var selection: [ClosedRange<Edge>] = []
+        var previousEnd = 0
+        for range in input.within {
+            guard range.start > previousEnd, range.start <= range.end, range.end <= storedRanges.count else {
+                throw ProfileError(message: String(localized: "Bereichsnummern von 1 bis \(storedRanges.count) aufsteigend und ohne Überschneidungen eingeben."))
+            }
+            let first = storedRanges[range.start - 1]
+            let last = storedRanges[range.end - 1]
+            selection.append(first.lowerBound...last.upperBound)
+            previousEnd = range.end
+        }
+        var run = input.profile.run
+        let checker = try EulerCore.Configuration(
+            from: series.lowerEdge, to: series.upperEdge ?? series.lowerEdge,
+            algorithm: search.algorithm, mode: search.mode, options: search.options,
+            workers: input.automaticTuning ? 1 : run.workers,
+            rangeSize: input.automaticTuning ? EulerCore.Configuration.defaultRangeSize : run.rangeSize)
+        var plan = try StoredCheck(store: database, reference: series.name, checker: checker,
+                                   recheck: input.recheck, within: selection.isEmpty ? nil : selection)
+        try Task.checkCancellation()
+        if input.automaticTuning {
+            let limit = plan.configuration.flatMap { input.tuning.limit(for: $0) }
+            run.tune(for: plan.ranges, processors: ProcessInfo.processInfo.activeProcessorCount, limit: limit)
+            if let largest = plan.ranges.map(\.count).max() {
+                run.rangeSize = min(run.rangeSize, largest)
+            }
+            try plan.adjustParallelism(workers: run.workers, rangeSize: run.rangeSize)
+            input.profile.run = run
+        }
+        return (plan, storedRanges, input)
     }
 
     /// Startet den vorbereiteten Prüflauf; die Ablage ist währenddessen für andere Läufe gesperrt.
     /// - Parameter storage: Geöffnete Ablage; wird nach dem Lauf neu gelesen.
     func run(storage: StoreViewModel) {
         guard !isRunning, !calibration.isMeasuring, !storage.isSaving, !storage.isLoading,
-              let plan, plan.store === storage.store, let configuration = plan.configuration else { return }
+              preparedInputs == inputs, let plan, plan.store === storage.store, let configuration = plan.configuration else { return }
         total = plan.ranges.count
         pending.removeAll()
         brickCount = 0
@@ -175,7 +219,7 @@ final class CheckViewModel {
         selection = nil
         elapsed = nil
         resultDescription = ""
-        errorMessage = nil
+        runError = nil
         isRunning = true
         storage.isSaving = true
         let profile = profile
@@ -243,24 +287,23 @@ final class CheckViewModel {
             if failure is CancellationError {
                 resultDescription = String(localized: "Prüfung abgebrochen – unvollständig")
             } else {
-                errorMessage = failure.localizedDescription
+                runError = failure.localizedDescription
                 resultDescription = String(localized: "Prüfung unvollständig")
             }
         }
         do {
             try await storage.reload()
         } catch {
-            errorMessage = errorMessage ?? error.localizedDescription
+            runError = runError ?? error.localizedDescription
         }
-        storage.isSaving = false
         isRunning = false
-        task = nil
         // Neu vorbereiten, damit „Zu prüfen“ den neuen Prüfstand zeigt.
         if let current = storage.series.first(where: { $0.name == series.name }) {
-            let message = errorMessage
-            prepare(series: current, storage: storage)
-            errorMessage = message ?? errorMessage
+            prepare(series: current, storage: storage, reloadRanges: true)
+            await preparation?.value
         }
+        storage.isSaving = false
+        task = nil
     }
 }
 
@@ -300,7 +343,6 @@ enum ScanMode {
             }
         case .check:
             guard let request = storage.check else { return }
-            request.viewModel.prepare(series: request.series, storage: storage)
             request.viewModel.run(storage: storage)
         }
     }

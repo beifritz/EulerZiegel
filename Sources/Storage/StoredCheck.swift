@@ -22,7 +22,7 @@ struct StoredCheck {
     /// Abgelegte Kandidaten, die die Einschränkung nur teilweise überdeckt; sie werden nicht geprüft.
     let partiallyCovered: [ClosedRange<Edge>]
     /// Konfiguration des Prüfverfahrens; nil, wenn nichts zu prüfen ist.
-    let configuration: EulerCore.Configuration?
+    private(set) var configuration: EulerCore.Configuration?
     /// Ob Prüfverfahren und Reihe übereinstimmen (keine unabhängige Prüfung).
     let isSelfCheck: Bool
 
@@ -67,6 +67,14 @@ struct StoredCheck {
         configuration = try EulerCore.Configuration(
             from: series.lowerEdge, to: last.upperBound, algorithm: checker.algorithm, mode: checker.mode,
             options: checker.options, workers: checker.workers, rangeSize: checker.rangeSize, selection: ranges)
+    }
+
+    /// Stimmt die Paketverteilung auf die bereits gelesene Auswahl ab.
+    mutating func adjustParallelism(workers: Int, rangeSize: Int) throws {
+        guard let current = configuration else { return }
+        configuration = try EulerCore.Configuration(
+            from: current.edges.lowerBound, to: current.edges.upperBound, algorithm: current.algorithm,
+            mode: current.mode, options: current.options, workers: workers, rangeSize: rangeSize, selection: ranges)
     }
 
     /// Prüft die Bereiche und legt je abgelegtem Bereich das Ergebnis ab, sobald alle seine

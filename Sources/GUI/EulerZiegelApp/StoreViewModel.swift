@@ -25,7 +25,11 @@ final class StoreViewModel {
     @discardableResult
     func selectCheck(_ requested: SQLiteStore.Series? = nil, scan: ScanViewModel) -> Bool {
         guard !scan.isScanning, !scan.calibration.isMeasuring else { return false }
-        if let check, requested == nil || requested == check.series { return true }
+        if let check, requested == nil || requested == check.series {
+            // Die Kalibrierung kann sich auch bei ausgeblendetem Prüfformular ändern.
+            if !isSaving && !isLoading { check.viewModel.prepare(series: check.series, storage: self) }
+            return true
+        }
         guard !isLoading, !isSaving, let selected = requested ?? checkableSeries.first,
               selected.ranges > 0, series.contains(selected) else { return false }
         let model = CheckViewModel(profile: scan.profile, calibration: scan.calibration)
@@ -133,7 +137,10 @@ final class StoreViewModel {
             if let current = check {
                 if let updated = series.first(where: { $0.id == current.series.id && $0.ranges > 0 }) {
                     check = CheckRequest(series: updated, viewModel: current.viewModel)
-                    current.viewModel.prepare(series: updated, storage: self, reloadRanges: true)
+                    if !current.viewModel.isRunning {
+                        current.viewModel.prepare(series: updated, storage: self, reloadRanges: true)
+                        await current.viewModel.preparation?.value
+                    }
                 } else {
                     check = nil
                 }
