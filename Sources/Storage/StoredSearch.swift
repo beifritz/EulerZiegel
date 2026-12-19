@@ -45,7 +45,7 @@ struct StoredSearch {
     ///   - addOns: Add-on-Einstellungen; Fortschritt sollte zu `remaining` passen.
     ///   - deliver: Erhält jeden abgelegten Batch, z. B. für Ausgabe und Zählung.
     /// - Returns: Abgeschlossener Lauf; nil, wenn nichts fehlte.
-    /// - Throws: Such-, Abbruch- oder Schreibfehler; der Lauf ist dann bereits mit Status abgeschlossen.
+    /// - Throws: Such-, Abbruch- oder Schreibfehler, gegebenenfalls zusammen mit einem Abschlussfehler.
     @discardableResult
     func run(profileName: String, addOns: EulerCore.AddOns,
                       deliver: (EulerCore.Batch) async throws -> Void) async throws -> SearchRun? {
@@ -62,11 +62,9 @@ struct StoredSearch {
                 try await deliver(batch)
             }
             try Task.checkCancellation()
-            try store.finish(run: run.id, seconds: seconds(), status: .finished)
         } catch {
-            try? store.finish(run: run.id, seconds: seconds(), status: error is CancellationError ? .cancelled : .failed)
-            throw error
+            return try store.complete(run, seconds: seconds(), failure: error)
         }
-        return try store.runs().first { $0.id == run.id }
+        return try store.complete(run, seconds: seconds(), failure: nil)
     }
 }

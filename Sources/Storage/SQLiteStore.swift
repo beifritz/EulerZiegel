@@ -645,3 +645,31 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         }
     }
 }
+
+extension SQLiteStore {
+    /// Bewahrt beide Ursachen, wenn auch der Abschluss eines fehlgeschlagenen Laufs scheitert.
+    struct CompletionError: LocalizedError {
+        let cause: any Error
+        let completion: any Error
+
+        var errorDescription: String? {
+            let reason = cause is CancellationError ? String(localized: "Lauf abgebrochen") : cause.localizedDescription
+            return String(localized: "\(reason) – Laufstatus konnte nicht gespeichert werden. \(completion.localizedDescription)")
+        }
+    }
+
+    /// Schreibt genau einen Endstatus. Nach erfolgreichem Schreiben gilt dieser auch bei spätem Stop.
+    func complete(_ run: SearchRun, seconds: Double, failure: (any Error)?) throws -> SearchRun {
+        var result = run
+        result.seconds = seconds
+        result.status = failure.map { $0 is CancellationError ? .cancelled : .failed } ?? .finished
+        do {
+            try finish(run: run.id, seconds: seconds, status: result.status)
+        } catch {
+            guard let failure else { throw error }
+            throw CompletionError(cause: failure, completion: error)
+        }
+        if let failure { throw failure }
+        return result
+    }
+}

@@ -372,3 +372,22 @@ func isolatedTransaction(commit: Bool) throws {
     }
     #expect(finished.wait(timeout: .now() + 5) == .success)
 }
+
+@Test("Schreibfehler und fehlgeschlagener Laufabschluss bleiben gemeinsam sichtbar")
+func failedCompletion() async throws {
+    let url = temporaryStoreURL()
+    defer { removeStore(url) }
+    let search = try StoredSearch(url: url, configuration: EulerCore.Configuration(from: 1, to: 500))
+    try manipulate(url, """
+        CREATE TRIGGER reject_batch BEFORE INSERT ON ranges BEGIN SELECT RAISE(ABORT, 'Batchfehler'); END;
+        CREATE TRIGGER reject_finish BEFORE UPDATE ON runs BEGIN SELECT RAISE(ABORT, 'Statusfehler'); END;
+        """)
+    do {
+        try await search.run(profileName: "Fehler", addOns: .init()) { _ in Issue.record("Batch trotz Fehler geliefert") }
+        Issue.record("Abschlussfehler fehlt")
+    } catch let error as SQLiteStore.CompletionError {
+        #expect(error.localizedDescription.contains("Batchfehler"))
+        #expect(error.localizedDescription.contains("Statusfehler"))
+    }
+    #expect(try storedInt(url, "SELECT COUNT(*) FROM ranges") == 0)
+}

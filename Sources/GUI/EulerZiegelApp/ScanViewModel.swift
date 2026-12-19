@@ -342,7 +342,8 @@ final class ScanViewModel {
                 } onCancel: {
                     worker.cancel()
                 }
-                try Task.checkCancellation()
+                // Ein gespeicherter Lauf hat seinen Endstatus bereits verbindlich geschrieben.
+                if database == nil { try Task.checkCancellation() }
                 guard let self, self.activeRunID == runID else { return }
                 self.progress = 1
             } catch {

@@ -77,7 +77,7 @@ struct StoredCheck {
     ///   - onBatch: Meldet berechnete Batches für die laufende Anzeige.
     ///   - deliver: Erhält jedes abgelegte Prüfergebnis.
     /// - Returns: Abgeschlossener Lauf; nil, wenn nichts zu prüfen war.
-    /// - Throws: Such-, Abbruch- oder Schreibfehler; der Lauf ist dann bereits mit Status abgeschlossen.
+    /// - Throws: Such-, Abbruch- oder Schreibfehler, gegebenenfalls zusammen mit einem Abschlussfehler.
     ///   Nur vollständig berechnete Bereiche sind abgelegt.
     @discardableResult
     func run(profileName: String, addOns: EulerCore.AddOns,
@@ -112,12 +112,10 @@ struct StoredCheck {
                 try await deliver(check)
             }
             try Task.checkCancellation()
-            try store.finish(run: run.id, seconds: seconds(), status: .finished)
         } catch {
-            try? store.finish(run: run.id, seconds: seconds(), status: error is CancellationError ? .cancelled : .failed)
-            throw error
+            return try store.complete(run, seconds: seconds(), failure: error)
         }
-        return try store.runs().first { $0.id == run.id }
+        return try store.complete(run, seconds: seconds(), failure: nil)
     }
 
     /// Index des abgelegten Bereichs, der die Kante enthält (binäre Suche in `ranges`).
