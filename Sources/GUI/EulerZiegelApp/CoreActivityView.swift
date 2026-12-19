@@ -8,14 +8,13 @@ struct CoreActivityView: View {
     let path: EulerCore.Path?
     var targetSeconds: Int = 30
     let isRunning: Bool
-    let elapsed: Duration?
+    var paused = false
     let brickCount: Int
     let tripletCount: Int?
     let filterStatistics: EulerCore.FilterStatistics?
     let activeCount: Int
     /// Eine Prüfung bestätigt einen Bestandsbereich erst nach seinem letzten Paket.
     var checkProgress: (completed: Int, total: Int)? = nil
-    var onStop: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -27,11 +26,6 @@ struct CoreActivityView: View {
                 phaseIcon(done: snapshot.map { !$0.isPreparing && $0.completedRanges == $0.totalRanges } == true,
                           active: snapshot?.isPreparing == false)
                 Spacer()
-                Text(elapsed?.formatted(RunDurationFormat.style) ?? "–")
-                if isRunning, let onStop {
-                    Button("Stop", systemImage: "stop.fill", action: onStop)
-                        .controlSize(.small)
-                }
             }
             HStack {
                 Text("Fortschritt")
@@ -113,9 +107,9 @@ struct CoreActivityView: View {
     private func phaseIcon(done: Bool, active: Bool) -> some View {
         let running = active && isRunning && !done
         return Image(systemName: done ? "checkmark" : running ? "arrow.triangle.2.circlepath" : "minus")
-            .symbolEffect(.rotate, isActive: running && !reduceMotion)
+            .symbolEffect(.rotate, isActive: running && !paused && !reduceMotion)
             .foregroundStyle(done || running ? Color.accentColor : .secondary)
-            .accessibilityLabel(done ? Text("Fertig") : running ? Text("Läuft") : Text("Nicht abgeschlossen"))
+            .accessibilityLabel(done ? Text("Fertig") : running ? (paused ? Text("Pausiert") : Text("Läuft")) : Text("Nicht abgeschlossen"))
     }
 }
 
@@ -253,9 +247,9 @@ private struct AlgoStatsView: View {
         ForEach(EulerCore.Algorithm.allCases, id: \.self) { algorithm in
             if let configuration = try? EulerCore.Configuration(from: 1, to: 9900, algorithm: algorithm, rangeSize: 100) {
                 CoreActivityView(snapshot: EulerCore.Progress(configuration: configuration).snapshot(),
-                                 path: configuration.path, isRunning: true, elapsed: .seconds(42),
+                                 path: configuration.path, isRunning: true,
                                  brickCount: 1204, tripletCount: nil, filterStatistics: .init(),
-                                 activeCount: 0, onStop: {})
+                                 activeCount: 0)
             }
         }
     }
@@ -276,7 +270,7 @@ private struct AnalysisPreview: PreviewModifier {
     }
 
     func body(content: Content, context: (EulerCore.Progress.Snapshot, Int)) -> some View {
-        CoreActivityView(snapshot: context.0, path: nil, isRunning: false, elapsed: context.0.elapsed,
+        CoreActivityView(snapshot: context.0, path: nil, isRunning: false,
                          brickCount: context.1, tripletCount: nil, filterStatistics: nil, activeCount: 0)
             .padding()
             .frame(width: 480)

@@ -12,12 +12,15 @@ struct ScanView: View {
     @Binding var mode: ScanMode
     @Binding var layout: ScanPaneLayout
 
-    private var request: CheckRequest? { mode == .check ? storeViewModel.check : nil }
+    private var request: CheckRequest? {
+        if viewModel.isScanning { return nil }
+        return mode == .check || storeViewModel.check?.viewModel.isRunning == true ? storeViewModel.check : nil
+    }
     private var locked: Bool { viewModel.isScanning || storeViewModel.isSaving || viewModel.calibration.isMeasuring }
     private var running: Bool { request?.viewModel.isRunning ?? viewModel.isScanning }
 
     private var modeSelection: Binding<ScanMode> {
-        Binding(get: { mode }, set: { target in
+        Binding(get: { running ? (request == nil ? .scan : .check) : mode }, set: { target in
             mode.select(target, scan: viewModel, storage: storeViewModel)
         })
     }
@@ -94,25 +97,9 @@ struct ScanView: View {
                     Text("Kalibrierung läuft …")
                     Button("Stop") { viewModel.calibration.stop() }
                 }
-            } else if !running {
-                HStack(spacing: 12) {
-                    if let request {
-                        VStack(alignment: .leading, spacing: 2) {
-                            CheckPlanSummary(viewModel: request.viewModel)
-                        }
-                        Spacer()
-                    }
-                    Button(mode == .scan ? "Scan" : "Prüfen") {
-                        mode.start(scan: viewModel, storage: storeViewModel)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(locked || storeViewModel.isLoading ||
-                              (mode == .check && request?.viewModel.plan?.configuration == nil))
-                }
-            } else if !layout.isOpen(.core) {
-                Button("Stop") {
-                    if let request { request.viewModel.stop() } else { viewModel.stop() }
-                }
+            } else if !running, let request {
+                CheckPlanSummary(viewModel: request.viewModel)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .padding()
@@ -163,6 +150,23 @@ struct ScanView: View {
             }
             .buttonStyle(.plain)
             .accessibilityValue(layout.isOpen(pane) ? Text("Ausgeklappt") : Text("Eingeklappt"))
+            if pane == .core && !viewModel.calibration.isMeasuring {
+                let check = request?.viewModel
+                let control = check == nil ? viewModel.control : check?.control
+                TimelineView(.animation(minimumInterval: 0.1, paused: !running)) { _ in
+                    RunControls(
+                        checking: check != nil, state: running ? control?.state ?? .ended : nil,
+                        elapsed: check == nil ? (running || !viewModel.resultDescription.isEmpty ? viewModel.elapsed : nil)
+                            : check?.displayedElapsed,
+                        canStart: !locked && !storeViewModel.isLoading &&
+                            (mode != .check || check?.plan?.configuration != nil),
+                        start: { mode.start(scan: viewModel, storage: storeViewModel) },
+                        pause: { control?.pause() }, resume: { control?.resume() },
+                        stop: { if let check { check.stop() } else { viewModel.stop() } }
+                    )
+                }
+                .layoutPriority(1)
+            }
             if request == nil && pane == .profile && layout.isOpen(pane) {
                 profileActions
             }
@@ -237,6 +241,52 @@ struct ScanView: View {
         }
     }
 
+}
+
+/// Laufsteuerung neben der separaten Schaltfläche zum Aufklappen des Cockpits.
+private struct RunControls: View {
+    let checking: Bool
+    let state: EulerCore.RunControl.State?
+    let elapsed: Duration?
+    let canStart: Bool
+    let start: () -> Void
+    let pause: () -> Void
+    let resume: () -> Void
+    let stop: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if state == .requested { Text("Pause angefordert").foregroundStyle(.secondary) }
+            if state == .paused { Text("Pausiert").foregroundStyle(.secondary) }
+            if let elapsed {
+                Text(elapsed.formatted(RunDurationFormat.style)).monospacedDigit()
+            }
+            ViewThatFits(in: .horizontal) {
+                actions.fixedSize()
+                actions.labelStyle(.iconOnly).fixedSize()
+            }
+        }
+        .controlSize(.small)
+    }
+
+    private var actions: some View {
+        HStack(spacing: 6) {
+            if let state {
+                if state == .running {
+                    Button("Pause", systemImage: "pause.fill", action: pause).help("Pause")
+                } else if state != .ended {
+                    Button("Fortsetzen", systemImage: "play.fill", action: resume).help("Fortsetzen")
+                }
+                Button("Stop", systemImage: "stop.fill", action: stop).help("Stop")
+                    .disabled(state == .ended)
+            } else {
+                Button(checking ? "Prüfen" : "Scan", systemImage: "play.fill", action: start)
+                    .buttonStyle(.borderedProminent)
+                    .help(checking ? Text("Prüfen") : Text("Scan"))
+                    .disabled(!canStart)
+            }
+        }
+    }
 }
 
 enum ScanPane: CaseIterable {
@@ -340,10 +390,10 @@ private struct ScanStatus: View {
             CoreActivityView(
                 snapshot: viewModel.phaseProgress, path: viewModel.progressPath, targetSeconds: viewModel.analysisTarget,
                 isRunning: viewModel.isScanning,
-                elapsed: viewModel.isScanning || !viewModel.resultDescription.isEmpty ? viewModel.elapsed : nil,
+                paused: viewModel.control?.state == .paused,
                 brickCount: viewModel.isScanning ? viewModel.receivedBrickCount : viewModel.brickCount,
                 tripletCount: viewModel.tripletCount, filterStatistics: viewModel.filterStatistics,
-                activeCount: viewModel.activePackageCount, onStop: { viewModel.stop() }
+                activeCount: viewModel.activePackageCount
             )
             if !viewModel.resultDescription.isEmpty {
                 Text(viewModel.resultDescription)
@@ -647,4 +697,17 @@ private struct ProfileExport: Transferable {
             await model.scanTask?.value
             model.selectedBrick = model.rows.first?.brick
         }
+}
+
+
+#Preview("Laufsteuerung") {
+    VStack(alignment: .trailing) {
+        ForEach([nil, .running, .requested, .paused] as [EulerCore.RunControl.State?], id: \.self) { state in
+            RunControls(checking: false, state: state, elapsed: .seconds(42), canStart: true,
+                        start: {}, pause: {}, resume: {}, stop: {})
+        }
+        RunControls(checking: true, state: nil, elapsed: nil, canStart: true,
+                    start: {}, pause: {}, resume: {}, stop: {})
+    }
+    .padding()
 }

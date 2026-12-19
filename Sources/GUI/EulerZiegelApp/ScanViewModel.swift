@@ -132,6 +132,7 @@ final class ScanViewModel {
         rows.sort(using: sortOrder + tieBreakers)
     }
     private(set) var isScanning = false
+    private(set) var control: EulerCore.RunControl?
     private(set) var resultDescription = ""
     private(set) var progress: Double?
     /// Aufsummierte Filterstatistik des laufenden oder letzten Suchlaufs.
@@ -155,7 +156,7 @@ final class ScanViewModel {
     /// Austauschbare Suche für deterministische Tests.
     /// Parameter: Bereich, Ziegel, Filterstatistik und Tripelzahl des Bereichs (je nil, wenn nicht erfasst).
     typealias BatchHandler = @Sendable (ClosedRange<Edge>, [Brick], EulerCore.FilterStatistics?, Int?) async -> Void
-    typealias Search = @Sendable (RunProfile, EulerCore.Configuration, EulerCore.Progress?, @escaping BatchHandler) async throws -> Void
+    typealias Search = @Sendable (RunProfile, EulerCore.Configuration, EulerCore.Progress?, EulerCore.RunControl, @escaping BatchHandler) async throws -> Void
 
     @ObservationIgnored private let search: Search
     @ObservationIgnored private(set) var scanTask: Task<Void, Never>?
@@ -163,9 +164,9 @@ final class ScanViewModel {
 
     /// Erstellt das Modell mit der asynchronen Core-Bereichsfolge.
     init() {
-        self.search = { profile, configuration, progress, deliver in
+        self.search = { profile, configuration, progress, control, deliver in
             let addOns = profile.coreAddOns(progress: progress, forceCancellation: true)
-            try await EulerCore.forEachBatch(configuration, addOns: addOns) { batch in
+            try await EulerCore.forEachBatch(configuration, addOns: addOns, control: control) { batch in
                 await deliver(batch.edges, batch.bricks, batch.filterStatistics, batch.tripletCount)
             }
         }
@@ -174,7 +175,7 @@ final class ScanViewModel {
     /// Erstellt das Modell mit einer austauschbaren Bereichssuche für Tests und Vorschauen.
     /// - Parameter batchSearch: Suche mit Rückmeldung abgeschlossener Bereiche.
     init(batchSearch: @escaping @Sendable (RunProfile, @escaping BatchHandler) async throws -> Void) {
-        self.search = { profile, _, _, deliver in try await batchSearch(profile, deliver) }
+        self.search = { profile, _, _, _, deliver in try await batchSearch(profile, deliver) }
     }
 
     /// Erstellt aus den Eingabefeldern ein geprüftes Profil.
@@ -256,6 +257,12 @@ final class ScanViewModel {
         }
         completedEdges = 0
         elapsed = .zero
+        let runID = UUID()
+        activeRunID = runID
+        let control = EulerCore.RunControl { [weak self] in
+            await self?.publishBeforePause(runID: runID)
+        }
+        self.control = control
         let clock = ContinuousClock()
         startedAt = clock.now
         timer?.invalidate()
@@ -265,7 +272,7 @@ final class ScanViewModel {
                 if let snapshot = self.searchProgress?.snapshotIfAvailable() {
                     self.phaseProgress = snapshot
                 }
-                self.elapsed = start.duration(to: clock.now)
+                self.elapsed = control.elapsed(since: start)
                 if let lastUpdate = self.lastRowsUpdate,
                    lastUpdate.duration(to: clock.now) >= .milliseconds(300) {
                     self.flushPendingRowsInBackground()
@@ -273,8 +280,6 @@ final class ScanViewModel {
             }
         }
 
-        let runID = UUID()
-        activeRunID = runID
         let search = self.search
         let initialProgress = searchProgress
         scanTask = Task { [weak self] in
@@ -329,11 +334,11 @@ final class ScanViewModel {
                     }
                     try Task.checkCancellation()
                     let addOns = profile.coreAddOns(progress: progress, forceCancellation: true)
-                    try await stored.run(profileName: profile.name, addOns: addOns) { batch in
+                    try await stored.run(profileName: profile.name, addOns: addOns, control: control) { batch in
                         await deliver(batch.edges, batch.bricks, batch.filterStatistics, batch.tripletCount)
                     }
                 } else {
-                    try await search(profile, configuration, initialProgress, deliver)
+                    try await search(profile, configuration, initialProgress, control, deliver)
                 }
             }
             do {
@@ -377,14 +382,24 @@ final class ScanViewModel {
         }
     }
 
-    /// Hält die verstrichene monotone Zeit fest.
+    /// Wartet auch auf eine Sortierung, die beim Eingang des letzten Pakets noch lief.
+    private func publishBeforePause(runID: UUID) async {
+        guard activeRunID == runID else { return }
+        await rowsUpdateTask?.value
+        guard activeRunID == runID else { return }
+        flushPendingRowsInBackground()
+        await rowsUpdateTask?.value
+    }
+
+    /// Hält die aktive Zeit ohne bestätigte Pausen fest.
     private func finishTiming(snapshot: EulerCore.Progress.Snapshot?) {
         if let snapshot {
             phaseProgress = snapshot
             elapsed = snapshot.elapsed
         } else if let startedAt {
-            elapsed = startedAt.duration(to: .now)
+            elapsed = control?.elapsed(since: startedAt) ?? startedAt.duration(to: .now)
         }
+        control = nil
         startedAt = nil
         timer?.invalidate()
         timer = nil

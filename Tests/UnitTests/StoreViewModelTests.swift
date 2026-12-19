@@ -494,3 +494,63 @@ struct StoredScanTests {
         #expect(model.errorMessage == nil && !model.storesResults)
     }
 }
+
+extension StoredScanTests {
+    @Test("Scan pausiert vor der Vergabe und behält die Startsperre", arguments: [false, true])
+    func pauseScan(saved: Bool) async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let storage = StoreViewModel()
+        try await storage.open(url: url)
+        let model = ScanViewModel()
+        model.profile.run.ranges = [.init(start: 1, end: 1_000)]
+        model.profile.run.rangeSize = 100
+        model.storesResults = saved
+        ScanMode.scan.start(scan: model, storage: storage)
+        let control = try #require(model.control)
+        let task = try #require(model.scanTask)
+        defer { task.cancel() }
+        control.pause()
+        try await waitForPause(control)
+        ScanMode.scan.start(scan: model, storage: storage)
+        #expect(model.control === control && model.isScanning)
+        #expect(model.rows.isEmpty && storage.isSaving == saved)
+        control.resume()
+        await task.value
+        #expect(model.rows.count == 5 && model.progress == 1)
+        #expect(!model.isScanning && !storage.isSaving)
+        #expect(storage.runs.count == (saved ? 1 : 0))
+        if saved { #expect(storage.runs.first?.status == .finished) }
+    }
+
+    @Test("Zweites Fenster kann die gemeinsame Prüfung fortsetzen oder stoppen", arguments: [false, true])
+    func pauseCheck(stop: Bool) async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let configuration = try EulerCore.Configuration(from: 1, to: 500, rangeSize: 250)
+        try await StoredSearch(url: url, configuration: configuration).run(profileName: "Basis", addOns: .init()) { _ in }
+        let storage = StoreViewModel()
+        try await storage.open(url: url)
+        let scan = ScanViewModel()
+        try #require(storage.selectCheck(scan: scan))
+        let model = try #require(storage.check?.viewModel)
+        await model.preparation?.value
+        ScanMode.check.start(scan: scan, storage: storage)
+        let task = try #require(model.task)
+        defer { task.cancel() }
+        let control = try #require(model.control)
+        control.pause()
+        try await waitForPause(control)
+        var second = ScanMode.scan
+        second.start(scan: scan, storage: storage)
+        #expect(!scan.isScanning && storage.isSaving)
+        second.select(.check, scan: scan, storage: storage)
+        let observer = try #require(storage.check?.viewModel)
+        #expect(observer.control === control)
+        if stop { observer.stop() } else { observer.control?.resume() }
+        await task.value
+        #expect(storage.runs.first?.status == (stop ? .cancelled : .finished))
+        #expect(model.checkedCount == (stop ? 0 : 2))
+        #expect(!model.isRunning && !storage.isSaving)
+    }
+}

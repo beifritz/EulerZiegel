@@ -176,7 +176,23 @@ sie mit der optimierten Release-Konfiguration. In der Seitenleiste ist „Scan�
 vorausgewählt. Die drei Bereiche „Profil“, „Core“ und „Ziegelliste“ teilen sich
 die verfügbare Fensterhöhe. Die Kopfzeile klappt den jeweiligen Bereich ein oder
 aus. Die Griffe zwischen geöffneten Bereichen lassen sich nach oben und unten
-ziehen. „Scan“ und „Stop“ bleiben auch bei eingeklappten Bereichen erreichbar.
+ziehen. Die Kopfzeile „Core“ enthält rechts die Laufsteuerung. Sie bleibt
+auch bei eingeklapptem Cockpit sichtbar. Ein Klick auf den Titel oder den
+Pfeil links klappt das Cockpit um.
+
+**Pause und Fortsetzen** funktionieren bei freien und gespeicherten Scans
+sowie bei Prüfungen, auch bei ausgeschaltetem Fortschritt. „Pause“ sperrt
+die Vergabe neuer Pakete. Während „Pause angefordert“ laufen Vorbereitung
+und bereits vergebene Pakete aus. „Fortsetzen“ kann die Anforderung schon
+jetzt zurücknehmen. Sind alle Pakete vergeben, endet der Lauf regulär.
+
+„Pausiert“ erscheint, sobald die letzten Lieferungen verarbeitet sind.
+Die Uhr und die Phasensymbole halten an. „Fortsetzen“ arbeitet im selben
+Lauf weiter. „Stop“ beendet auch einen pausierten Lauf. Ein teilweise
+geprüfter Bestandsbereich bleibt dann offen. Die Pause gilt nur in der
+laufenden App. Bestätigte Pausen zählen weder zur angezeigten noch zur
+gespeicherten Laufzeit. Das Auslaufen zählt zur aktiven Zeit.
+
 Bei genügend Breite stehen die Profilkarten nebeneinander. Die Auswahl eines
 Ziegels zeigt seine Details rechts neben der Tabelle.
 
@@ -201,7 +217,7 @@ Bei einer Reihe ohne abgedeckte Bereiche steht „–“ für die größte Kante
 berechneten Bereichen enthält. Beim ersten Wechsel ist die erste solche Reihe
 ausgewählt. Das Menü neben dem Umschalter wechselt die Reihe. „Prüfen…“ unter
 „Reihen“ (Knopf oder Kontextmenü) öffnet dieselbe Ansicht mit der gewählten Reihe.
-Erst „Prüfen“ unten startet den Lauf. Der Prüfplan daneben zeigt den Umfang.
+Erst „Prüfen“ in der Kopfzeile „Core“ startet den Lauf. Der Prüfplan unten zeigt den Umfang.
 
 Der Prüfstand im Bestand gilt für die gesamte Reihe und alle Prüfverfahren.
 „Offen“ bezeichnet Bereiche ohne gespeicherte Prüfung. Abweichungen werden
@@ -221,7 +237,7 @@ Wenn neue Bereiche die Nummerierung verschieben, entfällt die bisherige Auswahl
 Seitenleistenauswahl, seinen Modus und seine Bereichshöhen. Alle Fenster teilen
 Datenbank, Scan-Profil, Prüfauftrag und Ergebnisse. Es läuft immer nur ein Scan
 oder eine Prüfung. Neue Fenster zeigen den laufenden Modus. Andere Fenster
-können zur laufenden Arbeit wechseln und sie mit „Stop“ abbrechen. Die Seitenleiste
+können die laufende Arbeit pausieren, fortsetzen oder mit „Stop“ abbrechen. Die Seitenleiste
 bleibt nutzbar. Ein Klick auf „Scan läuft“ oder „Prüfung läuft“ oben in der
 Seitenleiste führt direkt zum laufenden Vorgang. Das Schließen eines einzelnen Fensters lässt die Arbeit weiterlaufen.
 

@@ -80,8 +80,13 @@ final class CheckViewModel {
     private(set) var brickCount = 0
     private(set) var tripletCount: Int?
     private(set) var filterStatistics: EulerCore.FilterStatistics?
+    private(set) var control: EulerCore.RunControl?
     private(set) var startedAt: ContinuousClock.Instant?
-    /// Wanduhrdauer des letzten Laufs.
+    var displayedElapsed: Duration? {
+        if isRunning, let startedAt, let control { return control.elapsed(since: startedAt) }
+        return elapsed
+    }
+    /// Aktive Dauer des letzten Laufs.
     private(set) var elapsed: Duration?
     /// Abschlusszeile des letzten Laufs, z. B. bei Abbruch.
     private(set) var resultDescription = ""
@@ -228,12 +233,14 @@ final class CheckViewModel {
         phaseProgress = nil
         analysisTarget = calibration.tuning.seconds(for: configuration)
         progressPath = configuration.path
+        let control = EulerCore.RunControl()
+        self.control = control
         let started = ContinuousClock.now
         startedAt = started
         task = Task { [weak self] in
             let worker = Task.detached(priority: .userInitiated) { [weak self] in
                 let addOns = profile.coreAddOns(progress: progress, forceCancellation: true)
-                try await plan.run(profileName: profile.name, addOns: addOns, onBatch: { [weak self] batch in
+                try await plan.run(profileName: profile.name, addOns: addOns, control: control, onBatch: { [weak self] batch in
                     await self?.accept(batch)
                 }) { check in
                     await self?.accept(check)
@@ -249,7 +256,7 @@ final class CheckViewModel {
             } catch {
                 failure = error
             }
-            await self?.finish(failure: failure, elapsed: started.duration(to: .now), series: plan.series, storage: storage)
+            await self?.finish(failure: failure, elapsed: control.elapsed(since: started), series: plan.series, storage: storage)
         }
     }
 
@@ -282,6 +289,7 @@ final class CheckViewModel {
     private func finish(failure: (any Error)?, elapsed: Duration, series: SQLiteStore.Series,
                         storage: StoreViewModel) async {
         self.elapsed = elapsed
+        control = nil
         phaseProgress = progress?.snapshot()
         if let failure {
             if failure is CancellationError {
