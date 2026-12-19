@@ -2,8 +2,9 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
-## [Unreleased]
+## [0.14.1] - 2026-12-19
 
+- [CA] Anwendung 0.14.1 (Build 21), Core 0.12.0 (Build 17) unverändert.
 - [VI] Offene Bereiche lassen sich vom Start oder Ende abzählen. „Ganzer Abschnitt“
   erfasst verstreute Reste ohne Änderung der gespeicherten Grenzen und Prüfhistorie.
 - [VI] Bei ausgeschalteter Wiederholungsprüfung überspringen „Anzahl“ und
