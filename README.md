@@ -306,7 +306,8 @@ die höchste Kante ein. Nach drei Sekunden einschließlich Vorbereitung fordert
 die App den Abbruch an. Bei Abbruch oder Fehler bleibt eine frühere Messung
 erhalten. „Neu messen“ ersetzt sie nach erfolgreichem Abschluss.
 
-Die Zielzeit von 10 bis 60 Sekunden je Paket wirkt nach der Messung. Vorgabe
+Der Regler „Zielzeit je Paket“ reicht von 10 bis 60 Sekunden in 5-Sekunden-Schritten.
+Die Zielzeit wirkt auf die automatische Paketgröße nach der Messung. Vorgabe
 sind 10 Sekunden für Brute Force und 30 Sekunden für die übrigen Suchwege.
 Die App verwendet den Durchsatz des langsamsten Probepakets ohne Vorbereitung.
 Die Zeit ist ein Richtwert. Kleine Auswahlen, Bestandsgrenzen und die Verteilung

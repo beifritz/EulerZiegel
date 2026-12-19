@@ -433,18 +433,23 @@ struct CalibrationFields: View {
 
     var body: some View {
         let sample = session.tuning.measurements[.init(configuration)]
-        let target = Binding<Int>(
-            get: { session.tuning.seconds(for: configuration) },
-            set: { session.tuning.targets[configuration.path.id] = $0 }
+        let target = Binding<Double>(
+            get: { Double(session.tuning.seconds(for: configuration)) },
+            set: { session.tuning.targets[configuration.path.id] = Int($0.rounded()) }
         )
         LabeledContent("Zielzeit je Paket") {
-            Picker("Zielzeit je Paket", selection: target) {
-                ForEach(10...60, id: \.self) { seconds in
-                    Text("\(seconds) s").tag(seconds)
+            HStack {
+                Slider(value: target, in: 10...60, step: 5) {
+                    Text("Zielzeit je Paket")
                 }
+                .labelsHidden()
+                .accessibilityValue("\(Int(target.wrappedValue)) Sekunden")
+                .frame(maxWidth: 220)
+                Text("\(Int(target.wrappedValue)) s")
+                    .monospacedDigit()
+                    .fixedSize()
+                    .accessibilityHidden(true)
             }
-            .labelsHidden()
-            .frame(width: 92)
         }
         .help("Richtwert nach der Messung. Kurze Pakete halten mehrere Worker beschäftigt.")
         LabeledContent("Kalibrierung") {

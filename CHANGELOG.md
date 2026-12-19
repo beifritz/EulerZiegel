@@ -2,6 +2,11 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
+## [Unreleased]
+
+- [VI] In Scan und Prüfung lässt sich die Zielzeit je Paket mit einem Regler
+  in 5-Sekunden-Schritten von 10 bis 60 Sekunden wählen.
+
 ## [0.17.0] - 2026-12-19
 
 - [CA] Anwendung 0.17.0 (Build 24), Core 0.14.0 (Build 19).
