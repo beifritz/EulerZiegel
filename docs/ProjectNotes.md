@@ -15,6 +15,53 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
+### GUI: Paketgröße je Suchweg für die App-Sitzung kalibrieren [VI]
+
+**Ziel**
+
+Bei aktivierter Automatik direkt in Scan und Prüfung eine Zielzeit von 10 bis
+60 Sekunden je Paket wählen und bei Bedarf auf diesem Mac messen. Brute Force
+soll auch bei hohen Kanten früh Teilergebnisse liefern. Kleine Läufe dürfen
+deutlich schneller fertig sein.
+
+**Voraussetzungen**
+
+Ausgangsstand auf develop: e02a246, Anwendung 0.14.1 (21), Core 0.12.0 (17).
+README zur Automatik, RunProfile.Run.suggestParallelism und tune, ScanViewModel,
+CheckViewModel, ParallelismFields und EulerCore.forEachBatch lesen.
+
+**Umfang**
+
+- Keine App-Settings, Persistenz, JSON- oder Schemaänderung. Appweit geteilter
+  Speicher bis zum Prozessende, damit Debug und Release getrennt bleiben.
+- Zusammenhängende Pakete und dynamische Vergabe beibehalten. Keine zyklische
+  Verteilung. Manuelle Eingaben behalten Vorrang. CLI ohne Sitzungskalibrierung.
+- Vorschlag [CA]: 10 s für Brute Force, sonst 30 s. Zielzeit ist ein Richtwert,
+  keine Laufzeitgarantie. Vier Pakete je Kern anstreben, Worker nach tatsächlich
+  verfügbaren Paketen begrenzen. Euklid und Gauß ohne Messung wie bisher.
+
+**Vorgehen**
+
+1. Brute Force ohne Mindestgröße 10.000 konservativ nach größter ausgewählter
+   Kante und Build abstimmen. Lücken und Bestandsgrenzen beachten.
+2. Sitzung nach Suchweg, Optionen, Untergrenze und Größenordnung der größten
+   Kante unterscheiden. Zielzeitwechsel nutzt vorhandene Messung erneut.
+3. Nur auf „Jetzt messen“ oder „Neu messen“ kurze Stichprobe mit mehreren
+   Workern aus der Auswahl rechnen. Hohe Kanten berücksichtigen. Batch.elapsed
+   für die Paketzeit nutzen. Vorbereitung ausklammern, abbrechbar bleiben.
+   Keine Ergebnisse speichern, keine Prüfstände verändern, Laufsperre beachten.
+4. Messstatus, Durchsatz und Vorschlag anzeigen. Bei Stop oder Fehler letzten
+   brauchbaren Wert behalten. Neu abstimmen bei Suchweg-, Options-, Bereichs-
+   und Zielzeitwechsel sowie für offene Scan-Lücken und Prüfbereiche.
+5. README und Changelog aktualisieren. Nur Anwendungs-Linie erhöhen.
+
+**Prüfung**
+
+- Tests für kleine und hohe Kanten, Lücken, manuell/automatisch, Zielzeit,
+  Wiederverwendung je Fenster, Abbruch, keine DB-Schreibvorgänge.
+- Beide GUI-Modi in der Vorschau, Debug- und Release-Build und Tests prüfen.
+  Laufzeitvergleiche nur in Release mit reproduzierbarer Auswahl.
+
 ## Backlog
 
 ### GUI
