@@ -2,8 +2,9 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
-## [Unreleased]
+## [0.16.0] - 2026-12-19
 
+- [CA] Anwendung 0.16.0 (Build 23), Core 0.13.0 (Build 18).
 - [VI] Alle Suchwege melden auch bei weniger als 256 äußeren Schritten
   Zwischenstände. Beide Brute-Force-Wege nutzen bei bis zu 16 Schritten
   zusätzlich die b-Position. Das gemeinsame Budget bleibt bei höchstens
