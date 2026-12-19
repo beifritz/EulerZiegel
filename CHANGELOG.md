@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- Experiment workerzeit-pause: Langen Taktvergleich mit `versuch --lang` und `lang.py` ergänzt. Fester Abschluss, Einzelkanten, 1 s und 10 s Takt unterschieden sich bei 1–400.000 um höchstens 1,4 %.
 - Experiment workerzeit-pause: Der Taktversuch unterstützt die Pausensteuerung. Jedes Teilstück wird einzeln vergeben, eine Pause greift nach dem nächsten Takt.
 - Projektplanung konsolidiert und die Entwürfe „Dimensionen“ und „Blumenstrauß“ separat verlinkt.
 - [VI] Gemeinsame Laufsteuerung mit drei Fenstern manuell geprüft. Die Bedienung funktioniert wie erwartet.

@@ -29,6 +29,7 @@ Abdeckung je Bestandsbereich sicherstellen. Fehlerfälle und Pufferbeispiel
 stehen im [Architekturcheck](Architekturcheck.md).
 Der Versuch liegt auf `experiment/workerzeit-pause` und pausiert bereits
 [nach einem Takt](Experimente/WorkerzeitAblage/README.md#pause-innerhalb-eines-pakets).
+Bei 400.000 Kanten kosteten Takt und Fragmentierung [nichts Messbares](Experimente/WorkerzeitAblage/README.md#lange-pakete-mit-1-s-und-10-s-takt).
 
 **Umfang**
 
@@ -46,17 +47,14 @@ Rechenzeiten werden addiert. Bereits gespeicherte Prüfgrenzen bleiben erhalten.
 
 **Vorgehen**
 
-1. Identische Aufträge mit festem Abschluss, 1 s und 10 s Takt vergleichen.
-   Kosten der Einzelkantenaufrufe und der Datenbank getrennt messen. Anzahl
-   der Bestandsbereiche, Ladezeit und Dauer eines späteren Prüflaufs erfassen.
-2. Die [aufgezeichneten Lieferungen](Experimente/WorkerzeitAblage/README.md#speicherintervalle-mit-identischen-teillieferungen)
+1. Die [aufgezeichneten Lieferungen](Experimente/WorkerzeitAblage/README.md#speicherintervalle-mit-identischen-teillieferungen)
    durch einen echten zeitgesteuerten Puffer ersetzen. Auch bei ausbleibender
    Folgelieferung die Frist einhalten. Bei Pause, regulärem Ende und Stop
    den Restpuffer schreiben. Auch einen Prozessabbruch vor dem Schreiben und
    einen Fehler während der Transaktion testen. Bei Wiederaufnahme zählt
    für `Coverage` nur der bestätigte Bestand. Den Aufwand für die erneute
    Berechnung ungesicherter Teilstücke gegen die vermiedene Fragmentierung abwägen.
-3. Den b-Fortschritt auf das Originalpaket umrechnen und im echten App-Fenster
+2. Den b-Fortschritt auf das Originalpaket umrechnen und im echten App-Fenster
    auch während einer einzelnen langen Kante prüfen. Kontroll- und Testlauf
    mit gleicher Pufferung und gleichen Fortschrittsmeldungen wiederholen.
 

@@ -173,3 +173,62 @@ Messung am 19.12.2026, MacBookPro18,1, Swift 6.4.4, Core 0.18.0, 20 ms Takt:
 
 Zwei Durchläufe. Ohne Takt bestanden die bisherigen Prüfungen ebenfalls.
 Pause und Fortsetzen wurden nur im GUI-Modell ohne Fenster geprüft.
+
+## Lange Pakete mit 1 s und 10 s Takt
+
+```sh
+LANG_SIZE=40000 python3 -I docs/Experimente/WorkerzeitAblage/lang.py "$wd/versuch"
+```
+
+`versuch --lang` scannt 1–400.000 in Paketen zu 40.000 Kanten mit dem
+GUI-Modell. Mit Ablage zählt er danach die Bestandsbereiche, misst das
+erneute Öffnen mit StoredSearch und prüft alle Bereiche mit Gauß.
+lang.py vergleicht vier Varianten in eigenen Prozessen, jeweils hin und
+zurück: fest, Einzelkanten ohne Schnitt (Takt 1 h), 1 s und 10 s Takt.
+Die Variante „Einzelkanten“ ruft die Suche wie im Taktfall je Kante auf,
+liefert aber nur ganze Pakete. Sie trennt die Kosten der Einzelaufrufe
+vom Takt. Rohdaten: [lang-2026-12-19.txt](lang-2026-12-19.txt).
+
+Messung am 19.12.2026, MacBookPro18,1 (8 P- und 2 E-Kerne), Swift 6.4.4,
+Core 0.18.0, Netzbetrieb. Vor dem Start Load-Average 2,75 und sichtbare
+Last durch WindowServer. Mittel aus zwei Läufen, Zeiten in s,
+Laden in ms. Bereiche nur mit Ablage.
+
+| Weg | Worker | Takt | Dauer frei | Dauer SQLite | Erste Zeile frei | Lieferungen | Bereiche | Laden | Prüfen |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| Direkt | 4 | fest | 67,37 | 67,03 | 1,91 | 10 | 10 | 0,42 | 0,043 |
+| Direkt | 4 | Einzelkanten | 67,28 | 67,00 | 1,88 | 10 | 10 | 0,41 | 0,043 |
+| Direkt | 4 | 1 s | 67,39 | 67,03 | 1,01 | 212 | 210,5 | 0,62 | 0,037 |
+| Direkt | 4 | 10 s | 67,64 | 67,08 | 1,86 | 28 | 28 | 0,40 | 0,037 |
+| Direkt | 10 | fest | 40,96 | 41,17 | 2,38 | 10 | 10 | 0,41 | 0,026 |
+| Direkt | 10 | Einzelkanten | 40,95 | 41,30 | 2,37 | 10 | 10 | 0,41 | 0,026 |
+| Direkt | 10 | 1 s | 41,11 | 41,43 | 2,35 | 212,5 | 215,5 | 0,66 | 0,022 |
+| Direkt | 10 | 10 s | 41,53 | 41,34 | 2,35 | 27,5 | 27 | 0,52 | 0,022 |
+| SidePairs | 4 | fest | 27,23 | 27,21 | 0,84 | 10 | 10 | 0,40 | 0,043 |
+| SidePairs | 4 | Einzelkanten | 27,23 | 27,23 | 0,85 | 10 | 10 | 0,50 | 0,043 |
+| SidePairs | 4 | 1 s | 27,22 | 27,23 | 0,85 | 91 | 91 | 0,47 | 0,038 |
+| SidePairs | 4 | 10 s | 27,24 | 27,21 | 0,85 | 16 | 16 | 0,41 | 0,039 |
+| SidePairs | 10 | fest | 16,31 | 16,51 | 1,04 | 10 | 10 | 0,49 | 0,026 |
+| SidePairs | 10 | Einzelkanten | 16,43 | 16,56 | 1,11 | 10 | 10 | 0,41 | 0,027 |
+| SidePairs | 10 | 1 s | 16,43 | 16,47 | 1,07 | 94 | 95 | 0,48 | 0,021 |
+| SidePairs | 10 | 10 s | 16,54 | 16,45 | 1,14 | 14 | 14 | 0,45 | 0,026 |
+
+Lieferungen und erste Zeile aus den Läufen ohne Ablage. Feste Pakete
+zählen im Versuch keine Lieferungen, dort steht die Paketzahl.
+
+### Einordnung
+
+- Alle Varianten liegen je Zustand innerhalb von 1,4 % der Gesamtdauer.
+  Weder Einzelkantenaufrufe noch SQLite sind in dieser Größenordnung
+  von der Streuung zu trennen.
+- Der 1-s-Takt erzeugt 9- bis 22-mal so viele Bestandsbereiche. Laden
+  bleibt unter 1 ms, die Gauß-Prüfung unter 50 ms. Mehr Bereiche verteilen
+  sich bei der Prüfung eher besser auf die Worker. Die Fragmentierung
+  kostet bei 400.000 Kanten also noch nichts Messbares.
+- Eine frühere erste Zeile zeigte nur Direkt mit vier Workern bei 1 s Takt
+  (1,0 statt 1,9 s). Bei zehn Workern blieb sie bei rund 2,4 s. Vermutung:
+  Der Timer läuft auf derselben Prioritätsstufe wie die ausgelasteten
+  Worker und meldet sich verspätet. Nicht geprüft.
+- Bei SidePairs ist das erste Paket schneller fertig als der erste Takt.
+- Für längere Läufe sind Fragmentierung und Prüfkosten erneut zu messen,
+  bevor daraus ein Speicherintervall abgeleitet wird.

@@ -8,6 +8,15 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-19 – Taktvergleich mit langen Paketen
+
+[64 optimierte Läufe](Experimente/WorkerzeitAblage/README.md#lange-pakete-mit-1-s-und-10-s-takt)
+über 1–400.000 in Paketen zu 40.000 lieferten je Weg dieselben 138 Ziegel.
+Fest, Einzelkanten, 1 s und 10 s Takt lagen je Zustand innerhalb von 1,4 %
+der Gesamtdauer, mit und ohne SQLite. Der 1-s-Takt ergab bis zu 215 statt
+10 Bestandsbereiche. Laden blieb unter 1 ms, die Gauß-Prüfung unter 50 ms.
+Eine frühere erste Zeile zeigte sich nur bei Direkt mit vier Workern.
+
 ## 2026-12-19 – Pause im Taktversuch nach einem Takt
 
 Der [Workerzeit-Versuch](Experimente/WorkerzeitAblage/README.md#pause-innerhalb-eines-pakets)
