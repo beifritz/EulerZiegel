@@ -23,14 +23,30 @@ Die [Messung mit GUI-Modell und SQLite](Experimente/WorkerzeitAblage/README.md)
 auf längere Läufe übertragen. Vor einer produktiven Integration klären,
 ob eine frühe Anzeige auch eine sofortige dauerhafte Ablage erfordert.
 
+**Umfang**
+
+Als Anregung dient die Blockverwaltung eines Dateisystems [VI]. Drei Größen
+unabhängig wählen und damit die Fragmentierung des Bestands begrenzen:
+
+- Die Paketgröße bestimmt, welche Kanten ein Worker übernimmt.
+- Der Liefertakt bestimmt, wann die GUI vollständig berechnete Teilstücke sieht.
+- Das Speicherintervall bestimmt, wann SQLite diese Teilstücke dauerhaft übernimmt.
+
+Beispiel für den Versuch [CA]: Ein Worker liefert alle 10 s. Die Ablage
+puffert bis zu 60 s und fasst direkt benachbarte Teilstücke desselben Laufs
+und derselben Reihe vor dem ersten Speichern zusammen. Lücken bleiben offen,
+Rechenzeiten werden addiert. Bereits gespeicherte Prüfgrenzen bleiben erhalten.
+
 **Vorgehen**
 
 1. Identische Aufträge mit festem Abschluss, 1 s und 10 s Takt vergleichen.
    Kosten der Einzelkantenaufrufe und der Datenbank getrennt messen. Anzahl
    der Bestandsbereiche, Ladezeit und Dauer eines späteren Prüflaufs erfassen.
-2. Teillieferungen für die GUI mit gebündelter Ablage vergleichen. Bei Stop
-   nur vollständig berechnete und erfolgreich gespeicherte Teile als erledigt
-   behandeln. Keine nachträgliche Änderung historischer Prüfgrenzen.
+2. Sofortige und gebündelte Ablage vergleichen. Bei regulärem Ende und Stop
+   den Restpuffer schreiben. Auch einen Prozessabbruch vor dem Schreiben und
+   einen Fehler während der Transaktion testen. Bei Wiederaufnahme zählt
+   für `Coverage` nur der bestätigte Bestand. Den Aufwand für die erneute
+   Berechnung ungesicherter Teilstücke gegen die vermiedene Fragmentierung abwägen.
 3. Den b-Fortschritt auf das Originalpaket umrechnen und im echten App-Fenster
    auch während einer einzelnen langen Kante prüfen. Kontroll- und Testlauf
    mit gleicher Pufferung und gleichen Fortschrittsmeldungen wiederholen.
