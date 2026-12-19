@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Vor der produktiven Integration der Workerzeit zuerst Laufsteuerung,
+  Nebenläufigkeit und Zuständigkeit für die gepufferte Ablage prüfen.
 - [CA] Im separaten SQLite-Versuch dieselben Teillieferungen sofort und
   gebündelt gespeichert und alle entstandenen Bereiche mit Gauß geprüft.
 - [CA] Workerzeit im separaten Versuch mit ScanViewModel und temporärer

@@ -15,6 +15,41 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
+### Architektur und Konsolidierung vor der Workerzeit-Integration [VI]
+
+**Ziel**
+
+Vor der produktiven Übernahme der Workerzeit klären, wer den Lauf steuert,
+wer Ergebnisse anzeigt und wer sie dauerhaft bestätigt. Zuerst den aktuellen
+Ablauf untersuchen. Strukturänderungen mit [VI] abstimmen.
+
+**Vorgehen**
+
+1. Freien Scan, gespeicherten Scan und Prüfung jeweils vom Start in GUI
+   und CLI bis zum Abschluss verfolgen. Zuständigkeiten von `ScanViewModel`,
+   `CheckViewModel`, `StoreViewModel`, `StoredSearch` und `StoredCheck`
+   gegenüberstellen. Gemeinsame Laufsteuerung nur bei konkreter Doppelarbeit
+   vorschlagen.
+2. Nebenläufigkeit und Datenbankzugriffe zuerst prüfen. Wer darf aus einem
+   zweiten Fenster starten oder stoppen? Was geschieht bei schnellem Neustart,
+   verspäteten Ergebnissen, laufenden Schreibvorgängen und Schreibfehlern?
+   Synchrone Datenbankabfragen auf dem MainActor und die Zuständigkeit für
+   vollständige Transaktionen besonders beachten.
+3. Am Beispiel einer Teillieferung festlegen, wo ein Speicherpuffer hingehört.
+   Berechnet, angezeigt und dauerhaft bestätigt getrennt betrachten.
+   Der Core bleibt unabhängig von GUI und SQLite. Die Versuche unter
+   [Workerzeit und Ablage](Experimente/WorkerzeitAblage/README.md) dienen
+   als Vergleich für die Fehlerfälle.
+4. Danach prüfen, ob sich `ScanView` und `SQLiteStore` entlang konkreter
+   Aufgaben übersichtlicher gliedern lassen. Dateilänge allein reicht als
+   Begründung für einen Umbau oder eine neue Abstraktion nicht aus.
+
+**Prüfung**
+
+Eine kurze, priorisierte Liste mit betroffenen Codepfaden, konkretem Risiko,
+kleinstem sinnvollen Änderungsschritt und zugehörigem Test vorlegen.
+Kennzeichnen, was vor der Integration nötig ist und was warten kann.
+
 ### Workerzeit – Lieferzeit und Bestandsgrenzen entkoppeln [CA]
 
 **Ziel**
@@ -79,7 +114,16 @@ einer anderen Größe und die Restzeit müssen separat überprüft werden.
    Einzelworker, Kernzahl und Überbelegung vergleichen. Kleinste Workerzahl
    nahe dem besten Durchsatz bevorzugen. Vorbereitung und Filterkosten
    getrennt betrachten.
-4. Speicherung lokaler Erfahrungswerte zurückstellen. Bei Bedarf Hardware,
+4. Für lange Scans und Prüfungen die Task-Priorität separat untersuchen [VI].
+   Bei zehn Workern `.userInitiated`, `.utility` und `.background` vergleichen.
+   Dieselbe Reihe mit vier Workern wiederholen. Auftrag und Paketgröße
+   konstant halten. Jeweils ohne Fremdlast und während eines reproduzierbaren
+   Xcode-Builds messen. Builddauer ohne Suche als Referenz erfassen.
+   Durchsatz, Reaktionsfähigkeit der Oberfläche und Stop-Latenz vergleichen.
+   In `ScanViewModel`, `CheckViewModel` und `RangeExecutor` die tatsächlich
+   wirksame Priorität prüfen, einschließlich möglicher Anhebung beim Warten
+   auf `worker.value`. Messwerte für die Kalibrierung nach Priorität trennen.
+5. Speicherung lokaler Erfahrungswerte zurückstellen. Bei Bedarf Hardware,
    Build, Suchweg, Optionen, Add-ons und Lage der Auswahl unterscheiden.
 
 ### GUI: „Dimensionen“ – gefundene Euler-Ziegel begreifbar machen [VI]
