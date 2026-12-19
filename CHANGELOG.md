@@ -2,8 +2,9 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
-## [Unreleased]
+## [0.17.0] - 2026-12-19
 
+- [CA] Anwendung 0.17.0 (Build 24), Core 0.14.0 (Build 19).
 - [VI] Laufzeitanalyse in GUI und CLI für Scan und Prüfung mit aktivem
   Fortschritt. Der Beobachtungsmodus schätzt die Restzeit und empfiehlt
   eine Paketgröße für dieselbe Auswahl, ohne die Ausführung zu ändern.
