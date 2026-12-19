@@ -2,7 +2,16 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
-## [Unreleased]
+## [0.18.0] - 2026-12-19
+
+- [VI] Anwendung 0.18.0 (Build 26), Core 0.15.0 (Build 20).
+- [VI] Die Kopfzeile „Core“ bündelt Scan, Prüfen, Pause, Fortsetzen und Stop
+  sowie die aktive Laufzeit. Die Bedienung bleibt auch eingeklappt erreichbar.
+- [CA] `EulerCore.forEachBatch` akzeptiert eine optionale `RunControl` je Lauf.
+  Pause sperrt neue Pakete, lässt vergebene Pakete auslaufen und wartet auf die
+  Übernahme der Ergebnisse. Fortsetzen kann die Anforderung vorzeitig aufheben.
+- [CA] Bestätigte Pausen bleiben bei Laufzeit, Durchsatz, Restzeitschätzung und
+  gespeicherter Dauer unberücksichtigt. Die CLI und das SQLite-Schema bleiben unverändert.
 
 - [VI] 27 Dateien in eigene Experimentordner überführt, die [Übersicht](docs/Experimente/README.md) ergänzt und Verweise einschließlich historischer Pfade aktualisiert.
 
@@ -15,8 +24,6 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 - [CA] SQLite-Zugriffe auf derselben Verbindung über vollständige Transaktionen und Statusänderungen hinweg gesperrt.
 
 - [VI] Für jedes Experiment einen eigenen Ordner mit allen zugehörigen Dateien unter `docs/Experimente/` festgelegt.
-
-- [VI] Pause und Fortsetzen für Scan und Prüfung vorgesehen. Stop bleibt im CoreCockpit, der Start in der jeweiligen Ansicht.
 
 - [CA] Architekturcheck für Scan und Prüfung dokumentiert. Risiken bei parallelen Lesezugriffen, Laufabschluss und Teillieferungen priorisiert.
 
