@@ -1,0 +1,96 @@
+import Foundation
+import Synchronization
+
+private final class Signal: Sendable {
+    let generation = Atomic<Int>(0)
+}
+
+private struct Slice: Sendable {
+    let original: ClosedRange<Edge>
+    let batch: EulerCore.Batch
+    let ready: ContinuousClock.Instant
+}
+
+/// Messpunkte an der Übergabe, nie innerhalb einer mathematischen Schleife.
+public enum Measurement {
+    public static let waits = Mutex<[Duration]>([])
+    public static let deliveries = Mutex<[ContinuousClock.Instant]>([])
+}
+
+extension EulerCore {
+    /// Nur der Versuch ersetzt forEachBatch. Je Worker ist höchstens eine Lieferung ausstehend.
+    public static func forEachBatch(_ configuration: Configuration, addOns: AddOns,
+                                    deliver: (Batch) async throws -> Void) async throws {
+        guard configuration.algorithm == .bruteForce,
+              let value = ProcessInfo.processInfo.environment["TICK_MS"],
+              let ms = Int(value), ms > 0 else {
+            return try await fixedBatches(configuration, addOns: addOns, deliver: deliver)
+        }
+        try addOns.validate()
+        try Task.checkCancellation()
+        let progress = addOns.enabled ? addOns.progress : nil
+        progress?.started()
+        defer { progress?.ended() }
+        let worker = try SearchDispatcher.prepare(configuration, addOns: .init(enabled: addOns.enabled,
+            cancellation: addOns.cancellation, tripletCount: addOns.tripletCount,
+            sidePairCapacity: addOns.sidePairCapacity, filterStatistics: addOns.filterStatistics))
+        let signal = Signal()
+        let timer = DispatchSource.makeTimerSource(queue: .global(qos: .userInitiated))
+        timer.schedule(deadline: .now() + .milliseconds(ms), repeating: .milliseconds(ms))
+        timer.setEventHandler { signal.generation.wrappingAdd(1, ordering: .relaxed) }
+        timer.resume()
+        defer { timer.cancel() }
+        progress?.prepared()
+        let contract = configuration.contract
+        try await withThrowingTaskGroup(of: Slice.self) { group in
+            var ranges = configuration.workRanges.makeIterator()
+            func submit(_ original: ClosedRange<Edge>, from first: Edge) {
+                group.addTask {
+                    let generation = signal.generation.load(ordering: .relaxed)
+                    let start = ContinuousClock.now
+                    if first == original.lowerBound { progress?.update(range: original, fraction: 0) }
+                    var bricks: [Brick] = []
+                    var pairs: Int?
+                    var stats: FilterStatistics?
+                    var a = first
+                    while true {
+                        try Task.checkCancellation()
+                        let part = try await worker(a...a)
+                        bricks += part.bricks
+                        if let n = part.sidePairCount { pairs = (pairs ?? 0) + n }
+                        if let s = part.filterStatistics { stats = (stats ?? .init()) + s }
+                        if a == original.upperBound || signal.generation.load(ordering: .relaxed) != generation { break }
+                        a += 1
+                    }
+                    let ready = ContinuousClock.now
+                    let batch = Batch(edges: first...a, bricks: bricks, tripletCount: pairs,
+                                      filterStatistics: stats, contract: contract, elapsed: start.duration(to: ready))
+                    return Slice(original: original, batch: batch, ready: ready)
+                }
+            }
+            for _ in 0..<configuration.workers {
+                guard let range = ranges.next() else { break }
+                submit(range, from: range.lowerBound)
+            }
+            var times: [Int: Duration] = [:]
+            while let slice = try await group.next() {
+                try Task.checkCancellation()
+                let range = slice.original
+                let end = slice.batch.edges.upperBound
+                let now = ContinuousClock.now
+                Measurement.waits.withLock { $0.append(slice.ready.duration(to: now)) }
+                try await deliver(slice.batch)
+                Measurement.deliveries.withLock { $0.append(.now) }
+                times[range.lowerBound, default: .zero] += slice.batch.elapsed
+                progress?.update(range: range, fraction: Double(end - range.lowerBound + 1) / Double(range.count))
+                if end < range.upperBound {
+                    submit(range, from: end + 1)
+                } else {
+                    progress?.finished(range: range, elapsed: times.removeValue(forKey: range.lowerBound) ?? .zero)
+                    if let next = ranges.next() { submit(next, from: next.lowerBound) }
+                }
+            }
+            try Task.checkCancellation()
+        }
+    }
+}

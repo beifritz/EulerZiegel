@@ -15,27 +15,25 @@ Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git n
 
 Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
 
-### Workerzeit – Teillieferungen bis zur Ablage prüfen [VI]
+### Workerzeit – Lieferzeit und Bestandsgrenzen entkoppeln [CA]
 
 **Ziel**
 
-[Versuch zur Workerzeit](Experimente/Workerzeit.md) für beide Brute-Force-Wege
-auf einem Experiment-Branch bis zum Empfänger weiterführen. Den Liefertakt
-unabhängig von Paketgröße und Kalibrierung behandeln.
+Die [Messung mit GUI-Modell und SQLite](Experimente/WorkerzeitAblage/README.md)
+auf längere Läufe übertragen. Vor einer produktiven Integration klären,
+ob eine frühe Anzeige auch eine sofortige dauerhafte Ablage erfordert.
 
 **Vorgehen**
 
-1. Originalauftrag und abgeschlossenen Teilbereich auseinanderhalten. Pro
-   Worker nur vollständig berechnete a-Kanten liefern. Kein zusätzliches
-   Zählen beim Paketabschluss. Den Fortschritt je Originalauftrag führen.
-2. Tatsächlichen Stop während einer langen Kante, langsame Empfänger und
-   Fehler beim Schreiben mit einer temporären Datenbank testen. Nur bestätigte
-   Bereiche beim Neustart überspringen. Im Prüfmodus einen Bestandsbereich
-   erst nach vollständiger Abdeckung vergleichen.
-3. In Release bei vier und zehn Workern die Zeit bis zur sichtbaren Lieferung,
-   Wartezeiten, Speicherbedarf und Gesamtdauer mit und ohne SQLite messen.
-   Mehrere Wellen, kurze Reststücke und eine Kante länger als der Takt prüfen.
-   Erst danach über eine Integration entscheiden.
+1. Identische Aufträge mit festem Abschluss, 1 s und 10 s Takt vergleichen.
+   Kosten der Einzelkantenaufrufe und der Datenbank getrennt messen. Anzahl
+   der Bestandsbereiche, Ladezeit und Dauer eines späteren Prüflaufs erfassen.
+2. Teillieferungen für die GUI mit gebündelter Ablage vergleichen. Bei Stop
+   nur vollständig berechnete und erfolgreich gespeicherte Teile als erledigt
+   behandeln. Keine nachträgliche Änderung historischer Prüfgrenzen.
+3. Den b-Fortschritt auf das Originalpaket umrechnen und im echten App-Fenster
+   auch während einer einzelnen langen Kante prüfen. Kontroll- und Testlauf
+   mit gleicher Pufferung und gleichen Fortschrittsmeldungen wiederholen.
 
 ### Laufzeitanalyse – Prognose vor dynamischer Paketvergabe absichern [VI]
 

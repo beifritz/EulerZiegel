@@ -8,6 +8,17 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-19 – Workerzeit bis zum GUI-Modell und zur SQLite-Ablage
+
+[32 optimierte Vergleichsläufe](Experimente/WorkerzeitAblage/README.md)
+über 1–100.037 lieferten jeweils dieselben 65 Ziegel. Bei zehn Workern und
+SQLite verkürzte sich die Zeit bis zur ersten Tabellenzeile im Modell direkt
+von 184 auf 133 ms und bei SidePairs von 90 auf 61 ms. Die Gesamtdauer bei
+SidePairs stieg dabei von 0,848 auf 0,919 s. Bei vier Workern war die erste
+Zeile schon vor dem 100-ms-Takt verfügbar. Stop während einer langen Kante,
+Wiederaufnahme, Schreibfehler und abgebrochene Teilprüfung wurden separat
+geprüft. Die Messung schließt das Zeichnen des Fensters nicht ein.
+
 ## 2026-12-19 – Workerzeit und erste Datenlieferung
 
 Im [optimierten Einzelversuch](Experimente/Workerzeit.md) lieferten vier
