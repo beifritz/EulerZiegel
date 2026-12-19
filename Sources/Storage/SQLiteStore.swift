@@ -457,12 +457,17 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
 
     /// Läufe in Startreihenfolge; Prüfläufe tragen die geprüfte Reihe.
     func runs() throws -> [SearchRun] {
-        try query("""
+        try runs(id: nil)
+    }
+
+    private func runs(id: UUID?) throws -> [SearchRun] {
+        let filter = id == nil ? "" : "WHERE r.id = ?"
+        return try query("""
             SELECT r.id, r.profile_name, r.path, r.options, r.lower_edge, r.upper_edge, r.core_version, r.started_at,
                    r.seconds, r.status, r.git_revision, r.kind, s.name,
                    r.workers, r.range_size, r.selection, r.add_ons, r.build, r.host_model, r.host_cores, r.os_version
-            FROM runs r JOIN series s ON r.series_id = s.id ORDER BY r.started_at, r.rowid
-            """) { row in
+            FROM runs r JOIN series s ON r.series_id = s.id \(filter) ORDER BY r.started_at, r.rowid
+            """, id.map { [.text($0.uuidString)] } ?? []) { row in
             guard let id = UUID(uuidString: row.text(0)), let started = try? Date(row.text(7), strategy: .iso8601),
                   let status = SearchRunStatus(rawValue: row.text(9)) else {
                 throw EulerCore.StoreError.inconsistent("Lauf \(row.text(0))")
@@ -660,16 +665,15 @@ extension SQLiteStore {
 
     /// Schreibt genau einen Endstatus. Nach erfolgreichem Schreiben gilt dieser auch bei spätem Stop.
     func complete(_ run: SearchRun, seconds: Double, failure: (any Error)?) throws -> SearchRun {
-        var result = run
-        result.seconds = seconds
-        result.status = failure.map { $0 is CancellationError ? .cancelled : .failed } ?? .finished
+        let status: SearchRunStatus = failure.map { $0 is CancellationError ? .cancelled : .failed } ?? .finished
         do {
-            try finish(run: run.id, seconds: seconds, status: result.status)
+            try finish(run: run.id, seconds: seconds, status: status)
         } catch {
             guard let failure else { throw error }
             throw CompletionError(cause: failure, completion: error)
         }
         if let failure { throw failure }
-        return result
+        guard let stored = try runs(id: run.id).first else { throw EulerCore.StoreError.unknownRun(run.id) }
+        return stored
     }
 }

@@ -357,7 +357,7 @@ func isolatedTransaction(commit: Bool) throws {
     do {
         try store.transaction {
             try store.finish(run: run.id, seconds: 1, status: .finished)
-            DispatchQueue.global().async {
+            Thread.detachNewThread {
                 defer { finished.signal() }
                 started.signal()
                 let status = try? store.runs().first?.status
