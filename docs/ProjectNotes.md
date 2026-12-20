@@ -47,8 +47,6 @@ aber die Anordnung.
   Export und die von `CheckForm` mitgenutzten Felder (`SearchPathSection`,
   `ParallelismFields`, `CalibrationFields`, `SettingsGrid`). Vorschlag: nach
   Aufgabe in Dateien teilen, bevor M2 und M3 die Laufsteuerung erweitern.
-- `Sources/GUI/EulerZiegelApp/` hat 18 Dateien ohne Unterordner. Vorschlag:
-  nach Fachlichkeit gliedern, etwa Scan, Prüfung, Ablage und Gemeinsam.
 - Die README hat 832 Zeilen, davon GUI 270, Profilformat 108, CLI 114 und
   Core-Schnittstelle 86. Vorschlag: README für Zweck, Schnellstart und
   Quellstruktur. Profilformat und Core-Schnittstelle als eigene Referenz

@@ -100,11 +100,11 @@
 		A1242026101900000000E012 /* Exceptions for "GUI" folder in "EulerZiegelCoreTests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				EulerZiegelApp/CalibrationSession.swift,
-				EulerZiegelApp/CheckViewModel.swift,
-				EulerZiegelApp/EdgeRangeEditor.swift,
-				EulerZiegelApp/ScanViewModel.swift,
-				EulerZiegelApp/StoreViewModel.swift,
+				EulerZiegelApp/Check/CheckViewModel.swift,
+				EulerZiegelApp/Scan/ScanViewModel.swift,
+				EulerZiegelApp/Shared/CalibrationSession.swift,
+				EulerZiegelApp/Shared/EdgeRangeEditor.swift,
+				EulerZiegelApp/Store/StoreViewModel.swift,
 			);
 			target = 9F0F11C2307D61800086ED38 /* EulerZiegelCoreTests */;
 		};

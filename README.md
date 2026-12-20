@@ -680,7 +680,11 @@ Sources/
 │   ├── AddOns/  Add-ons und AddOns.RuntimeHooks
 │   └── Math/    Gemeinsame Zahlentheorie: LegPair, Side, MathHelpers, SegmentedFactorSieve
 ├── CLI/        Kommandozeilenbedienung
-├── GUI/        SwiftUI-Oberfläche und Ansichtsmodell
+├── GUI/EulerZiegelApp/  SwiftUI-Oberfläche und Ansichtsmodelle
+│   ├── Scan/    Suchlauf: Ansicht und ScanViewModel
+│   ├── Check/   Bestandsprüfung: Formular, Ergebnistabelle und CheckViewModel
+│   ├── Store/   Ablage: Reihen, Läufe, Ziegel, Statistik und Vorschau-Ablage
+│   └── Shared/  Gemeinsame Ansichten, Kantenbereich und Kalibrierung
 ├── Configuration/  Gemeinsame JSON-Profile und Darstellungshilfen für CLI und GUI
 └── Storage/        SQLite-Ergebnisablage, Laufdaten und gespeicherte Such-/Prüfläufe
 Tests/
