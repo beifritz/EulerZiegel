@@ -35,7 +35,7 @@ struct CoreActivityView: View {
             }
             Divider()
             HStack {
-                Text(checkProgress == nil ? "Bereiche" : "Geprüfte Bereiche").fixedSize()
+                Text(checkProgress == nil ? "Pakete" : "Geprüfte Bereiche").fixedSize()
                 if let counts = checkProgress ?? snapshot.map({ (completed: $0.completedRanges, total: $0.totalRanges) }) {
                     RangeDots(completed: counts.completed, active: isRunning ? activeCount : 0, total: counts.total)
                     Text("\(counts.completed) / \(counts.total)")

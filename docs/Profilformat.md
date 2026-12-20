@@ -99,7 +99,7 @@ Versionsprüfung oder automatische Übersetzung früherer Profilformate.
 Die CLI-Profile haben jeweils einen klaren Zweck: `CLI-Debug/Golden.json` prüft
 Euklid direkt bis 1.000, `CLI-Debug/Parallel.json` den parallelen SidePairs-Lauf.
 `CLI-Release/Benchmark.json` misst SidePairs bis 10.000.000 mit 100 Workern und
-Bereichsgröße 100.000. `CLI-Release/Compare.json` nutzt Brute Force direkt bis
+Paketgröße 100.000. `CLI-Release/Compare.json` nutzt Brute Force direkt bis
 1.000 und ist bei gleichem Bereich und gleicher Parallelisierung im Ergebnis mit
 Golden vergleichbar. Laufzeiten nur mit Release-Builds vergleichen; die Profile unter
 `CLI-Debug` dienen der Prüfung, nicht der Messung.

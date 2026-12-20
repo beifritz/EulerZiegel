@@ -12,10 +12,10 @@ struct StoreView<Content: View>: View {
         VStack(spacing: 16) {
             Text(title).font(.title).frame(maxWidth: .infinity, alignment: .leading)
             if viewModel.isLoading {
-                ProgressView("Datenbank wird gelesen …")
+                ProgressView("Ablage wird gelesen …")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if viewModel.store == nil {
-                ContentUnavailableView("Keine Datenbank geöffnet", systemImage: "externaldrive",
+                ContentUnavailableView("Keine Ablage geöffnet", systemImage: "externaldrive",
                                        description: Text("Öffne eine Datenbank in der Seitenleiste oder lege dort eine neue an."))
             } else {
                 content()
@@ -34,7 +34,7 @@ struct StoreControls: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Divider()
-            Text("Datenbank").font(.headline)
+            Text("Ablage").font(.headline)
             if let url = viewModel.storeURL {
                 Text(url.lastPathComponent)
                     .lineLimit(1)
@@ -74,7 +74,7 @@ struct StoreControls: View {
                 viewModel.errorMessage = error.localizedDescription
             }
         }
-        .alert("Datenbankfehler", isPresented: Binding(
+        .alert("Ablagefehler", isPresented: Binding(
             get: { viewModel.errorMessage != nil },
             set: { if !$0 { viewModel.errorMessage = nil } }
         )) {

@@ -55,7 +55,7 @@ private actor CLIProgress {
             } else {
                 parts.append("Vorbereitung")
             }
-            parts.append("Bereiche \(phase.completedRanges)/\(phase.totalRanges)")
+            parts.append("Pakete \(phase.completedRanges)/\(phase.totalRanges)")
         } else {
             parts.append("Vorbereitung")
         }
@@ -145,9 +145,9 @@ private func writeSettings(_ options: CLIOptions, effective: EulerCore.Configura
     let tuned = options.tuned ? " (--tune)" : ""
     if let effective {
         writeOutput("Lauf: größte Kante \(rangeText(effective.edges)) | Worker: \(effective.workers.formatted(.number))"
-            + " | Bereichsgröße: \(effective.rangeSize.formatted(.number))\(tuned)\n")
+            + " | Paketgröße: \(effective.rangeSize.formatted(.number))\(tuned)\n")
     } else {
-        writeOutput("Lauf: größte Kante \(edges)\(minEdge) | Worker: \(profile.run.workers.formatted(.number)) | Bereichsgröße: \(profile.run.rangeSize.formatted(.number))\(tuned)\n")
+        writeOutput("Lauf: größte Kante \(edges)\(minEdge) | Worker: \(profile.run.workers.formatted(.number)) | Paketgröße: \(profile.run.rangeSize.formatted(.number))\(tuned)\n")
     }
     writeOutput("Add-ons: \(onOff(profile.addOns.enabled))\n"
         + "  allgemein: \(AddOnCatalog.summary(AddOnCatalog.general, in: profile.addOns))\n"
@@ -180,7 +180,7 @@ private let usage = """
       Lauf:                 --ranges <von>-<bis>,… (Bereiche der größten Kante a, z. B. 1-1000000)
                             --min-edge <Int> (kleinste Kante c, Standard 1; bildet eine eigene Reihe)
                             --workers <Int>  --range-size <Int>
-                            --tune (Worker und Bereichsgröße aus Bereichen und Prozessorkernen vorschlagen;
+                            --tune (Worker und Paketgröße aus Bereichen und Prozessorkernen vorschlagen;
                             ausdrücklich angegebene Werte haben Vorrang)
       Ablage:               --store [<Datei.sqlite>] (primitive Ziegel ablegen, nur fehlende Bereiche rechnen;
                             ohne Pfad die zentrale Datenbank ~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite bzw. $\(StoreLocation.environmentKey))

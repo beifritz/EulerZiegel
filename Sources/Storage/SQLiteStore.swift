@@ -370,7 +370,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             }
             guard try scalar("SELECT end_edge FROM ranges WHERE series_id = ? AND start_edge = ?",
                              [.int(series), .int(check.edges.lowerBound)]) == check.edges.upperBound else {
-                throw EulerCore.StoreError.inconsistent("Prüfbereich \(check.edges) ist kein abgelegter Bereich")
+                throw EulerCore.StoreError.inconsistent("Geprüfter Bereich \(check.edges) ist kein abgelegter Bereich")
             }
             try execute("""
                 INSERT INTO checks (run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds)

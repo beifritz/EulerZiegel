@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Sichtbare Begriffe vereinheitlicht: `rangeSize` heißt in GUI, CLI und README „Paketgröße“, der Fortschritt zählt „Pakete“, die GUI spricht von der „Ablage“ statt „Datenbank“ (Dateibefehle ausgenommen), „Prüfbereich“ wird zu „Bereich“. Das Glossar ergänzt Paketgröße, Bestand, Kalibrierung, Ablage und die Kurzform „Reihe“. Die Core-Fehlermeldung „Workerzahl und Bereichsgröße …“ bleibt bis zur nächsten Core-Version.
 - [VI] README gestrafft (832 → 601 Zeilen): Profilformat nach `docs/Profilformat.md`, Suchwege, Vertrag des Core und asynchrone Schnittstelle nach `docs/CoreSchnittstelle.md`. Inhalt unverändert übernommen, Links angepasst, beide Dateien im Doku-Kanon von `AGENTS.md`.
 - [VI] `ScanView.swift` geteilt: Die mit `CheckForm` gemeinsamen Felder liegen in `Shared/RunSettingsFields.swift`, der Profileditor in `Scan/ProfileEditor.swift`. Code unverändert verschoben. `ProfileExport` (7 Zeilen) bleibt bei `ScanView`, eine eigene Datei lohnt nicht.
 - [VI] GUI-Dateien nach Fachlichkeit in `Scan`, `Check`, `Store` und `Shared` gegliedert. Testtarget-Ausnahmen und `build.sh` des Workerzeit-Versuchs angepasst, 553 Tests grün.

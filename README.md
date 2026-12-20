@@ -80,7 +80,7 @@ eulerziegel --ranges 1-1000 --algo brute-force --mode direct --option parity=on 
 eulerziegel --ranges 1-1000 --algo gaussian --mode direct --option masks=all
 ```
 
-Standard: `--algo gaussian --mode direct`, alle Optionen auf Standard, ein Worker, Bereichsgröße 100.000 und CLI-Suchbereich `1...100`. Ohne `--mode`
+Standard: `--algo gaussian --mode direct`, alle Optionen auf Standard, ein Worker, Paketgröße 100.000 und CLI-Suchbereich `1...100`. Ohne `--mode`
 gilt der bevorzugte (schnellste) Weg des Verfahrens: Euklid und Brute Force `side-pairs`,
 Gauß `direct`; die GUI wählt ihn beim Wechsel des Algorithmus. `--capabilities` markiert
 ihn mit „(bevorzugt)“.
@@ -154,8 +154,8 @@ danach einen Endblock mit dem Ergebnis (Ziegelzahl, Tripel, Filter, Dauer, bei A
 Bestand und Rechenzeit der Bereiche) und der sortierten, nummerierten Ziegelliste:
 ohne `--all` die ersten und letzten drei Ziegel, mit `--all` alle. Beim Prüflauf
 zeigt die Zeile „Lauf“ die tatsächlich geprüften Bereiche und die angepasste
-Bereichsgröße. Fortschritt, Ziegelzahl und Laufzeit stehen auf stderr und werden etwa
-sekündlich als kompakte Zeile ausgegeben, z. B. `Suche 38 % | Bereiche 21/60 | Ziegel 959 | 3,009s`;
+Paketgröße. Fortschritt, Ziegelzahl und Laufzeit stehen auf stderr und werden etwa
+sekündlich als kompakte Zeile ausgegeben, z. B. `Suche 38 % | Pakete 21/60 | Ziegel 959 | 3,009s`;
 jede Zeile zeigt die gerade aktive Phase. Beim Scan zeigt ein Balken aus `#` und `-` den
 gesamten Suchfortschritt im freien Platz der Terminalzeile. Bei umgeleitetem stderr
 entfällt der Balken. Prozentwerte berücksichtigen auch angefangene Pakete. Die Zeile „Dauer“ im Endblock nennt
@@ -196,7 +196,7 @@ gespeicherten Laufzeit. Das Auslaufen zählt zur aktiven Zeit.
 Bei genügend Breite stehen die Profilkarten nebeneinander. Die Auswahl eines
 Ziegels zeigt seine Details rechts neben der Tabelle.
 
-Unten in der Seitenleiste zeigt „Datenbank“ die aktive Datei an. „Öffnen…“
+Unten in der Seitenleiste zeigt „Ablage“ die aktive Datenbankdatei an. „Öffnen…“
 lädt eine vorhandene `.sqlite`-Datei. „Neu…“ legt eine leere Datenbank unter
 einem freien Dateinamen an. „Schließen“ gibt die Ablage frei und entfernt
 ihre Daten aus der Anzeige. Die Datei bleibt erhalten. Während des Ladens
@@ -274,7 +274,7 @@ Start, Profil, Reihe, Bereich, Dauer in Minuten und Sekunden, Status und Art.
 Die Symbole bedeuten abgeschlossen (✓), abgebrochen (⚠), fehlgeschlagen (✗)
 und laufend (…). Eine fehlende Dauer erscheint als „–“. Nach Auswahl einer
 Zeile lassen sich die Laufdetails unter der Tabelle lesen und kopieren. Sie zeigen
-zusätzlich Worker, Bereichsgröße, geplante Auswahl, Add-ons, Rechner (Build, Mac-Modell,
+zusätzlich Worker, Paketgröße, geplante Auswahl, Add-ons, Rechner (Build, Mac-Modell,
 Kerne, macOS) und die Rechenzeit der Bereiche (Anzahl, Summe, längster); bei Läufen vor
 Schemaversion 4 erscheinen diese Angaben als „unbekannt“.
 
@@ -283,12 +283,12 @@ sortiert die gesamte Reihe numerisch. Jede Seite zeigt bis zu 1.000 Ziegel.
 Die Auswahl einer Zeile öffnet dieselben Ziegeldetails wie bei einem Scan.
 
 „DB-Stats“ zeigt Pfad, Schemaversion, Reihen, verschiedene primitive Ziegel,
-Läufe, Prüfläufe und übereinstimmende Prüfbereiche. Jeder Ziegel zählt insgesamt
+Läufe, Prüfläufe und übereinstimmende Bereiche. Jeder Ziegel zählt insgesamt
 einmal, jeder bestätigte Bereich einmal je Reihe. „Neu laden“ aktualisiert
 den Bestand der geöffneten Datenbank.
 
 Die Datenbank bleibt beim Wechsel zu „Scan“ geöffnet. Unter „Lauf“ lässt sich
-„In Datenbank ablegen“ für diese Datei einschalten. Ohne geöffneten Bestand
+„In Ablage speichern“ für diese Datei einschalten. Ohne geöffneten Bestand
 bleibt der Schalter deaktiviert. Beim Start der App, nach dem Laden eines Profils
 und beim Wechsel der Datenbank ist er ausgeschaltet. Das JSON-Profil enthält
 diese Einstellung nicht.
@@ -300,13 +300,13 @@ Bereiche. Nach dem Lauf aktualisiert die App die Datenbankansichten automatisch.
 Ohne Ablage wird die gesamte Auswahl unabhängig vom Bestand berechnet.
 
 Profilname, Bereiche, Workerzahl,
-Bereichsgröße, Algorithmus und Ausführung (Direkt/SidePairs) sind editierbar.
+Paketgröße, Algorithmus und Ausführung (Direkt/SidePairs) sind editierbar.
 Unter „Lauf“ entspricht „Kleinste Kante ab (c)“ der CLI-Option `--min-edge`.
 Der Wert gilt für alle Bereiche, liegt zwischen 1 und dem ersten Bereichsstart
 und wird im Profil gespeichert. Eine andere Untergrenze ergibt eine eigene
 Ergebnisreihe. Die Bereiche der größten Kante bleiben beim Ändern erhalten.
 
-„Automatisch abstimmen“ aktualisiert Worker und Bereichsgröße bei Änderungen
+„Automatisch abstimmen“ aktualisiert Worker und Paketgröße bei Änderungen
 der Auswahl und sperrt beide Eingaben, bis die Automatik ausgeschaltet wird.
 Der Schalter gilt für den jeweiligen Dialog bzw. die Scan-Sitzung. Im JSON
 stehen die Zahlenwerte. Bei gespeicherten Scans wird beim Start nochmals für
@@ -337,12 +337,12 @@ eine Messung passt. Ein Wechsel der Zielzeit je Suchweg nutzt dieselbe Messung.
 Die CLI verwendet die Grundregel ohne Messung.
 
 Der Abschnitt „Bereiche (größte Kante)“ listet die Bereiche des Profils; „Bereich
-hinzufügen“ legt einen neuen hinter dem letzten an (eine Bereichsgröße lang),
+hinzufügen“ legt einen neuen hinter dem letzten an (eine Paketgröße lang),
 „Entfernen“ löscht den gewählten. Für den gewählten Bereich stellt ein logarithmischer
 Regler (1 … größte zulässige Kante) mit zwei Schiebern Start und Ende ein; Felder für
 Start und Ende und ein Textfeld im `--ranges`-Format stehen daneben. Das Raster ist
 umschaltbar: „frei“, „1-2-5“ (runde Werte je Dekade plus größtmögliche Kante, mehr Platz für große Kanten)
-oder „Bereichsgröße“ (logarithmisch nach Blöcken, Start
+oder „Paketgröße“ (logarithmisch nach Blöcken, Start
 `k·n + 1`, Ende `k·n`); es ist Sitzungszustand und nicht Teil des Profils.
 Add-ons, Fortschrittserfassung und Tripelzählung lassen sich im Profil ein- und
 ausschalten; bei ausgeschalteten Add-ons bleiben die Einzeleinstellungen erhalten.
@@ -359,10 +359,10 @@ Mit „Tripelzahl erfassen“ zeigt der Statusbereich die aufsummierte Tripelzah
 Die Laufzeit bleibt sichtbar.
 Zahlenfelder verwenden die regionale Formatierung von SwiftUI und übernehmen gültige
 Eingaben bei Abschluss der Bearbeitung. Ungültiger Text übernimmt keinen neuen Zahlenwert.
-Workerzahl und Bereichsgröße bleiben beim Algorithmus- und Moduswechsel erhalten.
+Workerzahl und Paketgröße bleiben beim Algorithmus- und Moduswechsel erhalten.
 
 **Profil laden…** und **Profil speichern…** verwenden dasselbe JSON-Format wie
-die CLI. Workerzahl und Bereichsgröße müssen positive ganze Zahlen sein und bleiben beim
+die CLI. Workerzahl und Paketgröße müssen positive ganze Zahlen sein und bleiben beim
 Laden/Speichern erhalten. Ladefehler erhalten die bisherigen Werte.
 
 **Scan** startet die Suche; abgeschlossene Bereiche erscheinen gebündelt und
@@ -536,7 +536,7 @@ früheren Einzelablage (Schema 1 und 2) werden abgelehnt und neu gerechnet:
 | `check_differences(check_id, a, b, c, kind)` | vom Prüfer zusätzlich gefunden (`missing`) bzw. nur im Bestand (`extra`) |
 
 Schemaversion 3 wird beim Öffnen auf 4 migriert; die neuen Spalten bleiben bei älteren
-Läufen NULL (unbekannt). Jeder Bereich bzw. Prüfbereich wird in einer Transaktion geschrieben. Im WAL-Modus
+Läufen NULL (unbekannt). Jeder Bereich und jedes Prüfergebnis wird in einer Transaktion geschrieben. Im WAL-Modus
 können Datenbankbetrachter während eines Laufs lesen. Beim Öffnen prüft die Ablage
 Kennung und Schemaversion, Reihennamen, Läufe passend zu ihrer Reihe, überlappende
 Bereiche je Reihe, Funde außerhalb ihres Bereichs, Prüfungen passend zu Bereich und

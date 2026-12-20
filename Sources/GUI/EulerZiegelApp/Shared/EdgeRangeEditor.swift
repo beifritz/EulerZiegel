@@ -14,7 +14,7 @@ enum EdgeRaster: Hashable, CaseIterable {
         switch self {
         case .free: "frei"
         case .decades: "1-2-5"
-        case .rangeSize: "Bereichsgröße"
+        case .rangeSize: "Paketgröße"
         }
     }
 }
@@ -246,7 +246,7 @@ struct EdgeRangeEditor: View {
                 LogRangeSlider(range: $ranges[selection], raster: raster, rangeSize: rangeSize, numbers: available)
             }
             if raster == .rangeSize && ranges[selection].end <= rangeSize {
-                Text("Im ersten Block ist nur Start 1 möglich. Für andere Werte „frei“ wählen oder die Bereichsgröße verkleinern.")
+                Text("Im ersten Block ist nur Start 1 möglich. Für andere Werte „frei“ wählen oder die Paketgröße verkleinern.")
                     .foregroundStyle(.secondary)
             }
             if let available, available.contains(ranges[selection].start),
@@ -350,7 +350,7 @@ struct EdgeRangeEditor: View {
     .frame(width: 560, height: 520)
 }
 
-#Preview("Prüfbereiche mit Lücke") {
+#Preview("Geprüfte Bereiche mit Lücke") {
     @Previewable @State var ranges = [RunProfile.EdgeRange(start: 2, end: 3)]
     Form {
         Section("Prüfauswahl nach Bereichsnummer") {

@@ -93,7 +93,7 @@ struct RunsListView: View {
                 Divider()
                 if let execution = run.execution {
                     LabeledContent("Worker", value: execution.workers.formatted(.number))
-                    LabeledContent("Bereichsgröße", value: execution.rangeSize.formatted(.number))
+                    LabeledContent("Paketgröße", value: execution.rangeSize.formatted(.number))
                     LabeledContent("Auswahl", value: execution.selectionText)
                     LabeledContent("Add-ons", value: execution.addOns)
                 } else {
@@ -121,7 +121,7 @@ private extension SearchRun {
     }
 }
 
-#Preview("Läufe ohne Datenbank") {
+#Preview("Läufe ohne Ablage") {
     RunsListView(viewModel: StoreViewModel())
         .frame(width: 800, height: 500)
 }

@@ -30,7 +30,7 @@ func groupedIntegerInput() throws {
     }
 }
 
-@Test("--tune schlägt Worker und Bereichsgröße vor, ausdrückliche Werte haben Vorrang")
+@Test("--tune schlägt Worker und Paketgröße vor, ausdrückliche Werte haben Vorrang")
 func cliTune() throws {
     let tuned = try CLIOptions.parse(["--ranges", "1-5000000", "--tune"], processors: 10)
     #expect(tuned.tuned && tuned.profile.run.workers == 10 && tuned.profile.run.rangeSize == 100_000)

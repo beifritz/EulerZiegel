@@ -111,7 +111,7 @@ struct SearchRun: Sendable, Codable, Equatable, Identifiable {
 
         /// Kurztext für CLI und GUI, z. B. `Worker 2 | Bereichsgröße 500 | Add-ons cancellation`.
         var summary: String {
-            "Worker \(workers.formatted(.number)) | Bereichsgröße \(rangeSize.formatted(.number)) | Add-ons \(addOns)"
+            "Worker \(workers.formatted(.number)) | Paketgröße \(rangeSize.formatted(.number)) | Add-ons \(addOns)"
         }
 
         /// Auswahl als lesbarer Text, z. B. `1–500, 1.001–2.000`.

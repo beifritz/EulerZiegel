@@ -51,7 +51,7 @@ struct SeriesListView: View {
 
 extension SQLiteStore.Series: Identifiable {}
 
-#Preview("Reihen ohne Datenbank") {
+#Preview("Reihen ohne Ablage") {
     SeriesListView(viewModel: StoreViewModel(), scan: ScanViewModel()) { _ in }
         .frame(width: 800, height: 500)
 }

@@ -299,7 +299,7 @@ struct StoredCheckTests {
         #expect(!other.isSelfCheck)
     }
 
-    @Test("Unbekannte Reihe, abweichende Untergrenze und fremder Prüfbereich werden abgelehnt")
+    @Test("Unbekannte Reihe, abweichende Untergrenze und fremder Bereich werden abgelehnt")
     func rejects() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
@@ -359,7 +359,7 @@ struct StoredCheckTests {
             runs.append(try #require(try await stored.run(profileName: "Messung", addOns: .init()) { #expect($0.isMatch) }))
         }
         #expect(runs.map { $0.execution?.workers } == [1, 2])
-        // Die Bereichsgröße ist die des Prüfers (Standard), nicht die der abgelegten Bereiche.
+        // Die Paketgröße ist die des Prüfers (Standard), nicht die der abgelegten Bereiche.
         #expect(runs.map { $0.execution?.rangeSize } == [EulerCore.Configuration.defaultRangeSize, EulerCore.Configuration.defaultRangeSize])
         #expect(try runs.map { try store.rangeTimes(run: $0.id)?.count } == [5, 5])
     }

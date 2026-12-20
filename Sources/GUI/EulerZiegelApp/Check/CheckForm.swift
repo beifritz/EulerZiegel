@@ -39,7 +39,7 @@ private struct CheckForm: View {
                 LabeledContent("Reihe", value: series.name)
                 LabeledContent("Kleinste Kante ab (c)", value: series.lowerEdge.formatted())
                 if let size = viewModel.storedSize {
-                    LabeledContent("Bereichsgröße") {
+                    LabeledContent("Paketgröße") {
                         if size.lowerBound == size.upperBound {
                             Text("\(size.lowerBound) Kanten")
                         } else {

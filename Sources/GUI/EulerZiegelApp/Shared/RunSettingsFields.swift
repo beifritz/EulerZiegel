@@ -51,7 +51,7 @@ struct SearchPathSection: View {
 struct ParallelismFields: View {
     @Binding var run: RunProfile.Run
     @Binding var automaticTuning: Bool
-    var sizeLabel: LocalizedStringKey = "Bereichsgröße"
+    var sizeLabel: LocalizedStringKey = "Paketgröße"
 
     var body: some View {
         Toggle("Automatisch abstimmen", isOn: $automaticTuning)

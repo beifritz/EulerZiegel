@@ -13,7 +13,7 @@ Die Seitenpaarsuchen teilen die `SidePairTable`: Je Verfahren erzeugt der Suchwe
 Paare, `SidePairTable.add` trägt sie getrennt nach ungeraden und geraden Partnern ein und
 prüft beim Eintragen nur gegen die Partner, mit denen genau eine Kante ungerade ist.
 Dabei legt jeder aktive Bereich für jede mögliche größte Kante eine Array-Zeile
-an; große Bereichsgrößen und viele Worker können entsprechend viel Speicher belegen.
+an; große Paketgrößen und viele Worker können entsprechend viel Speicher belegen.
 Die Vorbereitung erfolgt beim Start der Batch-Folge; die Suchwege werden nicht
 vorab ausgeführt. `batches` liefert die Ergebnisse bereichsweise.
 
@@ -28,7 +28,7 @@ und Speicherung liegen außerhalb.
 
 | Richtung | Inhalt |
 | --- | --- |
-| Eingang | `EulerCore.Configuration` (Kantengrenzen, Auswahl, Suchweg, Optionen, Worker, Bereichsgröße) und `EulerCore.AddOns` |
+| Eingang | `EulerCore.Configuration` (Kantengrenzen, Auswahl, Suchweg, Optionen, Worker, Paketgröße) und `EulerCore.AddOns` |
 | Ergebnis | `EulerCore.batches`: je Bereich primitive `Brick` (a > b > c), optional Tripelzahl und Filterzähler als Rohzahlen, Suchvertrag |
 | Laufzeit | `EulerCore.Progress.Snapshot`: Anteile, Bereichszahlen, Dauern |
 | Beschreibung | `EulerCore.Path.all`: Kennung, Optionsachsen, Add-ons, Fähigkeiten, Kurzbeschreibung, Phasennamen und Filterzählergruppen |
@@ -48,7 +48,7 @@ sicherstellen. Seitentabellen und der direkte Euklid-Graph nutzen `Side`.
 Die Aliase prüfen keine Werte; Indizes und Zähler bleiben `Int`. Der aktuelle
 Suchbereich und die Konvertierung von `maximumEdge` setzen ein mindestens 64 Bit
 breites `Int` voraus. Bei einem Wechsel des Grundtyps müssen insbesondere
-Bereichsgrößen, Indizes, Umrechnungen und Überlaufgrenzen erneut geprüft werden.
+Paketgrößen, Indizes, Umrechnungen und Überlaufgrenzen erneut geprüft werden.
 `CoreGlobal.swift` bündelt die interne Kantengrenze und den gemeinsamen Vertrag;
 `EulerCore.maximumEdge` stellt dieselbe Grenze öffentlich bereit. Die Konfiguration
 validiert Eingaben einmal. Interne Aufrufer gewährleisten ihre Voraussetzungen;
@@ -84,7 +84,7 @@ eines Bereichs auf Abbruch. `filterStatistics` liefert bei Brute Force, Gauß un
 Der Hauptschalter deaktiviert alle Zusatzleistungen. Jeder Batch trägt den
 Suchvertrag des Laufs (`EulerCore.Contract`: Suchweg, vollständige Optionen,
 Kantengrenzen, Core-Version; `Codable`), die Grundlage für Herkunft und
-Vollständigkeit gespeicherter Ergebnisse. Workerzahl, Bereichsgröße und Add-ons
+Vollständigkeit gespeicherter Ergebnisse. Workerzahl, Paketgröße und Add-ons
 gehören nicht dazu, weil sie keine Ergebnisse ändern.
 Mehrere Worker müssen nicht aufeinander warten. Die Folge beginnt
 ihre Arbeit beim Erstellen und unterstützt kooperativen Task-Abbruch.
@@ -126,7 +126,7 @@ Aufrufer eingeführt; unterschiedliche Suchverträge bleiben getrennt.
 Die öffentliche Suche umfasst `EulerCore.batches`, `EulerCore.forEachBatch` und
 `EulerCore.maximumEdge`. Dazu kommen die Typen für Konfiguration, Algorithmus,
 Modus, Suchweg (`EulerCore.Path`, Optionen), Suchvertrag, Fehler, Suchergebnis und `Brick`.
-Workerzahl und Bereichsgröße sind über `configuration.workers` und
+Workerzahl und Paketgröße sind über `configuration.workers` und
 `configuration.rangeSize` lesbar; die separate `RangeConfiguration` bleibt intern.
 Die früheren synchronen Fassaden (`runScan`, `runScanWithCounts`,
 `runBruteForceScan`, `generateTriplets`), `isSameParity` und `BrickSearchStrategy`
