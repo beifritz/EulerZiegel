@@ -405,9 +405,10 @@ struct CLIController {
                 let run = try await stored.run(profileName: options.profile.name, addOns: addOns) { batch in
                     await progress.accept(batch)
                 }
-                let series = stored.configuration.contract.series
-                let total = try stored.store.bricks(series: series).count
-                let ranges = try stored.store.ranges(series: series).count
+                // Zählwerte aus SQL, ohne Ziegel und Bereiche der Reihe zu laden.
+                let series = try stored.store.series(stored.configuration.contract.series)
+                let total = series?.bricks ?? 0
+                let ranges = series?.ranges ?? 0
                 let footer = ["Ablage: \(total.formatted(.number)) primitive Ziegel in \(ranges.formatted(.number)) Bereichen der Reihe"]
                 return footer + (run.flatMap { rangeTimesLine($0, store: stored.store) }.map { [$0] } ?? [])
             }

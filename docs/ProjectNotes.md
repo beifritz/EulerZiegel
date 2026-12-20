@@ -53,6 +53,10 @@ aber die Anordnung.
   Core-Schnittstelle 86. Vorschlag: README für Zweck, Schnellstart und
   Quellstruktur. Profilformat und Core-Schnittstelle als eigene Referenz
   unter `docs/`.
+- Arbeit, die SQL leisten kann: Die meisten Zählungen und Prüfungen laufen
+  bereits in SQL. Die CLI-Fußzeile zählt jetzt per SQL, statt alle Ziegel
+  und Bereiche zu laden. Die umgekehrte Laufreihenfolge in der GUI bleibt in
+  Swift, ein `DESC`-Parameter wäre mehr Code als ein `reversed()`.
 
 **Prüfung**
 
@@ -82,6 +86,12 @@ Fehlerfälle im [Architekturcheck](Architekturcheck.md).
    `Storage` übernehmen, gemeinsam für `StoredSearch` und `StoredCheck`.
    Die Pufferfälle des Versuchs und eine langsame Ablage mit echter
    Wartezeit als Tests mit Swift Testing abbilden.
+   Option [VI]: Benachbarte Bereiche desselben Laufs beim Einfügen in SQL
+   verlängern, statt sie im Puffer zu vereinigen. Die Frist bleibt im Puffer.
+   Option [VI]: Regeln wie Überlappung, Funde im Bereich und Reihenname als
+   Trigger, `CHECK` oder berechnete Spalte ins Schema legen. Das erleichtert
+   eine spätere MariaDB-Umsetzung. Die Ziegel-Validierung beim Öffnen nur noch
+   auf Anforderung ausführen, neue Ziegel prüft `record` weiterhin.
 3. Den b-Fortschritt auf das Originalpaket beziehen und im App-Fenster
    während einer einzelnen langen Kante prüfen.
 4. Ruhezustand und App Nap während eines Laufs verhindern. Läufe, die nach
