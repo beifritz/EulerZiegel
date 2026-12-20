@@ -1,6 +1,6 @@
 # Ergebnisablage – nach Abschluss oder während des Laufs [VI]
 
-Entwurf. Die Einplanung steht unter [Nächstes](../ProjectNotes.md#nächstes).
+Entwurf. Die Einplanung steht in den [Meilensteinen](../ProjectNotes.md#meilensteine) M2 und M3.
 
 **Ziel**
 
@@ -38,9 +38,12 @@ hinzu, die Ablage bleibt außerhalb des Profils.
 
 Entscheidungen von [VI] am 20.12.2026:
 
-- **Erweitern** setzt denselben Lauf fort. Beispiel: Ein Lauf beginnt bei
-  der kleinsten Kante 100.000 und wird danach ab 10.000 ergänzt. Beim
-  Speichern werden benachbarte Bereiche desselben Laufs zusammengefasst.
+- **Erweitern** setzt denselben Lauf fort. Beispiel: Ein Lauf beginnt mit
+  `minEdge` 100.000 und wird danach mit 10.000 ergänzt. Beim Speichern werden
+  benachbarte Bereiche desselben Laufs zusammengefasst. Offen: `minEdge`
+  ist die kleinste Kante c und bildet heute eine eigene Reihe. Eine kleinere
+  `minEdge` enthält alle Funde der größeren. Zu klären ist, ob nur der
+  Streifen 10.000 ≤ c < 100.000 nachgerechnet und wie er abgelegt wird.
 - **Speichern** übernimmt nur die noch fehlenden Bereiche. Hat ein anderes
   Fenster oder ein CLI-Prozess inzwischen einen Teil abgelegt, bleibt dieser
   unverändert. Das gilt auch beim Erweitern und für alle drei Laufarten.
@@ -52,23 +55,17 @@ Entscheidungen von [VI] am 20.12.2026:
 
 **Vorgehen [CA]**
 
-1. `deliver` in „berechnet“ und „gesichert“ trennen. Die GUI zeigt
-   Berechnetes sofort, `Coverage` zählt nur Gesichertes.
-2. Den Puffer aus dem Versuch nach `Storage` übernehmen und für
-   `StoredSearch` und `StoredCheck` gemeinsam nutzen. Die Schreibregel wird
-   einmal je Lauf gewählt: Frist oder erst nach Entscheidung.
-3. Speichern nach Abschluss gegen den aktuellen Bestand abgleichen und nur
-   fehlende Bereiche schreiben. Erweitern als Fortsetzung desselben Laufs
-   mit zusätzlicher Auswahl umsetzen.
-4. CLI: eine Fortschrittszeile mit Kanten, Treffern, Rate und Restzeit,
-   am Ende eine Zusammenfassung. Funde nicht mehr laufend ausgeben, sondern
-   optional am Ende oder als Export. Für „nach Abschluss“ eine Vorgabe wie
-   `--am-ende speichern|verwerfen` oder nur den Modus „während des Laufs“
-   anbieten. Offen [CA].
-5. GUI: In der Aktivitätsanzeige berechnet und gesichert getrennt zeigen.
-   „Nach Abschluss“ mit deutlichem Hinweis „nicht gesichert“ und
-   Entscheidungsdialog am Ende. „Während des Laufs“ mit dezenter Anzeige
-   wie „zuletzt gesichert vor 8 s“.
+1. Meilenstein M2: Meldungen „berechnet“ und „gesichert“ trennen, den
+   Puffer nach `Storage` übernehmen. Die GUI zeigt Berechnetes sofort,
+   `Coverage` zählt nur Gesichertes. Anzeige „zuletzt gesichert vor 8 s“.
+2. Meilenstein M3: Ein Lauf ohne Ablage verhält sich wie ein ungesichertes
+   Dokument. Hinweis „nicht gesichert“, Sichern mit ⌘S, Nachfrage beim
+   Beenden. Verwerfen heißt nicht speichern. Kein eigener Dialog mit drei Wegen.
+3. Speichern gleicht mit dem aktuellen Bestand ab und schreibt nur fehlende
+   Bereiche. Erweitern setzt denselben Lauf mit zusätzlicher Auswahl fort.
+4. CLI: nur `--store` (während des Laufs) oder ohne Ablage. Kein Modus
+   „nach Abschluss“, keine Rückfrage. Eine Fortschrittszeile mit Kanten,
+   Treffern, Rate und Restzeit, am Ende eine Zusammenfassung.
 
 **Prüfung**
 
