@@ -43,10 +43,6 @@ aber die Anordnung.
 
 - `Brick.multiples` ist öffentlich und nur aus Tests aufgerufen. Vorschlag:
   behalten, die Ablage skalierter Ziegel im Backlog braucht sie.
-- `ScanView.swift` (713 Zeilen) enthält Layout, Profileditor, Laufsteuerung,
-  Export und die von `CheckForm` mitgenutzten Felder (`SearchPathSection`,
-  `ParallelismFields`, `CalibrationFields`, `SettingsGrid`). Vorschlag: nach
-  Aufgabe in Dateien teilen, bevor M2 und M3 die Laufsteuerung erweitern.
 - Die README hat 832 Zeilen, davon GUI 270, Profilformat 108, CLI 114 und
   Core-Schnittstelle 86. Vorschlag: README für Zweck, Schnellstart und
   Quellstruktur. Profilformat und Core-Schnittstelle als eigene Referenz
