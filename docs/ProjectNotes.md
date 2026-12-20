@@ -25,15 +25,13 @@ neue Funktionen hinzukommen. Die Quellstruktur in der README ist der Einstieg.
 
 **Vorgehen**
 
-1. Den Versuch `experiment/workerzeit-pause` als Dokumentation nach `develop`
-   übernehmen und den Branch löschen. Der Produktivcode ändert sich dabei nicht.
-2. Je Bereich der Quellstruktur Dateien und Typen sichten. Kandidaten sind
+1. Je Bereich der Quellstruktur Dateien und Typen sichten. Kandidaten sind
    Code, der nur aus Tests oder Vorschauen erreichbar ist, doppelte Wege und
    Hüllen ohne eigenen Nutzen. Kandidaten mit Beispiel hier sammeln und das
    Entfernen mit [VI] abstimmen.
-3. Die README straffen. Die Bedienung von GUI und CLI kurz halten. Die
+2. Die README straffen. Die Bedienung von GUI und CLI kurz halten. Die
    Quellstruktur nennt je Ordner den Zweck und stimmt mit dem Baum überein.
-4. Die in GUI und CLI sichtbaren Begriffe am Glossar prüfen. Festlegen, was
+3. Die in GUI und CLI sichtbaren Begriffe am Glossar prüfen. Festlegen, was
    der Nutzer sehen muss (Reihe, Bereich, Paket, Takt) und was intern bleibt.
 
 **Prüfung**
