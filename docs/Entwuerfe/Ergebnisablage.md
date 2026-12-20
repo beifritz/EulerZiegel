@@ -33,10 +33,10 @@ hinzu, die Ablage bleibt außerhalb des Profils.
 |---|---|---|
 | Puffer | sammelt den ganzen Lauf, keine Frist | Frist, z. B. 10–60 s |
 | Pause | schreibt nichts | schreibt den Rest |
-| Ende und Stop | Entscheidung: verwerfen, speichern, erweitern | schreibt den Rest |
+| Ende und Stop | speichern, verwerfen oder weiterrechnen (erweitern) | schreibt den Rest |
 | Absturz | alles Ungespeicherte verloren | nur der Rest seit dem letzten Schreiben |
 
-Entscheidungen von [VI] am 20.12.2026:
+Entscheidungen von [VI] am 20.12.2026, Dokumentmodell und CLI bestätigt:
 
 - **Erweitern** setzt denselben Lauf fort. Beispiel: Ein Lauf beginnt mit
   `minEdge` 100.000 und wird danach mit 10.000 ergänzt. Beim Speichern werden
@@ -44,11 +44,16 @@ Entscheidungen von [VI] am 20.12.2026:
   ist die kleinste Kante c und bildet heute eine eigene Reihe. Eine kleinere
   `minEdge` enthält alle Funde der größeren. Zu klären ist, ob nur der
   Streifen 10.000 ≤ c < 100.000 nachgerechnet und wie er abgelegt wird.
+  M3 erweitert nur um a-Bereiche, die `minEdge`-Frage wird später entschieden.
 - **Speichern** übernimmt nur die noch fehlenden Bereiche. Hat ein anderes
   Fenster oder ein CLI-Prozess inzwischen einen Teil abgelegt, bleibt dieser
   unverändert. Das gilt auch beim Erweitern und für alle drei Laufarten.
 - **Pause** schreibt im Modus „nach Abschluss“ nichts. Entschieden wird am Ende.
 - **App beenden** mit ungesichertem Lauf fragt nach.
+- **Laufdaten:** Der Lauf-Eintrag entsteht erst beim Speichern. Verworfene Läufe
+  hinterlassen nichts in der Ablage. Messwerte daraus nur über Forschungslog
+  oder Experiment.
+- **CLI:** nur Ablage während des Laufs (`--store`) oder keine Ablage.
 - **Speicher:** Keine künstliche Obergrenze, die Grenze ist der Arbeitsspeicher.
   Die Ergebnisdaten sind klein. Eine Warnung erscheint nur dort, wo man sie
   intuitiv erwartet.

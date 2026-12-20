@@ -16,7 +16,7 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 
 ## Meilensteine
 
-### M1 – Bestand klären [CA]
+### M1 – Bestand klären [VI]
 
 **Ziel**
 
@@ -41,7 +41,7 @@ neue Funktionen hinzukommen. Die Quellstruktur in der README ist der Einstieg.
 Build und Tests sind grün. Die Quellstruktur der README stimmt mit dem Baum
 überein. Der Umfang von `Sources/` ist nicht gewachsen.
 
-### M2 – Dauerlauf [CA]
+### M2 – Dauerlauf [VI]
 
 **Ziel**
 
@@ -88,11 +88,12 @@ speichern, verwerfen oder weiterrechnen. Details im [Entwurf Ergebnisablage](Ent
 **Vorgehen**
 
 1. Pakete mit Grenzen und Zeiten im Lauf halten. Hinweis „nicht gesichert“,
-   Sichern mit ⌘S und Nachfrage beim Beenden.
+   Sichern mit ⌘S und Nachfrage beim Beenden. Der Lauf-Eintrag entsteht erst
+   beim Speichern.
 2. Beim Speichern nur fehlende Bereiche übernehmen. Die Bedeutung für
    Prüfung und `recheck` vorher festlegen.
-3. Im selben Lauf um weitere a-Bereiche erweitern. Klären, wie sich eine
-   kleinere `minEdge` einordnet, die heute eine eigene Reihe bildet.
+3. Im selben Lauf um weitere a-Bereiche erweitern. Eine kleinere `minEdge`
+   bildet heute eine eigene Reihe und bleibt [offene Frage](Entwuerfe/Ergebnisablage.md).
 
 **Prüfung**
 
@@ -100,12 +101,12 @@ Wie im Entwurf. Verwerfen lässt die Ablage unverändert.
 
 ### Danach [VI]
 
-- [Lange Läufe](Entwuerfe/LangeLaeufe.md): Task-Priorität und CPU-Zeit.
-  Erster Schritt [CA]: `.userInitiated` gegen `.utility` mit zehn Workern
+- [Lange Läufe](Entwuerfe/LangeLaeufe.md) als nächster Meilenstein nach M3:
+  Task-Priorität und CPU-Zeit. Erster Schritt: `.userInitiated` gegen `.utility` mit zehn Workern
   parallel zu einem Xcode-Build.
 - Mehrere Fenster mit eigenen Läufen gegen dieselbe SQLite-Datei. Mit
   „nur fehlende Bereiche speichern“ bleibt der Bestand korrekt, parallele
-  Fenster kosten höchstens doppelte Rechenzeit. [CA]
+  Fenster kosten höchstens doppelte Rechenzeit.
   Später andocken: Reservierungen werden bei der Berechnung der fehlenden
   Bereiche in `StoredSearch` abgezogen.
 - [Paketzeiten](Entwuerfe/Paketzeiten.md): Prognose prüfen, erst danach
@@ -139,7 +140,7 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
 ### GUI
 
 - [Entwurf „Dimensionen“](Entwuerfe/Dimensionen.md) erproben. [VI]
-  Erster Schritt [CA]: Einzelziegel bei 1 mm, Gesamtvolumen, Würfelkante
+  Erster Schritt: Einzelziegel bei 1 mm, Gesamtvolumen, Würfelkante
   und ein Vergleichssatz. Später andocken: als Auswertung je übernommenem
   Paket im `ScanViewModel`, wo auch Filterstatistik und Zählreihen ansetzen.
 - Lücken der bestätigten Abdeckung je Reihe sichtbar machen.

@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Reihenfolge M1 → M2 → M3 → Lange Läufe festgelegt. M3 erweitert nur um a-Bereiche, die Erweiterung einer kleineren `minEdge` bleibt offen. Bei „Sichern nach Abschluss“ entsteht der Lauf-Eintrag erst beim Speichern. Bestätigt: CLI nur mit `--store` oder ohne Ablage, „Dimensionen“ klein starten, mehrere Fenster ohne Reservierung, ANSI-Fortschrittszeile in M2.
 - [VI] Projektnotizen auf Meilensteine umgestellt: M1 Bestand klären, M2 Dauerlauf, M3 Sichern nach Abschluss. Der Backlog folgt der Quellstruktur, neue Ideen kommen zuerst in einen Ideen-Eingang. Lange Läufe und Paketzeiten stehen als Entwürfe unter `docs/Entwuerfe/`.
 - [CA] Verworfener Umfang mit Andockstelle: Reservierungen für mehrere Clients (bei Bedarf in der Berechnung fehlender Bereiche in `StoredSearch`), „Fortschritt auf Anforderung“ als eigenes Vorhaben (später als Option des Liefertakts), Entscheidungsdialog und CLI-Modus für „nach Abschluss“ (ersetzt durch das Dokumentmodell). Die ANSI-Fortschrittszeile der CLI ist Teil von M2.
 - [VI] Ergebnisablage in zwei Modi festgelegt: nach Abschluss (verwerfen, speichern, erweitern) und während des Laufs. Erweitern setzt denselben Lauf fort, Speichern übernimmt nur fehlende Bereiche, Pause schreibt im ersten Modus nichts, Beenden mit ungesichertem Lauf fragt nach. Keine künstliche Speichergrenze. Entwurf unter `docs/Entwuerfe/Ergebnisablage.md`.
