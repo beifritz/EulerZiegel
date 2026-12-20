@@ -4,6 +4,13 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Reihenfolge M1 → M2 → M3 → Lange Läufe festgelegt. M3 erweitert nur um a-Bereiche, die Erweiterung einer kleineren `minEdge` bleibt offen. Bei „Sichern nach Abschluss“ entsteht der Lauf-Eintrag erst beim Speichern. Bestätigt: CLI nur mit `--store` oder ohne Ablage, „Dimensionen“ klein starten, mehrere Fenster ohne Reservierung, ANSI-Fortschrittszeile in M2.
+- [VI] Projektnotizen auf Meilensteine umgestellt: M1 Bestand klären, M2 Dauerlauf, M3 Sichern nach Abschluss. Der Backlog folgt der Quellstruktur, neue Ideen kommen zuerst in einen Ideen-Eingang. Lange Läufe und Paketzeiten stehen als Entwürfe unter `docs/Entwuerfe/`.
+- [CA] Verworfener Umfang mit Andockstelle: Reservierungen für mehrere Clients (bei Bedarf in der Berechnung fehlender Bereiche in `StoredSearch`), „Fortschritt auf Anforderung“ als eigenes Vorhaben (später als Option des Liefertakts), Entscheidungsdialog und CLI-Modus für „nach Abschluss“ (ersetzt durch das Dokumentmodell). Die ANSI-Fortschrittszeile der CLI ist Teil von M2.
+- [VI] Ergebnisablage in zwei Modi festgelegt: nach Abschluss (verwerfen, speichern, erweitern) und während des Laufs. Erweitern setzt denselben Lauf fort, Speichern übernimmt nur fehlende Bereiche, Pause schreibt im ersten Modus nichts, Beenden mit ungesichertem Lauf fragt nach. Keine künstliche Speichergrenze. Entwurf unter `docs/Entwuerfe/Ergebnisablage.md`.
+- Experiment workerzeit-pause: Zeitgesteuerten Schreibpuffer in einer Versuchsfassung von `StoredSearch` erprobt. Geschrieben wird bei Fristablauf, vollem Puffer, bestätigter Pause, Ende, Stop und Fehler. Eine Speicherfrist von 10 s senkte die Bestandsbereiche bei 1–400.000 um den Faktor 10 bis 12, ohne messbaren Laufzeitunterschied.
+- Experiment workerzeit-pause: Langen Taktvergleich mit `versuch --lang` und `lang.py` ergänzt. Fester Abschluss, Einzelkanten, 1 s und 10 s Takt unterschieden sich bei 1–400.000 um höchstens 1,4 %.
+- Experiment workerzeit-pause: Der Taktversuch unterstützt die Pausensteuerung. Jedes Teilstück wird einzeln vergeben, eine Pause greift nach dem nächsten Takt.
 - Projektplanung konsolidiert und die Entwürfe „Dimensionen“ und „Blumenstrauß“ separat verlinkt.
 - [VI] Gemeinsame Laufsteuerung mit drei Fenstern manuell geprüft. Die Bedienung funktioniert wie erwartet.
 - [VI] Den Vergleich von Task-Priorität und CPU-Zeit nach der Workerzeit und vor unabhängigen Fensterläufen eingeplant. Für den Liefertakt bleibt die aktive Laufzeit maßgeblich.

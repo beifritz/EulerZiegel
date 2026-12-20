@@ -2,7 +2,7 @@
 
 Diese Übergabe fasst die Gründe hinter den Entwurfsentscheidungen aus dem
 Projektgespräch bis zum 19.12.2026 zusammen. Sie ist kein Chatarchiv. Für
-den aktuellen Auftrag gilt [Nächstes](ProjectNotes.md#nächstes), für die
+den aktuellen Auftrag gilt der erste offene [Meilenstein](ProjectNotes.md#meilensteine), für die
 Arbeitsweise [AGENTS.md](../AGENTS.md). Den tatsächlich ausgelieferten Stand
 zeigen [Changelog](../CHANGELOG.md) und Git. Ein Versuch unter
 `docs/Experimente/` kann auf `develop` liegen, ohne Teil der App zu sein.

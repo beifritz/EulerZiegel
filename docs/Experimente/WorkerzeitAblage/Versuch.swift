@@ -4,7 +4,7 @@ import SQLite3
 
 @main
 @MainActor
-private enum Versuch {
+enum Versuch {
     static func main() {
         Task {
             let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -14,9 +14,18 @@ private enum Versuch {
                 let args = CommandLine.arguments
                 if args.dropFirst().first == "--puffer" {
                     try await Puffer.test(folder)
+                } else if args.dropFirst().first == "--ablage" {
+                    try await Ablage.test(folder)
+                } else if args.count == 4, args[1] == "--absturz", let mode = EulerCore.Mode(rawValue: args[2]) {
+                    try await Ablage.crash(mode, args[3])
+                } else if args.dropFirst().first == "--lang" {
+                    guard args.count == 7, let n = Int(args[2]), let mode = EulerCore.Mode(rawValue: args[3]),
+                          let to = Int(args[5]), let size = Int(args[6]) else { exit(2) }
+                    try await long(folder, n, mode, args[4] == "db", to, size)
                 } else if args.count == 1 {
                     for mode in [EulerCore.Mode.direct, .sidePairs] {
                         try await check(folder, mode)
+                        if ProcessInfo.processInfo.environment["TICK_MS"] != nil { try await pause(folder, mode) }
                     }
                 } else {
                     guard args.count == 4, let n = Int(args[1]), [4, 10].contains(n),
@@ -61,6 +70,59 @@ private enum Versuch {
         let complete = try StoredSearch(url: url, configuration: config)
         let stored = try db.bricks(series: config.contract.series)
         try await verify(config, complete.remaining == nil, stored, stopped, folder, mode)
+    }
+
+    /// Pause, Fortsetzen und Stop innerhalb eines einzelnen langen Originalpakets.
+    /// Die Pause muss nach dem nächsten Takt greifen und darf keine Lieferung mehr zulassen.
+    static func pause(_ folder: URL, _ mode: EulerCore.Mode) async throws {
+        Measurement.deliveries.withLock { $0.removeAll() }
+        func deliveries() -> Int { Measurement.deliveries.withLock { $0.count } }
+        let url = folder.appendingPathComponent("pause-" + mode.rawValue + ".sqlite")
+        let storage = StoreViewModel()
+        try await storage.open(url: url)
+        guard let db = storage.store else { fatalError() }
+        let model = ScanViewModel()
+        let last = 50_000
+        model.profile = RunProfile(ranges: [.init(start: 1, end: last)], algorithm: .bruteForce,
+                                   mode: mode, workers: 1, rangeSize: last)
+        let config = try model.profile.configuration()
+        model.scan(store: storage)
+        while model.isScanning && deliveries() == 0 { try await Task.sleep(for: .milliseconds(2)) }
+        guard let control = model.control else { fatalError("Pausensteuerung fehlt") }
+        let requested = ContinuousClock.now
+        control.pause()
+        while control.state != .paused {
+            precondition(model.isScanning, "Paket endete vor der Pause")
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        let confirmed = requested.duration(to: .now)
+        let held = deliveries()
+        try await Task.sleep(for: .milliseconds(200))
+        precondition(deliveries() == held && control.state == .paused && model.isScanning)
+        let gap = try StoredSearch(url: url, configuration: config).missing
+        precondition(gap.count == 1 && gap[0].lowerBound > 1 && gap[0].upperBound == last)
+        control.resume()
+        while deliveries() == held { try await Task.sleep(for: .milliseconds(2)) }
+        model.stop()
+        await model.scanTask?.value
+        let stopped = try StoredSearch(url: url, configuration: config).missing
+        let status = try db.runs().first?.status
+        precondition(status == .cancelled && stopped.count == 1
+                     && stopped[0].lowerBound > gap[0].lowerBound && stopped[0].upperBound == last)
+        model.scan(store: storage)
+        await model.scanTask?.value
+        let complete = try StoredSearch(url: url, configuration: config)
+        let expected = try await reference(config)
+        let stored = try db.bricks(series: config.contract.series)
+        precondition(complete.remaining == nil && stored.sorted() == expected.sorted())
+        print(mode, "Pause bestätigt nach", confirmed, "bei Kante", gap[0].lowerBound - 1, "von", last, "Treffer", expected.count)
+    }
+
+    /// Treffer der normalen Suche mit festen Paketen.
+    nonisolated static func reference(_ config: EulerCore.Configuration) async throws -> [Brick] {
+        var expected: [Brick] = []
+        try await EulerCore.fixedBatches(config, addOns: .init()) { expected += $0.bricks }
+        return expected
     }
 
     nonisolated static func verify(_ config: EulerCore.Configuration, _ complete: Bool, _ stored: [Brick],
@@ -121,6 +183,67 @@ private enum Versuch {
         precondition(checks == 1 && final.ranges.isEmpty)
         let wait = Measurement.waits.withLock { $0.max() ?? .zero }
         print(mode, "Schreibfehler, Teilprüfung und langsamer Empfänger OK, maximale Wartezeit", wait)
+    }
+
+    /// Langer Lauf für den Taktvergleich. Misst Scan, Bestandsbereiche, Laden und eine Gauß-Prüfung.
+    /// Ausgabe: Dauer_s ersteZeile_s Lieferungen Bereiche Laden_ms Prüfen_s, danach die Trefferliste.
+    static func long(_ folder: URL, _ workers: Int, _ mode: EulerCore.Mode, _ store: Bool,
+                     _ to: Int, _ size: Int) async throws {
+        let storage = StoreViewModel()
+        let model = ScanViewModel()
+        let url = folder.appendingPathComponent("lang.sqlite")
+        if store { try await storage.open(url: url) }
+        model.profile = RunProfile(ranges: [.init(start: 1, end: to)], algorithm: .bruteForce,
+                                   mode: mode, workers: workers, rangeSize: size)
+        let config = try model.profile.configuration()
+        let start = ContinuousClock.now
+        if store { model.scan(store: storage) } else { model.scan() }
+        var first: Duration?
+        while model.isScanning && first == nil {
+            if !model.rows.isEmpty { first = start.duration(to: .now) }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        await model.scanTask?.value
+        let elapsed = start.duration(to: .now)
+        guard model.errorMessage == nil else { fatalError(model.errorMessage ?? "") }
+        let rows = model.rows.map(\.brick).sorted()
+        let deliveries = Measurement.deliveries.withLock { $0.count }
+        var ranges = 0, load = Duration.zero, check = Duration.zero
+        if let db = storage.store {
+            var connection: OpaquePointer?
+            var statement: OpaquePointer?
+            precondition(sqlite3_open(url.path, &connection) == SQLITE_OK)
+            precondition(sqlite3_prepare_v2(connection, "SELECT COUNT(*) FROM ranges", -1, &statement, nil) == SQLITE_OK)
+            precondition(sqlite3_step(statement) == SQLITE_ROW)
+            ranges = Int(sqlite3_column_int64(statement, 0))
+            sqlite3_finalize(statement)
+            sqlite3_close(connection)
+            let loading = ContinuousClock.now
+            let request = try StoredSearch(url: url, configuration: config)
+            load = loading.duration(to: .now)
+            let found = try db.bricks(series: config.contract.series)
+            precondition(request.remaining == nil && found.sorted() == rows)
+            check = try await gaussCheck(url, config.contract.series, to, workers, size)
+        }
+        print(elapsed.inSeconds, (first ?? elapsed).inSeconds, deliveries, ranges,
+              load.inSeconds * 1000, check.inSeconds)
+        print(rows.map { "\($0.a)/\($0.b)/\($0.c)" }.joined(separator: ","))
+    }
+
+    /// Prüft alle abgelegten Bereiche mit Gauß über eine eigene Verbindung und misst die Dauer.
+    nonisolated static func gaussCheck(_ url: URL, _ series: String, _ to: Int, _ workers: Int,
+                                       _ size: Int) async throws -> Duration {
+        let checker = try EulerCore.Configuration(from: 1, to: to, algorithm: .gaussian,
+                                                  workers: workers, rangeSize: size)
+        let checking = ContinuousClock.now
+        let plan = try StoredCheck(store: SQLiteStore(url: url), reference: series, checker: checker)
+        var matches = 0
+        try await plan.run(profileName: "Prüfung", addOns: .init()) { result in
+            precondition(result.isMatch)
+            matches += 1
+        }
+        precondition(matches > 0)
+        return checking.duration(to: .now)
     }
 
     static func scan(_ folder: URL, _ workers: Int, _ mode: EulerCore.Mode, _ store: Bool) async throws {

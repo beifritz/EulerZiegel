@@ -8,6 +8,33 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-20 – Zeitgesteuerter Schreibpuffer
+
+Ein [Schreibpuffer in der Versuchsfassung von StoredSearch](Experimente/WorkerzeitAblage/README.md#zeitgesteuerter-schreibpuffer)
+bestand Frist ohne Folgelieferung, Pause, Stop, vollen Puffer, Schreibfehler
+und SIGKILL für beide Brute-Force-Wege. Bei 1–400.000 und 1 s Liefertakt
+senkte eine Speicherfrist von 10 s die Bestandsbereiche von 216 auf 21
+(Direkt) bzw. von 94 auf 8 (SidePairs). Dauer und erste Zeile blieben
+unverändert. Je Zustand zwei Läufe mit zehn Workern.
+
+## 2026-12-19 – Taktvergleich mit langen Paketen
+
+[64 optimierte Läufe](Experimente/WorkerzeitAblage/README.md#lange-pakete-mit-1-s-und-10-s-takt)
+über 1–400.000 in Paketen zu 40.000 lieferten je Weg dieselben 138 Ziegel.
+Fest, Einzelkanten, 1 s und 10 s Takt lagen je Zustand innerhalb von 1,4 %
+der Gesamtdauer, mit und ohne SQLite. Der 1-s-Takt ergab bis zu 215 statt
+10 Bestandsbereiche. Laden blieb unter 1 ms, die Gauß-Prüfung unter 50 ms.
+Eine frühere erste Zeile zeigte sich nur bei Direkt mit vier Workern.
+
+## 2026-12-19 – Pause im Taktversuch nach einem Takt
+
+Der [Workerzeit-Versuch](Experimente/WorkerzeitAblage/README.md#pause-innerhalb-eines-pakets)
+baut wieder mit Core 0.18.0. Bei 20 ms Takt bestätigte das GUI-Modell
+eine Pause innerhalb eines Pakets 1–50.000 nach rund 18–19 ms für
+beide Brute-Force-Wege. Während der Pause kam keine Lieferung. Nach
+Fortsetzen, Stop und Wiederaufnahme stimmten die 46 Treffer mit der
+normalen Suche überein. Zwei Durchläufe, nur GUI-Modell ohne Fenster.
+
 ## 2026-12-19 – Teillieferungen vor dem Speichern bündeln
 
 [Identische Teillieferungen in 16 temporären Datenbanken](Experimente/WorkerzeitAblage/README.md#speicherintervalle-mit-identischen-teillieferungen)

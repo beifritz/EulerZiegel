@@ -13,5 +13,6 @@ swiftc "${flags[@]}" -module-name EulerZiegelCore -emit-module -emit-library \
     "$out/EulerCore.swift" "$exp/Takt.swift" -o "$out/libEulerZiegelCore.dylib" \
     -emit-module-path "$out/EulerZiegelCore.swiftmodule" -Xlinker -install_name -Xlinker @rpath/libEulerZiegelCore.dylib
 swiftc "${flags[@]}" -I "$out" -L "$out" -lEulerZiegelCore -Xlinker -rpath -Xlinker @executable_path \
-    Sources/{Configuration,Storage}/*.swift "$gui"/{ScanViewModel,StoreViewModel,CheckViewModel,CalibrationSession}.swift \
-    "$exp/Versuch.swift" "$exp/Puffer.swift" -o "$out/versuch"
+    Sources/Configuration/*.swift $(ls Sources/Storage/*.swift | grep -v '/StoredSearch.swift$') \
+    "$exp/StoredSearch.swift" "$gui"/{ScanViewModel,StoreViewModel,CheckViewModel,CalibrationSession}.swift \
+    "$exp/Versuch.swift" "$exp/Puffer.swift" "$exp/Ablage.swift" -o "$out/versuch"

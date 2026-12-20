@@ -15,7 +15,7 @@
 
 ## Arbeitsweise
 - Aufgaben in der aufgeführten Reihenfolge und in kleinen, überprüfbaren Schritten bearbeiten.
-- Zu Beginn eines neuen Chats `docs/Projektkontext.md` für die Hintergründe und „Nächstes“ in `docs/ProjectNotes.md` für den aktuellen Auftrag lesen.
+- Zu Beginn eines neuen Chats `docs/Projektkontext.md` für die Hintergründe und den ersten offenen Meilenstein in `docs/ProjectNotes.md` für den aktuellen Auftrag lesen.
 - Vor Änderungen `README.md`, `CHANGELOG.md` und die für die Aufgabe relevante Projektdokumentation beachten.
 - Änderungen angemessen validieren:
   - Codeänderungen bauen und relevante Tests ausführen.
@@ -71,6 +71,13 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
   Bei Bedarf die Bedingung voranstellen, etwa „Beim Merge nach main …“.
 - Offene Aufgaben in `docs/ProjectNotes.md` führen, Bedienanleitungen in `README.md`.
   Anweisungen an einer Stelle pflegen und andernorts darauf verweisen.
+- Offene Arbeit in Meilensteinen planen. Jeder Meilenstein hat Ziel, wenige Schritte
+  und Prüfung und endet mit einer Minor-Version. Den Backlog nach Bereichen der
+  Quellstruktur ordnen.
+- Neue Ideen als eine Zeile im Ideen-Eingang der Projektnotizen festhalten. Sie ändern
+  keinen laufenden Meilenstein. Beim Abschluss eines Meilensteins entscheidet [VI]
+  über Meilenstein, Backlog, Entwurf oder Verwerfen.
+- Bei verworfenem Umfang die spätere Andockstelle im Code als „Später andocken“ notieren.
 - Jede offene Aufgabe einmal führen. Bei Abschluss, Übernahme oder Verwerfung
   aus den Projektnotizen entfernen. Entscheidungen im Changelog festhalten,
   Messungen im Forschungslog. Pausierte Experimente bleiben offen.
@@ -208,8 +215,8 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
   - `README.md`: Projektzweck, Aufbau und Nutzung
   - `docs/Glossar.md`: Begriffe und verbindliche Benennungen
   - `docs/Projektkontext.md`: Gründe für Entwurfsentscheidungen und Kontext für neue Agenten
-  - `docs/ProjectNotes.md`: offene Aufgaben und Prioritäten (oben Nächstes, dann Backlog nach Themen,
-    Zurückgestellt, unten Zielbild; keine Rückblicke)
+  - `docs/ProjectNotes.md`: offene Aufgaben und Prioritäten (oben Meilensteine, dann Backlog nach
+    Bereichen der Quellstruktur, Ideen-Eingang, Zurückgestellt, unten Zielbild; keine Rückblicke)
   - `CHANGELOG.md`: abgeschlossene Arbeiten und Entscheidungen; je Version `## [x.y.z] - Datum`,
     darin flache deutsche Spiegelstriche, neueste oben (ältere Abschnitte bleiben unverändert)
   - `docs/Entwuerfe/`: ausführliche Ideen vor dem ersten Versuch. Die Priorität steht in den Projektnotizen.
