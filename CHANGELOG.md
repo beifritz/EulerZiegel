@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] AGENTS.md: Abschnitt „Begriffe und Glossar“. Agenten weisen [VI] auf falsch oder missverständlich verwendete Begriffe hin und nennen den Glossarbegriff.
+
 ## [0.19.0] - 2026-12-20
 
 - [VI] Anwendung 0.19.0 (Build 27), Core 0.15.0 (Build 20). Meilenstein M1 „Bestand klären“ abgeschlossen.

@@ -36,6 +36,16 @@
   bleibt. Fehlerhafte Erwartungen am aktuellen Vertrag überprüfen und
   echte Regressionen im Produktivcode beheben.
 
+## Begriffe und Glossar
+
+- Begriffe in Chat, Code, Texten und Dokumentation am [Glossar](docs/Glossar.md) ausrichten.
+- Verwendet [VI] einen Begriff falsch, missverständlich oder abweichend vom Glossar,
+  kurz darauf hinweisen und den Glossarbegriff nennen, z. B. „Bereichsgröße“ →
+  „Paketgröße“. [VI] will sich so selbst an das Glossar gewöhnen.
+- Den Hinweis knapp halten und die Aufgabe nicht unterbrechen. Bei echter Mehrdeutigkeit
+  vor dem Handeln nachfragen.
+- Fehlt ein Begriff im Glossar oder passt er nicht mehr, einen Eintrag vorschlagen.
+
 ## Projektordnung
 
 - Ordne Änderungen in Code, Tests, Profilen und Dokumentation fachlich ein.
