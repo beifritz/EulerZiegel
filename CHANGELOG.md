@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] M2 festgelegt: Arbeit direkt auf `develop`, Versionen am Ende. Liefertakt als `tick` in `RangeConfiguration` (Standard 1 s), nur mit `RunControl` aktiv. Der Puffer vereinigt Bereiche. Die SQL-Optionen kommen in den Backlog Storage. Ein Dauertest-Skript prüft Pause, Abbruch und Neustart.
 - [VI] README: Bedienung von CLI und GUI gestrafft (601 → 345 Zeilen). Die CLI hat eine Optionstabelle, die vollständige Liste zeigt `--help`. Die GUI hat je Ansicht einen Absatz. Fortschrittsmeldung, Abstimmung, Kalibrierung und Laufzeitanalyse stehen unverändert in `docs/Fortschritt.md`, das jetzt im Doku-Kanon steht.
 - [VI] Glossar: Oberbegriff „Lauftyp“ mit Suchlauf, Prüflauf und Nachprüfung. „Nachprüfung“ ersetzt „Recheck“ in Texten, `--recheck` und der Bezeichner `recheck` bleiben. „Laufart“ in Entwurf, Architekturcheck und Notizen ersetzt.
 - [VI] AGENTS.md: Abschnitt „Begriffe und Glossar“. Agenten weisen [VI] auf falsch oder missverständlich verwendete Begriffe hin und nennen den Glossarbegriff.

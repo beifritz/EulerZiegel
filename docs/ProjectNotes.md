@@ -32,19 +32,16 @@ Fehlerfälle im [Architekturcheck](Architekturcheck.md).
 **Vorgehen**
 
 1. Den Liefertakt in den `RangeExecutor` übernehmen. Teilstücke einzeln über
-   `RunControl` vergeben. Den verspäteten Timer bei voll ausgelasteten Workern
+   `RunControl` vergeben. Der Takt ist nur mit `RunControl` aktiv und steht als
+   Ausführungsparameter `tick` in `RangeConfiguration` (Standard 1 s, kein Teil
+   des Suchvertrags, kein Profilfeld). Tests nutzen 20 ms. Den verspäteten Timer bei voll ausgelasteten Workern
    prüfen. Core-Version erhöhen und die Diagramme mitziehen.
    Später andocken: Fortschritt auf Anforderung nutzt dieselbe Generation.
 2. Meldungen „berechnet“ und „gesichert“ trennen. Den Schreibpuffer nach
    `Storage` übernehmen, gemeinsam für `StoredSearch` und `StoredCheck`.
    Die Pufferfälle des Versuchs und eine langsame Ablage mit echter
    Wartezeit als Tests mit Swift Testing abbilden.
-   Option [VI]: Benachbarte Bereiche desselben Laufs beim Einfügen in SQL
-   verlängern, statt sie im Puffer zu vereinigen. Die Frist bleibt im Puffer.
-   Option [VI]: Regeln wie Überlappung, Funde im Bereich und Reihenname als
-   Trigger, `CHECK` oder berechnete Spalte ins Schema legen. Das erleichtert
-   eine spätere MariaDB-Umsetzung. Die Ziegel-Validierung beim Öffnen nur noch
-   auf Anforderung ausführen, neue Ziegel prüft `record` weiterhin.
+   Der Puffer vereinigt benachbarte Bereiche wie im Versuch, das Schema bleibt.
 3. Den b-Fortschritt auf das Originalpaket beziehen und im App-Fenster
    während einer einzelnen langen Kante prüfen.
 4. Ruhezustand und App Nap während eines Laufs verhindern. Läufe, die nach
@@ -58,6 +55,8 @@ Fehlerfälle im [Architekturcheck](Architekturcheck.md).
 Nach Fortsetzung entsprechen Abdeckung und Funde dem Kontrolllauf, ohne
 Lücken oder Doppelzählung. Ein mehrstündiger Lauf mit Pause, Ruhezustand
 und Neustart der App bleibt vollständig.
+Ein Skript unter `docs/Experimente/Dauerlauf/` prüft Pause, Abbruch mit
+`kill -9` und Neustart der CLI automatisch. Den Ruhezustand prüft [VI] von Hand.
 
 ### M3 – Sichern nach Abschluss [VI]
 
@@ -110,6 +109,11 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
 
 ### Storage
 
+- Benachbarte Bereiche desselben Laufs beim Einfügen in SQL verlängern, statt
+  sie im Puffer zu vereinigen. Die Frist bleibt im Puffer.
+- Regeln wie Überlappung, Funde im Bereich und Reihenname als Trigger, `CHECK`
+  oder berechnete Spalte ins Schema legen. Erleichtert eine spätere
+  MariaDB-Umsetzung. Die Ziegel-Validierung beim Öffnen dann nur auf Anforderung.
 - Bei Fortsetzungen ein Raster ab der Untergrenze der Auswahl erproben,
   ohne gespeicherte Prüfgrenzen zu verschieben. Durch den Schreibpuffer
   weniger dringend. [VI]
