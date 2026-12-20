@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] README gestrafft (832 → 601 Zeilen): Profilformat nach `docs/Profilformat.md`, Suchwege, Vertrag des Core und asynchrone Schnittstelle nach `docs/CoreSchnittstelle.md`. Inhalt unverändert übernommen, Links angepasst, beide Dateien im Doku-Kanon von `AGENTS.md`.
 - [VI] `ScanView.swift` geteilt: Die mit `CheckForm` gemeinsamen Felder liegen in `Shared/RunSettingsFields.swift`, der Profileditor in `Scan/ProfileEditor.swift`. Code unverändert verschoben. `ProfileExport` (7 Zeilen) bleibt bei `ScanView`, eine eigene Datei lohnt nicht.
 - [VI] GUI-Dateien nach Fachlichkeit in `Scan`, `Check`, `Store` und `Shared` gegliedert. Testtarget-Ausnahmen und `build.sh` des Workerzeit-Versuchs angepasst, 553 Tests grün.
 - CLI: Die Fußzeile mit `--store` liest Ziegel- und Bereichszahl aus der Reihenübersicht in SQL, statt alle Ziegel und Bereiche der Reihe zu laden.

@@ -43,10 +43,6 @@ aber die Anordnung.
 
 - `Brick.multiples` ist öffentlich und nur aus Tests aufgerufen. Vorschlag:
   behalten, die Ablage skalierter Ziegel im Backlog braucht sie.
-- Die README hat 832 Zeilen, davon GUI 270, Profilformat 108, CLI 114 und
-  Core-Schnittstelle 86. Vorschlag: README für Zweck, Schnellstart und
-  Quellstruktur. Profilformat und Core-Schnittstelle als eigene Referenz
-  unter `docs/`.
 - Arbeit, die SQL leisten kann: Die meisten Zählungen und Prüfungen laufen
   bereits in SQL. Die CLI-Fußzeile zählt jetzt per SQL, statt alle Ziegel
   und Bereiche zu laden. Die umgekehrte Laufreihenfolge in der GUI bleibt in
