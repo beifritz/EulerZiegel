@@ -48,6 +48,9 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - Zentrale Datenbank: Ablage für `--store` ohne Pfad, standardmäßig `~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite`; Ort über `EULERZIEGEL_STORE` ersetzbar (`StoreLocation`).
 - Dev-Datenbank: `<Projekt>/Daten/dev.sqlite` für `develop` und Experimente ohne Schemaänderung; von git ausgenommen, von den CLI-Schemes über `EULERZIEGEL_STORE` gesetzt.
 - Fund: Zuordnung eines primitiven Ziegels zu der Reihe und dem Bereich, in dem ein Suchlauf ihn gefunden hat (Tabelle `findings`); jeder Ziegel steht einmal in `bricks`.
+- Lauftyp: Suchlauf, Prüflauf oder Nachprüfung. Nicht zu verwechseln mit dem Ausführungsmodus (`direct`/`side-pairs`).
+- Suchlauf: Lauf, der neue Ziegel sucht und seine Funde in abgelegten Bereichen einer Reihe ablegt (`StoredSearch`, CLI `--store`, GUI „Scan“).
+- Nachprüfung: Prüflauf, der auch bereits bestandene Bereiche erneut prüft, z. B. als Wiederholungsmessung (`recheck`, CLI `--recheck`, GUI „Bestandene Bereiche erneut prüfen“).
 - Prüflauf: Lauf eines Prüfverfahrens, das abgelegte Bereiche einer Reihe nachrechnet und je Bereich mit dem Bestand vergleicht (`StoredCheck`, CLI `--check`); abgelegt wird nur das Ergebnis (`EulerCore.Check`: übereinstimmend oder fehlende/überzählige Ziegel), nicht die Funde des Prüfers.
 - Kalibrierung: Kurze Probe ohne Ablage, die Paketzeiten misst und daraus Workerzahl und Paketgröße vorschlägt (GUI „Automatisch abstimmen“, CLI `--tune`).
 - Ergebnisreihe (sichtbar „Reihe“): Suchweg, vollständige Optionen und globale Untergrenze (`EulerCore.Contract.series`); Läufe derselben Reihe setzen einen Bestand fort, die Obergrenze darf wachsen.

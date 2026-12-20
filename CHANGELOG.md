@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Glossar: Oberbegriff „Lauftyp“ mit Suchlauf, Prüflauf und Nachprüfung. „Nachprüfung“ ersetzt „Recheck“ in Texten, `--recheck` und der Bezeichner `recheck` bleiben. „Laufart“ in Entwurf, Architekturcheck und Notizen ersetzt.
 - [VI] AGENTS.md: Abschnitt „Begriffe und Glossar“. Agenten weisen [VI] auf falsch oder missverständlich verwendete Begriffe hin und nennen den Glossarbegriff.
 
 ## [0.19.0] - 2026-12-20

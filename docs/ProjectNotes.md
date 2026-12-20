@@ -72,7 +72,7 @@ speichern, verwerfen oder weiterrechnen. Details im [Entwurf Ergebnisablage](Ent
    Sichern mit ⌘S und Nachfrage beim Beenden. Der Lauf-Eintrag entsteht erst
    beim Speichern.
 2. Beim Speichern nur fehlende Bereiche übernehmen. Die Bedeutung für
-   Prüfung und `recheck` vorher festlegen.
+   Prüflauf und Nachprüfung vorher festlegen.
 3. Im selben Lauf um weitere a-Bereiche erweitern. Eine kleinere `minEdge`
    bildet heute eine eigene Reihe und bleibt [offene Frage](Entwuerfe/Ergebnisablage.md).
 

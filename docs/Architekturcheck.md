@@ -35,7 +35,7 @@ bestehen. Neue Einstiegspunkte müssen dieselbe Startprüfung verwenden.
 - `CheckViewModel` erstellt den Prüfplan außerhalb des MainActors. Datenbank,
   Revision und Eingaben müssen bei der Übernahme noch passen. Die Automatik
   verwendet die gelesene Auswahl für die endgültige Paketverteilung weiter.
-- Beide Laufarten schreiben den Endstatus einmal über `SQLiteStore.complete`.
+- Beide Lauftypen schreiben den Endstatus einmal über `SQLiteStore.complete`.
   Schlägt das bei einem bereits fehlgeschlagenen Lauf fehl, bleiben beide
   Ursachen sichtbar. In der Datenbank kann der Eintrag dann weiterhin als
   laufend erscheinen. Ein später Stop überschreibt keinen bestätigten Erfolg.

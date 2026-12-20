@@ -414,7 +414,7 @@ struct StoredScanTests {
         #expect(model.plan?.ranges == [101...200, 401...500])
     }
 
-    @Test("Prüfen in Reihen zählt Bereiche, überspringt bestandene und wiederholt sie mit Recheck")
+    @Test("Prüfen in Reihen zählt Bereiche, überspringt bestandene und wiederholt sie in der Nachprüfung")
     func check() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
