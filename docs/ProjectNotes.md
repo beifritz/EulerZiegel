@@ -62,10 +62,14 @@ dem Kontrolllauf entsprechen, ohne Lücken oder Doppelzählung. Erst dann
 
 ### Reihenfolge danach
 
-1. [Task-Priorität und CPU-Zeit](#lange-läufe) messen.
-2. [Reservierungen und unabhängige Fenster](#mehrere-clients) mit SQLite erproben.
-3. Denselben Versuch auf GUI und parallele CLI-Prozesse ausweiten.
-4. [Laufzeitprognosen](#laufzeitanalyse) prüfen, bevor Pakete dynamisch vergeben werden.
+1. [Entwurf „Ergebnisablage“](Entwuerfe/Ergebnisablage.md) umsetzen: Speichern
+   nach Abschluss oder während des Laufs, für Suche, Prüfung und `recheck`.
+   Baut auf dem Schreibpuffer auf und legt fest, was Mehrfachclients als
+   gesichert sehen. Deshalb vor den folgenden Punkten. [CA]
+2. [Task-Priorität und CPU-Zeit](#lange-läufe) messen.
+3. [Reservierungen und unabhängige Fenster](#mehrere-clients) mit SQLite erproben.
+4. Denselben Versuch auf GUI und parallele CLI-Prozesse ausweiten.
+5. [Laufzeitprognosen](#laufzeitanalyse) prüfen, bevor Pakete dynamisch vergeben werden.
 
 ## Backlog
 
