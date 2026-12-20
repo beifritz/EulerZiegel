@@ -34,6 +34,26 @@ neue Funktionen hinzukommen. Die Quellstruktur in der README ist der Einstieg.
 3. Die in GUI und CLI sichtbaren Begriffe am Glossar prüfen. Festlegen, was
    der Nutzer sehen muss (Reihe, Bereich, Paket, Takt) und was intern bleibt.
 
+**Kandidaten aus der Sichtung vom 20.12.2026 [CA]**
+
+`Sources/` umfasst rund 9.750 Zeilen: GUI 3.323, Core 3.738, Storage 1.149,
+Configuration 877, CLI 666. Kein Typ und keine Funktion ist außerhalb der
+eigenen Deklaration unbenutzt. Toter Code ist also nicht das Problem, wohl
+aber die Anordnung.
+
+- `Brick.multiples` ist öffentlich und nur aus Tests aufgerufen. Vorschlag:
+  behalten, die Ablage skalierter Ziegel im Backlog braucht sie.
+- `ScanView.swift` (713 Zeilen) enthält Layout, Profileditor, Laufsteuerung,
+  Export und die von `CheckForm` mitgenutzten Felder (`SearchPathSection`,
+  `ParallelismFields`, `CalibrationFields`, `SettingsGrid`). Vorschlag: nach
+  Aufgabe in Dateien teilen, bevor M2 und M3 die Laufsteuerung erweitern.
+- `Sources/GUI/EulerZiegelApp/` hat 18 Dateien ohne Unterordner. Vorschlag:
+  nach Fachlichkeit gliedern, etwa Scan, Prüfung, Ablage und Gemeinsam.
+- Die README hat 832 Zeilen, davon GUI 270, Profilformat 108, CLI 114 und
+  Core-Schnittstelle 86. Vorschlag: README für Zweck, Schnellstart und
+  Quellstruktur. Profilformat und Core-Schnittstelle als eigene Referenz
+  unter `docs/`.
+
 **Prüfung**
 
 Build und Tests sind grün. Die Quellstruktur der README stimmt mit dem Baum
