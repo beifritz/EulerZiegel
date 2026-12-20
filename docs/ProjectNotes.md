@@ -1,7 +1,7 @@
 # ProjectNotes
 
 Offene Aufgaben und Prioritäten. Oben steht das Nächste, darunter der Backlog
-nach Themen, am Ende das Zielbild als Referenz.
+nach Themen und Zurückgestelltes, am Ende das Zielbild als Referenz.
 
 - Erledigtes und Entscheidungen: [Changelog](../CHANGELOG.md)
 - Experimente, Messungen und mathematische Beobachtungen:
@@ -18,47 +18,34 @@ enthält weitere offene Fragen ohne feste Reihenfolge.
 
 **Ziel**
 
-Die [Messung mit GUI-Modell und SQLite](Experimente/WorkerzeitAblage/README.md)
-auf längere Läufe übertragen. Vor einer produktiven Integration klären,
-ob eine frühe Anzeige auch eine sofortige dauerhafte Ablage erfordert.
-
-**Voraussetzungen**
-
-Vor produktiven Teillieferungen den Rückstau begrenzen und die lückenlose
-Abdeckung je Bestandsbereich sicherstellen. Fehlerfälle und Pufferbeispiel
-stehen im [Architekturcheck](Architekturcheck.md).
-Der Versuch liegt auf `experiment/workerzeit-pause` und pausiert bereits
-[nach einem Takt](Experimente/WorkerzeitAblage/README.md#pause-innerhalb-eines-pakets).
-Bei 400.000 Kanten kosteten Takt und Fragmentierung [nichts Messbares](Experimente/WorkerzeitAblage/README.md#lange-pakete-mit-1-s-und-10-s-takt).
-Ein [Schreibpuffer](Experimente/WorkerzeitAblage/README.md#zeitgesteuerter-schreibpuffer)
+Den Versuch auf `experiment/workerzeit-pause` abschließen und an die
+[Ergebnisablage](Entwuerfe/Ergebnisablage.md) übergeben. Die [Ergebnisse](Experimente/WorkerzeitAblage/README.md)
+zeigen, dass eine frühe Anzeige keine sofortige Ablage erfordert. Die Pause
+greift nach einem Takt, der Takt kostet nichts Messbares. Ein Schreibpuffer
 mit 10 s Frist senkt die Bestandsbereiche um den Faktor 10 bis 12.
 
 **Umfang**
 
 Als Anregung dient die Blockverwaltung eines Dateisystems [VI]. Drei Größen
-unabhängig wählen und damit die Fragmentierung des Bestands begrenzen:
+bleiben unabhängig wählbar:
 
 - Die Paketgröße bestimmt, welche Kanten ein Worker übernimmt.
 - Der Liefertakt bestimmt, wann die GUI vollständig berechnete Teilstücke sieht.
 - Das Speicherintervall bestimmt, wann SQLite diese Teilstücke dauerhaft übernimmt.
 
-Beispiel für den Versuch [CA]: Ein Worker liefert alle 10 s. Die Ablage
-puffert bis zu 60 s und fasst direkt benachbarte Teilstücke desselben Laufs
-und derselben Reihe vor dem ersten Speichern zusammen. Lücken bleiben offen,
-Rechenzeiten werden addiert. Bereits gespeicherte Prüfgrenzen bleiben erhalten.
-
 **Vorgehen**
 
-1. Den b-Fortschritt auf das Originalpaket umrechnen und im echten App-Fenster
+1. Langsame Ablage mit echter Wartezeit prüfen. Der Puffer muss begrenzt
+   bleiben, bei vollem Puffer warten die Lieferanten.
+2. Den b-Fortschritt auf das Originalpaket umrechnen und im echten App-Fenster
    auch während einer einzelnen langen Kante prüfen. Kontroll- und Testlauf
    mit gleicher Pufferung und gleichen Fortschrittsmeldungen wiederholen.
+3. Den Versuch nach `develop` übernehmen und den Branch löschen.
 
 **Prüfung**
 
-Auch bei langsamer Ablage muss der Puffer begrenzt bleiben. Bei vollem
-Puffer warten die Lieferanten. Nach Fortsetzung müssen Abdeckung und Funde
-dem Kontrolllauf entsprechen, ohne Lücken oder Doppelzählung. Erst dann
-über produktive Teillieferungen entscheiden.
+Nach Fortsetzung entsprechen Abdeckung und Funde dem Kontrolllauf, ohne
+Lücken oder Doppelzählung.
 
 ### Reihenfolge danach
 
@@ -67,9 +54,9 @@ dem Kontrolllauf entsprechen, ohne Lücken oder Doppelzählung. Erst dann
    Baut auf dem Schreibpuffer auf und legt fest, was Mehrfachclients als
    gesichert sehen. Deshalb vor den folgenden Punkten. [CA]
 2. [Task-Priorität und CPU-Zeit](#lange-läufe) messen.
-3. [Reservierungen und unabhängige Fenster](#mehrere-clients) mit SQLite erproben.
-4. Denselben Versuch auf GUI und parallele CLI-Prozesse ausweiten.
-5. [Laufzeitprognosen](#laufzeitanalyse) prüfen, bevor Pakete dynamisch vergeben werden.
+3. [Reservierungen und unabhängige Fenster](#mehrere-clients) mit SQLite erproben,
+   danach mit GUI und parallelen CLI-Prozessen.
+4. [Laufzeitprognosen](#laufzeitanalyse) prüfen, bevor Pakete dynamisch vergeben werden.
 
 ## Backlog
 
@@ -157,7 +144,6 @@ einer anderen Größe und die Restzeit müssen separat überprüft werden.
    Einzelworker, Kernzahl und Überbelegung vergleichen. Kleinste Workerzahl
    nahe dem besten Durchsatz bevorzugen. Vorbereitung und Filterkosten
    getrennt betrachten.
-
 4. Prüfen, ob Paketzeiten abgeschlossener Läufe die nächste Abstimmung
    bei vergleichbarer Kantenlage verbessern. [CA]
 
@@ -202,8 +188,8 @@ nur bis zum Beenden der App. Die CLI kann die Grundregel reproduzieren.
 ### CLI und Ausgabe
 
 - Für größere Ergebnismengen bereichsweise Ausgabe oder Export prüfen. GUI und
-  CLI sammeln derzeit sämtliche Ziegel im Speicher. Die öffentliche
-  Bereichsfolge allein beseitigt diese Speichergrenze nicht.
+  CLI sammeln derzeit sämtliche Ziegel im Speicher. Die [Ergebnisablage](Entwuerfe/Ergebnisablage.md)
+  sieht dafür keine künstliche Obergrenze vor.
 
 ### Core und Performance
 
