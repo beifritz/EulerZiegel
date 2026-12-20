@@ -16,43 +16,6 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 
 ## Meilensteine
 
-### M1 – Bestand klären [VI]
-
-**Ziel**
-
-Code, Verzeichnisbaum und Dokumentation sind wieder überschaubar, bevor
-neue Funktionen hinzukommen. Die Quellstruktur in der README ist der Einstieg.
-
-**Vorgehen**
-
-1. Je Bereich der Quellstruktur Dateien und Typen sichten. Kandidaten sind
-   Code, der nur aus Tests oder Vorschauen erreichbar ist, doppelte Wege und
-   Hüllen ohne eigenen Nutzen. Kandidaten mit Beispiel hier sammeln und das
-   Entfernen mit [VI] abstimmen.
-2. Die README straffen. Die Bedienung von GUI und CLI kurz halten. Die
-   Quellstruktur nennt je Ordner den Zweck und stimmt mit dem Baum überein.
-3. Die in GUI und CLI sichtbaren Begriffe am Glossar prüfen. Festlegen, was
-   der Nutzer sehen muss (Reihe, Bereich, Paket, Takt) und was intern bleibt.
-
-**Kandidaten aus der Sichtung vom 20.12.2026 [CA]**
-
-`Sources/` umfasst rund 9.750 Zeilen: GUI 3.323, Core 3.738, Storage 1.149,
-Configuration 877, CLI 666. Kein Typ und keine Funktion ist außerhalb der
-eigenen Deklaration unbenutzt. Toter Code ist also nicht das Problem, wohl
-aber die Anordnung.
-
-- `Brick.multiples` ist öffentlich und nur aus Tests aufgerufen. Vorschlag:
-  behalten, die Ablage skalierter Ziegel im Backlog braucht sie.
-- Arbeit, die SQL leisten kann: Die meisten Zählungen und Prüfungen laufen
-  bereits in SQL. Die CLI-Fußzeile zählt jetzt per SQL, statt alle Ziegel
-  und Bereiche zu laden. Die umgekehrte Laufreihenfolge in der GUI bleibt in
-  Swift, ein `DESC`-Parameter wäre mehr Code als ein `reversed()`.
-
-**Prüfung**
-
-Build und Tests sind grün. Die Quellstruktur der README stimmt mit dem Baum
-überein. Der Umfang von `Sources/` ist nicht gewachsen.
-
 ### M2 – Dauerlauf [VI]
 
 **Ziel**

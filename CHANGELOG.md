@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-20
+
+- [VI] Anwendung 0.19.0 (Build 27), Core 0.15.0 (Build 20). Meilenstein M1 „Bestand klären“ abgeschlossen.
+- [CA] Sichtung M1: Kein Code war außerhalb seiner Deklaration unbenutzt. `Brick.multiples` bleibt öffentlich für die geplante Ablage skalierter Ziegel. Die Laufreihenfolge der GUI bleibt in Swift (`reversed()` statt SQL-`DESC`).
 - [VI] Sichtbare Begriffe vereinheitlicht: `rangeSize` heißt in GUI, CLI und README „Paketgröße“, der Fortschritt zählt „Pakete“, die GUI spricht von der „Ablage“ statt „Datenbank“ (Dateibefehle ausgenommen), „Prüfbereich“ wird zu „Bereich“. Das Glossar ergänzt Paketgröße, Bestand, Kalibrierung, Ablage und die Kurzform „Reihe“. Die Core-Fehlermeldung „Workerzahl und Bereichsgröße …“ bleibt bis zur nächsten Core-Version.
 - [VI] README gestrafft (832 → 601 Zeilen): Profilformat nach `docs/Profilformat.md`, Suchwege, Vertrag des Core und asynchrone Schnittstelle nach `docs/CoreSchnittstelle.md`. Inhalt unverändert übernommen, Links angepasst, beide Dateien im Doku-Kanon von `AGENTS.md`.
 - [VI] `ScanView.swift` geteilt: Die mit `CheckForm` gemeinsamen Felder liegen in `Shared/RunSettingsFields.swift`, der Profileditor in `Scan/ProfileEditor.swift`. Code unverändert verschoben. `ProfileExport` (7 Zeilen) bleibt bei `ScanView`, eine eigene Datei lohnt nicht.
