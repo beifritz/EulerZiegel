@@ -7,7 +7,7 @@ enum EdgeRaster: Hashable, CaseIterable {
     case free
     /// Runde Werte 1, 2, 5 je Dekade.
     case decades
-    /// Grenzen auf Vielfachen der Bereichsgröße (Start `k·n + 1`, Ende `k·n`).
+    /// Grenzen auf Vielfachen der Paketgröße (Start `k·n + 1`, Ende `k·n`).
     case rangeSize
 
     var title: LocalizedStringKey {
@@ -66,7 +66,7 @@ enum EdgeScale {
     /// - Parameters:
     ///   - edge: Ungerasterte Kante.
     ///   - raster: Rasterart.
-    ///   - rangeSize: Bereichsgröße für `.rangeSize`.
+    ///   - rangeSize: Paketgröße für `.rangeSize`.
     ///   - isStart: Startgrenze (`k·n + 1`) statt Endgrenze (`k·n`).
     /// - Returns: Eingerastete Kante zwischen 1 und `maximum`.
     static func snap(_ edge: EulerZiegelCore.Edge, raster: EdgeRaster, rangeSize: Int, isStart: Bool) -> EulerZiegelCore.Edge {

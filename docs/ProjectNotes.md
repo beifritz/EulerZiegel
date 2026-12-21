@@ -147,6 +147,7 @@ oder verwerfen.
 - 20.12.2026 [CA]: Die Auswahl im Editor sichtbar „Auswahl (größte Kante)“ nennen, wenn M3 Auswahl und Bestand in einer Ansicht zeigt. Dann gilt: Auswahl = was gerechnet werden soll, Paket = was gerade gerechnet wird, Bereich = was gesichert ist.
 - 21.12.2026 [CA]: Diagrammrolle für `step` klären (Abbruch und Fortschritt). Heute GaussDirekt `observation`, Hooks `control`.
 - 22.12.2026 [VI]: Paketraster für die automatische Abstimmung (runde Paketgrößen statt z. B. 2.501); hilft auch Ablage und Defragmentierung. Später andocken: `PackageTuning`.
+- 22.12.2026 [VI]: GUI-Bedienung von Such- und Prüflauf grundsätzlich in Paketen denken, Kanten sekundär (Raster „Pakete“ mit Paketzählung, Grenzen bleiben Kanten). Die CLI plant Läufe und Messungen weiter in Kanten. Die Ablage rechnet intern mit einer festen Paketgröße. Hängt am Paketraster; offene Punkte: Raster bei Änderung der Paketgröße, Pakete ab Auswahlstart statt ab 1, Fortsetzungen, zwei Paketzählungen (Lauf, Editor). Vermutlich ein Entwurf.
 - 22.12.2026 [VI]: Forschungskennzahl Delta-Laufzeit zum vorherigen gefundenen Ziegel, dazu Ziegel/s je Suchweg. Vermutung [VI]: Die Rate fällt mit wachsender Kante, ungleichmäßig. Der Abstand in Kanten ist vom Suchweg unabhängig, die Rechenzeit nicht. Ohne Schemaänderung nur je Paket ableitbar (`ranges.seconds`, `findings.range_start`). Darstellung [CA]: über der Kante `a` statt über der Wanduhr, Rechenzeit innerhalb des Pakets linear auf `a` verteilt; so stört der gesammelte Fundzeitpunkt von SidePairs nicht.
 
 ## Zurückgestellt
