@@ -31,14 +31,11 @@ Fehlerfälle im [Architekturcheck](Architekturcheck.md).
 
 **Vorgehen**
 
-3. Den b-Fortschritt auf das Originalpaket beziehen; im Liefertakt ist der
-   Fortschritts-Hook des Suchwegs heute aus. Im App-Fenster während einer
-   einzelnen langen Kante prüfen. Später andocken: Fortschritt auf Anforderung
-   nutzt dieselbe Generation.
 4. Ruhezustand und App Nap während eines Laufs verhindern. Läufe, die nach
    einem Absturz als `running` stehen bleiben, als „unerwartet beendet“ zeigen.
 5. Aktivitätsanzeige: oben Zustand, Fortschritt, Restzeit, Funde und
-   „zuletzt gesichert“, Fachzähler eingeklappt. CLI: eine Fortschrittszeile,
+   „zuletzt gesichert“, Fachzähler eingeklappt. Später andocken: Fortschritt
+   auf Anforderung nutzt dieselbe Generation. CLI: eine Fortschrittszeile,
    die sich an Ort und Stelle überschreibt, am Ende eine Zusammenfassung.
 
 **Prüfung**

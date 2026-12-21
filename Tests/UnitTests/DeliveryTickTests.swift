@@ -10,9 +10,10 @@ struct DeliveryTickTests {
         let config = try EulerCore.Configuration(from: 1, to: 1_500, algorithm: path.algorithm, mode: path.mode,
                                                  workers: 2, rangeSize: 500, tick: .milliseconds(1))
         let control = EulerCore.RunControl()
+        let progress = EulerCore.Progress(configuration: config)
         var edges: [ClosedRange<Edge>] = []
         var bricks: [Brick] = []
-        try await EulerCore.forEachBatch(config, addOns: .init(), control: control) { batch in
+        try await EulerCore.forEachBatch(config, addOns: .init(enabled: true, progress: progress), control: control) { batch in
             edges.append(batch.edges)
             bricks += batch.bricks
         }
@@ -23,6 +24,33 @@ struct DeliveryTickTests {
         #expect(sorted.allSatisfy { ($0.lowerBound - 1) / 500 == ($0.upperBound - 1) / 500 })
         #expect(try await searchAll(config).bricks == bricks.sorted())
         #expect(control.state == .ended)
+        // Die Hook-Meldungen der Teilstücke zählen zu ihren Paketen, nicht als eigene.
+        let snapshot = progress.snapshot()
+        #expect(snapshot.completedRanges == 3 && snapshot.searchFraction == 1)
+        #expect(snapshot.activeFractions.keys.allSatisfy { [1, 501, 1_001].contains($0) })
+    }
+
+    @Test("Ein Teilbereich meldet seinen Anteil am Paket")
+    func partialProgress() throws {
+        let config = try EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 500)
+        let progress = EulerCore.Progress(configuration: config)
+        progress.update(range: 101...200, fraction: 0.5)
+        #expect(progress.snapshot().activeFractions == [1: 0.3])
+        // Ein früherer Teilbereich senkt den Paketanteil nicht.
+        progress.update(range: 1...100, fraction: 1)
+        #expect(progress.snapshot().activeFractions == [1: 0.3])
+        // Über eine Paketgrenze hinweg gilt der Bereich selbst als Paket.
+        progress.update(range: 401...600, fraction: 0.5)
+        #expect(progress.snapshot().activeFractions == [1: 0.3, 401: 0.5])
+    }
+
+    @Test("Der Fortschritts-Hook eines Suchwegs meldet Teilbereiche unter dem Paket")
+    func hookInsidePackage() async throws {
+        let config = try EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 1_000)
+        let progress = EulerCore.Progress(configuration: config)
+        let worker = try SearchDispatcher.prepare(config, addOns: .init(enabled: true, progress: progress))
+        _ = try await worker(101...200)
+        #expect(progress.snapshot().activeFractions == [1: 0.2])
     }
 
     @Test("Eine Pause greift innerhalb eines Pakets nach dem laufenden Teilstück")

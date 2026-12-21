@@ -20,7 +20,10 @@ Schritten nutzen beide Brute-Force-Wege zusätzlich die Position im b-Intervall
 an den Abbruchkontrollpunkten. So kann selbst eine einzelne große Kante
 Zwischenstände liefern. Während einer langen c-Schleife bleibt der angezeigte
 Stand bis zum nächsten b-Kontrollpunkt unverändert. Das Add-on meldet
-höchstens 256 Zwischenstände je Paket und immer den Abschluss. Ein vollständig abgeschlossener Bereich zählt separat.
+höchstens 256 Zwischenstände je Aufruf und immer den Abschluss. Ein vollständig abgeschlossener Bereich zählt separat.
+Im Liefertakt bearbeitet ein Aufruf nur einen Teilbereich des Pakets. `EulerCore.Progress`
+rechnet dessen Anteil über `configuration.package(containing:)` auf das Paket um; die
+Anzeige bewegt sich so auch innerhalb eines Teilstücks.
 
 ## Abstimmung und Kalibrierung
 

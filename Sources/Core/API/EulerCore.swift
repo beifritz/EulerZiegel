@@ -166,12 +166,7 @@ public enum EulerCore {
         let progress = addOns.enabled ? addOns.progress : nil
         // Kategorie „Points of Interest“: erscheint im Time-Profiler-Template ohne zusätzliches Instrument.
         let signposter = addOns.enabled && addOns.signposts ? OSSignposter(subsystem: "de.beifritz.EulerZiegel", category: .pointsOfInterest) : nil
-        // Im Liefertakt meldet der Executor den Paketfortschritt je Teilstück; die Hooks des
-        // Suchwegs würden sonst Teilstücke als eigene Pakete zählen.
-        let workerAddOns = control == nil ? addOns : EulerCore.AddOns(
-            enabled: addOns.enabled, cancellation: addOns.cancellation, tripletCount: addOns.tripletCount,
-            sidePairCapacity: addOns.sidePairCapacity, filterStatistics: addOns.filterStatistics, signposts: addOns.signposts)
-        return RangeExecutor.start(configuration, makeWorker: { try SearchDispatcher.prepare(configuration, addOns: workerAddOns) },
+        return RangeExecutor.start(configuration, makeWorker: { try SearchDispatcher.prepare(configuration, addOns: addOns) },
                                      progress: progress, signposter: signposter, control: control)
     }
 }

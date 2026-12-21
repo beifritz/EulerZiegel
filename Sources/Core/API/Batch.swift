@@ -81,6 +81,7 @@ extension EulerCore {
         private let totalEdges: Int
         private let longestRange: Int
         private let rangeSize: Int
+        private let configuration: EulerCore.Configuration
         private var packageTimes = PackageTimes()
         private var preparing = true
         private var completed = 0
@@ -102,6 +103,7 @@ extension EulerCore {
             rangeSize = configuration.rangeSize
             totalRanges = configuration.workRangeCount
             parallelism = min(configuration.workers, configuration.workRangeCount)
+            self.configuration = configuration
         }
 
         /// Liest eine konsistente Momentaufnahme.
@@ -161,11 +163,22 @@ extension EulerCore {
             lock.unlock()
         }
 
+        /// Meldet den Anteil eines Bereichs. Ein Teilbereich im Liefertakt zählt als Anteil
+        /// seines Pakets; liegt der Bereich nicht ganz in einem Paket, gilt er selbst als Paket.
+        /// - Parameters:
+        ///   - range: Gemeldeter Bereich, ein Paket oder ein Teil davon.
+        ///   - fraction: Bearbeiteter Anteil des Bereichs zwischen 0 und 1.
         func update(range: ClosedRange<Edge>, fraction: Double) {
+            var package = range
+            var value = min(1, max(0, fraction))
+            if let found = configuration.package(containing: range.lowerBound), found != range,
+               found.contains(range.upperBound) {
+                package = found
+                value = (Double(range.lowerBound - found.lowerBound) + value * Double(range.count)) / Double(found.count)
+            }
             lock.lock()
             defer { lock.unlock() }
-            let value = min(1, max(0, fraction))
-            let key = range.lowerBound
+            let key = package.lowerBound
             let previous = searchByRange[key]
             if previous == nil { packageStarts[key] = .now }
             if value > (previous ?? -1) {

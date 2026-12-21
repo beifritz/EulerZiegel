@@ -78,8 +78,8 @@ nicht Teil des Suchvertrags). Jeder Worker beginnt mit einer Kante je Aufruf und
 die Aufrufgröße, solange ein Aufruf kürzer als ein Viertel Takt dauert; so bleiben die festen
 Kosten je Aufruf (bei Euklid rund 1 ms) klein. Jedes Teilstück wird einzeln vergeben, eine Pause
 greift deshalb nach dem laufenden Teilstück. Fortsetzungen begonnener Pakete haben Vorrang.
-Den Paketfortschritt meldet der Executor je Teilstück, der Fortschritts-Hook des Suchwegs
-bleibt dabei aus. Ohne Steuerung liefert jedes Paket genau einen Batch.
+Den Paketfortschritt meldet der Executor je Teilstück; der Fortschritts-Hook des Suchwegs
+meldet innerhalb eines Aufrufs, `EulerCore.Progress` rechnet Teilbereiche auf ihr Paket um. Ohne Steuerung liefert jedes Paket genau einen Batch.
 `configuration.package(containing:)` nennt das Paket einer Kante, `batch.joined(with:)`
 vereinigt direkt anschließende Teilstücke desselben Laufs; die Ablage fasst so die
 Teilstücke eines Pakets vor dem Sichern zusammen.

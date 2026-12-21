@@ -11,7 +11,7 @@ flowchart TD
 
     Metadata["CountsFilterSteps.filterGroups<br/>Zähler, Bezugsgrößen und Fortschrittsauswahl"]
     Metadata -.-> Descriptor["EulerCore.Path.filterGroups<br/>Beschreibung für CLI und GUI"]
-    Control["RunControl<br/>Teilstücke von höchstens etwa einem Takt, Pause vor dem nächsten Teilstück; Fortschritt je Teilstück statt Hook"] -.-> Executor
+    Control["RunControl<br/>Teilstücke von höchstens etwa einem Takt, Pause vor dem nächsten Teilstück; Progress rechnet Hook-Meldungen auf das Paket um"] -.-> Executor
     Executor --> Prepare
     Prepare -->|Euklid direkt| Worker
     Prepare -->|CountsFilterSteps| FilterWorker
