@@ -148,7 +148,7 @@ oder verwerfen.
 - 20.12.2026 [CA]: Die Auswahl im Editor sichtbar „Auswahl (größte Kante)“ nennen, wenn M3 Auswahl und Bestand in einer Ansicht zeigt. Dann gilt: Auswahl = was gerechnet werden soll, Paket = was gerade gerechnet wird, Bereich = was gesichert ist.
 - 21.12.2026 [CA]: Diagrammrolle für `step` klären (Abbruch und Fortschritt). Heute GaussDirekt `observation`, Hooks `control`.
 - 22.12.2026 [VI]: Paketraster für die automatische Abstimmung (runde Paketgrößen statt z. B. 2.501); hilft auch Ablage und Defragmentierung. Später andocken: `PackageTuning`.
-- 22.12.2026 [VI]: Kennzahlen je Suchweg: Ziegel/s und Abstand zum vorherigen Fund (Rechenzeit bzw. Kanten). Ohne Schemaänderung je Paket aus `ranges.seconds` und `findings.range_start` ableitbar, innerhalb eines Pakets nicht.
+- 22.12.2026 [VI]: Forschungskennzahl Delta-Laufzeit zum vorherigen gefundenen Ziegel, dazu Ziegel/s je Suchweg. Vermutung [VI]: Die Rate fällt mit wachsender Kante, ungleichmäßig. Der Abstand in Kanten ist vom Suchweg unabhängig, die Rechenzeit nicht. Ohne Schemaänderung nur je Paket ableitbar (`ranges.seconds`, `findings.range_start`).
 
 ## Zurückgestellt
 
