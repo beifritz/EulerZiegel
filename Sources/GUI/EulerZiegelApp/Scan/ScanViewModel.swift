@@ -135,6 +135,8 @@ final class ScanViewModel {
         didSet { activity.hold(isScanning) }
     }
     @ObservationIgnored private let activity = RunActivity()
+    /// Sicherungsstand des laufenden oder letzten Scans mit Ablage; nil ohne Ablage.
+    private(set) var saveStatus: SaveStatus?
     private(set) var control: EulerCore.RunControl?
     private(set) var resultDescription = ""
     private(set) var progress: Double?
@@ -237,6 +239,7 @@ final class ScanViewModel {
         let database = storage?.store
         storage?.isSaving = true
         isStoredScan = database != nil
+        saveStatus = database == nil ? nil : SaveStatus()
         isScanning = true
         rowsUpdateRevision += 1
         rowsUpdateTask?.cancel()
@@ -323,6 +326,7 @@ final class ScanViewModel {
                             self.flushPendingRowsInBackground()
                         }
                         self.completedEdges += range.upperBound - range.lowerBound + 1
+                        self.saveStatus?.openEdges += range.upperBound - range.lowerBound + 1
                         self.progress = Double(self.completedEdges) / Double(totalEdges)
                     }
                 }
@@ -337,7 +341,14 @@ final class ScanViewModel {
                     }
                     try Task.checkCancellation()
                     let addOns = profile.coreAddOns(progress: progress, forceCancellation: true)
-                    try await stored.run(profileName: profile.name, addOns: addOns, control: control) { batch in
+                    let saved: @Sendable ([ClosedRange<Edge>]) -> Void = { [weak self] ranges in
+                        Task { @MainActor [weak self] in
+                            guard let self, self.activeRunID == runID else { return }
+                            self.saveStatus?.saved(ranges)
+                        }
+                    }
+                    try await stored.run(profileName: profile.name, addOns: addOns, control: control,
+                                         saved: saved) { batch in
                         await deliver(batch.edges, batch.bricks, batch.filterStatistics, batch.tripletCount)
                     }
                 } else {

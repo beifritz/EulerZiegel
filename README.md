@@ -146,10 +146,11 @@ lassen sich über einen logarithmischen Regler, zwei Felder oder als Text im
 für die Sitzung.
 
 **Scan und Ergebnisse.** „Scan“ startet die Suche. Abgeschlossene Pakete erscheinen
-laufend in der Ziegelliste. Das Cockpit zeigt Phasen, Laufzeit, Fortschritt, die
-Pakete als Kreisreihe und bei mehreren Paketen jedes aktive Paket. Ziegel, Tripelzahl
-und Filterzähler werden je Paket aktualisiert. „Laufzeitanalyse“ lässt sich nach dem
-ersten Paket aufklappen und schlägt eine Paketgröße für die Wiederholung vor. Die
+laufend in der Ziegelliste. Das Cockpit zeigt oben Zustand (Läuft, Pausiert, …),
+Fortschritt mit Restzeit, Ziegel, mit Ablage „gesichert hh:mm:ss · offen n Kanten“,
+die Pakete als Kreisreihe und bei mehreren Paketen jedes aktive Paket. „Details“
+klappt Phasen, Tripelzahl, Filterzähler, Kanten/s und die Laufzeitanalyse auf; diese
+schlägt nach dem ersten Paket eine Paketgröße für die Wiederholung vor. Die
 Ziegelliste ist über die Spaltenköpfe sortierbar und zeigt ab 1.000 Ziegeln Seiten.
 Ein gewählter Ziegel zeigt rechts Kantenverhältnisse, Volumen und genäherte Diagonalen.
 

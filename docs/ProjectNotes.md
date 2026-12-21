@@ -31,9 +31,9 @@ Fehlerfälle im [Architekturcheck](Architekturcheck.md).
 
 **Vorgehen**
 
-5. Aktivitätsanzeige: oben Zustand, Fortschritt, Restzeit, Funde und
-   „zuletzt gesichert“, Fachzähler eingeklappt. Später andocken: Fortschritt
-   auf Anforderung nutzt dieselbe Generation.
+6. Dauertest-Skript unter `docs/Experimente/Dauerlauf/` (Pause, `kill -9`,
+   Neustart der CLI); die CLI braucht dafür eine Pause per Signal. Danach
+   Versionssprung für Core und Anwendung.
 
 **Prüfung**
 
@@ -106,6 +106,8 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
 
 ### GUI
 
+- Fortschritt auf Anforderung statt im festen Takt. Später andocken: nutzt
+  dieselbe Generation wie der Liefertakt.
 - [Entwurf „Dimensionen“](Entwuerfe/Dimensionen.md) erproben. [VI]
   Erster Schritt: Einzelziegel bei 1 mm, Gesamtvolumen, Würfelkante
   und ein Vergleichssatz. Später andocken: als Auswertung je übernommenem

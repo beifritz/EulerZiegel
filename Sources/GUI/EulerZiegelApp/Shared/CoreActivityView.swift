@@ -2,38 +2,58 @@ import SwiftUI
 import EulerZiegelCore
 
 /// Gemeinsamer Arbeitsstand für Scan und Prüfung.
+///
+/// Oben stehen Zustand, Fortschritt, Restzeit, Funde, Sicherungsstand und Pakete;
+/// Phasen, Fachzähler und Laufzeitanalyse liegen unter „Details“.
 struct CoreActivityView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("activityDetailsExpanded") private var detailsExpanded = false
     let snapshot: EulerCore.Progress.Snapshot?
     let path: EulerCore.Path?
     var targetSeconds: Int = 30
     let isRunning: Bool
-    var paused = false
+    var state: EulerCore.RunControl.State? = nil
     let brickCount: Int
     let tripletCount: Int?
     let filterStatistics: EulerCore.FilterStatistics?
     let activeCount: Int
     /// Eine Prüfung bestätigt einen Bestandsbereich erst nach seinem letzten Paket.
     var checkProgress: (completed: Int, total: Int)? = nil
+    /// Sicherungsstand; nil ohne Ablage.
+    var saving: SaveStatus? = nil
+
+    private var paused: Bool { state == .paused }
 
     var body: some View {
+        let analysis = snapshot.flatMap { RunAnalysis($0, targetSeconds: targetSeconds) }
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Phase").foregroundStyle(.secondary)
-                Text("Vorbereitung").help(path?.preparationPhase ?? "")
-                phaseIcon(done: snapshot?.isPreparing == false, active: snapshot?.isPreparing == true)
-                Text("Suche").help(path?.searchPhase ?? "")
-                phaseIcon(done: snapshot.map { !$0.isPreparing && $0.completedRanges == $0.totalRanges } == true,
-                          active: snapshot?.isPreparing == false)
-                Spacer()
-            }
-            HStack {
-                Text("Fortschritt")
+                stateLabel
                 ProgressView(value: snapshot?.searchFraction ?? 0)
                     .progressViewStyle(.linear)
                 Text(snapshot?.searchFraction.formatted(.percent.precision(.fractionLength(0))) ?? "–")
+                if isRunning, let remaining = analysis?.remainingText {
+                    Text("noch ca. \(remaining)").foregroundStyle(.secondary).fixedSize()
+                }
             }
-            Divider()
+            HStack(spacing: 6) {
+                Text("Ziegel").foregroundStyle(.secondary)
+                Text(brickCount, format: .number)
+                if let saving {
+                    Text(verbatim: "·").foregroundStyle(.secondary)
+                    if let saved = saving.lastSaved {
+                        Text("gesichert \(saved, format: .dateTime.hour().minute().second())")
+                    } else {
+                        Text("noch nicht gesichert")
+                    }
+                    if saving.openEdges > 0 {
+                        Text(verbatim: "·").foregroundStyle(.secondary)
+                        Text("offen \(saving.openEdges.formatted(.number)) Kanten")
+                    }
+                }
+                Spacer()
+            }
+            .help(saving == nil ? "" : "Berechnete Ergebnisse sichert die Ablage spätestens nach 10 s, bei Pause und am Ende.")
             HStack {
                 Text(checkProgress == nil ? "Pakete" : "Geprüfte Bereiche").fixedSize()
                 if let counts = checkProgress ?? snapshot.map({ (completed: $0.completedRanges, total: $0.totalRanges) }) {
@@ -46,8 +66,45 @@ struct CoreActivityView: View {
                     Text("–")
                 }
             }
-            Divider()
-            let analysis = snapshot.flatMap { RunAnalysis($0, targetSeconds: targetSeconds) }
+            if isRunning, let snapshot, snapshot.totalRanges > 1, !snapshot.isPreparing {
+                Divider()
+                PackageProgress(snapshot: snapshot)
+            }
+            DisclosureGroup("Details", isExpanded: $detailsExpanded) {
+                details(analysis)
+            }
+        }
+        .monospacedDigit()
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Zustand des Laufs mit dem Symbol der laufenden Phase.
+    private var stateLabel: some View {
+        let title: LocalizedStringKey = switch (isRunning, state) {
+        case (true, .paused): "Pausiert"
+        case (true, .requested): "Pause angefordert"
+        case (true, _): snapshot?.isPreparing == false ? "Läuft" : "Vorbereitung"
+        case (false, _): snapshot?.hasEnded == true ? "Beendet" : "Bereit"
+        }
+        return HStack(spacing: 4) {
+            phaseIcon(done: !isRunning && snapshot?.hasEnded == true, active: isRunning)
+            Text(title).fontWeight(.medium)
+        }
+        .fixedSize()
+    }
+
+    /// Phasen, Fachzähler und Laufzeitanalyse.
+    private func details(_ analysis: RunAnalysis?) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Phase").foregroundStyle(.secondary)
+                Text("Vorbereitung").help(path?.preparationPhase ?? "")
+                phaseIcon(done: snapshot?.isPreparing == false, active: snapshot?.isPreparing == true)
+                Text("Suche").help(path?.searchPhase ?? "")
+                phaseIcon(done: snapshot.map { !$0.isPreparing && $0.completedRanges == $0.totalRanges } == true,
+                          active: snapshot?.isPreparing == false)
+                Spacer()
+            }
             HStack(alignment: .top, spacing: 24) {
                 counters
                 if let analysis {
@@ -57,44 +114,29 @@ struct CoreActivityView: View {
                 }
             }
             if let analysis {
-                DisclosureGroup {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(analysis.measurements)
-                        Text(analysis.recommendation)
-                            .help("Nur für eine Wiederholung der Auswahl. Der laufende Scan bleibt unverändert.")
-                        if let last = analysis.lastComparison { Text(last) }
-                        if let comparison = analysis.comparison {
-                            Text(comparison)
-                                .help("Summe der absoluten Zeitfehler geteilt durch die Dauer der verglichenen Pakete. Das erste Paket liefert den Startwert.")
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .foregroundStyle(.secondary)
-                    .textSelection(.enabled)
-                } label: {
-                    HStack {
-                        Text("Laufzeitanalyse")
-                        if isRunning, let remaining = analysis.remainingText {
-                            Text("Noch ca. \(remaining)").foregroundStyle(.secondary)
-                        }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Laufzeitanalyse")
+                    Text(analysis.measurements)
+                    Text(analysis.recommendation)
+                        .help("Nur für eine Wiederholung der Auswahl. Der laufende Scan bleibt unverändert.")
+                    if let last = analysis.lastComparison { Text(last) }
+                    if let comparison = analysis.comparison {
+                        Text(comparison)
+                            .help("Summe der absoluten Zeitfehler geteilt durch die Dauer der verglichenen Pakete. Das erste Paket liefert den Startwert.")
                     }
                 }
                 .font(.caption)
-            }
-            if isRunning, let snapshot, snapshot.totalRanges > 1, !snapshot.isPreparing {
-                Divider()
-                PackageProgress(snapshot: snapshot)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
             }
         }
-        .monospacedDigit()
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 4)
     }
 
     private var counters: some View {
         Grid(alignment: .leading, horizontalSpacing: 12) {
             GridRow {
-                Text("Ziegel").foregroundStyle(.secondary)
-                Text(brickCount, format: .number).gridColumnAlignment(.trailing)
                 Text("Tripel").foregroundStyle(.secondary)
                 Text(tripletCount?.formatted() ?? "–").gridColumnAlignment(.trailing)
             }
@@ -249,7 +291,7 @@ private struct AlgoStatsView: View {
                 CoreActivityView(snapshot: EulerCore.Progress(configuration: configuration).snapshot(),
                                  path: configuration.path, isRunning: true,
                                  brickCount: 1204, tripletCount: nil, filterStatistics: .init(),
-                                 activeCount: 0)
+                                 activeCount: 0, saving: SaveStatus(lastSaved: .now, openEdges: 18_000))
             }
         }
     }

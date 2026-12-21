@@ -141,10 +141,11 @@ private struct CheckStatus: View {
                 let snapshot = currentSnapshot
                 CoreActivityView(
                     snapshot: snapshot, path: viewModel.progressPath, targetSeconds: viewModel.analysisTarget, isRunning: viewModel.isRunning,
-                    paused: viewModel.control?.state == .paused,
+                    state: viewModel.control?.state,
                     brickCount: viewModel.brickCount, tripletCount: viewModel.tripletCount,
                     filterStatistics: viewModel.filterStatistics, activeCount: viewModel.activeCount(snapshot),
-                    checkProgress: viewModel.total > 0 ? (viewModel.checkedCount, viewModel.total) : nil
+                    checkProgress: viewModel.total > 0 ? (viewModel.checkedCount, viewModel.total) : nil,
+                    saving: viewModel.saveStatus
                 )
             }
             HStack(spacing: 16) {

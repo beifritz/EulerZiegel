@@ -75,6 +75,8 @@ final class CheckViewModel {
         didSet { activity.hold(isRunning) }
     }
     @ObservationIgnored private let activity = RunActivity()
+    /// Sicherungsstand der laufenden oder letzten Prüfung.
+    private(set) var saveStatus: SaveStatus?
     private(set) var total = 0
     private(set) var checkedCount = 0
     private(set) var matchedCount = 0
@@ -222,6 +224,7 @@ final class CheckViewModel {
         tripletCount = nil
         filterStatistics = nil
         checkedCount = 0
+        saveStatus = SaveStatus()
         matchedCount = 0
         mismatches = []
         selection = nil
@@ -245,6 +248,8 @@ final class CheckViewModel {
                 let addOns = profile.coreAddOns(progress: progress, forceCancellation: true)
                 try await plan.run(profileName: profile.name, addOns: addOns, control: control, onBatch: { [weak self] batch in
                     await self?.accept(batch)
+                }, saved: { [weak self] ranges in
+                    Task { @MainActor [weak self] in self?.saveStatus?.saved(ranges) }
                 }) { check in
                     await self?.accept(check)
                 }
@@ -282,6 +287,7 @@ final class CheckViewModel {
     private func accept(_ check: EulerCore.Check) {
         pending.remove(check.edges.lowerBound)
         checkedCount += 1
+        saveStatus?.openEdges += check.edges.count
         if check.isMatch {
             matchedCount += 1
         } else {

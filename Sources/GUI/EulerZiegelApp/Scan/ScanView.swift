@@ -390,10 +390,10 @@ private struct ScanStatus: View {
             CoreActivityView(
                 snapshot: viewModel.phaseProgress, path: viewModel.progressPath, targetSeconds: viewModel.analysisTarget,
                 isRunning: viewModel.isScanning,
-                paused: viewModel.control?.state == .paused,
+                state: viewModel.control?.state,
                 brickCount: viewModel.isScanning ? viewModel.receivedBrickCount : viewModel.brickCount,
                 tripletCount: viewModel.tripletCount, filterStatistics: viewModel.filterStatistics,
-                activeCount: viewModel.activePackageCount
+                activeCount: viewModel.activePackageCount, saving: viewModel.saveStatus
             )
             if !viewModel.resultDescription.isEmpty {
                 Text(viewModel.resultDescription)

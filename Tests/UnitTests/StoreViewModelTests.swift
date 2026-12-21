@@ -186,6 +186,9 @@ struct StoredScanTests {
         #expect(model.errorMessage == nil)
         #expect(storage.series.first?.ranges == 2)
         #expect(storage.runs.first?.status == .finished)
+        // „gesichert“ kommt über einen eigenen MainActor-Sprung nach dem Lauf an.
+        try await settled { model.saveStatus?.lastSaved != nil }
+        #expect(model.saveStatus?.openEdges == 0)
         let first = model.rows
 
         model.profile.run.ranges = [.init(start: 1, end: 1_000)]
@@ -206,6 +209,14 @@ struct StoredScanTests {
         model.scan()
         await model.scanTask?.value
         #expect(model.rows.count == 5 && storage.runs.count == 2)
+        #expect(model.saveStatus == nil)
+    }
+
+    /// Wartet kurz auf ausstehende MainActor-Meldungen, etwa „gesichert“ nach dem Lauf.
+    private func settled(_ condition: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + .seconds(10)
+        while !condition() && ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(5)) }
+        try #require(condition())
     }
 
     @Test("Stop beim Neuladen nach dem Commit erhält den erfolgreichen Abschluss")
@@ -449,6 +460,8 @@ struct StoredScanTests {
         await model.task?.value
         #expect(model.errorMessage == nil && !model.isRunning && !storage.isSaving)
         #expect(model.total == 4 && model.checkedCount == 4 && model.matchedCount == 3)
+        try await settled { model.saveStatus?.lastSaved != nil }
+        #expect(model.saveStatus?.openEdges == 0)
         #expect(model.phaseProgress?.totalRanges == 28)
         let mismatch = try #require(model.mismatches.first)
         #expect(model.mismatches.count == 1 && mismatch.check.edges == 1...250)
