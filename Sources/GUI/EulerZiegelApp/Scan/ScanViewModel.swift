@@ -326,7 +326,7 @@ final class ScanViewModel {
                             self.flushPendingRowsInBackground()
                         }
                         self.completedEdges += range.upperBound - range.lowerBound + 1
-                        self.saveStatus?.openEdges += range.upperBound - range.lowerBound + 1
+                        self.saveStatus?.computed(range.count)
                         self.progress = Double(self.completedEdges) / Double(totalEdges)
                     }
                 }

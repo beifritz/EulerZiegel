@@ -87,7 +87,8 @@ struct StoredCheck {
     ///   - control: Optionale Pausensteuerung des Laufs.
     ///   - saving: Frist und Obergrenze des Schreibpuffers.
     ///   - saved: Meldet die Bereiche jedes Schreibvorgangs.
-    ///   - deliver: Erhält jedes berechnete Prüfergebnis vor dem Sichern.
+    ///   - deliver: Erhält jedes berechnete Prüfergebnis nach der Übergabe an den Schreibpuffer;
+    ///     `saved` kann dieses Ergebnis schon vorher melden.
     /// - Returns: Abgeschlossener Lauf; nil, wenn nichts zu prüfen war.
     /// - Throws: Such-, Abbruch- oder Schreibfehler, gegebenenfalls zusammen mit einem Abschlussfehler.
     ///   Nur vollständig berechnete Bereiche werden gesichert, nach Stop oder Fehler alle davon.

@@ -287,7 +287,7 @@ final class CheckViewModel {
     private func accept(_ check: EulerCore.Check) {
         pending.remove(check.edges.lowerBound)
         checkedCount += 1
-        saveStatus?.openEdges += check.edges.count
+        saveStatus?.computed(check.edges.count)
         if check.isMatch {
             matchedCount += 1
         } else {

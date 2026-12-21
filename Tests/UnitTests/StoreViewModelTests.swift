@@ -135,6 +135,21 @@ struct StoreViewModelTests {
     }
 }
 
+@Suite("Sicherungsstand der Aktivitätsanzeige")
+struct SaveStatusTests {
+    @Test("Eine Sicherung vor der Meldung „berechnet“ lässt nichts offen")
+    func savedBeforeComputed() {
+        var status = SaveStatus()
+        status.saved([1...100])
+        #expect(status.openEdges == 0 && status.lastSaved != nil)
+        status.computed(100)
+        status.computed(50)
+        #expect(status.openEdges == 50)
+        status.saved([101...150])
+        #expect(status.openEdges == 0)
+    }
+}
+
 @Suite("GUI-Scan mit Ergebnisablage", .timeLimit(.minutes(1)))
 @MainActor
 struct StoredScanTests {
@@ -187,8 +202,7 @@ struct StoredScanTests {
         #expect(storage.series.first?.ranges == 2)
         #expect(storage.runs.first?.status == .finished)
         // „gesichert“ kommt über einen eigenen MainActor-Sprung nach dem Lauf an.
-        try await settled { model.saveStatus?.lastSaved != nil }
-        #expect(model.saveStatus?.openEdges == 0)
+        try await settled { model.saveStatus?.lastSaved != nil && model.saveStatus?.openEdges == 0 }
         let first = model.rows
 
         model.profile.run.ranges = [.init(start: 1, end: 1_000)]
@@ -460,8 +474,7 @@ struct StoredScanTests {
         await model.task?.value
         #expect(model.errorMessage == nil && !model.isRunning && !storage.isSaving)
         #expect(model.total == 4 && model.checkedCount == 4 && model.matchedCount == 3)
-        try await settled { model.saveStatus?.lastSaved != nil }
-        #expect(model.saveStatus?.openEdges == 0)
+        try await settled { model.saveStatus?.lastSaved != nil && model.saveStatus?.openEdges == 0 }
         #expect(model.phaseProgress?.totalRanges == 28)
         let mismatch = try #require(model.mismatches.first)
         #expect(model.mismatches.count == 1 && mismatch.check.edges == 1...250)

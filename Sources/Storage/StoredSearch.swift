@@ -47,7 +47,8 @@ struct StoredSearch {
     ///   - control: Optionale Pausensteuerung des Laufs.
     ///   - saving: Frist und Obergrenze des Schreibpuffers.
     ///   - saved: Meldet die Bereiche jedes Schreibvorgangs.
-    ///   - computed: Erhält jeden berechneten Batch vor dem Sichern, z. B. für Ausgabe und Zählung.
+    ///   - computed: Erhält jeden berechneten Batch nach der Übergabe an den Schreibpuffer, z. B. für
+    ///     Ausgabe und Zählung; `saved` kann diesen Batch schon vorher melden.
     /// - Returns: Abgeschlossener Lauf; nil, wenn nichts fehlte.
     /// - Throws: Such-, Abbruch- oder Schreibfehler, gegebenenfalls zusammen mit einem Abschlussfehler.
     ///   Nach Stop oder Fehler sind alle vollständig empfangenen Batches gesichert.

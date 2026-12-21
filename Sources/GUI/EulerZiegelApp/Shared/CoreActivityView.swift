@@ -291,7 +291,11 @@ private struct AlgoStatsView: View {
                 CoreActivityView(snapshot: EulerCore.Progress(configuration: configuration).snapshot(),
                                  path: configuration.path, isRunning: true,
                                  brickCount: 1204, tripletCount: nil, filterStatistics: .init(),
-                                 activeCount: 0, saving: SaveStatus(lastSaved: .now, openEdges: 18_000))
+                                 activeCount: 0, saving: {
+                                     var status = SaveStatus(lastSaved: .now)
+                                     status.computed(18_000)
+                                     return status
+                                 }())
             }
         }
     }
