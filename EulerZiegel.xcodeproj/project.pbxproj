@@ -104,6 +104,7 @@
 				EulerZiegelApp/Scan/ScanViewModel.swift,
 				EulerZiegelApp/Shared/CalibrationSession.swift,
 				EulerZiegelApp/Shared/EdgeRangeEditor.swift,
+				EulerZiegelApp/Shared/RunActivity.swift,
 				EulerZiegelApp/Store/StoreViewModel.swift,
 			);
 			target = 9F0F11C2307D61800086ED38 /* EulerZiegelCoreTests */;
