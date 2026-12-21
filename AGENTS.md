@@ -147,6 +147,8 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
      `develop` aus erreichbar ist und `git describe` in den Laufdaten den Meilenstein nennt.
 - Während der Aufbau- und Forschungsphase Versionen unter `1.0.0` verwenden.
 - Pushen nur durch [VI] oder nach ausdrücklicher Freigabe.
+- Diagramm-SVGs unter `docs/diagramme/` sind erzeugt: nie von Hand bearbeiten, bei Konflikten
+  neu rendern. Je Klon den Hook aktivieren: `git config core.hooksPath .githooks`.
 
 ## Commit-Messages
 - Aufbau nach Git-Konvention: Betreffzeile, Leerzeile, optional Rumpf, Leerzeile, Trailer.

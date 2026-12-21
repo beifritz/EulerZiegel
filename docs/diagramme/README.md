@@ -23,9 +23,22 @@ die `.mmd`-Datei. Die SVGs liegen in git. Voraussetzung ist die Mermaid CLI (`mm
 - `rendern.sh -c` prüft nur und endet mit Exit 1, wenn eine SVG veraltet ist.
 
 Jede SVG endet mit einem Kommentar `eingaben: <Hash>` über Diagramm, Legende,
-Konfiguration und Stil. Daran erkennt das Skript veraltete SVGs auch nach einem
+Konfiguration, Stil und Skript. Daran erkennt das Skript veraltete SVGs auch nach einem
 `git checkout`. mmdc rendert reproduzierbar, unveränderte Diagramme ergeben
 keinen Diff.
+
+### SVGs in git
+
+- Die SVGs sind erzeugt. Sie werden nie von Hand bearbeitet.
+- `.gitattributes` markiert sie als erzeugt und ohne Textdiff.
+- Bei einem Merge-Konflikt zuerst die `.mmd` zusammenführen, dann `rendern.sh` ausführen.
+- Der Pre-commit-Hook `.githooks/pre-commit` ruft `rendern.sh -c` auf, sobald Dateien
+  unter `docs/diagramme/` gestagt sind. Aktivieren je Klon:
+  `git config core.hooksPath .githooks`.
+
+Später andocken: Die App übernimmt die SVGs per Build-Schritt in ihre Ressourcen.
+Nativ fehlen Texte in `foreignObject`, deshalb dann PDF (`mmdc --pdfFit`) oder
+`htmlLabels: false`.
 
 ### Rollen und Legende
 
