@@ -8,6 +8,13 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-22 – Dauertest der CLI mit Pause und kill -9
+
+Der [Dauertest](Experimente/Dauerlauf/README.md) bestand auf dem MacBookPro18,1 (M1 Pro,
+Release, `develop` nach `101a53a`) alle Prüfungen: Brute Force direkt bis 400.000 mit
+einer Pause und zwei `kill -9` ergab dieselben 400.000 Kanten und 138 Funde wie der
+Kontrolllauf, ohne Lücken oder Überlappung.
+
 ## 2026-12-21 – Brute Force bis Kante 1.000.000 auf dem iMac14,2
 
 Alle acht [Nachprüfungen](Experimente/iMac14-2/README.md) bestätigten die 242 primitiven

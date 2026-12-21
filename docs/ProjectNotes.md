@@ -31,9 +31,8 @@ Fehlerfälle im [Architekturcheck](Architekturcheck.md).
 
 **Vorgehen**
 
-6. Dauertest-Skript unter `docs/Experimente/Dauerlauf/` (Pause, `kill -9`,
-   Neustart der CLI); die CLI braucht dafür eine Pause per Signal. Danach
-   Versionssprung für Core und Anwendung.
+6. Ruhezustand von Hand prüfen [VI], danach Versionssprung für Core und Anwendung.
+   Der [Dauertest](Experimente/Dauerlauf/README.md) besteht.
 
 **Prüfung**
 

@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [CA] Experiment Dauerlauf: `docs/Experimente/Dauerlauf/dauertest.sh` prüft Pause, zwei `kill -9` mit Neustart und den Abschluss eines CLI-Laufs mit Ablage gegen einen Kontrolllauf (Kanten, Lücken, Überlappung, Funde, Laufstatus). Auf dem M1 Pro bestanden (400.000 Kanten, 138 Funde, 1:52 min).
+- [CA] CLI: `kill -USR1 <pid>` pausiert einen Such- oder Prüflauf, `kill -USR2 <pid>` setzt fort; „Pause angefordert“, „Pausiert“ und „Fortgesetzt“ stehen je als Zeile auf stderr, die Prozesskennung beim Start. Die CLI rechnet damit immer mit `RunControl` und im Liefertakt.
 - [VI] Projektnotizen: Ideen „Paketraster“ und „Ziegel/s je Suchweg“ in den Ideen-Eingang aufgenommen.
 - [VI] GUI: Die Paketansicht zeigt je Worker einen festen Platz, freie Plätze bleiben als „frei“ sichtbar (z. B. Nachläufer vor einer Pause). Ein Paket behält seinen Platz, die Ansichten hängen am Platz statt am Paket. Die Aktivitätsanzeige liest den Core alle 0,5 s statt alle 0,1 s (Scan) bzw. 0,2 s (Prüflauf). Zustand, Prozent, Restzeit und Paketzähler reservieren ihre Breite, damit wechselnde Textlängen den Balken nicht verschieben.
 - [CA] Tests: `manipulate` wartet wie `SQLiteStore` bis 5 s auf Sperren anderer Verbindungen; im parallelen Lauf scheiterte `StoredScanTests/check()` sonst gelegentlich mit „database is locked“.

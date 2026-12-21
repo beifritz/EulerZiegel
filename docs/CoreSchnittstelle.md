@@ -80,6 +80,7 @@ Kosten je Aufruf (bei Euklid rund 1 ms) klein. Jedes Teilstück wird einzeln ver
 greift deshalb nach dem laufenden Teilstück. Fortsetzungen begonnener Pakete haben Vorrang.
 Den Paketfortschritt meldet der Executor je Teilstück; der Fortschritts-Hook des Suchwegs
 meldet innerhalb eines Aufrufs, `EulerCore.Progress` rechnet Teilbereiche auf ihr Paket um. Ohne Steuerung liefert jedes Paket genau einen Batch.
+GUI und CLI übergeben immer eine Steuerung; die CLI pausiert per `SIGUSR1` und setzt per `SIGUSR2` fort.
 `configuration.package(containing:)` nennt das Paket einer Kante, `batch.joined(with:)`
 vereinigt direkt anschließende Teilstücke desselben Laufs; die Ablage fasst so die
 Teilstücke eines Pakets vor dem Sichern zusammen.

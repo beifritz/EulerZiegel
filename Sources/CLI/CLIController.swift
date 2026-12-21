@@ -241,6 +241,56 @@ private enum StatusLine {
     }
 }
 
+/// Pause und Fortsetzen eines CLI-Laufs per Signal, z. B. für Dauertests:
+/// `kill -USR1 <pid>` pausiert an der nächsten Teilstückgrenze, `kill -USR2 <pid>` setzt fort.
+/// Anforderung, bestätigte Pause und Fortsetzen erscheinen je als eigene Zeile auf stderr.
+private final class PauseSignals: Sendable {
+    let control = EulerCore.RunControl()
+    private let sources: [any DispatchSourceSignal]
+    private let watcher: Task<Void, Never>
+
+    init() {
+        let control = control
+        signal(SIGUSR1, SIG_IGN)
+        signal(SIGUSR2, SIG_IGN)
+        let pause = DispatchSource.makeSignalSource(signal: SIGUSR1, queue: .global())
+        pause.setEventHandler {
+            control.pause()
+            writeError("Pause angefordert\n")
+        }
+        let resume = DispatchSource.makeSignalSource(signal: SIGUSR2, queue: .global())
+        resume.setEventHandler {
+            control.resume()
+            writeError("Fortgesetzt\n")
+        }
+        sources = [pause, resume]
+        sources.forEach { $0.resume() }
+        // Die Pause gilt erst, wenn alle vergebenen Teilstücke geliefert sind.
+        watcher = Task {
+            var paused = false
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
+                let now = control.state == .paused
+                if now && !paused { writeError("Pausiert\n") }
+                paused = now
+            }
+        }
+    }
+
+    /// Hinweiszeile mit Prozesskennung für Skripte und Bedienung.
+    static var hint: String {
+        "Pause: kill -USR1 \(getpid()) | fortsetzen: kill -USR2 \(getpid())\n"
+    }
+
+    /// Beendet die Signalbeobachtung; danach gilt wieder die Standardbehandlung.
+    func stop() {
+        watcher.cancel()
+        sources.forEach { $0.cancel() }
+        signal(SIGUSR1, SIG_DFL)
+        signal(SIGUSR2, SIG_DFL)
+    }
+}
+
 /// Bereich als `von...bis` mit Tausendertrennung.
 private func rangeText(_ range: ClosedRange<Edge>) -> String {
     "\(range.lowerBound.formatted(.number))...\(range.upperBound.formatted(.number))"
@@ -347,8 +397,13 @@ private func runCheck(_ options: CLIOptions) async -> Int {
     let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled],
                                                          reason: "EulerZiegel-Prüflauf")
     defer { ProcessInfo.processInfo.endActivity(activity) }
+    let signals = PauseSignals()
+    defer { signals.stop() }
+    writeError(PauseSignals.hint)
     let task = Task {
-        try await check.run(profileName: options.profile.name, addOns: addOns) { await tally.accept($0) }
+        try await check.run(profileName: options.profile.name, addOns: addOns, control: signals.control) {
+            await tally.accept($0)
+        }
     }
     let previousHandler = signal(SIGINT, SIG_IGN)
     let interrupt = DispatchSource.makeSignalSource(signal: SIGINT, queue: .global())
@@ -431,6 +486,9 @@ struct CLIController {
         let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled],
                                                              reason: "EulerZiegel-Suchlauf")
         defer { ProcessInfo.processInfo.endActivity(activity) }
+        let signals = PauseSignals()
+        defer { signals.stop() }
+        writeError(PauseSignals.hint)
         let previousHandler = signal(SIGINT, SIG_IGN)
         let interrupt = DispatchSource.makeSignalSource(signal: SIGINT, queue: .global())
         let search = Task { () async throws -> [String] in
@@ -440,7 +498,8 @@ struct CLIController {
             if let phaseProgress { await progress.setProgress(phaseProgress) }
             let addOns = options.profile.coreAddOns(progress: phaseProgress)
             if let stored = storedSearch {
-                let run = try await stored.run(profileName: options.profile.name, addOns: addOns) { batch in
+                let run = try await stored.run(profileName: options.profile.name, addOns: addOns,
+                                               control: signals.control) { batch in
                     await progress.accept(batch)
                 }
                 // Zählwerte aus SQL, ohne Ziegel und Bereiche der Reihe zu laden.
@@ -450,7 +509,7 @@ struct CLIController {
                 let footer = ["Ablage: \(total.formatted(.number)) primitive Ziegel in \(ranges.formatted(.number)) Bereichen der Reihe"]
                 return footer + (run.flatMap { rangeTimesLine($0, store: stored.store) }.map { [$0] } ?? [])
             }
-            try await EulerCore.forEachBatch(configuration, addOns: addOns) { batch in
+            try await EulerCore.forEachBatch(configuration, addOns: addOns, control: signals.control) { batch in
                 await progress.accept(batch)
             }
             try Task.checkCancellation()
