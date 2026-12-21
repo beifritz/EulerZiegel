@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [CA] Core: Die Dauer aktiver Pakete (`Progress.Snapshot.activeDurations`) zählt bestätigte Pausen nicht mehr mit. Im Liefertakt reicht ein Paket über eine Pause; seine Dauer misst jetzt eine Laufuhr ohne Pausen (`RunControl.elapsed`) statt der Wanduhr.
 - [CA] GUI: „offen n Kanten“ blieb nach dem Lauf manchmal stehen. Storage übergibt ein Ergebnis zuerst dem Schreibpuffer und meldet es dann als berechnet; eine frühere Sicherung lief so in die Untergrenze 0. `SaveStatus` summiert berechnete und gesicherte Kanten jetzt getrennt, „offen“ ist die Differenz. Die Reihenfolge in Storage bleibt, damit nach Stop alles Empfangene gesichert ist.
 - [VI] GUI: Die Aktivitätsanzeige zeigt oben Zustand (Läuft, Pause angefordert, Pausiert, Vorbereitung, Beendet, Bereit), Fortschritt mit Restzeit, Ziegel, mit Ablage „gesichert hh:mm:ss · offen n Kanten“ sowie Paketpunkte und aktive Pakete. Phasen, Tripel, Filterzähler, Kanten/s und Laufzeitanalyse liegen unter „Details“ (Zustand bleibt über Läufe erhalten). Scan und Prüfung werten dafür `saved` des Schreibpuffers aus (`SaveStatus`).
 - [CA] CLI: Die Fortschrittszeile auf stderr überschreibt sich im Terminal an Ort und Stelle (Wagenrücklauf und ANSI „Zeile löschen“) und wird auf die Fensterbreite gekürzt; jede andere Ausgabe schließt sie zuvor ab. Umgeleitet bleibt es bei einer Zeile je Meldung. Gilt für Such- und Prüflauf; der Endblock bleibt die Zusammenfassung.

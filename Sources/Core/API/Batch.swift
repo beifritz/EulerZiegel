@@ -49,7 +49,8 @@ extension EulerCore {
             public var activeRanges: Set<Edge> { Set(activeFractions.keys) }
             /// Paketfortschritt nach Untergrenze, einschließlich gerade gestarteter Pakete.
             public let activeFractions: [Edge: Double]
-            /// Laufzeit ab dem ersten Signal bis höchstens zur ersten vollständigen Meldung.
+            /// Laufzeit ab dem ersten Signal bis höchstens zur ersten vollständigen Meldung,
+            /// ohne bestätigte Pausen.
             public let activeDurations: [Edge: Duration]
             /// Ausführungszeiten ohne Vorbereitung und Wartezeit auf die Übernahme.
             public let packageTimes: PackageTimes
@@ -86,7 +87,10 @@ extension EulerCore {
         private var preparing = true
         private var completed = 0
         private var completedEdges = 0
-        private var packageStarts: [Edge: ContinuousClock.Instant] = [:]
+        /// Bezugspunkt der Laufuhr `activeTime`.
+        private let origin = ContinuousClock.now
+        /// Stand der Laufuhr beim ersten Signal je Paket.
+        private var packageStarts: [Edge: Duration] = [:]
         // Zwischen 100 % und der Übernahme durch die TaskGroup kann Wartezeit liegen.
         private var finishedDurations: [Edge: Duration] = [:]
         private var searchByRange: [Edge: Double] = [:]
@@ -127,7 +131,8 @@ extension EulerCore {
             let preparationEnd = preparedAt ?? end
             var durations: [Edge: Duration] = [:]
             if endedAt == nil {
-                durations = packageStarts.mapValues { $0.duration(to: end) }
+                let now = activeTime(at: end)
+                durations = packageStarts.mapValues { now - $0 }
                 for (edge, duration) in finishedDurations { durations[edge] = duration }
             }
             // Erst beim Lesen summieren. Abgeschlossene Pakete zählen als ganze Einheiten.
@@ -141,6 +146,12 @@ extension EulerCore {
                             totalRanges: totalRanges,
                             elapsed: control?.elapsed(since: start, until: end) ?? start.duration(to: end), preparationDuration: start.duration(to: preparationEnd),
                             searchDuration: preparedAt.map { control?.elapsed(since: $0, until: end) ?? $0.duration(to: end) })
+        }
+
+        /// Laufuhr seit `origin` ohne bestätigte Pausen; Pakete, die im Liefertakt über
+        /// eine Pause reichen, zählen so nur ihre aktive Zeit. Unter der Sperre aufrufen.
+        private func activeTime(at instant: ContinuousClock.Instant = .now) -> Duration {
+            control?.elapsed(since: origin, until: instant) ?? origin.duration(to: instant)
         }
 
         func started(control: RunControl? = nil) {
@@ -180,11 +191,11 @@ extension EulerCore {
             defer { lock.unlock() }
             let key = package.lowerBound
             let previous = searchByRange[key]
-            if previous == nil { packageStarts[key] = .now }
+            if previous == nil { packageStarts[key] = activeTime() }
             if value > (previous ?? -1) {
                 searchByRange[key] = value
                 if value == 1, let start = packageStarts.removeValue(forKey: key) {
-                    finishedDurations[key] = start.duration(to: .now)
+                    finishedDurations[key] = activeTime() - start
                 }
             }
         }

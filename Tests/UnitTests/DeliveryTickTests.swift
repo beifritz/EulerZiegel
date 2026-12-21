@@ -57,6 +57,7 @@ struct DeliveryTickTests {
     func pauseInsidePackage() async throws {
         let config = try EulerCore.Configuration(from: 1, to: 1_000, workers: 1, rangeSize: 1_000, tick: .milliseconds(20))
         let control = EulerCore.RunControl()
+        let progress = EulerCore.Progress(configuration: config)
         let calls = Atomic<Int>(0)
         let run = RangeExecutor.start(config, makeWorker: {
             { range in
@@ -65,7 +66,7 @@ struct DeliveryTickTests {
                 try await Task.sleep(for: .microseconds(100 * range.count))
                 return RangeResult(largestEdgeRange: range, bricks: [])
             }
-        }, control: control)
+        }, progress: progress, control: control)
         defer { run.task.cancel() }
         var edges: [ClosedRange<Edge>] = []
         var pausedOnce = false
@@ -84,8 +85,11 @@ struct DeliveryTickTests {
                 #expect(edges.count == 2)
                 #expect(batch.edges.upperBound < 1_000)
                 let frozen = calls.load(ordering: .relaxed)
+                // Das Paket bleibt aktiv, seine Dauer steht während der Pause.
+                let duration = try #require(progress.snapshot().activeDurations[1])
                 try await Task.sleep(for: .milliseconds(60))
                 #expect(calls.load(ordering: .relaxed) == frozen)
+                #expect(progress.snapshot().activeDurations[1] == duration)
                 control.resume()
             }
         }
