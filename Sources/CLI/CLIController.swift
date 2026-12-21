@@ -313,6 +313,9 @@ private func runCheck(_ options: CLIOptions) async -> Int {
         observer.cancel()
         writeAnalysis(phaseProgress?.snapshot(), path: configuration.path)
     }
+    let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled],
+                                                         reason: "EulerZiegel-Prüflauf")
+    defer { ProcessInfo.processInfo.endActivity(activity) }
     let task = Task {
         try await check.run(profileName: options.profile.name, addOns: addOns) { await tally.accept($0) }
     }
@@ -393,6 +396,10 @@ struct CLIController {
         writeOutput("\n")
 
         let progress = CLIProgress(options: options)
+        // Kein Ruhezustand bei Untätigkeit, solange gerechnet wird.
+        let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled],
+                                                             reason: "EulerZiegel-Suchlauf")
+        defer { ProcessInfo.processInfo.endActivity(activity) }
         let previousHandler = signal(SIGINT, SIG_IGN)
         let interrupt = DispatchSource.makeSignalSource(signal: SIGINT, queue: .global())
         let search = Task { () async throws -> [String] in

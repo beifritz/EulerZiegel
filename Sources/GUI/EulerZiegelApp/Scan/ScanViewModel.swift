@@ -131,7 +131,10 @@ final class ScanViewModel {
         let tieBreakers = [KeyPathComparator(\BrickRow.a), KeyPathComparator(\BrickRow.b), KeyPathComparator(\BrickRow.c)]
         rows.sort(using: sortOrder + tieBreakers)
     }
-    private(set) var isScanning = false
+    private(set) var isScanning = false {
+        didSet { activity.hold(isScanning) }
+    }
+    @ObservationIgnored private let activity = RunActivity()
     private(set) var control: EulerCore.RunControl?
     private(set) var resultDescription = ""
     private(set) var progress: Double?

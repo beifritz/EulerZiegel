@@ -71,7 +71,10 @@ final class CheckViewModel {
     var errorMessage: String? { runError ?? planningError }
     private var runError: String?
     private var planningError: String?
-    private(set) var isRunning = false
+    private(set) var isRunning = false {
+        didSet { activity.hold(isRunning) }
+    }
+    @ObservationIgnored private let activity = RunActivity()
     private(set) var total = 0
     private(set) var checkedCount = 0
     private(set) var matchedCount = 0
