@@ -5,10 +5,14 @@
 # Aufruf: docs/diagramme/rendern.sh [-f] [-c] [Datei.mmd ...]
 #   ohne Dateien  alle Diagramme
 #   -f            auch aktuelle Diagramme neu rendern
-#   -c            nur prüfen: meldet fehlende oder veraltete SVGs, Exit 1 bei Befund
+#   -c            nur prüfen: meldet veraltete SVGs und Knoten ohne Rolle, Exit 1 bei Befund
+#
+# Jedes Diagramm weist seinen Knoten Rollen zu (class A,B math). Die Legende entsteht
+# je Diagramm aus legend.mmd und enthält nur die genutzten Rollen. Rauten ohne Rolle
+# gelten als Entscheidung. Knoten ohne Rolle meldet das Skript.
 #
 # Jede SVG endet mit einem Kommentar, der den Hash ihrer Eingaben trägt (Diagramm,
-# Legende, Konfiguration, Stil). Daran erkennt das Skript veraltete Dateien
+# Legende, Konfiguration, Stil, Skript). Daran erkennt das Skript veraltete Dateien
 # unabhängig von Dateizeiten, also auch nach einem git checkout.
 set -eu
 
@@ -38,7 +42,7 @@ done
 
 # Hash aus Diagramm und gemeinsamen Eingaben.
 stamp() {
-    cat "$1" legend.mmd mermaid.json mermaid.css | shasum -a 256 | cut -d' ' -f1
+    cat "$1" legend.mmd mermaid.json mermaid.css rendern.sh | shasum -a 256 | cut -d' ' -f1
 }
 
 # Die SVG existiert und trägt den Hash der aktuellen Eingaben.
@@ -47,17 +51,65 @@ current() {
     [ -f "$svg" ] && tail -c 200 "$svg" | grep -q "eingaben: $(stamp "$1")"
 }
 
+# Diagrammtext ohne Kommentare, Beschriftungen und Steuerzeilen.
+shapes() {
+    sed -e 's/%%.*//' -e 's/"[^"]*"//g' -e 's/|[^|]*|//g' "$1" |
+        grep -vE '^[[:space:]]*(subgraph|class|classDef|flowchart|direction|end)([[:space:]]|$)' || true
+}
+
+# Rollen, die das Diagramm nutzt; Rauten ohne Rolle zählen als Entscheidung.
+roles() {
+    {
+        grep -E '^[[:space:]]*class ' "$1" | awk '{print $3}'
+        grep -oE ':::[a-z]+' "$1" | cut -c4-
+        shapes "$1" | grep -qE '[A-Za-z0-9_][{]' && echo decision
+    } | sort -u
+}
+
+# Knoten mit eckiger oder runder Form, aber ohne Rolle.
+unroled() {
+    assigned=$({
+        grep -E '^[[:space:]]*class ' "$1" | awk '{print $2}' | tr ',' '\n'
+        grep -oE '[A-Za-z0-9_]+:::' "$1" | tr -d ':'
+    } | sort -u)
+    for id in $(shapes "$1" | grep -oE '[A-Za-z_][A-Za-z0-9_]*[[(]' | tr -d '[(' | sort -u); do
+        echo "$assigned" | grep -qx "$id" || echo "$id"
+    done
+}
+
+# Legende nur mit den genutzten Rollen, je Zeile vier Einträge.
+legend() {
+    pattern=$(roles "$1" | paste -sd '|' -)
+    [ -n "$pattern" ] || return 0
+    entries=$(grep -E ":::($pattern)\$" legend.mmd)
+    printf '    subgraph Legend["Legende"]\n        direction LR\n'
+    echo "$entries" | sed 's/^/        /'
+    echo "$entries" | sed -E 's/^([A-Za-z0-9_]+).*/\1/' |
+        awk '{ ids[NR] = $0 } END { for (i = 1; i <= NR; i += 4) {
+            line = ids[i]; for (j = i + 1; j < i + 4 && j <= NR; j++) line = line " ~~~ " ids[j]
+            print "        " line } }'
+    printf '    end\n'
+}
+
 render() {
     tmp=${1%.mmd}.tmp.svg
     {
         cat "$1"
         printf '\n'
-        cat legend.mmd
+        legend "$1"
     } | mmdc -q -c mermaid.json -C mermaid.css -i - -o "$tmp"
     printf '\n<!-- eingaben: %s -->\n' "$(stamp "$1")" >> "$tmp"
     mv "$tmp" "${1%.mmd}.svg"
     echo "gerendert: ${1%.mmd}.svg"
 }
+
+missing=0
+for file in $files; do
+    for id in $(unroled "$file"); do
+        echo "ohne Rolle: $file $id" >&2
+        missing=1
+    done
+done
 
 stale=""
 for file in $files; do
@@ -67,8 +119,8 @@ for file in $files; do
 done
 
 if [ "$check" -eq 1 ]; then
-    [ -z "$stale" ] && { echo "Alle SVGs sind aktuell."; exit 0; }
     for file in $stale; do echo "veraltet oder fehlend: ${file%.mmd}.svg" >&2; done
+    [ -z "$stale" ] && [ "$missing" -eq 0 ] && { echo "Alle SVGs sind aktuell."; exit 0; }
     exit 1
 fi
 

@@ -32,7 +32,6 @@
         "padding": 15,
         "diagramPadding": 20,
         "htmlLabels": true,
-        "useMaxWidth": true,
-		"wrappingWidth": 350
+        "useMaxWidth": true
     }
 }

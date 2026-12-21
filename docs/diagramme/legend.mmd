@@ -1,23 +1,9 @@
-    subgraph Legend["Legende"]
-        direction LR
-
-        L1["Öffentliche API"]:::api
-        L2["Ausführung"]:::execution
-        L3["Mathematik"]:::math
-        L4["Beobachtung"]:::observation
-        L5["Laufsteuerung"]:::control
-        L6["Ergebnis"]:::result
-        L7["Persistenz"]:::storage
-        L8{"Entscheidung"}:::decision
-
-        L1 ~~~ L2 ~~~ L3 ~~~ L4
-        L5 ~~~ L6 ~~~ L7 ~~~ L8
-    end
-
-    class Paths,Config,AddOns,Entry api
-	class Executor,Dispatcher,Worker,Group execution
-	class Control,Pause,Delivery control
-	class Times,Analysis observation
-	class Contract,Result,Batch,Brick result
-	class Store,Coverage storage
-
+%% Legendeneinträge je Rolle. rendern.sh übernimmt nur Rollen, die das Diagramm nutzt.
+L_api["Öffentliche API"]:::api
+L_execution["Ausführung"]:::execution
+L_math["Mathematik"]:::math
+L_observation["Beobachtung"]:::observation
+L_control["Laufsteuerung"]:::control
+L_result["Ergebnis"]:::result
+L_storage["Persistenz"]:::storage
+L_decision{"Entscheidung"}:::decision

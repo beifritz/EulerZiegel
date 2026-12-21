@@ -32,3 +32,9 @@ flowchart TD
     EPairs & BPairs & GPairs --> Table
     EDirect & BDirect --> Select["Alle Ziegel, ohne Schnellpfad<br/>RangeResult.onlyPrimitive"]
     Select & GDirect & Table --> Result
+
+    %% Rollen (Stil in mermaid.css, Legende erzeugt rendern.sh)
+    class Paths,EOptions,BOptions,GOptions api
+    class Table execution
+    class EGenerator,EDirect,EPairs,BDirect,BPairs,GPartners,GDirect,GPairs math
+    class Result,Select result

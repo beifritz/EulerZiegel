@@ -36,3 +36,11 @@ flowchart TD
     Batch -.->|record| Store
     Store -.->|coverage| Coverage
     Coverage -.->|"remaining(after:) als Auswahl"| Config
+
+    %% Rollen (Stil in mermaid.css, Legende erzeugt rendern.sh)
+    class Paths,Config,AddOns,Entry api
+    class Executor,Dispatcher,Worker,Group execution
+    class Control,Pause,Delivery control
+    class Times,Analysis observation
+    class Contract,Result,Batch,Brick result
+    class Store,Coverage storage

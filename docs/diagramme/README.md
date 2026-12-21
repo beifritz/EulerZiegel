@@ -27,5 +27,22 @@ Konfiguration und Stil. Daran erkennt das Skript veraltete SVGs auch nach einem
 `git checkout`. mmdc rendert reproduzierbar, unveränderte Diagramme ergeben
 keinen Diff.
 
-Die Legende weist die Stilklassen über Knoten-IDs zu (`class Store,Coverage storage`).
-Gleiche Rollen tragen deshalb in allen Diagrammen dieselbe ID.
+### Rollen und Legende
+
+Jedes Diagramm weist seinen Knoten am Dateiende Rollen zu, z. B.
+`class Store,Coverage storage`. Die Farben stehen in `mermaid.css`.
+
+| Rolle | Bedeutung |
+| --- | --- |
+| `api` | Öffentliche API, Optionen |
+| `execution` | Technische Ausführung |
+| `math` | Mathematische Verfahren |
+| `observation` | Messung, Fortschritt, Statistik |
+| `control` | Laufsteuerung, Abbruch |
+| `result` | Berechnungsergebnisse |
+| `storage` | Persistenz, Suchabdeckung |
+| `decision` | Entscheidung; Rauten ohne Rolle erhalten sie automatisch |
+
+`legend.mmd` enthält je Rolle einen Legendeneintrag. `rendern.sh` hängt jedem
+Diagramm nur die Einträge der genutzten Rollen an. Knoten ohne Rolle meldet
+das Skript, `-c` endet dann mit Exit 1.

@@ -158,6 +158,7 @@ eines Meilensteins entscheidet [VI] je Idee: Meilenstein, Backlog, Entwurf
 oder verwerfen.
 
 - 20.12.2026 [CA]: Die Auswahl im Editor sichtbar „Auswahl (größte Kante)“ nennen, wenn M3 Auswahl und Bestand in einer Ansicht zeigt. Dann gilt: Auswahl = was gerechnet werden soll, Paket = was gerade gerechnet wird, Bereich = was gesichert ist.
+- 21.12.2026 [CA]: Diagrammrolle für `step` klären (Abbruch und Fortschritt). Heute GaussDirekt `observation`, Hooks `control`.
 
 ## Zurückgestellt
 

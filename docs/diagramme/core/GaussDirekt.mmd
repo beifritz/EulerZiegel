@@ -38,3 +38,10 @@ flowchart TD
     Outer -->|nein| Edge
     Edge -->|nein| Block
     Block -->|nein| Hits --> Finish --> Result
+
+    %% Rollen (Stil in mermaid.css, Legende erzeugt rendern.sh)
+    class Strategy execution
+    class Factors,Partners,Split math
+    class Checkpoint,CP control
+    class Step,Hits,Finish observation
+    class Brick,Keep,Result result

@@ -75,9 +75,11 @@
 
 /* ------------------------------------------------------------
    Decision – Entscheidungen und Verzweigungen
+   Rauten ohne eigene Rolle erhalten diese Farbe automatisch.
    ------------------------------------------------------------ */
 
-.node.decision > :is(rect, polygon, circle, ellipse, path) {
+.node.decision > :is(rect, polygon, circle, ellipse, path),
+.node.default > polygon.label-container {
     fill: #FFF4D6 !important;
     stroke: #B0A060 !important;
 }
@@ -118,9 +120,8 @@
    Subgraphen
    ------------------------------------------------------------ */
 
+/* Füllung und Rahmen aus clusterBkg und clusterBorder in mermaid.json. */
 .cluster > rect {
-    fill: #F8F8F8 !important;
-    stroke: #A0A0A0 !important;
     stroke-width: 1px !important;
 }
 
@@ -137,7 +138,7 @@
     font-size: 12px !important;
 }
 
+/* Hintergrund aus edgeLabelBackground in mermaid.json. */
 .edgeLabel p {
-    background-color: #FFFFFF !important;
     color: #404040 !important;
 }

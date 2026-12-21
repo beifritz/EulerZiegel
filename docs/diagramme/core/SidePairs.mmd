@@ -26,3 +26,9 @@ flowchart TD
     Match -->|nein| Next
     Next -->|nein| Store --> Pair
     Pair -->|nein| Finish --> Result
+
+    %% Rollen (Stil in mermaid.css, Legende erzeugt rendern.sh)
+    class Init,Store execution
+    class Euclid,Brute,Gaussian,Add,Diagonal,Root math
+    class Finish observation
+    class Brick,Result result

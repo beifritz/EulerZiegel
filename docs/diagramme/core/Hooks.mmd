@@ -29,3 +29,10 @@ flowchart TD
     Scan -.-> Reserve["SidePairReservation.reserve<br/>Zeilenkapazität in SidePairTable.add"]
     Scan -.-> Finish["finish<br/>Fortschritt abschließen, optional Tripelzahl liefern"]
     Scan -.-> Filter["countFilter / countFilter(times:)<br/>Paarprüfungen, Treffer und Einsparungen<br/>Nachzählung nur bei countsFilterSteps"]
+
+    %% Rollen (Stil in mermaid.css, Legende erzeugt rendern.sh)
+    class Prepare,Worker,NoHooks,Scan,Executor,Reserve execution
+    class Runtime,Control,Step,Checkpoint,Partner control
+    class FilterWorker,Counting,Metadata,Filter,Finish observation
+    class Result,Fallback result
+    class Descriptor api
