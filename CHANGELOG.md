@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Projektnotizen: Ideen „Paketraster“ und „Ziegel/s je Suchweg“ in den Ideen-Eingang aufgenommen.
 - [VI] GUI: Die Paketansicht zeigt je Worker einen festen Platz, freie Plätze bleiben als „frei“ sichtbar (z. B. Nachläufer vor einer Pause). Ein Paket behält seinen Platz, die Ansichten hängen am Platz statt am Paket. Die Aktivitätsanzeige liest den Core alle 0,5 s statt alle 0,1 s (Scan) bzw. 0,2 s (Prüflauf). Zustand, Prozent, Restzeit und Paketzähler reservieren ihre Breite, damit wechselnde Textlängen den Balken nicht verschieben.
 - [CA] Tests: `manipulate` wartet wie `SQLiteStore` bis 5 s auf Sperren anderer Verbindungen; im parallelen Lauf scheiterte `StoredScanTests/check()` sonst gelegentlich mit „database is locked“.
 - [CA] Core: Die Dauer aktiver Pakete (`Progress.Snapshot.activeDurations`) zählt bestätigte Pausen nicht mehr mit. Im Liefertakt reicht ein Paket über eine Pause; seine Dauer misst jetzt eine Laufuhr ohne Pausen (`RunControl.elapsed`) statt der Wanduhr.
