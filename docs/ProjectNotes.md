@@ -86,9 +86,6 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
 
 ### Core
 
-- Falls `os_unfair_lock is corrupt` bei parallelem Testlauf und Build des
-  Performance-Targets erneut auftritt, die Sperren in `EulerCore.Progress`
-  und `AddOns.FilterCounter` prüfen. [CA]
 - In Instruments die Intervalle `prepare` und `range` unter Points of Interest
   prüfen. Bei „log archive is corrupt or incomplete“ zuerst Leserechte
   für `/var/db/diagnostics` und Vollständigkeit der Aufzeichnung klären.

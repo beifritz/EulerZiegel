@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [CA] Storage: Scheiterte `SQLiteStore.init` nach dem Öffnen (fremde Datei, alte Schemaversion, widersprüchlicher Bestand), schloss es die Verbindung und `deinit` ein zweites Mal. Das führte im Testlauf zu `os_unfair_lock is corrupt` in `sqlite3Close`; jetzt schließt nur `deinit`. Backlog-Eintrag zu diesem Absturz entfernt.
 - [CA] GUI und CLI: Während eines Such- oder Prüflaufs verhindert eine `ProcessInfo`-Aktivität (`userInitiated`, `idleSystemSleepDisabled`) den Ruhezustand bei Untätigkeit und App Nap; der Bildschirm darf ausgehen. In der GUI hält `RunActivity` die Aktivität, solange `isScanning` bzw. `isRunning` gilt. Geprüft mit `pmset -g assertions` während eines CLI-Laufs.
 - [CA] Core: Im Liefertakt läuft der Fortschritts-Hook des Suchwegs wieder. `EulerCore.Progress` rechnet Meldungen eines Teilbereichs über `Configuration.package(containing:)` auf das Paket um; ein Bereich über eine Paketgrenze zählt wie bisher selbst. Die Anzeige bewegt sich so auch innerhalb einer langen Kante. Neue Tests `partialProgress` und `hookInsidePackage`, `sameBricks` mit Fortschritt. 571 Tests grün.
 - [VI] Glossar: Partner, Block (Siebblock), Teilstück sowie berechnet/gesichert ergänzt; Bestandsbereich an den Schreibpuffer angepasst. Diagramm Hooks: Der Brute-Force-Hook `partner` gilt je b-Kandidat.

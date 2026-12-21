@@ -82,15 +82,11 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             throw EulerCore.StoreError.inconsistent("Datenbank nicht zu öffnen: \(message)")
         }
         db = handle
-        do {
-            try execute("PRAGMA foreign_keys = ON")
-            sqlite3_busy_timeout(db, 5_000)
-            try prepareSchema()
-            try check()
-        } catch {
-            sqlite3_close(db)
-            throw error
-        }
+        // Ab hier sind alle Eigenschaften gesetzt: Scheitert die Prüfung, schließt `deinit` die Verbindung.
+        try execute("PRAGMA foreign_keys = ON")
+        sqlite3_busy_timeout(db, 5_000)
+        try prepareSchema()
+        try check()
     }
 
     deinit {
