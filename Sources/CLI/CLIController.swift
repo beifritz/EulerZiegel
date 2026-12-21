@@ -2,6 +2,7 @@ import Darwin
 import Dispatch
 import EulerZiegelCore
 import Foundation
+import Synchronization
 
 /// Verwendet dieselben Messgrößen und Zielzeiten wie die App ohne Sitzungskalibrierung.
 private func writeAnalysis(_ phase: EulerCore.Progress.Snapshot?, path: EulerCore.Path) {
@@ -80,7 +81,7 @@ private actor CLIProgress {
                     + String(repeating: "-", count: width - filled) + "]"
             }
         }
-        writeError(line + "\n")
+        StatusLine.show(line)
     }
 
     /// Schreibt den Endblock: Ergebnis, Dauer, Angaben zur Ablage und eine Auswahl der Ziegel.
@@ -203,11 +204,41 @@ private var versionLine: String {
 }
 
 private func writeOutput(_ message: String) {
+    StatusLine.end()
     FileHandle.standardOutput.write(Data(message.utf8))
 }
 
 private func writeError(_ message: String) {
+    StatusLine.end()
     FileHandle.standardError.write(Data(message.utf8))
+}
+
+/// Fortschrittszeile auf stderr. Im Terminal überschreibt sie sich an Ort und Stelle und
+/// wird auf die Fensterbreite gekürzt; umgeleitet (Datei, Pipe) entsteht je Meldung eine Zeile.
+/// Jede andere Ausgabe schließt eine offene Zeile zuvor mit einem Zeilenumbruch ab.
+private enum StatusLine {
+    static let isTerminal = isatty(STDERR_FILENO) == 1
+    private static let isOpen = Mutex(false)
+
+    /// Zeigt eine Statuszeile.
+    static func show(_ line: String) {
+        guard isTerminal else {
+            writeError(line + "\n")
+            return
+        }
+        var window = winsize()
+        let columns = ioctl(STDERR_FILENO, TIOCGWINSZ, &window) == 0 ? Int(window.ws_col) : 0
+        let shown = columns > 1 && line.count >= columns ? String(line.prefix(columns - 1)) : line
+        isOpen.withLock { $0 = true }
+        // Wagenrücklauf und „Zeile löschen“ (ANSI EL 2), dann die neue Zeile ohne Umbruch.
+        FileHandle.standardError.write(Data(("\r\u{1B}[2K" + shown).utf8))
+    }
+
+    /// Schließt eine offene Statuszeile ab, damit folgende Ausgaben darunter beginnen.
+    static func end() {
+        guard isOpen.withLock({ open in defer { open = false }; return open }) else { return }
+        FileHandle.standardError.write(Data("\n".utf8))
+    }
 }
 
 /// Bereich als `von...bis` mit Tausendertrennung.
@@ -305,7 +336,7 @@ private func runCheck(_ options: CLIOptions) async -> Int {
             let snapshot = phaseProgress.snapshot()
             if let analysis = RunAnalysis(snapshot, targetSeconds: PackageTuning().seconds(for: configuration)),
                let remaining = analysis.remainingText {
-                writeError("Prüfung | Pakete \(snapshot.completedRanges)/\(snapshot.totalRanges) | \(analysis.rateText) Kanten/s · noch ca. \(remaining)\n")
+                StatusLine.show("Prüfung | Pakete \(snapshot.completedRanges)/\(snapshot.totalRanges) | \(analysis.rateText) Kanten/s · noch ca. \(remaining)")
             }
         }
     }

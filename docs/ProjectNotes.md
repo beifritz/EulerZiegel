@@ -33,8 +33,7 @@ Fehlerfälle im [Architekturcheck](Architekturcheck.md).
 
 5. Aktivitätsanzeige: oben Zustand, Fortschritt, Restzeit, Funde und
    „zuletzt gesichert“, Fachzähler eingeklappt. Später andocken: Fortschritt
-   auf Anforderung nutzt dieselbe Generation. CLI: eine Fortschrittszeile,
-   die sich an Ort und Stelle überschreibt, am Ende eine Zusammenfassung.
+   auf Anforderung nutzt dieselbe Generation.
 
 **Prüfung**
 

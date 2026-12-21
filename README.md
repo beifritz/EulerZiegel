@@ -96,7 +96,8 @@ der Achse `lowerBound` bleiben lesbar, werden aber nicht fortgesetzt.
 Rechner, bei Ablage auch Datei, Reihe und Abdeckung. Danach folgt ein Endblock mit
 Ziegelzahl, Tripelzahl, Filterstatistik, Dauer samt Anteil der Vorbereitung und der
 nummerierten Ziegelliste. Fortschritt steht etwa sekündlich auf stderr, z. B.
-`Suche 38 % | Pakete 21/60 | Ziegel 959 | 3,009s`, im Terminal mit Balken. Nach der
+`Suche 38 % | Pakete 21/60 | Ziegel 959 | 3,009s`. Im Terminal überschreibt sich die
+Zeile an Ort und Stelle und trägt einen Balken; umgeleitet entsteht je Meldung eine Zeile. Nach der
 ersten Paketwelle erscheint eine Restzeit, im Endblock die Laufzeitanalyse.
 `--progress off` blendet beides aus.
 
