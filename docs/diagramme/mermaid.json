@@ -1,0 +1,38 @@
+{
+    "theme": "base",
+    "themeVariables": {
+        "background": "#FFFFFF",
+        "fontFamily": "Helvetica Neue, Helvetica, Arial, sans-serif",
+        "fontSize": "14px",
+
+        "primaryColor": "#F0F0F0",
+        "primaryTextColor": "#202020",
+        "primaryBorderColor": "#909090",
+
+        "secondaryColor": "#E8E8E8",
+        "secondaryTextColor": "#202020",
+        "secondaryBorderColor": "#909090",
+
+        "tertiaryColor": "#F8F8F8",
+        "tertiaryTextColor": "#202020",
+        "tertiaryBorderColor": "#A0A0A0",
+
+        "lineColor": "#606060",
+        "textColor": "#202020",
+
+        "clusterBkg": "#F8F8F8",
+        "clusterBorder": "#A0A0A0",
+
+        "edgeLabelBackground": "#FFFFFF"
+    },
+    "flowchart": {
+        "curve": "monotoneY",
+        "nodeSpacing": 40,
+        "rankSpacing": 50,
+        "padding": 15,
+        "diagramPadding": 20,
+        "htmlLabels": true,
+        "useMaxWidth": true,
+		"wrappingWidth": 350
+    }
+}

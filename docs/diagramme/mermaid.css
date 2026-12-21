@@ -1,0 +1,143 @@
+/* ============================================================
+   EulerZiegel – Mermaid Stylesheet
+   ============================================================ */
+
+
+/* ------------------------------------------------------------
+   API – Öffentliche Schnittstellen
+   ------------------------------------------------------------ */
+
+.node.api > :is(rect, polygon, circle, ellipse, path) {
+    fill: #DCE8F5 !important;
+    stroke: #6080A0 !important;
+}
+
+
+/* ------------------------------------------------------------
+   Execution – Technische Ausführung
+   ------------------------------------------------------------ */
+
+.node.execution > :is(rect, polygon, circle, ellipse, path) {
+    fill: #EEEEEE !important;
+    stroke: #909090 !important;
+}
+
+
+/* ------------------------------------------------------------
+   Math – Mathematische Verfahren
+   ------------------------------------------------------------ */
+
+.node.math > :is(rect, polygon, circle, ellipse, path) {
+    fill: #E2EEDD !important;
+    stroke: #709060 !important;
+}
+
+
+/* ------------------------------------------------------------
+   Observation – Messung, Fortschritt und Statistik
+   ------------------------------------------------------------ */
+
+.node.observation > :is(rect, polygon, circle, ellipse, path) {
+    fill: #EAE0F5 !important;
+    stroke: #9070B0 !important;
+}
+
+
+/* ------------------------------------------------------------
+   Control – Laufsteuerung
+   ------------------------------------------------------------ */
+
+.node.control > :is(rect, polygon, circle, ellipse, path) {
+    fill: #F5DDDD !important;
+    stroke: #B07070 !important;
+}
+
+
+/* ------------------------------------------------------------
+   Result – Berechnungsergebnisse
+   ------------------------------------------------------------ */
+
+.node.result > :is(rect, polygon, circle, ellipse, path) {
+    fill: #F5E8D0 !important;
+    stroke: #B09060 !important;
+}
+
+
+/* ------------------------------------------------------------
+   Storage – Persistenz und Suchabdeckung
+   ------------------------------------------------------------ */
+
+.node.storage > :is(rect, polygon, circle, ellipse, path) {
+    fill: #DDEEEE !important;
+    stroke: #609090 !important;
+}
+
+
+/* ------------------------------------------------------------
+   Decision – Entscheidungen und Verzweigungen
+   ------------------------------------------------------------ */
+
+.node.decision > :is(rect, polygon, circle, ellipse, path) {
+    fill: #FFF4D6 !important;
+    stroke: #B0A060 !important;
+}
+
+
+/* ------------------------------------------------------------
+   Allgemeine Knotengestaltung
+   ------------------------------------------------------------ */
+
+.node > :is(rect, polygon, circle, ellipse, path) {
+    stroke-width: 1.2px !important;
+}
+
+.node .label {
+    color: #202020 !important;
+}
+
+.node .label text {
+    fill: #202020 !important;
+}
+
+.node .label p {
+    color: #202020 !important;
+}
+
+
+/* ------------------------------------------------------------
+   Verbindungslinien
+   ------------------------------------------------------------ */
+
+.flowchart-link {
+    stroke: #606060 !important;
+    stroke-width: 1.2px !important;
+}
+
+
+/* ------------------------------------------------------------
+   Subgraphen
+   ------------------------------------------------------------ */
+
+.cluster > rect {
+    fill: #F8F8F8 !important;
+    stroke: #A0A0A0 !important;
+    stroke-width: 1px !important;
+}
+
+.cluster-label {
+    font-weight: 600 !important;
+}
+
+
+/* ------------------------------------------------------------
+   Pfeilbeschriftungen
+   ------------------------------------------------------------ */
+
+.edgeLabel {
+    font-size: 12px !important;
+}
+
+.edgeLabel p {
+    background-color: #FFFFFF !important;
+    color: #404040 !important;
+}

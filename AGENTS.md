@@ -139,7 +139,8 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
   1. Prüfen, dass der übernommene Stand eine abgeschlossene Version ist (sonst vorher Versionssprung).
   2. `CHANGELOG.md` auf Vollständigkeit prüfen.
   3. Die Diagramme unter `docs/diagramme/core/` mit dem Code abgleichen
-     (alle Suchwege, Add-ons/Hooks, Hotpath-Schleifen) und bei Bedarf aktualisieren.
+     (alle Suchwege, Add-ons/Hooks, Hotpath-Schleifen), bei Bedarf aktualisieren
+     und rendern. `docs/diagramme/rendern.sh -c` muss ohne Befund enden.
   4. Den Stand bauen und die relevanten Tests ausführen.
   5. Einen annotierten Git-Tag zur Anwendungsversion im Format `vMAJOR.MINOR.PATCH` setzen.
   6. `main` nach `develop` zurückführen (`git merge --no-ff main`), damit der Tag von
@@ -239,5 +240,6 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
   - `docs/diagramme/README.md`: Einstieg zu den Mermaid-Diagrammen
   - `docs/diagramme/core/`: Core-Struktur, Suchwege, Add-ons, Hooks und innere Schleifen;
     betroffene Diagramme bei Änderungen an Suchwegen, Hooks oder Hotpath-Schritten mitziehen
+    und mit `docs/diagramme/rendern.sh` als SVG rendern
   - `misc/Archiv/docs/`: lokal aufbewahrte historische Notizen und Recherchen
 
