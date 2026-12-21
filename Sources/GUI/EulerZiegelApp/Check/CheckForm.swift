@@ -134,10 +134,11 @@ struct CheckPlanSummary: View {
 private struct CheckStatus: View {
     let viewModel: CheckViewModel
 
-    /// Arbeitsstand und Zähler; während des Laufs alle 0,2 s aus dem Core gelesen.
+    /// Arbeitsstand und Zähler; während des Laufs alle 0,5 s aus dem Core gelesen, damit
+    /// Paketbalken und Zähler bei kleinen Paketen ruhig bleiben.
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            TimelineView(.animation(minimumInterval: 0.2, paused: !viewModel.isRunning)) { _ in
+            TimelineView(.animation(minimumInterval: 0.5, paused: !viewModel.isRunning)) { _ in
                 let snapshot = currentSnapshot
                 CoreActivityView(
                     snapshot: snapshot, path: viewModel.progressPath, targetSeconds: viewModel.analysisTarget, isRunning: viewModel.isRunning,

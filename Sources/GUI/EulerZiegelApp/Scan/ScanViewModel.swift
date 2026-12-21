@@ -272,11 +272,16 @@ final class ScanViewModel {
         let clock = ContinuousClock()
         startedAt = clock.now
         timer?.invalidate()
+        var lastSnapshot = clock.now - .seconds(1)
         timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, let start = self.startedAt else { return }
-                if let snapshot = self.searchProgress?.snapshotIfAvailable() {
+                // Die Laufzeit folgt dem 0,1-s-Takt, die Aktivitätsanzeige alle 0,5 s, damit
+                // Paketbalken und Zähler bei kleinen Paketen ruhig bleiben.
+                if lastSnapshot.duration(to: clock.now) >= .milliseconds(500),
+                   let snapshot = self.searchProgress?.snapshotIfAvailable() {
                     self.phaseProgress = snapshot
+                    lastSnapshot = clock.now
                 }
                 self.elapsed = control.elapsed(since: start)
                 if let lastUpdate = self.lastRowsUpdate,

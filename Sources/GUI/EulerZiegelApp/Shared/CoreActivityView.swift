@@ -31,9 +31,13 @@ struct CoreActivityView: View {
                 stateLabel
                 ProgressView(value: snapshot?.searchFraction ?? 0)
                     .progressViewStyle(.linear)
+                // Reservierte Breiten: Wechselnde Textlängen verschieben den Balken nicht.
                 Text(snapshot?.searchFraction.formatted(.percent.precision(.fractionLength(0))) ?? "–")
-                if isRunning, let remaining = analysis?.remainingText {
-                    Text("noch ca. \(remaining)").foregroundStyle(.secondary).fixedSize()
+                    .reserving(Text(1.0, format: .percent.precision(.fractionLength(0))), alignment: .trailing)
+                if isRunning {
+                    Text(analysis?.remainingText.map { "noch ca. \($0)" } ?? "")
+                        .foregroundStyle(.secondary)
+                        .reserving(Text(verbatim: "noch ca. 88h 88min 88,888s"), alignment: .leading)
                 }
             }
             HStack(spacing: 6) {
@@ -59,7 +63,7 @@ struct CoreActivityView: View {
                 if let counts = checkProgress ?? snapshot.map({ (completed: $0.completedRanges, total: $0.totalRanges) }) {
                     RangeDots(completed: counts.completed, active: isRunning ? activeCount : 0, total: counts.total)
                     Text("\(counts.completed) / \(counts.total)")
-                        .fixedSize()
+                        .reserving(Text("\(counts.total) / \(counts.total)"), alignment: .trailing)
                         .accessibilityValue("\(counts.completed) von \(counts.total) erledigt, \(isRunning ? activeCount : 0) in Arbeit")
                 } else {
                     Spacer()
@@ -78,7 +82,11 @@ struct CoreActivityView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// Zustand des Laufs mit dem Symbol der laufenden Phase.
+    /// Zustandstitel; der längste bestimmt die Breite der Zustandsanzeige.
+    private static let stateTitles: [LocalizedStringKey] = ["Pausiert", "Pause angefordert", "Läuft",
+                                                            "Vorbereitung", "Beendet", "Bereit"]
+
+    /// Zustand des Laufs mit dem Symbol der laufenden Phase, in fester Breite.
     private var stateLabel: some View {
         let title: LocalizedStringKey = switch (isRunning, state) {
         case (true, .paused): "Pausiert"
@@ -88,7 +96,11 @@ struct CoreActivityView: View {
         }
         return HStack(spacing: 4) {
             phaseIcon(done: !isRunning && snapshot?.hasEnded == true, active: isRunning)
-            Text(title).fontWeight(.medium)
+            ZStack(alignment: .leading) {
+                ForEach(Self.stateTitles.indices, id: \.self) { Text(Self.stateTitles[$0]).hidden() }
+                Text(title)
+            }
+            .fontWeight(.medium)
         }
         .fixedSize()
     }
@@ -181,13 +193,15 @@ private struct RangeDots: View {
     }
 }
 
-/// Verteilt aktive Pakete auf die verfügbaren Spalten. Im Core-Bereich kann
+/// Zeigt je Worker einen festen Platz. Ein Paket behält seinen Platz bis zum Abschluss,
+/// freie Plätze bleiben sichtbar (z. B. Nachläufer vor einer Pause). Im Core-Bereich kann
 /// die verfügbare Höhe kleiner sein als die benötigte Höhe des Rasters.
 private struct PackageProgress: View {
     let snapshot: EulerCore.Progress.Snapshot
     @ScaledMetric private var columnWidth: CGFloat = 240
     @State private var width: CGFloat = 0
-    @State private var slots: [EulerZiegelCore.Edge] = []
+    /// Untergrenze des Pakets je Platz; nil ist ein freier Platz.
+    @State private var slots: [EulerZiegelCore.Edge?] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -207,13 +221,21 @@ private struct PackageProgress: View {
         }
     }
 
-    /// Behält alle noch passenden Plätze und füllt Lücken mit neuen oder hinteren Paketen.
+    /// Behält die Plätze laufender Pakete und vergibt freie Plätze in aufsteigender Reihenfolge.
+    /// Mehr aktive Pakete als Worker erhalten zusätzliche Plätze am Ende.
     private func updateSlots(_ active: Set<EulerZiegelCore.Edge>) {
-        let visible = slots.prefix(active.count)
-        var incoming = active.subtracting(visible).sorted().makeIterator()
-        var next = visible.compactMap { active.contains($0) ? $0 : incoming.next() }
+        var next = slots.map { $0.flatMap { active.contains($0) ? $0 : nil } }
+        if next.count < snapshot.parallelism {
+            next += Array(repeating: nil, count: snapshot.parallelism - next.count)
+        }
+        var incoming = active.subtracting(next.compactMap { $0 }).sorted().makeIterator()
+        for index in next.indices where next[index] == nil {
+            guard let edge = incoming.next() else { break }
+            next[index] = edge
+        }
         while let edge = incoming.next() { next.append(edge) }
-        slots = next
+        while next.count > snapshot.parallelism, next.last == .some(nil) { next.removeLast() }
+        if next != slots { slots = next }
     }
 
     private var bars: some View {
@@ -221,28 +243,45 @@ private struct PackageProgress: View {
         let count = min(capacity, snapshot.parallelism)
         let columns = Array(repeating: GridItem(.flexible(), spacing: 20), count: count)
         return LazyVGrid(columns: columns, spacing: 12) {
-            ForEach(slots, id: \.self) { edge in
-                if let fraction = snapshot.activeFractions[edge] {
-                    VStack(spacing: 4) {
-                        HStack(spacing: 6) {
-                            Text("ab \(edge)")
-                            Spacer(minLength: 0)
-                            if let duration = snapshot.activeDurations[edge] {
-                                Text(duration.formatted(.units(allowed: [.minutes, .seconds], width: .narrow,
-                                                               fractionalPart: .show(length: 1))))
-                                    .foregroundStyle(.secondary)
-                            }
-                            Text(fraction, format: .percent.precision(.fractionLength(0)).rounded(rule: .down))
-                                .fontWeight(.medium)
-                                .frame(minWidth: 46, alignment: .trailing)
-                        }
-                        .font(.callout)
-                        ProgressView(value: fraction)
-                            .progressViewStyle(.linear)
-                            .accessibilityLabel("Paket ab \(edge)")
-                    }
-                }
+            // Identität je Platz: Ein Paketwechsel ändert nur Werte, keine Ansichten.
+            ForEach(slots.indices, id: \.self) { index in
+                let edge = slots[index]
+                PackageBar(edge: edge, fraction: edge.flatMap { snapshot.activeFractions[$0] },
+                           duration: edge.flatMap { snapshot.activeDurations[$0] })
             }
+        }
+    }
+}
+
+/// Ein Platz der Paketansicht mit fester Höhe, belegt oder frei.
+private struct PackageBar: View {
+    let edge: EulerZiegelCore.Edge?
+    let fraction: Double?
+    let duration: Duration?
+
+    var body: some View {
+        VStack(spacing: 4) {
+            HStack(spacing: 6) {
+                if let edge {
+                    Text("ab \(edge)")
+                } else {
+                    Text("frei").foregroundStyle(.tertiary)
+                }
+                Spacer(minLength: 0)
+                if let duration {
+                    Text(duration.formatted(.units(allowed: [.minutes, .seconds], width: .narrow,
+                                                   fractionalPart: .show(length: 1))))
+                        .foregroundStyle(.secondary)
+                }
+                Text(fraction.map { $0.formatted(.percent.precision(.fractionLength(0)).rounded(rule: .down)) } ?? "")
+                    .fontWeight(.medium)
+                    .frame(minWidth: 46, alignment: .trailing)
+            }
+            .font(.callout)
+            ProgressView(value: fraction ?? 0)
+                .progressViewStyle(.linear)
+                .opacity(edge == nil ? 0.3 : 1)
+                .accessibilityLabel(edge.map { Text("Paket ab \($0)") } ?? Text("Freier Platz"))
         }
     }
 }
@@ -281,6 +320,21 @@ private struct AlgoStatsView: View {
                 Text(statistics.hits, format: .number)
             }
         }
+    }
+}
+
+private extension View {
+    /// Reserviert die Breite eines Mustertexts, damit wechselnde Textlängen
+    /// benachbarte Ansichten nicht verschieben.
+    /// - Parameters:
+    ///   - template: Längster erwarteter Text.
+    ///   - alignment: Ausrichtung des Inhalts in der reservierten Breite.
+    func reserving(_ template: Text, alignment: Alignment) -> some View {
+        ZStack(alignment: alignment) {
+            template.hidden()
+            self
+        }
+        .fixedSize()
     }
 }
 

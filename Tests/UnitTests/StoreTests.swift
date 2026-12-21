@@ -20,6 +20,8 @@ func manipulate(_ url: URL, _ sql: String) throws {
     var db: OpaquePointer?
     guard sqlite3_open(url.path, &db) == SQLITE_OK else { throw EulerCore.StoreError.inconsistent("öffnen") }
     defer { sqlite3_close(db) }
+    // Wie `SQLiteStore`: kurz auf Sperren anderer Verbindungen warten statt sofort zu scheitern.
+    sqlite3_busy_timeout(db, 5_000)
     guard sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK else {
         throw EulerCore.StoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
     }
