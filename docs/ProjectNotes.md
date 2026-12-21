@@ -31,19 +31,15 @@ Fehlerfälle im [Architekturcheck](Architekturcheck.md).
 
 **Vorgehen**
 
-1. Den Liefertakt in den `RangeExecutor` übernehmen. Teilstücke einzeln über
-   `RunControl` vergeben. Der Takt ist nur mit `RunControl` aktiv und steht als
-   Ausführungsparameter `tick` in `RangeConfiguration` (Standard 1 s, kein Teil
-   des Suchvertrags, kein Profilfeld). Tests nutzen 20 ms. Den verspäteten Timer bei voll ausgelasteten Workern
-   prüfen. Core-Version erhöhen und die Diagramme mitziehen.
-   Später andocken: Fortschritt auf Anforderung nutzt dieselbe Generation.
 2. Meldungen „berechnet“ und „gesichert“ trennen. Den Schreibpuffer nach
    `Storage` übernehmen, gemeinsam für `StoredSearch` und `StoredCheck`.
    Die Pufferfälle des Versuchs und eine langsame Ablage mit echter
    Wartezeit als Tests mit Swift Testing abbilden.
    Der Puffer vereinigt benachbarte Bereiche wie im Versuch, das Schema bleibt.
-3. Den b-Fortschritt auf das Originalpaket beziehen und im App-Fenster
-   während einer einzelnen langen Kante prüfen.
+3. Den b-Fortschritt auf das Originalpaket beziehen; im Liefertakt ist der
+   Fortschritts-Hook des Suchwegs heute aus. Im App-Fenster während einer
+   einzelnen langen Kante prüfen. Später andocken: Fortschritt auf Anforderung
+   nutzt dieselbe Generation.
 4. Ruhezustand und App Nap während eines Laufs verhindern. Läufe, die nach
    einem Absturz als `running` stehen bleiben, als „unerwartet beendet“ zeigen.
 5. Aktivitätsanzeige: oben Zustand, Fortschritt, Restzeit, Funde und

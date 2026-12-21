@@ -71,6 +71,15 @@ for try await batch in EulerCore.batches(configuration, addOns: addOns) {
 
 GUI, CLI und Ablage verwenden `EulerCore.forEachBatch`. Damit erreicht ein Abbruch
 die Rechentasks auch während der Verarbeitung eines Pakets.
+
+Mit einer `EulerCore.RunControl` liefert der `RangeExecutor` jedes Paket in Teilstücken
+von höchstens etwa einem Liefertakt (`configuration.tick`, Standard 1 s; Ausführungsparameter,
+nicht Teil des Suchvertrags). Jeder Worker beginnt mit einer Kante je Aufruf und verdoppelt
+die Aufrufgröße, solange ein Aufruf kürzer als ein Viertel Takt dauert; so bleiben die festen
+Kosten je Aufruf (bei Euklid rund 1 ms) klein. Jedes Teilstück wird einzeln vergeben, eine Pause
+greift deshalb nach dem laufenden Teilstück. Fortsetzungen begonnener Pakete haben Vorrang.
+Den Paketfortschritt meldet der Executor je Teilstück, der Fortschritts-Hook des Suchwegs
+bleibt dabei aus. Ohne Steuerung liefert jedes Paket genau einen Batch.
 Für laufende Ergebnisse liefert `EulerCore.batches(configuration)` einen
 `AsyncThrowingStream` abgeschlossener, disjunkter Bereiche in Abschlussreihenfolge.
 Jedes Element enthält Bereichsgrenzen, Ziegel und den zugehörigen optionalen

@@ -480,11 +480,12 @@ func waitForPause(_ control: EulerCore.RunControl) async throws {
     try #require(control.state == .paused)
 }
 
-@Suite("Pause an Paketgrenzen")
+@Suite("Pause an Paketgrenzen", .timeLimit(.minutes(1)))
 struct RunControlTests {
     @Test("Vorbereitung und zwei Pausen erhalten alle Pakete und die aktive Zeit", arguments: [1, 4])
     func repeatedPause(workers: Int) async throws {
-        let config = try EulerCore.Configuration(from: 1, to: 500, workers: workers, rangeSize: 50)
+        // Langer Takt: Jedes Paket bleibt ein Teilstück, auch wenn der Probe-Worker unter Last wartet.
+        let config = try EulerCore.Configuration(from: 1, to: 500, workers: workers, rangeSize: 50, tick: .seconds(60))
         let control = EulerCore.RunControl()
         let progress = EulerCore.Progress(configuration: config)
         let probe = WorkerProbe(threshold: workers)

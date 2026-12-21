@@ -8,6 +8,17 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-20 – Feste Kosten je Aufruf und Liefertakt im Core
+
+Einzelne Kantenaufrufe kosten je Suchweg sehr unterschiedlich (MacBookPro18,1, -O, ein
+Worker, 2.001 Kanten ab 2.000.000): Euklid direkt 9,4 ms ganz gegen 2,38 s einzeln (Faktor 252),
+Euklid SidePairs 1,4 ms gegen 1,74 s (1.257), Gauß direkt 1,0 ms gegen 26 ms (27), Gauß SidePairs
+1,3 ms gegen 26 ms (20), Brute Force SidePairs 3,39 s gegen 3,44 s (1,01). Der Workerzeit-Versuch
+hatte nur Brute Force gemessen. Folge: Teilstücke wachsen ab einer Kante je Aufruf, bis ein Aufruf
+ein Viertel Takt dauert. Mit 1 s Takt und einem Paket: Gauß direkt bis 15 Mio. 7,12 s fest gegen
+7,11 s im Takt, Euklid SidePairs bis 20 Mio. 11,40 s gegen 9,29 s, gleiche Ziegel. Einzelmessungen
+ohne Wiederholung.
+
 ## 2026-12-20 – Zeitgesteuerter Schreibpuffer
 
 Ein [Schreibpuffer in der Versuchsfassung von StoredSearch](Experimente/WorkerzeitAblage/README.md#zeitgesteuerter-schreibpuffer)
