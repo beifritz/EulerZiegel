@@ -2,35 +2,11 @@
 
 ## Core
 
-### Übersicht
-
-Öffentliche API, Vorbereitung, Bereichsausführung und Ergebnis. [Quelle](core/Uebersicht.mmd)
-
-![Übersicht](core/Uebersicht.svg)
-
-### Suchwege
-
-Die sechs registrierten Wege, ihre Optionen und gemeinsamen Bausteine. [Quelle](core/Suchwege.mmd)
-
-![Suchwege](core/Suchwege.svg)
-
-### Hooks und Add-ons
-
-Auswahl der Worker-Variante und Einhängepunkte. [Quelle](core/Hooks.mmd)
-
-![Hooks und Add-ons](core/Hooks.svg)
-
-### SidePairs
-
-Paarquellen und gemeinsame Tabellenschleife. [Quelle](core/SidePairs.mmd)
-
-![SidePairs](core/SidePairs.svg)
-
-### Gauß direkt
-
-Partnerpuffer und paarweise Prüfung je größter Kante. [Quelle](core/GaussDirekt.mmd)
-
-![Gauß direkt](core/GaussDirekt.svg)
+- [Übersicht](core/Uebersicht.mmd) – öffentliche API, Vorbereitung, Bereichsausführung und Ergebnis.
+- [Suchwege](core/Suchwege.mmd) – die sechs registrierten Wege, ihre Optionen und gemeinsamen Bausteine.
+- [Hooks und Add-ons](core/Hooks.mmd) – Auswahl der Worker-Variante und Einhängepunkte.
+- [SidePairs](core/SidePairs.mmd) – Paarquellen und gemeinsame Tabellenschleife.
+- [Gauß direkt](core/GaussDirekt.mmd) – Partnerpuffer und paarweise Prüfung je größter Kante.
 
 Beide Schleifendiagramme verwenden dieselbe Prüfung der dritten Flächendiagonale
 über `Side.perfectFaceDiagonal`. Das SidePairs-Diagramm zeigt die Quadratprüfung
