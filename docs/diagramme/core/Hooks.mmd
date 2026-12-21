@@ -25,7 +25,7 @@ flowchart TD
 
     Scan -.-> Step["step<br/>RuntimeHooks prüft Abbruch alle 256 Schritte<br/>AddOns.Progress meldet höchstens 256 Zwischenstände je Paket"]
     Scan -.-> Checkpoint["checkpoint<br/>Abbruch alle 256 Schritte<br/>Euklid direkt, Gauß direkt und Brute Force direkt für c"]
-    Scan -.-> Partner["partner bei Brute Force<br/>Abbruch alle 256 b-Indizes<br/>Bis 16 äußere Schritte auch b-Fortschritt im selben Meldebudget"]
+    Scan -.-> Partner["partner je b-Kandidat bei Brute Force<br/>Abbruch alle 256 b-Indizes<br/>Bis 16 äußere Schritte auch b-Fortschritt im selben Meldebudget"]
     Scan -.-> Reserve["SidePairReservation.reserve<br/>Zeilenkapazität in SidePairTable.add"]
     Scan -.-> Finish["finish<br/>Fortschritt abschließen, optional Tripelzahl liefern"]
     Scan -.-> Filter["countFilter / countFilter(times:)<br/>Paarprüfungen, Treffer und Einsparungen<br/>Nachzählung nur bei countsFilterSteps"]
