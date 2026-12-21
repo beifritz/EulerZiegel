@@ -31,8 +31,6 @@ Fehlerfälle im [Architekturcheck](Architekturcheck.md).
 
 **Vorgehen**
 
-4. Ruhezustand und App Nap während eines Laufs verhindern. Läufe, die nach
-   einem Absturz als `running` stehen bleiben, als „unerwartet beendet“ zeigen.
 5. Aktivitätsanzeige: oben Zustand, Fortschritt, Restzeit, Funde und
    „zuletzt gesichert“, Fachzähler eingeklappt. Später andocken: Fortschritt
    auf Anforderung nutzt dieselbe Generation. CLI: eine Fortschrittszeile,

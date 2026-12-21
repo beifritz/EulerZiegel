@@ -20,6 +20,8 @@ import SQLite3
 /// FULLMUTEX allein serialisiert nur einzelne SQLite-Aufrufe.
 final class SQLiteStore: CheckStore, @unchecked Sendable {
     private let connectionLock = NSRecursiveLock()
+    /// Sperren der in dieser Verbindung begonnenen, noch offenen Läufe (`RunLock`).
+    private var runLocks: [UUID: Int32] = [:]
 
     /// Kennung im Dateikopf (`PRAGMA application_id`), ASCII „EZbr“.
     static let applicationID: Int32 = 0x455A_6272
@@ -90,6 +92,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     }
 
     deinit {
+        for (run, descriptor) in runLocks { RunLock.release(descriptor, run: run, store: url) }
         sqlite3_close(db)
     }
 
@@ -275,6 +278,18 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     }
 
     func begin(_ run: SearchRun) throws {
+        // Erst sperren, dann eintragen: Ein sichtbarer Lauf `running` hat so immer eine gehaltene Sperre.
+        let descriptor = try RunLock.acquire(run: run.id, store: url)
+        do {
+            try insert(run)
+        } catch {
+            RunLock.release(descriptor, run: run.id, store: url)
+            throw error
+        }
+        connectionLock.withLock { runLocks[run.id] = descriptor }
+    }
+
+    private func insert(_ run: SearchRun) throws {
         try transaction {
             let series: Int
             if let checked = run.checkedSeries {
@@ -332,7 +347,10 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
 
     func finish(run: UUID, seconds: Double, status: SearchRunStatus) throws {
         connectionLock.lock()
-        defer { connectionLock.unlock() }
+        defer {
+            if let descriptor = runLocks.removeValue(forKey: run) { RunLock.release(descriptor, run: run, store: url) }
+            connectionLock.unlock()
+        }
         try execute("UPDATE runs SET seconds = ?, status = ? WHERE id = ?",
                     [.real(seconds), .text(status.rawValue), .text(run.uuidString)])
         guard sqlite3_changes(db) == 1 else { throw EulerCore.StoreError.unknownRun(run) }
@@ -479,7 +497,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                                      host: row.isNull(17) ? nil : SearchRun.Host(
                                         build: row.text(17), model: row.text(18), cores: row.int(19), osVersion: row.text(20)))
             run.seconds = row.isNull(8) ? nil : row.double(8)
-            run.status = status
+            run.status = status == .running && !RunLock.isHeld(run: id, store: url) ? .interrupted : status
             return run
         }
     }

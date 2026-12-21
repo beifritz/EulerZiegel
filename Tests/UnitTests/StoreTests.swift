@@ -10,7 +10,7 @@ func temporaryStoreURL() -> URL {
 
 /// Entfernt die Datenbank samt WAL-Dateien.
 func removeStore(_ url: URL) {
-    for suffix in ["", "-wal", "-shm"] {
+    for suffix in ["", "-wal", "-shm", "-runs"] {
         try? FileManager.default.removeItem(at: URL(fileURLWithPath: url.path + suffix))
     }
 }
@@ -345,6 +345,43 @@ func rejectsInvalidBatch(_ invalid: Brick) throws {
     }
 }
 
+@Suite("Laufsperre", .timeLimit(.minutes(1)))
+struct RunLockTests {
+    private func begun(_ url: URL) throws -> (store: SQLiteStore, run: SearchRun) {
+        let store = try SQLiteStore(url: url)
+        let run = SearchRun(profileName: "Sperre", contract: try EulerCore.Configuration(from: 1, to: 500).contract)
+        try store.begin(run)
+        return (store, run)
+    }
+
+    @Test("Ein laufender Lauf gilt auch für eine zweite Verbindung als laufend")
+    func heldAcrossConnections() throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let (store, run) = try begun(url)
+        #expect(try SQLiteStore(url: url).runs().first?.status == .running)
+        try store.finish(run: run.id, seconds: 1, status: .finished)
+        #expect(try SQLiteStore(url: url).runs().first?.status == .finished)
+        let lockFiles = try FileManager.default.contentsOfDirectory(atPath: RunLock.directory(for: url).path)
+        #expect(lockFiles.isEmpty)
+    }
+
+    @Test("Ein Lauf ohne Halter erscheint als unerwartet beendet")
+    func orphanedRun() throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        // Wie beim Prozessende: Die Verbindung endet ohne Abschluss, die Sperre wird frei.
+        _ = try begun(url)
+        #expect(try SQLiteStore(url: url).runs().first?.status == .interrupted)
+        // Eine verwaiste Sperrdatei (etwa nach `kill -9`) wird beim Lesen entfernt.
+        let orphan = UUID()
+        let descriptor = try RunLock.acquire(run: orphan, store: url)
+        close(descriptor)
+        #expect(!RunLock.isHeld(run: orphan, store: url))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: RunLock.directory(for: url).path).isEmpty)
+    }
+}
+
 @Test("Parallele Leser sehen nur den endgültigen Laufstatus", arguments: [true, false])
 func isolatedTransaction(commit: Bool) throws {
     let url = temporaryStoreURL()
@@ -361,7 +398,8 @@ func isolatedTransaction(commit: Bool) throws {
                 defer { finished.signal() }
                 started.signal()
                 let status = try? store.runs().first?.status
-                #expect(status == (commit ? .finished : .running))
+                // `finish` gibt die Laufsperre in jedem Fall frei; ohne Commit bleibt `running` ohne Halter.
+                #expect(status == (commit ? .finished : .interrupted))
             }
             #expect(started.wait(timeout: .now() + 5) == .success)
             #expect(finished.wait(timeout: .now() + 0.05) == .timedOut)

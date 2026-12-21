@@ -3,7 +3,7 @@ import Foundation
 
 /// Abschlussstatus eines Laufs.
 enum SearchRunStatus: String, Codable, Sendable {
-    /// Der Lauf ist begonnen und noch nicht abgeschlossen (oder unerwartet beendet).
+    /// Der Lauf ist begonnen und rechnet noch.
     case running
     /// Alle ausgewählten Bereiche wurden abgelegt.
     case finished
@@ -11,6 +11,10 @@ enum SearchRunStatus: String, Codable, Sendable {
     case cancelled
     /// Der Lauf endete mit einem Fehler; gelieferte Bereiche bleiben gültig.
     case failed
+    /// Nur gelesen, nie gespeichert: Der Lauf steht als `running` in der Ablage, aber kein
+    /// Prozess hält ihn mehr (`RunLock`), etwa nach Absturz oder `kill -9`. Gesicherte
+    /// Bereiche bleiben gültig, die übrigen rechnet der nächste Lauf nach.
+    case interrupted
 }
 
 /// Metadaten eines Suchlaufs in einer Ergebnisablage: Herkunft (Profil, Suchvertrag, Git-Stand) und Verlauf.

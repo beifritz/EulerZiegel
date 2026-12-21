@@ -75,6 +75,7 @@ struct RunsListView: View {
         case .cancelled: (symbol, title) = ("⚠", "Abgebrochen")
         case .failed: (symbol, title) = ("✗", "Fehlgeschlagen")
         case .running: (symbol, title) = ("…", "Läuft")
+        case .interrupted: (symbol, title) = ("↯", "Unerwartet beendet")
         }
         return Text(verbatim: symbol).help(Text(title)).accessibilityLabel(Text(title))
     }

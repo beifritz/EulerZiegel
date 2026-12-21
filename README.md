@@ -176,7 +176,8 @@ und überzählige Ziegel.
   selbst geprüfter, unabhängig geprüfter und abweichender Bereiche. Je Bereich und
   Prüfer gilt die jüngste Prüfung, eine Abweichung hat Vorrang.
 - „Läufe“ listet Such- und Prüfläufe, die neuesten oben, mit Status
-  ✓ abgeschlossen, ⚠ abgebrochen, ✗ fehlgeschlagen und … laufend. Die Details
+  ✓ abgeschlossen, ⚠ abgebrochen, ✗ fehlgeschlagen, … laufend und ↯ unerwartet
+  beendet (etwa nach einem Absturz). Die Details
   nennen Worker, Paketgröße, Auswahl, Add-ons, Rechner und Rechenzeit der Bereiche.
 - „Ziegel“ zeigt die Ziegel einer Reihe seitenweise und sortierbar.
 - „DB-Stats“ nennt Pfad, Schemaversion, Reihen, Ziegel, Läufe, Prüfläufe und
@@ -241,7 +242,10 @@ neue Reihe. Je Lauf stehen Kennung, Art (`search`/`check`), Profilname, Suchvert
 Datenbank; jeder Bereich verweist auf seinen Lauf und trägt seine Rechenzeit. Nach einem
 gespeicherten Lauf gibt die CLI Rechner und Rechenzeit der Bereiche (Anzahl, Summe,
 längster) aus. Nach einem Abbruch (Ctrl-C) bleiben gelieferte Bereiche gültig, der nächste
-Aufruf ergänzt die Lücken. `--store` rechnet nur die
+Aufruf ergänzt die Lücken. Ein laufender Lauf hält eine Sperrdatei im Ordner
+`<Ablage>-runs/` neben der Datenbank. Endet der Prozess unerwartet, gibt das System
+die Sperre frei, und der Lauf erscheint trotz `running` als unerwartet beendet.
+`--store` rechnet nur die
 fehlenden Teile dieser Bereiche. Vor der Ablage prüft die Datenbankanbindung alle drei Flächendiagonalen,
 Primitivität und Bereichszugehörigkeit. Ein ungültiger Fund verwirft den
 gesamten aktuellen Batch einschließlich seiner Bereichsmarkierung.
