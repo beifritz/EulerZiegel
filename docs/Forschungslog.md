@@ -25,16 +25,6 @@ Lauf 223,990 Sekunden, mit `--tune` 197,744 Sekunden. Die Abstimmung änderte
 Workerzahl und Paketgröße zugleich (8 und 100). Je Profil eine abgeschlossene
 Messung. Der unterbrochene erste Versuch von Profil 05 bleibt unberücksichtigt.
 
-## 2026-12-21 – Brute Force bis Kante 1.000.000 auf dem iMac14,2
-
-Alle acht [Nachprüfungen](Experimente/iMac14-2/README.md) bestätigten die 242 primitiven
-Ziegel der Euklid-Reihe (Release, Core 0.14.0 Build 19, `806d58120d64`).
-Mit vier Workern und Paketgröße 10.000 sank die Dauer ohne `lowerBound` durch
-Parität von 379,700 auf 250,678 Sekunden. Mit allen drei Filtern dauerte der
-Lauf 223,990 Sekunden, mit `--tune` 197,744 Sekunden. Die Abstimmung änderte
-Workerzahl und Paketgröße zugleich (8 und 100). Je Profil eine abgeschlossene
-Messung. Der unterbrochene erste Versuch von Profil 05 bleibt unberücksichtigt.
-
 ## 2026-12-20 – Feste Kosten je Aufruf und Liefertakt im Core
 
 Einzelne Kantenaufrufe kosten je Suchweg sehr unterschiedlich (MacBookPro18,1, -O, ein
