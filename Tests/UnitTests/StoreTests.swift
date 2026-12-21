@@ -100,7 +100,7 @@ struct CoverageTests {
     }
 }
 
-@Suite("Ergebnisablage in SQLite")
+@Suite("Ergebnisablage in SQLite", .timeLimit(.minutes(1)))
 struct StoreSQLiteTests {
     /// Alle Suchwege mit Standardoptionen; die direkte Brute Force mit kleinerer Grenze.
     static let paths = EulerCore.Path.all
@@ -373,7 +373,7 @@ func isolatedTransaction(commit: Bool) throws {
     #expect(finished.wait(timeout: .now() + 5) == .success)
 }
 
-@Test("Schreibfehler und fehlgeschlagener Laufabschluss bleiben gemeinsam sichtbar")
+@Test("Schreibfehler und fehlgeschlagener Laufabschluss bleiben gemeinsam sichtbar", .timeLimit(.minutes(1)))
 func failedCompletion() async throws {
     let url = temporaryStoreURL()
     defer { removeStore(url) }
@@ -383,7 +383,8 @@ func failedCompletion() async throws {
         CREATE TRIGGER reject_finish BEFORE UPDATE ON runs BEGIN SELECT RAISE(ABORT, 'Statusfehler'); END;
         """)
     do {
-        try await search.run(profileName: "Fehler", addOns: .init()) { _ in Issue.record("Batch trotz Fehler geliefert") }
+        // Berechnet wird vor dem Sichern; der Schreibfehler beendet den Lauf beim Abschluss.
+        try await search.run(profileName: "Fehler", addOns: .init()) { _ in }
         Issue.record("Abschlussfehler fehlt")
     } catch let error as SQLiteStore.CompletionError {
         #expect(error.localizedDescription.contains("Batchfehler"))

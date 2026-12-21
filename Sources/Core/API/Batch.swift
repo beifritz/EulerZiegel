@@ -216,6 +216,21 @@ extension EulerCore {
             self.contract = contract
             self.elapsed = elapsed
         }
+
+        /// Vereinigt diesen Batch mit dem direkt anschließenden desselben Laufs, z. B. die
+        /// Teilstücke eines Pakets vor dem Ablegen. Ziegel, Zähler und Rechenzeit werden summiert.
+        /// - Parameter next: Batch, dessen Bereich direkt nach `edges` beginnt.
+        /// - Returns: Batch über beide Bereiche.
+        /// - Precondition: Gleicher Vertrag, lückenlos anschließend, dieselben aktiven Zähler.
+        public func joined(with next: Self) -> Self {
+            precondition(contract == next.contract && edges.upperBound + 1 == next.edges.lowerBound)
+            precondition((tripletCount == nil) == (next.tripletCount == nil))
+            precondition((filterStatistics == nil) == (next.filterStatistics == nil))
+            return Self(edges: edges.lowerBound...next.edges.upperBound, bricks: bricks + next.bricks,
+                        tripletCount: tripletCount.map { $0 + (next.tripletCount ?? 0) },
+                        filterStatistics: filterStatistics.map { $0 + (next.filterStatistics ?? .init()) },
+                        contract: contract, elapsed: elapsed + next.elapsed)
+        }
     }
 }
 

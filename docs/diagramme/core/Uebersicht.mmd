@@ -33,7 +33,7 @@ flowchart TD
     Group --> Result --> Batch
     Contract --> Batch
     Batch --> Brick
-    Batch -.->|record| Store
+    Batch -.->|"Schreibpuffer: Frist 10 s, Pause, Ende"| Store
     Store -.->|coverage| Coverage
     Coverage -.->|"remaining(after:) als Auswahl"| Config
 

@@ -137,6 +137,27 @@ extension EulerCore {
         /// Arbeitsbereiche in aufsteigender Reihenfolge; jeder ausgewählte Bereich wird ab
         /// seiner eigenen Untergrenze zerlegt, das letzte Stück kann kürzer sein.
         var workRanges: WorkRanges { WorkRanges(selection: selection, size: rangeSize) }
+
+        /// Paket, in dem eine Kante liegt; dieselbe Zerlegung wie die Arbeitsbereiche.
+        /// - Parameter edge: Größte Kante.
+        /// - Returns: Paket aus `selection` in Stücken zu `rangeSize`; nil außerhalb der Auswahl.
+        public func package(containing edge: Edge) -> ClosedRange<Edge>? {
+            var low = 0
+            var high = selection.count - 1
+            while low <= high {
+                let middle = (low + high) / 2
+                let range = selection[middle]
+                if edge < range.lowerBound {
+                    high = middle - 1
+                } else if edge > range.upperBound {
+                    low = middle + 1
+                } else {
+                    let start = range.lowerBound + (edge - range.lowerBound) / rangeSize * rangeSize
+                    return start...Swift.min(start + rangeSize - 1, range.upperBound)
+                }
+            }
+            return nil
+        }
     }
 }
 

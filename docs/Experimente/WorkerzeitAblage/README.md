@@ -236,6 +236,9 @@ zählen im Versuch keine Lieferungen, dort steht die Paketzahl.
 
 ## Zeitgesteuerter Schreibpuffer
 
+Übernommen am 21.12.2026 als `Sources/Storage/WriteBuffer.swift` (M2 Schritt 2).
+Abweichend vom Versuch vereinigt der Puffer nur Teilstücke desselben Pakets.
+
 ```sh
 "$wd/versuch" --ablage
 TICK_MS=1000 STORE_MS=10000 "$wd/versuch" --lang 10 direct db 400000 40000

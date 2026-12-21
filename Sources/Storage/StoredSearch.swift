@@ -3,8 +3,9 @@ import Foundation
 
 /// Gemeinsamer Ablauf einer Suche mit Ergebnisablage für CLI und GUI.
 ///
-/// Rechnet nur die fehlenden Bereiche, legt jeden gelieferten Batch sofort ab und
-/// schließt den Lauf mit Dauer und Status ab; abgebrochene Läufe lassen sich fortsetzen.
+/// Rechnet nur die fehlenden Bereiche, meldet jeden Batch sofort als berechnet und sichert
+/// ihn über einen `WriteBuffer`; Teilstücke eines Pakets werden dabei zu einem Bereich
+/// vereinigt. Schließt den Lauf mit Dauer und Status ab; abgebrochene Läufe lassen sich fortsetzen.
 struct StoredSearch {
     /// Ablage, für die gesucht wird.
     let store: SQLiteStore
@@ -39,17 +40,21 @@ struct StoredSearch {
     /// Fehlende Bereiche vor dem Lauf.
     var missing: [ClosedRange<Edge>] { remaining?.selection ?? [] }
 
-    /// Führt die Suche für die fehlenden Bereiche aus und legt jeden Batch ab.
+    /// Führt die Suche für die fehlenden Bereiche aus und sichert die Batches gebündelt.
     /// - Parameters:
     ///   - profileName: Profilname für die Laufdaten.
     ///   - addOns: Add-on-Einstellungen; Fortschritt sollte zu `remaining` passen.
     ///   - control: Optionale Pausensteuerung des Laufs.
-    ///   - deliver: Erhält jeden abgelegten Batch, z. B. für Ausgabe und Zählung.
+    ///   - saving: Frist und Obergrenze des Schreibpuffers.
+    ///   - saved: Meldet die Bereiche jedes Schreibvorgangs.
+    ///   - computed: Erhält jeden berechneten Batch vor dem Sichern, z. B. für Ausgabe und Zählung.
     /// - Returns: Abgeschlossener Lauf; nil, wenn nichts fehlte.
     /// - Throws: Such-, Abbruch- oder Schreibfehler, gegebenenfalls zusammen mit einem Abschlussfehler.
+    ///   Nach Stop oder Fehler sind alle vollständig empfangenen Batches gesichert.
     @discardableResult
     func run(profileName: String, addOns: EulerCore.AddOns, control: EulerCore.RunControl? = nil,
-                      deliver: (EulerCore.Batch) async throws -> Void) async throws -> SearchRun? {
+             saving: SavePolicy = .init(), saved: @escaping @Sendable ([ClosedRange<Edge>]) -> Void = { _ in },
+             computed: (EulerCore.Batch) async throws -> Void) async throws -> SearchRun? {
         guard let remaining else { return nil }
         let run = SearchRun(profileName: profileName, contract: remaining.contract,
                                  execution: .init(configuration: remaining, addOns: addOns))
@@ -57,15 +62,40 @@ struct StoredSearch {
         let clock = ContinuousClock()
         let started = clock.now
         func seconds() -> Double { (control?.elapsed(since: started) ?? started.duration(to: clock.now)).inSeconds }
-        do {
-            try await EulerCore.forEachBatch(remaining, addOns: addOns, control: control) { batch in
+        let store = store
+        let buffer = WriteBuffer<EulerCore.Batch>(
+            policy: saving, group: { Self.joinedWithinPackages($0, of: remaining) },
+            record: { batch in
                 try store.record(batch, run: run.id)
-                try await deliver(batch)
+                return batch.edges
+            }, saved: saved)
+        do {
+            try await buffer.drive(control: control) {
+                try await EulerCore.forEachBatch(remaining, addOns: addOns, control: control) { batch in
+                    try buffer.add(batch)
+                    try await computed(batch)
+                }
+                try Task.checkCancellation()
             }
-            try Task.checkCancellation()
         } catch {
             return try store.complete(run, seconds: seconds(), failure: error)
         }
         return try store.complete(run, seconds: seconds(), failure: nil)
+    }
+
+    /// Ordnet Batches aufsteigend und vereinigt direkt benachbarte Teilstücke desselben Pakets.
+    /// Ein abgelegter Bereich bleibt so höchstens ein Paket groß.
+    static func joinedWithinPackages(_ batches: [EulerCore.Batch],
+                                     of configuration: EulerCore.Configuration) -> [EulerCore.Batch] {
+        var groups: [EulerCore.Batch] = []
+        for batch in batches.sorted(by: { $0.edges.lowerBound < $1.edges.lowerBound }) {
+            if let last = groups.last, last.edges.upperBound + 1 == batch.edges.lowerBound,
+               configuration.package(containing: last.edges.lowerBound) == configuration.package(containing: batch.edges.lowerBound) {
+                groups[groups.count - 1] = last.joined(with: batch)
+            } else {
+                groups.append(batch)
+            }
+        }
+        return groups
     }
 }

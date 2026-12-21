@@ -31,11 +31,6 @@ Fehlerfälle im [Architekturcheck](Architekturcheck.md).
 
 **Vorgehen**
 
-2. Meldungen „berechnet“ und „gesichert“ trennen. Den Schreibpuffer nach
-   `Storage` übernehmen, gemeinsam für `StoredSearch` und `StoredCheck`.
-   Die Pufferfälle des Versuchs und eine langsame Ablage mit echter
-   Wartezeit als Tests mit Swift Testing abbilden.
-   Der Puffer vereinigt benachbarte Bereiche wie im Versuch, das Schema bleibt.
 3. Den b-Fortschritt auf das Originalpaket beziehen; im Liefertakt ist der
    Fortschritts-Hook des Suchwegs heute aus. Im App-Fenster während einer
    einzelnen langen Kante prüfen. Später andocken: Fortschritt auf Anforderung

@@ -91,7 +91,7 @@ private func storedChecks(_ url: URL, series: String) throws -> [CheckRecord] {
     }
 }
 
-@Suite("Prüfläufe gegen den Bestand")
+@Suite("Prüfläufe gegen den Bestand", .timeLimit(.minutes(1)))
 struct StoredCheckTests {
     /// Legt Euklid-Seitenpaare bis `upper` in Bereichen zu 100 ab.
     private func storeEuclid(_ url: URL, to upper: Edge) async throws -> String {
@@ -109,7 +109,7 @@ struct StoredCheckTests {
         return results
     }
 
-    @Test("Schreibfehler beim Auslaufen beendet die Prüfung ohne Pausenbestätigung")
+    @Test("Schreibfehler beim Sichern in der Pause beendet die Prüfung als fehlgeschlagen")
     func pauseWriteFailure() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
@@ -124,7 +124,7 @@ struct StoredCheckTests {
         await #expect(throws: EulerCore.StoreError.self) {
             try await plan.run(profileName: "Pause", addOns: .init(), control: control, onBatch: { batch in
                 if batch.edges.upperBound == 100 { control.pause() }
-            }) { _ in Issue.record("Fehlgeschlagene Prüfung bestätigt") }
+            }) { _ in }
         }
         #expect(control.state == .ended)
         #expect(try store.runs().last?.status == .failed)

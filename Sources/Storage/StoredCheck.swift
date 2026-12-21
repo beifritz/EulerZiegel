@@ -5,8 +5,8 @@ import Foundation
 ///
 /// Ein Prüfverfahren rechnet die abgelegten Bereiche einer Reihe nach und vergleicht
 /// je abgelegtem Bereich mit dem Bestand. Die Batches folgen der Bereichsgröße des Prüfers;
-/// große abgelegte Bereiche werden zerlegt und nach dem letzten Batch verglichen. Abgelegt
-/// wird nur das Ergebnis (`checks`, `check_differences`); die Funde des Prüfverfahrens
+/// große abgelegte Bereiche werden zerlegt und nach dem letzten Batch verglichen. Gesichert
+/// wird gebündelt über einen `WriteBuffer` und nur das Ergebnis (`checks`, `check_differences`); die Funde des Prüfverfahrens
 /// selbst nicht. Geprüft werden
 /// Bereiche ohne aktuellen Erfolg desselben Verfahrens mit denselben Optionen;
 /// mit `recheck` alle abgelegten Bereiche, z. B. für Wiederholungsmessungen.
@@ -77,20 +77,24 @@ struct StoredCheck {
             mode: current.mode, options: current.options, workers: workers, rangeSize: rangeSize, selection: ranges)
     }
 
-    /// Prüft die Bereiche und legt je abgelegtem Bereich das Ergebnis ab, sobald alle seine
-    /// Batches vorliegen. Die abgelegte Dauer ist die Summe der Batch-Rechenzeiten.
+    /// Prüft die Bereiche und vergleicht je abgelegtem Bereich, sobald alle seine Batches
+    /// vorliegen. Das Ergebnis wird gebündelt gesichert; seine Dauer ist die Summe der
+    /// Batch-Rechenzeiten.
     /// - Parameters:
     ///   - profileName: Profilname für die Laufdaten.
     ///   - addOns: Add-on-Einstellungen; Fortschritt sollte zu `configuration` passen.
     ///   - onBatch: Meldet berechnete Batches für die laufende Anzeige.
     ///   - control: Optionale Pausensteuerung des Laufs.
-    ///   - deliver: Erhält jedes abgelegte Prüfergebnis.
+    ///   - saving: Frist und Obergrenze des Schreibpuffers.
+    ///   - saved: Meldet die Bereiche jedes Schreibvorgangs.
+    ///   - deliver: Erhält jedes berechnete Prüfergebnis vor dem Sichern.
     /// - Returns: Abgeschlossener Lauf; nil, wenn nichts zu prüfen war.
     /// - Throws: Such-, Abbruch- oder Schreibfehler, gegebenenfalls zusammen mit einem Abschlussfehler.
-    ///   Nur vollständig berechnete Bereiche sind abgelegt.
+    ///   Nur vollständig berechnete Bereiche werden gesichert, nach Stop oder Fehler alle davon.
     @discardableResult
     func run(profileName: String, addOns: EulerCore.AddOns, control: EulerCore.RunControl? = nil,
              onBatch: ((EulerCore.Batch) async -> Void)? = nil,
+             saving: SavePolicy = .init(), saved: @escaping @Sendable ([ClosedRange<Edge>]) -> Void = { _ in },
              deliver: (EulerCore.Check) async throws -> Void) async throws -> SearchRun? {
         guard let configuration else { return nil }
         let run = SearchRun(profileName: profileName, contract: configuration.contract, checkedSeries: series.name,
@@ -101,26 +105,35 @@ struct StoredCheck {
         func seconds() -> Double { (control?.elapsed(since: started) ?? started.duration(to: clock.now)).inSeconds }
         // Teilergebnisse je abgelegtem Bereich (Index in `ranges`); Batches kommen ungeordnet.
         var pending: [Int: (covered: Int, bricks: [Brick], elapsed: Duration)] = [:]
+        let store = store
+        let buffer = WriteBuffer<(check: EulerCore.Check, elapsed: Duration)>(
+            policy: saving,
+            record: { item in
+                try store.record(item.check, run: run.id, elapsed: item.elapsed)
+                return item.check.edges
+            }, saved: saved)
         do {
-            try await EulerCore.forEachBatch(configuration, addOns: addOns, control: control) { batch in
-                await onBatch?(batch)
-                let index = rangeIndex(containing: batch.edges.lowerBound)
-                let range = ranges[index]
-                var part = pending[index] ?? (0, [], .zero)
-                part.covered += batch.edges.count
-                part.bricks += batch.bricks
-                part.elapsed += batch.elapsed
-                guard part.covered == range.count else {
-                    pending[index] = part
-                    return
+            try await buffer.drive(control: control) {
+                try await EulerCore.forEachBatch(configuration, addOns: addOns, control: control) { batch in
+                    await onBatch?(batch)
+                    let index = rangeIndex(containing: batch.edges.lowerBound)
+                    let range = ranges[index]
+                    var part = pending[index] ?? (0, [], .zero)
+                    part.covered += batch.edges.count
+                    part.bricks += batch.bricks
+                    part.elapsed += batch.elapsed
+                    guard part.covered == range.count else {
+                        pending[index] = part
+                        return
+                    }
+                    pending[index] = nil
+                    let stored = try store.storedBricks(series: series.name, in: range)
+                    let check = EulerCore.Check(edges: range, stored: stored, found: part.bricks)
+                    try buffer.add((check, part.elapsed))
+                    try await deliver(check)
                 }
-                pending[index] = nil
-                let stored = try store.storedBricks(series: series.name, in: range)
-                let check = EulerCore.Check(edges: range, stored: stored, found: part.bricks)
-                try store.record(check, run: run.id, elapsed: part.elapsed)
-                try await deliver(check)
+                try Task.checkCancellation()
             }
-            try Task.checkCancellation()
         } catch {
             return try store.complete(run, seconds: seconds(), failure: error)
         }

@@ -3,7 +3,7 @@ import Observation
 import Testing
 @testable import EulerZiegelCore
 
-@Suite("GUI-Ergebnisablage")
+@Suite("GUI-Ergebnisablage", .timeLimit(.minutes(1)))
 @MainActor
 struct StoreViewModelTests {
     @Test("Letzte Datei bleibt nach Schließen und Neustart nur als Angebot erhalten")
@@ -135,7 +135,7 @@ struct StoreViewModelTests {
     }
 }
 
-@Suite("GUI-Scan mit Ergebnisablage")
+@Suite("GUI-Scan mit Ergebnisablage", .timeLimit(.minutes(1)))
 @MainActor
 struct StoredScanTests {
     @Test("Automatik stimmt gespeicherte Scans und Prüfungen auf offene Bereiche ab")
