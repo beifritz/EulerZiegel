@@ -1,0 +1,25 @@
+{
+  "name": "iMac14,2 | 01 Gauss | 4W | 1 Mio.",
+  "note": "Nachprüfung der Euklid-Reihe 1, größte Kante 1 bis 1.000.000",
+  "search": {
+    "algorithm": "gaussian",
+    "mode": "direct",
+    "options": {
+      "factors": "sieve",
+      "masks": "half"
+    }
+  },
+  "run": {
+    "ranges": [
+      {
+        "start": 1,
+        "end": 1000000
+      }
+    ],
+    "workers": 4,
+    "rangeSize": 10000
+  },
+  "addOns": {
+    "enabled": false
+  }
+}
