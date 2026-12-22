@@ -54,8 +54,6 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
   `observation`, in Hooks `control`. [CA]
 - Prüfen, ob sich das schnellere [Laufzeitniveau von Euklid SidePairs](Experimente/EuclidSidePairsLaufzeitniveaus/README.md)
   über die Registerbelegung der Skalierschleife reproduzieren lässt.
-- Mit der nächsten fachlichen Core-Änderung die Texte von `EulerCore.StoreError`
-  (`Coverage.swift`) von „Ablage“ auf „Datenbank“ umstellen. [VI]
 
 ### Storage
 
