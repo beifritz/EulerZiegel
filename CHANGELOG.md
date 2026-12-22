@@ -4,8 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-12-22
+
+- [VI] Anwendung 0.22.1 (Build 33), Core 0.17.1 (Build 23). Patch: Core-Fehlertexte „Datenbank“, GUI-Backlog Modi der Paketgröße.
 - [VI] GUI-Backlog: zwei Modi der Paketgröße (fest oder „automatisch“ mit Zielzeit) verständlich darstellen; Dynamik nur für Brute Force und endlose Läufe.
-- [VI] Core: Fehlermeldungen von `EulerCore.StoreError` sagen „Datenbank“ statt „Ablage“ und „gesicherten“ statt „abgelegten Bereich“; nachgezogen, solange Core 0.17.0 noch nicht nach `main` übernommen ist. Vor dem Merge nach `main` erhält der Core damit einen Patch.
+- [VI] Core: Fehlermeldungen von `EulerCore.StoreError` sagen „Datenbank“ statt „Ablage“ und „gesicherten“ statt „abgelegten Bereich“; nachgezogen, solange Core 0.17.0 noch nicht nach `main` übernommen ist.
 
 ## [0.22.0] - 2026-12-22
 
