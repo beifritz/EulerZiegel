@@ -146,6 +146,7 @@ oder verwerfen.
 - 22.12.2026 [VI] Reihenfolge a < b < c bzw. kleinste Kante als äußere Achse; Nutzen noch offen.
 - 22.12.2026 [VI] Grundprofile: Der Schlüssel einer Reihe (Suchweg, Optionen, Untergrenze) wird zum Grundprofil, Ausführungsparameter (Bereiche, Worker, Paketgröße, Add-ons) kommen getrennt hinzu; weniger Profile, Suchweg austauschbar. Offen: `minEdge` steht heute unter `run`.
 - 22.12.2026 [VI] Zeitbudget: Suchlauf bis `EulerCore.maximumEdge` mit vorgegebener Laufzeit (CLI und GUI); nach Ablauf wie Stop beenden, das Gesicherte zeigt, wie weit er kam, und lässt sich fortsetzen.
+- 22.12.2026 [VI] Hilfe und Übersetzung aus README und Glossar speisen (String Catalog, Hilfe im Menü); kein eigener Schritt, nebenbei im Auge behalten: neue Oberflächentexte glossartreu und lokalisierbar halten.
 
 ## Zurückgestellt
 
