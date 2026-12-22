@@ -4,8 +4,9 @@ import Foundation
 /// Gemeinsamer Ablauf einer Suche mit Ergebnisablage für CLI und GUI.
 ///
 /// Rechnet nur die fehlenden Bereiche, meldet jeden Batch sofort als berechnet und sichert
-/// ihn über einen `WriteBuffer`; Teilstücke eines Pakets werden dabei zu einem Bereich
-/// vereinigt. Schließt den Lauf mit Dauer und Status ab; abgebrochene Läufe lassen sich fortsetzen.
+/// ihn über einen `WriteBuffer`; angrenzende Batches werden dabei zu einem Bereich vereinigt,
+/// die Ablage setzt das mit früher gesicherten Bereichen desselben Laufs fort. Schließt den Lauf
+/// mit Dauer und Status ab; abgebrochene Läufe lassen sich fortsetzen.
 struct StoredSearch {
     /// Ablage, für die gesucht wird.
     let store: SQLiteStore
@@ -65,7 +66,7 @@ struct StoredSearch {
         func seconds() -> Double { (control?.elapsed(since: started) ?? started.duration(to: clock.now)).inSeconds }
         let store = store
         let buffer = WriteBuffer<EulerCore.Batch>(
-            policy: saving, group: { Self.joinedWithinPackages($0, of: remaining) },
+            policy: saving, group: Self.joinedAdjacent,
             record: { batch in
                 try store.record(batch, run: run.id)
                 return batch.edges
@@ -84,14 +85,12 @@ struct StoredSearch {
         return try store.complete(run, seconds: seconds(), failure: nil)
     }
 
-    /// Ordnet Batches aufsteigend und vereinigt direkt benachbarte Teilstücke desselben Pakets.
-    /// Ein abgelegter Bereich bleibt so höchstens ein Paket groß.
-    static func joinedWithinPackages(_ batches: [EulerCore.Batch],
-                                     of configuration: EulerCore.Configuration) -> [EulerCore.Batch] {
+    /// Ordnet Batches aufsteigend und vereinigt direkt benachbarte, unabhängig von ihren Paketen.
+    /// Weniger Schreibvorgänge; die Grenzen der Ablage hängen nicht von der Paketgröße ab.
+    static func joinedAdjacent(_ batches: [EulerCore.Batch]) -> [EulerCore.Batch] {
         var groups: [EulerCore.Batch] = []
         for batch in batches.sorted(by: { $0.edges.lowerBound < $1.edges.lowerBound }) {
-            if let last = groups.last, last.edges.upperBound + 1 == batch.edges.lowerBound,
-               configuration.package(containing: last.edges.lowerBound) == configuration.package(containing: batch.edges.lowerBound) {
+            if let last = groups.last, last.edges.upperBound + 1 == batch.edges.lowerBound {
                 groups[groups.count - 1] = last.joined(with: batch)
             } else {
                 groups.append(batch)

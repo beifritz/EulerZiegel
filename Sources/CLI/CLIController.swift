@@ -183,11 +183,11 @@ private let usage = """
                             --workers <Int>  --range-size <Int>
                             --tune (Worker und Paketgröße aus Bereichen und Prozessorkernen vorschlagen;
                             ausdrücklich angegebene Werte haben Vorrang)
-      Ablage:               --store [<Datei.sqlite>] (primitive Ziegel ablegen, nur fehlende Bereiche rechnen;
+      Datenbank:            --store [<Datei.sqlite>] (primitive Ziegel ablegen, nur fehlende Bereiche rechnen;
                             ohne Pfad die zentrale Datenbank ~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite bzw. $\(StoreLocation.environmentKey))
                             --check <id|Name> (Reihe mit dem Suchweg der Suchargumente nachrechnen und vergleichen)
                             --recheck (mit --check auch bestandene Bereiche erneut prüfen, z. B. für Wiederholungsmessungen)
-                            --series (Reihen der Ablage auflisten)
+                            --series (Reihen der Datenbank auflisten)
       Add-ons allgemein:    --add-ons on|off  \(AddOnCatalog.helpLine(AddOnCatalog.general))
       Add-ons des Suchwegs: \(AddOnCatalog.helpLine(AddOnCatalog.path))
       Ausgabe:              --all  --help  --version  --capabilities (Fähigkeiten je Suchweg)
@@ -302,7 +302,7 @@ private func listSeries(_ options: CLIOptions) -> Int {
         let url = try StoreLocation.resolve(path: options.storePath)
         let store = try SQLiteStore(url: url)
         let series = try store.series()
-        writeOutput("Ablage: \(url.path)\n")
+        writeOutput("Datenbank: \(url.path)\n")
         guard !series.isEmpty else {
             writeOutput("Keine Reihen.\n")
             return 0
@@ -310,9 +310,9 @@ private func listSeries(_ options: CLIOptions) -> Int {
         for item in series {
             let upper = item.upperEdge.map { $0.formatted(.number) } ?? "–"
             writeOutput("\(item.id) | \(item.name) | bis \(upper) | Bereiche: \(item.ranges.formatted(.number))"
-                + " | Ziegel: \(item.bricks.formatted(.number)) | nur selbst: \(item.selfCheckedRanges.formatted(.number))"
-                + " | unabhängig: \(item.independentRanges.formatted(.number))"
-                + " | abweichend: \(item.mismatchedRanges.formatted(.number))\n")
+                + " | Ziegel: \(item.bricks.formatted(.number)) | Kanten nur selbst: \(item.selfCheckedEdges.formatted(.number))"
+                + " | unabhängig: \(item.independentEdges.formatted(.number))"
+                + " | abweichend: \(item.mismatchedEdges.formatted(.number))\n")
         }
         return 0
     } catch {
@@ -342,7 +342,7 @@ private actor CheckTally {
     }
 
     func summary() -> String {
-        "Prüfung: \((matched + mismatched).formatted(.number)) Bereiche, \(matched.formatted(.number)) übereinstimmend,"
+        "Prüfung: \((matched + mismatched).formatted(.number)) Pakete, \(matched.formatted(.number)) übereinstimmend,"
             + " \(mismatched.formatted(.number)) abweichend"
     }
 }
@@ -358,14 +358,11 @@ private func runCheck(_ options: CLIOptions) async -> Int {
                                 within: options.hasExplicitRange ? options.configuration.selection : nil)
         writeOutput("Prüflauf startet\n")
         writeSettings(options, effective: check.configuration)
-        writeOutput("Ablage: \(url.path)\n")
+        writeOutput("Datenbank: \(url.path)\n")
         let span = check.configuration.map { " (\(rangeText($0.edges)))" } ?? ""
         writeOutput("Geprüfte Reihe: \(check.series.id) | \(check.series.name) | zu prüfen: \(check.ranges.count.formatted(.number)) Bereiche\(span)\n")
         if check.isSelfCheck {
             writeOutput("Hinweis: Prüfverfahren entspricht der Reihe; keine unabhängige Prüfung.\n")
-        }
-        if !check.partiallyCovered.isEmpty {
-            writeOutput("Hinweis: \(check.partiallyCovered.count.formatted(.number)) Bereiche nur teilweise in der Auswahl – übersprungen\n")
         }
     } catch {
         writeError("Fehler: \(error.localizedDescription)\n")
@@ -466,11 +463,11 @@ struct CLIController {
             do {
                 let url = try StoreLocation.resolve(path: options.storePath)
                 let stored = try StoredSearch(url: url, configuration: options.configuration)
-                writeOutput("Ablage: \(url.path) | Reihe: \(options.configuration.contract.series)\n")
+                writeOutput("Datenbank: \(url.path) | Reihe: \(options.configuration.contract.series)\n")
                 writeOutput("Abdeckung: \(stored.coverage.ranges.count.formatted(.number)) Bereiche"
                     + " | fehlend: \(stored.missing.isEmpty ? "nichts" : stored.missing.map { "\($0.lowerBound.formatted(.number))...\($0.upperBound.formatted(.number))" }.joined(separator: ", "))\n")
                 guard stored.remaining != nil else {
-                    writeOutput("Ablage vollständig; nichts zu rechnen.\n")
+                    writeOutput("Datenbank vollständig; nichts zu rechnen.\n")
                     return 0
                 }
                 storedSearch = stored
@@ -506,7 +503,7 @@ struct CLIController {
                 let series = try stored.store.series(stored.configuration.contract.series)
                 let total = series?.bricks ?? 0
                 let ranges = series?.ranges ?? 0
-                let footer = ["Ablage: \(total.formatted(.number)) primitive Ziegel in \(ranges.formatted(.number)) Bereichen der Reihe"]
+                let footer = ["Datenbank: \(total.formatted(.number)) primitive Ziegel in \(ranges.formatted(.number)) Bereichen der Reihe"]
                 return footer + (run.flatMap { rangeTimesLine($0, store: stored.store) }.map { [$0] } ?? [])
             }
             try await EulerCore.forEachBatch(configuration, addOns: addOns, control: signals.control) { batch in

@@ -4,12 +4,117 @@ import SwiftUI
 #if EULER_GUI
 @main
 struct EulerZiegelApp: App {
+    @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
     @State private var viewModel = ScanViewModel()
     @State private var storeViewModel = StoreViewModel(defaults: .standard)
 
     var body: some Scene {
         WindowGroup {
             AppNavigationView(viewModel: viewModel, storeViewModel: storeViewModel)
+                .onAppear {
+                    appDelegate.scan = viewModel
+                    appDelegate.storage = storeViewModel
+                }
+        }
+        .commands { AppCommands() }
+    }
+}
+
+/// Fragt beim Beenden nach, wenn ein Scan ohne Ablage ungesicherte Ergebnisse hat.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    weak var scan: ScanViewModel?
+    weak var storage: StoreViewModel?
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let scan, let storage, scan.hasUnsavedResults else { return .terminateNow }
+        let canSave = storage.store != nil && !scan.isScanning && !storage.isLoading && !storage.isSaving
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Ungesicherte Ergebnisse sichern?")
+        alert.informativeText = canSave
+            ? String(localized: "Der letzte Scan ist noch nicht in der Datenbank gesichert.")
+            : String(localized: "Der letzte Scan ist noch nicht gesichert. Zum Sichern zuerst eine Datenbank öffnen.")
+        if canSave { alert.addButton(withTitle: String(localized: "Sichern")) }
+        alert.addButton(withTitle: String(localized: "Nicht sichern"))
+        alert.addButton(withTitle: String(localized: "Abbrechen"))
+        var response = alert.runModal()
+        // Ohne „Sichern“ verschieben sich die Antworten um eine Schaltfläche.
+        if !canSave { response = NSApplication.ModalResponse(rawValue: response.rawValue + 1) }
+        switch response {
+        case .alertFirstButtonReturn:
+            Task {
+                await scan.save(to: storage)
+                sender.reply(toApplicationShouldTerminate: !scan.hasUnsavedResults)
+            }
+            return .terminateLater
+        case .alertSecondButtonReturn:
+            return .terminateNow
+        default:
+            return .terminateCancel
+        }
+    }
+}
+
+/// Befehle des aktiven Fensters für die Menüleiste.
+struct WindowCommands {
+    let run: RunTarget
+    /// Wechselt im Fenster zur Scanansicht, damit ein gestarteter Lauf sichtbar ist.
+    let showScan: () -> Void
+}
+
+extension FocusedValues {
+    @Entry var windowCommands: WindowCommands?
+}
+
+/// Menüleiste: Ablagebefehle im Menü „Ablage“ des Systems, Laufsteuerung im Menü „Lauf“.
+///
+/// Die Befehle wirken auf das aktive Fenster, weil Modus und Auswahl je Fenster gelten.
+struct AppCommands: Commands {
+    @FocusedValue(\.windowCommands) private var window
+
+    var body: some Commands {
+        CommandGroup(after: .newItem) {
+            let storage = window?.run.storage
+            let blocked = storage == nil || storage?.isLoading == true || storage?.isSaving == true
+                || window?.run.scan.calibration.isMeasuring == true
+            Divider()
+            Button("Neue Datenbank…") { storage.map(StorePanels.create) }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
+                .disabled(blocked)
+            Button("Datenbank öffnen…") { storage.map(StorePanels.open) }
+                .keyboardShortcut("o")
+                .disabled(blocked)
+            Button("Datenbank schließen") { storage?.close() }
+                .disabled(blocked || storage?.store == nil)
+        }
+        CommandGroup(replacing: .saveItem) {
+            let run = window?.run
+            Button("Sichern") { run?.save() }
+                .keyboardShortcut("s")
+                .disabled(run?.canSave != true)
+            Button("Ergebnisse verwerfen") { run?.scan.discardUnsavedResults() }
+                .disabled(run?.scan.hasUnsavedResults != true || run?.scan.isScanning == true
+                          || run?.storage.isSaving == true)
+        }
+        CommandMenu("Lauf") {
+            let run = window?.run
+            let running = run?.running == true
+            Button(run?.request == nil ? "Scan starten" : "Prüfung starten") {
+                window?.showScan()
+                run?.start()
+            }
+            .keyboardShortcut("r")
+            .disabled(running || run?.canStart != true)
+            Button("Scan erweitern") {
+                window?.showScan()
+                run?.scan.extend()
+            }
+            .disabled(run?.request != nil || run?.scan.canExtend != true || run?.storage.isSaving == true)
+            Button("Pause/Fortsetzen") { run?.togglePause() }
+                .keyboardShortcut("p", modifiers: [.command, .option])
+                .disabled(!running)
+            Button("Stop") { run?.stop() }
+                .keyboardShortcut(".")
+                .disabled(!running)
         }
     }
 }
@@ -111,6 +216,10 @@ private struct AppNavigationView: View {
         .onChange(of: storeViewModel.check == nil) {
             if storeViewModel.check == nil { mode = .scan }
         }
+        .focusedSceneValue(\.windowCommands, WindowCommands(
+            run: RunTarget(scan: viewModel, storage: storeViewModel, mode: mode),
+            showScan: { selection = .scan }
+        ))
         .frame(minWidth: 960, idealWidth: 1320, minHeight: 620, idealHeight: 960)
     }
 }

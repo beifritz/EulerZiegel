@@ -7,7 +7,7 @@ struct StatsView: View {
     var body: some View {
         StoreView(title: "DB-Stats", viewModel: viewModel) {
             Form {
-                Section("Ablage") {
+                Section("Datenbank") {
                     LabeledContent("Pfad", value: viewModel.storeURL?.path ?? "–")
                         .textSelection(.enabled)
                     LabeledContent("Schemaversion", value: SQLiteStore.schemaVersion, format: .number)
@@ -17,7 +17,7 @@ struct StatsView: View {
                     LabeledContent("Verschiedene primitive Ziegel", value: viewModel.brickCount, format: .number)
                     LabeledContent("Läufe insgesamt", value: viewModel.runs.count, format: .number)
                     LabeledContent("Davon Prüfläufe", value: viewModel.checkRunCount, format: .number)
-                    LabeledContent("Übereinstimmende Bereiche", value: viewModel.checkedRangeCount, format: .number)
+                    LabeledContent("Übereinstimmende Kanten", value: viewModel.checkedEdgeCount, format: .number)
                 }
                 Button("Neu laden") {
                     Task { try? await viewModel.reload() }

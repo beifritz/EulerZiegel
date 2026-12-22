@@ -65,6 +65,15 @@ final class ScanViewModel {
     var storesResults = false
     private var isStoredScan = false
 
+    /// Berechnete Aussagen des letzten Scans ohne Ablage, bis sie gesichert oder verworfen werden.
+    private(set) var held: HeldSearch?
+    /// Ob der gehaltene Scan alle gewählten Bereiche berechnet hat.
+    private var heldComplete = false
+    /// Aktive Rechenzeit früherer Teile eines erweiterten Laufs.
+    private var heldPriorSeconds = 0.0
+    /// Ein Scan ohne Ablage hat Ergebnisse, die noch nicht gesichert sind.
+    var hasUnsavedResults: Bool { held?.isEmpty == false }
+
     var errorMessage: String?
     private var allRows: [BrickRow] = []
     private var pendingRows: [BrickRow] = []
@@ -161,7 +170,10 @@ final class ScanViewModel {
     /// Austauschbare Suche für deterministische Tests.
     /// Parameter: Bereich, Ziegel, Filterstatistik und Tripelzahl des Bereichs (je nil, wenn nicht erfasst).
     typealias BatchHandler = @Sendable (ClosedRange<Edge>, [Brick], EulerCore.FilterStatistics?, Int?) async -> Void
-    typealias Search = @Sendable (RunProfile, EulerCore.Configuration, EulerCore.Progress?, EulerCore.RunControl, @escaping BatchHandler) async throws -> Void
+    /// Nimmt jeden berechneten Batch eines Scans ohne Ablage zum Halten entgegen.
+    typealias HoldHandler = @Sendable (EulerCore.Batch) async -> Void
+    typealias Search = @Sendable (RunProfile, EulerCore.Configuration, EulerCore.Progress?, EulerCore.RunControl,
+                                  @escaping BatchHandler, @escaping HoldHandler) async throws -> Void
 
     @ObservationIgnored private let search: Search
     @ObservationIgnored private(set) var scanTask: Task<Void, Never>?
@@ -169,18 +181,54 @@ final class ScanViewModel {
 
     /// Erstellt das Modell mit der asynchronen Core-Bereichsfolge.
     init() {
-        self.search = { profile, configuration, progress, control, deliver in
+        self.search = { profile, configuration, progress, control, deliver, hold in
             let addOns = profile.coreAddOns(progress: progress, forceCancellation: true)
             try await EulerCore.forEachBatch(configuration, addOns: addOns, control: control) { batch in
                 await deliver(batch.edges, batch.bricks, batch.filterStatistics, batch.tripletCount)
+                await hold(batch)
             }
         }
     }
 
     /// Erstellt das Modell mit einer austauschbaren Bereichssuche für Tests und Vorschauen.
+    /// Ein Scan ohne Ablage hält dabei nichts, weil Testsuchen keine Core-Batches liefern.
     /// - Parameter batchSearch: Suche mit Rückmeldung abgeschlossener Bereiche.
     init(batchSearch: @escaping @Sendable (RunProfile, @escaping BatchHandler) async throws -> Void) {
-        self.search = { profile, _, _, _, deliver in try await batchSearch(profile, deliver) }
+        self.search = { profile, _, _, _, deliver, _ in try await batchSearch(profile, deliver) }
+    }
+
+    /// Sichert die gehaltenen Ergebnisse in der geöffneten Ablage; der Lauf-Eintrag entsteht erst jetzt.
+    ///
+    /// Übernommen werden nur die noch fehlenden Bereiche. Nach einem Fehler bleiben die
+    /// Ergebnisse gehalten.
+    /// - Parameter storage: Geöffnete Ablage und ihre danach zu aktualisierenden Daten.
+    func save(to storage: StoreViewModel) async {
+        guard let held, hasUnsavedResults, !isScanning, let store = storage.store,
+              !storage.isLoading, !storage.isSaving else { return }
+        storage.isSaving = true
+        defer { storage.isSaving = false }
+        let seconds = heldPriorSeconds + elapsed.inSeconds
+        let complete = heldComplete
+        do {
+            let run = try await Task.detached(priority: .userInitiated) {
+                try held.save(to: store, seconds: seconds, complete: complete)
+            }.value
+            if self.held?.startedAt == held.startedAt { self.held = nil }
+            if run == nil { resultDescription += String(localized: " – bereits vollständig gesichert") }
+            errorMessage = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        do {
+            try await storage.reload()
+        } catch {
+            errorMessage = errorMessage ?? error.localizedDescription
+        }
+    }
+
+    /// Verwirft die gehaltenen Ergebnisse; die Ablage bleibt unverändert.
+    func discardUnsavedResults() {
+        held = nil
     }
 
     /// Erstellt aus den Eingabefeldern ein geprüftes Profil.
@@ -213,6 +261,17 @@ final class ScanViewModel {
         startScan(storage: nil)
     }
 
+    /// Ob der ungesicherte Scan um die aktuelle Auswahl erweitert werden kann.
+    var canExtend: Bool { hasUnsavedResults && !isScanning && !calibration.isMeasuring }
+
+    /// Erweitert den ungesicherten Scan um die noch nicht berechneten Bereiche der aktuellen Auswahl.
+    ///
+    /// Suchweg, Optionen und `minEdge` müssen gleich bleiben; sonst ist ein neuer Scan nötig.
+    func extend() {
+        guard canExtend else { return }
+        startScan(storage: nil, extending: true)
+    }
+
     /// Startet einen fortsetzbaren Scan in der aktuell geöffneten Ablage.
     /// - Parameter store: Geöffnete Ablage und ihre nach Laufende zu aktualisierenden Daten.
     func scan(store: StoreViewModel) {
@@ -221,22 +280,48 @@ final class ScanViewModel {
     }
 
     /// Verwendet dieselbe Ergebnisanzeige für freie und gespeicherte Scans.
-    /// - Parameter storage: Bei nil wird der vollständige Auftrag ohne Ablage ausgeführt.
-    private func startScan(storage: StoreViewModel?) {
+    /// - Parameters:
+    ///   - storage: Bei nil wird der vollständige Auftrag ohne Ablage ausgeführt.
+    ///   - extending: Rechnet nur die noch nicht gehaltenen Bereiche und behält die bisherigen Ergebnisse.
+    private func startScan(storage: StoreViewModel?, extending: Bool = false) {
         guard !isScanning, !calibration.isMeasuring else { return }
         updateParallelism()
         let tune = automaticTuning
         let tuning = calibration.tuning
         let profile = self.profile
-        let configuration: EulerCore.Configuration
+        var planned: EulerCore.Configuration
         do {
-            configuration = try profile.configuration()
+            planned = try profile.configuration()
+            if extending, let held {
+                guard planned.contract.series == held.configuration.contract.series else {
+                    errorMessage = String(localized: "Suchweg, Optionen oder minEdge weichen ab – für diese Auswahl ist ein neuer Scan nötig.")
+                    return
+                }
+                guard let remaining = try planned.remaining(after: held.coverage) else {
+                    errorMessage = nil
+                    resultDescription += String(localized: " – Auswahl bereits berechnet")
+                    return
+                }
+                planned = remaining
+            }
         } catch {
             errorMessage = error.localizedDescription
             return
         }
+        let configuration = planned
         errorMessage = nil
         let database = storage?.store
+        if extending {
+            heldPriorSeconds += elapsed.inSeconds
+            held?.extend(to: configuration)
+        } else {
+            heldPriorSeconds = 0
+            held = database == nil
+                ? HeldSearch(profileName: profile.name, configuration: configuration,
+                             addOns: profile.coreAddOns(progress: nil, forceCancellation: true))
+                : nil
+        }
+        heldComplete = false
         storage?.isSaving = true
         isStoredScan = database != nil
         saveStatus = database == nil ? nil : SaveStatus()
@@ -244,16 +329,25 @@ final class ScanViewModel {
         rowsUpdateRevision += 1
         rowsUpdateTask?.cancel()
         rowsUpdateTask = nil
-        allRows = []
-        pendingRows = []
+        if extending {
+            // Bisherige Ergebnisse bleiben sichtbar; neue kommen hinzu.
+            allRows.append(contentsOf: pendingRows)
+            pendingRows = []
+            resultDescription = "\(profile.name): \(profile.run.rangesText) · erweitert um "
+                + configuration.selection.map { "\($0.lowerBound.formatted())–\($0.upperBound.formatted())" }
+                    .joined(separator: ", ")
+        } else {
+            allRows = []
+            pendingRows = []
+            rows = []
+            selectedBrick = nil
+            filterStatistics = nil
+            tripletCount = nil
+            resultDescription = "\(profile.name): \(profile.run.rangesText)"
+        }
         receivedFirstBatch = false
         lastRowsUpdate = nil
-        rows = []
-        selectedBrick = nil
-        resultDescription = "\(profile.name): \(profile.run.rangesText)"
         progress = nil
-        filterStatistics = nil
-        tripletCount = nil
         searchProgress = database == nil && profile.collectsProgress ? EulerCore.Progress(configuration: configuration) : nil
         analysisTarget = calibration.tuning.seconds(for: configuration)
         progressPath = configuration.path
@@ -357,7 +451,13 @@ final class ScanViewModel {
                         await deliver(batch.edges, batch.bricks, batch.filterStatistics, batch.tripletCount)
                     }
                 } else {
-                    try await search(profile, configuration, initialProgress, control, deliver)
+                    let hold: HoldHandler = { [weak self] batch in
+                        await MainActor.run {
+                            guard let self, self.activeRunID == runID else { return }
+                            self.held?.add(batch)
+                        }
+                    }
+                    try await search(profile, configuration, initialProgress, control, deliver, hold)
                 }
             }
             do {
@@ -370,6 +470,7 @@ final class ScanViewModel {
                 if database == nil { try Task.checkCancellation() }
                 guard let self, self.activeRunID == runID else { return }
                 self.progress = 1
+                self.heldComplete = database == nil
             } catch {
                 guard let self, self.activeRunID == runID else { return }
                 if error is CancellationError {

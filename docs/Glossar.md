@@ -2,6 +2,11 @@
 
 Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolgen ausschließlich hier. Kurz, präzise, deutsch.
 
+Fachbegriff und deutscher Begriff: Ein Eintrag nennt nach dem deutschen Begriff in Klammern
+den englischen Fachbegriff, wo es einen gibt, z. B. „Abdeckung (engl. *coverage*)“. Beide
+gelten im Gespräch gleichwertig. Die Oberfläche verwendet den deutschen Begriff, der Code den
+englischen. Die englische Angabe ist zugleich die Vorlage für spätere Übersetzungen.
+
 - Namensraum `EulerCore`: Öffentliche Fassade und Typen des Core ohne Präfix (`EulerCore.Configuration`, `.Path`, `.Options`, `.Progress`, `.Batch`, `.Contract`, `.Coverage`, `.Check` …); Dateien in `Core/API` heißen wie der Typ (`Path.swift`). `Brick` und `Edge` bleiben auf oberster Ebene. Storage ohne Präfix: `SQLiteStore`, `SearchStore`, `CheckStore`, `SearchRun`, `SearchRunStatus`.
 - Namensraum `AddOns` (intern): Add-on-Typen des Core ohne Suffix (`AddOns.Cancellation`, `.Progress`, `.TripletCount`, `.SidePairCapacity`, `.FilterCountingHooks`, `.FilterCounter`, `.RuntimeHooks`); Dateien in `Core/AddOns` heißen wie das Add-on (`Progress.swift`). Öffentliche Schalter bleiben `EulerCore.AddOns`.
 - Namensräume der Verfahren (intern): `BruteForce`, `Euclid`, `Gaussian` mit Suchwegen, Regeln, Strategien und Optionen (`BruteForce.DirectSearch`, `BruteForce.Options`, `Euclid.AllN`, `Gaussian.StrategyWork` …). Dateinamen behalten das Verfahrenspräfix (`GaussianStrategies.swift`), weil gleichnamige Dateien in einem Modul nicht bauen. `GaussInt` bleibt auf oberster Ebene.
@@ -43,19 +48,22 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - Batch (Arbeitspaket, kurz Paket): Ausführungseinheit eines Laufs; `RangeExecutor` zerlegt die Bereichsauswahl in Bereiche größter Kanten zu höchstens der Paketgröße und liefert je Batch ein `EulerCore.Batch`. Fortschrittsanzeigen in CLI und GUI zählen Pakete.
 - Teilstück: Teil eines Pakets, den der Core mit `RunControl` im Liefertakt (`tick`, Standard 1 s) als eigenen Batch liefert; ohne Steuerung ist jedes Paket ein Batch.
 - Paketgröße: Sichtbarer Name der Größe eines Pakets in größten Kanten (CLI `--range-size`, Profil `run.rangeSize`, Core `rangeSize`). Paketgröße und Workerzahl sind Ausführungsparameter, kein Teil des Suchvertrags.
-- Bestandsbereich (abgelegter Bereich, sichtbar „Bereich“): Zeile in `ranges`; Einheit, der Funde, Abdeckung und Prüfergebnisse zugeordnet sind. Ein Suchlauf legt höchstens ein Paket als abgelegten Bereich ab; der Schreibpuffer vereinigt die Teilstücke eines Pakets. Die Grenzen folgen also der Paketgröße des erzeugenden Laufs, ein unterbrochenes Paket kann zwei Bereiche ergeben. Im Prüflauf heißen sie „geprüfte Bereiche“.
+- Kantengrenze (engl. *maximum edge*): Größte zulässige Kante `a` im Core (`EulerCore.maximumEdge`); eine Konfiguration darüber lehnt der Core ab.
+- Bestandsbereich (abgelegter Bereich, sichtbar „Bereich“): Zeile in `ranges`; zusammenhängendes Stück der Abdeckung aus einem Lauf. Angrenzende Bereiche desselben Laufs werden beim Ablegen vereinigt, die Paketgröße hinterlässt keine Spur. Bereiche verschiedener Läufe bleiben getrennt.
 - Berechnet / gesichert: Ein Ergebnis ist berechnet, sobald der Core es geliefert hat (`computed`), und gesichert, sobald es in der Ablage steht (`saved`). Der Schreibpuffer (`WriteBuffer`) sichert nach Frist (Standard 10 s), bei vollem Puffer, bei bestätigter Pause und am Ende. Nur Gesichertes zählt für die Abdeckung (`Coverage`).
 - Bestand: Alle abgelegten Bereiche und Ziegel einer Reihe in der Ablage.
+- Aussage: Ergebnis eines Bereichs größter Kanten unter einem Suchvertrag: „a ∈ [x, y] enthält genau diese primitiven Ziegel“ (`EulerCore.Batch`). Der Core erzeugt Aussagen, die Ablage verwaltet ihre Gültigkeit (berechnet, gesichert, bestätigt). Aussagen sind in a teilbar und in `minEdge` einschränkbar ([Entwurf Paketraster](Entwuerfe/Paketraster.md)).
+- Bestätigt: Gesicherte Kanten, die übereinstimmende Prüfungen eines anderen Suchwegs überdecken; gezählt in Kanten, GUI „bestanden“.
 - Bereichsverarbeitung: Gemeinsamer Ablauf für disjunkte Bereiche größter Kanten. Kleinere Partner beachten die globalen Grenzen; alle sechs Suchwege unterstützen mehrere Worker und Paketgrößen.
 - Ergebnisablage: Ablage von Läufen, abgeschlossenen Bereichen und primitiven Ziegeln beliebig vieler Ergebnisreihen über die Protokolle `SearchStore` und `CheckStore` in `Sources/Storage` (der Core liefert Suchvertrag, Abdeckung und Vergleich); Umsetzung `SQLiteStore` (SQLite, CLI `--store`).
-- Ablage (sichtbares Wort): CLI und GUI sprechen von der Ablage, z. B. „In Ablage speichern“, „Keine Ablage geöffnet“. „Datenbank“ steht nur bei Dateibefehlen wie Öffnen und Neu anlegen.
+- Datenbank (engl. *database*; sichtbares Wort): CLI, GUI und Bedienteile des README sprechen nur von der Datenbank, z. B. „Neue Datenbank…“, „In Datenbank speichern“, „Keine Datenbank geöffnet“. „Ablage“ (engl. *store*; Swift `SearchStore`, `SQLiteStore`) bleibt Fachbegriff in Doku und Code, weil das macOS-Menü *File* auf Deutsch selbst „Ablage“ heißt. [VI]
 - Zentrale Datenbank: Ablage für `--store` ohne Pfad, standardmäßig `~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite`; Ort über `EULERZIEGEL_STORE` ersetzbar (`StoreLocation`).
 - Dev-Datenbank: `<Projekt>/Daten/dev.sqlite` für `develop` und Experimente ohne Schemaänderung; von git ausgenommen, von den CLI-Schemes über `EULERZIEGEL_STORE` gesetzt.
-- Fund: Zuordnung eines primitiven Ziegels zu der Reihe und dem Bereich, in dem ein Suchlauf ihn gefunden hat (Tabelle `findings`); jeder Ziegel steht einmal in `bricks`.
+- Fund: Zuordnung eines primitiven Ziegels zu der Reihe, in der ein Suchlauf ihn gefunden hat (Tabelle `findings`); der Bereich folgt aus der größten Kante `a`. Jeder Ziegel steht einmal in `bricks`.
 - Lauftyp: Suchlauf, Prüflauf oder Nachprüfung. Nicht zu verwechseln mit dem Ausführungsmodus (`direct`/`side-pairs`).
 - Suchlauf: Lauf, der neue Ziegel sucht und seine Funde in abgelegten Bereichen einer Reihe ablegt (`StoredSearch`, CLI `--store`, GUI „Scan“).
 - Nachprüfung: Prüflauf, der auch bereits bestandene Bereiche erneut prüft, z. B. als Wiederholungsmessung (`recheck`, CLI `--recheck`, GUI „Bestandene Bereiche erneut prüfen“).
-- Prüflauf: Lauf eines Prüfverfahrens, das abgelegte Bereiche einer Reihe nachrechnet und je Bereich mit dem Bestand vergleicht (`StoredCheck`, CLI `--check`); abgelegt wird nur das Ergebnis (`EulerCore.Check`: übereinstimmend oder fehlende/überzählige Ziegel), nicht die Funde des Prüfers.
+- Prüflauf: Lauf eines Prüfverfahrens, das die Abdeckung einer Reihe nachrechnet und je eigenem Paket (Prüfpaket) mit dem Bestand vergleicht (`StoredCheck`, CLI `--check`); abgelegt wird nur das Ergebnis (`EulerCore.Check`: übereinstimmend oder fehlende/überzählige Ziegel), nicht die Funde des Prüfers.
 - Kalibrierung: Kurze Probe ohne Ablage, die Paketzeiten misst und daraus Workerzahl und Paketgröße vorschlägt (GUI „Automatisch abstimmen“, CLI `--tune`).
 - Ergebnisreihe (sichtbar „Reihe“): Suchweg, vollständige Optionen und globale Untergrenze (`EulerCore.Contract.series`); Läufe derselben Reihe setzen einen Bestand fort, die Obergrenze darf wachsen.
 - Abdeckung: Abgeschlossene Bereiche größter Kanten (`EulerCore.Coverage`); Lücken ergeben sich aus diesen Grenzen, nicht aus einer Sortierung.

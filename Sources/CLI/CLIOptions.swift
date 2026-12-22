@@ -68,7 +68,7 @@ struct CLIOptions {
                 storeGiven = true
                 usesStore = true
                 if index + 1 < arguments.count, !arguments[index + 1].hasPrefix("--") {
-                    guard !arguments[index + 1].isEmpty else { throw ProfileError(message: "Ablagepfad ist leer.") }
+                    guard !arguments[index + 1].isEmpty else { throw ProfileError(message: "Datenbankpfad ist leer.") }
                     storePath = arguments[index + 1]
                     index += 2
                 } else {

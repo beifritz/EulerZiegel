@@ -42,7 +42,7 @@ final class StoreViewModel {
     private(set) var runs: [SearchRun] = []
     private(set) var brickCount = 0
     var checkRunCount: Int { runs.count { $0.checkedSeries != nil } }
-    var checkedRangeCount: Int { series.reduce(0) { $0 + $1.checkedRanges } }
+    var checkedEdgeCount: Int { series.reduce(0) { $0 + $1.checkedEdges } }
     private(set) var isLoading = false
     /// Verhindert einen Wechsel der Zielablage bis zum Abschluss des Schreibvorgangs.
     var isSaving = false

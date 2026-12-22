@@ -82,7 +82,7 @@ eulerziegel --help                # alle Optionen
 | `--profile` | JSON-Profil laden ([Profilformat](docs/Profilformat.md)). Weitere Optionen überschreiben es für diesen Lauf. |
 | `--all` | Alle Ziegel ausgeben statt der ersten und letzten drei. |
 | `--add-ons on\|off` und Einzelschalter | `--cancellation`, `--progress`, `--triplet-count`, `--filter-stats`, `--signposts`, `--side-pair-capacity <zahl>`. `--add-ons off` schaltet alle ab, die Einzelwerte bleiben erhalten. |
-| `--store`, `--check`, `--series`, `--recheck` | Ablage, Prüflauf und Nachprüfung, siehe [Ergebnisablage](#ergebnisablage). |
+| `--store`, `--check`, `--series`, `--recheck` | Datenbank, Prüflauf und Nachprüfung, siehe [Ergebnisablage](#ergebnisablage). |
 
 Die Suchwege sind im [Glossar](docs/Glossar.md) und in der
 [Core-Schnittstelle](docs/CoreSchnittstelle.md) beschrieben. Alle melden nur
@@ -93,7 +93,7 @@ der Achse `lowerBound` bleiben lesbar, werden aber nicht fortgesetzt.
 ([Auswertung](docs/Experimente/GaussDirekt/README.md)).
 
 **Ausgabe.** Vor dem Lauf nennt ein Startblock Profil, Suchweg, Lauf, Add-ons und
-Rechner, bei Ablage auch Datei, Reihe und Abdeckung. Danach folgt ein Endblock mit
+Rechner, mit Datenbank auch Datei, Reihe und Abdeckung. Danach folgt ein Endblock mit
 Ziegelzahl, Tripelzahl, Filterstatistik, Dauer samt Anteil der Vorbereitung und der
 nummerierten Ziegelliste. Fortschritt steht etwa sekündlich auf stderr, z. B.
 `Suche 38 % | Pakete 21/60 | Ziegel 959 | 3,009s`. Im Terminal überschreibt sich die
@@ -112,20 +112,22 @@ Argumente oder Profile ergeben Exitcode 2.
 
 Im Scheme `EulerZiegelApp` die App starten, `EulerZiegelApp (Release)` startet sie
 optimiert. Sie beginnt mit Gauß direkt, dem Bereich `1...1000` und ohne geöffnete
-Ablage. Wie Fortschritt, Abstimmung und Laufzeitanalyse rechnen, steht in
+Datenbank. Wie Fortschritt, Abstimmung und Laufzeitanalyse rechnen, steht in
 [Fortschritt](docs/Fortschritt.md).
 
 **Fenster.** Die Seitenleiste wechselt zwischen „Scan“, „Reihen“, „Läufe“, „Ziegel“
 und „DB-Stats“. In der Scan-Ansicht teilen sich „Profil“, „Core“ und „Ziegelliste“ die
 Höhe. Jeder Bereich lässt sich über seine Kopfzeile einklappen und über die Griffe
-in der Höhe ändern. ⌘N öffnet weitere Fenster. Sie teilen Ablage, Profil,
+in der Höhe ändern. ⌘N öffnet weitere Fenster. Sie teilen Datenbank, Profil,
 Prüfauftrag und Ergebnisse, haben aber eigene Auswahl und Höhen. Es läuft immer
 nur ein Scan oder eine Prüfung. Jedes Fenster kann ihn pausieren oder stoppen,
 „Scan läuft“ oben in der Seitenleiste führt zu ihm.
 
 **Laufsteuerung.** Die Kopfzeile „Core“ enthält Scan oder Prüfen, Pause,
 Fortsetzen und Stop sowie die aktive Laufzeit. Sie bleibt auch eingeklappt
-sichtbar. „Pause“ vergibt keine neuen Pakete mehr. Bereits vergebene Pakete
+sichtbar. Das Menü „Lauf“ enthält dieselben Befehle für das aktive Fenster:
+„Scan starten“ bzw. „Prüfung starten“ (⌘R, wechselt zur Scan-Ansicht),
+„Pause/Fortsetzen“ (⌥⌘P) und „Stop“ (⌘.). „Pause“ vergibt keine neuen Pakete mehr. Bereits vergebene Pakete
 laufen aus, dann erscheint „Pausiert“ und die Uhr hält an. Pausen zählen nicht
 zur Laufzeit und gelten nur in der laufenden App. „Stop“ bricht kooperativ ab.
 Angezeigte Ziegel bleiben als unvollständiges Ergebnis erhalten, ein teilweise
@@ -149,35 +151,43 @@ für die Sitzung.
 
 **Scan und Ergebnisse.** „Scan“ startet die Suche. Abgeschlossene Pakete erscheinen
 laufend in der Ziegelliste. Das Cockpit zeigt oben Zustand (Läuft, Pausiert, …),
-Fortschritt mit Restzeit, Ziegel, mit Ablage „gesichert hh:mm:ss · offen n Kanten“,
+Fortschritt mit Restzeit, Ziegel, mit Datenbank „gesichert hh:mm:ss · offen n Kanten“,
 die Pakete als Kreisreihe und bei mehreren Paketen jedes aktive Paket. „Details“
 klappt Phasen, Tripelzahl, Filterzähler, Kanten/s und die Laufzeitanalyse auf; diese
 schlägt nach dem ersten Paket eine Paketgröße für die Wiederholung vor. Die
 Ziegelliste ist über die Spaltenköpfe sortierbar und zeigt ab 1.000 Ziegeln Seiten.
 Ein gewählter Ziegel zeigt rechts Kantenverhältnisse, Volumen und genäherte Diagonalen.
 
-**Ablage.** Unten in der Seitenleiste zeigt „Ablage“ die geöffnete Datei.
+**Datenbank.** Unten in der Seitenleiste zeigt „Datenbank“ die geöffnete Datei.
 „Öffnen…“, „Neu…“ und „Schließen“ wählen, erzeugen oder schließen eine
-`.sqlite`-Datei, „Zuletzt“ öffnet die zuletzt genutzte erneut. Unter „Lauf“
-schaltet „In Ablage speichern“ die Ablage für den nächsten Scan ein; der Schalter
-gehört nicht zum Profil und ist nach dem Laden eines Profils aus. Mit Ablage
+`.sqlite`-Datei, „Zuletzt“ öffnet die zuletzt genutzte erneut. Dieselben Befehle
+stehen im Menü „Ablage“ (engl. File) als „Neue Datenbank…“ (⇧⌘N), „Datenbank öffnen…“ (⌘O)
+und „Datenbank schließen“. Unter „Lauf“
+schaltet „In Datenbank speichern“ die Datenbank für den nächsten Scan ein; der Schalter
+gehört nicht zum Profil und ist nach dem Laden eines Profils aus. Mit Datenbank
 rechnet der Scan nur die fehlenden Bereiche der Reihe, „Stop“ erhält die schon
-gesicherten. Ohne Ablage wird die ganze Auswahl gerechnet.
+gesicherten. Ohne Datenbank wird die ganze Auswahl gerechnet; das Ergebnis ist dann
+„Nicht gesichert“. „Sichern“ (⌘S, im Menü „Ablage“ oder im Hinweis) legt es als Lauf
+in der geöffneten Datenbank ab, „Ergebnisse verwerfen“ lässt die Datenbank unverändert.
+Gesichert werden nur die noch fehlenden Bereiche; was inzwischen ein anderes Fenster
+oder die CLI abgelegt hat, bleibt unverändert. „Erweitern“ (auch „Lauf“ → „Scan erweitern“)
+rechnet die noch fehlenden Bereiche der aktuellen Auswahl im selben ungesicherten Lauf;
+Suchweg, Optionen und `minEdge` müssen dabei gleich bleiben. Ein neuer Scan und
+das Beenden der App fragen nach, solange ungesicherte Ergebnisse vorliegen.
 
 **Prüfen.** Der Umschalter im Kopf der Scan-Ansicht wechselt zum Prüflauf, sobald
-die Ablage eine Reihe mit Bereichen enthält. „Prüfen…“ unter „Reihen“ öffnet ihn
+die Datenbank eine Reihe mit Bereichen enthält. „Prüfen…“ unter „Reihen“ öffnet ihn
 für die gewählte Reihe. Suchweg, Optionen und Add-ons des Prüfers stammen aus einer
 Kopie des Scan-Profils, Untergrenze und Abdeckung sind fest. „Bereiche einschränken“
-wählt abgelegte Bereiche nach Nummer, aufsteigend nach größter Kante. Ohne
-Nachprüfung zählt „Anzahl“ nur Bereiche, die der Prüfer noch nicht bestanden hat.
-„Bestandene Bereiche erneut prüfen“ startet eine Nachprüfung (`--recheck`). Jedes
-Paket bleibt in einem abgelegten Bereich. Sind alle seine Pakete fertig, wird der
-Bereich verglichen und das Ergebnis gespeichert. „Abweichungen“ listet fehlende
-und überzählige Ziegel.
+schneidet die Prüfung auf Bereiche größter Kanten zu, mit demselben Editor wie beim Scan.
+Ohne Nachprüfung bleiben bestandene Kanten darin ausgenommen; „Zu prüfen“ nennt Kanten und Pakete.
+„Bestandene Bereiche erneut prüfen“ startet eine Nachprüfung (`--recheck`). Der
+Prüfer vergleicht je eigenem Paket und speichert das Ergebnis, sobald das Paket
+fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
 
 **Bestand ansehen.**
 - „Reihen“ zeigt je Reihe Bereiche, kleinste Kante („ab“), größte abgedeckte Kante, Ziegel und die Zahl
-  selbst geprüfter, unabhängig geprüfter und abweichender Bereiche. Je Bereich und
+  selbst geprüfter, unabhängig geprüfter und abweichender Kanten. Je Kante und
   Prüfer gilt die jüngste Prüfung, eine Abweichung hat Vorrang.
 - „Läufe“ listet Such- und Prüfläufe, die neuesten oben, mit Status
   ✓ abgeschlossen, ⚠ abgebrochen, ✗ fehlgeschlagen, … laufend und ↯ unerwartet
@@ -185,7 +195,7 @@ und überzählige Ziegel.
   nennen Worker, Paketgröße, Auswahl, Add-ons, Rechner und Rechenzeit der Bereiche.
 - „Ziegel“ zeigt die Ziegel einer Reihe seitenweise und sortierbar.
 - „DB-Stats“ nennt Pfad, Schemaversion, Reihen, Ziegel, Läufe, Prüfläufe und
-  übereinstimmende Bereiche. „Neu laden“ liest die Ablage erneut.
+  übereinstimmende Kanten. „Neu laden“ liest die Datenbank erneut.
 
 ### Performance-Messungen
 
@@ -233,7 +243,7 @@ eulerziegel --ranges 1-500000 --store eigene.sqlite      # eigene Datei statt ze
 
 `--store` ohne Pfad meint die zentrale Datenbank
 `~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite`. Die Umgebungsvariable
-`EULERZIEGEL_STORE` ersetzt diesen Ort, schaltet die Ablage aber nicht ein. Für `develop`
+`EULERZIEGEL_STORE` ersetzt diesen Ort, schaltet die Datenbank aber nicht ein. Für `develop`
 setzen die Schemes `EulerZiegelCLI` und `EulerZiegelCLI (Release)` sie auf die
 Dev-Datenbank `$(PROJECT_DIR)/Daten/dev.sqlite` (von git ausgenommen); im Terminal z. B.
 `export EULERZIEGEL_STORE="$PWD/Daten/dev.sqlite"` im Projektordner. Eine Datenbank enthält beliebig viele Ergebnisreihen aus
@@ -255,43 +265,44 @@ Primitivität und Bereichszugehörigkeit. Ein ungültiger Fund verwirft den
 gesamten aktuellen Batch einschließlich seiner Bereichsmarkierung.
 
 **Prüflauf** (`--check <id|Name>`): Das Verfahren aus den Suchargumenten
-(`--algo`, `--mode`, `--option`) rechnet die abgelegten Bereiche der Reihe nach und
-vergleicht je Bereich mit dem Bestand. Abgelegt wird nur das Ergebnis (`checks`,
+(`--algo`, `--mode`, `--option`) rechnet die Abdeckung der Reihe nach und
+vergleicht je Paket des Prüfers mit dem Bestand. Abgelegt wird nur das Ergebnis (`checks`,
 Abweichungen in `check_differences`), nicht die Funde des Prüfverfahrens. Geprüft
-werden Bereiche, deren letzte Prüfung mit demselben Verfahren und denselben
-Optionen fehlt oder abweicht; `--recheck` prüft auch bereits bestandene Bereiche erneut, etwa um eine
+werden Kanten, deren letzte Prüfung mit demselben Verfahren und denselben
+Optionen fehlt oder abweicht; `--recheck` prüft die ganze Abdeckung erneut, etwa um eine
 Selbstprüfung mit anderer Workerzahl als Wiederholungsmessung zu nutzen. `--ranges`
-begrenzt sie auf ganz darin liegende abgelegte Bereiche, ohne Angabe gelten alle; nur
-teilweise erfasste meldet die CLI als übersprungen. Worker und `--range-size` gelten für
-die Batches des Prüfers: Große abgelegte Bereiche werden zerlegt und nach dem letzten
-Batch verglichen; die abgelegte Prüfdauer ist die Summe der Batch-Rechenzeiten. Die
+schneidet die Prüfung auf diese Bereiche zu, ohne Angabe gilt die ganze Abdeckung.
+Worker und `--range-size` bestimmen die Prüfpakete, unabhängig von den abgelegten
+Bereichen; die abgelegte Prüfdauer ist die Summe der Batch-Rechenzeiten eines Pakets. Die
 kleinste Kante stammt von der Reihe, ein
 abweichendes `--min-edge` ist ein Fehler. Prüft das Verfahren seine eigene
 Reihe, weist die CLI darauf hin (keine unabhängige Prüfung). Ausgabe je abweichendem
-Bereich mit den Ziegeln, Zusammenfassung `Prüfung: X Bereiche, Y übereinstimmend,
+Paket mit den Ziegeln, Zusammenfassung `Prüfung: X Pakete, Y übereinstimmend,
 Z abweichend`; Exit-Code 1 bei Abweichung. Abgebrochene Prüfläufe lassen sich
 fortsetzen.
 
-Schema (Version 4 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
+Schema (Version 5 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
 Spaltennamen und Typen auch für MariaDB gewählt, Fremdschlüssel aktiv). Dateien der
 früheren Einzelablage (Schema 1 und 2) werden abgelehnt und neu gerechnet:
 
 | Tabelle | Inhalt |
 |---|---|
 | `meta(key, value)` | Angaben zur Datenbank |
-| `series(id, name, path, options, lower_edge)` | Ergebnisreihen |
+| `series(id, path, options, lower_edge)` | Ergebnisreihen, eindeutig über Suchweg, Optionen und Untergrenze; der Name (z. B. `euclid/side-pairs generator=mn ab 1`) wird daraus abgeleitet |
 | `runs(id, kind, series_id, path, options, lower_edge, upper_edge, profile_name, core_version, git_revision, started_at, seconds, status, workers, range_size, selection, add_ons, build, host_model, host_cores, os_version)` | Such- und Prüfläufe; bei `check` ist `series_id` die geprüfte Reihe, der Vertrag der des Prüfers. Ausführungsparameter (geplante Auswahl, z. B. `1...500,1001...2000`; Add-ons, z. B. `cancellation,sidePairCapacity=8`) sowie Build und Rechner; NULL bei Läufen vor Schemaversion 4 |
-| `ranges(series_id, start_edge, end_edge, run_id, seconds)` | abgeschlossene Bereiche größter Kanten je Reihe; `seconds` ist die Rechenzeit im Worker (`EulerCore.Batch.elapsed`) |
+| `ranges(series_id, start_edge, end_edge, run_id, seconds)` | abgeschlossene Bereiche größter Kanten je Reihe; angrenzende Bereiche desselben Laufs werden vereinigt, `seconds` ist die Summe ihrer Rechenzeiten im Worker (`EulerCore.Batch.elapsed`) |
 | `bricks(a, b, c)` | primitive Ziegel, `a > b > c`, jeder einmal |
-| `findings(series_id, a, b, c, range_start)` | Funde: welche Reihe welchen Ziegel in welchem Bereich gefunden hat |
-| `checks(id, run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds)` | Prüfergebnis je Bereich (`matched`/`mismatch`) mit Rechenzeit des Prüfverfahrens |
+| `findings(series_id, a, b, c)` | Funde: welche Reihe welchen Ziegel gefunden hat; der Bereich folgt aus `a` |
+| `checks(id, run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds)` | Prüfergebnis je Prüfpaket (`matched`/`mismatch`) mit Rechenzeit des Prüfverfahrens; die Grenzen wählt der Prüflauf, sie liegen in der Abdeckung |
 | `check_differences(check_id, a, b, c, kind)` | vom Prüfer zusätzlich gefunden (`missing`) bzw. nur im Bestand (`extra`) |
 
-Schemaversion 3 wird beim Öffnen auf 4 migriert; die neuen Spalten bleiben bei älteren
-Läufen NULL (unbekannt). Jeder Bereich und jedes Prüfergebnis wird in einer Transaktion geschrieben. Im WAL-Modus
+Schemaversion 3 und 4 werden beim Öffnen auf 5 migriert; die mit 4 hinzugekommenen Spalten
+bleiben bei älteren Läufen NULL (unbekannt). Schema 5 legt `series`, `findings` und `checks`
+neu an: Funde und Prüfungen verweisen nicht mehr auf einen Bereichsanfang, angrenzende
+Bereiche desselben Laufs werden vereinigt. Jeder Bereich und jedes Prüfergebnis wird in einer Transaktion geschrieben. Im WAL-Modus
 können Datenbankbetrachter während eines Laufs lesen. Beim Öffnen prüft die Ablage
-Kennung und Schemaversion, Reihennamen, Läufe passend zu ihrer Reihe, überlappende
-Bereiche je Reihe, Funde außerhalb ihres Bereichs, Prüfungen passend zu Bereich und
+Kennung und Schemaversion, Läufe passend zu ihrer Reihe, überlappende
+Bereiche je Reihe, Funde außerhalb ihres Bereichs, Prüfungen innerhalb der Abdeckung und passend zum
 Prüflauf, fehlende Verweise und ob jeder Ziegel ein primitiver Euler-Ziegel ist;
 Änderungen von Hand, die diese Regeln verletzen, werden so erkannt.
 
