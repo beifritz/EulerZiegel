@@ -188,7 +188,8 @@ Ein gewählter Ziegel zeigt rechts Kantenverhältnisse, Volumen und genäherte D
 „Öffnen…“, „Neu…“ und „Schließen“ wählen, erzeugen oder schließen eine
 `.sqlite`-Datei, „Zuletzt“ öffnet die zuletzt genutzte erneut. Dieselben Befehle
 stehen im Menü „Ablage“ (engl. File) als „Neue Datenbank…“ (⇧⌘N), „Datenbank öffnen…“ (⌘O)
-und „Datenbank schließen“. Unter „Lauf“
+und „Datenbank schließen“; „Zuletzt geöffnet“ bietet dort die letzten fünf Datenbanken an,
+nicht mehr vorhandene Dateien fallen beim Öffnen heraus. Unter „Lauf“
 schaltet „In Datenbank speichern“ die Datenbank für den nächsten Scan ein; der Schalter
 gehört nicht zum Profil und ist nach dem Laden eines Profils aus. Mit Datenbank
 rechnet der Scan nur die fehlenden Bereiche der Reihe, „Stop“ erhält die schon

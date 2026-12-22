@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] M5 Schritt 5, GUI: Menü „Ablage“ → „Zuletzt geöffnet“ mit den letzten fünf Datenbanken und „Liste löschen“. `StoreViewModel.recentStoreURLs` ersetzt `lastStoreURL` als gespeicherte Angabe (Schlüssel `recentStorePaths`, der alte Schlüssel wird übernommen); „Zuletzt“ in der Seitenleiste bleibt. Fehlende Dateien werden gemeldet und aus der Liste genommen.
 - [CA] M5 Schritt 4, GUI: Die Aktivitätsanzeige vergibt die Plätze der Pakete beim Zeichnen (`SlotAssigner`) statt per `onChange(of: activeRanges)`, und `onGeometryChange` meldet nur noch die Spaltenzahl statt der Breite. Ziel: keine Meldungen „tried to update multiple times per frame“ und „cycling between duplicate values“ bei Paketgröße 10; Handprüfung durch [VI] steht aus.
 - [VI] M5 Schritt 3, GUI: Auswahl „Priorität“ in den Laufeinstellungen von Scan und Prüfung; Scan, Prüfung und Kalibrierung rechnen mit der gewählten Stufe, Sortieren und Sichern bleiben bei `.userInitiated`. Kalibrierwerte gelten je Priorität (`PackageTuning.Key`). „Läufe“ zeigt die Priorität, ältere Läufe „–“. `StoredCheck` übernimmt die Priorität des Prüfers.
 - [VI] CLI: `--completion zsh` gibt eine zsh-Vervollständigung aus, erzeugt aus Verfahren, Modi, Optionsachsen, Prioritäten und Add-on-Katalog; Einbindung über `fpath`, `source` oder Oh-My-Zsh-Plugin im README.

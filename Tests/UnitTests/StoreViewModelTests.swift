@@ -29,6 +29,31 @@ struct StoreViewModelTests {
         #expect(!FileManager.default.fileExists(atPath: url.path))
     }
 
+    @Test("Zuletzt geöffnet: neueste zuerst, höchstens fünf, alter Schlüssel wird übernommen")
+    func recentList() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let urls = (0..<7).map { _ in temporaryStoreURL() }
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            urls.forEach(removeStore)
+        }
+        defaults.set(urls[0], forKey: "lastStoreURL")
+        let model = StoreViewModel(defaults: defaults)
+        #expect(model.recentStoreURLs == [urls[0]])
+        #expect(defaults.object(forKey: "lastStoreURL") == nil)
+        for url in urls.dropFirst() { try await model.create(url: url) }
+        try await model.open(url: urls[3])
+        #expect(model.recentStoreURLs == [urls[3], urls[6], urls[5], urls[4], urls[2]])
+        #expect(StoreViewModel(defaults: defaults).recentStoreURLs == model.recentStoreURLs)
+        removeStore(urls[6])
+        await model.openRecent(urls[6])
+        #expect(model.errorMessage != nil && !model.recentStoreURLs.contains(urls[6]))
+        #expect(model.storeURL == urls[3])
+        model.clearRecentStores()
+        #expect(model.recentStoreURLs.isEmpty && StoreViewModel(defaults: defaults).recentStoreURLs.isEmpty)
+    }
+
     @Test("Neue Datenbank schützt vorhandene Dateien und lässt sich wieder öffnen")
     func createAndClose() async throws {
         let url = temporaryStoreURL()

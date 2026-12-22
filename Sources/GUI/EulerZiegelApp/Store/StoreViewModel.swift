@@ -5,15 +5,44 @@ import Observation
 @MainActor
 @Observable
 final class StoreViewModel {
+    /// Früherer Schlüssel für nur eine zuletzt geöffnete Datei; wird beim Start übernommen.
     private static let lastStoreKey = "lastStoreURL"
+    private static let recentStoresKey = "recentStorePaths"
+    /// Höchstzahl gemerkter Datenbanken im Menü „Zuletzt geöffnet“.
+    static let recentLimit = 5
     private let defaults: UserDefaults?
-    private(set) var lastStoreURL: URL?
+    /// Zuletzt geöffnete Datenbanken, neueste zuerst.
+    private(set) var recentStoreURLs: [URL] = []
+    /// Zuletzt geöffnete Datenbank für das Angebot in der Seitenleiste.
+    var lastStoreURL: URL? { recentStoreURLs.first }
 
     /// Nur die App übergibt dauerhafte Einstellungen. Vorschauen und Tests bleiben lokal.
     init(defaults: UserDefaults? = nil) {
         self.defaults = defaults
-        lastStoreURL = defaults?.url(forKey: Self.lastStoreKey)
+        if let paths = defaults?.stringArray(forKey: Self.recentStoresKey) {
+            recentStoreURLs = paths.map { URL(fileURLWithPath: $0) }
+        } else if let last = defaults?.url(forKey: Self.lastStoreKey) {
+            remember(last)
+            defaults?.removeObject(forKey: Self.lastStoreKey)
+        }
     }
+
+    /// Setzt eine Datei an die Spitze der Liste und kürzt sie auf die Höchstzahl.
+    private func remember(_ url: URL) {
+        let url = url.standardizedFileURL
+        var urls = recentStoreURLs.filter { $0.standardizedFileURL != url }
+        urls.insert(url, at: 0)
+        setRecent(Array(urls.prefix(Self.recentLimit)))
+    }
+
+    private func setRecent(_ urls: [URL]) {
+        guard urls != recentStoreURLs else { return }
+        recentStoreURLs = urls
+        defaults?.set(urls.map(\.path), forKey: Self.recentStoresKey)
+    }
+
+    /// Leert das Menü „Zuletzt geöffnet“; die geöffnete Datenbank bleibt offen.
+    func clearRecentStores() { setRecent([]) }
 
     private(set) var store: SQLiteStore?
     var storeURL: URL? { store?.url }
@@ -58,14 +87,21 @@ final class StoreViewModel {
 
     /// Öffnet die gemerkte Datei nur auf Anfrage und legt fehlende Dateien nicht neu an.
     func reopenLastStore() async {
-        guard store == nil, !isSaving, let url = lastStoreURL else { return }
-        // load stellt den Fehler für den gemeinsamen Dialog bereit.
-        try? await load {
-            guard try url.checkResourceIsReachable() else {
-                throw CocoaError(.fileReadNoSuchFile)
-            }
-            return try SQLiteStore(url: url)
+        guard store == nil, let url = lastStoreURL else { return }
+        await openRecent(url)
+    }
+
+    /// Öffnet eine gemerkte Datenbank; eine fehlende Datei wird gemeldet und vergessen.
+    /// - Parameter url: Eintrag aus `recentStoreURLs`.
+    func openRecent(_ url: URL) async {
+        guard !isSaving else { return }
+        guard (try? url.checkResourceIsReachable()) == true else {
+            setRecent(recentStoreURLs.filter { $0 != url })
+            errorMessage = CocoaError(.fileReadNoSuchFile, userInfo: [NSFilePathErrorKey: url.path]).localizedDescription
+            return
         }
+        // load stellt den Fehler für den gemeinsamen Dialog bereit.
+        try? await load { try SQLiteStore(url: url) }
     }
 
     /// Reserviert einen neuen Dateinamen exklusiv, bevor SQLite das Schema anlegt.
@@ -145,10 +181,7 @@ final class StoreViewModel {
                     check = nil
                 }
             }
-            if lastStoreURL != snapshot.0.url {
-                lastStoreURL = snapshot.0.url
-                defaults?.set(snapshot.0.url, forKey: Self.lastStoreKey)
-            }
+            remember(snapshot.0.url)
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
