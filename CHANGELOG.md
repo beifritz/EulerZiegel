@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [CA] Entwurf `docs/Entwuerfe/Paketraster.md`: Aussagen des Core und ihre Gültigkeit in der Ablage (berechnet, gesichert, bestätigt). Bestandsaufnahme, Eigenschaften „Aussagen sind in a teilbar und in `minEdge` einschränkbar“ und Fragen F1–F5 mit Empfehlungen; Entscheidung durch [VI] steht aus.
 - [VI] Leitgedanke für den Entwurf Paketraster: Core und Ablage bleiben getrennte Konzepte. Der Core erzeugt Aussagen über a-Bereiche unter einem Suchvertrag, die Ablage verwaltet deren Gültigkeit (berechnet, gesichert, bestätigt); die Paketgröße gehört nicht in die Schnittstelle.
 - [VI] Projektnotizen: Der Entwurf Paketraster wandert aus M4 als Schritt 1 „Grundfragen klären“ in M3 und klärt dort auch „nur fehlende Bereiche“ bei Prüflauf und Nachprüfung, die `minEdge`-Regel und das Halten von Paketen im ungesicherten Lauf. Der Code von M4 folgt nach M3.
 - [VI] GUI: Menüleiste. Das Systemmenü „Ablage“ erhält „Neue Ablage…“ (⇧⌘N), „Ablage öffnen…“ (⌘O) und „Ablage schließen“, das neue Menü „Lauf“ Start (⌘R), „Pause/Fortsetzen“ (⌥⌘P) und Stop (⌘.). Die Befehle wirken über `focusedSceneValue` auf das aktive Fenster. Kopfzeile und Menü teilen den Laufzustand über `RunTarget`, Seitenleiste und Menü die Dialoge über `StorePanels`; „Öffnen…“ nutzt dafür `NSOpenPanel` statt `fileImporter`. „Pause/Fortsetzen“ entscheidet beim Aufruf, weil `RunControl` nicht beobachtbar ist.

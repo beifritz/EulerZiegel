@@ -25,7 +25,7 @@ speichern, verwerfen oder weiterrechnen. Details im [Entwurf Ergebnisablage](Ent
 
 **Vorgehen**
 
-1. Grundfragen klären im Entwurf `docs/Entwuerfe/Paketraster.md`: festes
+1. Grundfragen klären im [Entwurf Paketraster](Entwuerfe/Paketraster.md): festes
    Paketraster der Ablage gegen die Paketgröße des Laufs, Raster ab 1 oder ab
    Auswahlstart, Verhalten bei Fortsetzungen und vorhandenem Bestand
    (Paketgröße 1 ergibt eine Zeile je Kante), wie ein ungesicherter Lauf seine
@@ -57,7 +57,7 @@ Lauf und Ablage zeigen für dieselbe Auswahl dieselben Paketgrenzen.
 
 **Voraussetzungen**
 
-M3 abgeschlossen, Entwurf `Paketraster.md` aus M3 Schritt 1 entschieden.
+M3 abgeschlossen, [Entwurf Paketraster](Entwuerfe/Paketraster.md) entschieden.
 Begriffe Paket, Paketgröße und Bestandsbereich im [Glossar](Glossar.md).
 
 **Umfang**
