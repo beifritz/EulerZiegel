@@ -29,9 +29,9 @@ struct SeriesListView: View {
                             }
                         }
                         TableColumn("Ziegel") { Text($0.bricks, format: .number) }
-                        TableColumn("Nur selbst") { Text($0.selfCheckedRanges, format: .number) }
-                        TableColumn("Unabhängig") { Text($0.independentRanges, format: .number) }
-                        TableColumn("Abweichend") { Text($0.mismatchedRanges, format: .number) }
+                        TableColumn("Nur selbst") { Text($0.selfCheckedEdges, format: .number) }
+                        TableColumn("Unabhängig") { Text($0.independentEdges, format: .number) }
+                        TableColumn("Abweichend") { Text($0.mismatchedEdges, format: .number) }
                     }
                     .contextMenu(forSelectionType: SQLiteStore.Series.ID.self) { ids in
                         checkButton(ids.count == 1 ? ids.first : nil)

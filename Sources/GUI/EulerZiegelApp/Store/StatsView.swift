@@ -17,7 +17,7 @@ struct StatsView: View {
                     LabeledContent("Verschiedene primitive Ziegel", value: viewModel.brickCount, format: .number)
                     LabeledContent("Läufe insgesamt", value: viewModel.runs.count, format: .number)
                     LabeledContent("Davon Prüfläufe", value: viewModel.checkRunCount, format: .number)
-                    LabeledContent("Übereinstimmende Bereiche", value: viewModel.checkedRangeCount, format: .number)
+                    LabeledContent("Übereinstimmende Kanten", value: viewModel.checkedEdgeCount, format: .number)
                 }
                 Button("Neu laden") {
                     Task { try? await viewModel.reload() }

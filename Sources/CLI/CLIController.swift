@@ -310,9 +310,9 @@ private func listSeries(_ options: CLIOptions) -> Int {
         for item in series {
             let upper = item.upperEdge.map { $0.formatted(.number) } ?? "–"
             writeOutput("\(item.id) | \(item.name) | bis \(upper) | Bereiche: \(item.ranges.formatted(.number))"
-                + " | Ziegel: \(item.bricks.formatted(.number)) | nur selbst: \(item.selfCheckedRanges.formatted(.number))"
-                + " | unabhängig: \(item.independentRanges.formatted(.number))"
-                + " | abweichend: \(item.mismatchedRanges.formatted(.number))\n")
+                + " | Ziegel: \(item.bricks.formatted(.number)) | Kanten nur selbst: \(item.selfCheckedEdges.formatted(.number))"
+                + " | unabhängig: \(item.independentEdges.formatted(.number))"
+                + " | abweichend: \(item.mismatchedEdges.formatted(.number))\n")
         }
         return 0
     } catch {
@@ -342,7 +342,7 @@ private actor CheckTally {
     }
 
     func summary() -> String {
-        "Prüfung: \((matched + mismatched).formatted(.number)) Bereiche, \(matched.formatted(.number)) übereinstimmend,"
+        "Prüfung: \((matched + mismatched).formatted(.number)) Pakete, \(matched.formatted(.number)) übereinstimmend,"
             + " \(mismatched.formatted(.number)) abweichend"
     }
 }
@@ -363,9 +363,6 @@ private func runCheck(_ options: CLIOptions) async -> Int {
         writeOutput("Geprüfte Reihe: \(check.series.id) | \(check.series.name) | zu prüfen: \(check.ranges.count.formatted(.number)) Bereiche\(span)\n")
         if check.isSelfCheck {
             writeOutput("Hinweis: Prüfverfahren entspricht der Reihe; keine unabhängige Prüfung.\n")
-        }
-        if !check.partiallyCovered.isEmpty {
-            writeOutput("Hinweis: \(check.partiallyCovered.count.formatted(.number)) Bereiche nur teilweise in der Auswahl – übersprungen\n")
         }
     } catch {
         writeError("Fehler: \(error.localizedDescription)\n")
