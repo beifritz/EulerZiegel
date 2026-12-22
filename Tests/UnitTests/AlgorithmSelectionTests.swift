@@ -296,3 +296,61 @@ extension LegPair {
     /// Ob das Paar in einem primitiven Ziegel vorkommen kann: keine Kathete `≡ 2 (mod 4)`.
     var fitsPrimitiveBrick: Bool { high.value & 3 != 2 && low.value & 3 != 2 }
 }
+
+@Test("Laufzeitanalyse trennt Workerzeit, Lücken und noch ausstehende Pakete")
+func analysisWithGaps() throws {
+    let config = try EulerCore.Configuration(from: 1, to: 10_000, workers: 2, rangeSize: 100,
+                                              selection: [1...150, 9_151...10_000])
+    let progress = EulerCore.Progress(configuration: config)
+    progress.started()
+    #expect(RunAnalysis(progress.snapshot(), targetSeconds: 10) == nil)
+    progress.prepared()
+    progress.finished(range: 1...100, elapsed: .seconds(20))
+    let first = try #require(RunAnalysis(progress.snapshot(), targetSeconds: 10))
+    #expect(first.workerRate == 5)
+    #expect(first.suggestedSize == 50)
+    #expect(first.remainingSeconds == nil)
+    #expect(first.relativeError == nil)
+    progress.finished(range: 101...150, elapsed: .seconds(5))
+    let snapshot = progress.snapshot()
+    let second = try #require(RunAnalysis(snapshot, targetSeconds: 10))
+    #expect(snapshot.totalEdges == 1_000)
+    #expect(second.lastPrediction == 10)
+    #expect(second.lastSeconds == 5)
+    #expect(second.relativeError == 1)
+    #expect(second.workerRate == 6)
+    #expect(second.suggestedSize == 60)
+    #expect(second.remainingSeconds == 850 / second.totalRate)
+    #expect(RunAnalysis(snapshot, targetSeconds: 60)?.suggestedSize == 125)
+    #expect(config.rangeSize == 100)
+    progress.ended()
+    let stopped = try #require(RunAnalysis(progress.snapshot(), targetSeconds: 10))
+    #expect(stopped.remainingSeconds == nil)
+    #expect(stopped.count == 2)
+}
+
+@Test("Einzelpaket liefert eine Rate ohne Prognosefehler oder Restzeit")
+func singlePackageAnalysis() throws {
+    let config = try EulerCore.Configuration(from: 1, to: 1, workers: 10, rangeSize: 100)
+    let progress = EulerCore.Progress(configuration: config)
+    progress.prepared()
+    progress.finished(range: 1...1, elapsed: .seconds(120))
+    progress.ended()
+    let value = try #require(RunAnalysis(progress.snapshot(), targetSeconds: 10))
+    #expect(value.meanSeconds == 120)
+    #expect(value.suggestedSize == 1)
+    #expect(value.remainingSeconds == nil)
+    #expect(value.lastComparison == nil)
+    #expect(value.comparison == nil)
+}
+
+@Test("Paketvorschlag darf über die bisherige automatische Obergrenze hinausgehen")
+func largePackageAnalysis() throws {
+    let config = try EulerCore.Configuration(from: 1, to: 100_000_000, workers: 10, rangeSize: 100_000)
+    let progress = EulerCore.Progress(configuration: config)
+    progress.prepared()
+    progress.finished(range: 1...100_000, elapsed: .milliseconds(500))
+    let result = try #require(RunAnalysis(progress.snapshot(), targetSeconds: 10))
+    #expect(result.suggestedSize == 2_000_000)
+    #expect(result.rangeSize == 100_000)
+}

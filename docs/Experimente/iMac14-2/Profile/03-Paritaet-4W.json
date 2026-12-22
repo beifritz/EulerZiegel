@@ -1,0 +1,26 @@
+{
+  "name": "iMac14,2 | 03 Paritaet ohne lowerBound | 4W | 1 Mio.",
+  "note": "Nachprüfung der Euklid-Reihe 1, größte Kante 1 bis 1.000.000",
+  "search": {
+    "algorithm": "brute-force",
+    "mode": "side-pairs",
+    "options": {
+      "lowerBound": "off",
+      "parity": "on",
+      "residues": "off"
+    }
+  },
+  "run": {
+    "ranges": [
+      {
+        "start": 1,
+        "end": 1000000
+      }
+    ],
+    "workers": 4,
+    "rangeSize": 10000
+  },
+  "addOns": {
+    "enabled": false
+  }
+}

@@ -16,9 +16,13 @@ import SQLite3
 ///
 /// Jeder Bereich bzw. Prüfbereich wird in einer Transaktion geschrieben; im WAL-Modus
 /// können andere Programme (z. B. ein Datenbankbetrachter) während eines Laufs lesen.
-/// Für einen Schreiber gedacht. Die Verbindung wird serialisiert geöffnet
-/// (`SQLITE_OPEN_FULLMUTEX`), daher ist die Klasse über Tasks hinweg nutzbar.
+/// Die rekursive Sperre schützt auch mehrteilige Operationen auf derselben Verbindung.
+/// FULLMUTEX allein serialisiert nur einzelne SQLite-Aufrufe.
 final class SQLiteStore: CheckStore, @unchecked Sendable {
+    private let connectionLock = NSRecursiveLock()
+    /// Sperren der in dieser Verbindung begonnenen, noch offenen Läufe (`RunLock`).
+    private var runLocks: [UUID: Int32] = [:]
+
     /// Kennung im Dateikopf (`PRAGMA application_id`), ASCII „EZbr“.
     static let applicationID: Int32 = 0x455A_6272
     /// Aktuelle Schemaversion (`PRAGMA user_version`).
@@ -53,7 +57,15 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         let selfCheckedRanges: Int
         let independentRanges: Int
         let mismatchedRanges: Int
+        /// Häufigkeit einschließlich Wiederholungen und abweichender Ergebnisse.
+        let checkCount: Int
+        let leastChecks: Int
+        let mostChecks: Int
         var checkedRanges: Int { selfCheckedRanges + independentRanges }
+        var uncheckedRanges: Int { ranges - checkedRanges - mismatchedRanges }
+        var checksPerRange: ClosedRange<Int> {
+            (uncheckedRanges > 0 ? 0 : leastChecks)...mostChecks
+        }
     }
 
     let url: URL
@@ -72,18 +84,15 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             throw EulerCore.StoreError.inconsistent("Datenbank nicht zu öffnen: \(message)")
         }
         db = handle
-        do {
-            try execute("PRAGMA foreign_keys = ON")
-            sqlite3_busy_timeout(db, 5_000)
-            try prepareSchema()
-            try check()
-        } catch {
-            sqlite3_close(db)
-            throw error
-        }
+        // Ab hier sind alle Eigenschaften gesetzt: Scheitert die Prüfung, schließt `deinit` die Verbindung.
+        try execute("PRAGMA foreign_keys = ON")
+        sqlite3_busy_timeout(db, 5_000)
+        try prepareSchema()
+        try check()
     }
 
     deinit {
+        for (run, descriptor) in runLocks { RunLock.release(descriptor, run: run, store: url) }
         sqlite3_close(db)
     }
 
@@ -269,6 +278,18 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     }
 
     func begin(_ run: SearchRun) throws {
+        // Erst sperren, dann eintragen: Ein sichtbarer Lauf `running` hat so immer eine gehaltene Sperre.
+        let descriptor = try RunLock.acquire(run: run.id, store: url)
+        do {
+            try insert(run)
+        } catch {
+            RunLock.release(descriptor, run: run.id, store: url)
+            throw error
+        }
+        connectionLock.withLock { runLocks[run.id] = descriptor }
+    }
+
+    private func insert(_ run: SearchRun) throws {
         try transaction {
             let series: Int
             if let checked = run.checkedSeries {
@@ -325,6 +346,11 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     }
 
     func finish(run: UUID, seconds: Double, status: SearchRunStatus) throws {
+        connectionLock.lock()
+        defer {
+            if let descriptor = runLocks.removeValue(forKey: run) { RunLock.release(descriptor, run: run, store: url) }
+            connectionLock.unlock()
+        }
         try execute("UPDATE runs SET seconds = ?, status = ? WHERE id = ?",
                     [.real(seconds), .text(status.rawValue), .text(run.uuidString)])
         guard sqlite3_changes(db) == 1 else { throw EulerCore.StoreError.unknownRun(run) }
@@ -358,7 +384,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             }
             guard try scalar("SELECT end_edge FROM ranges WHERE series_id = ? AND start_edge = ?",
                              [.int(series), .int(check.edges.lowerBound)]) == check.edges.upperBound else {
-                throw EulerCore.StoreError.inconsistent("Prüfbereich \(check.edges) ist kein abgelegter Bereich")
+                throw EulerCore.StoreError.inconsistent("Geprüfter Bereich \(check.edges) ist kein abgelegter Bereich")
             }
             try execute("""
                 INSERT INTO checks (run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds)
@@ -394,11 +420,13 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                 FROM checks c JOIN runs u ON u.id = c.run_id
             ), status AS (
                 SELECT h.series_id, h.start_edge,
-                       MAX(CASE WHEN h.result = 'mismatch' THEN 3
+                       COUNT(*) AS attempts,
+                       MAX(CASE WHEN h.position <> 1 THEN 0
+                                WHEN h.result = 'mismatch' THEN 3
                                 WHEN h.path <> s.path OR h.options <> s.options THEN 2
                                 ELSE 1 END) AS priority
                 FROM history h JOIN series s ON s.id = h.series_id
-                WHERE h.position = 1 GROUP BY h.series_id, h.start_edge
+                GROUP BY h.series_id, h.start_edge
             )
             SELECT s.id, s.name, s.path, s.options, s.lower_edge,
                    (SELECT COUNT(*) FROM ranges r WHERE r.series_id = s.id),
@@ -406,14 +434,16 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                    (SELECT COUNT(*) FROM findings f WHERE f.series_id = s.id),
                    COUNT(CASE WHEN t.priority = 1 THEN 1 END),
                    COUNT(CASE WHEN t.priority = 2 THEN 1 END),
-                   COUNT(CASE WHEN t.priority = 3 THEN 1 END)
+                   COUNT(CASE WHEN t.priority = 3 THEN 1 END),
+                   COALESCE(SUM(t.attempts), 0), COALESCE(MIN(t.attempts), 0), COALESCE(MAX(t.attempts), 0)
             FROM series s LEFT JOIN status t ON t.series_id = s.id
             GROUP BY s.id ORDER BY s.id
             """) { row in
             Series(id: row.int(0), name: row.text(1), path: row.text(2), options: Self.options(row.text(3)),
                    lowerEdge: row.int(4), ranges: row.int(5), upperEdge: row.isNull(6) ? nil : row.int(6),
                    bricks: row.int(7), selfCheckedRanges: row.int(8), independentRanges: row.int(9),
-                   mismatchedRanges: row.int(10))
+                   mismatchedRanges: row.int(10), checkCount: row.int(11),
+                   leastChecks: row.int(12), mostChecks: row.int(13))
         }
     }
 
@@ -441,12 +471,17 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
 
     /// Läufe in Startreihenfolge; Prüfläufe tragen die geprüfte Reihe.
     func runs() throws -> [SearchRun] {
-        try query("""
+        try runs(id: nil)
+    }
+
+    private func runs(id: UUID?) throws -> [SearchRun] {
+        let filter = id == nil ? "" : "WHERE r.id = ?"
+        return try query("""
             SELECT r.id, r.profile_name, r.path, r.options, r.lower_edge, r.upper_edge, r.core_version, r.started_at,
                    r.seconds, r.status, r.git_revision, r.kind, s.name,
                    r.workers, r.range_size, r.selection, r.add_ons, r.build, r.host_model, r.host_cores, r.os_version
-            FROM runs r JOIN series s ON r.series_id = s.id ORDER BY r.started_at, r.rowid
-            """) { row in
+            FROM runs r JOIN series s ON r.series_id = s.id \(filter) ORDER BY r.started_at, r.rowid
+            """, id.map { [.text($0.uuidString)] } ?? []) { row in
             guard let id = UUID(uuidString: row.text(0)), let started = try? Date(row.text(7), strategy: .iso8601),
                   let status = SearchRunStatus(rawValue: row.text(9)) else {
                 throw EulerCore.StoreError.inconsistent("Lauf \(row.text(0))")
@@ -462,7 +497,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                                      host: row.isNull(17) ? nil : SearchRun.Host(
                                         build: row.text(17), model: row.text(18), cores: row.int(19), osVersion: row.text(20)))
             run.seconds = row.isNull(8) ? nil : row.double(8)
-            run.status = status
+            run.status = status == .running && !RunLock.isHeld(run: id, store: url) ? .interrupted : status
             return run
         }
     }
@@ -584,6 +619,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     }
 
     private func execute(_ sql: String, _ values: [Value] = []) throws {
+        connectionLock.lock()
+        defer { connectionLock.unlock() }
         let statement = try prepare(sql, values)
         defer { sqlite3_finalize(statement) }
         var code = sqlite3_step(statement)
@@ -592,6 +629,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     }
 
     private func query<T>(_ sql: String, _ values: [Value] = [], _ read: (Row) throws -> T) throws -> [T] {
+        connectionLock.lock()
+        defer { connectionLock.unlock() }
         let statement = try prepare(sql, values)
         defer { sqlite3_finalize(statement) }
         var result: [T] = []
@@ -612,7 +651,9 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     }
 
     /// Führt den Block als Schreibtransaktion aus; bei einem Fehler wird alles zurückgenommen.
-    private func transaction(_ body: () throws -> Void) throws {
+    func transaction(_ body: () throws -> Void) throws {
+        connectionLock.lock()
+        defer { connectionLock.unlock() }
         try execute("BEGIN IMMEDIATE")
         do {
             try body()
@@ -621,5 +662,32 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             try? execute("ROLLBACK")
             throw error
         }
+    }
+}
+
+extension SQLiteStore {
+    /// Bewahrt beide Ursachen, wenn auch der Abschluss eines fehlgeschlagenen Laufs scheitert.
+    struct CompletionError: LocalizedError {
+        let cause: any Error
+        let completion: any Error
+
+        var errorDescription: String? {
+            let reason = cause is CancellationError ? String(localized: "Lauf abgebrochen") : cause.localizedDescription
+            return String(localized: "\(reason) – Laufstatus konnte nicht gespeichert werden. \(completion.localizedDescription)")
+        }
+    }
+
+    /// Schreibt genau einen Endstatus. Nach erfolgreichem Schreiben gilt dieser auch bei spätem Stop.
+    func complete(_ run: SearchRun, seconds: Double, failure: (any Error)?) throws -> SearchRun {
+        let status: SearchRunStatus = failure.map { $0 is CancellationError ? .cancelled : .failed } ?? .finished
+        do {
+            try finish(run: run.id, seconds: seconds, status: status)
+        } catch {
+            guard let failure else { throw error }
+            throw CompletionError(cause: failure, completion: error)
+        }
+        if let failure { throw failure }
+        guard let stored = try runs(id: run.id).first else { throw EulerCore.StoreError.unknownRun(run.id) }
+        return stored
     }
 }

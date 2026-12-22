@@ -10,7 +10,7 @@ func temporaryStoreURL() -> URL {
 
 /// Entfernt die Datenbank samt WAL-Dateien.
 func removeStore(_ url: URL) {
-    for suffix in ["", "-wal", "-shm"] {
+    for suffix in ["", "-wal", "-shm", "-runs"] {
         try? FileManager.default.removeItem(at: URL(fileURLWithPath: url.path + suffix))
     }
 }
@@ -20,6 +20,8 @@ func manipulate(_ url: URL, _ sql: String) throws {
     var db: OpaquePointer?
     guard sqlite3_open(url.path, &db) == SQLITE_OK else { throw EulerCore.StoreError.inconsistent("öffnen") }
     defer { sqlite3_close(db) }
+    // Wie `SQLiteStore`: kurz auf Sperren anderer Verbindungen warten statt sofort zu scheitern.
+    sqlite3_busy_timeout(db, 5_000)
     guard sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK else {
         throw EulerCore.StoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
     }
@@ -100,7 +102,7 @@ struct CoverageTests {
     }
 }
 
-@Suite("Ergebnisablage in SQLite")
+@Suite("Ergebnisablage in SQLite", .timeLimit(.minutes(1)))
 struct StoreSQLiteTests {
     /// Alle Suchwege mit Standardoptionen; die direkte Brute Force mit kleinerer Grenze.
     static let paths = EulerCore.Path.all
@@ -343,4 +345,90 @@ func rejectsInvalidBatch(_ invalid: Brick) throws {
     for table in ["bricks", "findings", "ranges"] {
         #expect(try storedInt(url, "SELECT COUNT(*) FROM \(table)") == 0)
     }
+}
+
+@Suite("Laufsperre", .timeLimit(.minutes(1)))
+struct RunLockTests {
+    private func begun(_ url: URL) throws -> (store: SQLiteStore, run: SearchRun) {
+        let store = try SQLiteStore(url: url)
+        let run = SearchRun(profileName: "Sperre", contract: try EulerCore.Configuration(from: 1, to: 500).contract)
+        try store.begin(run)
+        return (store, run)
+    }
+
+    @Test("Ein laufender Lauf gilt auch für eine zweite Verbindung als laufend")
+    func heldAcrossConnections() throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let (store, run) = try begun(url)
+        #expect(try SQLiteStore(url: url).runs().first?.status == .running)
+        try store.finish(run: run.id, seconds: 1, status: .finished)
+        #expect(try SQLiteStore(url: url).runs().first?.status == .finished)
+        let lockFiles = try FileManager.default.contentsOfDirectory(atPath: RunLock.directory(for: url).path)
+        #expect(lockFiles.isEmpty)
+    }
+
+    @Test("Ein Lauf ohne Halter erscheint als unerwartet beendet")
+    func orphanedRun() throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        // Wie beim Prozessende: Die Verbindung endet ohne Abschluss, die Sperre wird frei.
+        _ = try begun(url)
+        #expect(try SQLiteStore(url: url).runs().first?.status == .interrupted)
+        // Eine verwaiste Sperrdatei (etwa nach `kill -9`) wird beim Lesen entfernt.
+        let orphan = UUID()
+        let descriptor = try RunLock.acquire(run: orphan, store: url)
+        close(descriptor)
+        #expect(!RunLock.isHeld(run: orphan, store: url))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: RunLock.directory(for: url).path).isEmpty)
+    }
+}
+
+@Test("Parallele Leser sehen nur den endgültigen Laufstatus", arguments: [true, false])
+func isolatedTransaction(commit: Bool) throws {
+    let url = temporaryStoreURL()
+    defer { removeStore(url) }
+    let store = try SQLiteStore(url: url)
+    let run = SearchRun(profileName: "Isolation", contract: try EulerCore.Configuration(from: 1, to: 500).contract)
+    try store.begin(run)
+    let started = DispatchSemaphore(value: 0)
+    let finished = DispatchSemaphore(value: 0)
+    do {
+        try store.transaction {
+            try store.finish(run: run.id, seconds: 1, status: .finished)
+            Thread.detachNewThread {
+                defer { finished.signal() }
+                started.signal()
+                let status = try? store.runs().first?.status
+                // `finish` gibt die Laufsperre in jedem Fall frei; ohne Commit bleibt `running` ohne Halter.
+                #expect(status == (commit ? .finished : .interrupted))
+            }
+            #expect(started.wait(timeout: .now() + 5) == .success)
+            #expect(finished.wait(timeout: .now() + 0.05) == .timedOut)
+            if !commit { throw CancellationError() }
+        }
+    } catch is CancellationError {
+        #expect(!commit)
+    }
+    #expect(finished.wait(timeout: .now() + 5) == .success)
+}
+
+@Test("Schreibfehler und fehlgeschlagener Laufabschluss bleiben gemeinsam sichtbar", .timeLimit(.minutes(1)))
+func failedCompletion() async throws {
+    let url = temporaryStoreURL()
+    defer { removeStore(url) }
+    let search = try StoredSearch(url: url, configuration: EulerCore.Configuration(from: 1, to: 500))
+    try manipulate(url, """
+        CREATE TRIGGER reject_batch BEFORE INSERT ON ranges BEGIN SELECT RAISE(ABORT, 'Batchfehler'); END;
+        CREATE TRIGGER reject_finish BEFORE UPDATE ON runs BEGIN SELECT RAISE(ABORT, 'Statusfehler'); END;
+        """)
+    do {
+        // Berechnet wird vor dem Sichern; der Schreibfehler beendet den Lauf beim Abschluss.
+        try await search.run(profileName: "Fehler", addOns: .init()) { _ in }
+        Issue.record("Abschlussfehler fehlt")
+    } catch let error as SQLiteStore.CompletionError {
+        #expect(error.localizedDescription.contains("Batchfehler"))
+        #expect(error.localizedDescription.contains("Statusfehler"))
+    }
+    #expect(try storedInt(url, "SELECT COUNT(*) FROM ranges") == 0)
 }

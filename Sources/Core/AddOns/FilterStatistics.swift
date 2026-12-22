@@ -18,6 +18,7 @@ extension AddOns {
         }
 
         @inline(__always) func step(_ offset: Int, of total: Int) throws { try base.step(offset, of: total) }
+        @inline(__always) func partner(_ offset: Int, of span: Int) throws { try base.partner(offset, of: span) }
         @inline(__always) func checkpoint(_ index: Int) throws { try base.checkpoint(index) }
         @inline(__always) var countsTriplets: Bool { base.countsTriplets }
         @inline(__always) func reserve(_ row: inout [Side]) { base.reserve(&row) }

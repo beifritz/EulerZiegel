@@ -72,6 +72,8 @@ extension EulerCore {
         public var workers: Int { parallel.maximumConcurrentTasks }
         /// Anzahl größter Kanten pro Bereich.
         public var rangeSize: Int { parallel.rangeSize }
+        /// Liefertakt gesteuerter Läufe; Ausführungsparameter, nicht Teil des Suchvertrags.
+        public var tick: Duration { parallel.tick }
         let parallel: RangeConfiguration
 
 
@@ -84,6 +86,7 @@ extension EulerCore {
         ///   - options: Gewählte Optionen; fehlende Achsen erhalten ihren Standard (siehe `EulerCore.Path.options`).
         ///   - workers: Positive maximale Anzahl gleichzeitig berechneter Bereiche.
         ///   - rangeSize: Positive Anzahl größter Kanten pro Bereich.
+        ///   - tick: Positiver Liefertakt, wenn eine `RunControl` die Vergabe steuert; Standard 1 s.
         ///   - selection: Bereiche größter Kanten innerhalb von `start...end`, aufsteigend und
         ///     disjunkt (angrenzend erlaubt); nil sucht den gesamten Bereich.
         /// - Throws: EulerCore.Error bei ungültigen Werten, unbekannten Optionen oder fehlendem Suchweg.
@@ -93,12 +96,13 @@ extension EulerCore {
             mode: EulerCore.Mode? = nil,
             options: EulerCore.Options = [:],
             workers: Int = Self.defaultWorkers, rangeSize: Int = Self.defaultRangeSize,
+            tick: Duration = .seconds(1),
             selection: [ClosedRange<Edge>]? = nil
         ) throws {
             guard start >= 1, end >= start, end <= EulerCore.maximumEdge else {
                 throw EulerCore.Error.invalidEdgeRange(start: start, end: end)
             }
-            let parallel = try RangeConfiguration(rangeSize: rangeSize, maximumConcurrentTasks: workers)
+            let parallel = try RangeConfiguration(rangeSize: rangeSize, maximumConcurrentTasks: workers, tick: tick)
             let mode = mode ?? algorithm.preferredMode
             guard let path = EulerCore.Path.find(algorithm: algorithm, mode: mode) else {
                 throw EulerCore.Error.unsupportedPath("\(algorithm.rawValue)/\(mode.rawValue)")
@@ -133,6 +137,27 @@ extension EulerCore {
         /// Arbeitsbereiche in aufsteigender Reihenfolge; jeder ausgewählte Bereich wird ab
         /// seiner eigenen Untergrenze zerlegt, das letzte Stück kann kürzer sein.
         var workRanges: WorkRanges { WorkRanges(selection: selection, size: rangeSize) }
+
+        /// Paket, in dem eine Kante liegt; dieselbe Zerlegung wie die Arbeitsbereiche.
+        /// - Parameter edge: Größte Kante.
+        /// - Returns: Paket aus `selection` in Stücken zu `rangeSize`; nil außerhalb der Auswahl.
+        public func package(containing edge: Edge) -> ClosedRange<Edge>? {
+            var low = 0
+            var high = selection.count - 1
+            while low <= high {
+                let middle = (low + high) / 2
+                let range = selection[middle]
+                if edge < range.lowerBound {
+                    high = middle - 1
+                } else if edge > range.upperBound {
+                    low = middle + 1
+                } else {
+                    let start = range.lowerBound + (edge - range.lowerBound) / rangeSize * rangeSize
+                    return start...Swift.min(start + rangeSize - 1, range.upperBound)
+                }
+            }
+            return nil
+        }
     }
 }
 

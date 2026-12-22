@@ -1,0 +1,443 @@
+import Foundation
+import EulerZiegelCore
+import Observation
+
+/// Tabellenzeile mit stabiler Identität aus den drei unveränderlichen Kanten.
+struct BrickRow: Identifiable, Equatable, Sendable {
+    let brick: Brick
+    var id: Brick { brick }
+    var a: Edge { brick.a }
+    var b: Edge { brick.b }
+    var c: Edge { brick.c }
+
+    /// Exaktes Volumen; `Decimal`, weil das Kantenprodukt `Int` überschreiten kann.
+    var volume: Decimal { Decimal(a) * Decimal(b) * Decimal(c) }
+    /// Form, normiert auf die größte Kante; nur für positive Suchergebnisse.
+    var relativeB: Double { Double(b) / Double(a) }
+    var relativeC: Double { Double(c) / Double(a) }
+    /// Näherungen zur Anzeige; keine Ganzzahligkeitsprüfung der Diagonalen.
+    var faceDiagonalAB: Double { hypot(Double(a), Double(b)) }
+    var faceDiagonalAC: Double { hypot(Double(a), Double(c)) }
+    var faceDiagonalBC: Double { hypot(Double(b), Double(c)) }
+    var spaceDiagonal: Double { hypot(faceDiagonalAB, Double(c)) }
+}
+
+/// Begrenzter Ausschnitt der insgesamt gefilterten und sortierten Ergebnisse.
+struct ResultPage {
+    static let pageSize = 1_000
+
+    let index: Int
+    let pageCount: Int
+    let range: Range<Int>
+
+    /// Ermittelt eine gültige Seite für eine nichtnegative Anzahl.
+    /// - Parameters:
+    ///   - count: Anzahl der sichtbaren Ergebnisse.
+    ///   - requestedIndex: Gewünschter nullbasierter Seitenindex.
+    init(count: Int, requestedIndex: Int) {
+        precondition(count >= 0)
+        pageCount = count == 0 ? 1 : (count - 1) / Self.pageSize + 1
+        index = min(max(0, requestedIndex), pageCount - 1)
+        let start = index * Self.pageSize
+        range = start..<(start + min(Self.pageSize, count - start))
+    }
+}
+
+/// Verwaltet die editierbaren Profileinstellungen und den aktuellen Suchlauf.
+@MainActor
+@Observable
+final class ScanViewModel {
+    let calibration = CalibrationSession()
+    var profile = RunProfile()
+    var automaticTuning = false {
+        didSet { updateParallelism() }
+    }
+
+    func updateParallelism() {
+        guard automaticTuning, !isScanning else { return }
+        let processors = ProcessInfo.processInfo.activeProcessorCount
+        var proposal = profile
+        proposal.suggestParallelism(processors: processors, tuning: calibration.tuning)
+        if profile.run != proposal.run { profile.run = proposal.run }
+    }
+
+    /// Bewusste Auswahl für die aktuelle GUI-Sitzung, unabhängig vom JSON-Profil.
+    var storesResults = false
+    private var isStoredScan = false
+
+    var errorMessage: String?
+    private var allRows: [BrickRow] = []
+    private var pendingRows: [BrickRow] = []
+    private var receivedFirstBatch = false
+    private var lastRowsUpdate: ContinuousClock.Instant?
+    @ObservationIgnored private var rowsUpdateTask: Task<Void, Never>?
+    @ObservationIgnored private var rowsUpdateRevision = 0
+    private(set) var rows: [BrickRow] = []
+    /// Alle empfangenen Ziegel einschließlich noch nicht in die Tabelle übernommener Ergebnisse.
+    var receivedBrickCount: Int { allRows.count + pendingRows.count }
+    var selectedBrick: Brick?
+
+    /// Übernimmt das Gesamtergebnis sortiert in die Tabelle und bereinigt die Auswahl.
+    private func updateVisibleRows() {
+        rowsUpdateRevision += 1
+        rowsUpdateTask?.cancel()
+        rowsUpdateTask = nil
+        rows = allRows
+        sortRows()
+        if let selectedBrick, !rows.contains(where: { $0.id == selectedBrick }) {
+            self.selectedBrick = nil
+        }
+    }
+    /// Übernimmt gesammelte Teilergebnisse gebündelt in die sortierte Tabelle.
+    private func flushPendingRows() {
+        guard !pendingRows.isEmpty else { return }
+        allRows.append(contentsOf: pendingRows)
+        pendingRows.removeAll(keepingCapacity: false)
+        updateVisibleRows()
+        lastRowsUpdate = ContinuousClock.now
+    }
+
+    /// Bereitet einen unveränderlichen Ergebnisstand außerhalb des MainActor auf.
+    private func flushPendingRowsInBackground() {
+        guard !pendingRows.isEmpty, rowsUpdateTask == nil else { return }
+        allRows.append(contentsOf: pendingRows)
+        pendingRows.removeAll(keepingCapacity: false)
+        lastRowsUpdate = ContinuousClock.now
+        rowsUpdateRevision += 1
+        let revision = rowsUpdateRevision
+        let snapshot = allRows
+        let comparators = sortOrder + [KeyPathComparator(\BrickRow.a), KeyPathComparator(\BrickRow.b), KeyPathComparator(\BrickRow.c)]
+        rowsUpdateTask = Task { [weak self] in
+            let worker = Task.detached(priority: .userInitiated) {
+                snapshot.sorted(using: comparators)
+            }
+            let visible = await worker.value
+            guard !Task.isCancelled, let self, self.rowsUpdateRevision == revision else { return }
+            self.rows = visible
+            if let selectedBrick = self.selectedBrick, !visible.contains(where: { $0.id == selectedBrick }) {
+                self.selectedBrick = nil
+            }
+            self.rowsUpdateTask = nil
+        }
+    }
+
+    var brickCount: Int { rows.count }
+    var sortOrder = [KeyPathComparator(\BrickRow.a), KeyPathComparator(\BrickRow.b), KeyPathComparator(\BrickRow.c)] {
+        didSet { updateVisibleRows() }
+    }
+
+    /// Sortiert numerisch; bei Gleichstand entscheiden a, b und c aufsteigend.
+    private func sortRows() {
+        let tieBreakers = [KeyPathComparator(\BrickRow.a), KeyPathComparator(\BrickRow.b), KeyPathComparator(\BrickRow.c)]
+        rows.sort(using: sortOrder + tieBreakers)
+    }
+    private(set) var isScanning = false {
+        didSet { activity.hold(isScanning) }
+    }
+    @ObservationIgnored private let activity = RunActivity()
+    /// Sicherungsstand des laufenden oder letzten Scans mit Ablage; nil ohne Ablage.
+    private(set) var saveStatus: SaveStatus?
+    private(set) var control: EulerCore.RunControl?
+    private(set) var resultDescription = ""
+    private(set) var progress: Double?
+    /// Aufsummierte Filterstatistik des laufenden oder letzten Suchlaufs.
+    private(set) var filterStatistics: EulerCore.FilterStatistics?
+    /// Aufsummierte Tripelzahl; nil, solange kein Bereich eine Zählung liefert.
+    private(set) var tripletCount: Int?
+    var activePackageCount: Int {
+        isScanning ? (phaseProgress?.activeFractions.count ?? 0) : 0
+    }
+    private(set) var phaseProgress: EulerCore.Progress.Snapshot?
+    /// Die beim Start gewählte Zielzeit bleibt für die Auswertung erhalten.
+    private(set) var analysisTarget = 30
+    /// Suchweg des laufenden oder letzten Suchlaufs; liefert die Phasennamen der Anzeige.
+    private(set) var progressPath: EulerCore.Path?
+    @ObservationIgnored private var searchProgress: EulerCore.Progress?
+    private var completedEdges = 0
+    private(set) var elapsed: Duration = .zero
+    @ObservationIgnored private var startedAt: ContinuousClock.Instant?
+    @ObservationIgnored private var timer: Timer?
+
+    /// Austauschbare Suche für deterministische Tests.
+    /// Parameter: Bereich, Ziegel, Filterstatistik und Tripelzahl des Bereichs (je nil, wenn nicht erfasst).
+    typealias BatchHandler = @Sendable (ClosedRange<Edge>, [Brick], EulerCore.FilterStatistics?, Int?) async -> Void
+    typealias Search = @Sendable (RunProfile, EulerCore.Configuration, EulerCore.Progress?, EulerCore.RunControl, @escaping BatchHandler) async throws -> Void
+
+    @ObservationIgnored private let search: Search
+    @ObservationIgnored private(set) var scanTask: Task<Void, Never>?
+    @ObservationIgnored private var activeRunID: UUID?
+
+    /// Erstellt das Modell mit der asynchronen Core-Bereichsfolge.
+    init() {
+        self.search = { profile, configuration, progress, control, deliver in
+            let addOns = profile.coreAddOns(progress: progress, forceCancellation: true)
+            try await EulerCore.forEachBatch(configuration, addOns: addOns, control: control) { batch in
+                await deliver(batch.edges, batch.bricks, batch.filterStatistics, batch.tripletCount)
+            }
+        }
+    }
+
+    /// Erstellt das Modell mit einer austauschbaren Bereichssuche für Tests und Vorschauen.
+    /// - Parameter batchSearch: Suche mit Rückmeldung abgeschlossener Bereiche.
+    init(batchSearch: @escaping @Sendable (RunProfile, @escaping BatchHandler) async throws -> Void) {
+        self.search = { profile, _, _, _, deliver in try await batchSearch(profile, deliver) }
+    }
+
+    /// Erstellt aus den Eingabefeldern ein geprüftes Profil.
+    /// - Returns: Ein gültiges Profil.
+    /// - Throws: Ein Fehler bei ungültigen Zahlen oder Profileinstellungen.
+    func makeProfile() throws -> RunProfile {
+        try profile.validate()
+        return profile
+    }
+
+    /// Lädt ein Profil vollständig, bevor die bisherigen Eingaben ersetzt werden.
+    /// - Parameter url: Vom Dateidialog freigegebene JSON-Datei.
+    func loadProfile(from url: URL) {
+        guard !isScanning else { return }
+        let hasAccess = url.startAccessingSecurityScopedResource()
+        defer { if hasAccess { url.stopAccessingSecurityScopedResource() } }
+        do {
+            let profile = try RunProfileStore.load(from: url)
+            self.profile = profile
+            updateParallelism()
+            storesResults = false
+            errorMessage = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Startet die Suche mit einem unveränderlichen Abbild der aktuellen Einstellungen.
+    func scan() {
+        startScan(storage: nil)
+    }
+
+    /// Startet einen fortsetzbaren Scan in der aktuell geöffneten Ablage.
+    /// - Parameter store: Geöffnete Ablage und ihre nach Laufende zu aktualisierenden Daten.
+    func scan(store: StoreViewModel) {
+        guard store.store != nil, !store.isLoading, !store.isSaving else { return }
+        startScan(storage: store)
+    }
+
+    /// Verwendet dieselbe Ergebnisanzeige für freie und gespeicherte Scans.
+    /// - Parameter storage: Bei nil wird der vollständige Auftrag ohne Ablage ausgeführt.
+    private func startScan(storage: StoreViewModel?) {
+        guard !isScanning, !calibration.isMeasuring else { return }
+        updateParallelism()
+        let tune = automaticTuning
+        let tuning = calibration.tuning
+        let profile = self.profile
+        let configuration: EulerCore.Configuration
+        do {
+            configuration = try profile.configuration()
+        } catch {
+            errorMessage = error.localizedDescription
+            return
+        }
+        errorMessage = nil
+        let database = storage?.store
+        storage?.isSaving = true
+        isStoredScan = database != nil
+        saveStatus = database == nil ? nil : SaveStatus()
+        isScanning = true
+        rowsUpdateRevision += 1
+        rowsUpdateTask?.cancel()
+        rowsUpdateTask = nil
+        allRows = []
+        pendingRows = []
+        receivedFirstBatch = false
+        lastRowsUpdate = nil
+        rows = []
+        selectedBrick = nil
+        resultDescription = "\(profile.name): \(profile.run.rangesText)"
+        progress = nil
+        filterStatistics = nil
+        tripletCount = nil
+        searchProgress = database == nil && profile.collectsProgress ? EulerCore.Progress(configuration: configuration) : nil
+        analysisTarget = calibration.tuning.seconds(for: configuration)
+        progressPath = configuration.path
+        phaseProgress = nil
+        if let snapshot = searchProgress?.snapshotIfAvailable() {
+            phaseProgress = snapshot
+        }
+        completedEdges = 0
+        elapsed = .zero
+        let runID = UUID()
+        activeRunID = runID
+        let control = EulerCore.RunControl { [weak self] in
+            await self?.publishBeforePause(runID: runID)
+        }
+        self.control = control
+        let clock = ContinuousClock()
+        startedAt = clock.now
+        timer?.invalidate()
+        var lastSnapshot = clock.now - .seconds(1)
+        timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let start = self.startedAt else { return }
+                // Die Laufzeit folgt dem 0,1-s-Takt, die Aktivitätsanzeige alle 0,5 s, damit
+                // Paketbalken und Zähler bei kleinen Paketen ruhig bleiben.
+                if lastSnapshot.duration(to: clock.now) >= .milliseconds(500),
+                   let snapshot = self.searchProgress?.snapshotIfAvailable() {
+                    self.phaseProgress = snapshot
+                    lastSnapshot = clock.now
+                }
+                self.elapsed = control.elapsed(since: start)
+                if let lastUpdate = self.lastRowsUpdate,
+                   lastUpdate.duration(to: clock.now) >= .milliseconds(300) {
+                    self.flushPendingRowsInBackground()
+                }
+            }
+        }
+
+        let search = self.search
+        let initialProgress = searchProgress
+        scanTask = Task { [weak self] in
+            // Explizit außerhalb des MainActor rechnen und Abbruch weiterreichen.
+            let worker = Task.detached(priority: .userInitiated) { [weak self] in
+                try Task.checkCancellation()
+                let stored = try database.map { database in
+                    let initial = try StoredSearch(store: database, configuration: configuration)
+                    guard tune, !initial.missing.isEmpty else { return initial }
+                    var adjusted = profile
+                    let limit = initial.remaining.flatMap { tuning.limit(for: $0) }
+                    adjusted.run.tune(for: initial.missing, processors: ProcessInfo.processInfo.activeProcessorCount,
+                                      limit: limit)
+                    return try StoredSearch(store: database, configuration: adjusted.configuration())
+                }
+                if let stored, stored.remaining == nil {
+                    await MainActor.run {
+                        guard let self, self.activeRunID == runID else { return }
+                        self.resultDescription += String(localized: " – bereits vollständig abgedeckt")
+                    }
+                    return
+                }
+                let requested = stored?.remaining ?? configuration
+                let totalEdges = requested.selection.reduce(0) { $0 + $1.count }
+                let deliver: BatchHandler = { [weak self] range, bricks, statistics, triplets in
+                    await MainActor.run {
+                        guard let self, self.activeRunID == runID else { return }
+                        self.pendingRows.append(contentsOf: bricks.map { BrickRow(brick: $0) })
+                        if let statistics {
+                            self.filterStatistics = (self.filterStatistics ?? EulerCore.FilterStatistics()) + statistics
+                        }
+                        if let triplets {
+                            self.tripletCount = (self.tripletCount ?? 0) + triplets
+                        }
+                        if !self.receivedFirstBatch {
+                            self.receivedFirstBatch = true
+                            self.lastRowsUpdate = ContinuousClock.now
+                            self.flushPendingRowsInBackground()
+                        }
+                        self.completedEdges += range.upperBound - range.lowerBound + 1
+                        self.saveStatus?.computed(range.count)
+                        self.progress = Double(self.completedEdges) / Double(totalEdges)
+                    }
+                }
+                if let stored {
+                    let progress = profile.collectsProgress ? EulerCore.Progress(configuration: requested) : nil
+                    await MainActor.run {
+                        guard let self, self.activeRunID == runID else { return }
+                        self.searchProgress = progress
+                        if tune {
+                            self.resultDescription += String(localized: " · offene Bereiche mit \(requested.workers) Worker(n), Paketgröße \(requested.rangeSize)")
+                        }
+                    }
+                    try Task.checkCancellation()
+                    let addOns = profile.coreAddOns(progress: progress, forceCancellation: true)
+                    let saved: @Sendable ([ClosedRange<Edge>]) -> Void = { [weak self] ranges in
+                        Task { @MainActor [weak self] in
+                            guard let self, self.activeRunID == runID else { return }
+                            self.saveStatus?.saved(ranges)
+                        }
+                    }
+                    try await stored.run(profileName: profile.name, addOns: addOns, control: control,
+                                         saved: saved) { batch in
+                        await deliver(batch.edges, batch.bricks, batch.filterStatistics, batch.tripletCount)
+                    }
+                } else {
+                    try await search(profile, configuration, initialProgress, control, deliver)
+                }
+            }
+            do {
+                try await withTaskCancellationHandler {
+                    try await worker.value
+                } onCancel: {
+                    worker.cancel()
+                }
+                // Ein gespeicherter Lauf hat seinen Endstatus bereits verbindlich geschrieben.
+                if database == nil { try Task.checkCancellation() }
+                guard let self, self.activeRunID == runID else { return }
+                self.progress = 1
+            } catch {
+                guard let self, self.activeRunID == runID else { return }
+                if error is CancellationError {
+                    self.resultDescription = "Abgebrochen – Ergebnis unvollständig"
+                } else {
+                    self.errorMessage = error.localizedDescription
+                    self.resultDescription += " – Ergebnis unvollständig"
+                }
+            }
+            guard let self, self.activeRunID == runID else { return }
+            self.finishTiming(snapshot: self.searchProgress?.snapshot())
+            await self.rowsUpdateTask?.value
+            guard self.activeRunID == runID else { return }
+            self.flushPendingRowsInBackground()
+            await self.rowsUpdateTask?.value
+            guard self.activeRunID == runID else { return }
+            if let storage {
+                do {
+                    try await storage.reload()
+                } catch {
+                    self.errorMessage = self.errorMessage ?? error.localizedDescription
+                }
+                storage.isSaving = false
+                self.isStoredScan = false
+            }
+            self.activeRunID = nil
+            self.isScanning = false
+            self.scanTask = nil
+        }
+    }
+
+    /// Wartet auch auf eine Sortierung, die beim Eingang des letzten Pakets noch lief.
+    private func publishBeforePause(runID: UUID) async {
+        guard activeRunID == runID else { return }
+        await rowsUpdateTask?.value
+        guard activeRunID == runID else { return }
+        flushPendingRowsInBackground()
+        await rowsUpdateTask?.value
+    }
+
+    /// Hält die aktive Zeit ohne bestätigte Pausen fest.
+    private func finishTiming(snapshot: EulerCore.Progress.Snapshot?) {
+        if let snapshot {
+            phaseProgress = snapshot
+            elapsed = snapshot.elapsed
+        } else if let startedAt {
+            elapsed = control?.elapsed(since: startedAt) ?? startedAt.duration(to: .now)
+        }
+        control = nil
+        startedAt = nil
+        timer?.invalidate()
+        timer = nil
+    }
+
+    /// Bricht die Berechnung kooperativ ab und behält bisherige Teilergebnisse.
+    func stop() {
+        guard activeRunID != nil else { return }
+        // Erst nach dem Status-Update in SQLite einen neuen gespeicherten Lauf zulassen.
+        if isStoredScan {
+            scanTask?.cancel()
+            return
+        }
+        activeRunID = nil
+        if pendingRows.isEmpty { updateVisibleRows() } else { flushPendingRows() }
+        finishTiming(snapshot: searchProgress?.snapshotIfAvailable())
+        scanTask?.cancel()
+        scanTask = nil
+        isScanning = false
+        resultDescription = "Abgebrochen – Ergebnis unvollständig"
+    }
+}

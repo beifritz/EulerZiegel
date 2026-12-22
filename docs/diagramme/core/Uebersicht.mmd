@@ -3,11 +3,13 @@ flowchart TD
     Config["EulerCore.Configuration<br/>Suchweg, Grenzen und Optionen"]
     AddOns["EulerCore.AddOns"]
     Contract["EulerCore.Contract<br/>Suchweg, Optionen, Grenzen und Core-Version"]
-    Entry["EulerCore.batches<br/>EulerCore.AddOns.validate vor dem Start"]
+    Entry["EulerCore.batches und EulerCore.forEachBatch<br/>EulerCore.AddOns.validate vor dem Start"]
     Executor["RangeExecutor"]
     Dispatcher["SearchDispatcher.prepare<br/>Suchweg vorbereiten<br/>Ohne Schnellpfad primitive Ziegel je Bereich filtern"]
     Worker["RangeWorker"]
     Group["Task-Gruppe<br/>Arbeitsbereiche der Auswahl begrenzt parallel ausführen"]
+    Group -.->|Paketdauer bei aktivem Fortschritt| Times["Progress.PackageTimes<br/>Kanten, Dauer und Fehler je Abschluss fortschreiben"]
+    Times -.-> Analysis["RunAnalysis in Configuration<br/>GUI und CLI lesen den Snapshot ohne Rückkopplung"]
     Result["RangeResult"]
     Batch["EulerCore.Batch<br/>Ziegel, Tripelzahl, Filterstatistik, Suchvertrag und Rechenzeit"]
     Brick["Brick<br/>Primitiver Ziegel: Kanten, multiples(upTo:)"]
@@ -20,6 +22,10 @@ flowchart TD
     AddOns --> Entry
     Config --> Contract
     Entry --> Executor
+    Control["EulerCore.RunControl<br/>optional für forEachBatch"] -.->|Teilstücke im Liefertakt, Pause sperrt die Vergabe| Executor
+    Batch --> Delivery["forEachBatch wartet auf die Übernahme"]
+    Delivery -.->|Lieferung bestätigt| Control
+    Control -.->|Nach Auslaufen und Pufferübernahme| Pause["Pausiert bis Fortsetzen oder Stop"]
     Executor -->|Vorbereitung einmal je Lauf| Dispatcher
     Dispatcher --> Worker
     Executor --> Group
@@ -27,6 +33,14 @@ flowchart TD
     Group --> Result --> Batch
     Contract --> Batch
     Batch --> Brick
-    Batch -.->|record| Store
+    Batch -.->|"Schreibpuffer: Frist 10 s, Pause, Ende"| Store
     Store -.->|coverage| Coverage
     Coverage -.->|"remaining(after:) als Auswahl"| Config
+
+    %% Rollen (Stil in mermaid.css, Legende erzeugt rendern.sh)
+    class Paths,Config,AddOns,Entry api
+    class Executor,Dispatcher,Worker,Group execution
+    class Control,Pause,Delivery control
+    class Times,Analysis observation
+    class Contract,Result,Batch,Brick result
+    class Store,Coverage storage

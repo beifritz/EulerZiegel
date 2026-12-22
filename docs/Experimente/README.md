@@ -1,0 +1,35 @@
+# Experimente
+
+Die folgenden 20 Experimente sind nach Fragestellung gruppiert. Jeder Link
+führt zur Auswertung oder zur Anleitung mit den zugehörigen Dateien.
+Das [Forschungslog](../Forschungslog.md) ordnet die Ergebnisse zeitlich ein.
+Messwerte beziehen sich auf die jeweils beschriebenen Builds und Rechner.
+
+## Suchverfahren und Zahlentheorie
+
+- [Gauß und Flächenerzeuger](Gauss/README.md) untersucht primitive Ziegel und vergleicht die Laufzeiten mit Euklid.
+- [Gauß direkt](GaussDirekt/README.md) prüft, wie sich die Suche ohne Seitenpaartabelle auf Laufzeit und Speicher auswirkt.
+- [Flächenpaare](LegPairFlaechen/README.md) untersucht die drei Flächen eines Ziegels und ihre Teilbarkeit.
+- [Dynamische Unterkante](DynamischeUnterkante/README.md) prüft untere Schranken für die Partner einer Kante.
+- [Diagonalabstände](Diagonalabstaende/README.md) untersucht die Abstände 1 bis 14 mit demselben Prüfskript.
+- [Unterkante bei Brute Force](UnterkanteBruteForce/README.md) vergleicht die Suche mit verschiedenen Schranken.
+
+## Laufzeit und Arbeitsverteilung
+
+- [iMac14,2](iMac14-2/README.md) vergleicht Brute-Force-Filter und Workerzahlen bis Kante 1.000.000.
+- [Laufzeitniveaus bei Euklid SidePairs](EuclidSidePairsLaufzeitniveaus/README.md) dokumentiert Schwankungen bei vergleichbaren Läufen.
+- [A/B-Vergleich der Add-ons](EuclidAddOnVergleich/README.md) vergleicht zwei Release-Versionen der CLI.
+- [Fortschritt bei Euklid SidePairs](EuclidFortschritt/README.md) untersucht die Kosten der Fortschrittsmeldungen.
+- [Laufabstimmung](Laufabstimmung/README.md) vergleicht Workerzahlen und Paketgrößen je Suchweg.
+- [Paketzeit und Kantenlage](PaketzeitKantenlage/README.md) schätzt die Rechenzeit von Brute-Force-Paketen.
+- [Workerzeit](Workerzeit/README.md) untersucht die Lieferung vollständiger Teilbereiche in einem festen Takt.
+- [Workerzeit und Ablage](WorkerzeitAblage/README.md) vergleicht sofortige und gepufferte Speicherung mit GUI-Modell und SQLite.
+
+## Architektur, Ablage und Tests
+
+- [Add-ons](Addons/README.md) untersucht die Laufzeitkosten optionaler Suchfunktionen.
+- [Add-on-Module](AddonModules/README.md) untersucht gemeinsame Fähigkeiten der Suchwege.
+- [Swift-Protokolle](ProtocolLesson/README.md) zeigt generische Filter und Fähigkeiten anhand zweier ausführbarer Beispiele.
+- [Datenspeicherung](Datenspeicherung/README.md) behandelt die Identität von Reihen, Bereichsabdeckung und Wiederaufnahme.
+- [Dauerlauf](Dauerlauf/README.md) prüft Pause, Abbruch mit `kill -9` und Neustart der CLI gegen einen Kontrolllauf.
+- [Testabdeckung](CoverageZweige/README.md) vergleicht die von Tests und CLI erreichten Quellbereiche.

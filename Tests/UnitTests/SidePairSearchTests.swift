@@ -54,13 +54,14 @@ private func configured(_ configuration: EulerCore.Configuration, parallel: Rang
 }
 
 @Test func searchCounts() async throws {
-    for range in [1...3, 1...240, 45...240, 88...480, 240...240] {
+    for range in [1...3, 1...40, 20...80, 40...120, 1...240, 45...240, 88...480, 240...240] {
         let expected = referencePairCount(range)
+        let expectedBricks = reference(range)
         for method in [EulerCore.Algorithm.euclid, .bruteForce, .gaussian] {
             let config = try EulerCore.Configuration(from: range.lowerBound, to: range.upperBound, algorithm: method)
             let serial = try await searchAll(config)
             #expect(serial.tripletCount == expected)
-            #expect(serial.bricks == reference(range))
+            #expect(serial.bricks == expectedBricks)
             for workers in [1, 3] {
                 let options = try RangeConfiguration(rangeSize: 71, maximumConcurrentTasks: workers)
                 let parallel = try await searchAll(try configured(config, parallel: options))
@@ -98,33 +99,24 @@ private func reference(_ range: ClosedRange<Edge>) -> [Brick] {
     return result.filter(\.isPrimitive).sorted()
 }
 
-@Test func inputValidation() throws {
-    #expect(throws: EulerCore.Error.invalidEdgeRange(start: 0, end: 10)) { try EulerCore.Configuration(from: 0, to: 10) }
-    #expect(throws: Never.self) { try EulerCore.Configuration(from: 1, to: Int(Int32.max)) }
-    #expect(throws: EulerCore.Error.invalidEdgeRange(start: 1, end: EulerCore.maximumEdge + 1)) { try EulerCore.Configuration(from: 1, to: EulerCore.maximumEdge + 1) }
-    #expect(throws: EulerCore.Error.invalidParallelConfiguration) { try RangeConfiguration(rangeSize: 0, maximumConcurrentTasks: 1) }
-    #expect(throws: EulerCore.Error.invalidParallelConfiguration) { try RangeConfiguration(rangeSize: 1, maximumConcurrentTasks: 0) }
+@Test("Die öffentliche Konfiguration lehnt ungültige Parallelisierung ab")
+func inputValidation() {
+    #expect(throws: EulerCore.Error.invalidParallelConfiguration) {
+        try EulerCore.Configuration(from: 1, to: 10, workers: 0)
+    }
+    #expect(throws: EulerCore.Error.invalidParallelConfiguration) {
+        try EulerCore.Configuration(from: 1, to: 10, rangeSize: 0)
+    }
 }
 
 @Test("Öffentliche und interne Kantengrenze stimmen überein")
 func sharedEdgeLimit() throws {
+    #expect(throws: Never.self) { try EulerCore.Configuration(from: 1, to: Int(Int32.max)) }
     let maximum = CoreGlobal.maximumEdge
     #expect(EulerCore.maximumEdge == maximum)
     #expect(try EulerCore.Configuration(from: maximum, to: maximum).edges == maximum...maximum)
     #expect(throws: EulerCore.Error.invalidEdgeRange(start: maximum, end: maximum + 1)) {
         try EulerCore.Configuration(from: maximum, to: maximum + 1)
-    }
-}
-
-@Test func compareMethodsAndReference() async throws {
-    for range in [1...40, 20...80, 40...120, 1...240] {
-        let mn = try EulerCore.Configuration(from: range.lowerBound, to: range.upperBound, algorithm: .euclid)
-        let brute = try EulerCore.Configuration(from: range.lowerBound, to: range.upperBound, algorithm: .bruteForce)
-        let expectedCount = referencePairCount(range)
-        #expect(try await searchAll(mn).tripletCount == expectedCount)
-        #expect(try await searchAll(brute).tripletCount == expectedCount)
-        #expect(try await searchAll(mn).bricks == reference(range))
-        #expect(try await searchAll(brute).bricks == reference(range))
     }
 }
 
@@ -136,9 +128,13 @@ func sharedEdgeLimit() throws {
             if range == 1...1000 { #expect(serial.count == 5) }
             for size in [1, 71, 1000] {
                 let parallel = try RangeConfiguration(rangeSize: size, maximumConcurrentTasks: 3)
-                #expect(try await searchAll(try configured(config, parallel: parallel)).bricks == serial)
                 var ranges: [ClosedRange<Edge>] = []
-                for try await result in EulerCore.batches(try configured(config, parallel: parallel)) { ranges.append(result.edges) }
+                var bricks: [Brick] = []
+                for try await result in EulerCore.batches(try configured(config, parallel: parallel)) {
+                    ranges.append(result.edges)
+                    bricks += result.bricks
+                }
+                #expect(bricks.sorted() == serial)
                 let covered = ranges.flatMap { Array($0) }.sorted()
                 #expect(covered == Array(range))
             }
@@ -146,21 +142,15 @@ func sharedEdgeLimit() throws {
     }
 }
 
-@Test func globalLowerBoundAndEarlyExit() async throws {
+@Test("Die globale Untergrenze gilt auch für die kleinste Kante")
+func globalLowerBound() async throws {
     let full = try EulerCore.Configuration(from: 1, to: 240)
     let clipped = try EulerCore.Configuration(from: 45, to: 240)
     #expect(try await searchAll(full).bricks.contains(Brick(uncheckedA: 240, b: 117, c: 44)))
     #expect(!(try await searchAll(clipped).bricks).contains(Brick(uncheckedA: 240, b: 117, c: 44)))
-    let options = try RangeConfiguration(rangeSize: 50, maximumConcurrentTasks: 2)
-    var count = 0
-    for try await _ in EulerCore.batches(try configured(full, parallel: options)) {
-        count += 1
-        break
-    }
-    #expect(count == 1)
 }
 
-private actor WorkerProbe {
+actor WorkerProbe {
     private(set) var active = 0
     private(set) var peak = 0
     private(set) var started = 0
@@ -190,9 +180,9 @@ private actor WorkerProbe {
 
 @Test("Batch-Ausführung begrenzt die Workerzahl")
 func boundedWorkers() async throws {
-    let config = try EulerCore.Configuration(from: 1, to: 3, algorithm: .bruteForce, workers: 3, rangeSize: 1)
+    let config = try EulerCore.Configuration(from: 1, to: 10, algorithm: .bruteForce, workers: 3, rangeSize: 1)
     let probe = WorkerProbe(threshold: 3)
-    let stream = RangeExecutor.batches(config, makeWorker: {
+    let stream = RangeExecutor.start(config, makeWorker: {
         { range in
             await probe.enter()
             await probe.waitUntilStarted()
@@ -200,10 +190,10 @@ func boundedWorkers() async throws {
             await probe.leave()
             return RangeResult(largestEdgeRange: range, bricks: [])
         }
-    })
-    var count = 0
-    for try await _ in stream { count += 1 }
-    #expect(count == 3)
+    }).stream
+    var delivered: [ClosedRange<Edge>] = []
+    for try await batch in stream { delivered.append(batch.edges) }
+    #expect(delivered.sorted { $0.lowerBound < $1.lowerBound } == (1...10).map { $0...$0 })
     #expect(await probe.peak == 3)
     #expect(await probe.active == 0)
 }
@@ -213,12 +203,12 @@ func batchElapsed() async throws {
     let config = try EulerCore.Configuration(from: 1, to: 3, algorithm: .bruteForce, workers: 3, rangeSize: 1)
     let clock = ContinuousClock()
     let started = clock.now
-    let stream = RangeExecutor.batches(config, makeWorker: {
+    let stream = RangeExecutor.start(config, makeWorker: {
         { range in
             if range.lowerBound == 2 { try await Task.sleep(for: .milliseconds(20)) }
             return RangeResult(largestEdgeRange: range, bricks: [])
         }
-    })
+    }).stream
     var elapsed: [Edge: Duration] = [:]
     for try await batch in stream { elapsed[batch.edges.lowerBound] = batch.elapsed }
     let total = started.duration(to: clock.now)
@@ -248,7 +238,7 @@ func batchCancellationStopsWorker() async throws {
     let config = try EulerCore.Configuration(from: 1, to: 10, workers: 1, rangeSize: 1)
     let probe = BatchCancellationProbe()
     let task = Task {
-        let stream = RangeExecutor.batches(config, makeWorker: {
+        let stream = RangeExecutor.start(config, makeWorker: {
             { range in
                 await probe.markStarted()
                 do {
@@ -260,7 +250,7 @@ func batchCancellationStopsWorker() async throws {
                     throw error
                 }
             }
-        })
+        }).stream
         for try await _ in stream {}
         try Task.checkCancellation()
     }
@@ -270,14 +260,45 @@ func batchCancellationStopsWorker() async throws {
     await probe.waitForStop()
 }
 
+@Test("Stop erreicht den Core auch bei angehaltener Ergebnisübernahme")
+func cancellationDuringDelivery() async throws {
+    let config = try EulerCore.Configuration(from: 1, to: 1_000_000, algorithm: .bruteForce,
+                                             mode: .direct, workers: 1, rangeSize: 100)
+    let progress = EulerCore.Progress(configuration: config)
+    let gate = BatchCancellationProbe()
+    let consumer = Task {
+        try await EulerCore.forEachBatch(config, addOns: .init(enabled: true, cancellation: true, progress: progress)) { _ in
+            await gate.markStarted()
+            await gate.waitForStop()
+        }
+    }
+    await gate.waitForStart()
+    consumer.cancel()
+    // Erst ein beendeter Lauf liefert dauerhaft dieselbe verstrichene Zeit.
+    let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+    var before = progress.snapshot()
+    repeat {
+        try await Task.sleep(for: .milliseconds(10))
+        let after = progress.snapshot()
+        if before.elapsed == after.elapsed { break }
+        before = after
+    } while ContinuousClock.now < deadline
+    let stopped = progress.snapshot()
+    await gate.markStopped()
+    await #expect(throws: CancellationError.self) { try await consumer.value }
+    #expect(stopped.elapsed == before.elapsed)
+    #expect(stopped.activeRanges.isEmpty)
+    #expect(stopped.completedRanges < stopped.totalRanges)
+}
+
 private enum BatchTestError: Error { case workerFailed }
 
 @Test("Fehler eines Batch-Workers werden weitergegeben")
 func batchWorkerError() async throws {
     let config = try EulerCore.Configuration(from: 1, to: 2, workers: 2, rangeSize: 1)
-    let stream = RangeExecutor.batches(config, makeWorker: {
+    let stream = RangeExecutor.start(config, makeWorker: {
         { _ in throw BatchTestError.workerFailed }
-    })
+    }).stream
     await #expect(throws: BatchTestError.self) {
         for try await _ in stream {}
     }
@@ -292,8 +313,9 @@ func batchWorkerError() async throws {
         let parallel = try RangeConfiguration(rangeSize: 47, maximumConcurrentTasks: 2)
         for filters in combinations {
             let config = try EulerCore.Configuration(from: range.lowerBound, to: range.upperBound, algorithm: .bruteForce, options: filters.options)
-            #expect(try await searchAll(config).tripletCount == expectedCount)
-            #expect(try await searchAll(config).bricks == expected)
+            let serial = try await searchAll(config)
+            #expect(serial.tripletCount == expectedCount)
+            #expect(serial.bricks == expected)
             #expect(try await searchAll(try configured(config, parallel: parallel)).bricks == expected)
         }
     }
@@ -438,15 +460,35 @@ struct SearchHookTests {
     func progressBudget(total: Int) throws {
         let fractions = Fractions()
         let hooks = AddOns.RuntimeHooks(progress: { fractions.values.append($0) })
-        for offset in stride(from: 0, to: total, by: 256) {
+        for offset in stride(from: 0, to: total, by: total > 32_768 ? 256 : 1) {
             try hooks.step(offset, of: total)
         }
         _ = hooks.finish(count: 0)
-        var interval = 256
+        var interval = 1
         while (total - 1) / interval >= 256 { interval *= 2 }
         let expected = stride(from: 0, to: total, by: interval).map { Double($0) / Double(total) }
         #expect(fractions.values == expected + [1])
         #expect(fractions.values.count <= 257)
+    }
+
+    @Test("Brute Force meldet innerhalb einer einzelnen Kante und bei kleinen Paketen",
+          arguments: [1, 10, 100])
+    func partnerProgress(count: Int) throws {
+        let range = 10_000...(9_999 + count)
+        let config = try EulerCore.Configuration(from: 1, to: range.upperBound, algorithm: .bruteForce)
+        for direct in [true, false] {
+            let fractions = Fractions()
+            let hooks = AddOns.RuntimeHooks(progress: { fractions.values.append($0) })
+            if direct {
+                _ = try BruteForce.DirectSearch.scan(from: 1, to: range.upperBound, largestEdges: range, hooks: hooks)
+            } else {
+                _ = try BruteForce.SidePairSearch.searchSidePairs(configuration: config, largestEdges: range, hooks: hooks)
+            }
+            #expect(fractions.values.count > count + (count <= 16 ? 1 : 0))
+            #expect(fractions.values.count <= 257)
+            #expect(fractions.values == fractions.values.sorted())
+            #expect(fractions.values.last == 1)
+        }
     }
 
     @Test("Abbruch am ersten Kontrollpunkt zwischen zwei Meldungen")

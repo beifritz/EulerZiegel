@@ -1,0 +1,24 @@
+{
+  "name": "iMac14,2 | 08 Paritaet-Reste | tune | 1 Mio.",
+  "note": "Nachprüfung der Euklid-Reihe 1, größte Kante 1 bis 1.000.000",
+  "search": {
+    "algorithm": "brute-force",
+    "mode": "side-pairs",
+    "options": {
+      "lowerBound": "on",
+      "parity": "on",
+      "residues": "on"
+    }
+  },
+  "run": {
+    "ranges": [
+      {
+        "start": 1,
+        "end": 1000000
+      }
+    ]
+  },
+  "addOns": {
+    "enabled": false
+  }
+}

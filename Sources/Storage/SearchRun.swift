@@ -3,7 +3,7 @@ import Foundation
 
 /// Abschlussstatus eines Laufs.
 enum SearchRunStatus: String, Codable, Sendable {
-    /// Der Lauf ist begonnen und noch nicht abgeschlossen (oder unerwartet beendet).
+    /// Der Lauf ist begonnen und rechnet noch.
     case running
     /// Alle ausgewählten Bereiche wurden abgelegt.
     case finished
@@ -11,6 +11,10 @@ enum SearchRunStatus: String, Codable, Sendable {
     case cancelled
     /// Der Lauf endete mit einem Fehler; gelieferte Bereiche bleiben gültig.
     case failed
+    /// Nur gelesen, nie gespeichert: Der Lauf steht als `running` in der Ablage, aber kein
+    /// Prozess hält ihn mehr (`RunLock`), etwa nach Absturz oder `kill -9`. Gesicherte
+    /// Bereiche bleiben gültig, die übrigen rechnet der nächste Lauf nach.
+    case interrupted
 }
 
 /// Metadaten eines Suchlaufs in einer Ergebnisablage: Herkunft (Profil, Suchvertrag, Git-Stand) und Verlauf.
@@ -33,7 +37,7 @@ struct SearchRun: Sendable, Codable, Equatable, Identifiable {
     let execution: Execution?
     /// Rechner und Build; nil bei Läufen aus Schemaversion 3 oder älter (unbekannt).
     let host: Host?
-    /// Dauer in Sekunden; nil, solange der Lauf nicht abgeschlossen ist.
+    /// Aktive Dauer in Sekunden ohne bestätigte Pausen. Bis zum Abschluss nil.
     var seconds: Double?
     /// Abschlussstatus.
     var status: SearchRunStatus
@@ -111,7 +115,7 @@ struct SearchRun: Sendable, Codable, Equatable, Identifiable {
 
         /// Kurztext für CLI und GUI, z. B. `Worker 2 | Bereichsgröße 500 | Add-ons cancellation`.
         var summary: String {
-            "Worker \(workers.formatted(.number)) | Bereichsgröße \(rangeSize.formatted(.number)) | Add-ons \(addOns)"
+            "Worker \(workers.formatted(.number)) | Paketgröße \(rangeSize.formatted(.number)) | Add-ons \(addOns)"
         }
 
         /// Auswahl als lesbarer Text, z. B. `1–500, 1.001–2.000`.

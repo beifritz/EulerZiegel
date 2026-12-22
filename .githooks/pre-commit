@@ -1,0 +1,8 @@
+#!/bin/sh
+# Prüft vor dem Commit, ob die Diagramm-SVGs aktuell sind und alle Knoten eine Rolle haben.
+# Aktivieren je Klon: git config core.hooksPath .githooks
+git diff --cached --name-only | grep -q '^docs/diagramme/' || exit 0
+root=$(git rev-parse --show-toplevel)
+"$root/docs/diagramme/rendern.sh" -c >/dev/null && exit 0
+echo "Diagramme nicht aktuell: docs/diagramme/rendern.sh ausführen und die SVGs mit stagen." >&2
+exit 1

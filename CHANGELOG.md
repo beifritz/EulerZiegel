@@ -2,13 +2,208 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
+## [Unreleased]
+
+## [0.20.1] - 2026-12-22
+
+- [VI] Anwendung 0.20.1 (Build 29), Core 0.16.0 (Build 21) unverändert. Patch mit Anzeigeänderung in „Reihen“.
+- [VI] GUI: „Reihen“ zeigt die Untergrenze der kleinsten Kante als eigene Spalte „Kleinste Kante ab“; der Reihenname bleibt die Kennung.
+
+## [0.20.0] - 2026-12-22
+
+- [VI] Anwendung 0.20.0 (Build 28), Core 0.16.0 (Build 21). Meilenstein M2 „Dauerlauf“ abgeschlossen: Dauertest-Skript bestanden (Pause, zwei `kill -9`, Neustart), Ruhezustand von [VI] in der GUI geprüft (Reihe 10, Brute Force SidePairs: zwei unterbrochene Läufe und ein Stop, Fortsetzungen ohne Überlappung, offen nur die beim Stop laufenden Pakete). 574 Tests grün.
+- [VI] Projektnotizen: Idee „GUI in Paketen denken, Ablage mit fester Paketgröße“ in den Ideen-Eingang aufgenommen. Kommentare im Bereichseditor nennen „Paketgröße“ statt „Bereichsgröße“.
+- [VI] Forschungslog: doppelten Eintrag „Brute Force bis Kante 1.000.000 auf dem iMac14,2“ entfernt.
+- [CA] Experiment Dauerlauf: `docs/Experimente/Dauerlauf/dauertest.sh` prüft Pause, zwei `kill -9` mit Neustart und den Abschluss eines CLI-Laufs mit Ablage gegen einen Kontrolllauf (Kanten, Lücken, Überlappung, Funde, Laufstatus). Auf dem M1 Pro bestanden (400.000 Kanten, 138 Funde, 1:52 min).
+- [CA] CLI: `kill -USR1 <pid>` pausiert einen Such- oder Prüflauf, `kill -USR2 <pid>` setzt fort; „Pause angefordert“, „Pausiert“ und „Fortgesetzt“ stehen je als Zeile auf stderr, die Prozesskennung beim Start. Die CLI rechnet damit immer mit `RunControl` und im Liefertakt.
+- [VI] Projektnotizen: Ideen „Paketraster“ und „Ziegel/s je Suchweg“ in den Ideen-Eingang aufgenommen.
+- [VI] GUI: Die Paketansicht zeigt je Worker einen festen Platz, freie Plätze bleiben als „frei“ sichtbar (z. B. Nachläufer vor einer Pause). Ein Paket behält seinen Platz, die Ansichten hängen am Platz statt am Paket. Die Aktivitätsanzeige liest den Core alle 0,5 s statt alle 0,1 s (Scan) bzw. 0,2 s (Prüflauf). Zustand, Prozent, Restzeit und Paketzähler reservieren ihre Breite, damit wechselnde Textlängen den Balken nicht verschieben.
+- [CA] Tests: `manipulate` wartet wie `SQLiteStore` bis 5 s auf Sperren anderer Verbindungen; im parallelen Lauf scheiterte `StoredScanTests/check()` sonst gelegentlich mit „database is locked“.
+- [CA] Core: Die Dauer aktiver Pakete (`Progress.Snapshot.activeDurations`) zählt bestätigte Pausen nicht mehr mit. Im Liefertakt reicht ein Paket über eine Pause; seine Dauer misst jetzt eine Laufuhr ohne Pausen (`RunControl.elapsed`) statt der Wanduhr.
+- [CA] GUI: „offen n Kanten“ blieb nach dem Lauf manchmal stehen. Storage übergibt ein Ergebnis zuerst dem Schreibpuffer und meldet es dann als berechnet; eine frühere Sicherung lief so in die Untergrenze 0. `SaveStatus` summiert berechnete und gesicherte Kanten jetzt getrennt, „offen“ ist die Differenz. Die Reihenfolge in Storage bleibt, damit nach Stop alles Empfangene gesichert ist.
+- [VI] GUI: Die Aktivitätsanzeige zeigt oben Zustand (Läuft, Pause angefordert, Pausiert, Vorbereitung, Beendet, Bereit), Fortschritt mit Restzeit, Ziegel, mit Ablage „gesichert hh:mm:ss · offen n Kanten“ sowie Paketpunkte und aktive Pakete. Phasen, Tripel, Filterzähler, Kanten/s und Laufzeitanalyse liegen unter „Details“ (Zustand bleibt über Läufe erhalten). Scan und Prüfung werten dafür `saved` des Schreibpuffers aus (`SaveStatus`).
+- [CA] CLI: Die Fortschrittszeile auf stderr überschreibt sich im Terminal an Ort und Stelle (Wagenrücklauf und ANSI „Zeile löschen“) und wird auf die Fensterbreite gekürzt; jede andere Ausgabe schließt sie zuvor ab. Umgeleitet bleibt es bei einer Zeile je Meldung. Gilt für Such- und Prüflauf; der Endblock bleibt die Zusammenfassung.
+- [CA] Storage/GUI: Läufe, die nach Absturz oder `kill -9` als `running` stehen bleiben, erscheinen als „unerwartet beendet“ (↯, `SearchRunStatus.interrupted`, nur gelesen). Erkennung über eine `flock`-Sperrdatei je Lauf in `<Ablage>-runs/` (`RunLock`): `begin` sperrt vor dem Eintrag, `finish` gibt frei, bei Prozessende gibt das System die Sperre frei. So zählt auch ein Lauf eines anderen Prozesses (CLI neben der App) als laufend; Schema unverändert. Gewählt statt eines Lebenszeichens in SQL (Schemaänderung, verzögert) und statt einer prozesslokalen Liste (falsch bei parallelem CLI-Lauf). Neue `RunLockTests`.
+- [CA] Storage: Scheiterte `SQLiteStore.init` nach dem Öffnen (fremde Datei, alte Schemaversion, widersprüchlicher Bestand), schloss es die Verbindung und `deinit` ein zweites Mal. Das führte im Testlauf zu `os_unfair_lock is corrupt` in `sqlite3Close`; jetzt schließt nur `deinit`. Backlog-Eintrag zu diesem Absturz entfernt.
+- [CA] GUI und CLI: Während eines Such- oder Prüflaufs verhindert eine `ProcessInfo`-Aktivität (`userInitiated`, `idleSystemSleepDisabled`) den Ruhezustand bei Untätigkeit und App Nap; der Bildschirm darf ausgehen. In der GUI hält `RunActivity` die Aktivität, solange `isScanning` bzw. `isRunning` gilt. Geprüft mit `pmset -g assertions` während eines CLI-Laufs.
+- [CA] Core: Im Liefertakt läuft der Fortschritts-Hook des Suchwegs wieder. `EulerCore.Progress` rechnet Meldungen eines Teilbereichs über `Configuration.package(containing:)` auf das Paket um; ein Bereich über eine Paketgrenze zählt wie bisher selbst. Die Anzeige bewegt sich so auch innerhalb einer langen Kante. Neue Tests `partialProgress` und `hookInsidePackage`, `sameBricks` mit Fortschritt. 571 Tests grün.
+- [VI] Glossar: Partner, Block (Siebblock), Teilstück sowie berechnet/gesichert ergänzt; Bestandsbereich an den Schreibpuffer angepasst. Diagramm Hooks: Der Brute-Force-Hook `partner` gilt je b-Kandidat.
+- [VI] Storage: Such- und Prüfläufe mit Ablage melden Ergebnisse sofort als berechnet (`computed`) und sichern sie über den gemeinsamen `WriteBuffer` (Frist 10 s, Obergrenze 256, bei bestätigter Pause, am Ende; nach Stop oder Fehler alles Empfangene). `saved` meldet die gesicherten Bereiche. Der Puffer vereinigt nur Teilstücke desselben Pakets, ein Bereich bleibt höchstens ein Paket groß. Ein Schreibfehler in der Pause setzt den Lauf fort, damit er als fehlgeschlagen endet statt zu hängen. Core: `Batch.joined(with:)` und `Configuration.package(containing:)`. Neue `WriteBufferTests`; Speicher-Suites mit Zeitlimit 1 min. 569 Tests grün.
+- [VI] Doku: Diagramm-SVGs bleiben neben der `.mmd` und gelten in git als erzeugt (`.gitattributes`: kein Textdiff, bei Konflikt neu rendern). Ein versionierter Pre-commit-Hook (`.githooks/pre-commit`) prüft gestagte Diagrammänderungen mit `rendern.sh -c`. Die App übernimmt die Diagramme später per Build-Schritt.
+- [VI] Doku: Diagramme weisen ihren Knoten die Rollen selbst zu, statt global über Knoten-IDs in `legend.mmd`. Die Legende enthält je Diagramm nur genutzte Rollen, Rauten gelten ohne Rolle als Entscheidung. `rendern.sh -c` meldet Knoten ohne Rolle. Doppelte Farbangaben aus `mermaid.css` entfernt. Rollen der bisher grauen Knoten [CA].
+- [VI] Doku: Diagramme werden mit `docs/diagramme/rendern.sh` als SVG gerendert und in git geführt. Legende, Stil und Konfiguration gelten gemeinsam für alle Diagramme. Das Skript rendert nur Veraltetes (Hash der Eingaben in der SVG) und prüft mit `-c` vor dem Merge nach `main`.
+- [VI] Experiment iMac14,2 durchgeführt und die Laufdaten in die lokale Dev-Ablage übernommen. Acht benannte Nachprüfungen vergleichen Gauß und Brute Force mit der Euklid-Reihe bis Kante 1.000.000. Die historischen Varianten laufen ohne `lowerBound`, drei Vergleichsläufe mit `--tune`. Die Transportkopie der Ablage bleibt lokal unter `Daten/`.
+- [VI] Core: Mit `RunControl` liefert der `RangeExecutor` Pakete in Teilstücken im Liefertakt (`Configuration.tick`, Standard 1 s, kein Teil des Suchvertrags). Aufrufe wachsen ab einer Kante, bis einer ein Viertel Takt dauert, weil einzelne Kantenaufrufe bei Euklid bis 1.257-mal und bei Gauß bis 27-mal teurer sind. Eine Pause greift nach dem laufenden Teilstück. Ohne Steuerung bleibt es bei einem Batch je Paket. Neue Tests in `DeliveryTickTests`. `repeatedPause` nutzt 60 s Takt, damit jedes Paket ein Teilstück bleibt (unter Last hing der Test sonst). Pausen-Suites haben ein Zeitlimit von 1 min. Core-Version folgt am Ende von M2.
+- [VI] M2 festgelegt: Arbeit direkt auf `develop`, Versionen am Ende. Liefertakt als `tick` in `RangeConfiguration` (Standard 1 s), nur mit `RunControl` aktiv. Der Puffer vereinigt Bereiche. Die SQL-Optionen kommen in den Backlog Storage. Ein Dauertest-Skript prüft Pause, Abbruch und Neustart.
+- [VI] README: Bedienung von CLI und GUI gestrafft (601 → 345 Zeilen). Die CLI hat eine Optionstabelle, die vollständige Liste zeigt `--help`. Die GUI hat je Ansicht einen Absatz. Fortschrittsmeldung, Abstimmung, Kalibrierung und Laufzeitanalyse stehen unverändert in `docs/Fortschritt.md`, das jetzt im Doku-Kanon steht.
+- [VI] Glossar: Oberbegriff „Lauftyp“ mit Suchlauf, Prüflauf und Nachprüfung. „Nachprüfung“ ersetzt „Recheck“ in Texten, `--recheck` und der Bezeichner `recheck` bleiben. „Laufart“ in Entwurf, Architekturcheck und Notizen ersetzt.
+- [VI] AGENTS.md: Abschnitt „Begriffe und Glossar“. Agenten weisen [VI] auf falsch oder missverständlich verwendete Begriffe hin und nennen den Glossarbegriff.
+
+## [0.19.0] - 2026-12-20
+
+- [VI] Anwendung 0.19.0 (Build 27), Core 0.15.0 (Build 20). Meilenstein M1 „Bestand klären“ abgeschlossen.
+- [CA] Sichtung M1: Kein Code war außerhalb seiner Deklaration unbenutzt. `Brick.multiples` bleibt öffentlich für die geplante Ablage skalierter Ziegel. Die Laufreihenfolge der GUI bleibt in Swift (`reversed()` statt SQL-`DESC`).
+- [VI] Sichtbare Begriffe vereinheitlicht: `rangeSize` heißt in GUI, CLI und README „Paketgröße“, der Fortschritt zählt „Pakete“, die GUI spricht von der „Ablage“ statt „Datenbank“ (Dateibefehle ausgenommen), „Prüfbereich“ wird zu „Bereich“. Das Glossar ergänzt Paketgröße, Bestand, Kalibrierung, Ablage und die Kurzform „Reihe“. Die Core-Fehlermeldung „Workerzahl und Bereichsgröße …“ bleibt bis zur nächsten Core-Version.
+- [VI] README gestrafft (832 → 601 Zeilen): Profilformat nach `docs/Profilformat.md`, Suchwege, Vertrag des Core und asynchrone Schnittstelle nach `docs/CoreSchnittstelle.md`. Inhalt unverändert übernommen, Links angepasst, beide Dateien im Doku-Kanon von `AGENTS.md`.
+- [VI] `ScanView.swift` geteilt: Die mit `CheckForm` gemeinsamen Felder liegen in `Shared/RunSettingsFields.swift`, der Profileditor in `Scan/ProfileEditor.swift`. Code unverändert verschoben. `ProfileExport` (7 Zeilen) bleibt bei `ScanView`, eine eigene Datei lohnt nicht.
+- [VI] GUI-Dateien nach Fachlichkeit in `Scan`, `Check`, `Store` und `Shared` gegliedert. Testtarget-Ausnahmen und `build.sh` des Workerzeit-Versuchs angepasst, 553 Tests grün.
+- CLI: Die Fußzeile mit `--store` liest Ziegel- und Bereichszahl aus der Reihenübersicht in SQL, statt alle Ziegel und Bereiche der Reihe zu laden.
+- Experiment workerzeit-pause nach `develop` übernommen. Produktivcode unverändert, 553 Tests grün.
+- [VI] Reihenfolge M1 → M2 → M3 → Lange Läufe festgelegt. M3 erweitert nur um a-Bereiche, die Erweiterung einer kleineren `minEdge` bleibt offen. Bei „Sichern nach Abschluss“ entsteht der Lauf-Eintrag erst beim Speichern. Bestätigt: CLI nur mit `--store` oder ohne Ablage, „Dimensionen“ klein starten, mehrere Fenster ohne Reservierung, ANSI-Fortschrittszeile in M2.
+- [VI] Projektnotizen auf Meilensteine umgestellt: M1 Bestand klären, M2 Dauerlauf, M3 Sichern nach Abschluss. Der Backlog folgt der Quellstruktur, neue Ideen kommen zuerst in einen Ideen-Eingang. Lange Läufe und Paketzeiten stehen als Entwürfe unter `docs/Entwuerfe/`.
+- [CA] Verworfener Umfang mit Andockstelle: Reservierungen für mehrere Clients (bei Bedarf in der Berechnung fehlender Bereiche in `StoredSearch`), „Fortschritt auf Anforderung“ als eigenes Vorhaben (später als Option des Liefertakts), Entscheidungsdialog und CLI-Modus für „nach Abschluss“ (ersetzt durch das Dokumentmodell). Die ANSI-Fortschrittszeile der CLI ist Teil von M2.
+- [VI] Ergebnisablage in zwei Modi festgelegt: nach Abschluss (verwerfen, speichern, erweitern) und während des Laufs. Erweitern setzt denselben Lauf fort, Speichern übernimmt nur fehlende Bereiche, Pause schreibt im ersten Modus nichts, Beenden mit ungesichertem Lauf fragt nach. Keine künstliche Speichergrenze. Entwurf unter `docs/Entwuerfe/Ergebnisablage.md`.
+- Experiment workerzeit-pause: Zeitgesteuerten Schreibpuffer in einer Versuchsfassung von `StoredSearch` erprobt. Geschrieben wird bei Fristablauf, vollem Puffer, bestätigter Pause, Ende, Stop und Fehler. Eine Speicherfrist von 10 s senkte die Bestandsbereiche bei 1–400.000 um den Faktor 10 bis 12, ohne messbaren Laufzeitunterschied.
+- Experiment workerzeit-pause: Langen Taktvergleich mit `versuch --lang` und `lang.py` ergänzt. Fester Abschluss, Einzelkanten, 1 s und 10 s Takt unterschieden sich bei 1–400.000 um höchstens 1,4 %.
+- Experiment workerzeit-pause: Der Taktversuch unterstützt die Pausensteuerung. Jedes Teilstück wird einzeln vergeben, eine Pause greift nach dem nächsten Takt.
+- Projektplanung konsolidiert und die Entwürfe „Dimensionen“ und „Blumenstrauß“ separat verlinkt.
+- [VI] Gemeinsame Laufsteuerung mit drei Fenstern manuell geprüft. Die Bedienung funktioniert wie erwartet.
+- [VI] Den Vergleich von Task-Priorität und CPU-Zeit nach der Workerzeit und vor unabhängigen Fensterläufen eingeplant. Für den Liefertakt bleibt die aktive Laufzeit maßgeblich.
+
+## [0.18.0] - 2026-12-19
+
+- [VI] Anwendung 0.18.0 (Build 26), Core 0.15.0 (Build 20).
+- [VI] Die Kopfzeile „Core“ bündelt Scan, Prüfen, Pause, Fortsetzen und Stop
+  sowie die aktive Laufzeit. Die Bedienung bleibt auch eingeklappt erreichbar.
+- [CA] `EulerCore.forEachBatch` akzeptiert eine optionale `RunControl` je Lauf.
+  Pause sperrt neue Pakete, lässt vergebene Pakete auslaufen und wartet auf die
+  Übernahme der Ergebnisse. Fortsetzen kann die Anforderung vorzeitig aufheben.
+- [CA] Bestätigte Pausen bleiben bei Laufzeit, Durchsatz, Restzeitschätzung und
+  gespeicherter Dauer unberücksichtigt. Die CLI und das SQLite-Schema bleiben unverändert.
+
+- [VI] 27 Dateien in eigene Experimentordner überführt, die [Übersicht](docs/Experimente/README.md) ergänzt und Verweise einschließlich historischer Pfade aktualisiert.
+
+- [VI] Regelmäßige Testpflege bei größeren Änderungen und vor Meilensteinen in `AGENTS.md` festgehalten.
+- [CA] Den nur von Tests verwendeten Einstieg `RangeExecutor.batches` entfernt. Die Tests verwenden wie der Core `RangeExecutor.start`.
+- [CA] Doppelte Grenz- und Referenzprüfungen zusammengeführt. Der Worker-Test prüft zehn Pakete bei drei Workern auf vollständige Lieferung und die Parallelitätsgrenze.
+
+- [CA] Prüfpläne außerhalb des MainActors erstellen, überholte Eingaben verwerfen und die gelesene Auswahl für die automatische Abstimmung wiederverwenden.
+- [CA] Gespeicherte Scans und Prüfungen melden Fehler beim Laufabschluss zusammen mit der ursprünglichen Ursache. Ein später Stop erhält den bestätigten Erfolg.
+- [CA] SQLite-Zugriffe auf derselben Verbindung über vollständige Transaktionen und Statusänderungen hinweg gesperrt.
+
+- [VI] Für jedes Experiment einen eigenen Ordner mit allen zugehörigen Dateien unter `docs/Experimente/` festgelegt.
+
+- [CA] Architekturcheck für Scan und Prüfung dokumentiert. Risiken bei parallelen Lesezugriffen, Laufabschluss und Teillieferungen priorisiert.
+
+- [VI] Projektkontext für neue Chats und Agenten dokumentiert und als Einstieg in `AGENTS.md` verankert.
+- [VI] Vor der produktiven Integration der Workerzeit zuerst Laufsteuerung,
+  Nebenläufigkeit und Zuständigkeit für die gepufferte Ablage prüfen.
+- [CA] Im separaten SQLite-Versuch dieselben Teillieferungen sofort und
+  gebündelt gespeichert und alle entstandenen Bereiche mit Gauß geprüft.
+- [CA] Workerzeit im separaten Versuch mit ScanViewModel und temporärer
+  SQLite-Ablage geprüft, einschließlich Stop, Wiederaufnahme, Schreibfehler,
+  langsamer Übergabe und Unterbrechung einer Prüfung.
+- [VI] Separater Versuch zur Workerzeit bei Brute Force mit externem Takt,
+  vollständigen Teilbereichen und Kontrolle der Wiederaufnahme.
+- [CA] Reproduzierbarer Release-Versuch zur Paketzeit beider Brute-Force-Wege
+  mit vier und zehn Workern. Die Messung läuft separat von der Automatik.
+
+## [0.17.1] - 2026-12-19
+
+- [CA] Anwendung 0.17.1 (Build 25), Core 0.14.0 (Build 19) unverändert.
+- [VI] In Scan und Prüfung lässt sich die Zielzeit je Paket mit einem Regler
+  in 5-Sekunden-Schritten von 10 bis 60 Sekunden wählen.
+
+## [0.17.0] - 2026-12-19
+
+- [CA] Anwendung 0.17.0 (Build 24), Core 0.14.0 (Build 19).
+- [VI] Laufzeitanalyse in GUI und CLI für Scan und Prüfung mit aktivem
+  Fortschritt. Der Beobachtungsmodus schätzt die Restzeit und empfiehlt
+  eine Paketgröße für dieselbe Auswahl, ohne die Ausführung zu ändern.
+- [CA] Der Core fasst vorhandene Paketzeiten je Lauf zusammen. Ab dem
+  zweiten Messwert vergleicht er Vorhersage und tatsächliche Laufzeit
+  unter Berücksichtigung der Paketlänge. Keine zusätzlichen Zeitabfragen.
+
+## [0.16.0] - 2026-12-19
+
+- [CA] Anwendung 0.16.0 (Build 23), Core 0.13.0 (Build 18).
+- [VI] Alle Suchwege melden auch bei weniger als 256 äußeren Schritten
+  Zwischenstände. Beide Brute-Force-Wege nutzen bei bis zu 16 Schritten
+  zusätzlich die b-Position. Das gemeinsame Budget bleibt bei höchstens
+  256 Zwischenständen je Paket plus Abschluss. Keine Uhr im Suchpfad.
+- [CA] Beim Lesen des Fortschritts zählen abgeschlossene Pakete ganzzahlig.
+  So ergibt ein vollständiger Lauf trotz Rundung der Zwischenstände exakt 100 %.
+- [CA] Abbruchkontrollen bleiben unabhängig vom Meldeabstand. Tripel und
+  Filterstatistik werden weiterhin je Paket ausgewertet.
+
+## [0.15.0] - 2026-12-19
+
+- [CA] Anwendung 0.15.0 (Build 22), Core 0.12.0 (Build 17) unverändert.
+- [VI] Scan und Prüfung teilen die optionale Kalibrierung je App-Sitzung.
+  Die Zielzeit von 10 bis 60 Sekunden gilt je Paket. Proben schreiben keine
+  Ergebnisse und ändern keinen Prüfstand.
+- [CA] Die Automatik in GUI und CLI begrenzt Brute-Force-Pakete abhängig
+  von Build und höchster ausgewählter Kante bis hinunter zu einer Kante.
+
+## [0.14.1] - 2026-12-19
+
+- [CA] Anwendung 0.14.1 (Build 21), Core 0.12.0 (Build 17) unverändert.
+- [VI] Offene Bereiche lassen sich vom Start oder Ende abzählen. „Ganzer Abschnitt“
+  erfasst verstreute Reste ohne Änderung der gespeicherten Grenzen und Prüfhistorie.
+- [VI] Bei ausgeschalteter Wiederholungsprüfung überspringen „Anzahl“ und
+  Schrittregler bereits bestandene Bereiche des gewählten Prüfers. Der Schalter
+  aktualisiert Anzahl und Prüfplan gemeinsam, ohne die Grenzen zu verschieben.
+- [VI] Die Seitenleiste zeigt laufende Scans und Prüfungen und führt per Klick zurück.
+  Die Prüfauswahl nutzt die Kartenbreite für Regler und Eingaben.
+- [VI] Der Bestand zeigt bestandene, abweichende und offene Bereiche mit offenem
+  Anteil sowie die Zahl der Bereichsprüfungen insgesamt und je Bereich.
+
+## [0.14.0] - 2026-12-19
+
+- [VI] Anwendung 0.14.0 (Build 20), Core 0.12.0 (Build 17) unverändert.
+- [VI] Scan und Prüfung teilen sich die dreigeteilte Scan-Ansicht. „Prüfen…“ unter
+  „Reihen“ wählt die Reihe aus. Der Start erfolgt im Prüfmodus neben dem Prüfplan.
+- [VI] Alle Fenster teilen Prüfauftrag, Ergebnisse und Laufsperre. Navigation, Modus
+  und Bereichshöhen bleiben je Fenster erhalten. Ein anderes Fenster kann den Lauf
+  beobachten und stoppen. Ein Seitenwechsel oder Fensterschluss unterbricht ihn nicht.
+- [CA] Eine neue Reihe erhält eine eigene Kopie des Scan-Profils. Änderungen der
+  Bereichsnummerierung setzen die Prüfauswahl zurück. Ein Datenbankwechsel
+  verwirft den bisherigen Prüfauftrag.
+
+## [0.13.0] - 2026-12-18
+
+- [VI] Anwendung 0.13.0 (Build 19), Core 0.12.0 (Build 17).
+- [VI] Die GUI teilt aktive Pakete in fertige und noch in Arbeit befindliche Pakete auf.
+- [CA] Die CLI beendet die Fortschrittsausgabe bei Erfolg, Stop und Fehler einheitlich.
+  Die GUI übernimmt Zeit und letzten Arbeitsstand einmal je Scan.
+- [VI] In Scan und Prüfung drehen sich die Kreispfeile der aktiven Phase auch
+  ohne neue Fortschrittsmeldungen, sofern „Bewegung reduzieren“ ausgeschaltet ist.
+- [CA] Scan und Prüfung leiten Stop über `EulerCore.forEachBatch` direkt an den
+  Rechentask weiter, auch wenn GUI, CLI oder Ablage gerade ein Ergebnis übernehmen.
+- [CA] Brute Force prüft Stop auch in den inneren Partnerschleifen. Der
+  RangeExecutor überspringt bei Abbruch noch nicht gestartete Pakete.
+- [CA] Die Paketlaufzeit stoppt beim ersten Erreichen von 100 %. Die GUI rundet
+  laufende Pakete nicht vorzeitig auf 100 % auf.
+- [VI] GUI und CLI stimmen die Paketgröße ohne 99er-Ziel ab. Die Automatik
+  zielt auf vier Pakete je aktivem Kern mit höchstens 100.000 Kanten je Paket.
+- [CA] Core liefert die Fortschrittswerte aktiver Pakete im Snapshot. Scan und Prüfung
+  zeigen eine breitenabhängige Kreisreihe und bei mehreren Paketen einzelne Balken
+  mit Laufzeit im flexiblen Raster. Beim Verkleinern schließen hintere Pakete
+  die Lücken. Die GUI zeigt den mittleren Durchsatz und gruppiert Stop und Gesamtlaufzeit in der Kopfzeile.
+  Die CLI ergänzt den Scanfortschritt im Terminal um einen Gesamtbalken.
+
+## [0.12.1] - 2026-12-18
+
+- [VI] Anwendung 0.12.1 (Build 18), Core 0.11.0 (Build 16) unverändert.
+- [VI] Entscheidung: `gaussian/direct` bleibt Standard für Gauß;
+  `gaussian/side-pairs` bleibt als Vergleichsweg erhalten.
+- [CA] Tests: `StoredScanTests/stop()` wartet bis zu 60 s statt 5 s auf den ersten
+  abgelegten Bereich und meldet ein Ausbleiben gesondert. Unter Last im Gesamtlauf lief
+  die kurze Frist ab, bevor ein Bereich in SQLite stand.
+- [CA] CLI: Kompakte Fortschrittszeile, z. B. `Suche 38 % | Bereiche 21/60 | Ziegel 959 | 3,009s`.
+  Die doppelte Laufzeit und der Phasenanteil entfallen in der laufenden Zeile; die Zeile
+  „Dauer“ im Endblock nennt dafür einmal Dauer und Anteil der Vorbereitung.
+- [CA] Doku: `docs/ProjectNotes.md` aufgeräumt. MariaDB steht unter „Zurückgestellt“,
+  das Zielbild nennt SQLite als aktuelle Ablage; Befund zu Signposts ergänzt
+  (Standardkonto ohne Lesezugriff auf den Log-Speicher).
+
 ## [0.12.0] - 2026-12-18
 
 - [VI] Anwendung 0.12.0 (Build 17), Core 0.11.0 (Build 16).
 - [CA] Core: Das Fortschritts-Add-on begrenzt alle Suchwege auf höchstens
   256 Zwischenmeldungen je Arbeitspaket plus Abschluss. Die Sonderregel
   in Euklid SidePairs entfällt. Der Abbruch wird weiter alle 256 Schritte
-  geprüft. Messungen unter `docs/Experimente/EuclidFortschritt.md`.
+  geprüft. Messungen unter `docs/Experimente/EuclidFortschritt/README.md`.
 
 ## [0.11.0] - 2026-12-17
 
@@ -120,7 +315,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 - Die Untersuchung zur dynamischen Unterkante dokumentiert sichere Grenzen je
   Partnerparität und zählt entfallende Brute-Force-Kandidaten außerhalb des Core.
 
-- Die Auswertung `docs/Experimente/legpair-flaechen.py` bestimmt die drei
+- Die Auswertung `docs/Experimente/LegPairFlaechen/legpair-flaechen.py` bestimmt die drei
   Flächenpaare je gespeichertem Ziegel, ihre Grundformen und Skalierungsfaktoren
   außerhalb der Suche. Der Tripelzähler bleibt unverändert.
 
@@ -254,7 +449,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   Prüfergebnisse und Abweichungen unabhängig vom produktiven Speicherzugriff.
 
 - Coverage der 429 Unit-Tests mit 144 CLI-Aufrufen verglichen. Vier interne Stellen
-  mit ausschließlich Testaufrufern identifiziert. [Befund und Skript](docs/Experimente/CoverageZweige.md)
+  mit ausschließlich Testaufrufern identifiziert. [Befund und Skript](docs/Experimente/CoverageZweige/README.md)
   dokumentieren die Abgrenzung zu GUI, öffentlicher API und Fehlerpfaden.
 
 - Die Suchwege beschreiben ihre Filterzähler über `BrickSearchPath.filterGroups`.
@@ -282,7 +477,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   `Brick.gaussianFaceGenerators`, `GaussianPrimePower` und die `GaussInt`-Teile
   `conjugate`, `norm`, `legPair(scale:)`, `dividedExactly`, `generator(of:)`,
   `primeFactors()` liegen in `Tests/UnitTests/GaussianAnalysis.swift`; im Core bleiben
-  Produkt, Quadrat und `isPrimitiveGenerator`. `docs/Experimente/GaussAuswertung.swift`
+  Produkt, Quadrat und `isPrimitiveGenerator`. `docs/Experimente/Gauss/GaussAuswertung.swift`
   bindet die Datei beim Bau ein.
 
 - `BrickSearchConfiguration` und `Brick(a:b:c:)` prüfen die Kantengrenzen [VI].
@@ -626,7 +821,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   SidePairs und Gauß direkt aufgeteilt. Der Diagrammindex verlinkt alle fünf Ansichten.
 
 - Identität, Bereichsabdeckung und Wiederaufnahme: Ergebnisse aus dem pausierten
-  `experiment/datenspeicherung` in `docs/Experimente/DatenspeicherungStand.md`
+  `experiment/datenspeicherung` in `docs/Experimente/Datenspeicherung/README.md`
   zusammengefasst. Entscheidung [VI]: erster Umsetzungsschritt ist eine
   öffentliche Bereichsauswahl im Core bei fester globaler Untergrenze.
 
@@ -638,7 +833,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   langsamen Build auf dem Stack), die der Optimierer je Build unterschiedlich
   wählt; kein Ausrichtungseffekt. `@inline(__always)`/`@inline(never)` an
   `SidePairTable.init` ändern das Niveau nicht (Experiment verworfen).
-  Auswertung in `docs/Experimente/EuclidSidePairsLaufzeitniveaus.md`.
+  Auswertung in `docs/Experimente/EuclidSidePairsLaufzeitniveaus/README.md`.
 
 - `docs/ProjectNotes.md` neu gegliedert [VI]: oben „Nächstes“ (nummeriert),
   dann Backlog nach Themen (GUI, CLI und Ausgabe, Core und Performance, Daten und
@@ -784,7 +979,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   Messbedingungen; neue Baseline setzt [VI].
 
 - `experiment/addon-modules`, Vorarbeit und Schritt 1: Kennzahlen und „Kandidat“
-  je Suchweg in `docs/Experimente/AddonModulesAuswertung.md`;
+  je Suchweg in `docs/Experimente/AddonModules/README.md`;
   `Sources/Configuration/AddOnCatalog.swift` beschreibt alle Add-ons einmal.
   CLI-Einlesen, `--help`, Einstellungsübersicht und GUI-Abschnitte leiten sich
   daraus ab; Profilformat und Ausgaben unverändert, Core unberührt. Tests
@@ -832,7 +1027,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 - Plan für `experiment/gauss-filter` und die Lernübung `experiment/addon-modules`
   in `docs/ProjectNotes.md` unter „Nächstes“ festgehalten [VI].
 
-- Experiment-Skripte `docs/Experimente/GaussAuswertung.swift` und `GaussMessung.swift`
+- Experiment-Skripte `docs/Experimente/Gauss/GaussAuswertung.swift` und `GaussMessung.swift`
   von `.swift.txt` nach `.swift` umbenannt [VI] und aus dem CLI-Target ausgenommen;
   Verweise angepasst.
 
@@ -851,7 +1046,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   Schemas grün (233 Core-Tests, Performance-Tests: Gauß direkt 0,316 s gegenüber
   Gauß-Seitenpaaren 0,369 s).
 
-- Lernbeispiel `docs/Experimente/CapabilityLesson.swift` [VI]: Fähigkeiten je
+- Lernbeispiel `docs/Experimente/ProtocolLesson/CapabilityLesson.swift` [VI]: Fähigkeiten je
   Suchweg als Protokolle (`CountsTriplets`, `UsesSidePairTable`, `AcceptsFilters`);
   Tabelle aus Konformitäten, Compiler-Fehler bei Reservierung für Wege ohne
   Seitenpaartabelle. Aus dem CLI-Target ausgenommen; in ProjectNotes als Variante
@@ -865,10 +1060,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   1…10 Mio./1 Worker 8,83 → 7,79 s, Speicherspitze 98 → 41 MB;
   100 Mio./100 Worker 16,57 → 14,04 s, 842 → 318 MB. Performance-Test 1…600.000
   0,369 → 0,316 s; neue Tests `testGaussianDirect`/`…AddOns`, Baselines setzt [VI].
-  Auswertung in `docs/Experimente/GaussDirektAuswertung.md`.
+  Auswertung in `docs/Experimente/GaussDirekt/README.md`.
 
 - Experiment `experiment/addons` nach `develop` übernommen [VI]. Kernpunkte
-  (Details in den folgenden Einträgen und `docs/Experimente/AddonsAuswertung.md`):
+  (Details in den folgenden Einträgen und `docs/Experimente/Addons/README.md`):
   - Add-ons über `SearchHooks` in allen fünf Suchwegen; `NoHooks` ergibt die
     Grundfunktion, `RuntimeHooks` die Add-ons mit Laufzeitschaltern,
     `FilterCountingHooks` die Brute-Force-Filterstatistik.
@@ -883,7 +1078,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
     der innersten Schleife braucht jedes Add-on einen eigenen Typ, schon eine
     Laufzeitprüfung je Kandidat kostete bis zu 50 %.
 
-- Lernbeispiel `docs/Experimente/ProtocolLesson.swift` [VI]: Protokolle für Add-ons,
+- Lernbeispiel `docs/Experimente/ProtocolLesson/ProtocolLesson.swift` [VI]: Protokolle für Add-ons,
   Filter und Suchwege, vereinfacht nach EulerZiegel; aus dem CLI-Target
   ausgenommen. Messung n = 6.000: generisch ~0,026 s, `any` mit zur Laufzeit
   gewähltem Filter ~0,047 s; wird der konkrete Typ direkt übergeben, optimiert
@@ -938,7 +1133,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   Vergleich develop (Worktree, zwei Läufe) gegen `experiment/addons`, Release,
   10 Iterationen: Grundfunktion und Add-ons an innerhalb der Streuung gleich
   (z. B. Gauß/SidePairs 0,372 / 0,374 / 0,372 s, BF/SidePairs 0,319 / 0,318 /
-  0,317 s); Filterstatistik 0,760 s. Tabelle in `docs/Experimente/AddonsAuswertung.md`.
+  0,317 s); Filterstatistik 0,760 s. Tabelle in `docs/Experimente/Addons/README.md`.
 - Brute-Force-Performance-Tests auf 1…30.000 (492 Ziegel) angehoben, da 1…20.000
   zu stark schwankte [VI]; Baselines neu gesetzt. develop (lokal gleiche Grenze)
   gegen Experiment: BF/Direkt 1,259 / 1,256 s, BF/SidePairs 0,714 / 0,715 s,
@@ -999,7 +1194,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   alle an 8,68 s, `RuntimeHooks` ohne Add-on 8,74 s, nur Abbruch 8,75 s, nur
   Fortschritt 8,73 s, nur Tripelzahl 8,84 s, nur Reservierung 8,57 s.
   Unterschiede ≤ ~2 %; keine messbaren Kosten der Hooks. Alle Varianten liefern
-  dieselben 180.953 Ziegel. Auswertung in `docs/Experimente/AddonsAuswertung.md`.
+  dieselben 180.953 Ziegel. Auswertung in `docs/Experimente/Addons/README.md`.
 
 - Seitenpaare als `LegPair` weitergeben: `SidePairCollector.addPair(_:)` erhält das
   Paar statt `high`/`low`, neu ist `Brick(uncheckedPair:c:)`. Euklid-, Gauß- und
@@ -1036,7 +1231,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   Das Speicherexperiment ist dafür auf `experiment/datenspeicherung` pausiert.
 
 - Gauß-Suche einmalig gegen Euklid/SidePairs eingeordnet
-  (`docs/Experimente/GaussMessung.swift.txt`, Core-Quellen mit `swiftc -O`, nicht
+  (`docs/Experimente/Gauss/GaussMessung.swift`, Core-Quellen mit `swiftc -O`, nicht
   der Xcode-Release-Build; Stand `71631a2`, Swift 6.4.2, M1 Pro, 16 GB). Ein Worker,
   ein Bereich, Tripelzählung aus, Median aus drei Messungen nach Aufwärmlauf;
   Euklid einschließlich Vorbereitung der primitiven Paare.
@@ -1069,7 +1264,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
   der Hypotenuse, `primeFactors()` zerlegt `w` in Gaußsche Primzahlen bis auf eine
   Einheit; `Brick.faceGenerators` (intern, `FaceGenerator`) liefert alle drei
   Flächen. Tests rekonstruieren Flächen und Erzeuger für alle Ziegel bis 1000.
-  Erste Auswertung (`docs/Experimente/GaussAuswertung.md`, Beobachtungen):
+  Erste Auswertung (`docs/Experimente/Gauss/README.md`, Beobachtungen):
   bis 1 Mio. 242 primitive Ziegel mit 726 Flächen, aber nur 459 verschiedenen
   Erzeugern (`22+17i` 14×); nur 76 Flächen primitiv. Abweichungen gegenüber allen
   primitiven Paaren beim Primzahlanteil sind wegen deutlich kleinerer Erzeuger-

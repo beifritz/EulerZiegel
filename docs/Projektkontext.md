@@ -1,0 +1,123 @@
+# EulerZiegel – Kontext für neue Chats und Agenten
+
+Diese Übergabe fasst die Gründe hinter den Entwurfsentscheidungen aus dem
+Projektgespräch bis zum 19.12.2026 zusammen. Sie ist kein Chatarchiv. Für
+den aktuellen Auftrag gilt der erste offene [Meilenstein](ProjectNotes.md#meilensteine), für die
+Arbeitsweise [AGENTS.md](../AGENTS.md). Den tatsächlich ausgelieferten Stand
+zeigen [Changelog](../CHANGELOG.md) und Git. Ein Versuch unter
+`docs/Experimente/` kann auf `develop` liegen, ohne Teil der App zu sein.
+
+## Wie [VI] [VI] das Projekt nutzt
+
+EulerZiegel ist ein Lern- und Forschungsprojekt. [VI] möchte verstehen,
+warum etwas funktioniert. Ein konkretes Zahlenbeispiel oder ein kleiner
+Vergleichslauf ist dafür oft hilfreicher als eine große Abstraktion.
+Er probiert die GUI selbst aus, auch in Debug und mit ungewöhnlichen
+Kombinationen wie einem Paket für zehn Worker oder 42 Workern auf zehn
+Kernen. Solche Fälle zeigen, wo Anzeige und tatsächliche Arbeit auseinanderfallen.
+
+Der [Architekturcheck](Architekturcheck.md) beschreibt die Zuständigkeiten
+für Laufsteuerung und Ablage vor der Integration der Workerzeit.
+Für strukturelle Änderungen gilt die Abstimmung aus
+AGENTS.md. Eine Nebenfrage oder eine Idee im Gespräch ist noch kein Bauauftrag.
+
+## Was als Ergebnis zählt
+
+Verschiedene Suchwege sollen für denselben Suchvertrag dieselben primitiven
+Euler-Ziegel liefern. Paketgrößen und Workerzahlen dürfen das Ergebnis nicht
+verändern. Auch ein vollständig durchsuchter Bereich **ohne Treffer** ist
+wertvoll. Aus der Ziegelliste allein lässt sich keine Abdeckung ableiten.
+
+Der Scan zerlegt die ausgewählten a-Kanten in zusammenhängende Pakete.
+Bei einem gespeicherten Scan bestimmt die bestätigte Abdeckung die Lücken.
+Die Prüfung richtet sich nach den gespeicherten Bereichsgrenzen. Ein Prüfer
+darf einen Bereich intern in kleinere Pakete zerlegen. Erst wenn er alle
+Teile hat, kann er den gesamten Bereich mit dem Bestand vergleichen.
+Ein erneuter Lauf mit demselben Verfahren prüft die Reproduzierbarkeit.
+Ein unabhängig implementierter Suchweg kann zusätzlich Fehler aufdecken,
+die bei jeder Wiederholung desselben Verfahrens unbemerkt bleiben.
+
+Deshalb arbeitet der Prüfeditor mit Bereichsnummern und kennt die offenen
+Bereiche des gewählten Prüfers. Beim Einsammeln verstreuter Reste bedeutet
+„zusammenfassen“ zunächst eine gemeinsame Auswahl. Historische Grenzen und
+Prüfergebnisse dürfen dabei nicht verloren gehen.
+
+## Warum das Cockpit möglichst wenig rechnen soll
+
+Bei Euklid SidePairs beobachtete [VI] für denselben Auftrag rund 9,5 s
+ohne und 43 s mit Fortschritt. Das war der Anlass, Rückmeldungen zu begrenzen.
+Diese historischen Zahlen beschreiben den damaligen Fehler. Aktuelle Messungen
+stehen im [Forschungslog](Forschungslog.md).
+
+Arbeit lokal zählen, Zwischenstände sparsam veröffentlichen, beim Lesen
+auswerten. Keine Uhrabfrage pro Kandidat. Der Abbruchtakt und der Meldetakt
+haben verschiedene Aufgaben. Eine gemeinsame starre Schranke ließ kleine
+Pakete lange bei 0 % stehen. Bei Brute Force kann sogar eine einzelne
+a-Kante lange dauern. Deshalb nutzt die Anzeige dort auch die b-Position.
+Der Fortschrittsanteil beschreibt Arbeitsschritte und ist keine Zeitgarantie.
+
+Ein Paket kann mit der Rechnung fertig sein und noch auf die Übernahme warten.
+Darum unterscheiden wir „in Arbeit“, „fertig“ und „übernommen“. Ein Balken
+bei 100 % ist keine SQLite-Bestätigung. Auch ein laufender Phasenindikator
+während langer Vorbereitung sagt nichts über die Restzeit aus.
+
+## Warum die Arbeitsverteilung noch Forschungsgegenstand ist
+
+Im früheren Projekt verteilte [VI] die a-Kanten zyklisch mit der Workerzahl
+als Schrittweite. So bekam jeder Worker kleine und große Kanten. Für die
+heutige Wiederaufnahme sind zusammenhängende Intervalle einfacher. Die Idee
+bleibt als Ziel erhalten, ungefähr gleiche **Arbeit** zu verteilen.
+
+Bei Brute Force wächst der Aufwand häufig mit a. Die Summe der a-Werte eines
+Intervalls war bei langen Paketen an bekannten Startpunkten ein guter
+Anhaltspunkt. Bei kurzen Paketen oder anderen Suchwegen kann der Zusammenhang
+anders aussehen. Die [Messung zur Kantenlage](Experimente/PaketzeitKantenlage/README.md)
+belegt keine allgemeingültige Formel. Insbesondere können kleinere Pakete
+bei Euklid wiederholtes Durchlaufen vorbereiteter Daten verursachen.
+
+Die App kann auf Wunsch für die Sitzung kalibrieren. Die zusätzliche
+Laufzeitanalyse beobachtet den laufenden Auftrag. Ihr Vorschlag ändert keine
+vergebenen Pakete. Durchsatz je Worker verwendet die Summe der Paketzeiten,
+Gesamtdurchsatz die verstrichene Suchzeit. Der angezeigte Prognosefehler
+bewertet Paketzeiten bei tatsächlicher Größe. Er misst weder die Genauigkeit
+der Restzeit noch den Gewinn einer noch gar nicht ausgeführten Empfehlung.
+
+Die Erinnerung an gute Ergebnisse mit etwa 40 Tasks im früheren mn-array-
+Versuch ist ein Messanlass, keine Vorgabe für die Workerzahl. Für lange
+Nebenherläufe zählt auch, ob Xcode flüssig bleibt. Workerzahl und Priorität
+deshalb getrennt untersuchen. Die Betriebssystemplanung entscheidet, welche
+Kerne tatsächlich rechnen.
+
+## Workerzeit und die Analogie zur Blockverwaltung
+
+[VI]s Ausgangsfrage war, wann endlich Daten ankommen. „Workerzeit“ meint
+hier den gewünschten Liefertakt. Im [ersten Versuch](Experimente/Workerzeit/README.md)
+signalisiert ein externer Taktgeber den Lieferwunsch. Jeder Worker merkt sich
+die Generation selbst und beendet zuerst seine aktuelle a-Kante. Eine teure
+Einzelkante kann den Takt überschreiten. Bei Euklid belegt eine teilweise
+durchlaufene Paarliste keinen fertigen a-Bereich.
+
+Die Analogie zum Schreibcache eines Blockgeräts trennt drei Entscheidungen.
+
+| Entscheidung | Zweck |
+|---|---|
+| Paketgröße | Wie viel zusammenhängende Arbeit wird vergeben? |
+| Liefertakt | Wann erhält die Anzeige neue vollständige Teilstücke? |
+| Speicherintervall | Wann werden Ergebnisse dauerhaft bestätigt? |
+
+Der [Versuch mit GUI-Modell und SQLite](Experimente/WorkerzeitAblage/README.md)
+zeigte den Zielkonflikt. Frühe Lieferungen können die Anzeige verbessern,
+aber viele kleine Datenbankbereiche erzeugen. Das Bündeln benachbarter
+Teile vor dem Schreiben senkte in der Simulation die Zahl der Bereiche.
+Bei einem Absturz wäre dafür mehr Arbeit neu zu rechnen. Nur erfolgreich
+gespeicherte Bereiche dürfen bei der Wiederaufnahme übersprungen werden.
+Ein echter zeitgesteuerter Schreibpuffer ist damit noch nicht produktiv.
+
+## Warum „Dimensionen“ auf der Wunschliste steht
+
+[VI] möchte anderen Menschen zeigen können, wie groß ein Fund wäre.
+Eine frei gewählte physische Einheit macht aus abstrakten Kantenlängen
+einen anschaulichen Quader. Einzelziegel und Gesamtvolumen erzählen dabei
+unterschiedliche Geschichten. Der [Entwurf „Dimensionen“](Entwuerfe/Dimensionen.md)
+beschreibt Vergleichsobjekte und Meilensteine. Diese Darstellung gehört an
+die Ergebnisübernahme und soll die mathematische Suche nicht belasten.

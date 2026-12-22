@@ -3,6 +3,40 @@ import Foundation
 extension EulerCore {
     /// Gemeinsamer, nebenläufig lesbarer Arbeitsstand eines Suchlaufs.
     public final class Progress: @unchecked Sendable {
+        /// Laufzeiten vollständig übernommener Pakete in der Reihenfolge ihrer Fertigstellung.
+        public struct PackageTimes: Sendable {
+            /// Zahl der Pakete mit messbarer Dauer.
+            public private(set) var count = 0
+            /// Kanten in den gemessenen Paketen.
+            public private(set) var edges = 0
+            /// Summe der Paketzeiten, auch wenn sie sich zeitlich überschneiden.
+            public private(set) var seconds = 0.0
+            /// Vorhersage für die Größe des letzten Pakets aus allen vorherigen Laufzeiten.
+            public private(set) var lastPrediction: Double?
+            /// Zuletzt gemessene Paketzeit in Sekunden.
+            public private(set) var lastSeconds = 0.0
+            /// Summe der absoluten Zeitfehler ab dem zweiten messbaren Paket.
+            public private(set) var absoluteError = 0.0
+            /// Tatsächliche Dauer der Pakete mit Vergleichswert.
+            public private(set) var comparedSeconds = 0.0
+
+            /// Vergleicht den bisherigen Durchsatz mit der tatsächlichen Größe dieses Pakets.
+            mutating func record(edges size: Int, elapsed: Duration) {
+                guard elapsed > .zero, size > 0 else { return }
+                let actual = elapsed / .seconds(1)
+                if edges > 0 {
+                    let predicted = seconds * Double(size) / Double(edges)
+                    lastPrediction = predicted
+                    absoluteError += abs(predicted - actual)
+                    comparedSeconds += actual
+                }
+                count += 1
+                edges += size
+                lastSeconds = actual
+                seconds += actual
+            }
+        }
+
         /// Momentaufnahme der getrennten Arbeitsstände.
         public struct Snapshot: Sendable {
             /// Die globale Vorbereitung ist noch nicht abgeschlossen.
@@ -12,7 +46,26 @@ extension EulerCore {
             /// Anzahl vollständig abgeschlossener Bereiche.
             public let completedRanges: Int
             /// Untergrenzen der aktuell bearbeiteten Bereiche.
-            public let activeRanges: Set<Edge>
+            public var activeRanges: Set<Edge> { Set(activeFractions.keys) }
+            /// Paketfortschritt nach Untergrenze, einschließlich gerade gestarteter Pakete.
+            public let activeFractions: [Edge: Double]
+            /// Laufzeit ab dem ersten Signal bis höchstens zur ersten vollständigen Meldung,
+            /// ohne bestätigte Pausen.
+            public let activeDurations: [Edge: Duration]
+            /// Ausführungszeiten ohne Vorbereitung und Wartezeit auf die Übernahme.
+            public let packageTimes: PackageTimes
+            /// Nach Abschluss oder Abbruch wird keine Restzeit mehr geschätzt.
+            public let hasEnded: Bool
+            /// Anzahl gewählter Kanten ohne Lücken.
+            public let totalEdges: Int
+            /// Länge des längsten zusammenhängenden Auswahlbereichs.
+            public let longestRange: Int
+            /// Eingestellte Paketgröße vor dem Kürzen an Bereichsgrenzen.
+            public let rangeSize: Int
+            /// Anzahl der Kanten in vollständig abgeschlossenen Paketen.
+            public let completedEdges: Int
+            /// Maximale Anzahl gleichzeitig bearbeitbarer Pakete dieses Laufs.
+            public let parallelism: Int
             /// Gesamtzahl der Bereiche einschließlich des letzten Teilbereichs.
             public let totalRanges: Int
             /// Verstrichene Zeit der Core-Suche und ihrer beiden Phasen.
@@ -25,10 +78,23 @@ extension EulerCore {
 
         private let lock = NSLock()
         private let totalRanges: Int
+        private let parallelism: Int
+        private let totalEdges: Int
+        private let longestRange: Int
+        private let rangeSize: Int
+        private let configuration: EulerCore.Configuration
+        private var packageTimes = PackageTimes()
         private var preparing = true
-        private var searchTotal = 0.0
         private var completed = 0
+        private var completedEdges = 0
+        /// Bezugspunkt der Laufuhr `activeTime`.
+        private let origin = ContinuousClock.now
+        /// Stand der Laufuhr beim ersten Signal je Paket.
+        private var packageStarts: [Edge: Duration] = [:]
+        // Zwischen 100 % und der Übernahme durch die TaskGroup kann Wartezeit liegen.
+        private var finishedDurations: [Edge: Duration] = [:]
         private var searchByRange: [Edge: Double] = [:]
+        private var control: RunControl?
         private var startedAt: ContinuousClock.Instant?
         private var preparedAt: ContinuousClock.Instant?
         private var endedAt: ContinuousClock.Instant?
@@ -36,7 +102,12 @@ extension EulerCore {
         /// Erstellt einen Fortschrittsstand für eine geprüfte Konfiguration.
         /// - Parameter configuration: Bereichsauswahl und Bereichsgröße.
         public init(configuration: EulerCore.Configuration) {
+            totalEdges = configuration.selection.reduce(0) { $0 + $1.count }
+            longestRange = configuration.selection.lazy.map(\.count).max() ?? 0
+            rangeSize = configuration.rangeSize
             totalRanges = configuration.workRangeCount
+            parallelism = min(configuration.workers, configuration.workRangeCount)
+            self.configuration = configuration
         }
 
         /// Liest eine konsistente Momentaufnahme.
@@ -58,15 +129,34 @@ extension EulerCore {
             let end = endedAt ?? .now
             let start = startedAt ?? preparedAt ?? end
             let preparationEnd = preparedAt ?? end
+            var durations: [Edge: Duration] = [:]
+            if endedAt == nil {
+                let now = activeTime(at: end)
+                durations = packageStarts.mapValues { now - $0 }
+                for (edge, duration) in finishedDurations { durations[edge] = duration }
+            }
+            // Erst beim Lesen summieren. Abgeschlossene Pakete zählen als ganze Einheiten.
+            let searchTotal = Double(completed) + searchByRange.values.reduce(0, +)
             return Snapshot(isPreparing: preparing, searchFraction: min(1, searchTotal / Double(totalRanges)),
-                            completedRanges: completed, activeRanges: endedAt == nil ? Set(searchByRange.keys) : [],
+                            completedRanges: completed, activeFractions: endedAt == nil ? searchByRange : [:],
+                            activeDurations: durations,
+                            packageTimes: packageTimes, hasEnded: endedAt != nil, totalEdges: totalEdges,
+                            longestRange: longestRange, rangeSize: rangeSize,
+                            completedEdges: completedEdges, parallelism: parallelism,
                             totalRanges: totalRanges,
-                            elapsed: start.duration(to: end), preparationDuration: start.duration(to: preparationEnd),
-                            searchDuration: preparedAt.map { $0.duration(to: end) })
+                            elapsed: control?.elapsed(since: start, until: end) ?? start.duration(to: end), preparationDuration: start.duration(to: preparationEnd),
+                            searchDuration: preparedAt.map { control?.elapsed(since: $0, until: end) ?? $0.duration(to: end) })
         }
 
-        func started() {
+        /// Laufuhr seit `origin` ohne bestätigte Pausen; Pakete, die im Liefertakt über
+        /// eine Pause reichen, zählen so nur ihre aktive Zeit. Unter der Sperre aufrufen.
+        private func activeTime(at instant: ContinuousClock.Instant = .now) -> Duration {
+            control?.elapsed(since: origin, until: instant) ?? origin.duration(to: instant)
+        }
+
+        func started(control: RunControl? = nil) {
             lock.lock()
+            self.control = control
             startedAt = .now
             lock.unlock()
         }
@@ -84,21 +174,39 @@ extension EulerCore {
             lock.unlock()
         }
 
+        /// Meldet den Anteil eines Bereichs. Ein Teilbereich im Liefertakt zählt als Anteil
+        /// seines Pakets; liegt der Bereich nicht ganz in einem Paket, gilt er selbst als Paket.
+        /// - Parameters:
+        ///   - range: Gemeldeter Bereich, ein Paket oder ein Teil davon.
+        ///   - fraction: Bearbeiteter Anteil des Bereichs zwischen 0 und 1.
         func update(range: ClosedRange<Edge>, fraction: Double) {
+            var package = range
+            var value = min(1, max(0, fraction))
+            if let found = configuration.package(containing: range.lowerBound), found != range,
+               found.contains(range.upperBound) {
+                package = found
+                value = (Double(range.lowerBound - found.lowerBound) + value * Double(range.count)) / Double(found.count)
+            }
             lock.lock()
             defer { lock.unlock() }
-            let value = min(1, max(0, fraction))
-            let key = range.lowerBound
-            let previous = searchByRange[key, default: 0]
-            if value > previous || searchByRange[key] == nil {
-                searchTotal += value - previous
+            let key = package.lowerBound
+            let previous = searchByRange[key]
+            if previous == nil { packageStarts[key] = activeTime() }
+            if value > (previous ?? -1) {
                 searchByRange[key] = value
+                if value == 1, let start = packageStarts.removeValue(forKey: key) {
+                    finishedDurations[key] = activeTime() - start
+                }
             }
         }
 
-        func finished(range: ClosedRange<Edge>) {
+        func finished(range: ClosedRange<Edge>, elapsed: Duration = .zero) {
             lock.lock()
+            packageTimes.record(edges: range.count, elapsed: elapsed)
             completed += 1
+            completedEdges += range.count
+            finishedDurations.removeValue(forKey: range.lowerBound)
+            packageStarts.removeValue(forKey: range.lowerBound)
             searchByRange.removeValue(forKey: range.lowerBound)
             lock.unlock()
         }
@@ -131,6 +239,21 @@ extension EulerCore {
             self.filterStatistics = filterStatistics
             self.contract = contract
             self.elapsed = elapsed
+        }
+
+        /// Vereinigt diesen Batch mit dem direkt anschließenden desselben Laufs, z. B. die
+        /// Teilstücke eines Pakets vor dem Ablegen. Ziegel, Zähler und Rechenzeit werden summiert.
+        /// - Parameter next: Batch, dessen Bereich direkt nach `edges` beginnt.
+        /// - Returns: Batch über beide Bereiche.
+        /// - Precondition: Gleicher Vertrag, lückenlos anschließend, dieselben aktiven Zähler.
+        public func joined(with next: Self) -> Self {
+            precondition(contract == next.contract && edges.upperBound + 1 == next.edges.lowerBound)
+            precondition((tripletCount == nil) == (next.tripletCount == nil))
+            precondition((filterStatistics == nil) == (next.filterStatistics == nil))
+            return Self(edges: edges.lowerBound...next.edges.upperBound, bricks: bricks + next.bricks,
+                        tripletCount: tripletCount.map { $0 + (next.tripletCount ?? 0) },
+                        filterStatistics: filterStatistics.map { $0 + (next.filterStatistics ?? .init()) },
+                        contract: contract, elapsed: elapsed + next.elapsed)
         }
     }
 }

@@ -15,12 +15,36 @@
 
 ## Arbeitsweise
 - Aufgaben in der aufgeführten Reihenfolge und in kleinen, überprüfbaren Schritten bearbeiten.
+- Zu Beginn eines neuen Chats `docs/Projektkontext.md` für die Hintergründe und den ersten offenen Meilenstein in `docs/ProjectNotes.md` für den aktuellen Auftrag lesen.
 - Vor Änderungen `README.md`, `CHANGELOG.md` und die für die Aufgabe relevante Projektdokumentation beachten.
 - Änderungen angemessen validieren:
   - Codeänderungen bauen und relevante Tests ausführen.
   - Dokumentations- und Git-Änderungen auf Konsistenz prüfen.
 - Keine fachlich unabhängigen Änderungen ohne vorherige Abstimmung vornehmen.
 - Abgeschlossene Arbeiten und wichtige Entscheidungen im `CHANGELOG.md` festhalten.
+
+## Testpflege
+
+- Bei größeren Änderungen die betroffenen Tests und vor einem Meilenstein
+  die Testsuite auf überholte Annahmen, doppelte Fälle und wirkungslose
+  Prüfungen durchsehen.
+- Bei ausschließlich aus Tests aufgerufenem Code in `Sources/` zuerst den
+  produktiven Einstieg prüfen. Entbehrliche Umwege entfernen und reine
+  Testhilfen im Testtarget halten. Dokumentierte öffentliche APIs,
+  Vorschauen und Fehlerpfade bei der Bewertung berücksichtigen.
+- Vor dem Entfernen eines Tests prüfen, wo seine fachliche Aussage erhalten
+  bleibt. Fehlerhafte Erwartungen am aktuellen Vertrag überprüfen und
+  echte Regressionen im Produktivcode beheben.
+
+## Begriffe und Glossar
+
+- Begriffe in Chat, Code, Texten und Dokumentation am [Glossar](docs/Glossar.md) ausrichten.
+- Verwendet [VI] einen Begriff falsch, missverständlich oder abweichend vom Glossar,
+  kurz darauf hinweisen und den Glossarbegriff nennen, z. B. „Bereichsgröße“ →
+  „Paketgröße“. [VI] will sich so selbst an das Glossar gewöhnen.
+- Den Hinweis knapp halten und die Aufgabe nicht unterbrechen. Bei echter Mehrdeutigkeit
+  vor dem Handeln nachfragen.
+- Fehlt ein Begriff im Glossar oder passt er nicht mehr, einen Eintrag vorschlagen.
 
 ## Projektordnung
 
@@ -57,6 +81,16 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
   Bei Bedarf die Bedingung voranstellen, etwa „Beim Merge nach main …“.
 - Offene Aufgaben in `docs/ProjectNotes.md` führen, Bedienanleitungen in `README.md`.
   Anweisungen an einer Stelle pflegen und andernorts darauf verweisen.
+- Offene Arbeit in Meilensteinen planen. Jeder Meilenstein hat Ziel, wenige Schritte
+  und Prüfung und endet mit einer Minor-Version. Den Backlog nach Bereichen der
+  Quellstruktur ordnen.
+- Neue Ideen als eine Zeile im Ideen-Eingang der Projektnotizen festhalten. Sie ändern
+  keinen laufenden Meilenstein. Beim Abschluss eines Meilensteins entscheidet [VI]
+  über Meilenstein, Backlog, Entwurf oder Verwerfen.
+- Bei verworfenem Umfang die spätere Andockstelle im Code als „Später andocken“ notieren.
+- Jede offene Aufgabe einmal führen. Bei Abschluss, Übernahme oder Verwerfung
+  aus den Projektnotizen entfernen. Entscheidungen im Changelog festhalten,
+  Messungen im Forschungslog. Pausierte Experimente bleiben offen.
 - Für kurze Aufgaben reicht ein Stichpunkt. Mehrteilige Anleitungen erhalten eine
   sprechende Überschrift und folgende Abschnitte in dieser Reihenfolge.
   Nur Abschnitte mit Inhalt verwenden.
@@ -70,6 +104,10 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
 
 ## Git und Versionierung
 - Regulär auf `develop` arbeiten.
+- Unter `docs/Experimente/` erhält jedes Experiment einen eigenen Ordner für
+  seine Dokumentation, Skripte und alle zugehörigen Dateien.
+- Jedes Experiment erhält eine `README.md` als Einstieg und einen Eintrag
+  im [Experimentverzeichnis](docs/Experimente/README.md).
 - Für Experimente Ausgangsstand auf `develop` committen und `experiment/...` erstellen.
 - Erfolgreiche Experimente geprüft nach `develop` übernehmen und den Branch löschen.
 - Verworfene Experimente löschen oder bei weiterem Nutzen unter `archive/...` erhalten.
@@ -101,13 +139,16 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
   1. Prüfen, dass der übernommene Stand eine abgeschlossene Version ist (sonst vorher Versionssprung).
   2. `CHANGELOG.md` auf Vollständigkeit prüfen.
   3. Die Diagramme unter `docs/diagramme/core/` mit dem Code abgleichen
-     (alle Suchwege, Add-ons/Hooks, Hotpath-Schleifen) und bei Bedarf aktualisieren.
+     (alle Suchwege, Add-ons/Hooks, Hotpath-Schleifen), bei Bedarf aktualisieren
+     und rendern. `docs/diagramme/rendern.sh -c` muss ohne Befund enden.
   4. Den Stand bauen und die relevanten Tests ausführen.
   5. Einen annotierten Git-Tag zur Anwendungsversion im Format `vMAJOR.MINOR.PATCH` setzen.
   6. `main` nach `develop` zurückführen (`git merge --no-ff main`), damit der Tag von
      `develop` aus erreichbar ist und `git describe` in den Laufdaten den Meilenstein nennt.
 - Während der Aufbau- und Forschungsphase Versionen unter `1.0.0` verwenden.
 - Pushen nur durch [VI] oder nach ausdrücklicher Freigabe.
+- Diagramm-SVGs unter `docs/diagramme/` sind erzeugt: nie von Hand bearbeiten, bei Konflikten
+  neu rendern. Je Klon den Hook aktivieren: `git config core.hooksPath .githooks`.
 
 ## Commit-Messages
 - Aufbau nach Git-Konvention: Betreffzeile, Leerzeile, optional Rumpf, Leerzeile, Trailer.
@@ -185,16 +226,22 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
 - Doku-Kanon:
   - `AGENTS.md`: dauerhafte Arbeits-, Git- und Versionsregeln
   - `README.md`: Projektzweck, Aufbau und Nutzung
+  - `docs/Profilformat.md`: JSON-Laufprofil mit Feldern, Defaults und Beispielen
+  - `docs/CoreSchnittstelle.md`: Suchwege, Vertrag und asynchrone Schnittstelle des Core
+  - `docs/Fortschritt.md`: Fortschrittsmeldung, Abstimmung, Kalibrierung und Laufzeitanalyse
   - `docs/Glossar.md`: Begriffe und verbindliche Benennungen
-  - `docs/ProjectNotes.md`: offene Aufgaben und Prioritäten (oben Nächstes, dann Backlog nach Themen,
-    Zurückgestellt, unten Zielbild; keine Rückblicke)
+  - `docs/Projektkontext.md`: Gründe für Entwurfsentscheidungen und Kontext für neue Agenten
+  - `docs/ProjectNotes.md`: offene Aufgaben und Prioritäten (oben Meilensteine, dann Backlog nach
+    Bereichen der Quellstruktur, Ideen-Eingang, Zurückgestellt, unten Zielbild; keine Rückblicke)
   - `CHANGELOG.md`: abgeschlossene Arbeiten und Entscheidungen; je Version `## [x.y.z] - Datum`,
     darin flache deutsche Spiegelstriche, neueste oben (ältere Abschnitte bleiben unverändert)
+  - `docs/Entwuerfe/`: ausführliche Ideen vor dem ersten Versuch. Die Priorität steht in den Projektnotizen.
   - `docs/Forschungslog.md`: datierte Kurzeinträge zu Experimenten, Messungen und mathematischen
     Beobachtungen, neueste oben
   - `docs/Experimente/`: ausführliche Auswertungen und Skripte, auf die das Forschungslog verweist
   - `docs/diagramme/README.md`: Einstieg zu den Mermaid-Diagrammen
   - `docs/diagramme/core/`: Core-Struktur, Suchwege, Add-ons, Hooks und innere Schleifen;
     betroffene Diagramme bei Änderungen an Suchwegen, Hooks oder Hotpath-Schritten mitziehen
+    und mit `docs/diagramme/rendern.sh` als SVG rendern
   - `misc/Archiv/docs/`: lokal aufbewahrte historische Notizen und Recherchen
 

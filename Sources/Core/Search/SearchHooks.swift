@@ -19,6 +19,9 @@ protocol SearchHooks: SidePairReservation {
     /// - Throws: `CancellationError` bei Task-Abbruch.
     func checkpoint(_ index: Int) throws
 
+    /// Prüft den Abbruch und meldet bei wenigen äußeren Schritten die Position im b-Intervall.
+    func partner(_ offset: Int, of span: Int) throws
+
     /// Ob ein Suchweg mit eigener Zählung Tripel zählen soll.
     var countsTriplets: Bool { get }
 
@@ -54,6 +57,7 @@ enum FilterEvent: Int, CaseIterable {
 
 /// Grundfunktion ohne Add-ons; alle Einhängepunkte entfallen nach dem Einbetten.
 struct NoHooks: SearchHooks {
+    @inline(__always) func partner(_ offset: Int, of span: Int) throws {}
     @inline(__always) func step(_ offset: Int, of total: Int) throws {}
     @inline(__always) func checkpoint(_ index: Int) throws {}
     @inline(__always) var countsTriplets: Bool { false }

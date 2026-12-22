@@ -1,161 +1,138 @@
 # ProjectNotes
 
-Offene Aufgaben und Prioritäten. Oben steht das Nächste, darunter der Backlog
-nach Themen, am Ende das Zielbild als Referenz.
+Offene Arbeit in Meilensteinen. Jeder Meilenstein hat ein Ziel, wenige Schritte
+und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
+[Quellstruktur](../README.md#quellstruktur). Neue Ideen kommen zuerst in den
+[Eingang](#ideen-eingang).
 
 - Erledigtes und Entscheidungen: [Changelog](../CHANGELOG.md)
-- Experimente, Messungen und mathematische Beobachtungen:
-  [Forschungslog](Forschungslog.md), ausführlich unter `docs/Experimente/`
-- Arbeitsregeln: [AGENTS.md](../AGENTS.md), Nutzung und API: [README.md](../README.md),
+- Messungen und Beobachtungen: [Forschungslog](Forschungslog.md),
+  ausführlich im [Experimentverzeichnis](Experimente/README.md)
+- Ausführliche Ideen: [Entwürfe](Entwuerfe/)
+- Arbeitsregeln: [AGENTS.md](../AGENTS.md), Nutzung: [README.md](../README.md),
   Begriffe: [Glossar](Glossar.md)
 
-Rückblicke gehören nicht hierher; frühere Planungsstände bleiben über Git nachvollziehbar.
+[VI] legt Reihenfolge und Umfang der Meilensteine fest. [CA] kennzeichnet Vorschläge.
 
-## Nächstes
+## Meilensteine
 
-Reihenfolge und Auswahl legt [VI] fest; Vorschläge [CA].
+### M3 – Sichern nach Abschluss [VI]
+
+**Ziel**
+
+Ein Lauf ohne Ablage verhält sich wie ein ungesichertes Dokument. Man kann
+speichern, verwerfen oder weiterrechnen. Details im [Entwurf Ergebnisablage](Entwuerfe/Ergebnisablage.md).
+
+**Vorgehen**
+
+1. Pakete mit Grenzen und Zeiten im Lauf halten. Hinweis „nicht gesichert“,
+   Sichern mit ⌘S und Nachfrage beim Beenden. Der Lauf-Eintrag entsteht erst
+   beim Speichern.
+2. Beim Speichern nur fehlende Bereiche übernehmen. Die Bedeutung für
+   Prüflauf und Nachprüfung vorher festlegen.
+3. Im selben Lauf um weitere a-Bereiche erweitern. Eine kleinere `minEdge`
+   bildet heute eine eigene Reihe und bleibt [offene Frage](Entwuerfe/Ergebnisablage.md).
+
+**Prüfung**
+
+Wie im Entwurf. Verwerfen lässt die Ablage unverändert.
+
+### Danach [VI]
+
+- [Lange Läufe](Entwuerfe/LangeLaeufe.md) als nächster Meilenstein nach M3:
+  Task-Priorität und CPU-Zeit. Erster Schritt: `.userInitiated` gegen `.utility` mit zehn Workern
+  parallel zu einem Xcode-Build.
+- Mehrere Fenster mit eigenen Läufen gegen dieselbe SQLite-Datei. Mit
+  „nur fehlende Bereiche speichern“ bleibt der Bestand korrekt, parallele
+  Fenster kosten höchstens doppelte Rechenzeit.
+  Später andocken: Reservierungen werden bei der Berechnung der fehlenden
+  Bereiche in `StoredSearch` abgezogen.
+- [Paketzeiten](Entwuerfe/Paketzeiten.md): Prognose prüfen, erst danach
+  dynamische Pakete. Sitzungskalibrierung auf dem Mac prüfen.
 
 ## Backlog
 
+Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
+
+### Core
+
+- In Instruments die Intervalle `prepare` und `range` unter Points of Interest
+  prüfen. Bei „log archive is corrupt or incomplete“ zuerst Leserechte
+  für `/var/db/diagnostics` und Vollständigkeit der Aufzeichnung klären.
+- Prüfen, ob sich das schnellere [Laufzeitniveau von Euklid SidePairs](Experimente/EuclidSidePairsLaufzeitniveaus/README.md)
+  über die Registerbelegung der Skalierschleife reproduzieren lässt.
+
+### Storage
+
+- Benachbarte Bereiche desselben Laufs beim Einfügen in SQL verlängern, statt
+  sie im Puffer zu vereinigen. Die Frist bleibt im Puffer.
+- Regeln wie Überlappung, Funde im Bereich und Reihenname als Trigger, `CHECK`
+  oder berechnete Spalte ins Schema legen. Erleichtert eine spätere
+  MariaDB-Umsetzung. Die Ziegel-Validierung beim Öffnen dann nur auf Anforderung.
+- Bei Fortsetzungen ein Raster ab der Untergrenze der Auswahl erproben,
+  ohne gespeicherte Prüfgrenzen zu verschieben. Durch den Schreibpuffer
+  weniger dringend. [VI]
+- Eine unabhängig geprüfte Testreferenz aufbauen.
+- Ablage primitiver Tripel und Ableitung skalierter Ziegel untersuchen.
+  `bricks` bleibt primitiven Ziegeln vorbehalten.
+- Die Ablage sichern können, etwa über die Online-Sicherung von SQLite. [CA]
+
 ### GUI
 
-- Einmaliger Testabsturz „os_unfair_lock is corrupt“ (2026-12-17, Gesamtlauf parallel zu einem
-  `xcodebuild` des Performance-Targets), Wiederholung 505/505 grün; bei erneutem Auftreten die
-  Sperren in `EulerCore.Progress` und `AddOns.FilterCounter` prüfen. [CA]
-- `StoredScanTests/stop()` schlägt im Gesamtlauf gelegentlich fehl (kein Bereich vor Stop
-  abgelegt), isoliert grün; Test zeitunabhängig machen. [CA]
+- Fortschritt auf Anforderung statt im festen Takt. Später andocken: nutzt
+  dieselbe Generation wie der Liefertakt.
+- [Entwurf „Dimensionen“](Entwuerfe/Dimensionen.md) erproben. [VI]
+  Erster Schritt: Einzelziegel bei 1 mm, Gesamtvolumen, Würfelkante
+  und ein Vergleichssatz. Später andocken: als Auswertung je übernommenem
+  Paket im `ScanViewModel`, wo auch Filterstatistik und Zählreihen ansetzen.
+- Lücken der bestätigten Abdeckung je Reihe sichtbar machen.
 - Filterstatistik grafisch darstellen.
-- Zusätzliche Eigenschaften oder Sortierungen zum Erkunden der Ziegel bei
-  konkretem Bedarf auswählen.
-- Exakte Raumdiagonalenprüfung für die Darstellung bei Bedarf ergänzen; die
-  angezeigten Näherungswerte erlauben keine solche Klassifikation.
+- Für eine Klassifikation der Raumdiagonale eine exakte Prüfung ergänzen.
+  Die angezeigte Näherung genügt dafür nicht.
 
-### CLI und Ausgabe
+### CLI
 
-- Kompakte Fortschrittszeile prüfen, etwa `Bereiche 3/12  Ziegel 1.204  0:42`.
-  ANSI und Cursorsteuerung bleiben zurückgestellt. [CA]
-- Für größere Ergebnismengen bereichsweise Ausgabe oder Export prüfen. GUI und
-  CLI sammeln derzeit sämtliche Ziegel im Speicher; die öffentliche
-  Bereichsfolge allein beseitigt diese Speichergrenze nicht.
-
-### Core und Performance
-
-- Fortschrittsauswertung und Anzeige für CLI und GUI bei konkretem Bedarf
-  weiterentwickeln; zusätzliche Core-Daten sind noch nicht festgelegt.
-- Signposts in Instruments sichtprüfen.
-- Entscheidung [VI]: `gaussian/direct` als Standard für Gauß oder beide Modi
-  gleichrangig behalten (`docs/Experimente/GaussDirektAuswertung.md`).
-- Optional: schnelleres Laufzeitniveau von Euklid SidePairs gezielt festhalten
-  (Registerbelegung der Skalierschleife, siehe
-  `docs/Experimente/EuclidSidePairsLaufzeitniveaus.md`). Bis dahin Euklid
-  SidePairs nur vorher/nachher unter gleichen Bedingungen vergleichen.
-
-### Daten und Speicherung
-
-- Ergebnisablage erweitern nach Bedarf [VI]: Profilfeld statt nur CLI `--store`,
-  GUI-Anbindung (Bestand und Prüfstand erkunden, Lücken anzeigen); Umgang mit Tripeln
-  und skalierten Ziegeln.
-- Batch-Grenzen am Raster ausrichten [VI]: Fortsetzungen zerlegen Lücken heute ab deren
-  Anfang mit der aktuellen Bereichsgröße, abgelegte Bereiche werden dadurch unregelmäßig
-  (Reihe 1 in `dev.sqlite`: 1.271 Bereiche, Größen 10 … 2.000.000). Vorschlag: Grenzen auf
-  Vielfache der Bereichsgröße ab der Untergrenze legen; offen, wie Läufe mit anderer
-  Bereichsgröße einsortiert werden.
-- Entscheidung [VI]: Bis auf Weiteres nur SQLite. MariaDB (läuft auf dem NAS) erst als
-  zweite Umsetzung von `SearchStore`, wenn das Schema zur Ruhe gekommen ist.
-- Offen aus dem Speicherexperiment (`archive/datenspeicherung`): Handhabung großer
-  Such- und Prüfbereiche, Dauerlauf, mehrere Schreiber, Stromausfall, verlässliche
-  Testreferenz.
+- Für größere Ergebnismengen bereichsweise Ausgabe oder Export prüfen.
+  GUI und CLI halten sämtliche Ziegel im Speicher, eine künstliche
+  Obergrenze ist nicht vorgesehen.
 
 ### Mathematik und Forschung
 
-- [CA] [Kleine Diagonalabstände](Experimente/Diagonalabstaende.md) ohne obere
+- [Kleine Diagonalabstände](Experimente/Diagonalabstaende/README.md) ohne obere
   Suchgrenze untersuchen. Für gerades `a` und ungeraden Partner bleibt Abstand 1
   offen, für ungerades `a` bleiben 2, 6, 8 und 10. Allgemeine Beweise oder
-  Gegenbeispiele für beide Partnerrollen suchen.
-
+  Gegenbeispiele für beide Partnerrollen suchen. [CA]
 - Gauß-Erzeuger (`Brick.gaussianFaceGenerators` im Test-Target, erste Beobachtungen in
-  `docs/Experimente/GaussAuswertung.md`): faire, nach Erzeugernorm gewichtete
+  `docs/Experimente/Gauss/README.md`): faire, nach Erzeugernorm gewichtete
   Grundlinie; gehäufte Erzeuger wie `22+17i` mit bekannten Ziegelfamilien
   abgleichen; Nutzung für GUI und Speicherung.
 - Zählreihen primitiver Ziegel bis zur größten Kante X aufbauen; daraus
   Formvergleiche, Zählkurven und überprüfbare Vermutungen entwickeln.
+- [Entwurf „Blumenstrauß“](Entwuerfe/Blumenstrauss.md) zu Richtungen der
+  drei Flächenpaare und ihrer Beziehung zur Ziegelform untersuchen. [VI]
 
-#### Forschungsprojekt „Blumenstrauß“ – Euler-Ziegel als Richtungen [VI]
+## Ideen-Eingang
 
-**Ziel**
+Neue Ideen hier als eine Zeile mit Datum und Kürzel festhalten. Sie werden
+nicht ausgearbeitet und ändern keinen laufenden Meilenstein. Beim Abschluss
+eines Meilensteins entscheidet [VI] je Idee: Meilenstein, Backlog, Entwurf
+oder verwerfen.
 
-Wie viel von einem Euler-Ziegel steckt schon in den Richtungen seiner drei
-Flächenpaare? Lässt sich aus ihrem Zusammenspiel die Form eines Ziegels erkennen
-und vielleicht sogar erzeugen, bevor wir seine Kantenlängen kennen?
-
-Das Bild von [VI] ist ein Blumenstrauß. Alle Ziegel gehen als Vektoren vom
-selben Ursprung aus. Jeder Stiel steht für eine Richtung im Raum. Betrachtet
-man einen einzelnen Stiel von drei Seiten, sieht man seine Projektionen auf
-die Koordinatenebenen, also die drei `LegPair` eines `Brick`. Wie hängen diese
-drei Richtungen zusammen? Was sieht man, wenn man viele Stiele nach ihrer
-Richtung ordnet und einzelne Winkelbereiche herausgreift?
-
-Der Reiz liegt darin, geometrisch zu denken und exakt mit ganzen Zahlen und
-Brüchen zu rechnen. Winkel vergleichen, ohne Winkel auszurechnen. Richtungen
-auf eine gemeinsame Fläche bringen, ohne jeden Vektor auf Länge eins zu teilen.
-
-**Voraussetzungen**
-
-Mit einem Ziegel und Papier beginnen. Danach die [Flächenanalyse](Experimente/LegPairFlaechen.md)
-und die primitiven Ziegel aus `Daten/dev.sqlite` als Vergleichsbestand verwenden.
-Begriffe wie projektive Koordinaten, rationale Trigonometrie und gaußsche
-ganze Zahlen jeweils am Beispiel erklären, sobald sie eine Frage beantworten.
-
-**Umfang**
-
-Eigenständiges, in Etappen teilbares Experiment. Den Zeitpunkt legt [VI] fest.
-Die laufende Reihenfolge für Core, GUI und CLI bleibt davon unberührt.
-Zunächst außerhalb der produktiven Suche arbeiten. Eine Visualisierung oder
-ein neuer Suchweg kann später aus den Erkenntnissen entstehen.
-
-**Vorgehen [CA]**
-
-1. **Drei Flächen, ein Ziegel.** Für `(240, 117, 44)` die Paare `(a,b)`,
-   `(a,c)` und `(b,c)` auf ihre Grundformen `(80,39)`, `(60,11)` und
-   `(117,44)` kürzen. Die Faktoren 3, 4 und 1 zunächst beiseitelegen.
-   Wie lassen sich die gemeinsamen Kanten allein aus den Richtungen wiederfinden?
-2. **Form vor Größe.** Die Steigungen `p = b/a`, `q = c/a` und `r = c/b`
-   erfüllen `q = p · r`. Zwei bestimmen die dritte. Untersuchen, wann zwei
-   pythagoräische Richtungen eine dritte pythagoräische Richtung liefern.
-   Für einen gekürzten Bruch `u/v` muss `u² + v²` ein Quadrat sein. Aus
-   `(1,p,q)` durch Beseitigen der Nenner und Kürzen mit dem ggT den
-   primitiven Ziegel rekonstruieren.
-3. **Den Strauß aufteilen.** Jeden Strahl durch die Ebene `a = 1` schneiden.
-   Der Punkt `(b/a,c/a)` beschreibt seine Richtung exakt. So lassen sich
-   Bereiche durch rationale Grenzen abstecken und per Kreuzmultiplikation
-   prüfen. Für die gegenseitige Neigung zweier Strahlen auch das Verhältnis
-   `|u × v|² / (|u|² · |v|²)` untersuchen. Es genügt, quadrierte Längen
-   und Skalarprodukte zu kennen. Bei großen Zahlen Überläufe vermeiden.
-4. **Muster prüfen.** Teilen sich Ziegel mit derselben primitiven Flächenrichtung
-   bestimmte Linien oder Familien im Schnittbild? Häufungen und Lücken bei
-   wachsenden Suchgrenzen vergleichen. Beachten, dass gleich große Flächen im
-   Schnittbild unterschiedlich große Raumwinkel abdecken.
-5. **Erzeuger untersuchen.** Die drei Richtungen auf ihre gaußschen Erzeuger
-   zurückführen. Prüfen, ob sich die Verträglichkeit der Flächen schon an
-   diesen Erzeugern erkennen lässt. Als offene Vertiefung untersuchen, was
-   Quaternionen zur Beschreibung räumlicher Drehungen beitragen und welche
-   Drehungen die drei ganzzahligen Flächendiagonalen erhalten.
-
-**Prüfung**
-
-- Einen Ziegel und mehrere Vielfache auf denselben Punkt abbilden. Für jeden
-  Ziegel des Vergleichsbestands aus zwei Richtungen die dritte und alle drei
-  primitiven Kanten exakt zurückgewinnen. Auch unverträgliche Paare testen.
-- Prüfen, ob die Konstruktion selbständig Ziegel erzeugt oder lediglich bekannte
-  Ziegel anders beschreibt. Einen möglichen Erzeuger für kleine Grenzen mit
-  einer vollständigen Referenzsuche vergleichen.
-- Beobachtungen, Gegenbeispiele und Beweise je Etappe getrennt festhalten.
-  Eine ganzzahlige Raumdiagonale ist eine zusätzliche Frage und keine
-  Voraussetzung für das Experiment.
+- 20.12.2026 [CA]: Die Auswahl im Editor sichtbar „Auswahl (größte Kante)“ nennen, wenn M3 Auswahl und Bestand in einer Ansicht zeigt. Dann gilt: Auswahl = was gerechnet werden soll, Paket = was gerade gerechnet wird, Bereich = was gesichert ist.
+- 21.12.2026 [CA]: Diagrammrolle für `step` klären (Abbruch und Fortschritt). Heute GaussDirekt `observation`, Hooks `control`.
+- 22.12.2026 [VI]: Paketraster für die automatische Abstimmung (runde Paketgrößen statt z. B. 2.501); hilft auch Ablage und Defragmentierung. Später andocken: `PackageTuning`.
+- 22.12.2026 [VI]: GUI-Bedienung von Such- und Prüflauf grundsätzlich in Paketen denken, Kanten sekundär (Raster „Pakete“ mit Paketzählung, Grenzen bleiben Kanten). Die CLI plant Läufe und Messungen weiter in Kanten. Die Ablage rechnet intern mit einer festen Paketgröße. Hängt am Paketraster; offene Punkte: Raster bei Änderung der Paketgröße, Pakete ab Auswahlstart statt ab 1, Fortsetzungen, zwei Paketzählungen (Lauf, Editor). Vermutlich ein Entwurf.
+- 22.12.2026 [VI]: In „Läufe“ einen unterbrochenen Suchlauf per „Fortsetzen“ als neuen Suchlauf mit denselben Einstellungen übernehmen; die Ablage rechnet dann nur die fehlenden Bereiche.
+- 22.12.2026 [VI]: Forschungskennzahl Delta-Laufzeit zum vorherigen gefundenen Ziegel, dazu Ziegel/s je Suchweg. Vermutung [VI]: Die Rate fällt mit wachsender Kante, ungleichmäßig. Der Abstand in Kanten ist vom Suchweg unabhängig, die Rechenzeit nicht. Ohne Schemaänderung nur je Paket ableitbar (`ranges.seconds`, `findings.range_start`). Darstellung [CA]: über der Kante `a` statt über der Wanduhr, Rechenzeit innerhalb des Pakets linear auf `a` verteilt; so stört der gesammelte Fundzeitpunkt von SidePairs nicht.
 
 ## Zurückgestellt
 
+- Lokale Kalibrierwerte erst bei nachgewiesenem Nutzen über Sitzungen hinweg
+  speichern. Hardware, Build, Suchweg, Optionen, Add-ons, Priorität und
+  Kantenlage unterscheiden.
 - GPU-Ansätze und Rechenzentrumsbetrieb.
+- MariaDB (läuft auf dem NAS) als zweite Umsetzung von `SearchStore`, sobald das Schema
+  zur Ruhe gekommen ist; bis dahin nur SQLite [VI].
 
 ## Zielbild [VI]
 
@@ -175,44 +152,19 @@ ein neuer Suchweg kann später aus den Erkenntnissen entstehen.
   verglichen; ältere Experimentmessungen sind nicht automatisch Messwerte des
   aktuellen Core.
 
-### Übergang vom Core zu GUI und CLI
-
-Der Core soll einen stabilen Stand erreichen, auf dem sich neue Suchideen wie
-Gauß mit wenigen, klaren Änderungen einbinden lassen. Jeder Suchweg soll seine
-Eigenheiten und Fähigkeiten nachvollziehbar beschreiben. Die gemeinsame
-Bereichsausführung und Ergebnisübergabe sollen von weiteren Suchwegen nutzbar
-sein. Grundlage sind die Suchweg-Typen mit `SearchPath`, Fähigkeitsprotokollen
-und dem gemeinsamen Gerüst `SidePairTable.scan` (siehe AGENTS.md, Architektur).
-
-Diese Core-Phase ist abgeschlossen, wenn der Einbau eines weiteren Suchwegs
-einen klaren Weg hat und GUI sowie CLI sich auf die dokumentierten Ergebnisdaten
-und Kennzahlen verlassen können. Den Einbauweg beschreibt AGENTS.md; ob die
-Phase abgeschlossen ist, entscheidet [VI]. Danach gilt als Arbeitsfokus **60 % GUI,
-30 % CLI und 10 % Core**. SQL-Speicherung ist ein eigener, zeitlich offener
-Arbeitsblock außerhalb dieser Aufteilung.
+Über den Abschluss der Core-Phase entscheidet [VI]. Voraussetzung sind ein
+klarer Einbauweg für neue Suchwege und verlässliche Ergebnisdaten für GUI
+und CLI. Danach gilt der Fokus **60 % GUI, 30 % CLI und 10 % Core**.
+SQL-Speicherung bleibt ein eigener Arbeitsblock außerhalb dieser Aufteilung.
 
 ### Nachvollziehbare Datensammlung
 
-- Primitive pythagoräische Tripel und Euler-Ziegel lokal und schrittweise
-  sammeln. Ob skalierte Daten dauerhaft gespeichert oder bei Bedarf abgeleitet
-  werden, bleibt zu untersuchen.
-- Datensätze anhand ihrer kanonischen mathematischen Werte eindeutig erkennen.
-  Jeder Datensatz verweist auf seinen Erzeugungslauf und dokumentierte Prüfungen;
-  verfügbare Erzeugungsparameter können diese Herkunft ergänzen.
-- Vollständigkeit gesondert vom einzelnen Fund festhalten: abgeschlossene
-  Suchbereiche mit Grenzen, Suchvertrag, Verfahren und Laufkennung dokumentieren.
-  Eine Sortierreihenfolge allein belegt keine lückenlose Abdeckung.
-- Einen späteren Dauerlauf so gestalten, dass abgeschlossene Bereiche dauerhaft
-  gesichert und nach Unterbrechungen fortgesetzt werden können. Der Bestand soll
-  sich schrittweise der jeweils gültigen maximalen Suchkante nähern.
-- Je Suchlauf Lauf-ID, Profilname, effektiv angewandte Konfiguration
-  einschließlich Überschreibungen, Softwareversion und Git-Stand erfassen.
-  Dauer und Abschlussstatus beim Ende des Laufs ergänzen. Funde und
-  abgeschlossene Bereiche über die Lauf-ID zuordnen. Damit lassen sich Messungen
-  vergleichen und später in SQL gespeicherte Ergebnisse nachvollziehen.
-- Hotpath-Untersuchungen bleiben eigenständige Messungen. Unabhängige
-  Ergebnisvergleiche und Prüfungen sollen Vertrauen in eine spätere
-  Testreferenz schaffen. Beobachtungen und nachgewiesene Vollständigkeit
-  unterscheiden.
-- SQL-Schema und konkrete Speichertechnik bleiben offen. Der Core bleibt
-  unabhängig von der Speicherung.
+Primitive Tripel und Ziegel anhand ihrer kanonischen Werte eindeutig erkennen.
+Herkunft und Prüfungen je Fund nachvollziehbar halten. Die Vollständigkeit
+eines Bereichs ergibt sich aus bestätigten Grenzen und Suchvertrag. Auch
+Bereiche ohne Fund zählen. Dauerläufe sollen nach Unterbrechungen an den
+offenen Stellen fortsetzen können.
+
+Lauf-ID, Profil, effektive Konfiguration, Softwareversion, Git-Stand, Dauer
+und Abschlussstatus machen Vergleiche nachvollziehbar. Unabhängige Prüfungen
+sichern die Testreferenz. Der Core bleibt von der Ablage unabhängig.

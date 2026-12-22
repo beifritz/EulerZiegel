@@ -42,9 +42,19 @@ extension AddOns {
         }
 
         @inline(__always) func step(_ offset: Int, of total: Int) throws {
+            // Ab 32.769 Schritten ist der Meldeabstand immer ein Vielfaches von 256.
+            if offset & 255 == 0 {
+                try cancellation.check()
+            } else if total > 32_768 {
+                return
+            }
+            progress?.step(offset, of: total)
+        }
+
+        @inline(__always) func partner(_ offset: Int, of span: Int) throws {
             guard offset & 255 == 0 else { return }
             try cancellation.check()
-            progress?.step(offset, of: total)
+            progress?.partner(offset, of: span)
         }
 
         @inline(__always) func checkpoint(_ index: Int) throws {

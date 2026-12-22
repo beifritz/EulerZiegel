@@ -1,8 +1,9 @@
 import Foundation
+import Observation
 import Testing
 @testable import EulerZiegelCore
 
-@Suite("GUI-Ergebnisablage")
+@Suite("GUI-Ergebnisablage", .timeLimit(.minutes(1)))
 @MainActor
 struct StoreViewModelTests {
     @Test("Letzte Datei bleibt nach Schließen und Neustart nur als Angebot erhalten")
@@ -100,6 +101,7 @@ struct StoreViewModelTests {
         let row = try #require(model.series.first)
         #expect(row.ranges == 2 && row.upperEdge == 1_000)
         #expect(row.bricks == 5 && row.checkedRanges == 0)
+        #expect(row.uncheckedRanges == 2 && row.checkCount == 0 && row.checksPerRange == 0...0)
 
         _ = try SQLiteStore(url: other)
         try await model.open(url: other)
@@ -133,7 +135,22 @@ struct StoreViewModelTests {
     }
 }
 
-@Suite("GUI-Scan mit Ergebnisablage")
+@Suite("Sicherungsstand der Aktivitätsanzeige")
+struct SaveStatusTests {
+    @Test("Eine Sicherung vor der Meldung „berechnet“ lässt nichts offen")
+    func savedBeforeComputed() {
+        var status = SaveStatus()
+        status.saved([1...100])
+        #expect(status.openEdges == 0 && status.lastSaved != nil)
+        status.computed(100)
+        status.computed(50)
+        #expect(status.openEdges == 50)
+        status.saved([101...150])
+        #expect(status.openEdges == 0)
+    }
+}
+
+@Suite("GUI-Scan mit Ergebnisablage", .timeLimit(.minutes(1)))
 @MainActor
 struct StoredScanTests {
     @Test("Automatik stimmt gespeicherte Scans und Prüfungen auf offene Bereiche ab")
@@ -158,6 +175,7 @@ struct StoredScanTests {
         checker.automaticTuning = true
         checker.within = [.init(start: 2, end: 2)]
         checker.prepare(series: series, storage: storage)
+        await checker.preparation?.value
         #expect(checker.storedSize == 300...500)
         #expect(checker.plan?.configuration?.rangeSize == 300)
         #expect(checker.plan?.configuration?.edges.lowerBound == series.lowerEdge)
@@ -165,6 +183,7 @@ struct StoredScanTests {
         checker.automaticTuning = false
         checker.profile.run.rangeSize = 42
         checker.prepare(series: series, storage: storage)
+        await checker.preparation?.value
         #expect(checker.plan?.configuration?.rangeSize == 42)
     }
 
@@ -182,6 +201,8 @@ struct StoredScanTests {
         #expect(model.errorMessage == nil)
         #expect(storage.series.first?.ranges == 2)
         #expect(storage.runs.first?.status == .finished)
+        // „gesichert“ kommt über einen eigenen MainActor-Sprung nach dem Lauf an.
+        try await settled { model.saveStatus?.lastSaved != nil && model.saveStatus?.openEdges == 0 }
         let first = model.rows
 
         model.profile.run.ranges = [.init(start: 1, end: 1_000)]
@@ -202,6 +223,37 @@ struct StoredScanTests {
         model.scan()
         await model.scanTask?.value
         #expect(model.rows.count == 5 && storage.runs.count == 2)
+        #expect(model.saveStatus == nil)
+    }
+
+    /// Wartet kurz auf ausstehende MainActor-Meldungen, etwa „gesichert“ nach dem Lauf.
+    private func settled(_ condition: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + .seconds(10)
+        while !condition() && ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(5)) }
+        try #require(condition())
+    }
+
+    @Test("Stop beim Neuladen nach dem Commit erhält den erfolgreichen Abschluss")
+    func lateStop() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let storage = StoreViewModel()
+        try await storage.open(url: url)
+        let model = ScanViewModel()
+        model.profile.run.ranges = [.init(start: 1, end: 500)]
+        model.scan(store: storage)
+        let task = try #require(model.scanTask)
+        withObservationTracking {
+            _ = storage.isLoading
+        } onChange: {
+            MainActor.assumeIsolated { model.stop() }
+        }
+        await task.value
+        #expect(task.isCancelled)
+        #expect(storage.runs.first?.status == .finished)
+        #expect(model.progress == 1 && model.errorMessage == nil)
+        #expect(!model.resultDescription.contains("Abgebrochen"))
+        #expect(!model.isScanning && !storage.isSaving)
     }
 
     @Test("Stop erhält abgeschlossene Bereiche und aktualisiert den Laufstatus")
@@ -216,16 +268,136 @@ struct StoredScanTests {
         model.profile.run.ranges = [.init(start: 1, end: 1_000_000)]
         model.scan(store: storage)
         let task = model.scanTask
-        let deadline = ContinuousClock.now + .seconds(5)
+        // `progress` entsteht erst, nachdem ein Bereich in SQLite abgelegt ist. Die Frist
+        // schützt nur vor Hängern; unter Last (Gesamtlauf) darf der erste Bereich dauern.
+        let deadline = ContinuousClock.now + .seconds(60)
         while model.isScanning && model.progress == nil && ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(5))
         }
+        try #require(model.isScanning && model.progress != nil,
+                     "Vor Stop muss mindestens ein Bereich abgelegt und der Scan noch aktiv sein")
         model.stop()
         await task?.value
         #expect(storage.runs.first?.status == .cancelled)
         #expect((storage.series.first?.ranges ?? 0) > 0)
         #expect(storage.brickCount == model.rows.count)
         #expect(!model.isScanning && !storage.isSaving)
+    }
+
+    @Test("Fenster teilen den Prüfauftrag und sperren konkurrierende Starts")
+    func sharedCheck() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let storage = StoreViewModel()
+        let scan = ScanViewModel()
+        var first = ScanMode.scan
+        var second = ScanMode.scan
+        first.select(.check, scan: scan, storage: storage)
+        #expect(first == .scan)
+        for algorithm in [EulerCore.Algorithm.euclid, .gaussian] {
+            let config = try EulerCore.Configuration(from: 1, to: 500, algorithm: algorithm, rangeSize: 250)
+            try await StoredSearch(url: url, configuration: config).run(profileName: "Test", addOns: .init()) { _ in }
+        }
+        try await storage.open(url: url)
+        first.select(.check, scan: scan, storage: storage)
+        let request = try #require(storage.check)
+        #expect(request.series == storage.series.first)
+        let original = scan.profile
+        request.viewModel.profile.search = .init(algorithm: .bruteForce, mode: .direct)
+        #expect(scan.profile == original)
+        first.select(.scan, scan: scan, storage: storage)
+        #expect(first == .scan)
+        first.select(.check, scan: scan, storage: storage)
+        #expect(storage.check?.viewModel === request.viewModel)
+
+        #expect(request.viewModel.calibration === scan.calibration)
+        request.viewModel.prepare(series: request.series, storage: storage)
+        await request.viewModel.preparation?.value
+        let probe = try #require(request.viewModel.plan?.configuration)
+        let database = try #require(storage.store)
+        let runs = try database.runs().count
+        scan.calibration.measure(probe, profile: request.viewModel.profile, timeoutAfter: .seconds(60))
+        first.start(scan: scan, storage: storage)
+        second.start(scan: scan, storage: storage)
+        #expect(!scan.isScanning && !request.viewModel.isRunning)
+        await scan.calibration.task?.value
+        #expect(try database.runs().count == runs)
+        #expect(scan.calibration.tuning.measurements[.init(probe)] != nil)
+
+        request.viewModel.prepare(series: request.series, storage: storage)
+        await request.viewModel.preparation?.value
+        first.start(scan: scan, storage: storage)
+        #expect(request.viewModel.isRunning)
+        second.start(scan: scan, storage: storage)
+        #expect(!scan.isScanning)
+        second.select(.check, scan: scan, storage: storage)
+        #expect(second == .check)
+        second.select(.scan, scan: scan, storage: storage)
+        #expect(second == .check)
+        let other = try #require(storage.series.last)
+        #expect(!storage.selectCheck(other, scan: scan))
+        storage.close()
+        #expect(storage.store != nil)
+        await request.viewModel.task?.value
+        #expect(storage.check?.viewModel === request.viewModel)
+        #expect(request.viewModel.checkedCount == 2)
+        #expect(request.viewModel.plan?.ranges.isEmpty == true)
+        first.select(.scan, scan: scan, storage: storage)
+        first.start(scan: scan, storage: storage)
+        #expect(scan.isScanning)
+        request.viewModel.recheck = true
+        second.start(scan: scan, storage: storage)
+        #expect(!request.viewModel.isRunning)
+        await scan.scanTask?.value
+
+        second.select(.check, scan: scan, storage: storage, series: other)
+        let replacement = try #require(storage.check)
+        #expect(replacement.series == other)
+        #expect(replacement.viewModel !== request.viewModel)
+        #expect(replacement.viewModel.checkedCount == 0)
+        await replacement.viewModel.preparation?.value
+        second.start(scan: scan, storage: storage)
+        let observer = try #require(storage.check?.viewModel)
+        observer.stop()
+        await replacement.viewModel.task?.value
+        #expect(!observer.isRunning && !storage.isSaving)
+        #expect(observer.resultDescription.contains("abgebrochen"))
+        let otherURL = temporaryStoreURL()
+        defer { removeStore(otherURL) }
+        try await storage.create(url: otherURL)
+        #expect(storage.check == nil)
+        #expect(!storage.selectCheck(scan: scan))
+        try await storage.open(url: url)
+        #expect(storage.check == nil)
+        first.select(.check, scan: scan, storage: storage)
+        storage.close()
+        #expect(storage.check == nil)
+    }
+
+    @Test("Neue Bestandsbereiche verwerfen eine alte Nummernauswahl")
+    func refreshCheckSelection() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let storage = StoreViewModel()
+        let scan = ScanViewModel()
+        for start in [501, 1] {
+            let config = try EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 500,
+                                                     selection: [start...(start + 499)])
+            try await StoredSearch(url: url, configuration: config).run(profileName: "Test", addOns: .init()) { _ in }
+            if start == 501 {
+                try await storage.open(url: url)
+                #expect(storage.selectCheck(scan: scan))
+                await storage.check?.viewModel.preparation?.value
+                storage.check?.viewModel.restrictRanges(true)
+                #expect(storage.check?.viewModel.within.count == 1)
+            } else {
+                try await storage.reload()
+                let model = try #require(storage.check?.viewModel)
+                #expect(model.within.isEmpty)
+                #expect(model.storedRanges == [1...500, 501...1_000])
+                #expect(model.plan?.ranges == model.storedRanges)
+            }
+        }
     }
 
     @Test("Ungültige Zwischeneingaben sperren den Prüfstart bis zur Korrektur")
@@ -240,22 +412,34 @@ struct StoredScanTests {
         let series = try #require(storage.series.first)
         let model = CheckViewModel(profile: RunProfile())
         model.prepare(series: series, storage: storage)
+        await model.preparation?.value
         model.restrictRanges(true)
         #expect(model.within == [.init(start: 1, end: 2)])
         for text in ["2-1", "0-1", "1-3", "1-2,2-2"] {
             model.within = try RunProfile.EdgeRange.list(text)
             model.prepare(series: series, storage: storage)
+            await model.preparation?.value
             #expect(model.plan == nil && model.errorMessage != nil)
         }
+        model.within = [.init(start: 1, end: 1)]
+        model.prepare(series: series, storage: storage)
+        let obsolete = model.preparation
         model.within = [.init(start: 2, end: 2)]
         model.prepare(series: series, storage: storage)
+        await model.preparation?.value
+        await obsolete?.value
         #expect(model.plan?.ranges == [401...500] && model.errorMessage == nil)
+        model.within = [.init(start: 1, end: 1)]
+        model.run(storage: storage)
+        #expect(!model.isRunning && !storage.isSaving)
+        #expect(model.plan?.candidates == [101...200, 401...500])
         model.restrictRanges(false)
         model.prepare(series: series, storage: storage)
+        await model.preparation?.value
         #expect(model.plan?.ranges == [101...200, 401...500])
     }
 
-    @Test("Prüfen in Reihen zählt Bereiche, überspringt bestandene und wiederholt sie mit Recheck")
+    @Test("Prüfen in Reihen zählt Bereiche, überspringt bestandene und wiederholt sie in der Nachprüfung")
     func check() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
@@ -273,12 +457,14 @@ struct StoredScanTests {
         let model = CheckViewModel(profile: profile)
         #expect(model.automaticTuning)
         model.prepare(series: series, storage: storage)
+        await model.preparation?.value
         #expect(model.storedSize == 250...250)
         #expect(model.plan?.configuration?.rangeSize == 250)
         model.automaticTuning = false
         model.profile.run.workers = 3
         model.profile.run.rangeSize = 40
         model.prepare(series: series, storage: storage)
+        await model.preparation?.value
         let plan = try #require(model.plan)
         #expect(plan.ranges.count == 4 && !plan.isSelfCheck && model.errorMessage == nil)
         #expect(plan.configuration?.rangeSize == 40 && plan.configuration?.workers == 3)
@@ -288,6 +474,7 @@ struct StoredScanTests {
         await model.task?.value
         #expect(model.errorMessage == nil && !model.isRunning && !storage.isSaving)
         #expect(model.total == 4 && model.checkedCount == 4 && model.matchedCount == 3)
+        try await settled { model.saveStatus?.lastSaved != nil && model.saveStatus?.openEdges == 0 }
         #expect(model.phaseProgress?.totalRanges == 28)
         let mismatch = try #require(model.mismatches.first)
         #expect(model.mismatches.count == 1 && mismatch.check.edges == 1...250)
@@ -296,9 +483,21 @@ struct StoredScanTests {
         // Nach dem Lauf neu vorbereitet: nur der abweichende Bereich bleibt offen.
         #expect(model.plan?.ranges == [1...250])
 
-        model.recheck = true
+        model.restrictRanges(true)
+        let selection = model.within
+        #expect(model.editorCandidates == [1...250])
+        model.setRecheck(true, series: series, storage: storage)
+        await model.preparation?.value
+        #expect(model.editorCandidates == nil && model.plan?.ranges.count == 4)
+        model.setRecheck(false, series: series, storage: storage)
+        await model.preparation?.value
+        #expect(model.editorCandidates == [1...250] && model.plan?.ranges.count == 1)
+        #expect(model.within == selection)
+        model.setRecheck(true, series: series, storage: storage)
+        await model.preparation?.value
         model.within = [.init(start: 2, end: 4)]
         model.prepare(series: series, storage: storage)
+        await model.preparation?.value
         #expect(model.plan?.ranges == [251...500, 501...750, 751...1_000])
         #expect(model.plan?.partiallyCovered.isEmpty == true)
         model.run(storage: storage)
@@ -319,5 +518,65 @@ struct StoredScanTests {
         try data.write(to: url)
         model.loadProfile(from: url)
         #expect(model.errorMessage == nil && !model.storesResults)
+    }
+}
+
+extension StoredScanTests {
+    @Test("Scan pausiert vor der Vergabe und behält die Startsperre", arguments: [false, true])
+    func pauseScan(saved: Bool) async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let storage = StoreViewModel()
+        try await storage.open(url: url)
+        let model = ScanViewModel()
+        model.profile.run.ranges = [.init(start: 1, end: 1_000)]
+        model.profile.run.rangeSize = 100
+        model.storesResults = saved
+        ScanMode.scan.start(scan: model, storage: storage)
+        let control = try #require(model.control)
+        let task = try #require(model.scanTask)
+        defer { task.cancel() }
+        control.pause()
+        try await waitForPause(control)
+        ScanMode.scan.start(scan: model, storage: storage)
+        #expect(model.control === control && model.isScanning)
+        #expect(model.rows.isEmpty && storage.isSaving == saved)
+        control.resume()
+        await task.value
+        #expect(model.rows.count == 5 && model.progress == 1)
+        #expect(!model.isScanning && !storage.isSaving)
+        #expect(storage.runs.count == (saved ? 1 : 0))
+        if saved { #expect(storage.runs.first?.status == .finished) }
+    }
+
+    @Test("Zweites Fenster kann die gemeinsame Prüfung fortsetzen oder stoppen", arguments: [false, true])
+    func pauseCheck(stop: Bool) async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let configuration = try EulerCore.Configuration(from: 1, to: 500, rangeSize: 250)
+        try await StoredSearch(url: url, configuration: configuration).run(profileName: "Basis", addOns: .init()) { _ in }
+        let storage = StoreViewModel()
+        try await storage.open(url: url)
+        let scan = ScanViewModel()
+        try #require(storage.selectCheck(scan: scan))
+        let model = try #require(storage.check?.viewModel)
+        await model.preparation?.value
+        ScanMode.check.start(scan: scan, storage: storage)
+        let task = try #require(model.task)
+        defer { task.cancel() }
+        let control = try #require(model.control)
+        control.pause()
+        try await waitForPause(control)
+        var second = ScanMode.scan
+        second.start(scan: scan, storage: storage)
+        #expect(!scan.isScanning && storage.isSaving)
+        second.select(.check, scan: scan, storage: storage)
+        let observer = try #require(storage.check?.viewModel)
+        #expect(observer.control === control)
+        if stop { observer.stop() } else { observer.control?.resume() }
+        await task.value
+        #expect(storage.runs.first?.status == (stop ? .cancelled : .finished))
+        #expect(model.checkedCount == (stop ? 0 : 2))
+        #expect(!model.isRunning && !storage.isSaving)
     }
 }

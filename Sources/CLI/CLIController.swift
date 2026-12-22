@@ -2,6 +2,16 @@ import Darwin
 import Dispatch
 import EulerZiegelCore
 import Foundation
+import Synchronization
+
+/// Verwendet dieselben Messgrößen und Zielzeiten wie die App ohne Sitzungskalibrierung.
+private func writeAnalysis(_ phase: EulerCore.Progress.Snapshot?, path: EulerCore.Path) {
+    guard let phase, let analysis = RunAnalysis(phase, targetSeconds: PackageTuning().seconds(for: path)) else { return }
+    writeOutput("Laufzeitanalyse: \(analysis.rateText) Kanten/s | \(analysis.measurements)\n")
+    writeOutput("\(analysis.recommendation)\n")
+    if let last = analysis.lastComparison { writeOutput(last + "\n") }
+    if let comparison = analysis.comparison { writeOutput(comparison + "\n") }
+}
 
 /// Sammelt Teilresultate und schreibt die laufende Terminalausgabe.
 private actor CLIProgress {
@@ -31,29 +41,47 @@ private actor CLIProgress {
         bricks.append(contentsOf: batch.bricks)
     }
 
+    /// Schreibt eine kompakte Fortschrittszeile, z. B.
+    /// `Suche 38 % | Bereiche 21/60 | Ziegel 959 | 3,009s`.
+    /// Die Phasenaufteilung der Laufzeit steht nur im Endblock.
     func status() {
         let phase = phaseProgress?.snapshot()
         let elapsed = phase?.elapsed ?? started.duration(to: .now)
-        var counts = "Ziegel: \(bricks.count.formatted(.number)) | Laufzeit: \(elapsed.formatted(RunDurationFormat.style))"
-        if let filterStatistics, let progress = FilterStatisticsText.progress(filterStatistics, for: path) {
-            counts += " | Filter: \(progress)"
-        }
-        var line: String
+        var parts: [String] = []
         if let phase {
-            let preparation = path.preparationPhase
-            let areas = "Bereiche: \(phase.completedRanges)/\(phase.totalRanges)"
             if phase.isPreparing {
-                line = "Vorbereitung (\(preparation)): \(RunDurationFormat.share(phase.preparationDuration, of: phase.elapsed)) | \(areas) | \(counts)"
-            } else if let duration = phase.searchDuration {
-                let fraction = phase.searchFraction.formatted(.percent.precision(.fractionLength(0)))
-                line = "\(path.searchPhase): \(fraction) | \(RunDurationFormat.share(duration, of: phase.elapsed)) | \(areas) | \(counts)"
+                parts.append("Vorbereitung (\(path.preparationPhase))")
+            } else if phase.searchDuration != nil {
+                parts.append("\(path.searchPhase) \(phase.searchFraction.formatted(.percent.precision(.fractionLength(0))))")
             } else {
-                line = "Vorbereitung | \(areas) | \(counts)"
+                parts.append("Vorbereitung")
             }
+            parts.append("Pakete \(phase.completedRanges)/\(phase.totalRanges)")
         } else {
-            line = "Vorbereitung | \(counts)"
+            parts.append("Vorbereitung")
         }
-        writeError(line + "\n")
+        parts.append("Ziegel \(bricks.count.formatted(.number))")
+        parts.append(elapsed.formatted(RunDurationFormat.style))
+        if let filterStatistics, let progress = FilterStatisticsText.progress(filterStatistics, for: path) {
+            parts.append("Filter: \(progress)")
+        }
+        if let phase, let analysis = RunAnalysis(phase, targetSeconds: PackageTuning().seconds(for: path)),
+           let remaining = analysis.remainingText {
+            parts.append("\(analysis.rateText) Kanten/s · noch ca. \(remaining)")
+        }
+        var line = parts.joined(separator: " | ")
+        var window = winsize()
+        if let phase, phase.searchDuration != nil,
+           ioctl(STDERR_FILENO, TIOCGWINSZ, &window) == 0 {
+            let width = Int(window.ws_col) - line.count - 4
+            if width > 0 {
+                let filled = phase.completedRanges == phase.totalRanges ? width
+                    : min(width - 1, Int(phase.searchFraction * Double(width)))
+                line += " [" + String(repeating: "#", count: filled)
+                    + String(repeating: "-", count: width - filled) + "]"
+            }
+        }
+        StatusLine.show(line)
     }
 
     /// Schreibt den Endblock: Ergebnis, Dauer, Angaben zur Ablage und eine Auswahl der Ziegel.
@@ -62,7 +90,8 @@ private actor CLIProgress {
     ///   - reason: Grund bei unvollständigem Ergebnis.
     ///   - footer: Zusätzliche Zeilen, z. B. Bestand und Bereichszeiten der Ablage.
     func finish(incomplete: Bool, reason: String = "abgebrochen", footer: [String] = []) {
-        let duration = phaseProgress?.snapshot().elapsed ?? started.duration(to: .now)
+        let phase = phaseProgress?.snapshot()
+        let duration = phase?.elapsed ?? started.duration(to: .now)
         let sorted = bricks.sorted()
         writeOutput(incomplete ? "\nErgebnis unvollständig (\(reason))\n" : "\nErgebnis vollständig\n")
         writeOutput("Euler-Bricks: \(sorted.count.formatted(.number))\n")
@@ -74,7 +103,12 @@ private actor CLIProgress {
         } else if let hint = FilterStatisticsText.unavailableHint(for: options.profile) {
             writeOutput("Filter: \(hint)\n")
         }
-        writeOutput("Dauer: \(duration.formatted(RunDurationFormat.style))\n")
+        var durationLine = "Dauer: \(duration.formatted(RunDurationFormat.style))"
+        if let phase {
+            durationLine += " | Vorbereitung (\(path.preparationPhase)): \(RunDurationFormat.share(phase.preparationDuration, of: phase.elapsed))"
+        }
+        writeOutput(durationLine + "\n")
+        writeAnalysis(phase, path: path)
         for line in footer { writeOutput(line + "\n") }
         writeBricks(sorted, all: options.showAll)
     }
@@ -112,13 +146,13 @@ private func writeSettings(_ options: CLIOptions, effective: EulerCore.Configura
     let tuned = options.tuned ? " (--tune)" : ""
     if let effective {
         writeOutput("Lauf: größte Kante \(rangeText(effective.edges)) | Worker: \(effective.workers.formatted(.number))"
-            + " | Bereichsgröße: \(effective.rangeSize.formatted(.number))\(tuned)\n")
+            + " | Paketgröße: \(effective.rangeSize.formatted(.number))\(tuned)\n")
     } else {
-        writeOutput("Lauf: größte Kante \(edges)\(minEdge) | Worker: \(profile.run.workers.formatted(.number)) | Bereichsgröße: \(profile.run.rangeSize.formatted(.number))\(tuned)\n")
+        writeOutput("Lauf: größte Kante \(edges)\(minEdge) | Worker: \(profile.run.workers.formatted(.number)) | Paketgröße: \(profile.run.rangeSize.formatted(.number))\(tuned)\n")
     }
-    writeOutput("Add-ons: \(onOff(profile.addOns.enabled))"
-        + " | allgemein: \(AddOnCatalog.summary(AddOnCatalog.general, in: profile.addOns))"
-        + " | Suchweg: \(AddOnCatalog.summary(AddOnCatalog.path, in: profile.addOns))\n")
+    writeOutput("Add-ons: \(onOff(profile.addOns.enabled))\n"
+        + "  allgemein: \(AddOnCatalog.summary(AddOnCatalog.general, in: profile.addOns))\n"
+        + "  Suchweg: \(AddOnCatalog.summary(AddOnCatalog.path, in: profile.addOns))\n")
     if let hint = CapabilityText.ineffectiveHint(profile) {
         writeOutput("Hinweis: \(hint)\n")
     }
@@ -147,7 +181,7 @@ private let usage = """
       Lauf:                 --ranges <von>-<bis>,… (Bereiche der größten Kante a, z. B. 1-1000000)
                             --min-edge <Int> (kleinste Kante c, Standard 1; bildet eine eigene Reihe)
                             --workers <Int>  --range-size <Int>
-                            --tune (Worker und Bereichsgröße aus Bereichen und Prozessorkernen vorschlagen;
+                            --tune (Worker und Paketgröße aus Bereichen und Prozessorkernen vorschlagen;
                             ausdrücklich angegebene Werte haben Vorrang)
       Ablage:               --store [<Datei.sqlite>] (primitive Ziegel ablegen, nur fehlende Bereiche rechnen;
                             ohne Pfad die zentrale Datenbank ~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite bzw. $\(StoreLocation.environmentKey))
@@ -170,11 +204,91 @@ private var versionLine: String {
 }
 
 private func writeOutput(_ message: String) {
+    StatusLine.end()
     FileHandle.standardOutput.write(Data(message.utf8))
 }
 
 private func writeError(_ message: String) {
+    StatusLine.end()
     FileHandle.standardError.write(Data(message.utf8))
+}
+
+/// Fortschrittszeile auf stderr. Im Terminal überschreibt sie sich an Ort und Stelle und
+/// wird auf die Fensterbreite gekürzt; umgeleitet (Datei, Pipe) entsteht je Meldung eine Zeile.
+/// Jede andere Ausgabe schließt eine offene Zeile zuvor mit einem Zeilenumbruch ab.
+private enum StatusLine {
+    static let isTerminal = isatty(STDERR_FILENO) == 1
+    private static let isOpen = Mutex(false)
+
+    /// Zeigt eine Statuszeile.
+    static func show(_ line: String) {
+        guard isTerminal else {
+            writeError(line + "\n")
+            return
+        }
+        var window = winsize()
+        let columns = ioctl(STDERR_FILENO, TIOCGWINSZ, &window) == 0 ? Int(window.ws_col) : 0
+        let shown = columns > 1 && line.count >= columns ? String(line.prefix(columns - 1)) : line
+        isOpen.withLock { $0 = true }
+        // Wagenrücklauf und „Zeile löschen“ (ANSI EL 2), dann die neue Zeile ohne Umbruch.
+        FileHandle.standardError.write(Data(("\r\u{1B}[2K" + shown).utf8))
+    }
+
+    /// Schließt eine offene Statuszeile ab, damit folgende Ausgaben darunter beginnen.
+    static func end() {
+        guard isOpen.withLock({ open in defer { open = false }; return open }) else { return }
+        FileHandle.standardError.write(Data("\n".utf8))
+    }
+}
+
+/// Pause und Fortsetzen eines CLI-Laufs per Signal, z. B. für Dauertests:
+/// `kill -USR1 <pid>` pausiert an der nächsten Teilstückgrenze, `kill -USR2 <pid>` setzt fort.
+/// Anforderung, bestätigte Pause und Fortsetzen erscheinen je als eigene Zeile auf stderr.
+private final class PauseSignals: Sendable {
+    let control = EulerCore.RunControl()
+    private let sources: [any DispatchSourceSignal]
+    private let watcher: Task<Void, Never>
+
+    init() {
+        let control = control
+        signal(SIGUSR1, SIG_IGN)
+        signal(SIGUSR2, SIG_IGN)
+        let pause = DispatchSource.makeSignalSource(signal: SIGUSR1, queue: .global())
+        pause.setEventHandler {
+            control.pause()
+            writeError("Pause angefordert\n")
+        }
+        let resume = DispatchSource.makeSignalSource(signal: SIGUSR2, queue: .global())
+        resume.setEventHandler {
+            control.resume()
+            writeError("Fortgesetzt\n")
+        }
+        sources = [pause, resume]
+        sources.forEach { $0.resume() }
+        // Die Pause gilt erst, wenn alle vergebenen Teilstücke geliefert sind.
+        watcher = Task {
+            var paused = false
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
+                let now = control.state == .paused
+                if now && !paused { writeError("Pausiert\n") }
+                paused = now
+            }
+        }
+    }
+
+    /// Hinweiszeile mit Prozesskennung für Skripte und Bedienung.
+    static var hint: String {
+        "Pause: kill -USR1 \(getpid()) | fortsetzen: kill -USR2 \(getpid())\n"
+    }
+
+    /// Beendet die Signalbeobachtung; danach gilt wieder die Standardbehandlung.
+    func stop() {
+        watcher.cancel()
+        sources.forEach { $0.cancel() }
+        signal(SIGUSR1, SIG_DFL)
+        signal(SIGUSR2, SIG_DFL)
+    }
 }
 
 /// Bereich als `von...bis` mit Tausendertrennung.
@@ -265,8 +379,31 @@ private func runCheck(_ options: CLIOptions) async -> Int {
     let tally = CheckTally()
     let phaseProgress = options.profile.collectsProgress ? EulerCore.Progress(configuration: configuration) : nil
     let addOns = options.profile.coreAddOns(progress: phaseProgress)
+    let observer = Task {
+        guard let phaseProgress else { return }
+        while !Task.isCancelled {
+            do { try await Task.sleep(for: .seconds(1)) } catch { return }
+            let snapshot = phaseProgress.snapshot()
+            if let analysis = RunAnalysis(snapshot, targetSeconds: PackageTuning().seconds(for: configuration)),
+               let remaining = analysis.remainingText {
+                StatusLine.show("Prüfung | Pakete \(snapshot.completedRanges)/\(snapshot.totalRanges) | \(analysis.rateText) Kanten/s · noch ca. \(remaining)")
+            }
+        }
+    }
+    defer {
+        observer.cancel()
+        writeAnalysis(phaseProgress?.snapshot(), path: configuration.path)
+    }
+    let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled],
+                                                         reason: "EulerZiegel-Prüflauf")
+    defer { ProcessInfo.processInfo.endActivity(activity) }
+    let signals = PauseSignals()
+    defer { signals.stop() }
+    writeError(PauseSignals.hint)
     let task = Task {
-        try await check.run(profileName: options.profile.name, addOns: addOns) { await tally.accept($0) }
+        try await check.run(profileName: options.profile.name, addOns: addOns, control: signals.control) {
+            await tally.accept($0)
+        }
     }
     let previousHandler = signal(SIGINT, SIG_IGN)
     let interrupt = DispatchSource.makeSignalSource(signal: SIGINT, queue: .global())
@@ -345,6 +482,13 @@ struct CLIController {
         writeOutput("\n")
 
         let progress = CLIProgress(options: options)
+        // Kein Ruhezustand bei Untätigkeit, solange gerechnet wird.
+        let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled],
+                                                             reason: "EulerZiegel-Suchlauf")
+        defer { ProcessInfo.processInfo.endActivity(activity) }
+        let signals = PauseSignals()
+        defer { signals.stop() }
+        writeError(PauseSignals.hint)
         let previousHandler = signal(SIGINT, SIG_IGN)
         let interrupt = DispatchSource.makeSignalSource(signal: SIGINT, queue: .global())
         let search = Task { () async throws -> [String] in
@@ -354,17 +498,18 @@ struct CLIController {
             if let phaseProgress { await progress.setProgress(phaseProgress) }
             let addOns = options.profile.coreAddOns(progress: phaseProgress)
             if let stored = storedSearch {
-                let run = try await stored.run(profileName: options.profile.name, addOns: addOns) { batch in
+                let run = try await stored.run(profileName: options.profile.name, addOns: addOns,
+                                               control: signals.control) { batch in
                     await progress.accept(batch)
                 }
-                let series = stored.configuration.contract.series
-                let total = try stored.store.bricks(series: series).count
-                let ranges = try stored.store.ranges(series: series).count
+                // Zählwerte aus SQL, ohne Ziegel und Bereiche der Reihe zu laden.
+                let series = try stored.store.series(stored.configuration.contract.series)
+                let total = series?.bricks ?? 0
+                let ranges = series?.ranges ?? 0
                 let footer = ["Ablage: \(total.formatted(.number)) primitive Ziegel in \(ranges.formatted(.number)) Bereichen der Reihe"]
                 return footer + (run.flatMap { rangeTimesLine($0, store: stored.store) }.map { [$0] } ?? [])
             }
-            for try await batch in EulerCore.batches(configuration, addOns: addOns) {
-                try Task.checkCancellation()
+            try await EulerCore.forEachBatch(configuration, addOns: addOns, control: signals.control) { batch in
                 await progress.accept(batch)
             }
             try Task.checkCancellation()
@@ -380,28 +525,22 @@ struct CLIController {
             }
         }
         defer {
-            timer.cancel()
             interrupt.cancel()
             signal(SIGINT, previousHandler)
         }
 
-        do {
-            let footer = try await search.value
-            timer.cancel()
-            await timer.value
-            if options.profile.collectsProgress { await progress.status() }
+        let result = await search.result
+        timer.cancel()
+        await timer.value
+        if options.profile.collectsProgress { await progress.status() }
+        switch result {
+        case .success(let footer):
             await progress.finish(incomplete: false, footer: footer)
             return 0
-        } catch is CancellationError {
-            timer.cancel()
-            await timer.value
-            if options.profile.collectsProgress { await progress.status() }
+        case .failure(is CancellationError):
             await progress.finish(incomplete: true)
             return 130
-        } catch {
-            timer.cancel()
-            await timer.value
-            if options.profile.collectsProgress { await progress.status() }
+        case .failure(let error):
             await progress.finish(incomplete: true, reason: "Fehler")
             writeError("Fehler: \(error.localizedDescription)\n")
             return 2

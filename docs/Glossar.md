@@ -10,6 +10,7 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - Kanonische Form: Eindeutige Ordnung, z. B. `A > B > C` für `Brick`. Verhindert Duplikate, vereinfacht Hashing.
 - Deterministische Reduktion: Parallele Teilergebnisse in fester Reihenfolge zusammenführen → reproduzierbare Läufe.
 - Overflow-Sicherheit: Zwischenwerte (z. B. `b*b + c*c`) dürfen Typ nicht überlaufen; bei Bedarf lokal `UInt128`.
+- Partner: Die andere Kathete `b` zu einer festen Kathete `a`, sodass `a² + b²` eine Quadratzahl ist. Für die Suche zählen nur Partner `b < a` oberhalb der Untergrenze; zwei Partner `b > c` von `a` ergeben einen Ziegel, wenn auch `b² + c²` eine Quadratzahl ist. Nicht verwechseln mit dem b-Kandidaten der Brute-Force-Schleife (Hook `partner`), der erst geprüft wird.
 - Leg-Sharing: Brick-Konstruktion mit geteilter Kathete `a` aus zwei pythagoräischen Tripeln; Suche via fixem `a`.
 - Euclid-Tripel: Primitive Tripel aus `m>n`, `gcd(m,n)=1`, unterschiedliche Parität: `a=m²−n²`, `b=2mn`, `h=m²+n²`.
 - Golden-Run: Referenzlauf mit bekannter Trefferzahl für Regressionstests, z. B. `Profiles/CLI-Debug/Golden.json` (Euklid direkt bis 1.000, 5 primitive Ziegel). Kontrollwerte bis 10 Mio.: 704 primitive Ziegel, 20.107.366 Tripel (ohne Kathete ≡ 2 mod 4); bis 20.000: 29 Ziegel.
@@ -25,6 +26,7 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - Gaussian.SidePairSearch: Interne Seitenpaarsuche (`gaussian/side-pairs`); bestimmt die Partner jeder größten Kante aus ihrer Primfaktorzerlegung ohne globale Vorbereitung.
 - Unitäre Zerlegung: Aufteilung `x = s·t` mit `gcd(s, t) = 1`; jede Primzahlpotenz geht ganz an `s` oder `t`. Liefert die primitiven Erzeuger einer Kathete ohne Probieren.
 - Gaussian.DirectSearch: Interne Direktsuche (`gaussian/direct`); sammelt die Partner einer Kante in einem wiederverwendeten Puffer und prüft sie paarweise, ohne Seitenpaartabelle.
+- Block (Siebblock): Teilbereich größter Kanten eines Pakets mit höchstens 65.536 Kanten, für den Gauß die Primfaktoren in einem segmentierten Sieb vorbereitet. Begrenzt nur den Speicher; keine Liefer- oder Ablageeinheit wie Paket oder Teilstück.
 - SegmentedFactorSieve: Internes segmentiertes Sieb des Eratosthenes mit vollständiger Primfaktorzerlegung je Wert eines Bereichs.
 - Gaußsche Primzahl: Unzerlegbare Gaußsche Zahl; über 2 liegt `1 + i`, `p ≡ 3 mod 4` bleibt prim, `p ≡ 1 mod 4` zerfällt in `x + y·i` und `y + x·i` mit `x² + y² = p`.
 - Einheit: Gaußsche Zahl der Norm 1 (`1, i, −1, −i`); Zerlegungen gelten bis auf eine Einheit `u`.
@@ -38,16 +40,24 @@ Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolg
 - Tripelzahl: Anzahl der Seitenpaare ohne Kathete `≡ 2 (mod 4)`, d. h. der Paare, die in einem primitiven Ziegel vorkommen können; auf allen Suchwegen gleich.
 - SidePair-Erzeugung: Euklid skaliert primitive Paare, Brute Force prüft Kathetenpaare direkt, Gauß bestimmt die Partner aus der Primfaktorzerlegung. Alle prüfen beim Eintragen eines Paars die dritte Fläche (`SidePairTable.add`).
 - Bereichsauswahl: Ausgewählte Bereiche größter Kanten `a` (`EulerCore.Configuration.selection`, CLI `--ranges`, Profil `run.ranges`); einziger Weg, Bereiche zu wählen.
-- Batch (Arbeitspaket, kurz Paket): Ausführungseinheit eines Laufs; `RangeExecutor` zerlegt die Bereichsauswahl in Bereiche größter Kanten zu höchstens der Bereichsgröße (CLI `--range-size`, Profil `run.rangeSize`) und liefert je Batch ein `EulerCore.Batch`. Bereichsgröße und Workerzahl sind Ausführungsparameter, kein Teil des Suchvertrags.
-- Bestandsbereich (abgelegter Bereich): Zeile in `ranges`; Einheit, der Funde, Abdeckung und Prüfergebnisse zugeordnet sind. Ein Suchlauf legt jeden abgeschlossenen Batch als abgelegten Bereich ab, seine Grenzen folgen also der Bereichsgröße des erzeugenden Laufs.
-- Kleinste Kante (`minEdge`): Globale Untergrenze aller Kanten, d. h. `c ≥ minEdge` (CLI `--min-edge`, Profil `run.minEdge`, Core `from:`); Standard 1. Ein Wert über 1 bildet eine eigene Ergebnisreihe. Die globale Untergrenze bleibt für alle Kanten maßgeblich; Suchvertrag und Vorbereitung sind dieselben wie beim Gesamtlauf.
-- Bereichsverarbeitung: Gemeinsamer Ablauf für disjunkte Bereiche größter Kanten. Kleinere Partner beachten die globalen Grenzen; alle sechs Suchwege unterstützen mehrere Worker und Bereichsgrößen.
+- Batch (Arbeitspaket, kurz Paket): Ausführungseinheit eines Laufs; `RangeExecutor` zerlegt die Bereichsauswahl in Bereiche größter Kanten zu höchstens der Paketgröße und liefert je Batch ein `EulerCore.Batch`. Fortschrittsanzeigen in CLI und GUI zählen Pakete.
+- Teilstück: Teil eines Pakets, den der Core mit `RunControl` im Liefertakt (`tick`, Standard 1 s) als eigenen Batch liefert; ohne Steuerung ist jedes Paket ein Batch.
+- Paketgröße: Sichtbarer Name der Größe eines Pakets in größten Kanten (CLI `--range-size`, Profil `run.rangeSize`, Core `rangeSize`). Paketgröße und Workerzahl sind Ausführungsparameter, kein Teil des Suchvertrags.
+- Bestandsbereich (abgelegter Bereich, sichtbar „Bereich“): Zeile in `ranges`; Einheit, der Funde, Abdeckung und Prüfergebnisse zugeordnet sind. Ein Suchlauf legt höchstens ein Paket als abgelegten Bereich ab; der Schreibpuffer vereinigt die Teilstücke eines Pakets. Die Grenzen folgen also der Paketgröße des erzeugenden Laufs, ein unterbrochenes Paket kann zwei Bereiche ergeben. Im Prüflauf heißen sie „geprüfte Bereiche“.
+- Berechnet / gesichert: Ein Ergebnis ist berechnet, sobald der Core es geliefert hat (`computed`), und gesichert, sobald es in der Ablage steht (`saved`). Der Schreibpuffer (`WriteBuffer`) sichert nach Frist (Standard 10 s), bei vollem Puffer, bei bestätigter Pause und am Ende. Nur Gesichertes zählt für die Abdeckung (`Coverage`).
+- Bestand: Alle abgelegten Bereiche und Ziegel einer Reihe in der Ablage.
+- Bereichsverarbeitung: Gemeinsamer Ablauf für disjunkte Bereiche größter Kanten. Kleinere Partner beachten die globalen Grenzen; alle sechs Suchwege unterstützen mehrere Worker und Paketgrößen.
 - Ergebnisablage: Ablage von Läufen, abgeschlossenen Bereichen und primitiven Ziegeln beliebig vieler Ergebnisreihen über die Protokolle `SearchStore` und `CheckStore` in `Sources/Storage` (der Core liefert Suchvertrag, Abdeckung und Vergleich); Umsetzung `SQLiteStore` (SQLite, CLI `--store`).
+- Ablage (sichtbares Wort): CLI und GUI sprechen von der Ablage, z. B. „In Ablage speichern“, „Keine Ablage geöffnet“. „Datenbank“ steht nur bei Dateibefehlen wie Öffnen und Neu anlegen.
 - Zentrale Datenbank: Ablage für `--store` ohne Pfad, standardmäßig `~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite`; Ort über `EULERZIEGEL_STORE` ersetzbar (`StoreLocation`).
 - Dev-Datenbank: `<Projekt>/Daten/dev.sqlite` für `develop` und Experimente ohne Schemaänderung; von git ausgenommen, von den CLI-Schemes über `EULERZIEGEL_STORE` gesetzt.
 - Fund: Zuordnung eines primitiven Ziegels zu der Reihe und dem Bereich, in dem ein Suchlauf ihn gefunden hat (Tabelle `findings`); jeder Ziegel steht einmal in `bricks`.
+- Lauftyp: Suchlauf, Prüflauf oder Nachprüfung. Nicht zu verwechseln mit dem Ausführungsmodus (`direct`/`side-pairs`).
+- Suchlauf: Lauf, der neue Ziegel sucht und seine Funde in abgelegten Bereichen einer Reihe ablegt (`StoredSearch`, CLI `--store`, GUI „Scan“).
+- Nachprüfung: Prüflauf, der auch bereits bestandene Bereiche erneut prüft, z. B. als Wiederholungsmessung (`recheck`, CLI `--recheck`, GUI „Bestandene Bereiche erneut prüfen“).
 - Prüflauf: Lauf eines Prüfverfahrens, das abgelegte Bereiche einer Reihe nachrechnet und je Bereich mit dem Bestand vergleicht (`StoredCheck`, CLI `--check`); abgelegt wird nur das Ergebnis (`EulerCore.Check`: übereinstimmend oder fehlende/überzählige Ziegel), nicht die Funde des Prüfers.
-- Ergebnisreihe: Suchweg, vollständige Optionen und globale Untergrenze (`EulerCore.Contract.series`); Läufe derselben Reihe setzen einen Bestand fort, die Obergrenze darf wachsen.
+- Kalibrierung: Kurze Probe ohne Ablage, die Paketzeiten misst und daraus Workerzahl und Paketgröße vorschlägt (GUI „Automatisch abstimmen“, CLI `--tune`).
+- Ergebnisreihe (sichtbar „Reihe“): Suchweg, vollständige Optionen und globale Untergrenze (`EulerCore.Contract.series`); Läufe derselben Reihe setzen einen Bestand fort, die Obergrenze darf wachsen.
 - Abdeckung: Abgeschlossene Bereiche größter Kanten (`EulerCore.Coverage`); Lücken ergeben sich aus diesen Grenzen, nicht aus einer Sortierung.
 - Lauf: Einzelne Ausführung mit Kennung, Profilname, Suchvertrag, Git-Stand des Builds (`EulerCore.gitRevision`), Start, Dauer und Status (`SearchRun`); abgelegte Bereiche verweisen darauf.
 - Dynamische Unterkante (`lowerBound`): Brute Force überspringt vor der Paritätsprüfung mathematisch unmögliche Partner. Die Statistik zählt diese Paare als Kandidaten und unter „Unterkante“. Das Profilminimum `minEdge` gilt unabhängig davon.

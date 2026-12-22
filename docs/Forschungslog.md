@@ -1,12 +1,193 @@
 # Forschungslog
 
 Datierte Kurzeinträge zu Experimenten, Messungen und mathematischen Beobachtungen,
-neueste oben. Ausführliche Auswertungen und Skripte liegen unter `docs/Experimente/`;
+neueste oben. Ausführliche Auswertungen und Skripte stehen im [Experimentverzeichnis](Experimente/README.md).
 Codeänderungen und Entscheidungen stehen im [Changelog](../CHANGELOG.md), offene
 Aufgaben in den [ProjectNotes](ProjectNotes.md).
 
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
+
+## 2026-12-22 – Dauertest der CLI mit Pause und kill -9
+
+Der [Dauertest](Experimente/Dauerlauf/README.md) bestand auf dem MacBookPro18,1 (M1 Pro,
+Release, `develop` nach `101a53a`) alle Prüfungen: Brute Force direkt bis 400.000 mit
+einer Pause und zwei `kill -9` ergab dieselben 400.000 Kanten und 138 Funde wie der
+Kontrolllauf, ohne Lücken oder Überlappung.
+
+## 2026-12-21 – Brute Force bis Kante 1.000.000 auf dem iMac14,2
+
+Alle acht [Nachprüfungen](Experimente/iMac14-2/README.md) bestätigten die 242 primitiven
+Ziegel der Euklid-Reihe (Release, Core 0.14.0 Build 19, `806d58120d64`).
+Mit vier Workern und Paketgröße 10.000 sank die Dauer ohne `lowerBound` durch
+Parität von 379,700 auf 250,678 Sekunden. Mit allen drei Filtern dauerte der
+Lauf 223,990 Sekunden, mit `--tune` 197,744 Sekunden. Die Abstimmung änderte
+Workerzahl und Paketgröße zugleich (8 und 100). Je Profil eine abgeschlossene
+Messung. Der unterbrochene erste Versuch von Profil 05 bleibt unberücksichtigt.
+
+## 2026-12-20 – Feste Kosten je Aufruf und Liefertakt im Core
+
+Einzelne Kantenaufrufe kosten je Suchweg sehr unterschiedlich (MacBookPro18,1, -O, ein
+Worker, 2.001 Kanten ab 2.000.000): Euklid direkt 9,4 ms ganz gegen 2,38 s einzeln (Faktor 252),
+Euklid SidePairs 1,4 ms gegen 1,74 s (1.257), Gauß direkt 1,0 ms gegen 26 ms (27), Gauß SidePairs
+1,3 ms gegen 26 ms (20), Brute Force SidePairs 3,39 s gegen 3,44 s (1,01). Der Workerzeit-Versuch
+hatte nur Brute Force gemessen. Folge: Teilstücke wachsen ab einer Kante je Aufruf, bis ein Aufruf
+ein Viertel Takt dauert. Mit 1 s Takt und einem Paket: Gauß direkt bis 15 Mio. 7,12 s fest gegen
+7,11 s im Takt, Euklid SidePairs bis 20 Mio. 11,40 s gegen 9,29 s, gleiche Ziegel. Einzelmessungen
+ohne Wiederholung.
+
+## 2026-12-20 – Zeitgesteuerter Schreibpuffer
+
+Ein [Schreibpuffer in der Versuchsfassung von StoredSearch](Experimente/WorkerzeitAblage/README.md#zeitgesteuerter-schreibpuffer)
+bestand Frist ohne Folgelieferung, Pause, Stop, vollen Puffer, Schreibfehler
+und SIGKILL für beide Brute-Force-Wege. Bei 1–400.000 und 1 s Liefertakt
+senkte eine Speicherfrist von 10 s die Bestandsbereiche von 216 auf 21
+(Direkt) bzw. von 94 auf 8 (SidePairs). Dauer und erste Zeile blieben
+unverändert. Je Zustand zwei Läufe mit zehn Workern.
+
+## 2026-12-19 – Taktvergleich mit langen Paketen
+
+[64 optimierte Läufe](Experimente/WorkerzeitAblage/README.md#lange-pakete-mit-1-s-und-10-s-takt)
+über 1–400.000 in Paketen zu 40.000 lieferten je Weg dieselben 138 Ziegel.
+Fest, Einzelkanten, 1 s und 10 s Takt lagen je Zustand innerhalb von 1,4 %
+der Gesamtdauer, mit und ohne SQLite. Der 1-s-Takt ergab bis zu 215 statt
+10 Bestandsbereiche. Laden blieb unter 1 ms, die Gauß-Prüfung unter 50 ms.
+Eine frühere erste Zeile zeigte sich nur bei Direkt mit vier Workern.
+
+## 2026-12-19 – Pause im Taktversuch nach einem Takt
+
+Der [Workerzeit-Versuch](Experimente/WorkerzeitAblage/README.md#pause-innerhalb-eines-pakets)
+baut wieder mit Core 0.18.0. Bei 20 ms Takt bestätigte das GUI-Modell
+eine Pause innerhalb eines Pakets 1–50.000 nach rund 18–19 ms für
+beide Brute-Force-Wege. Während der Pause kam keine Lieferung. Nach
+Fortsetzen, Stop und Wiederaufnahme stimmten die 46 Treffer mit der
+normalen Suche überein. Zwei Durchläufe, nur GUI-Modell ohne Fenster.
+
+## 2026-12-19 – Teillieferungen vor dem Speichern bündeln
+
+[Identische Teillieferungen in 16 temporären Datenbanken](Experimente/WorkerzeitAblage/README.md#speicherintervalle-mit-identischen-teillieferungen)
+ergaben mit einem simulierten 100-ms-Fenster bei 20-ms-Liefertakt direkt
+130 statt 605 Bereiche und mit SidePairs 62 statt 268. Die Gauß-Prüfung
+bestätigte alle Bereiche. Bei längeren Fenstern stieg die ungesicherte
+Kantenzahl deutlich, der Prüflauf profitierte kaum noch. Der Versuch misst
+die Ablage separat und enthält keinen Prozessabsturz.
+
+## 2026-12-19 – Workerzeit bis zum GUI-Modell und zur SQLite-Ablage
+
+[32 optimierte Vergleichsläufe](Experimente/WorkerzeitAblage/README.md)
+über 1–100.037 lieferten jeweils dieselben 65 Ziegel. Bei zehn Workern und
+SQLite verkürzte sich die Zeit bis zur ersten Tabellenzeile im Modell direkt
+von 184 auf 133 ms und bei SidePairs von 90 auf 61 ms. Die Gesamtdauer bei
+SidePairs stieg dabei von 0,848 auf 0,919 s. Bei vier Workern war die erste
+Zeile schon vor dem 100-ms-Takt verfügbar. Stop während einer langen Kante,
+Wiederaufnahme, Schreibfehler und abgebrochene Teilprüfung wurden separat
+geprüft. Die Messung schließt das Zeichnen des Fensters nicht ein.
+
+## 2026-12-19 – Workerzeit und erste Datenlieferung
+
+Im [optimierten Einzelversuch](Experimente/Workerzeit/README.md) lieferten vier
+Brute-Force-Tasks bei großen Kanten im Sekundentakt 46 statt 4 Teilresultate
+direkt und 18 statt 4 mit SidePairs. Die längste Lieferpause direkt sank von
+rund 20,48 s auf höchstens 1,21 s. Die Gesamtdauer blieb im Direktversuch
+nahe 20,5 s. Gemessen wurde die Übergabe im Speicher, ohne GUI und SQLite.
+Der Teilstand mit anschließender Wiederaufnahme ergab dieselben Treffer und
+Zähler wie die vollständige Rechnung.
+
+## 2026-12-19 – Brute Force mit langen Paketen an bekannten Kantenlagen
+
+Vier Startpunkte, zwei unabhängige Release-Läufe je Suchweg und feste
+Paketgrößen. Für Paketzeiten um 10 bis 60 Sekunden betrug der Fehler
+mit der Summe der a-Werte als Arbeitsmaß 0,41 bis 1,38 %, mit einem
+einheitlichen Zeitansatz je Kante 53,47 bis 54,84 %. Bei individuell auf
+zehn Sekunden zugeschnittenen Paketen lag die mittlere Zielabweichung
+je Lauf mit vier Workern bei 0,20 bis 1,83 %, mit zehn bei 3,05 bis 6,56 %.
+Die Probe erfasste bereits alle Startpunkte. Mehrere Wellen und unbekannte
+Kantenlagen sind offen. [Messwerte und Aufruf](Experimente/PaketzeitKantenlage/README.md).
+
+## 2026-12-19 – Kantenlage bei Brute Force, kurze Pakete
+
+Anwendung 0.17.1, Core 0.14.0, Release auf MacBookPro18,1. Je Zeile zwei
+getrennte Läufe mit frischer temporärer SQLite-Datei, Standardoptionen,
+`--algo brute-force --workers 10 --range-size 100 --progress on`. Vergleich
+nachträglich in Einfügereihenfolge wie in der folgenden Laufzeitanalyse.
+Beim Lagemodell ersetzt die Summe der a-Werte eines Pakets die Kantenzahl
+als Maß für die Arbeit. Das Modell rechnet mit der tatsächlichen Länge
+einschließlich des Teilpakets mit 53 Kanten. Werte sind absolute Zeitfehler
+in Prozent der verglichenen Paketzeiten, jeweils erster / zweiter Lauf.
+
+| Modus | Auswahl | Mittel | Gewicht 15/16 | Kantenlage |
+|---|---|---:|---:|---:|
+| Direkt | 1–80.000 | 45,5 / 48,6 | 29,0 / 27,6 | 31,7 / 29,4 |
+| Direkt | 70.001–80.000 | 21,8 / 19,2 | 22,2 / 19,8 | 22,6 / 19,8 |
+| Direkt | 1–10.053 und 70.001–80.000 | 63,5 / 64,9 | 26,6 / 33,8 | 23,3 / 31,6 |
+| SidePairs | 1–80.000 | 46,1 / 47,8 | 24,7 / 22,1 | 28,7 / 25,1 |
+| SidePairs | 70.001–80.000 | 20,7 / 20,9 | 21,6 / 21,6 | 21,4 / 21,6 |
+| SidePairs | 1–10.053 und 70.001–80.000 | 60,3 / 60,0 | 25,7 / 26,6 | 27,3 / 27,7 |
+
+Bei großen Lücken hilft die Lage gegenüber dem einfachen Mittel. Das
+gewichtete Mittel ist bei SidePairs hier noch genauer. Im engen Abschnitt
+gewinnt das einfache Mittel. Jeder Lauf lernt aus seinen eigenen früheren
+Paketen. Die Übertragung auf andere Läufe und Paketzeiten von 10 bis 60 s
+bleibt offen. Keine Änderung der laufenden Paketvergabe.
+
+## 2026-12-19 – Laufzeitanalyse im Beobachtungsmodus
+
+Release, MacBookPro18,1, macOS 27.2.1, Standardoptionen, 10 Worker,
+`--ranges 1-<Bis> --range-size <Paket> --all`, ohne Datenbank. Zeiten in
+Sekunden in Ausführungsreihenfolge. Der Fehler bezieht sich auf Paketzeiten,
+nicht auf die Restzeit. Alle vier Ausführungen je Zeile lieferten dieselben
+Trefferlisten und Tripelzahlen. Die Stichprobe zeigt keinen groben Einbruch,
+ist aber für eine Aussage über kleine Laufzeitunterschiede zu kurz.
+
+| Suchweg | Bis | Paket | Aus | An | An | Aus | Fehler der beiden Läufe mit Anzeige |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Brute Force direkt | 80.000 | 100 | 1,150 | 1,023 | 1,021 | 1,014 | 49,9 / 49,9 % |
+| Brute Force SidePairs | 80.000 | 100 | 0,492 | 0,498 | 0,497 | 0,498 | 48,0 / 48,0 % |
+| Gauß direkt | 10.000.000 | 100.000 | 0,657 | 0,657 | 0,659 | 0,656 | 17,2 / 16,5 % |
+| Gauß SidePairs | 10.000.000 | 100.000 | 0,806 | 0,796 | 0,816 | 0,786 | 14,8 / 14,7 % |
+| Euklid direkt | 800.000 | 100.000 | 0,932 | 0,878 | 0,881 | 0,884 | 19,9 / 19,7 % |
+| Euklid SidePairs | 10.000.000 | 100.000 | 0,598 | 0,612 | 0,587 | 0,583 | 22,3 / 17,7 % |
+
+Zusatzprobe mit je einer frischen SQLite-Datei und denselben Auswahlen.
+`ranges` in Einfügereihenfolge (`rowid`) auswerten. Vor jedem Paket die
+bisherige Zeitsumme durch die bisherige Kantenzahl teilen und mit der
+Paketlänge multiplizieren. Danach beide Summen mit dem angegebenen Faktor
+gewichten und die aktuellen Werte addieren. Fehler wie in der README ab
+Paket zwei. Die Reihenfolge der Ablage kann von der Kantenfolge abweichen.
+
+| Suchweg | Pakete | Faktor 1 | 15/16 | 7/8 | 3/4 |
+|---|---:|---:|---:|---:|---:|
+| Brute Force direkt | 800 | 46,2 % | 31,7 % | 32,0 % | 33,0 % |
+| Brute Force SidePairs | 800 | 47,7 % | 32,2 % | 33,3 % | 34,6 % |
+| Gauß direkt | 100 | 17,9 % | 18,0 % | 18,3 % | 18,7 % |
+| Gauß SidePairs | 100 | 21,9 % | 22,0 % | 22,3 % | 22,9 % |
+| Euklid direkt | 8 | 17,2 % | 16,4 % | 15,6 % | 14,1 % |
+| Euklid SidePairs | 100 | 28,9 % | 23,9 % | 21,8 % | 20,1 % |
+
+Jüngere Messwerte stärker zu gewichten hilft hier vor allem Brute Force.
+Der Fehler bleibt hoch. Die Messung liefert keine belastbare Grundlage für
+eine allgemeine automatische Nachregelung. Die Pakete waren deutlich kürzer
+als die Zielzeit von 10 bis 60 Sekunden.
+
+## 2026-12-19 – Kleine Pakete und Fortschritt innerhalb einer Kante
+
+Release auf MacBookPro18,1, macOS 27.2.1, Standardoptionen, 10 Worker,
+Bereich ab 1, `--all`, ohne Datenbank. Zeiten in Sekunden in Ausführungsreihenfolge.
+Die Trefferlisten und Tripelzahlen stimmten je Suchweg überein. Zwei Messungen
+je Zustand reichen nur zum Erkennen grober Einbrüche.
+
+| Suchweg | Bis | Paket | Aus | An | An | Aus |
+|---|---:|---:|---:|---:|---:|---:|
+| Brute Force direkt | 80.000 | 100 | 1,088 | 1,037 | 1,069 | 1,009 |
+| Brute Force SidePairs | 80.000 | 100 | 0,487 | 0,494 | 0,494 | 0,487 |
+| Gauß direkt | 10.000.000 | 100.000 | 0,671 | 0,686 | 0,681 | 0,678 |
+| Gauß SidePairs | 10.000.000 | 100.000 | 0,848 | 0,855 | 0,814 | 0,793 |
+| Euklid direkt | 800.000 | 100.000 | 0,863 | 0,853 | 0,867 | 0,847 |
+| Euklid SidePairs | 10.000.000 | 100.000 | 0,588 | 0,581 | 0,571 | 0,576 |
+
+Brute Force direkt mit `--ranges 500000001-500000001 --workers 1 --range-size 1 --progress on`
+meldete nach 1,001 s bereits 83 % bei 0/1 abgeschlossenen Paketen. Nach 1,147 s
+war das Paket fertig. Der Wert beschreibt die b-Position, keine Restzeit.
 
 ## 2026-12-18 – Gemeinsames Meldebudget für alle Suchwege
 
@@ -14,7 +195,7 @@ Euklid SidePairs mit Fortschritt bis 100 Mio. brauchte im Mittel 10,414 s
 mit dem gemeinsamen Hook und 10,796 s mit dem festen Meldeabstand im
 Suchweg. Je zwei Release-Läufe, kein belastbarer Geschwindigkeitsunterschied.
 Alle sechs Suchwege lieferten im Vorher-Nachher-Vergleich identische Listen.
-[Messwerte und Gegenproben](Experimente/EuclidFortschritt.md#folgeexperiment-am-18122026--meldebudget-im-hook)
+[Messwerte und Gegenproben](Experimente/EuclidFortschritt/README.md#folgeexperiment-am-18122026--meldebudget-im-hook)
 
 ## 2026-12-18 – Fortschrittsmeldungen bei Euklid SidePairs gebündelt
 
@@ -23,7 +204,7 @@ Auf zehn Kernen sank die mittlere Release-Laufzeit mit Fortschritt bis
 auf 11,105 s (je zwei Läufe). Der gemeinsame Fortschritt wird alle 65.536
 Paare aktualisiert, der Abbruch weiter alle 256 Paare geprüft.
 Alle Fundlisten und Tripelzahlen stimmten je Obergrenze überein.
-[Diagnose, Varianten und Messskript](Experimente/EuclidFortschritt.md)
+[Diagnose, Varianten und Messskript](Experimente/EuclidFortschritt/README.md)
 
 ## 2026-12-18 – Fortschrittskosten bei Euklid SidePairs [VI]
 
@@ -50,18 +231,18 @@ Auf zehn Kernen war Brute Force mit 500er-Paketen und zehn Workern in vier
 Fällen deutlich schneller als die Automatik mit zwei Paketen. Kleinere
 Pakete verteuerten Euklid SidePairs, Gauß direkt profitierte leicht.
 Alle 144 Release-Läufe lieferten je Auswahl gleiche Ziegellisten.
-[Messwerte und Skript](Experimente/Laufabstimmung.md)
+[Messwerte und Skript](Experimente/Laufabstimmung/README.md)
 
 ## 2026-12-17 – Dynamische Unterkante bei Brute Force
 
 Die allgemeine Schranke spart in drei Release-Reihen direkt rund 2 % und
 bei SidePairs rund 15 % Zeit. Die strengere Schranke für ungerade Kanten
 spart zusätzliche Kandidaten, liefert aber keinen konsistenten Zeitvorteil
-gegenüber der allgemeinen Schranke. [Messwerte und Prüfung](Experimente/UnterkanteBruteForce.md)
+gegenüber der allgemeinen Schranke. [Messwerte und Prüfung](Experimente/UnterkanteBruteForce/README.md)
 
 ## 2026-12-17 – Kleine Diagonalabstände bis zur Core-Grenze
 
-- [Vollständige Suche für Abstände 1 bis 14](Experimente/Diagonalabstaende.md)
+- [Vollständige Suche für Abstände 1 bis 14](Experimente/Diagonalabstaende/README.md)
   bis zur größten Kante 3.037.000.499. Sechs Treffer bei fünf primitiven
   Ziegeln. Für c treten 3, 4, 5, 11 und 14 auf, für b nur 12.
 - Bei ungeradem a sind Abstände mit Rest 4 modulo 8 allgemein ausgeschlossen.
@@ -70,7 +251,7 @@ gegenüber der allgemeinen Schranke. [Messwerte und Prüfung](Experimente/Unterk
 ## 2026-12-17 – Teilbarkeit der dritten Fläche durch 120
 
 - Bei zwei primitiven Flächen ist der ggT der beiden geraden Kanten immer
-  durch 120 teilbar. Der [Beweis](Experimente/LegPairFlaechen.md#beweis-der-teilbarkeit-durch-120)
+  durch 120 teilbar. Der [Beweis](Experimente/LegPairFlaechen/README.md#beweis-der-teilbarkeit-durch-120)
   nutzt die gemeinsame ungerade Kante und Quadratreste modulo 16, 3 und 5.
 - Gegenprobe mit `Daten/dev.sqlite` (7.045 Ziegel, 16 passende Fälle).
   Der ggT der 16 Faktoren ist 120. Damit ist kein größerer gemeinsamer
@@ -87,7 +268,7 @@ gegenüber der allgemeinen Schranke. [Messwerte und Prüfung](Experimente/Unterk
   also h = 4. In einem primitiven Ziegel gilt das für jedes gerade Kantenpaar,
   weil jede gerade Kante mit der ungeraden ein pythagoräisches Paar bildet.
   Bei (240, 117, 44) ist die Grenze für c mit d = 244 exakt erreicht.
-- [Skript](Experimente/dynamische-unterkante.py) mit `Daten/dev.sqlite` als Argument.
+- [Skript](Experimente/DynamischeUnterkante/dynamische-unterkante.py) mit `Daten/dev.sqlite` als Argument.
   Geprüft wurden beide Partner der 7.045 Ziegel sowie alle ganzzahligen Flächenpaare
   bis a = 2.000. Kleinste beobachtete Abstände für c bei geradem a und ungeradem c,
   ungeradem a sowie zwei geraden Kanten sind 3, 14 und 4. Die ersten beiden
@@ -105,7 +286,7 @@ gegenüber der allgemeinen Schranke. [Messwerte und Prüfung](Experimente/Unterk
   primitive und 19.597 skalierte Paare. 4.541 primitive Grundformen kommen
   bei mehreren Ziegeln vor.
 - Bei 16 Ziegeln sind zwei Flächen primitiv. Der ggT der 16 übrigen
-  Skalierungsfaktoren beträgt 120. [Auswertung und Skript](Experimente/LegPairFlaechen.md)
+  Skalierungsfaktoren beträgt 120. [Auswertung und Skript](Experimente/LegPairFlaechen/README.md)
 
 
 ## 2026-12-15 – Brute Force direkt und Universal-Archiv für 0.7.0
@@ -124,14 +305,14 @@ gegenüber der allgemeinen Schranke. [Messwerte und Prüfung](Experimente/Unterk
 
 - 430 Unit-Tests grün. Dieselben 144 CLI-Aufrufe ergaben 53 von 1.484 Testtreffern
   ohne CLI-Treffer. Die vier identifizierten Stellen sind entfallen.
-  [Kontrolllauf](Experimente/CoverageZweige.md).
+  [Kontrolllauf](Experimente/CoverageZweige/README.md).
 
 ## 2026-12-15 – Coverage der Unit-Tests und der CLI
 
 - Stand 380329b, 429 Unit-Tests grün. Zwei Durchläufe mit je 144 CLI-Aufrufen
   ergaben dieselben 67 von 1.499 durch Tests erreichten Quellpositionen ohne
   CLI-Treffer. Die Aufruferprüfung ergab vier interne Kandidaten.
-  [Auswertung und Skript](Experimente/CoverageZweige.md).
+  [Auswertung und Skript](Experimente/CoverageZweige/README.md).
 
 ## 2026-12-15 – Vorabbelegung der Seitenpaarlisten
 
@@ -181,7 +362,7 @@ gegenüber der allgemeinen Schranke. [Messwerte und Prüfung](Experimente/Unterk
 ## 2026-12-15 – Euklid SidePairs nach einzelnen Add-ons
 
 - `v0.5.0` (93fc91e, eigener Worktree) gegen `develop` (18be566), jeweils
-  `EulerZiegelCLI (Release)`. `docs/Experimente/ab-messung.py`, fünf Läufe je Seite
+  `EulerZiegelCLI (Release)`. `docs/Experimente/EuclidAddOnVergleich/ab-messung.py`, fünf Läufe je Seite
   in wechselnder Reihenfolge, `--algo euclid --mode side-pairs --ranges 1-10000000
   --workers 1`, Bereichsgröße 100.000, Reservierung 0. Die Wrapper starteten jede
   CLI mit `/usr/bin/time -l`. Median der CLI-Dauer und relative Änderung der
@@ -373,7 +554,7 @@ gegenüber der allgemeinen Schranke. [Messwerte und Prüfung](Experimente/Unterk
 - Wiederaufnahme braucht die globale Untergrenze: Für `1...240` liegt `(240, 117, 44)`
   im Bereich `200...240`, ein eigener Suchvertrag `200...240` fände ihn nicht.
 - SQLite-Prototyp bis 100.000: 65 primitive Ziegel, Datei 32.768 Byte.
-- Auswertung: [DatenspeicherungStand](Experimente/DatenspeicherungStand.md).
+- Auswertung: [DatenspeicherungStand](Experimente/Datenspeicherung/README.md).
 
 ## 2026-12-14 – Laufzeitniveaus Euklid SidePairs
 
@@ -381,7 +562,7 @@ gegenüber der allgemeinen Schranke. [Messwerte und Prüfung](Experimente/Unterk
   ohne Änderung am Suchcode. Ursache: Registerbelegung der äußeren Skalierschleife;
   `@inline`-Attribute ändern das Niveau nicht.
 - Folgerung: Euklid SidePairs nur vorher/nachher unter gleichen Bedingungen vergleichen.
-- Auswertung: [EuclidSidePairsLaufzeitniveaus](Experimente/EuclidSidePairsLaufzeitniveaus.md).
+- Auswertung: [EuclidSidePairsLaufzeitniveaus](Experimente/EuclidSidePairsLaufzeitniveaus/README.md).
 
 ## 2026-12-13 – Optionen als Typen (`experiment/addon-modules`)
 
@@ -389,33 +570,33 @@ gegenüber der allgemeinen Schranke. [Messwerte und Prüfung](Experimente/Unterk
   Varianten liefern bis 10 Mio. 180.953 Ziegel und 26.809.924 Tripel.
 - Euklid `mn-step` ohne messbaren Vorteil; `berggren` bei SidePairs langsamer
   (+11 % im Performance-Schema, +28 % bis 10 Mio.).
-- Auswertung: [AddonModulesAuswertung](Experimente/AddonModulesAuswertung.md).
+- Auswertung: [AddonModulesAuswertung](Experimente/AddonModules/README.md).
 
 ## 2026-12-12 – Gauß ohne Seitenpaartabelle (`experiment/gauss-direct`)
 
 - `gaussian/direct` liefert dieselben Ziegel wie `gaussian/side-pairs`, ist schneller
   und braucht bis 100 Mio. 62 % weniger Speicher (318 statt 842 MB).
-- Auswertung: [GaussDirektAuswertung](Experimente/GaussDirektAuswertung.md).
+- Auswertung: [GaussDirektAuswertung](Experimente/GaussDirekt/README.md).
 
 ## 2026-12-12 – Generisch gegen existenziell (Lernbeispiel)
 
 - Vereinfachtes Modell, n = 6.000: generisch ≈ 0,026 s, mit `any` und Laufzeitwahl
   ≈ 0,047 s. Grundlage der Regel „keine Existentials in inneren Schleifen“.
-- Beispiele: [ProtocolLesson.swift](Experimente/ProtocolLesson.swift),
-  [CapabilityLesson.swift](Experimente/CapabilityLesson.swift).
+- Beispiele: [ProtocolLesson.swift](Experimente/ProtocolLesson/ProtocolLesson.swift),
+  [CapabilityLesson.swift](Experimente/ProtocolLesson/CapabilityLesson.swift).
 
 ## 2026-12-11 – Add-ons über Hooks (`experiment/addons`)
 
 - Add-ons als Hook-Typen mit eigener Spezialisierung ohne Add-ons (`NoHooks`);
   Filterstatistik kostet etwa das 2,5-Fache der Laufzeit und bekommt eine eigene
   Spezialisierung.
-- Auswertung: [AddonsAuswertung](Experimente/AddonsAuswertung.md).
+- Auswertung: [AddonsAuswertung](Experimente/Addons/README.md).
 
 ## 2026-12-10 – Flächenerzeuger primitiver Ziegel (Gauß)
 
 - Jede Fläche als `k · w²` mit primitivem Gaußschen Erzeuger `w`; einige Erzeuger
   (z. B. `22+17i`, `59+40i`, `88+7i`) treten gehäuft auf. Grundlinie nach
   Erzeugernorm noch nicht gewichtet.
-- Auswertung: [GaussAuswertung](Experimente/GaussAuswertung.md), Programme
-  [GaussAuswertung.swift](Experimente/GaussAuswertung.swift) und
-  [GaussMessung.swift](Experimente/GaussMessung.swift).
+- Auswertung: [GaussAuswertung](Experimente/Gauss/README.md), Programme
+  [GaussAuswertung.swift](Experimente/Gauss/GaussAuswertung.swift) und
+  [GaussMessung.swift](Experimente/Gauss/GaussMessung.swift).

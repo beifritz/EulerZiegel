@@ -7,18 +7,10 @@ import Foundation
 import Testing
 @testable import EulerZiegelCore
 
-@Test func exactDiagonalsAtArithmeticBoundaries() throws {
-    let maximum = EulerCore.maximumEdge
-    let scale = maximum / 4
+@Test("Exakte Flächendiagonale nahe der maximalen Kantenlänge")
+func exactDiagonalsAtArithmeticBoundaries() {
+    let scale = EulerCore.maximumEdge / 4
     #expect(Side(3 * scale).perfectFaceDiagonal(with: Side(4 * scale)) == 5 * scale)
-    #expect(integerSquareRoot(UInt64.max) == 4_294_967_295)
-    let root: UInt64 = 4_000_000_000
-    #expect(perfectSquareRoot(root * root) == Int(root))
-    #expect(perfectSquareRoot(root * root - 1) == nil)
-    #expect(perfectSquareRoot(root * root + 1) == nil)
-    #expect(throws: EulerCore.Error.invalidEdgeRange(start: 1, end: maximum + 1)) {
-        try EulerCore.Configuration(from: 1, to: maximum + 1)
-    }
 }
 
 /// Sammelt Batches für Ergebnisvergleiche in den Tests.
@@ -141,7 +133,7 @@ struct CoreIntegrationTests {
     }
 
     @Test("Ungültige Grenzen werden geworfen statt einen Range-Trap auszulösen",
-          arguments: [(0, 10), (10, 1), (1, Int.max)])
+          arguments: [(0, 10), (10, 1), (1, EulerCore.maximumEdge + 1), (1, Int.max)])
     func invalidBounds(bounds: (Edge, Edge)) {
         #expect(throws: EulerCore.Error.invalidEdgeRange(start: bounds.0, end: bounds.1)) {
             try EulerCore.Configuration(from: bounds.0, to: bounds.1)
@@ -175,7 +167,7 @@ func streamingDoesNotWaitForGroup() async throws {
             return RangeResult(largestEdgeRange: range, bricks: [])
         }
     }
-    var iterator = RangeExecutor.batches(config, makeWorker: makeWorker).makeAsyncIterator()
+    var iterator = RangeExecutor.start(config, makeWorker: makeWorker).stream.makeAsyncIterator()
     let first = try await iterator.next()
     #expect(first?.edges == 2...2)
     await gate.release()
@@ -295,7 +287,7 @@ struct TripletScaleTests {
     }
 
     @Test("Ziegelsuche stimmt auch bei Untergrenzen mit Brute Force überein",
-          arguments: [(44, 240), (45, 240), (88, 480)])
+          arguments: [(1, 300), (44, 240), (45, 240), (88, 480)])
     func boundedBricks(bounds: (Edge, Edge)) throws {
         #expect(
             try Euclid.DirectSearch.buildBricks(aStart: bounds.0, aEnd: bounds.1).bricks.sorted()
@@ -326,38 +318,25 @@ struct SearchCountTests {
 
 @Suite("Euler-Ziegel")
 struct BrickTests {
-    @Test("Öffentlicher Initializer prüft Kantengrenzen")
+    @Test("Ungültige Kanten werden an jeder Position abgelehnt")
     func brickBounds() {
-        #expect(Brick(a: 44, b: 240, c: 117) == Brick(a: 240, b: 117, c: 44))
-        #expect(Brick(a: 0, b: 240, c: 117) == nil)
-        #expect(Brick(a: -44, b: 240, c: 117) == nil)
-        #expect(Brick(a: Int.min, b: Int.max, c: 1) == nil)
-        #expect(Brick(a: EulerCore.maximumEdge + 1, b: 240, c: 117) == nil)
-    }
-
-    @Test("Öffentlicher Initializer lehnt ungültige Ziegel ab")
-    func invalidBrick() {
+        for invalid in [Int.min, -44, 0, EulerCore.maximumEdge + 1, Int.max] {
+            #expect(Brick(a: invalid, b: 240, c: 117) == nil)
+            #expect(Brick(a: 240, b: invalid, c: 117) == nil)
+            #expect(Brick(a: 240, b: 117, c: invalid) == nil)
+        }
+        // Positive Kanten mit nur einer ganzzahligen Flächendiagonale.
         #expect(Brick(a: 4, b: 3, c: 1) == nil)
-        #expect(Brick(a: 240, b: 117, c: 0) == nil)
-        #expect(Brick(a: 240, b: 117, c: -44) == nil)
-        #expect(Brick(a: Int.min, b: 1, c: Int.max) == nil)
-        #expect(Brick(a: EulerCore.maximumEdge + 1, b: 117, c: 44) == nil)
     }
 
     @Test("Kanten werden kanonisch sortiert")
     func canonicalOrdering() throws {
         let brick = try #require(Brick(a: 44, b: 240, c: 117))
 
+        #expect(brick == Brick(a: 240, b: 117, c: 44))
         #expect(brick.a == 240)
         #expect(brick.b == 117)
         #expect(brick.c == 44)
-    }
-
-    @Test("Scan findet den kleinsten bekannten Euler-Ziegel")
-    func findsKnownEulerBrick() throws {
-        let bricks = try Euclid.DirectSearch.buildBricks(aStart: 1, aEnd: 300).bricks
-
-        #expect(bricks.contains(Brick(uncheckedA: 44, b: 117, c: 240)))
     }
 
     @Test("Brute Force findet den kleinsten bekannten Euler-Ziegel")
@@ -379,7 +358,7 @@ struct BrickTests {
 extension MathHelpersTests {
     @Test("Integer-Wurzel und Quadratprüfung bleiben an Grenzen exakt")
     func squareRootBoundaries() {
-        for root: UInt64 in [1, 2, 94_906_265, 100_000_000, 2_479_000_000, 3_037_000_499, 4_294_967_295] {
+        for root: UInt64 in [1, 2, 94_906_265, 100_000_000, 2_479_000_000, 3_037_000_499, 4_000_000_000, 4_294_967_295] {
             let square = root * root
             #expect(integerSquareRoot(square) == root)
             #expect(integerSquareRoot(square - 1) == root - 1)
@@ -467,12 +446,146 @@ func activeProgressRanges() throws {
     progress.update(range: 1...100, fraction: 0)
     progress.update(range: 101...200, fraction: 0.5)
     let snapshot = progress.snapshot()
+    #expect(snapshot.activeFractions == [1: 0, 101: 0.5])
+    #expect(Set(snapshot.activeDurations.keys) == snapshot.activeRanges)
+    #expect(snapshot.completedEdges == 0)
     #expect(snapshot.activeRanges == [1, 101])
     #expect(snapshot.searchFraction == 0.5 / 3)
     progress.update(range: 101...200, fraction: 1)
+    let frozen = try #require(progress.snapshot().activeDurations[101])
+    progress.update(range: 101...200, fraction: 1)
+    let waiting = progress.snapshot()
+    #expect(waiting.activeDurations[101] == frozen)
+    #expect(waiting.completedRanges == 0)
+    #expect(waiting.activeFractions[101] == 1)
     progress.finished(range: 101...200)
     #expect(progress.snapshot().activeRanges == [1])
+    #expect(progress.snapshot().activeDurations[101] == nil)
+    #expect(progress.snapshot().completedEdges == 100)
     progress.ended()
+    #expect(snapshot.activeFractions[101] == 0.5)
+    #expect(progress.snapshot().activeFractions.isEmpty)
+    #expect(progress.snapshot().activeDurations.isEmpty)
     #expect(progress.snapshot().activeRanges.isEmpty)
     #expect(progress.snapshot().completedRanges == 1)
+}
+
+/// Die Frist schützt vor Hängern. Im parallelen Gesamtlauf kann schon das
+/// Einplanen des Produzenten und der GUI-Fortsetzung mehrere Sekunden dauern.
+func waitForPause(_ control: EulerCore.RunControl) async throws {
+    let deadline = ContinuousClock.now + .seconds(90)
+    while control.state == .requested && ContinuousClock.now < deadline {
+        try await Task.sleep(for: .milliseconds(5))
+    }
+    try #require(control.state == .paused)
+}
+
+@Suite("Pause an Paketgrenzen", .timeLimit(.minutes(1)))
+struct RunControlTests {
+    @Test("Vorbereitung und zwei Pausen erhalten alle Pakete und die aktive Zeit", arguments: [1, 4])
+    func repeatedPause(workers: Int) async throws {
+        // Langer Takt: Jedes Paket bleibt ein Teilstück, auch wenn der Probe-Worker unter Last wartet.
+        let config = try EulerCore.Configuration(from: 1, to: 500, workers: workers, rangeSize: 50, tick: .seconds(60))
+        let control = EulerCore.RunControl()
+        let progress = EulerCore.Progress(configuration: config)
+        let probe = WorkerProbe(threshold: workers)
+        let run = RangeExecutor.start(config, makeWorker: {
+            control.pause()
+            return { range in
+                if range.lowerBound <= workers * 50 {
+                    await probe.enter()
+                    await probe.waitUntilStarted()
+                    control.pause()
+                    await probe.leave()
+                }
+                return RangeResult(largestEdgeRange: range, bricks: [])
+            }
+        }, progress: progress, control: control)
+        defer { run.task.cancel() }
+        var ranges: [ClosedRange<Edge>] = []
+        var iterator = run.stream.makeAsyncIterator()
+        let deadline = ContinuousClock.now + .seconds(90)
+        while control.state == .running && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        try await waitForPause(control)
+        #expect(progress.snapshot().completedRanges == 0)
+        control.resume()
+        while let batch = try await iterator.next() {
+            ranges.append(batch.edges)
+            if ranges.count == 1 {
+                #expect(control.state == .requested)
+                try await Task.sleep(for: .milliseconds(10))
+                #expect(control.state == .requested)
+            }
+            control.delivered()
+            if ranges.count == workers {
+                try await waitForPause(control)
+                let frozen = progress.snapshot()
+                try await Task.sleep(for: .milliseconds(20))
+                #expect(progress.snapshot().elapsed == frozen.elapsed)
+                #expect(progress.snapshot().searchDuration == frozen.searchDuration)
+                #expect(frozen.completedRanges == workers)
+                control.resume()
+            }
+        }
+        #expect(ranges.flatMap { Array($0) }.sorted() == Array(1...500))
+    }
+
+    @Test("Stop weckt die Pause ohne Fortschritts-Add-on")
+    func cancelPaused() async throws {
+        let config = try EulerCore.Configuration(from: 1, to: 500)
+        let control = EulerCore.RunControl()
+        control.pause()
+        let task = Task {
+            try await EulerCore.forEachBatch(config, addOns: .init(), control: control) { _ in
+                Issue.record("Paket während Pause")
+            }
+        }
+        defer { task.cancel() }
+        try await waitForPause(control)
+        task.cancel()
+        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(control.state == .ended)
+    }
+
+    @Test("Fortsetzen während der letzten Tabellenübernahme verwirft die alte Pausenbestätigung")
+    func resumeWhileDraining() async throws {
+        let entered = StreamTestGate()
+        let release = StreamTestGate()
+        let control = EulerCore.RunControl {
+            await entered.release()
+            await release.wait()
+        }
+        let config = try EulerCore.Configuration(from: 1, to: 500, workers: 2, rangeSize: 50)
+        control.pause()
+        let task = Task {
+            var bricks: [Brick] = []
+            try await EulerCore.forEachBatch(config, addOns: .init(), control: control) { bricks += $0.bricks }
+            return bricks.sorted()
+        }
+        await entered.wait()
+        #expect(control.state == .requested)
+        control.resume()
+        await release.release()
+        let reference = try await searchAll(config)
+        #expect(try await task.value == reference.bricks)
+        #expect(control.state == .ended)
+    }
+
+    @Test("Eine zurückgenommene Pause und das letzte Paket blockieren den Abschluss nicht")
+    func lastPackage() async throws {
+        let config = try EulerCore.Configuration(from: 1, to: 500)
+        let control = EulerCore.RunControl()
+        control.pause()
+        control.resume()
+        #expect(control.state == .running)
+        var bricks: [Brick] = []
+        try await EulerCore.forEachBatch(config, addOns: .init(), control: control) { batch in
+            control.pause()
+            bricks += batch.bricks
+        }
+        #expect(control.state == .ended)
+        #expect(try await searchAll(config).bricks == bricks.sorted())
+    }
 }
