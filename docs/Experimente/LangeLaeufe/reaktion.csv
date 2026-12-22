@@ -1,0 +1,14 @@
+workers,priority,target,count,medianMS,p95MS,maxMS
+0,-,Xcode,73,15.0,17.0,37.0
+10,userInitiated,Xcode,74,15.0,18.0,21.0
+10,userInitiated,MainActor,332,2.552,9.566,16.804
+10,utility,Xcode,75,15.0,16.0,16.0
+10,utility,MainActor,388,1.534,2.566,3.138
+10,background,Xcode,72,15.0,16.0,16.0
+10,background,MainActor,493,1.353,2.597,3.611
+4,userInitiated,Xcode,73,15.0,17.0,39.0
+4,userInitiated,MainActor,398,1.629,2.592,5.066
+4,utility,Xcode,73,15.0,17.0,17.0
+4,utility,MainActor,403,1.621,2.583,3.094
+4,background,Xcode,73,15.0,16.0,16.0
+4,background,MainActor,501,1.274,2.606,4.053

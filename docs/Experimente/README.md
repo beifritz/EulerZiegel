@@ -1,6 +1,6 @@
 # Experimente
 
-Die folgenden 21 Experimente sind nach Fragestellung gruppiert. Jeder Link
+Die folgenden 22 Experimente sind nach Fragestellung gruppiert. Jeder Link
 führt zur Auswertung oder zur Anleitung mit den zugehörigen Dateien.
 Das [Forschungslog](../Forschungslog.md) ordnet die Ergebnisse zeitlich ein.
 Messwerte beziehen sich auf die jeweils beschriebenen Builds und Rechner.
@@ -16,6 +16,7 @@ Messwerte beziehen sich auf die jeweils beschriebenen Builds und Rechner.
 
 ## Laufzeit und Arbeitsverteilung
 
+- [Lange Läufe](LangeLaeufe/README.md) vergleicht Task-Priorität, CPU-Zeit, Lieferabstände und parallele Xcode-Builds.
 - [iMac14,2](iMac14-2/README.md) vergleicht Brute-Force-Filter und Workerzahlen bis Kante 1.000.000.
 - [Laufzeitniveaus bei Euklid SidePairs](EuclidSidePairsLaufzeitniveaus/README.md) dokumentiert Schwankungen bei vergleichbaren Läufen.
 - [A/B-Vergleich der Add-ons](EuclidAddOnVergleich/README.md) vergleicht zwei Release-Versionen der CLI.

@@ -16,22 +16,7 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 
 ## Meilensteine
 
-### M5 – Lange Läufe [VI]
-
-**Ziel**
-
-Task-Priorität und CPU-Zeit für Scans und Prüfungen untersuchen.
-
-**Vorgehen**
-
-1. `.userInitiated` gegen `.utility` mit zehn Workern parallel zu einem Xcode-Build vergleichen.
-2. Die Messreihe gemäß [Entwurf Lange Läufe](Entwuerfe/LangeLaeufe.md) vervollständigen.
-
-**Prüfung**
-
-Die Ergebnisse nach den Kriterien im Entwurf auswerten.
-
-### Danach [VI]
+### Nächste Themen [VI]
 
 - Mehrere Fenster mit eigenen Läufen gegen dieselbe SQLite-Datei. Mit
   „nur fehlende Bereiche speichern“ bleibt der Bestand korrekt, parallele
@@ -46,6 +31,10 @@ Die Ergebnisse nach den Kriterien im Entwurf auswerten.
 Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
 
 ### Core
+
+- Die [Prioritätsanhebung bei `worker.value`](Experimente/LangeLaeufe/README.md)
+  mit einer lesbaren Instruments-Spur gegenprüfen. Die M5-Aufnahme lieferte
+  keine Task-Zustände. [CA]
 
 - In Instruments die Intervalle `prepare` und `range` unter Points of Interest
   prüfen. Bei „log archive is corrupt or incomplete“ zuerst Leserechte
@@ -68,6 +57,11 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
 - Die Ablage sichern können, etwa über die Online-Sicherung von SQLite. [CA]
 
 ### GUI
+
+- [Nebenhermodus](Experimente/LangeLaeufe/README.md) mit zehn Workern und
+  `.utility` im sichtbaren App-Fenster bei längerer Xcode-Arbeit beurteilen.
+  Später andocken an die Tasks in `ScanViewModel`, `CheckViewModel` und
+  `RangeExecutor`. Kalibrierwerte je Priorität trennen. [CA]
 
 - Fortschritt auf Anforderung statt im festen Takt. Später andocken: nutzt
   dieselbe Generation wie der Liefertakt.
