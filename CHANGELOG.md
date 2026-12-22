@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] AGENTS.md: Beim Merge nach `main` fassen Merge-Commit und annotierter Tag die übernommenen Versionen, Meilensteine und wichtigsten Änderungen in Stichpunkten zusammen; jeder Merge erhält einen Tag. Der Changelog bleibt die ausführliche Quelle.
+
 ## [0.20.1] - 2026-12-22
 
 - [VI] Anwendung 0.20.1 (Build 29), Core 0.16.0 (Build 21) unverändert. Patch mit Anzeigeänderung in „Reihen“.
