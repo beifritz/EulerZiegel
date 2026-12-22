@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-22
+
+- [VI] Anwendung 0.21.1 (Build 31), Core 0.16.0 (Build 21) unverändert. Patch mit Textänderung „Datenbank“ statt „Ablage“ und Doku nach der Handprüfung von M3.
 - [VI] Begriff: Sichtbar steht nur noch „Datenbank“ (engl. *database*) statt „Ablage“, weil das macOS-Menü *File* auf Deutsch „Ablage“ heißt; „Ablage“ (engl. *store*) bleibt Fachbegriff in Doku und Code. GUI (Menü, Seitenleiste, Hinweise, Dialoge, DB-Stats), CLI-Ausgabe und -Hilfe sowie die Bedienteile des README umgestellt; Glossar angepasst. Fehlermeldungen aus `EulerCore.StoreError` nennen noch „Ablage“; sie folgen mit der nächsten fachlichen Core-Änderung.
 - [VI] Regel: Sichtbare Texte im Core nur zusammen mit einer fachlichen Core-Änderung anpassen (AGENTS.md), um eigene Core-Versionssprünge zu vermeiden.
 - [VI] M3 von Hand geprüft: App läuft wie geplant (Sichern, Verwerfen, Erweitern, Beenden mit Nachfrage); CLI mit `USR1`/`USR2` und ^C auch mit `--store` in Ordnung. Rückmeldungen in die Projektnotizen übernommen: Flackern der Aktivitätsanzeige bei Paketgröße 10 (GUI-Backlog), `lowerBound` standardmäßig aus, Menüsprache und „Zuletzt“ im Menü „Ablage“ (Ideen-Eingang).
