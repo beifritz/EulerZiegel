@@ -186,6 +186,42 @@ struct StoredScanTests {
         #expect(checker.plan?.configuration?.rangeSize == 42)
     }
 
+    @Test("Ein Scan ohne Ablage hält seine Ergebnisse bis Sichern oder Verwerfen")
+    func unsavedScan() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let storage = StoreViewModel()
+        let model = ScanViewModel()
+        model.profile.run.rangeSize = 100
+        model.profile.run.ranges = [.init(start: 1, end: 500)]
+        model.scan()
+        await model.scanTask?.value
+        #expect(model.hasUnsavedResults && model.held?.edgeCount == 500)
+        // Ohne geöffnete Ablage bleibt alles gehalten.
+        await model.save(to: storage)
+        #expect(model.hasUnsavedResults)
+
+        try await storage.open(url: url)
+        model.discardUnsavedResults()
+        #expect(!model.hasUnsavedResults)
+        await model.save(to: storage)
+        #expect(storage.runs.isEmpty)
+
+        model.scan()
+        await model.scanTask?.value
+        await model.save(to: storage)
+        #expect(model.errorMessage == nil && !model.hasUnsavedResults && !storage.isSaving)
+        #expect(storage.runs.count == 1 && storage.runs.first?.status == .finished)
+        #expect(storage.series.first?.ranges == 1 && storage.brickCount == model.rows.count)
+
+        // Bis zum Zuschneiden (F3) schreibt ein überlappendes Sichern nichts und behält die Ergebnisse.
+        model.scan()
+        await model.scanTask?.value
+        await model.save(to: storage)
+        #expect(model.errorMessage != nil && model.hasUnsavedResults)
+        #expect(storage.runs.count == 1)
+    }
+
     @Test("Nur fehlende Bereiche werden berechnet und vollständig abgedeckte Läufe entfallen")
     func continuation() async throws {
         let url = temporaryStoreURL()

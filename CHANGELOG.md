@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [CA] M3 Schritt 1b: Ein Scan ohne Ablage hält seine Batches (`ScanViewModel.held`) und zeigt „Nicht gesichert“ mit Kanten- und Ziegelzahl. „Sichern“ (⌘S, Menü „Ablage“ und Hinweis) legt sie als Lauf in der geöffneten Ablage ab, „Ergebnisse verwerfen“ lässt die Ablage unverändert; ohne Ablage nennt der Hinweis „Ablage öffnen…“. Ein neuer Scan fragt vorher, ob ungesicherte Ergebnisse verworfen werden. Ein Fehler beim Sichern behält die Ergebnisse.
 - [VI] M3 Schritt 1a: Neuer Typ `HeldSearch` (Storage) hält die berechneten Aussagen eines ungesicherten Suchlaufs im Arbeitsspeicher; `save(to:)` legt den Lauf erst beim Sichern an, vereinigt angrenzende Batches und schreibt nichts, wenn eine Aussage schon in der Abdeckung liegt (Zuschneiden folgt mit F3). Ein unvollständiger Lauf wird als `cancelled` gesichert. Entscheidung [VI]: eigener Typ statt `StoredSearch`; „Sichern“ (⌘S) nur mit geöffneter Ablage.
 - [VI] Experiment `ablage-aussagen` nach `develop` übernommen; M3 Schritt 1 (Schema nach Entwurf Paketraster) abgeschlossen. Neue Ablagen und migrierte Bestände sind Schema 5; die Dev-Ablage migriert beim nächsten Öffnen.
 - [CA] Glossar: „Kantengrenze (engl. *maximum edge*)“ für `EulerCore.maximumEdge` ergänzt.

@@ -65,6 +65,13 @@ final class ScanViewModel {
     var storesResults = false
     private var isStoredScan = false
 
+    /// Berechnete Aussagen des letzten Scans ohne Ablage, bis sie gesichert oder verworfen werden.
+    private(set) var held: HeldSearch?
+    /// Ob der gehaltene Scan alle gewählten Bereiche berechnet hat.
+    private var heldComplete = false
+    /// Ein Scan ohne Ablage hat Ergebnisse, die noch nicht gesichert sind.
+    var hasUnsavedResults: Bool { held?.isEmpty == false }
+
     var errorMessage: String?
     private var allRows: [BrickRow] = []
     private var pendingRows: [BrickRow] = []
@@ -161,7 +168,10 @@ final class ScanViewModel {
     /// Austauschbare Suche für deterministische Tests.
     /// Parameter: Bereich, Ziegel, Filterstatistik und Tripelzahl des Bereichs (je nil, wenn nicht erfasst).
     typealias BatchHandler = @Sendable (ClosedRange<Edge>, [Brick], EulerCore.FilterStatistics?, Int?) async -> Void
-    typealias Search = @Sendable (RunProfile, EulerCore.Configuration, EulerCore.Progress?, EulerCore.RunControl, @escaping BatchHandler) async throws -> Void
+    /// Nimmt jeden berechneten Batch eines Scans ohne Ablage zum Halten entgegen.
+    typealias HoldHandler = @Sendable (EulerCore.Batch) async -> Void
+    typealias Search = @Sendable (RunProfile, EulerCore.Configuration, EulerCore.Progress?, EulerCore.RunControl,
+                                  @escaping BatchHandler, @escaping HoldHandler) async throws -> Void
 
     @ObservationIgnored private let search: Search
     @ObservationIgnored private(set) var scanTask: Task<Void, Never>?
@@ -169,18 +179,53 @@ final class ScanViewModel {
 
     /// Erstellt das Modell mit der asynchronen Core-Bereichsfolge.
     init() {
-        self.search = { profile, configuration, progress, control, deliver in
+        self.search = { profile, configuration, progress, control, deliver, hold in
             let addOns = profile.coreAddOns(progress: progress, forceCancellation: true)
             try await EulerCore.forEachBatch(configuration, addOns: addOns, control: control) { batch in
                 await deliver(batch.edges, batch.bricks, batch.filterStatistics, batch.tripletCount)
+                await hold(batch)
             }
         }
     }
 
     /// Erstellt das Modell mit einer austauschbaren Bereichssuche für Tests und Vorschauen.
+    /// Ein Scan ohne Ablage hält dabei nichts, weil Testsuchen keine Core-Batches liefern.
     /// - Parameter batchSearch: Suche mit Rückmeldung abgeschlossener Bereiche.
     init(batchSearch: @escaping @Sendable (RunProfile, @escaping BatchHandler) async throws -> Void) {
-        self.search = { profile, _, _, _, deliver in try await batchSearch(profile, deliver) }
+        self.search = { profile, _, _, _, deliver, _ in try await batchSearch(profile, deliver) }
+    }
+
+    /// Sichert die gehaltenen Ergebnisse in der geöffneten Ablage; der Lauf-Eintrag entsteht erst jetzt.
+    ///
+    /// Liegt ein Teil schon in der Abdeckung, schreibt das Sichern nichts und meldet einen Fehler;
+    /// die Ergebnisse bleiben dann gehalten.
+    /// - Parameter storage: Geöffnete Ablage und ihre danach zu aktualisierenden Daten.
+    func save(to storage: StoreViewModel) async {
+        guard let held, hasUnsavedResults, !isScanning, let store = storage.store,
+              !storage.isLoading, !storage.isSaving else { return }
+        storage.isSaving = true
+        defer { storage.isSaving = false }
+        let seconds = elapsed.inSeconds
+        let complete = heldComplete
+        do {
+            try await Task.detached(priority: .userInitiated) {
+                _ = try held.save(to: store, seconds: seconds, complete: complete)
+            }.value
+            if self.held?.startedAt == held.startedAt { self.held = nil }
+            errorMessage = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        do {
+            try await storage.reload()
+        } catch {
+            errorMessage = errorMessage ?? error.localizedDescription
+        }
+    }
+
+    /// Verwirft die gehaltenen Ergebnisse; die Ablage bleibt unverändert.
+    func discardUnsavedResults() {
+        held = nil
     }
 
     /// Erstellt aus den Eingabefeldern ein geprüftes Profil.
@@ -237,6 +282,11 @@ final class ScanViewModel {
         }
         errorMessage = nil
         let database = storage?.store
+        held = database == nil
+            ? HeldSearch(profileName: profile.name, configuration: configuration,
+                         addOns: profile.coreAddOns(progress: nil, forceCancellation: true))
+            : nil
+        heldComplete = false
         storage?.isSaving = true
         isStoredScan = database != nil
         saveStatus = database == nil ? nil : SaveStatus()
@@ -357,7 +407,13 @@ final class ScanViewModel {
                         await deliver(batch.edges, batch.bricks, batch.filterStatistics, batch.tripletCount)
                     }
                 } else {
-                    try await search(profile, configuration, initialProgress, control, deliver)
+                    let hold: HoldHandler = { [weak self] batch in
+                        await MainActor.run {
+                            guard let self, self.activeRunID == runID else { return }
+                            self.held?.add(batch)
+                        }
+                    }
+                    try await search(profile, configuration, initialProgress, control, deliver, hold)
                 }
             }
             do {
@@ -370,6 +426,7 @@ final class ScanViewModel {
                 if database == nil { try Task.checkCancellation() }
                 guard let self, self.activeRunID == runID else { return }
                 self.progress = 1
+                self.heldComplete = database == nil
             } catch {
                 guard let self, self.activeRunID == runID else { return }
                 if error is CancellationError {

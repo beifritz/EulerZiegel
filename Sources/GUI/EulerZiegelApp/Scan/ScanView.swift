@@ -204,7 +204,7 @@ struct ScanView: View {
                 .disabled(locked)
         case .core:
             ScrollView {
-                ScanStatus(viewModel: viewModel)
+                ScanStatus(viewModel: viewModel, storage: storeViewModel)
                     .padding(10)
             }
         case .bricks:
@@ -268,7 +268,18 @@ struct RunTarget {
         return scan.control
     }
 
-    func start() { mode.start(scan: scan, storage: storage) }
+    /// Startet den Lauf; ein neuer Scan fragt vorher, ob ungesicherte Ergebnisse verworfen werden.
+    func start() {
+        if request == nil, scan.hasUnsavedResults, !UnsavedResults.confirmDiscard() { return }
+        mode.start(scan: scan, storage: storage)
+    }
+
+    /// „Sichern“ ist möglich, wenn ein ungesicherter Scan vorliegt und eine Ablage frei ist.
+    var canSave: Bool {
+        scan.hasUnsavedResults && !scan.isScanning && storage.store != nil && !storage.isLoading && !storage.isSaving
+    }
+
+    func save() { Task { await scan.save(to: storage) } }
     func pause() { control?.pause() }
     func resume() { control?.resume() }
 
@@ -420,12 +431,57 @@ private struct ScanDivider: View {
     }
 }
 
+/// Rückfragen zu ungesicherten Ergebnissen eines Scans ohne Ablage.
+@MainActor
+enum UnsavedResults {
+    /// Fragt, ob ungesicherte Ergebnisse für einen neuen Scan verworfen werden dürfen.
+    /// - Returns: true, wenn verworfen werden darf.
+    static func confirmDiscard() -> Bool {
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Ungesicherte Ergebnisse verwerfen?")
+        alert.informativeText = String(localized: "Der neue Scan ersetzt die Ergebnisse des letzten Scans. Sichern ist mit ⌘S möglich.")
+        alert.addButton(withTitle: String(localized: "Verwerfen und starten"))
+        alert.addButton(withTitle: String(localized: "Abbrechen"))
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+}
+
+/// Hinweis „nicht gesichert“ mit Sichern und Verwerfen für einen Scan ohne Ablage.
+private struct UnsavedNotice: View {
+    let viewModel: ScanViewModel
+    let storage: StoreViewModel
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Label("Nicht gesichert", systemImage: "exclamationmark.circle")
+                .foregroundStyle(.orange)
+            Text("\(viewModel.held?.edgeCount ?? 0) Kanten · \(viewModel.brickCount) Ziegel")
+                .foregroundStyle(.secondary)
+            Spacer()
+            if storage.store == nil {
+                Text("Zum Sichern Ablage öffnen…")
+                    .foregroundStyle(.secondary)
+            } else {
+                Button("Sichern") { Task { await viewModel.save(to: storage) } }
+                    .disabled(storage.isLoading || storage.isSaving)
+            }
+            Button("Verwerfen", role: .destructive) { viewModel.discardUnsavedResults() }
+                .disabled(storage.isSaving)
+        }
+        .font(.caption)
+    }
+}
+
 /// Begrenzt laufende Statusaktualisierungen auf diesen Ansichtsbereich.
 private struct ScanStatus: View {
     @Bindable var viewModel: ScanViewModel
+    let storage: StoreViewModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if viewModel.hasUnsavedResults && !viewModel.isScanning {
+                UnsavedNotice(viewModel: viewModel, storage: storage)
+            }
             CoreActivityView(
                 snapshot: viewModel.phaseProgress, path: viewModel.progressPath, targetSeconds: viewModel.analysisTarget,
                 isRunning: viewModel.isScanning,

@@ -47,6 +47,15 @@ struct AppCommands: Commands {
             Button("Ablage schließen") { storage?.close() }
                 .disabled(blocked || storage?.store == nil)
         }
+        CommandGroup(replacing: .saveItem) {
+            let run = window?.run
+            Button("Sichern") { run?.save() }
+                .keyboardShortcut("s")
+                .disabled(run?.canSave != true)
+            Button("Ergebnisse verwerfen") { run?.scan.discardUnsavedResults() }
+                .disabled(run?.scan.hasUnsavedResults != true || run?.scan.isScanning == true
+                          || run?.storage.isSaving == true)
+        }
         CommandMenu("Lauf") {
             let run = window?.run
             let running = run?.running == true
