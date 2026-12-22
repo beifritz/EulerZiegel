@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Handprüfung von M5 bestanden: Priorität in Scan, Prüfung und Kalibrierung, kein Flackern bei Paketgröße 10, Menü „Zuletzt geöffnet“, zsh-Vervollständigung mit Oh My Zsh. Gegenprüfung der Prioritätsanhebung mit Instruments folgt später (Core-Backlog).
+- [VI] Neuer Meilenstein M6 „Reihe als Grundprofil“ aus den Ideen „Grundprofile“ und „`lowerBound` standardmäßig aus“: `minEdge` in den Suchblock des Profils, CLI-Suchlauf direkt auf eine Reihe der Datenbank, `lowerBound` Standard `off`, Repo-Profile behalten ausdrücklich `on`.
 - [VI] README: Vorlage für die `README.md` im Oh-My-Zsh-Plugin-Ordner (`omz plugin info eulerziegel`).
 
 ## [0.24.0] - 2026-12-22

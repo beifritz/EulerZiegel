@@ -16,6 +16,48 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 
 ## Meilensteine
 
+### M6 – Reihe als Grundprofil [VI]
+
+**Ziel**
+
+Eine Reihe (Suchweg, Optionen, kleinste Kante) ist überall dieselbe Einheit: im Profil
+als eigener Block, in der CLI direkt aus der Datenbank wählbar, in der Datenbank wie
+bisher eindeutig. Ausführungsparameter (Bereiche, Worker, Paketgröße, Priorität,
+Add-ons) kommen getrennt hinzu. Brute Force rechnet standardmäßig ohne Unterkante.
+
+**Voraussetzungen**
+
+Schema 6 mit `UNIQUE (path, options, lower_edge)` (F6, Entwurf Paketraster);
+Glossar „Reihe“, „Suchvertrag“, „Grundprofil“ (neu).
+
+**Umfang**
+
+- Entscheidungen [VI] am 22.12.2026: `minEdge` wandert im Profil von `run` nach
+  `search`; alte Profile werden weiter gelesen. Ein Suchlauf lässt sich in der CLI
+  direkt auf eine bestehende Reihe (id oder Name) starten, wie `--check`.
+- `lowerBound` hat künftig den Standard `off`. Bestehende Reihen behalten ihren Wert,
+  Repo-Profile, die bisher stillschweigend `on` nutzen, erhalten `lowerBound=on`
+  ausdrücklich. Der Standard gehört zum Suchvertrag: Core-Minor.
+
+**Vorgehen**
+
+1. Core: Standard von `lowerBound` auf `off`; Repo-Profile unter `Profiles/` mit
+   impliziter Brute-Force-Unterkante auf `lowerBound=on` setzen. Tests und
+   `--capabilities` nachziehen.
+2. Profil: Block `search` enthält `minEdge`; Lesen alter Profile mit `run.minEdge`,
+   Schreiben nur noch neu. `docs/Profilformat.md`, GUI-Editor (Grundprofil getrennt
+   von den Ausführungsparametern darstellen).
+3. CLI: Suchlauf auf eine bestehende Reihe (`--series <id|Name>` mit Wert bzw. neue
+   Option, Name mit [VI] abstimmen); Suchweg, Optionen und kleinste Kante kommen aus
+   der Datenbank, Bereiche und Ausführungsparameter aus den Argumenten.
+   zsh-Vervollständigung ergänzen.
+
+**Prüfung**
+
+Ein altes Profil ergibt dieselbe Reihe wie zuvor; ein Lauf über die Reihe aus der
+Datenbank setzt dieselbe Reihe fort; ohne Angabe rechnet Brute Force mit
+`lowerBound=off`, Repo-Profile bleiben in ihren Reihen. Build und alle Tests grün.
+
 ### Nächste Themen [VI]
 
 - Mehrere Fenster mit eigenen Läufen gegen dieselbe SQLite-Datei. Mit
@@ -115,10 +157,8 @@ oder verwerfen.
 - 22.12.2026 [VI] Suchraumbild: Kandidaten (a, b, c) als Würfelzucker, Seitenpaare als Millimeterpapier, eingefärbt nach Schicksal (`minEdge`, Unterkante, Parität, Residuen, Quadratprüfung, Fund); zeigt Weg und Sprünge eines Suchwegs mit 1 Worker und warum die Ablage nur a-Scheiben kennt.
 - 22.12.2026 [VI] Suchweg nach `misc/Archiv/docs/InternetSuche/IntBrick64.c`: äußere Schleife über die ungerade Kante statt über die größte; Abdeckung und Ablage bräuchten dann eine andere Ordnungsachse. Dazu passt das ij-Raster (Wikipedia, „Höhe primitiver pythagoreischer Tripel“, m = 1 + i + j, n = i − j): Es zerlegt die ungerade Kathete in die Faktoren 1 + 2i und 1 + 2j und ist vollständig; Lücken nur bei ggT(m, n) > 1.
 - 22.12.2026 [VI] Reihenfolge a < b < c bzw. kleinste Kante als äußere Achse; Nutzen noch offen.
-- 22.12.2026 [VI] Grundprofile: Der Schlüssel einer Reihe (Suchweg, Optionen, Untergrenze) wird zum Grundprofil, Ausführungsparameter (Bereiche, Worker, Paketgröße, Add-ons) kommen getrennt hinzu; weniger Profile, Suchweg austauschbar. Offen: `minEdge` steht heute unter `run`.
 - 22.12.2026 [VI] Zeitbudget: Suchlauf bis `EulerCore.maximumEdge` mit vorgegebener Laufzeit (CLI und GUI); nach Ablauf wie Stop beenden, das Gesicherte zeigt, wie weit er kam, und lässt sich fortsetzen.
 - 22.12.2026 [VI] Hilfe und Übersetzung aus README und Glossar speisen (String Catalog, Hilfe im Menü); kein eigener Schritt, nebenbei im Auge behalten: neue Oberflächentexte glossartreu und lokalisierbar halten.
-- 22.12.2026 [VI] Brute-Force-Option `lowerBound` standardmäßig aus; Achtung: der Standard gehört zum Suchvertrag, bestehende Reihen behalten ihren Wert.
 - 22.12.2026 [VI] CLI auf Linux bzw. Raspberry Pi als „Bildschirmschoner“ für gelangweilte Rechner; dort wirkt die Swift-Task-Priorität kaum, `nice` wäre das Mittel.
 - 22.12.2026 [VI] Menüsprache gemischt („File“, „Edit“, „Help“ neben „Lauf“), weil die Entwicklungssprache `en` ist; mit der Mehrsprachigkeit klären.
 
