@@ -4,7 +4,7 @@
 
 Die Entscheidungen F1, F3 und F6 aus dem [Entwurf Paketraster](../../Entwuerfe/Paketraster.md)
 im Schema umsetzen: Die Paketgröße eines Laufs hinterlässt keine Spuren in der Ablage.
-Zweig `experiment/ablage-aussagen`, M3 Schritt 1.
+Entstanden auf `experiment/ablage-aussagen` (am 22.12.2026 nach `develop` übernommen), M3 Schritt 1.
 
 **Voraussetzungen**
 
