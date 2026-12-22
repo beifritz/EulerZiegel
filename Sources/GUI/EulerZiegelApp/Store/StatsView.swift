@@ -7,7 +7,7 @@ struct StatsView: View {
     var body: some View {
         StoreView(title: "DB-Stats", viewModel: viewModel) {
             Form {
-                Section("Ablage") {
+                Section("Datenbank") {
                     LabeledContent("Pfad", value: viewModel.storeURL?.path ?? "–")
                         .textSelection(.enabled)
                     LabeledContent("Schemaversion", value: SQLiteStore.schemaVersion, format: .number)

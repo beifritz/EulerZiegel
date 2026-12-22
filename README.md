@@ -82,7 +82,7 @@ eulerziegel --help                # alle Optionen
 | `--profile` | JSON-Profil laden ([Profilformat](docs/Profilformat.md)). Weitere Optionen überschreiben es für diesen Lauf. |
 | `--all` | Alle Ziegel ausgeben statt der ersten und letzten drei. |
 | `--add-ons on\|off` und Einzelschalter | `--cancellation`, `--progress`, `--triplet-count`, `--filter-stats`, `--signposts`, `--side-pair-capacity <zahl>`. `--add-ons off` schaltet alle ab, die Einzelwerte bleiben erhalten. |
-| `--store`, `--check`, `--series`, `--recheck` | Ablage, Prüflauf und Nachprüfung, siehe [Ergebnisablage](#ergebnisablage). |
+| `--store`, `--check`, `--series`, `--recheck` | Datenbank, Prüflauf und Nachprüfung, siehe [Ergebnisablage](#ergebnisablage). |
 
 Die Suchwege sind im [Glossar](docs/Glossar.md) und in der
 [Core-Schnittstelle](docs/CoreSchnittstelle.md) beschrieben. Alle melden nur
@@ -93,7 +93,7 @@ der Achse `lowerBound` bleiben lesbar, werden aber nicht fortgesetzt.
 ([Auswertung](docs/Experimente/GaussDirekt/README.md)).
 
 **Ausgabe.** Vor dem Lauf nennt ein Startblock Profil, Suchweg, Lauf, Add-ons und
-Rechner, bei Ablage auch Datei, Reihe und Abdeckung. Danach folgt ein Endblock mit
+Rechner, mit Datenbank auch Datei, Reihe und Abdeckung. Danach folgt ein Endblock mit
 Ziegelzahl, Tripelzahl, Filterstatistik, Dauer samt Anteil der Vorbereitung und der
 nummerierten Ziegelliste. Fortschritt steht etwa sekündlich auf stderr, z. B.
 `Suche 38 % | Pakete 21/60 | Ziegel 959 | 3,009s`. Im Terminal überschreibt sich die
@@ -112,13 +112,13 @@ Argumente oder Profile ergeben Exitcode 2.
 
 Im Scheme `EulerZiegelApp` die App starten, `EulerZiegelApp (Release)` startet sie
 optimiert. Sie beginnt mit Gauß direkt, dem Bereich `1...1000` und ohne geöffnete
-Ablage. Wie Fortschritt, Abstimmung und Laufzeitanalyse rechnen, steht in
+Datenbank. Wie Fortschritt, Abstimmung und Laufzeitanalyse rechnen, steht in
 [Fortschritt](docs/Fortschritt.md).
 
 **Fenster.** Die Seitenleiste wechselt zwischen „Scan“, „Reihen“, „Läufe“, „Ziegel“
 und „DB-Stats“. In der Scan-Ansicht teilen sich „Profil“, „Core“ und „Ziegelliste“ die
 Höhe. Jeder Bereich lässt sich über seine Kopfzeile einklappen und über die Griffe
-in der Höhe ändern. ⌘N öffnet weitere Fenster. Sie teilen Ablage, Profil,
+in der Höhe ändern. ⌘N öffnet weitere Fenster. Sie teilen Datenbank, Profil,
 Prüfauftrag und Ergebnisse, haben aber eigene Auswahl und Höhen. Es läuft immer
 nur ein Scan oder eine Prüfung. Jedes Fenster kann ihn pausieren oder stoppen,
 „Scan läuft“ oben in der Seitenleiste führt zu ihm.
@@ -151,24 +151,24 @@ für die Sitzung.
 
 **Scan und Ergebnisse.** „Scan“ startet die Suche. Abgeschlossene Pakete erscheinen
 laufend in der Ziegelliste. Das Cockpit zeigt oben Zustand (Läuft, Pausiert, …),
-Fortschritt mit Restzeit, Ziegel, mit Ablage „gesichert hh:mm:ss · offen n Kanten“,
+Fortschritt mit Restzeit, Ziegel, mit Datenbank „gesichert hh:mm:ss · offen n Kanten“,
 die Pakete als Kreisreihe und bei mehreren Paketen jedes aktive Paket. „Details“
 klappt Phasen, Tripelzahl, Filterzähler, Kanten/s und die Laufzeitanalyse auf; diese
 schlägt nach dem ersten Paket eine Paketgröße für die Wiederholung vor. Die
 Ziegelliste ist über die Spaltenköpfe sortierbar und zeigt ab 1.000 Ziegeln Seiten.
 Ein gewählter Ziegel zeigt rechts Kantenverhältnisse, Volumen und genäherte Diagonalen.
 
-**Ablage.** Unten in der Seitenleiste zeigt „Ablage“ die geöffnete Datei.
+**Datenbank.** Unten in der Seitenleiste zeigt „Datenbank“ die geöffnete Datei.
 „Öffnen…“, „Neu…“ und „Schließen“ wählen, erzeugen oder schließen eine
 `.sqlite`-Datei, „Zuletzt“ öffnet die zuletzt genutzte erneut. Dieselben Befehle
-stehen im Menü „Ablage“ als „Neue Ablage…“ (⇧⌘N), „Ablage öffnen…“ (⌘O) und
-„Ablage schließen“. Unter „Lauf“
-schaltet „In Ablage speichern“ die Ablage für den nächsten Scan ein; der Schalter
-gehört nicht zum Profil und ist nach dem Laden eines Profils aus. Mit Ablage
+stehen im Menü „Ablage“ (engl. File) als „Neue Datenbank…“ (⇧⌘N), „Datenbank öffnen…“ (⌘O)
+und „Datenbank schließen“. Unter „Lauf“
+schaltet „In Datenbank speichern“ die Datenbank für den nächsten Scan ein; der Schalter
+gehört nicht zum Profil und ist nach dem Laden eines Profils aus. Mit Datenbank
 rechnet der Scan nur die fehlenden Bereiche der Reihe, „Stop“ erhält die schon
-gesicherten. Ohne Ablage wird die ganze Auswahl gerechnet; das Ergebnis ist dann
+gesicherten. Ohne Datenbank wird die ganze Auswahl gerechnet; das Ergebnis ist dann
 „Nicht gesichert“. „Sichern“ (⌘S, im Menü „Ablage“ oder im Hinweis) legt es als Lauf
-in der geöffneten Ablage ab, „Ergebnisse verwerfen“ lässt die Ablage unverändert.
+in der geöffneten Datenbank ab, „Ergebnisse verwerfen“ lässt die Datenbank unverändert.
 Gesichert werden nur die noch fehlenden Bereiche; was inzwischen ein anderes Fenster
 oder die CLI abgelegt hat, bleibt unverändert. „Erweitern“ (auch „Lauf“ → „Scan erweitern“)
 rechnet die noch fehlenden Bereiche der aktuellen Auswahl im selben ungesicherten Lauf;
@@ -176,7 +176,7 @@ Suchweg, Optionen und `minEdge` müssen dabei gleich bleiben. Ein neuer Scan und
 das Beenden der App fragen nach, solange ungesicherte Ergebnisse vorliegen.
 
 **Prüfen.** Der Umschalter im Kopf der Scan-Ansicht wechselt zum Prüflauf, sobald
-die Ablage eine Reihe mit Bereichen enthält. „Prüfen…“ unter „Reihen“ öffnet ihn
+die Datenbank eine Reihe mit Bereichen enthält. „Prüfen…“ unter „Reihen“ öffnet ihn
 für die gewählte Reihe. Suchweg, Optionen und Add-ons des Prüfers stammen aus einer
 Kopie des Scan-Profils, Untergrenze und Abdeckung sind fest. „Bereiche einschränken“
 schneidet die Prüfung auf Bereiche größter Kanten zu, mit demselben Editor wie beim Scan.
@@ -195,7 +195,7 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
   nennen Worker, Paketgröße, Auswahl, Add-ons, Rechner und Rechenzeit der Bereiche.
 - „Ziegel“ zeigt die Ziegel einer Reihe seitenweise und sortierbar.
 - „DB-Stats“ nennt Pfad, Schemaversion, Reihen, Ziegel, Läufe, Prüfläufe und
-  übereinstimmende Kanten. „Neu laden“ liest die Ablage erneut.
+  übereinstimmende Kanten. „Neu laden“ liest die Datenbank erneut.
 
 ### Performance-Messungen
 
@@ -243,7 +243,7 @@ eulerziegel --ranges 1-500000 --store eigene.sqlite      # eigene Datei statt ze
 
 `--store` ohne Pfad meint die zentrale Datenbank
 `~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite`. Die Umgebungsvariable
-`EULERZIEGEL_STORE` ersetzt diesen Ort, schaltet die Ablage aber nicht ein. Für `develop`
+`EULERZIEGEL_STORE` ersetzt diesen Ort, schaltet die Datenbank aber nicht ein. Für `develop`
 setzen die Schemes `EulerZiegelCLI` und `EulerZiegelCLI (Release)` sie auf die
 Dev-Datenbank `$(PROJECT_DIR)/Daten/dev.sqlite` (von git ausgenommen); im Terminal z. B.
 `export EULERZIEGEL_STORE="$PWD/Daten/dev.sqlite"` im Projektordner. Eine Datenbank enthält beliebig viele Ergebnisreihen aus

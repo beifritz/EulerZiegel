@@ -31,8 +31,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let alert = NSAlert()
         alert.messageText = String(localized: "Ungesicherte Ergebnisse sichern?")
         alert.informativeText = canSave
-            ? String(localized: "Der letzte Scan ist noch nicht in der Ablage gesichert.")
-            : String(localized: "Der letzte Scan ist noch nicht gesichert. Zum Sichern zuerst eine Ablage öffnen.")
+            ? String(localized: "Der letzte Scan ist noch nicht in der Datenbank gesichert.")
+            : String(localized: "Der letzte Scan ist noch nicht gesichert. Zum Sichern zuerst eine Datenbank öffnen.")
         if canSave { alert.addButton(withTitle: String(localized: "Sichern")) }
         alert.addButton(withTitle: String(localized: "Nicht sichern"))
         alert.addButton(withTitle: String(localized: "Abbrechen"))
@@ -77,13 +77,13 @@ struct AppCommands: Commands {
             let blocked = storage == nil || storage?.isLoading == true || storage?.isSaving == true
                 || window?.run.scan.calibration.isMeasuring == true
             Divider()
-            Button("Neue Ablage…") { storage.map(StorePanels.create) }
+            Button("Neue Datenbank…") { storage.map(StorePanels.create) }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
                 .disabled(blocked)
-            Button("Ablage öffnen…") { storage.map(StorePanels.open) }
+            Button("Datenbank öffnen…") { storage.map(StorePanels.open) }
                 .keyboardShortcut("o")
                 .disabled(blocked)
-            Button("Ablage schließen") { storage?.close() }
+            Button("Datenbank schließen") { storage?.close() }
                 .disabled(blocked || storage?.store == nil)
         }
         CommandGroup(replacing: .saveItem) {

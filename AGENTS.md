@@ -176,6 +176,8 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
 
 ## Kernregeln für Code
 -  Minimal‑invasive Änderungen; Kommentare mitziehen.
+- Sichtbare Texte im Core nur zusammen mit einer fachlichen Core-Änderung anpassen,
+  damit kein eigener Core-Versionssprung entsteht; bis dahin im Backlog unter `Core` führen.
 
 ## VI – Verfasser / Initiator
 - Kürzel: **[VI]**

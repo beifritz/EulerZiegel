@@ -33,12 +33,12 @@ struct ProfileEditor: View {
             SearchPathSection(search: $viewModel.profile.search)
             Section("Lauf") {
                 HStack {
-                    Toggle("In Ablage speichern", isOn: $viewModel.storesResults)
+                    Toggle("In Datenbank speichern", isOn: $viewModel.storesResults)
                         .disabled(storeURL == nil)
                     if let storeURL {
                         Text(storeURL.lastPathComponent).help(storeURL.path)
                     } else {
-                        Text("Keine Ablage geöffnet").foregroundStyle(.secondary)
+                        Text("Keine Datenbank geöffnet").foregroundStyle(.secondary)
                     }
                 }
                 LabeledContent("Kleinste Kante ab (c)") {

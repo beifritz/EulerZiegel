@@ -57,7 +57,7 @@ struct CoreActivityView: View {
                 }
                 Spacer()
             }
-            .help(saving == nil ? "" : "Berechnete Ergebnisse sichert die Ablage spätestens nach 10 s, bei Pause und am Ende.")
+            .help(saving == nil ? "" : "Berechnete Ergebnisse werden spätestens nach 10 s, bei Pause und am Ende in der Datenbank gesichert.")
             HStack {
                 Text(checkProgress == nil ? "Pakete" : "Geprüfte Bereiche").fixedSize()
                 if let counts = checkProgress ?? snapshot.map({ (completed: $0.completedRanges, total: $0.totalRanges) }) {

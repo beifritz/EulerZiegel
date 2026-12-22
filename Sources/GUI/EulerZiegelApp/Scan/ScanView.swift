@@ -459,7 +459,7 @@ private struct UnsavedNotice: View {
                 .foregroundStyle(.secondary)
             Spacer()
             if storage.store == nil {
-                Text("Zum Sichern Ablage öffnen…")
+                Text("Zum Sichern Datenbank öffnen…")
                     .foregroundStyle(.secondary)
             } else {
                 Button("Sichern") { Task { await viewModel.save(to: storage) } }

@@ -130,7 +130,7 @@ final class CheckViewModel {
         let input = inputs
         plan = nil
         guard let database = storage.store else {
-            planningError = String(localized: "Keine Ablage geöffnet.")
+            planningError = String(localized: "Keine Datenbank geöffnet.")
             return
         }
         let previous = storedRanges

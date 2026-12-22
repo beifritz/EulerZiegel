@@ -165,7 +165,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             return
         }
         guard applicationID == Int(Self.applicationID) else {
-            throw EulerCore.StoreError.inconsistent("keine EulerZiegel-Ablage (application_id \(applicationID))")
+            throw EulerCore.StoreError.inconsistent("keine EulerZiegel-Datenbank (application_id \(applicationID))")
         }
         guard version >= Self.oldestSupportedVersion else {
             throw EulerCore.StoreError.inconsistent(
