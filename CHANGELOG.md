@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Experiment `ablage-aussagen` nach `develop` übernommen; M3 Schritt 1 (Schema nach Entwurf Paketraster) abgeschlossen. Neue Ablagen und migrierte Bestände sind Schema 5; die Dev-Ablage migriert beim nächsten Öffnen.
 - [CA] Glossar: „Kantengrenze (engl. *maximum edge*)“ für `EulerCore.maximumEdge` ergänzt.
 - [VI] Glossar: Einträge nennen künftig den englischen Fachbegriff neben dem deutschen; beide gelten im Gespräch gleichwertig, die Oberfläche bleibt deutsch, der Code englisch. Vorbereitung für Mehrsprachigkeit, Nachtrag der bestehenden Einträge im GUI-Backlog.
 - [VI] Experiment `ablage-aussagen`: Die GUI-Prüfauswahl („Prüfauswahl (größte Kante)“) wählt Bereiche größter Kanten wie beim Scan statt Bereichsnummern; eine Auswahl bleibt bei neuen Bestandsbereichen erhalten. Nummernzählung, „Anzahl (offen)“ und die Nummernskala des Reglers entfallen samt Tests.

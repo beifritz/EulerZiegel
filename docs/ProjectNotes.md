@@ -25,17 +25,12 @@ speichern, verwerfen oder weiterrechnen. Details im [Entwurf Ergebnisablage](Ent
 
 **Vorgehen**
 
-1. Schema nach dem [Entwurf Paketraster](Entwuerfe/Paketraster.md) (F1, F3, F6):
-   Funde an Reihe und a statt an einem Bereichsanfang, Prüfergebnisse mit
-   eigenen Grenzen, angrenzende Bereiche desselben Laufs vereinigt, Reihe
-   eindeutig über `path`, `options`, `lower_edge`. Eigene Ablage zum Erproben,
-   bestehende Ablagen übernehmen.
-2. Pakete als berechnete Aussagen im Lauf halten (F5). Hinweis „nicht gesichert“,
-   Sichern mit ⌘S im Menü „Ablage“ und Nachfrage beim Beenden. Der Lauf-Eintrag
-   entsteht erst beim Speichern.
-3. Beim Speichern nur fehlende Bereiche übernehmen: Aussagen auf die Lücken
+1. Pakete als berechnete Aussagen im Lauf halten ([Entwurf Paketraster](Entwuerfe/Paketraster.md),
+   F5). Hinweis „nicht gesichert“, Sichern mit ⌘S im Menü „Ablage“ und Nachfrage
+   beim Beenden. Der Lauf-Eintrag entsteht erst beim Speichern.
+2. Beim Speichern nur fehlende Bereiche übernehmen: Aussagen auf die Lücken
    zuschneiden, Prüfergebnisse immer anhängen (F3).
-4. Im selben Lauf um weitere a-Bereiche erweitern. Eine andere `minEdge` ergibt
+3. Im selben Lauf um weitere a-Bereiche erweitern. Eine andere `minEdge` ergibt
    eine neue Reihe (F4).
 
 **Prüfung**
