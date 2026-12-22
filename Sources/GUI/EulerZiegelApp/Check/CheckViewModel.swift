@@ -180,7 +180,8 @@ final class CheckViewModel {
             from: series.lowerEdge, to: series.upperEdge ?? series.lowerEdge,
             algorithm: search.algorithm, mode: search.mode, options: search.options,
             workers: input.automaticTuning ? 1 : run.workers,
-            rangeSize: input.automaticTuning ? EulerCore.Configuration.defaultRangeSize : run.rangeSize)
+            rangeSize: input.automaticTuning ? EulerCore.Configuration.defaultRangeSize : run.rangeSize,
+            priority: run.priority)
         var plan = try StoredCheck(store: database, reference: series.name, checker: checker,
                                    recheck: input.recheck, within: selection.isEmpty ? nil : selection)
         try Task.checkCancellation()
@@ -224,7 +225,8 @@ final class CheckViewModel {
         let started = ContinuousClock.now
         startedAt = started
         task = Task { [weak self] in
-            let worker = Task.detached(priority: .userInitiated) { [weak self] in
+            // Der Core rechnet mit der gewählten Priorität; dieser Task bereitet nur vor und legt ab.
+            let worker = Task.detached(priority: configuration.priority.taskPriority) { [weak self] in
                 let addOns = profile.coreAddOns(progress: progress, forceCancellation: true)
                 try await plan.run(profileName: profile.name, addOns: addOns, control: control, onBatch: { [weak self] batch in
                     await self?.accept(batch)

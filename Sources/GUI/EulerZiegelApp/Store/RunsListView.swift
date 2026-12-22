@@ -104,6 +104,7 @@ struct RunsListView: View {
                     }
                     LabeledContent("Auswahl (größte Kante)", value: execution.selectionText)
                     LabeledContent("Add-ons", value: execution.addOns)
+                    LabeledContent("Priorität", value: execution.priority?.title ?? "–")
                 } else {
                     LabeledContent("Ausführung", value: "unbekannt (vor Schemaversion 4)")
                 }

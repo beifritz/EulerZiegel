@@ -9,12 +9,15 @@ struct PackageTuning: Sendable, Equatable {
         let options: EulerCore.Options
         let minimum: Int
         let magnitude: Int
+        /// Messwerte gelten nur für die Priorität, mit der gemessen wurde.
+        let priority: EulerCore.Priority
 
         init(_ configuration: EulerCore.Configuration) {
             path = configuration.path.id
             options = configuration.options
             minimum = configuration.edges.lowerBound
             magnitude = PackageTuning.selectedUpper(configuration).leadingZeroBitCount
+            priority = configuration.priority
         }
     }
 

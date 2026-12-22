@@ -56,7 +56,8 @@ struct StoredCheck {
         }
         configuration = try EulerCore.Configuration(
             from: series.lowerEdge, to: last.upperBound, algorithm: checker.algorithm, mode: checker.mode,
-            options: checker.options, workers: checker.workers, rangeSize: checker.rangeSize, selection: ranges)
+            options: checker.options, workers: checker.workers, rangeSize: checker.rangeSize,
+            priority: checker.priority, selection: ranges)
     }
 
     /// Zu prüfende Kanten.
@@ -73,7 +74,8 @@ struct StoredCheck {
         guard let current = configuration else { return }
         configuration = try EulerCore.Configuration(
             from: current.edges.lowerBound, to: current.edges.upperBound, algorithm: current.algorithm,
-            mode: current.mode, options: current.options, workers: workers, rangeSize: rangeSize, selection: ranges)
+            mode: current.mode, options: current.options, workers: workers, rangeSize: rangeSize,
+            priority: current.priority, selection: ranges)
     }
 
     /// Prüft die Bereiche und vergleicht je Paket des Prüfers, sobald alle seine Batches

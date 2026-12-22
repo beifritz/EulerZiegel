@@ -387,7 +387,7 @@ final class ScanViewModel {
         let initialProgress = searchProgress
         scanTask = Task { [weak self] in
             // Explizit außerhalb des MainActor rechnen und Abbruch weiterreichen.
-            let worker = Task.detached(priority: .userInitiated) { [weak self] in
+            let worker = Task.detached(priority: configuration.priority.taskPriority) { [weak self] in
                 try Task.checkCancellation()
                 let stored = try database.map { database in
                     // Lücken schneiden die im Editor geplanten Pakete nur an.

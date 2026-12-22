@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] M5 Schritt 3, GUI: Auswahl „Priorität“ in den Laufeinstellungen von Scan und Prüfung; Scan, Prüfung und Kalibrierung rechnen mit der gewählten Stufe, Sortieren und Sichern bleiben bei `.userInitiated`. Kalibrierwerte gelten je Priorität (`PackageTuning.Key`). „Läufe“ zeigt die Priorität, ältere Läufe „–“. `StoredCheck` übernimmt die Priorität des Prüfers.
 - [VI] CLI: `--completion zsh` gibt eine zsh-Vervollständigung aus, erzeugt aus Verfahren, Modi, Optionsachsen, Prioritäten und Add-on-Katalog; Einbindung über `fpath`, `source` oder Oh-My-Zsh-Plugin im README.
 - [VI] M5 Schritt 2: Profilfeld `run.priority` (nur abweichend vom Standard geschrieben), CLI-Option `--priority` (auch zusammen mit `--profile`), Kopfzeile nennt die Stufe. Schema 6: `runs.priority` hält die Priorität in den Laufdaten (`SearchRun.Execution.priority`); ältere Läufe bleiben ohne Angabe, die Migration 5 → 6 ergänzt nur die Spalte. Glossar „Priorität“.
 - [VI] M5 Schritt 1, Core: neuer Ausführungsparameter `EulerCore.Priority` mit drei Stufen, sichtbar „Vordergrund“ (`.userInitiated`, Standard), „Nebenher“ (`.utility`) und „Bildschirmschoner“ (`.background`). `RangeExecutor` startet die Rechentasks mit der gewählten Stufe; der Suchvertrag bleibt unverändert, `remaining(after:)` übernimmt Priorität und Liefertakt.

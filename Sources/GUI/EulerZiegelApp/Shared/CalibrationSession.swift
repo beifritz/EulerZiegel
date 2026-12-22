@@ -17,7 +17,8 @@ final class CalibrationSession {
         message = nil
         let processors = ProcessInfo.processInfo.activeProcessorCount
         let options = profile.coreAddOns(forceCancellation: true)
-        let worker = Task.detached(priority: .userInitiated) {
+        // Gemessen wird mit der Priorität des Laufs; Messwerte gelten je Priorität.
+        let worker = Task.detached(priority: configuration.priority.taskPriority) {
             let sample = try PackageTuning.sample(configuration, processors: processors)
             let addOns = EulerCore.AddOns(enabled: true, cancellation: true,
                 tripletCount: options.enabled && options.tripletCount,

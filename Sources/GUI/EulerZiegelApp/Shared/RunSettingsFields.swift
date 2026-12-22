@@ -69,6 +69,12 @@ struct ParallelismFields: View {
                 .frame(width: 160)
         }
         .disabled(automaticTuning)
+        Picker("Priorität", selection: $run.priority) {
+            ForEach(EulerCore.Priority.allCases, id: \.self) { priority in
+                Text(priority.title).tag(priority)
+            }
+        }
+        .help(run.priority.help)
     }
 }
 

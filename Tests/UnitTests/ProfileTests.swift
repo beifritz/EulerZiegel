@@ -505,6 +505,12 @@ func calibrationSelection() throws {
     #expect(tuning.limit(for: config) == 4_500)
     let other = try EulerCore.Configuration(from: 1, to: 100_000_000, algorithm: .bruteForce, mode: .direct)
     #expect(tuning.measurements[.init(other)] == nil)
+    // Messwerte gelten je Priorität; die Probe übernimmt die Priorität des Laufs.
+    let idle = try EulerCore.Configuration(from: config.edges.lowerBound, to: config.edges.upperBound,
+                                           algorithm: config.algorithm, mode: config.mode, priority: .idle,
+                                           selection: config.selection)
+    #expect(tuning.measurements[.init(idle)] == nil)
+    #expect(try PackageTuning.sample(idle, processors: 10).priority == .idle)
 }
 
 @Test("Abbruch einer neuen Probe erhält die Sitzungskalibrierung")

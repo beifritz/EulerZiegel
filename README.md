@@ -161,6 +161,9 @@ Wechsel von Algorithmus oder Modus gelten wieder die Standards. Nicht
 unterstützte Add-ons sind gesperrt oder als „wirkungslos“ markiert.
 „Kleinste Kante ab (c)“ entspricht `--min-edge`. „Automatisch abstimmen“ setzt
 Workerzahl und Paketgröße selbst, „Jetzt messen“ kalibriert mit einer kurzen Probe.
+„Priorität“ wählt „Vordergrund“ (volle Leistung), „Nebenher“ (lässt etwa einem Xcode-Build
+Vorrang) oder „Bildschirmschoner“ (rechnet nur bei freiem Rechner, deutlich langsamer); sie gilt
+für Scan, Prüfung und Kalibrierung, und Messwerte der Kalibrierung gelten je Priorität.
 Zahlenfelder lesen und zeigen das regionale Zahlenformat.
 
 **Auswahl (größte Kante).** Das Raster „Pakete“ beginnt bei Kante 1.
@@ -215,7 +218,7 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
 - „Läufe“ listet Such- und Prüfläufe, die neuesten oben, mit Status
   ✓ abgeschlossen, ⚠ abgebrochen, ✗ fehlgeschlagen, … laufend und ↯ unerwartet
   beendet (etwa nach einem Absturz). Die Details
-  nennen Worker, Paketgröße, Auswahl, Add-ons, Rechner und Rechenzeit der Bereiche.
+  nennen Worker, Paketgröße, Auswahl, Add-ons, Priorität, Rechner und Rechenzeit der Bereiche.
 - „Ziegel“ zeigt die Ziegel einer Reihe seitenweise und sortierbar.
 - „DB-Stats“ nennt Pfad, Schemaversion, Reihen, Ziegel, Läufe, Prüfläufe und
   übereinstimmende Kanten. „Neu laden“ liest die Datenbank erneut.
