@@ -173,7 +173,8 @@ geprüfter Bereich bleibt offen.
 lesen und schreiben es. Der Suchweg zeigt je Optionsachse eine Auswahl, beim
 Wechsel von Algorithmus oder Modus gelten wieder die Standards. Nicht
 unterstützte Add-ons sind gesperrt oder als „wirkungslos“ markiert.
-„Kleinste Kante ab (c)“ entspricht `--min-edge`. „Automatisch abstimmen“ setzt
+„Kleinste Kante ab (c)“ entspricht `--min-edge` und steht mit Suchweg und Optionen im
+Abschnitt „Grundprofil (Reihe)“. „Automatisch abstimmen“ setzt
 Workerzahl und Paketgröße selbst, „Jetzt messen“ kalibriert mit einer kurzen Probe.
 „Priorität“ wählt „Vordergrund“ (volle Leistung), „Nebenher“ (lässt etwa einem Xcode-Build
 Vorrang) oder „Bildschirmschoner“ (rechnet nur bei freiem Rechner, deutlich langsamer); sie gilt

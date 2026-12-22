@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] M6 Schritt 2: `minEdge` gehört im Profil zum Block `search` (Grundprofil: Suchweg, Optionen, kleinste Kante); frühere Profile mit `run.minEdge` werden weiter gelesen, beide Angaben zugleich sind ein Fehler. Der Scan-Editor zeigt die kleinste Kante im Abschnitt „Grundprofil (Reihe)“, getrennt von den Ausführungsparametern unter „Lauf“. `--series` bleibt unverändert, weil es die Optionswerte bereits zeigt.
 - [VI] M6 Schritt 1, Core: Die Brute-Force-Option `lowerBound` hat den Standard `off`. Weil der Standard zum Suchvertrag gehört, ergeben Aufrufe ohne Angabe eine Reihe mit `lowerBound=off`; bestehende Reihen behalten ihren Wert. Die Brute-Force-Profile unter `Profiles/` nennen `lowerBound=on` jetzt ausdrücklich und bleiben in ihren Reihen.
 - [VI] Handprüfung von M5 bestanden: Priorität in Scan, Prüfung und Kalibrierung, kein Flackern bei Paketgröße 10, Menü „Zuletzt geöffnet“, zsh-Vervollständigung mit Oh My Zsh. Gegenprüfung der Prioritätsanhebung mit Instruments folgt später (Core-Backlog).
 - [VI] Neuer Meilenstein M6 „Reihe als Grundprofil“ aus den Ideen „Grundprofile“ und „`lowerBound` standardmäßig aus“: `minEdge` in den Suchblock des Profils, CLI-Suchlauf direkt auf eine Reihe der Datenbank, `lowerBound` Standard `off`, Repo-Profile behalten ausdrücklich `on`.

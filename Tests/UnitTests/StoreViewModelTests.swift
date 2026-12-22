@@ -282,10 +282,10 @@ struct StoredScanTests {
         #expect(model.resultDescription.hasSuffix("Auswahl bereits berechnet"))
 
         // Andere minEdge ergibt eine andere Reihe: Erweitern lehnt ab.
-        model.profile.run.minEdge = 44
+        model.profile.search.minEdge = 44
         model.extend()
         #expect(model.errorMessage != nil && !model.isScanning)
-        model.profile.run.minEdge = 1
+        model.profile.search.minEdge = 1
 
         await model.save(to: storage)
         #expect(storage.runs.count == 1 && storage.series.first?.ranges == 1)

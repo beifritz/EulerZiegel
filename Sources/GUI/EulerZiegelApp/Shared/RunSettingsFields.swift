@@ -2,11 +2,16 @@ import SwiftUI
 import EulerZiegelCore
 
 /// Suchweg und Optionen; gemeinsam für Scan und Prüfverfahren.
+///
+/// Mit `firstStart` zeigt der Abschnitt auch die kleinste Kante und damit das ganze
+/// Grundprofil einer Reihe (Scan); die Prüfung übernimmt die kleinste Kante der Reihe.
 struct SearchPathSection: View {
     @Binding var search: RunProfile.Search
+    /// Start des ersten gewählten Bereichs; nil blendet die kleinste Kante aus.
+    var firstStart: EulerZiegelCore.Edge? = nil
 
     var body: some View {
-        Section("Suchweg") {
+        Section(firstStart == nil ? LocalizedStringKey("Suchweg") : LocalizedStringKey("Grundprofil (Reihe)")) {
             Picker("Algorithmus", selection: $search.algorithm) {
                 ForEach(EulerCore.Algorithm.allCases, id: \.self) { algorithm in
                     Text(algorithm.title).tag(algorithm)
@@ -28,6 +33,19 @@ struct SearchPathSection: View {
                     }
                 }
                 .help(axis.summary)
+            }
+            if let firstStart {
+                LabeledContent("Kleinste Kante ab (c)") {
+                    TextField("Kleinste Kante ab (c)", value: $search.minEdge, format: .number)
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 160)
+                }
+                .help("Gilt für alle Bereiche. Eine andere Untergrenze bildet eine eigene Ergebnisreihe.")
+                if search.minEdge < 1 || search.minEdge > firstStart {
+                    Text("Die kleinste Kante muss mindestens 1 sein und darf den ersten Bereichsstart nicht überschreiten.")
+                        .foregroundStyle(.secondary)
+                }
             }
         }
         // Optionen gelten je Suchweg; beim Wechsel gelten wieder die Standards.

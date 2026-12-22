@@ -47,10 +47,9 @@ Glossar „Reihe“, „Suchvertrag“, „Grundprofil“ (neu).
 2. Profil: Block `search` enthält `minEdge`; Lesen alter Profile mit `run.minEdge`,
    Schreiben nur noch neu. `docs/Profilformat.md`, GUI-Editor (Grundprofil getrennt
    von den Ausführungsparametern darstellen).
-3. CLI: Suchlauf auf eine bestehende Reihe (`--series <id|Name>` mit Wert bzw. neue
-   Option, Name mit [VI] abstimmen); Suchweg, Optionen und kleinste Kante kommen aus
-   der Datenbank, Bereiche und Ausführungsparameter aus den Argumenten.
-   zsh-Vervollständigung ergänzen.
+3. CLI: Suchlauf auf eine bestehende Reihe mit `--continue <id|Name>` [VI]; Suchweg,
+   Optionen und kleinste Kante kommen aus der Datenbank, Bereiche und
+   Ausführungsparameter aus den Argumenten. zsh-Vervollständigung ergänzen.
 
 **Prüfung**
 

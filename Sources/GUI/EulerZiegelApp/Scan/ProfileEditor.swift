@@ -30,7 +30,8 @@ struct ProfileEditor: View {
                         .lineLimit(2...5)
                 }
             }
-            SearchPathSection(search: $viewModel.profile.search)
+            SearchPathSection(search: $viewModel.profile.search,
+                              firstStart: viewModel.profile.run.ranges.first?.start ?? 1)
             Section("Lauf") {
                 HStack {
                     Toggle("In Datenbank speichern", isOn: $viewModel.storesResults)
@@ -40,18 +41,6 @@ struct ProfileEditor: View {
                     } else {
                         Text("Keine Datenbank geöffnet").foregroundStyle(.secondary)
                     }
-                }
-                LabeledContent("Kleinste Kante ab (c)") {
-                    TextField("Kleinste Kante ab (c)", value: $viewModel.profile.run.minEdge, format: .number)
-                        .labelsHidden()
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 160)
-                }
-                .help("Gilt für alle Bereiche. Eine andere Untergrenze bildet eine eigene Ergebnisreihe.")
-                if let first = viewModel.profile.run.ranges.first,
-                   viewModel.profile.run.minEdge < 1 || viewModel.profile.run.minEdge > first.start {
-                    Text("Die kleinste Kante muss mindestens 1 sein und darf den ersten Bereichsstart nicht überschreiten.")
-                        .foregroundStyle(.secondary)
                 }
                 ParallelismFields(run: $viewModel.profile.run, automaticTuning: $viewModel.automaticTuning)
                 if viewModel.automaticTuning, let configuration = try? viewModel.profile.configuration() {

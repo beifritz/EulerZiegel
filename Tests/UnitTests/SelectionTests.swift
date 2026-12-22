@@ -96,7 +96,7 @@ struct SelectionTests {
         var profile = RunProfile()
         profile.run.ranges = [.init(start: 300, end: 400), .init(start: 100, end: 200)]
         #expect(message(profile) == EulerCore.Error.overlappingSelection(300...400, 100...200).localizedDescription)
-        profile.run.minEdge = 150
+        profile.search.minEdge = 150
         profile.run.ranges = [.init(start: 100, end: 200)]
         #expect(message(profile) == EulerCore.Error.selectionOutsideEdges(100...200, edges: 150...200).localizedDescription)
         profile.run.ranges = []

@@ -3,21 +3,25 @@ import Foundation
 
 /// Gemeinsames Laufprofil; fachliche Suchregeln gehören dem Core.
 struct RunProfile: Codable, Equatable, Sendable {
-    /// Suchweg und Suchvertrag; Dateiblock `search`.
+    /// Grundprofil: Suchweg, Optionen und kleinste Kante bestimmen die Reihe; Dateiblock `search`.
     struct Search: Codable, Equatable, Sendable {
         var algorithm = EulerCore.Configuration.defaultAlgorithm
         var mode = EulerCore.Configuration.defaultMode
         /// Optionen des Suchwegs, z. B. `{"parity": "on"}`; fehlende Achsen nehmen den Standard.
         var options = EulerCore.Options()
+        /// Untergrenze aller Kanten (`c ≥ minEdge`); gehört zur Reihe, Standard 1.
+        var minEdge: Edge = 1
 
         init(algorithm: EulerCore.Algorithm = EulerCore.Configuration.defaultAlgorithm,
-             mode: EulerCore.Mode = EulerCore.Configuration.defaultMode, options: EulerCore.Options = [:]) {
+             mode: EulerCore.Mode = EulerCore.Configuration.defaultMode, options: EulerCore.Options = [:],
+             minEdge: Edge = 1) {
             self.algorithm = algorithm
             self.mode = mode
             self.options = options
+            self.minEdge = minEdge
         }
 
-        enum CodingKeys: String, CodingKey, CaseIterable { case algorithm, mode, options }
+        enum CodingKeys: String, CodingKey, CaseIterable { case algorithm, mode, options, minEdge }
 
         /// Liest den Block; `algorithm` und `mode` sind Pflicht.
         /// - Parameter decoder: Decoder des Blocks `search`.
@@ -28,6 +32,19 @@ struct RunProfile: Codable, Equatable, Sendable {
             algorithm = try values.decode(EulerCore.Algorithm.self, forKey: .algorithm)
             mode = try values.decode(EulerCore.Mode.self, forKey: .mode)
             options = try values.decodeIfPresent(EulerCore.Options.self, forKey: .options) ?? [:]
+            // `contains` + `decode`: ein explizites null ist ungültig statt Default.
+            minEdge = try values.contains(.minEdge) ? values.decode(Edge.self, forKey: .minEdge) : 1
+        }
+
+        /// Schreibt `minEdge` nur abweichend von 1.
+        /// - Parameter encoder: Encoder des Blocks `search`.
+        /// - Throws: EncodingError.
+        func encode(to encoder: any Encoder) throws {
+            var values = encoder.container(keyedBy: CodingKeys.self)
+            try values.encode(algorithm, forKey: .algorithm)
+            try values.encode(mode, forKey: .mode)
+            try values.encode(options, forKey: .options)
+            if minEdge != 1 { try values.encode(minEdge, forKey: .minEdge) }
         }
 
         /// Beschreibung des gewählten Suchwegs; nil, wenn er nicht existiert.
@@ -90,30 +107,28 @@ struct RunProfile: Codable, Equatable, Sendable {
         }
     }
 
-    /// Bereiche, kleinste Kante und Parallelisierung; Dateiblock `run`.
+    /// Ausführungsparameter: Bereiche und Parallelisierung; Dateiblock `run`.
     ///
     /// `ranges` wählt Bereiche der größten Kante `a`; die übrigen Kanten sind nur durch
-    /// `minEdge` (kleinste Kante `c`, Standard 1) begrenzt.
+    /// `search.minEdge` (kleinste Kante `c`, Standard 1) begrenzt.
     struct Run: Codable, Equatable, Sendable {
         /// Bereiche größter Kanten, aufsteigend und ohne Überlappung.
         var ranges: [EdgeRange] = [EdgeRange(start: 1, end: 1_000)]
-        /// Untergrenze aller Kanten (`c ≥ minEdge`); bestimmt die Ergebnisreihe, Standard 1.
-        var minEdge: Edge = 1
         var workers = EulerCore.Configuration.defaultWorkers
         var rangeSize = EulerCore.Configuration.defaultRangeSize
         /// Task-Priorität: Vordergrund (Standard), Nebenher oder Bildschirmschoner.
         var priority: EulerCore.Priority = .foreground
 
-        init(ranges: [EdgeRange] = [EdgeRange(start: 1, end: 1_000)], minEdge: Edge = 1,
+        init(ranges: [EdgeRange] = [EdgeRange(start: 1, end: 1_000)],
              workers: Int = EulerCore.Configuration.defaultWorkers, rangeSize: Int = EulerCore.Configuration.defaultRangeSize,
              priority: EulerCore.Priority = .foreground) {
             self.ranges = ranges
-            self.minEdge = minEdge
             self.workers = workers
             self.rangeSize = rangeSize
             self.priority = priority
         }
 
+        /// `minEdge` steht nur noch in früheren Profilen hier; `RunProfile` übernimmt es nach `search`.
         enum CodingKeys: String, CodingKey, CaseIterable { case ranges, minEdge, workers, rangeSize, priority }
 
         /// Liest den Block; `ranges` ist Pflicht.
@@ -124,19 +139,17 @@ struct RunProfile: Codable, Equatable, Sendable {
             let values = try decoder.container(keyedBy: CodingKeys.self)
             ranges = try values.decode([EdgeRange].self, forKey: .ranges)
             // `contains` + `decode`: ein explizites null ist ungültig statt Default.
-            minEdge = try values.contains(.minEdge) ? values.decode(Edge.self, forKey: .minEdge) : 1
             workers = try values.contains(.workers) ? values.decode(Int.self, forKey: .workers) : EulerCore.Configuration.defaultWorkers
             rangeSize = try values.contains(.rangeSize) ? values.decode(Int.self, forKey: .rangeSize) : EulerCore.Configuration.defaultRangeSize
             priority = try values.contains(.priority) ? values.decode(EulerCore.Priority.self, forKey: .priority) : .foreground
         }
 
-        /// Schreibt `minEdge` nur abweichend von 1 und `priority` nur abweichend von `foreground`.
+        /// Schreibt `priority` nur abweichend von `foreground`.
         /// - Parameter encoder: Encoder des Blocks `run`.
         /// - Throws: EncodingError.
         func encode(to encoder: any Encoder) throws {
             var values = encoder.container(keyedBy: CodingKeys.self)
             try values.encode(ranges, forKey: .ranges)
-            if minEdge != 1 { try values.encode(minEdge, forKey: .minEdge) }
             try values.encode(workers, forKey: .workers)
             try values.encode(rangeSize, forKey: .rangeSize)
             if priority != .foreground { try values.encode(priority, forKey: .priority) }
@@ -144,7 +157,7 @@ struct RunProfile: Codable, Equatable, Sendable {
 
         /// Umschließender Bereich größter Kanten für Anzeigen und Testmodelle.
         var span: ClosedRange<Edge> {
-            (ranges.first?.start ?? minEdge)...(ranges.last?.end ?? minEdge)
+            (ranges.first?.start ?? 1)...(ranges.last?.end ?? 1)
         }
 
         /// Gewählte Bereiche größter Kanten; Reihenfolge, Überlappung und Grenzen prüft der Core.
@@ -288,9 +301,9 @@ struct RunProfile: Codable, Equatable, Sendable {
         do {
             try coreAddOns().validate()
             let selection = try run.selection
-            // Untergrenze aller Kanten ist `minEdge`; die Obergrenze folgt aus der Auswahl.
+            // Untergrenze aller Kanten ist `search.minEdge`; die Obergrenze folgt aus der Auswahl.
             return try EulerCore.Configuration(
-                from: run.minEdge, to: selection.map(\.upperBound).max() ?? run.minEdge,
+                from: search.minEdge, to: selection.map(\.upperBound).max() ?? search.minEdge,
                 algorithm: search.algorithm, mode: search.mode,
                 options: search.options, workers: run.workers, rangeSize: run.rangeSize,
                 priority: run.priority, selection: selection
@@ -365,6 +378,14 @@ extension RunProfile {
         note = try values.decodeIfPresent(String.self, forKey: .note) ?? ""
         search = try values.decode(Search.self, forKey: .search)
         run = try values.decode(Run.self, forKey: .run)
+        // Frühere Profile führen `minEdge` unter `run`; es gehört zur Reihe und wandert nach `search`.
+        let legacy = try values.nestedContainer(keyedBy: Run.CodingKeys.self, forKey: .run)
+        if legacy.contains(.minEdge) {
+            guard !(try values.nestedContainer(keyedBy: Search.CodingKeys.self, forKey: .search).contains(.minEdge)) else {
+                throw ProfileError(message: "minEdge nur im Block search angeben, nicht zusätzlich in run.")
+            }
+            search.minEdge = try legacy.decode(Edge.self, forKey: .minEdge)
+        }
         addOns = try values.decodeIfPresent(AddOns.self, forKey: .addOns) ?? AddOns()
     }
 }

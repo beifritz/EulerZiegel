@@ -142,7 +142,7 @@ private func writeSettings(_ options: CLIOptions, effective: EulerCore.Configura
     writeOutput("Profil: \(profile.name)\n")
     writeOutput("Suchweg: \(CapabilityText.pathName(profile.search.algorithm, profile.search.mode)) | Optionen: \(CapabilityText.selectedOptions(profile))\n")
     let edges = profile.run.rangesText
-    let minEdge = profile.run.minEdge == 1 ? "" : " | kleinste Kante ab \(profile.run.minEdge.formatted(.number))"
+    let minEdge = profile.search.minEdge == 1 ? "" : " | kleinste Kante ab \(profile.search.minEdge.formatted(.number))"
     let tuned = options.tuned ? " (--tune)" : ""
     if let effective {
         writeOutput("Lauf: größte Kante \(rangeText(effective.edges)) | Worker: \(effective.workers.formatted(.number))"

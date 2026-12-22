@@ -97,7 +97,7 @@ struct CLIOptions {
                     )
                 }
                 switch argument {
-                case "--min-edge": profile.run.minEdge = number
+                case "--min-edge": profile.search.minEdge = number
                 case "--workers": profile.run.workers = number; workersGiven = true
                 default: profile.run.rangeSize = number; rangeSizeGiven = true
                 }

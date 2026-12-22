@@ -53,7 +53,7 @@ func cliTune() throws {
     #expect(try model.makeProfile().run.span == 1...1_000)
     #expect(try model.makeProfile().run.rangeSize == 1_000)
     let cli = try CLIOptions.parse(["--min-edge", value, "--range-size", value, "--ranges", "1000-2000"])
-    #expect(cli.profile.run.minEdge == 1_000)
+    #expect(cli.profile.search.minEdge == 1_000)
     #expect(cli.profile.run.rangeSize == 1_000)
     let encoded = try RunProfileStore.encode(model.makeProfile())
     let decoded = try RunProfileStore.decode(encoded)
@@ -548,4 +548,20 @@ func prioritySetting() throws {
     try RunProfileStore.save(profile, to: url)
     #expect(try CLIOptions.parse(["--profile", url.path]).configuration.priority == .alongside)
     #expect(try CLIOptions.parse(["--profile", url.path, "--priority", "idle"]).configuration.priority == .idle)
+}
+
+@Test("minEdge gehört zum Suchblock; frühere Profile mit run.minEdge werden weiter gelesen")
+func minEdgeInSearch() throws {
+    let legacy = #"{"name":"Alt","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"ranges":[{"start":100,"end":240}],"minEdge":44}}"#
+    let profile = try RunProfileStore.decode(Data(legacy.utf8))
+    #expect(profile.search.minEdge == 44)
+    #expect(try profile.configuration().edges.lowerBound == 44)
+    let written = String(decoding: try RunProfileStore.encode(profile), as: UTF8.self)
+    let json = try #require(try JSONSerialization.jsonObject(with: Data(written.utf8)) as? [String: Any])
+    #expect((json["search"] as? [String: Any])?["minEdge"] as? Int == 44)
+    #expect((json["run"] as? [String: Any])?["minEdge"] == nil)
+    #expect(try RunProfileStore.decode(Data(written.utf8)) == profile)
+    let both = legacy.replacingOccurrences(of: #""mode":"side-pairs"}"#, with: #""mode":"side-pairs","minEdge":44}"#)
+    #expect(throws: (any Error).self) { try RunProfileStore.decode(Data(both.utf8)) }
+    #expect(!String(decoding: try RunProfileStore.encode(RunProfile()), as: UTF8.self).contains("minEdge"))
 }
