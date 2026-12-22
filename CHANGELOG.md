@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Entwurf Paketraster entschieden: F1 freie Bereichsgrenzen, angrenzende Stücke desselben Laufs vereinigt, Funde an Reihe und a; F2 Bedienraster ab 1; F3 Suchlauf schneidet auf Lücken zu, Prüfergebnisse werden immer angehängt; F4 andere `minEdge` bleibt eigene Reihe; F5 ungesicherter Lauf hält berechnete Aussagen. Neu F6: Reihe eindeutig über `UNIQUE (path, options, lower_edge)`, Name abgeleitet. M3 beginnt mit der Schemaänderung; Glossar um „Aussage“ und „Bestätigt“ ergänzt.
 - [CA] Entwurf `docs/Entwuerfe/Paketraster.md`: Aussagen des Core und ihre Gültigkeit in der Ablage (berechnet, gesichert, bestätigt). Bestandsaufnahme, Eigenschaften „Aussagen sind in a teilbar und in `minEdge` einschränkbar“ und Fragen F1–F5 mit Empfehlungen; Entscheidung durch [VI] steht aus.
 - [VI] Leitgedanke für den Entwurf Paketraster: Core und Ablage bleiben getrennte Konzepte. Der Core erzeugt Aussagen über a-Bereiche unter einem Suchvertrag, die Ablage verwaltet deren Gültigkeit (berechnet, gesichert, bestätigt); die Paketgröße gehört nicht in die Schnittstelle.
 - [VI] Projektnotizen: Der Entwurf Paketraster wandert aus M4 als Schritt 1 „Grundfragen klären“ in M3 und klärt dort auch „nur fehlende Bereiche“ bei Prüflauf und Nachprüfung, die `minEdge`-Regel und das Halten von Paketen im ungesicherten Lauf. Der Code von M4 folgt nach M3.

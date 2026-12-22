@@ -1,7 +1,8 @@
 # Paketraster – Aussagen des Core und ihre Gültigkeit in der Ablage [VI]
 
 Entwurf zu M3 Schritt 1. Die Einplanung steht in den [Meilensteinen](../ProjectNotes.md#meilensteine).
-Vorschläge sind mit [CA] markiert, [VI] entscheidet die Fragen F1 bis F5.
+Entscheidungen von [VI] am 22.12.2026: F1 bis F5 wie empfohlen, dazu F6
+(Reihe als Spalten mit Eindeutigkeit).
 
 **Ziel**
 
@@ -122,6 +123,18 @@ entsteht erst beim Speichern (Entscheidung vom 20.12.2026).
 Empfehlung [CA]: so umsetzen. Die Paketzeiten bleiben Laufdaten (`runs`) bzw.
 Forschung ([Paketzeiten](Paketzeiten.md)). Die Ablage braucht sie nicht für die Gültigkeit.
 
+### F6 – Wie ist eine Reihe eindeutig? [VI]
+
+Heute ist `series.name` eindeutig, eine Zeichenkette aus Suchweg, Optionen und
+Untergrenze (`Contract.series`). Die Spalten `path`, `options` und `lower_edge`
+stehen daneben, ihre Übereinstimmung prüft `SQLiteStore.check()` nachträglich.
+
+Entscheidung: Die Eindeutigkeit liegt auf den Spalten,
+`UNIQUE (path, options, lower_edge)`. `options` bleibt der sortierte Text
+`key=value,…` (`SQLiteStore.optionsText`). Der Name wird daraus abgeleitet, als
+erzeugte Spalte oder in Swift. Die nachträgliche Namensprüfung entfällt. Eine
+spätere Ordnungsachse wird eine weitere Spalte im selben Schlüssel.
+
 ### Folgen für das Glossar
 
 - **Aussage** (neu): berechnetes Ergebnis eines a-Bereichs unter einem Suchvertrag.
@@ -142,12 +155,12 @@ Forschung ([Paketzeiten](Paketzeiten.md)). Die Ablage braucht sie nicht für die
 
 **Vorgehen**
 
-1. [VI] entscheidet F1 bis F5. Die Entscheidungen kommen in diesen Entwurf und
-   in den Changelog, das Glossar wird angepasst.
-2. Bei F1 = C: Schemaänderung als eigener Schritt vor M3 Schritt 2, mit eigener
-   Ablage (`--store`) zum Erproben und einer Übernahme bestehender Ablagen
-   (vereinigen ist verlustfrei).
-3. M3 Schritte 2 bis 4 auf dieser Grundlage. M4 übernimmt F2 (Raster der Bedienung).
+1. Schemaänderung (F1, F3, F6) als eigener Schritt vor dem Halten der Pakete:
+   Funde an Reihe und a, Prüfergebnisse mit eigenen Grenzen, Vereinigen
+   angrenzender Bereiche desselben Laufs, Reihe eindeutig über ihre Spalten.
+   Erproben mit eigener Ablage (`--store`), bestehende Ablagen übernehmen
+   (vereinigen ist verlustfrei). Glossar „Bestandsbereich“ und „Fund“ anpassen.
+2. M3 übrige Schritte auf dieser Grundlage (F3 bis F5). M4 übernimmt F2.
 
 **Prüfung**
 

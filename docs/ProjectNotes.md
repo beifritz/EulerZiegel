@@ -25,24 +25,18 @@ speichern, verwerfen oder weiterrechnen. Details im [Entwurf Ergebnisablage](Ent
 
 **Vorgehen**
 
-1. Grundfragen klären im [Entwurf Paketraster](Entwuerfe/Paketraster.md): festes
-   Paketraster der Ablage gegen die Paketgröße des Laufs, Raster ab 1 oder ab
-   Auswahlstart, Verhalten bei Fortsetzungen und vorhandenem Bestand
-   (Paketgröße 1 ergibt eine Zeile je Kante), wie ein ungesicherter Lauf seine
-   Pakete hält, was „nur fehlende Bereiche übernehmen“ für Prüflauf und
-   Nachprüfung bedeutet, ob eine kleinere `minEdge` eine eigene Reihe bildet
-   ([offene Frage](Entwuerfe/Ergebnisablage.md)), Folgen für Glossar und
-   Prüflauf. Leitgedanke [VI]: Der Core erzeugt Aussagen („unter Suchvertrag V
-   enthält a ∈ [x, y] genau diese Ziegel“), die Ablage verwaltet ihre Gültigkeit
-   (berechnet, gesichert, bestätigt). Die Paketgröße gehört nicht in die
-   Schnittstelle. Andere Ordnungsachsen nur als „Später andocken“.
-   [VI] entscheidet vor Schritt 2.
-2. Pakete mit Grenzen und Zeiten im Lauf halten. Hinweis „nicht gesichert“,
+1. Schema nach dem [Entwurf Paketraster](Entwuerfe/Paketraster.md) (F1, F3, F6):
+   Funde an Reihe und a statt an einem Bereichsanfang, Prüfergebnisse mit
+   eigenen Grenzen, angrenzende Bereiche desselben Laufs vereinigt, Reihe
+   eindeutig über `path`, `options`, `lower_edge`. Eigene Ablage zum Erproben,
+   bestehende Ablagen übernehmen.
+2. Pakete als berechnete Aussagen im Lauf halten (F5). Hinweis „nicht gesichert“,
    Sichern mit ⌘S im Menü „Ablage“ und Nachfrage beim Beenden. Der Lauf-Eintrag
    entsteht erst beim Speichern.
-3. Beim Speichern nur fehlende Bereiche übernehmen, wie im Entwurf festgelegt.
-4. Im selben Lauf um weitere a-Bereiche erweitern, mit der `minEdge`-Regel
-   aus dem Entwurf.
+3. Beim Speichern nur fehlende Bereiche übernehmen: Aussagen auf die Lücken
+   zuschneiden, Prüfergebnisse immer anhängen (F3).
+4. Im selben Lauf um weitere a-Bereiche erweitern. Eine andere `minEdge` ergibt
+   eine neue Reihe (F4).
 
 **Prüfung**
 
