@@ -565,3 +565,42 @@ func minEdgeInSearch() throws {
     #expect(throws: (any Error).self) { try RunProfileStore.decode(Data(both.utf8)) }
     #expect(!String(decoding: try RunProfileStore.encode(RunProfile()), as: UTF8.self).contains("minEdge"))
 }
+
+@Test("--continue übernimmt das Grundprofil der Reihe; Bereiche und Ausführung aus den Argumenten")
+func continueSeries() async throws {
+    #expect(try CLIOptions.parse(["--continue", "3"]).continueSeries == "3")
+    #expect(try CLIOptions.parse(["--continue", "3"]).usesStore)
+    for conflict in [["--algo", "euclid"], ["--mode", "direct"], ["--option", "parity=on"], ["--min-edge", "5"],
+                     ["--profile", "x.json"], ["--check", "1"], ["--series"]] {
+        #expect(throws: ProfileError.self) { try CLIOptions.parse(["--continue", "3"] + conflict) }
+    }
+
+    let url = temporaryStoreURL()
+    defer { removeStore(url) }
+    let original = try EulerCore.Configuration(from: 50, to: 500, algorithm: .euclid, options: ["generator": "berggren"],
+                                               rangeSize: 100)
+    try await StoredSearch(url: url, configuration: original).run(profileName: "Reihe", addOns: .init()) { _ in }
+    let series = try #require(try SQLiteStore(url: url).series(String(original.contract.series)))
+
+    // Ohne --ranges: bis zur größten gesicherten Kante, also nichts zu rechnen.
+    let gaps = try CLIOptions.parse(["--continue", "1", "--store", url.path, "--priority", "idle"]).continuing(series)
+    #expect(gaps.configuration.contract == original.contract)
+    #expect(gaps.configuration.edges == 50...500)
+    #expect(gaps.configuration.priority == .idle)
+    #expect(try StoredSearch(url: url, configuration: gaps.configuration).remaining == nil)
+
+    // Mit --ranges und --tune: dieselbe Reihe, neue Bereiche; --workers hat Vorrang.
+    let extended = try CLIOptions.parse(["--continue", "1", "--store", url.path, "--ranges", "400-2000", "--tune",
+                                         "--workers", "3"], processors: 10).continuing(series, processors: 10)
+    #expect(extended.configuration.contract.series == original.contract.series)
+    #expect(extended.profile.search.minEdge == 50)
+    #expect(extended.configuration.workers == 3)
+    #expect(try StoredSearch(url: url, configuration: extended.configuration).missing == [501...2_000])
+
+    // Reihe aus einem früheren Core ohne heutige Optionsachse: nicht still in eine neue Reihe rechnen.
+    let legacy = SQLiteStore.Series(id: 9, name: "brute-force/direct parity=off,residues=off ab 1", path: "brute-force/direct",
+                                    options: ["parity": "off", "residues": "off"], lowerEdge: 1, ranges: 1, edges: 100,
+                                    upperEdge: 100, bricks: 0, selfCheckedEdges: 0, independentEdges: 0, mismatchedEdges: 0,
+                                    checkCount: 0, leastChecks: 0, mostChecks: 0)
+    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--continue", "9"]).continuing(legacy) }
+}

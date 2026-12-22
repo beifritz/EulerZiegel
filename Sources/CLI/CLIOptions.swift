@@ -14,6 +14,8 @@ struct CLIOptions {
     var checkSeries: String? = nil
     /// Nur die Reihen der Ablage auflisten (`--series`).
     var listSeries = false
+    /// Suchlauf auf einer bestehenden Reihe (`--continue <id|Name>`); Grundprofil aus der Datenbank.
+    var continueSeries: String? = nil
     /// Mit `--check` auch bereits bestandene Bereiche erneut prüfen (`--recheck`), z. B. für Wiederholungsmessungen.
     var recheck = false
     /// Ob Bereiche größter Kanten ausdrücklich gewählt sind (`--ranges` oder Profil);
@@ -21,6 +23,9 @@ struct CLIOptions {
     var hasExplicitRange = false
     /// Ob Worker und Bereichsgröße mit `--tune` vorgeschlagen wurden.
     var tuned = false
+    /// Ob `--workers` bzw. `--range-size` ausdrücklich angegeben sind; sie haben Vorrang vor `--tune`.
+    var workersGiven = false
+    var rangeSizeGiven = false
 
     /// Liest CLI-Argumente und lädt bei Bedarf das Profil.
     /// - Parameters:
@@ -45,6 +50,9 @@ struct CLIOptions {
         var workersGiven = false
         var rangeSizeGiven = false
         var addOnsOverride: Bool?
+        var continueSeries: String?
+        // Angaben zum Grundprofil (Suchweg, Optionen, kleinste Kante); mit --continue unzulässig.
+        var pathGiven = false
         // Ausführungsparameter: gilt auch zusammen mit --profile.
         var priorityOverride: EulerCore.Priority?
         var modeGiven = false
@@ -97,11 +105,17 @@ struct CLIOptions {
                     )
                 }
                 switch argument {
-                case "--min-edge": profile.search.minEdge = number
+                case "--min-edge": profile.search.minEdge = number; pathGiven = true
                 case "--workers": profile.run.workers = number; workersGiven = true
                 default: profile.run.rangeSize = number; rangeSizeGiven = true
                 }
                 hasSearchArguments = true
+            case "--continue":
+                guard continueSeries == nil, !value.isEmpty else {
+                    throw ProfileError(message: "Genau eine Reihe für --continue angeben (id oder Name).")
+                }
+                continueSeries = value
+                usesStore = true
             case "--check":
                 guard checkSeries == nil, !value.isEmpty else {
                     throw ProfileError(message: "Genau eine Reihe für --check angeben (id oder Name).")
@@ -117,6 +131,7 @@ struct CLIOptions {
                     throw ProfileError(message: "Algorithmus muss einer von \(EulerCore.Algorithm.allCases.map(\.rawValue).joined(separator: ", ")) sein.")
                 }
                 profile.search.algorithm = algorithm
+                pathGiven = true
                 hasSearchArguments = true
             case "--mode":
                 guard let mode = EulerCore.Mode(rawValue: value) else {
@@ -124,6 +139,7 @@ struct CLIOptions {
                 }
                 profile.search.mode = mode
                 modeGiven = true
+                pathGiven = true
                 hasSearchArguments = true
             case "--option":
                 let parts = value.split(separator: "=", maxSplits: 1).map(String.init)
@@ -131,6 +147,7 @@ struct CLIOptions {
                     throw ProfileError(message: "'--option' erwartet <Achse>=<Wert>, z. B. parity=on.")
                 }
                 profile.search.options[parts[0]] = parts[1]
+                pathGiven = true
                 hasSearchArguments = true
             case "--priority":
                 guard let priority = EulerCore.Priority(rawValue: value) else {
@@ -165,6 +182,15 @@ struct CLIOptions {
         // Ohne --mode gilt der bevorzugte Weg des gewählten Verfahrens.
         if !modeGiven { profile.search.mode = profile.search.algorithm.preferredMode }
 
+        if continueSeries != nil {
+            guard !pathGiven, profilePath == nil else {
+                throw ProfileError(message: "--continue übernimmt Suchweg, Optionen und kleinste Kante aus der Datenbank; "
+                                   + "--algo, --mode, --option, --min-edge und --profile nicht zusätzlich angeben.")
+            }
+            guard checkSeries == nil, !listSeries else {
+                throw ProfileError(message: "--continue nicht zusammen mit --check oder --series angeben.")
+            }
+        }
         if let profilePath {
             guard !hasSearchArguments else {
                 throw ProfileError(
@@ -180,7 +206,8 @@ struct CLIOptions {
         if let addOnsOverride { profile.addOns.enabled = addOnsOverride }
         if let priorityOverride { profile.run.priority = priorityOverride }
         for override in addOnOverrides { override(&profile.addOns) }
-        if tune {
+        // Mit --continue steht der Suchweg erst nach dem Lesen der Reihe fest; Vorschlag dort.
+        if tune, continueSeries == nil {
             // Ohne --ranges prüft --check die abgelegten Bereiche; die kennt der Vorschlag nicht.
             guard checkSeries == nil || hasExplicitRange else {
                 throw ProfileError(message: "--tune mit --check nur zusammen mit --ranges angeben.")
@@ -199,7 +226,53 @@ struct CLIOptions {
             throw ProfileError(message: "--recheck nur zusammen mit --check angeben.")
         }
         return CLIOptions(profile: profile, configuration: configuration, showAll: showAll, usesStore: usesStore,
-                          storePath: storePath, checkSeries: checkSeries, listSeries: listSeries, recheck: recheck,
-                          hasExplicitRange: hasExplicitRange, tuned: tune)
+                          storePath: storePath, checkSeries: checkSeries, listSeries: listSeries,
+                          continueSeries: continueSeries, recheck: recheck,
+                          hasExplicitRange: hasExplicitRange, tuned: tune,
+                          workersGiven: workersGiven, rangeSizeGiven: rangeSizeGiven)
+    }
+}
+
+extension CLIOptions {
+    /// Übernimmt das Grundprofil einer bestehenden Reihe für `--continue`.
+    ///
+    /// Suchweg, Optionen und kleinste Kante kommen aus der Datenbank. Ohne `--ranges` gilt die
+    /// Reihe bis zu ihrer größten gesicherten Kante; die Datenbank rechnet nur die Lücken.
+    /// - Parameters:
+    ///   - series: Reihe aus der Datenbank.
+    ///   - processors: Aktive Prozessorkerne für `--tune`.
+    /// - Returns: Optionen mit dem Grundprofil der Reihe.
+    /// - Throws: ProfileError bei unbekanntem Suchweg, ungültigen Bereichen oder einer Reihe,
+    ///   deren Optionen der heutige Core anders vervollständigt.
+    func continuing(_ series: SQLiteStore.Series,
+                    processors: Int = ProcessInfo.processInfo.activeProcessorCount) throws -> CLIOptions {
+        guard let path = EulerCore.Path.all.first(where: { $0.id == series.path }) else {
+            throw ProfileError(message: "Suchweg \(series.path) der Reihe ist in dieser Version unbekannt.")
+        }
+        var profile = profile
+        profile.search = RunProfile.Search(algorithm: path.algorithm, mode: path.mode, options: series.options,
+                                           minEdge: series.lowerEdge)
+        if !hasExplicitRange {
+            guard let upperEdge = series.upperEdge else {
+                throw ProfileError(message: "Reihe \(series.name) hat noch keine Bereiche; --ranges angeben.")
+            }
+            profile.run.ranges = [.init(start: series.lowerEdge, end: upperEdge)]
+        }
+        if tuned {
+            let given = profile.run
+            profile.suggestParallelism(processors: processors)
+            if workersGiven { profile.run.workers = given.workers }
+            if rangeSizeGiven { profile.run.rangeSize = given.rangeSize }
+        }
+        // Reihen aus früheren Core-Versionen können Optionsachsen fehlen; sonst entstünde still eine neue Reihe.
+        let configuration = try profile.configuration()
+        guard configuration.contract.series == series.name else {
+            throw ProfileError(message: "Reihe \(series.name) ist mit diesem Core nicht fortsetzbar; "
+                               + "er rechnet \(configuration.contract.series).")
+        }
+        return CLIOptions(profile: profile, configuration: configuration, showAll: showAll,
+                          usesStore: true, storePath: storePath, continueSeries: continueSeries,
+                          hasExplicitRange: hasExplicitRange, tuned: tuned,
+                          workersGiven: workersGiven, rangeSizeGiven: rangeSizeGiven)
     }
 }

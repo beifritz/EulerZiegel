@@ -54,6 +54,7 @@ enum ZshCompletion {
             "--tune[Worker und Paketgröße vorschlagen]",
             "--store[Datenbank verwenden, ohne Pfad die zentrale]::Datenbank:_files -g '*.sqlite'",
             "--check[Reihe nachrechnen und vergleichen]:Reihe (id oder Name):",
+            "--continue[Suchlauf auf bestehender Reihe]:Reihe (id oder Name):",
             "--recheck[Mit --check auch bestandene Bereiche prüfen]",
             "--series[Reihen der Datenbank auflisten]",
             "--all[Alle Ziegel ausgeben]",

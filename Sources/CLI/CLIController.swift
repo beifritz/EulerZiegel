@@ -189,6 +189,8 @@ private let usage = """
                             ohne Pfad die zentrale Datenbank ~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite bzw. $\(StoreLocation.environmentKey))
                             --check <id|Name> (Reihe mit dem Suchweg der Suchargumente nachrechnen und vergleichen)
                             --recheck (mit --check auch bestandene Bereiche erneut prüfen, z. B. für Wiederholungsmessungen)
+                            --continue <id|Name> (Suchlauf auf bestehender Reihe: Suchweg, Optionen und kleinste
+                            Kante aus der Datenbank; ohne --ranges bis zur größten gesicherten Kante)
                             --series (Reihen der Datenbank auflisten)
       Add-ons allgemein:    --add-ons on|off  \(AddOnCatalog.helpLine(AddOnCatalog.general))
       Add-ons des Suchwegs: \(AddOnCatalog.helpLine(AddOnCatalog.path))
@@ -455,17 +457,31 @@ struct CLIController {
             writeOutput(CapabilityText.table() + "\n")
             return 0
         }
-        let options: CLIOptions
+        var parsed: CLIOptions
         do {
-            options = try CLIOptions.parse(arguments)
+            parsed = try CLIOptions.parse(arguments)
         } catch {
             writeError("Fehler: \(error.localizedDescription)\n")
             writeOutput(usage)
             return 2
         }
 
-        if options.listSeries { return listSeries(options) }
-        if options.checkSeries != nil { return await runCheck(options) }
+        if parsed.listSeries { return listSeries(parsed) }
+        if parsed.checkSeries != nil { return await runCheck(parsed) }
+        if let reference = parsed.continueSeries {
+            do {
+                let store = try SQLiteStore(url: try StoreLocation.resolve(path: parsed.storePath))
+                guard let series = try store.series(reference) else {
+                    writeError("Fehler: Reihe \(reference) nicht gefunden (--series listet die Reihen).\n")
+                    return 2
+                }
+                parsed = try parsed.continuing(series)
+            } catch {
+                writeError("Fehler: \(error.localizedDescription)\n")
+                return 2
+            }
+        }
+        let options = parsed
 
         writeOutput("Suchlauf startet\n")
         writeSettings(options)

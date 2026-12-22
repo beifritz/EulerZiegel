@@ -83,7 +83,7 @@ eulerziegel --help                # alle Optionen
 | `--profile` | JSON-Profil laden ([Profilformat](docs/Profilformat.md)). Weitere Optionen überschreiben es für diesen Lauf. |
 | `--all` | Alle Ziegel ausgeben statt der ersten und letzten drei. |
 | `--add-ons on\|off` und Einzelschalter | `--cancellation`, `--progress`, `--triplet-count`, `--filter-stats`, `--signposts`, `--side-pair-capacity <zahl>`. `--add-ons off` schaltet alle ab, die Einzelwerte bleiben erhalten. |
-| `--store`, `--check`, `--series`, `--recheck` | Datenbank, Prüflauf und Nachprüfung, siehe [Ergebnisablage](#ergebnisablage). |
+| `--store`, `--continue`, `--check`, `--series`, `--recheck` | Datenbank, Suchlauf auf bestehender Reihe, Prüflauf und Nachprüfung, siehe [Ergebnisablage](#ergebnisablage). |
 | `--completion zsh` | Gibt die zsh-Vervollständigung aus, siehe unten. |
 
 Die Suchwege sind im [Glossar](docs/Glossar.md) und in der
@@ -278,6 +278,7 @@ eulerziegel --ranges 1-5000000 --store                   # zentrale Datenbank, l
 eulerziegel --ranges 1-10000000 --store                  # rechnet nur 5.000.001...10.000.000
 eulerziegel --algo gaussian --ranges 1-10000000 --store  # zweite Ergebnisreihe in derselben Datenbank
 eulerziegel --series                                # Reihen mit Abdeckung und Prüfstand
+eulerziegel --continue 2 --ranges 1-20000000 --tune # Reihe 2 mit ihrem Grundprofil erweitern
 eulerziegel --check 1 --algo gaussian               # Reihe 1 mit Gauß nachrechnen und vergleichen
 eulerziegel --check 1 --algo euclid --workers 4 --recheck  # Selbstprüfung als Wiederholungsmessung
 eulerziegel --ranges 1-500000 --store eigene.sqlite      # eigene Datei statt zentraler Datenbank
@@ -305,6 +306,14 @@ die Sperre frei, und der Lauf erscheint trotz `running` als unerwartet beendet.
 fehlenden Teile dieser Bereiche. Vor der Ablage prüft die Datenbankanbindung alle drei Flächendiagonalen,
 Primitivität und Bereichszugehörigkeit. Ein ungültiger Fund verwirft den
 gesamten aktuellen Batch einschließlich seiner Bereichsmarkierung.
+
+**Suchlauf auf bestehender Reihe** (`--continue <id|Name>`): Suchweg, Optionen und
+kleinste Kante (Grundprofil) kommen aus der Datenbank, Bereiche und Ausführungsparameter
+(`--ranges`, `--workers`, `--range-size`, `--tune`, `--priority`) aus den Argumenten.
+Ohne `--ranges` gilt die Reihe bis zu ihrer größten gesicherten Kante; gerechnet werden nur
+Lücken. `--algo`, `--mode`, `--option`, `--min-edge` und `--profile` sind dabei unzulässig.
+Reihen aus früheren Core-Versionen, deren Optionen der heutige Core anders vervollständigt,
+lehnt `--continue` ab, statt still eine neue Reihe zu beginnen.
 
 **Prüflauf** (`--check <id|Name>`): Das Verfahren aus den Suchargumenten
 (`--algo`, `--mode`, `--option`) rechnet die Abdeckung der Reihe nach und
