@@ -52,7 +52,7 @@ Der [Dauertest](Experimente/Dauerlauf/README.md) besteht.
 
 ### Danach [VI]
 
-- [Lange Läufe](Entwuerfe/LangeLaeufe.md) als nächster Meilenstein nach M3; die Reihenfolge zu M4 legt [VI] fest:
+- [Lange Läufe](Entwuerfe/LangeLaeufe.md) als nächster Meilenstein nach M4:
   Task-Priorität und CPU-Zeit. Erster Schritt: `.userInitiated` gegen `.utility` mit zehn Workern
   parallel zu einem Xcode-Build.
 - Mehrere Fenster mit eigenen Läufen gegen dieselbe SQLite-Datei. Mit

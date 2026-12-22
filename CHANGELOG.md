@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Reihenfolge: M4 „Pakete als Bedieneinheit“ vor „Lange Läufe“, weil M4 direkt auf dem Paketraster aus M3 aufbaut.
+
 ## [0.21.1] - 2026-12-22
 
 - [VI] Anwendung 0.21.1 (Build 31), Core 0.16.0 (Build 21) unverändert. Patch mit Textänderung „Datenbank“ statt „Ablage“ und Doku nach der Handprüfung von M3.
