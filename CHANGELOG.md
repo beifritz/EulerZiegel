@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-22
+
+- Anwendung 0.23.0 (Build 34), Core 0.17.1 (Build 23) unverändert. Release-Build und alle 584 Tests bestanden.
 - M5 „Lange Läufe“ untersucht Scan und Prüfung mit vier und zehn Workern bei drei Task-Prioritäten. Reproduzierbare Messungen, Rohdaten und Auswertung unter `docs/Experimente/LangeLaeufe/`.
 - [CA] Zehn Worker mit `.utility` sind ein Kandidat für einen Nebenhermodus. Prioritäten, Profile, Datenbankschema und Zeitbasis bleiben unverändert. CPU-Zeit wird nur im Experiment erhoben.
 
