@@ -37,9 +37,46 @@ speichern, verwerfen oder weiterrechnen. Details im [Entwurf Ergebnisablage](Ent
 
 Wie im Entwurf. Verwerfen lässt die Ablage unverändert.
 
+### M4 – Pakete als Bedieneinheit [CA]
+
+**Ziel**
+
+Die GUI plant Such- und Prüfläufe in Paketen, Kanten sind zweitrangig. Editor,
+Lauf und Ablage zeigen für dieselbe Auswahl dieselben Paketgrenzen.
+
+**Voraussetzungen**
+
+M3 abgeschlossen. Begriffe Paket, Paketgröße und Bestandsbereich im [Glossar](Glossar.md).
+
+**Umfang**
+
+Die CLI plant Läufe und Messungen weiter in Kanten. Grenzen bleiben Kanten,
+die Paketgröße bleibt Ausführungsparameter außerhalb des Suchvertrags. Ändert
+sich das Schema, nutzt der Versuch eine eigene Ablage.
+
+**Vorgehen**
+
+1. Entwurf `docs/Entwuerfe/Paketraster.md`: festes Paketraster der Ablage gegen
+   die Paketgröße des Laufs, Raster ab 1 oder ab Auswahlstart, Verhalten bei
+   Fortsetzungen und vorhandenem Bestand (Paketgröße 1 ergibt eine Zeile je
+   Kante), Folgen für Glossar und Prüflauf.
+2. Die automatische Abstimmung schlägt Paketgrößen auf dem Raster vor, keine
+   krummen Werte wie 2.501. Andockstelle `PackageTuning`.
+3. Bereichseditor: Raster „Pakete“ mit Paketzählung, Kanten im Tooltip. Die Auswahl
+   heißt sichtbar „Auswahl (größte Kante)“: Auswahl = was gerechnet werden soll,
+   Paket = was gerade gerechnet wird, Bereich = was gesichert ist. Editor und Lauf
+   zählen Pakete gleich, auch nach einer Änderung der Paketgröße.
+4. Fortsetzungen rechnen auf dem Raster, ohne gespeicherte Prüfgrenzen zu verschieben.
+
+**Prüfung**
+
+Für dieselbe Auswahl stimmen Paketgrenzen und Paketzahl in Editor, Lauf und
+Ablage überein. Eine Fortsetzung nach Abbruch legt Bereiche auf dem Raster ab.
+Der [Dauertest](Experimente/Dauerlauf/README.md) besteht.
+
 ### Danach [VI]
 
-- [Lange Läufe](Entwuerfe/LangeLaeufe.md) als nächster Meilenstein nach M3:
+- [Lange Läufe](Entwuerfe/LangeLaeufe.md) als nächster Meilenstein nach M3; die Reihenfolge zu M4 legt [VI] fest:
   Task-Priorität und CPU-Zeit. Erster Schritt: `.userInitiated` gegen `.utility` mit zehn Workern
   parallel zu einem Xcode-Build.
 - Mehrere Fenster mit eigenen Läufen gegen dieselbe SQLite-Datei. Mit
@@ -59,6 +96,8 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
 - In Instruments die Intervalle `prepare` und `range` unter Points of Interest
   prüfen. Bei „log archive is corrupt or incomplete“ zuerst Leserechte
   für `/var/db/diagnostics` und Vollständigkeit der Aufzeichnung klären.
+- Diagrammrolle für `step` klären (Abbruch und Fortschritt): heute in GaussDirekt
+  `observation`, in Hooks `control`. [CA]
 - Prüfen, ob sich das schnellere [Laufzeitniveau von Euklid SidePairs](Experimente/EuclidSidePairsLaufzeitniveaus/README.md)
   über die Registerbelegung der Skalierschleife reproduzieren lässt.
 
@@ -69,9 +108,6 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
 - Regeln wie Überlappung, Funde im Bereich und Reihenname als Trigger, `CHECK`
   oder berechnete Spalte ins Schema legen. Erleichtert eine spätere
   MariaDB-Umsetzung. Die Ziegel-Validierung beim Öffnen dann nur auf Anforderung.
-- Bei Fortsetzungen ein Raster ab der Untergrenze der Auswahl erproben,
-  ohne gespeicherte Prüfgrenzen zu verschieben. Durch den Schreibpuffer
-  weniger dringend. [VI]
 - Eine unabhängig geprüfte Testreferenz aufbauen.
 - Ablage primitiver Tripel und Ableitung skalierter Ziegel untersuchen.
   `bricks` bleibt primitiven Ziegeln vorbehalten.
@@ -86,6 +122,9 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
   und ein Vergleichssatz. Später andocken: als Auswertung je übernommenem
   Paket im `ScanViewModel`, wo auch Filterstatistik und Zählreihen ansetzen.
 - Lücken der bestätigten Abdeckung je Reihe sichtbar machen.
+- In „Läufe“ einen unterbrochenen Suchlauf per „Fortsetzen“ als neuen Suchlauf mit
+  denselben Einstellungen übernehmen; die Ablage rechnet dann nur die fehlenden
+  Bereiche. Neues Verhalten, also Minor-Version. [VI]
 - Filterstatistik grafisch darstellen.
 - Für eine Klassifikation der Raumdiagonale eine exakte Prüfung ergänzen.
   Die angezeigte Näherung genügt dafür nicht.
@@ -106,6 +145,12 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
   `docs/Experimente/Gauss/README.md`): faire, nach Erzeugernorm gewichtete
   Grundlinie; gehäufte Erzeuger wie `22+17i` mit bekannten Ziegelfamilien
   abgleichen; Nutzung für GUI und Speicherung.
+- Forschungskennzahl Delta-Laufzeit zum vorherigen gefundenen Ziegel und Ziegel/s je
+  Suchweg. Vermutung [VI]: Die Rate fällt mit wachsender Kante, ungleichmäßig. Der
+  Abstand in Kanten hängt nicht vom Suchweg ab, die Rechenzeit schon. Ohne
+  Schemaänderung nur je Paket ableitbar (`ranges.seconds`, `findings.range_start`).
+  Darstellung über der Kante `a`, die Rechenzeit eines Pakets linear auf `a` verteilt;
+  so stört der gesammelte Fundzeitpunkt von SidePairs nicht.
 - Zählreihen primitiver Ziegel bis zur größten Kante X aufbauen; daraus
   Formvergleiche, Zählkurven und überprüfbare Vermutungen entwickeln.
 - [Entwurf „Blumenstrauß“](Entwuerfe/Blumenstrauss.md) zu Richtungen der
@@ -117,13 +162,6 @@ Neue Ideen hier als eine Zeile mit Datum und Kürzel festhalten. Sie werden
 nicht ausgearbeitet und ändern keinen laufenden Meilenstein. Beim Abschluss
 eines Meilensteins entscheidet [VI] je Idee: Meilenstein, Backlog, Entwurf
 oder verwerfen.
-
-- 20.12.2026 [CA]: Die Auswahl im Editor sichtbar „Auswahl (größte Kante)“ nennen, wenn M3 Auswahl und Bestand in einer Ansicht zeigt. Dann gilt: Auswahl = was gerechnet werden soll, Paket = was gerade gerechnet wird, Bereich = was gesichert ist.
-- 21.12.2026 [CA]: Diagrammrolle für `step` klären (Abbruch und Fortschritt). Heute GaussDirekt `observation`, Hooks `control`.
-- 22.12.2026 [VI]: Paketraster für die automatische Abstimmung (runde Paketgrößen statt z. B. 2.501); hilft auch Ablage und Defragmentierung. Später andocken: `PackageTuning`.
-- 22.12.2026 [VI]: GUI-Bedienung von Such- und Prüflauf grundsätzlich in Paketen denken, Kanten sekundär (Raster „Pakete“ mit Paketzählung, Grenzen bleiben Kanten). Die CLI plant Läufe und Messungen weiter in Kanten. Die Ablage rechnet intern mit einer festen Paketgröße. Hängt am Paketraster; offene Punkte: Raster bei Änderung der Paketgröße, Pakete ab Auswahlstart statt ab 1, Fortsetzungen, zwei Paketzählungen (Lauf, Editor). Vermutlich ein Entwurf.
-- 22.12.2026 [VI]: In „Läufe“ einen unterbrochenen Suchlauf per „Fortsetzen“ als neuen Suchlauf mit denselben Einstellungen übernehmen; die Ablage rechnet dann nur die fehlenden Bereiche.
-- 22.12.2026 [VI]: Forschungskennzahl Delta-Laufzeit zum vorherigen gefundenen Ziegel, dazu Ziegel/s je Suchweg. Vermutung [VI]: Die Rate fällt mit wachsender Kante, ungleichmäßig. Der Abstand in Kanten ist vom Suchweg unabhängig, die Rechenzeit nicht. Ohne Schemaänderung nur je Paket ableitbar (`ranges.seconds`, `findings.range_start`). Darstellung [CA]: über der Kante `a` statt über der Wanduhr, Rechenzeit innerhalb des Pakets linear auf `a` verteilt; so stört der gesammelte Fundzeitpunkt von SidePairs nicht.
 
 ## Zurückgestellt
 
