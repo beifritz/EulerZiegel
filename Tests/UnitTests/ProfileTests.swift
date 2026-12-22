@@ -503,6 +503,14 @@ func calibrationSelection() throws {
     #expect(tuning.limit(for: config) == 750)
     tuning.targets[config.path.id] = 60
     #expect(tuning.limit(for: config) == 4_500)
+    // Nach einer Messung bestimmt die Zielzeit die Größe, auch über 100.000 Kanten hinaus.
+    var gauss = RunProfile(ranges: [.init(start: 1, end: 1_753_413_056)], algorithm: .gaussian)
+    let gaussConfig = try gauss.configuration()
+    tuning.measurements[.init(gaussConfig)] = .init(upperEdge: 1_753_413_056, edgesPerSecond: 242_000)
+    tuning.targets[gaussConfig.path.id] = 15
+    #expect(tuning.limit(for: gaussConfig) == 3_630_000)
+    gauss.suggestParallelism(processors: 10, tuning: tuning)
+    #expect(gauss.run.rangeSize == 2_000_000 && gauss.run.workers == 10)
     let other = try EulerCore.Configuration(from: 1, to: 100_000_000, algorithm: .bruteForce, mode: .direct)
     #expect(tuning.measurements[.init(other)] == nil)
     // Messwerte gelten je Priorität; die Probe übernimmt die Priorität des Laufs.

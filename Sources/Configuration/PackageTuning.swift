@@ -53,6 +53,9 @@ struct PackageTuning: Sendable, Equatable {
     }
 
     /// Die Paketzeit begrenzt die Größe zusätzlich zum Ziel von vier Paketen je Kern.
+    ///
+    /// Nach einer Messung gilt allein die Zielzeit, auch über `defaultRangeSize` hinaus: Der
+    /// Speicher wächst kaum mit der Paketgröße (gemessen bis 10 Mio. Kanten je Paket).
     func limit(for configuration: EulerCore.Configuration) -> Int? {
         let bruteForce = configuration.algorithm == .bruteForce
         guard let sample = measurements[Key(configuration)] else {
@@ -61,7 +64,7 @@ struct PackageTuning: Sendable, Equatable {
         let upper = Self.selectedUpper(configuration)
         let safety = bruteForce ? 0.75 * min(1, Double(sample.upperEdge) / Double(upper)) : 1
         let estimate = sample.edgesPerSecond * Double(seconds(for: configuration)) * safety
-        return max(1, Int(min(Double(EulerCore.Configuration.defaultRangeSize), estimate)))
+        return max(1, Int(estimate))
     }
 
     /// Konservativer Startwert ohne Messung. Die Anzahl möglicher Partner wächst mit a.

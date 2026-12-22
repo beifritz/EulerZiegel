@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Paketgröße: Nach einer Kalibrierung bestimmt allein die Zielzeit die automatische Paketgröße; der Deckel bei 100.000 Kanten entfällt. Bisher wirkte die Zielzeit bei schnellen Wegen nicht (Gauß direkt: 242.000 Kanten/s × 15 s, aber Pakete zu 100.000 Kanten ≈ 0,4 s; jetzt 2.000.000). Messung je Paket mit einem Worker: euclid/side-pairs 759 → 821 MB von 100.000 bis 10 Mio. Kanten, gaussian/side-pairs 26 → 60 MB bis 4 Mio., gaussian/direct 24 → 29 MB; Speicher ist also kein Grund für einen Deckel. Ohne Messung bleibt 100.000 der Startwert.
 ## [0.25.0] - 2026-12-22
 
 - [VI] Anwendung 0.25.0 (Build 36), Core 0.19.0 (Build 25). Meilenstein M6 „Reihe als Grundprofil“ umgesetzt: `lowerBound` standardmäßig `off` (Suchvertrag, Core-Minor), `minEdge` im Profilblock `search`, Scan-Editor mit Abschnitt „Grundprofil (Reihe)“, CLI `--continue <id|Name>`, Schema 7 führt Brute-Force-Reihen aus der Zeit vor `lowerBound` zusammen. 596 Tests grün; Migration einer Kopie der Dev-Datenbank geprüft. Offen für [VI]: Handprüfung (Editor, alte Profile, `--continue` an der echten Datenbank nach Sicherungskopie).
