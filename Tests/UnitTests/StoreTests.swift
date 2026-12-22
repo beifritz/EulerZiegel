@@ -221,7 +221,7 @@ struct StoreSQLiteTests {
         "INSERT INTO findings (series_id, a, b, c) VALUES (7, 240, 117, 44)",
         "UPDATE runs SET options = 'generator=berggren'",
         "PRAGMA user_version = 2",
-        "PRAGMA user_version = 6",
+        "PRAGMA user_version = 99",
         "PRAGMA application_id = 1"
     ])
     func rejectsInconsistentStores(sql: String) async throws {
@@ -255,7 +255,7 @@ struct StoreSQLiteTests {
         let addOns = EulerCore.AddOns(enabled: true, cancellation: true, sidePairCapacity: 8)
         let run = try #require(try await StoredSearch(url: url, configuration: configuration).run(profileName: "Messung", addOns: addOns) { _ in })
         let execution = SearchRun.Execution(workers: 2, rangeSize: 100, selection: [1...300, 601...1_000],
-                                                 addOns: "cancellation,sidePairCapacity=8")
+                                                 addOns: "cancellation,sidePairCapacity=8", priority: .foreground)
         #expect(run.execution == execution)
         #expect(run.host == .current)
         #expect(SearchRun.Execution.text(.init()) == "-")
@@ -271,7 +271,8 @@ struct StoreSQLiteTests {
         let configuration = try EulerCore.Configuration(from: 1, to: 300, rangeSize: 100)
         try await StoredSearch(url: url, configuration: configuration).run(profileName: "alt", addOns: .init()) { _ in }
         // Stand von Schemaversion 3 herstellen: neue Spalten entfernen.
-        let columns = ["workers", "range_size", "selection", "add_ons", "build", "host_model", "host_cores", "os_version"]
+        let columns = ["workers", "range_size", "selection", "add_ons", "build", "host_model", "host_cores", "os_version",
+                       "priority"]
         try manipulate(url, (columns.map { "ALTER TABLE runs DROP COLUMN \($0);" }
                              + ["ALTER TABLE ranges DROP COLUMN seconds;", "ALTER TABLE checks DROP COLUMN seconds;",
                                 "PRAGMA user_version = 3;"]).joined(separator: "\n"))
@@ -283,6 +284,23 @@ struct StoreSQLiteTests {
         let continued = try EulerCore.Configuration(from: 1, to: 500, rangeSize: 100)
         let run = try #require(try await StoredSearch(store: store, configuration: continued).run(profileName: "neu", addOns: .init()) { _ in })
         #expect(run.execution?.selection == [301...500])
+    }
+
+    @Test("Migration 5 → 6: ältere Läufe ohne Priorität, neue Läufe mit Priorität")
+    func migratesVersion5() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let configuration = try EulerCore.Configuration(from: 1, to: 300, rangeSize: 100)
+        try await StoredSearch(url: url, configuration: configuration).run(profileName: "alt", addOns: .init()) { _ in }
+        try manipulate(url, "ALTER TABLE runs DROP COLUMN priority;\nPRAGMA user_version = 5;")
+        let store = try SQLiteStore(url: url)
+        #expect(try storedInt(url, "PRAGMA user_version") == Int(SQLiteStore.schemaVersion))
+        let old = try #require(try store.runs().first)
+        #expect(old.execution != nil && old.execution?.priority == nil)
+        let continued = try EulerCore.Configuration(from: 1, to: 500, rangeSize: 100, priority: .idle)
+        let run = try #require(try await StoredSearch(store: store, configuration: continued).run(profileName: "neu", addOns: .init()) { _ in })
+        #expect(run.execution?.priority == .idle)
+        #expect(try store.runs().last?.execution?.priority == .idle)
     }
 
     @Test("Migration 4 → 5: Reihe über Spalten eindeutig, Funde und Prüfungen ohne Bereichsverweis, Bereiche vereinigt")
@@ -336,7 +354,7 @@ struct StoreSQLiteTests {
             INSERT INTO checks VALUES (1, '\(check)', 1, 1, 300, 'matched', 1, 0, 0, 0.4);
             """)
         let store = try SQLiteStore(url: url)
-        #expect(try storedInt(url, "PRAGMA user_version") == 5)
+        #expect(try storedInt(url, "PRAGMA user_version") == Int(SQLiteStore.schemaVersion))
         let series = try #require(try store.series().first)
         #expect(series.name == contract.series)
         #expect(series.bricks == 1 && series.independentEdges == 300)

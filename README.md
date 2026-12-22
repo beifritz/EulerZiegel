@@ -78,6 +78,7 @@ eulerziegel --help                # alle Optionen
 | `--ranges` | Bereichsauswahl der größten Kante `a`, Standard `1-100`. Aufsteigend, ohne Überlappung. `500` steht für `500-500`. |
 | `--min-edge` | Kleinste Kante `c`, Standard 1. Ein Wert `L` über 1 bildet eine eigene Reihe. Wegen `c ≥ √(2a+1)` betrifft er nur `a ≤ (L²−1)/2`. |
 | `--workers`, `--range-size` | Workerzahl und Paketgröße, positive ganze Zahlen. Standard 1 und 100.000. |
+| `--priority` | Task-Priorität `foreground` (Vordergrund, Standard), `alongside` (Nebenher, lässt etwa einem Xcode-Build Vorrang) oder `idle` (Bildschirmschoner, rechnet nur bei freiem Rechner, deutlich langsamer). Gilt auch zusammen mit `--profile`. |
 | `--tune` | Schlägt Workerzahl und Paketgröße aus Bereichen und Prozessorkernen vor. Ausdrückliche Werte haben Vorrang. Mit `--check` nur zusammen mit `--ranges`. |
 | `--profile` | JSON-Profil laden ([Profilformat](docs/Profilformat.md)). Weitere Optionen überschreiben es für diesen Lauf. |
 | `--all` | Alle Ziegel ausgeben statt der ersten und letzten drei. |

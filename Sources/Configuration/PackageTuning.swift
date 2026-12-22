@@ -92,7 +92,7 @@ struct PackageTuning: Sendable, Equatable {
         }
         return try EulerCore.Configuration(from: configuration.edges.lowerBound, to: upper,
             algorithm: configuration.algorithm, mode: configuration.mode, options: configuration.options,
-            workers: workers, rangeSize: size, selection: ranges)
+            workers: workers, rangeSize: size, priority: configuration.priority, selection: ranges)
     }
 }
 

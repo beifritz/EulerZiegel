@@ -64,7 +64,8 @@ struct HeldSearch: Sendable {
         precondition(addition.contract.series == configuration.contract.series)
         configuration = addition
         execution = .init(workers: addition.workers, rangeSize: addition.rangeSize,
-                          selection: Self.joined(execution.selection + addition.selection), addOns: execution.addOns)
+                          selection: Self.joined(execution.selection + addition.selection), addOns: execution.addOns,
+                          priority: addition.priority)
     }
 
     /// Ordnet Bereiche und vereinigt überlappende oder direkt angrenzende.

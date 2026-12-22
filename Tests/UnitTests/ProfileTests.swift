@@ -523,3 +523,23 @@ func calibrationCancellation() async throws {
     #expect(!session.isMeasuring)
     #expect(session.tuning.measurements[.init(config)] == previous)
 }
+
+@Test("Priorität im Profil und in der CLI; Standard wird nicht geschrieben")
+func prioritySetting() throws {
+    let minimal = #"{"name":"Minimal","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"ranges":[{"start":1,"end":240}]}}"#
+    #expect(try RunProfileStore.decode(Data(minimal.utf8)).run.priority == .foreground)
+    var profile = RunProfile()
+    #expect(!String(decoding: try RunProfileStore.encode(profile), as: UTF8.self).contains("priority"))
+    profile.run.priority = .alongside
+    #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)).run.priority == .alongside)
+    #expect(try profile.configuration().priority == .alongside)
+    let invalid = minimal.replacingOccurrences(of: #""end":240}]}"#, with: #""end":240}],"priority":"hoch"}"#)
+    #expect(throws: (any Error).self) { try RunProfileStore.decode(Data(invalid.utf8)) }
+    #expect(try CLIOptions.parse(["--priority", "idle"]).configuration.priority == .idle)
+    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--priority", "hoch"]) }
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+    defer { try? FileManager.default.removeItem(at: url) }
+    try RunProfileStore.save(profile, to: url)
+    #expect(try CLIOptions.parse(["--profile", url.path]).configuration.priority == .alongside)
+    #expect(try CLIOptions.parse(["--profile", url.path, "--priority", "idle"]).configuration.priority == .idle)
+}

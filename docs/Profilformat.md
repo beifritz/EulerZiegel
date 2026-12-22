@@ -24,6 +24,9 @@ größten Kante, z. B. `[{ "start": 201, "end": 300 }, { "start": 801, "end": 10
 Das optionale `run.minEdge` (Standard 1) begrenzt die kleinste Kante.
 Eine fehlende `note` ist leer; sie lässt sich in der GUI mehrzeilig bearbeiten.
 Fehlende `options` bzw. Achsen erhalten ihren Standard, fehlende `workers` und `rangeSize` 1 und 100.000.
+Das optionale `run.priority` wählt die Task-Priorität: `foreground` (Vordergrund, Standard),
+`alongside` (Nebenher) oder `idle` (Bildschirmschoner). Es wird nur geschrieben, wenn es vom
+Standard abweicht, und ändert den Suchvertrag nicht.
 Die GUI bearbeitet die Bereiche als Text wie bei `--ranges` (`1-1000,5001-6000`).
 Ein fehlender Block `addOns` und fehlende Felder darin bedeuten `true`;
 `sidePairCapacity` erhält 0, `filterStatistics` und `signposts` erhalten `false`.

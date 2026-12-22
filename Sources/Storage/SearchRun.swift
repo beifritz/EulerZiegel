@@ -77,6 +77,8 @@ struct SearchRun: Sendable, Codable, Equatable, Identifiable {
         let selection: [ClosedRange<Edge>]
         /// Aktive Add-ons als Text, z. B. `cancellation,progress,sidePairCapacity=64`; `-` ohne.
         let addOns: String
+        /// Task-Priorität der Rechentasks; nil bei Läufen vor Schemaversion 6.
+        let priority: EulerCore.Priority?
 
         /// Übernimmt die Parameter der tatsächlich ausgeführten Konfiguration.
         /// - Parameters:
@@ -84,15 +86,17 @@ struct SearchRun: Sendable, Codable, Equatable, Identifiable {
         ///   - addOns: Verwendete Add-on-Einstellungen.
         init(configuration: EulerCore.Configuration, addOns: EulerCore.AddOns) {
             self.init(workers: configuration.workers, rangeSize: configuration.rangeSize,
-                      selection: configuration.selection, addOns: Self.text(addOns))
+                      selection: configuration.selection, addOns: Self.text(addOns), priority: configuration.priority)
         }
 
         /// Erstellt Parameter aus gespeicherten Werten.
-        init(workers: Int, rangeSize: Int, selection: [ClosedRange<Edge>], addOns: String) {
+        init(workers: Int, rangeSize: Int, selection: [ClosedRange<Edge>], addOns: String,
+             priority: EulerCore.Priority? = nil) {
             self.workers = workers
             self.rangeSize = rangeSize
             self.selection = selection
             self.addOns = addOns
+            self.priority = priority
         }
 
         /// Aktive Add-ons in Reihenfolge von `EulerCore.AddOn.allCases`.

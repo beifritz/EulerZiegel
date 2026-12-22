@@ -45,6 +45,8 @@ struct CLIOptions {
         var workersGiven = false
         var rangeSizeGiven = false
         var addOnsOverride: Bool?
+        // Ausführungsparameter: gilt auch zusammen mit --profile.
+        var priorityOverride: EulerCore.Priority?
         var modeGiven = false
         // Einzelne Add-ons aus dem Katalog; werden nach dem Laden eines Profils angewandt.
         var addOnOverrides: [(inout RunProfile.AddOns) -> Void] = []
@@ -130,6 +132,11 @@ struct CLIOptions {
                 }
                 profile.search.options[parts[0]] = parts[1]
                 hasSearchArguments = true
+            case "--priority":
+                guard let priority = EulerCore.Priority(rawValue: value) else {
+                    throw ProfileError(message: "Priorität muss eine von \(EulerCore.Priority.allCases.map(\.rawValue).joined(separator: ", ")) sein.")
+                }
+                priorityOverride = priority
             case "--add-ons":
                 guard value == "on" || value == "off" else {
                     throw ProfileError(message: "'\(argument)' erwartet on oder off.")
@@ -171,6 +178,7 @@ struct CLIOptions {
             hasExplicitRange = true
         }
         if let addOnsOverride { profile.addOns.enabled = addOnsOverride }
+        if let priorityOverride { profile.run.priority = priorityOverride }
         for override in addOnOverrides { override(&profile.addOns) }
         if tune {
             // Ohne --ranges prüft --check die abgelegten Bereiche; die kennt der Vorschlag nicht.

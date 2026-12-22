@@ -29,7 +29,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     /// Kennung im Dateikopf (`PRAGMA application_id`), ASCII „EZbr“.
     static let applicationID: Int32 = 0x455A_6272
     /// Aktuelle Schemaversion (`PRAGMA user_version`).
-    static let schemaVersion: Int32 = 5
+    static let schemaVersion: Int32 = 6
 
     /// Migrationen je Ausgangsversion; Eintrag `n` hebt Version `n` auf `n + 1`.
     /// Versionen 1 und 2 (eine Datei je Reihe) werden nicht migriert, sondern neu gerechnet.
@@ -79,6 +79,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             """,
             "DROP TABLE temp.ranges_joined",
         ],
+        // Task-Priorität eines Laufs; ältere Läufe bleiben ohne Angabe.
+        5: ["ALTER TABLE runs ADD COLUMN priority VARCHAR(16)"],
     ]
     /// Spalten der Ausführungsparameter und des Rechners in `runs` (ab Schemaversion 4).
     private static let runColumns = [
@@ -212,7 +214,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             started_at VARCHAR(32) NOT NULL,
             seconds DOUBLE,
             status VARCHAR(16) NOT NULL CHECK (status IN ('running', 'finished', 'cancelled', 'failed')),
-            \(runColumns.joined(separator: ",\n    "))
+            \(runColumns.joined(separator: ",\n    ")),
+            priority VARCHAR(16)
         )
         """,
         """
@@ -374,8 +377,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             try execute("""
                 INSERT INTO runs (id, kind, series_id, path, options, lower_edge, upper_edge, profile_name, core_version,
                                   git_revision, started_at, seconds, status, workers, range_size, selection, add_ons,
-                                  build, host_model, host_cores, os_version)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                  build, host_model, host_cores, os_version, priority)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, [.text(run.id.uuidString), .text(run.checkedSeries == nil ? "search" : "check"), .int(series),
                       .text(run.contract.path), .text(Self.optionsText(run.contract.options)),
                       .int(run.contract.lowerEdge), .int(run.contract.upperEdge), .text(run.profileName),
@@ -385,7 +388,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                       run.execution.map { .text(Self.selectionText($0.selection)) } ?? .null,
                       run.execution.map { .text($0.addOns) } ?? .null,
                       run.host.map { .text($0.build) } ?? .null, run.host.map { .text($0.model) } ?? .null,
-                      run.host.map { .int($0.cores) } ?? .null, run.host.map { .text($0.osVersion) } ?? .null])
+                      run.host.map { .int($0.cores) } ?? .null, run.host.map { .text($0.osVersion) } ?? .null,
+                      run.execution?.priority.map { .text($0.rawValue) } ?? .null])
         }
     }
 
@@ -643,7 +647,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         return try query("""
             SELECT r.id, r.profile_name, r.path, r.options, r.lower_edge, r.upper_edge, r.core_version, r.started_at,
                    r.seconds, r.status, r.git_revision, r.kind, \(Self.nameSQL("s")),
-                   r.workers, r.range_size, r.selection, r.add_ons, r.build, r.host_model, r.host_cores, r.os_version
+                   r.workers, r.range_size, r.selection, r.add_ons, r.build, r.host_model, r.host_cores, r.os_version,
+                   r.priority
             FROM runs r JOIN series s ON r.series_id = s.id \(filter) ORDER BY r.started_at, r.rowid
             """, id.map { [.text($0.uuidString)] } ?? []) { row in
             guard let id = UUID(uuidString: row.text(0)), let started = try? Date(row.text(7), strategy: .iso8601),
@@ -657,7 +662,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                                      checkedSeries: row.text(11) == "check" ? row.text(12) : nil,
                                      execution: row.isNull(13) ? nil : SearchRun.Execution(
                                         workers: row.int(13), rangeSize: row.int(14),
-                                        selection: try Self.selection(row.text(15)), addOns: row.text(16)),
+                                        selection: try Self.selection(row.text(15)), addOns: row.text(16),
+                                        priority: row.isNull(21) ? nil : EulerCore.Priority(rawValue: row.text(21))),
                                      host: row.isNull(17) ? nil : SearchRun.Host(
                                         build: row.text(17), model: row.text(18), cores: row.int(19), osVersion: row.text(20)))
             run.seconds = row.isNull(8) ? nil : row.double(8)

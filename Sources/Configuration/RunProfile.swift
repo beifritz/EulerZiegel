@@ -101,16 +101,20 @@ struct RunProfile: Codable, Equatable, Sendable {
         var minEdge: Edge = 1
         var workers = EulerCore.Configuration.defaultWorkers
         var rangeSize = EulerCore.Configuration.defaultRangeSize
+        /// Task-Priorität: Vordergrund (Standard), Nebenher oder Bildschirmschoner.
+        var priority: EulerCore.Priority = .foreground
 
         init(ranges: [EdgeRange] = [EdgeRange(start: 1, end: 1_000)], minEdge: Edge = 1,
-             workers: Int = EulerCore.Configuration.defaultWorkers, rangeSize: Int = EulerCore.Configuration.defaultRangeSize) {
+             workers: Int = EulerCore.Configuration.defaultWorkers, rangeSize: Int = EulerCore.Configuration.defaultRangeSize,
+             priority: EulerCore.Priority = .foreground) {
             self.ranges = ranges
             self.minEdge = minEdge
             self.workers = workers
             self.rangeSize = rangeSize
+            self.priority = priority
         }
 
-        enum CodingKeys: String, CodingKey, CaseIterable { case ranges, minEdge, workers, rangeSize }
+        enum CodingKeys: String, CodingKey, CaseIterable { case ranges, minEdge, workers, rangeSize, priority }
 
         /// Liest den Block; `ranges` ist Pflicht.
         /// - Parameter decoder: Decoder des Blocks `run`.
@@ -123,9 +127,10 @@ struct RunProfile: Codable, Equatable, Sendable {
             minEdge = try values.contains(.minEdge) ? values.decode(Edge.self, forKey: .minEdge) : 1
             workers = try values.contains(.workers) ? values.decode(Int.self, forKey: .workers) : EulerCore.Configuration.defaultWorkers
             rangeSize = try values.contains(.rangeSize) ? values.decode(Int.self, forKey: .rangeSize) : EulerCore.Configuration.defaultRangeSize
+            priority = try values.contains(.priority) ? values.decode(EulerCore.Priority.self, forKey: .priority) : .foreground
         }
 
-        /// Schreibt `minEdge` nur abweichend von 1.
+        /// Schreibt `minEdge` nur abweichend von 1 und `priority` nur abweichend von `foreground`.
         /// - Parameter encoder: Encoder des Blocks `run`.
         /// - Throws: EncodingError.
         func encode(to encoder: any Encoder) throws {
@@ -134,6 +139,7 @@ struct RunProfile: Codable, Equatable, Sendable {
             if minEdge != 1 { try values.encode(minEdge, forKey: .minEdge) }
             try values.encode(workers, forKey: .workers)
             try values.encode(rangeSize, forKey: .rangeSize)
+            if priority != .foreground { try values.encode(priority, forKey: .priority) }
         }
 
         /// Umschließender Bereich größter Kanten für Anzeigen und Testmodelle.
@@ -287,7 +293,7 @@ struct RunProfile: Codable, Equatable, Sendable {
                 from: run.minEdge, to: selection.map(\.upperBound).max() ?? run.minEdge,
                 algorithm: search.algorithm, mode: search.mode,
                 options: search.options, workers: run.workers, rangeSize: run.rangeSize,
-                selection: selection
+                priority: run.priority, selection: selection
             )
         } catch {
             throw ProfileError(message: error.localizedDescription)
