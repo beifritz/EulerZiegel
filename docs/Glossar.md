@@ -2,6 +2,11 @@
 
 Single Source of Truth für Begriffe & Namen. Änderungen an Terminologie erfolgen ausschließlich hier. Kurz, präzise, deutsch.
 
+Fachbegriff und deutscher Begriff: Ein Eintrag nennt nach dem deutschen Begriff in Klammern
+den englischen Fachbegriff, wo es einen gibt, z. B. „Abdeckung (engl. *coverage*)“. Beide
+gelten im Gespräch gleichwertig. Die Oberfläche verwendet den deutschen Begriff, der Code den
+englischen. Die englische Angabe ist zugleich die Vorlage für spätere Übersetzungen.
+
 - Namensraum `EulerCore`: Öffentliche Fassade und Typen des Core ohne Präfix (`EulerCore.Configuration`, `.Path`, `.Options`, `.Progress`, `.Batch`, `.Contract`, `.Coverage`, `.Check` …); Dateien in `Core/API` heißen wie der Typ (`Path.swift`). `Brick` und `Edge` bleiben auf oberster Ebene. Storage ohne Präfix: `SQLiteStore`, `SearchStore`, `CheckStore`, `SearchRun`, `SearchRunStatus`.
 - Namensraum `AddOns` (intern): Add-on-Typen des Core ohne Suffix (`AddOns.Cancellation`, `.Progress`, `.TripletCount`, `.SidePairCapacity`, `.FilterCountingHooks`, `.FilterCounter`, `.RuntimeHooks`); Dateien in `Core/AddOns` heißen wie das Add-on (`Progress.swift`). Öffentliche Schalter bleiben `EulerCore.AddOns`.
 - Namensräume der Verfahren (intern): `BruteForce`, `Euclid`, `Gaussian` mit Suchwegen, Regeln, Strategien und Optionen (`BruteForce.DirectSearch`, `BruteForce.Options`, `Euclid.AllN`, `Gaussian.StrategyWork` …). Dateinamen behalten das Verfahrenspräfix (`GaussianStrategies.swift`), weil gleichnamige Dateien in einem Modul nicht bauen. `GaussInt` bleibt auf oberster Ebene.

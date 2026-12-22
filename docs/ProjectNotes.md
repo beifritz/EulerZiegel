@@ -128,6 +128,8 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
   denselben Einstellungen übernehmen; die Ablage rechnet dann nur die fehlenden
   Bereiche. Neues Verhalten, also Minor-Version. [VI]
 - Filterstatistik grafisch darstellen.
+- Mehrsprachigkeit vorbereiten: Glossareinträge um den englischen Fachbegriff ergänzen
+  (Regel im Kopf des [Glossars](Glossar.md)); neue und geänderte Einträge sofort. [VI]
 - Für eine Klassifikation der Raumdiagonale eine exakte Prüfung ergänzen.
   Die angezeigte Näherung genügt dafür nicht.
 
