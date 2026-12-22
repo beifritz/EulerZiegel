@@ -43,6 +43,5 @@ des Prüfers, Prüfstand in Kanten. Frische Kopie der Dev-Ablage migriert in 0,6
 bestanden: Pause bei 60.000 Kanten, Abbrüche bei 188.000 und 260.000, am Ende 400.000
 Kanten und 138 Funde wie im Kontrolllauf.
 
-Offen: Die GUI-Prüfauswahl zählt weiter nach Bereichsnummer. Seit dem Vereinigen ergibt
-ein Lauf meist nur einen Bereich, die Auswahl wird grob. Vorschlag [CA]: Auswahl in
-Kanten wie beim Scan (`EdgeRangeEditor` ohne `storedRanges`).
+Danach, auf Entscheidung [VI]: Die GUI-Prüfauswahl wählt Kanten statt Bereichsnummern
+(`EdgeRangeEditor` wie beim Scan); die Nummernlogik im Editor entfällt. 572 Tests grün.

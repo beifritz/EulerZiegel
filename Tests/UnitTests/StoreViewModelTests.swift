@@ -173,7 +173,7 @@ struct StoredScanTests {
         let series = try #require(storage.series.first)
         let checker = CheckViewModel(profile: model.profile)
         checker.automaticTuning = true
-        checker.within = [.init(start: 2, end: 2)]
+        checker.within = [.init(start: 501, end: 800)]
         checker.prepare(series: series, storage: storage)
         await checker.preparation?.value
         #expect(checker.plan?.configuration?.rangeSize == 300)
@@ -373,7 +373,7 @@ struct StoredScanTests {
         #expect(storage.check == nil)
     }
 
-    @Test("Neue Bestandsbereiche verwerfen eine alte Nummernauswahl")
+    @Test("Eine Kantenauswahl bleibt bei neuen Bestandsbereichen erhalten")
     func refreshCheckSelection() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
@@ -388,13 +388,17 @@ struct StoredScanTests {
                 #expect(storage.selectCheck(scan: scan))
                 await storage.check?.viewModel.preparation?.value
                 storage.check?.viewModel.restrictRanges(true)
-                #expect(storage.check?.viewModel.within.count == 1)
+                #expect(storage.check?.viewModel.within == [.init(start: 501, end: 1_000)])
             } else {
                 try await storage.reload()
                 let model = try #require(storage.check?.viewModel)
-                #expect(model.within.isEmpty)
+                #expect(model.within == [.init(start: 501, end: 1_000)])
                 #expect(model.storedRanges == [1...500, 501...1_000])
+                #expect(model.plan?.ranges == [501...1_000])
                 // Angrenzende Bereiche verschiedener Läufe prüft der Prüfer zusammenhängend.
+                model.restrictRanges(false)
+                model.prepare(series: try #require(storage.series.first), storage: storage)
+                await model.preparation?.value
                 #expect(model.plan?.ranges == [1...1_000])
             }
         }
@@ -414,22 +418,22 @@ struct StoredScanTests {
         model.prepare(series: series, storage: storage)
         await model.preparation?.value
         model.restrictRanges(true)
-        #expect(model.within == [.init(start: 1, end: 2)])
-        for text in ["2-1", "0-1", "1-3", "1-2,2-2"] {
+        #expect(model.within == [.init(start: 101, end: 500)])
+        for text in ["200-101", "0-100", "101-600", "101-200,150-300"] {
             model.within = try RunProfile.EdgeRange.list(text)
             model.prepare(series: series, storage: storage)
             await model.preparation?.value
             #expect(model.plan == nil && model.errorMessage != nil)
         }
-        model.within = [.init(start: 1, end: 1)]
+        model.within = [.init(start: 101, end: 150)]
         model.prepare(series: series, storage: storage)
         let obsolete = model.preparation
-        model.within = [.init(start: 2, end: 2)]
+        model.within = [.init(start: 401, end: 450)]
         model.prepare(series: series, storage: storage)
         await model.preparation?.value
         await obsolete?.value
-        #expect(model.plan?.ranges == [401...500] && model.errorMessage == nil)
-        model.within = [.init(start: 1, end: 1)]
+        #expect(model.plan?.ranges == [401...450] && model.errorMessage == nil)
+        model.within = [.init(start: 101, end: 150)]
         model.run(storage: storage)
         #expect(!model.isRunning && !storage.isSaving)
         #expect(model.plan?.candidates == [101...200, 401...500])
@@ -443,7 +447,7 @@ struct StoredScanTests {
     func check() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
-        // Vier Läufe ergeben vier nummerierte Bestandsbereiche.
+        // Vier Läufe ergeben vier Bestandsbereiche; der Prüfer prüft sie zusammenhängend.
         for start in stride(from: 1, through: 751, by: 250) {
             let euclid = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 250,
                                                      selection: [start...(start + 249)])
@@ -489,17 +493,17 @@ struct StoredScanTests {
 
         model.restrictRanges(true)
         let selection = model.within
-        #expect(model.editorCandidates == [201...240])
+        #expect(selection == [.init(start: 1, end: 1_000)])
         model.setRecheck(true, series: series, storage: storage)
         await model.preparation?.value
-        #expect(model.editorCandidates == nil && model.plan?.ranges == [1...1_000])
+        #expect(model.plan?.ranges == [1...1_000])
         model.setRecheck(false, series: series, storage: storage)
         await model.preparation?.value
-        #expect(model.editorCandidates == [201...240] && model.plan?.ranges.count == 1)
+        #expect(model.plan?.ranges == [201...240])
         #expect(model.within == selection)
         model.setRecheck(true, series: series, storage: storage)
         await model.preparation?.value
-        model.within = [.init(start: 2, end: 4)]
+        model.within = [.init(start: 251, end: 1_000)]
         model.prepare(series: series, storage: storage)
         await model.preparation?.value
         #expect(model.plan?.ranges == [251...1_000])

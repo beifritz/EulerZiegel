@@ -75,7 +75,7 @@ private struct CheckForm: View {
                     set: { viewModel.setRecheck($0, series: series, storage: storage) }
                 ))
             }
-            Section("Prüfauswahl nach Bereichsnummer") {
+            Section("Prüfauswahl (größte Kante)") {
                 VStack(alignment: .leading, spacing: 8) {
                     Toggle("Bereiche einschränken", isOn: Binding(
                         get: { !viewModel.within.isEmpty },
@@ -83,9 +83,7 @@ private struct CheckForm: View {
                     ))
                     .disabled(viewModel.storedRanges.isEmpty)
                     if !viewModel.within.isEmpty {
-                        EdgeRangeEditor(ranges: $viewModel.within, rangeSize: viewModel.profile.run.rangeSize,
-                                        storedRanges: viewModel.storedRanges,
-                                        candidates: viewModel.editorCandidates)
+                        EdgeRangeEditor(ranges: $viewModel.within, rangeSize: viewModel.profile.run.rangeSize)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

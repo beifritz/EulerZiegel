@@ -172,8 +172,8 @@ gesicherten. Ohne Ablage wird die ganze Auswahl gerechnet.
 die Ablage eine Reihe mit Bereichen enthält. „Prüfen…“ unter „Reihen“ öffnet ihn
 für die gewählte Reihe. Suchweg, Optionen und Add-ons des Prüfers stammen aus einer
 Kopie des Scan-Profils, Untergrenze und Abdeckung sind fest. „Bereiche einschränken“
-wählt abgelegte Bereiche nach Nummer, aufsteigend nach größter Kante. Ohne
-Nachprüfung zählt „Anzahl“ nur Bereiche mit noch nicht bestandenen Kanten.
+schneidet die Prüfung auf Bereiche größter Kanten zu, mit demselben Editor wie beim Scan.
+Ohne Nachprüfung bleiben bestandene Kanten darin ausgenommen; „Zu prüfen“ nennt Kanten und Pakete.
 „Bestandene Bereiche erneut prüfen“ startet eine Nachprüfung (`--recheck`). Der
 Prüfer vergleicht je eigenem Paket und speichert das Ergebnis, sobald das Paket
 fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.

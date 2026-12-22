@@ -22,9 +22,9 @@ final class CheckViewModel {
     var automaticTuning = true
     /// Auch Bereiche prüfen, die dieses Verfahren bereits bestanden hat (`--recheck`).
     var recheck = false
-    /// Einsbasierte Nummern der Bestandsbereiche in Kantenreihenfolge. Leer bedeutet alle.
+    /// Bereiche größter Kanten, auf die die Prüfung zugeschnitten wird. Leer bedeutet die ganze Abdeckung.
     var within: [RunProfile.EdgeRange] = []
-    /// Grenzen der abgeschlossenen Batches, unabhängig vom gewählten Prüfer.
+    /// Abgelegte Bereiche der Reihe, unabhängig vom gewählten Prüfer.
     private(set) var storedRanges: [ClosedRange<Edge>] = []
 
     /// Aktualisiert die Zählgrundlage des Editors zusammen mit dem Prüfplan.
@@ -34,17 +34,13 @@ final class CheckViewModel {
         prepare(series: series, storage: storage)
     }
 
-    /// Ohne Filter zählen alle Nummern, sonst nur Kandidaten des aktuellen Prüfers.
-    var editorCandidates: [ClosedRange<Edge>]? {
-        recheck ? nil : (plan?.candidates ?? [])
-    }
-
+    /// Schaltet die Einschränkung ein (zunächst die ganze Abdeckung) oder aus.
     func restrictRanges(_ enabled: Bool) {
-        guard enabled, !storedRanges.isEmpty else {
+        guard enabled, let first = storedRanges.first, let last = storedRanges.last else {
             within = []
             return
         }
-        within = [.init(start: 1, end: storedRanges.count)]
+        within = [.init(start: first.lowerBound, end: last.upperBound)]
     }
 
     /// Angefangene Prüfpakete zählen auch zwischen zwei Teillieferungen als aktiv.
@@ -167,19 +163,16 @@ final class CheckViewModel {
         let storedRanges = reloadRanges || previous.isEmpty
             ? try database.ranges(series: series.name).map(\.edges) : previous
         try Task.checkCancellation()
-        // Angefügte Bereiche verschieben keine bisherigen Nummern.
-        if !storedRanges.starts(with: previous) { input.within = [] }
         let search = input.profile.search
         // Während der Eingabe darf der Anfang vorübergehend über dem Ende liegen.
+        let upper = series.upperEdge ?? series.lowerEdge
         var selection: [ClosedRange<Edge>] = []
-        var previousEnd = 0
+        var previousEnd = series.lowerEdge - 1
         for range in input.within {
-            guard range.start > previousEnd, range.start <= range.end, range.end <= storedRanges.count else {
-                throw ProfileError(message: String(localized: "Bereichsnummern von 1 bis \(storedRanges.count) aufsteigend und ohne Überschneidungen eingeben."))
+            guard range.start > previousEnd, range.start <= range.end, range.end <= upper else {
+                throw ProfileError(message: String(localized: "Kanten von \(series.lowerEdge) bis \(upper) aufsteigend und ohne Überschneidungen eingeben."))
             }
-            let first = storedRanges[range.start - 1]
-            let last = storedRanges[range.end - 1]
-            selection.append(first.lowerBound...last.upperBound)
+            selection.append(range.start...range.end)
             previousEnd = range.end
         }
         var run = input.profile.run
