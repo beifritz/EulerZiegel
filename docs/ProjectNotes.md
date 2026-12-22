@@ -25,13 +25,20 @@ speichern, verwerfen oder weiterrechnen. Details im [Entwurf Ergebnisablage](Ent
 
 **Vorgehen**
 
-1. Pakete mit Grenzen und Zeiten im Lauf halten. Hinweis „nicht gesichert“,
+1. Grundfragen klären im Entwurf `docs/Entwuerfe/Paketraster.md`: festes
+   Paketraster der Ablage gegen die Paketgröße des Laufs, Raster ab 1 oder ab
+   Auswahlstart, Verhalten bei Fortsetzungen und vorhandenem Bestand
+   (Paketgröße 1 ergibt eine Zeile je Kante), wie ein ungesicherter Lauf seine
+   Pakete hält, was „nur fehlende Bereiche übernehmen“ für Prüflauf und
+   Nachprüfung bedeutet, ob eine kleinere `minEdge` eine eigene Reihe bildet
+   ([offene Frage](Entwuerfe/Ergebnisablage.md)), Folgen für Glossar und
+   Prüflauf. [VI] entscheidet vor Schritt 2.
+2. Pakete mit Grenzen und Zeiten im Lauf halten. Hinweis „nicht gesichert“,
    Sichern mit ⌘S im Menü „Ablage“ und Nachfrage beim Beenden. Der Lauf-Eintrag
    entsteht erst beim Speichern.
-2. Beim Speichern nur fehlende Bereiche übernehmen. Die Bedeutung für
-   Prüflauf und Nachprüfung vorher festlegen.
-3. Im selben Lauf um weitere a-Bereiche erweitern. Eine kleinere `minEdge`
-   bildet heute eine eigene Reihe und bleibt [offene Frage](Entwuerfe/Ergebnisablage.md).
+3. Beim Speichern nur fehlende Bereiche übernehmen, wie im Entwurf festgelegt.
+4. Im selben Lauf um weitere a-Bereiche erweitern, mit der `minEdge`-Regel
+   aus dem Entwurf.
 
 **Prüfung**
 
@@ -46,7 +53,8 @@ Lauf und Ablage zeigen für dieselbe Auswahl dieselben Paketgrenzen.
 
 **Voraussetzungen**
 
-M3 abgeschlossen. Begriffe Paket, Paketgröße und Bestandsbereich im [Glossar](Glossar.md).
+M3 abgeschlossen, Entwurf `Paketraster.md` aus M3 Schritt 1 entschieden.
+Begriffe Paket, Paketgröße und Bestandsbereich im [Glossar](Glossar.md).
 
 **Umfang**
 
@@ -56,17 +64,13 @@ sich das Schema, nutzt der Versuch eine eigene Ablage.
 
 **Vorgehen**
 
-1. Entwurf `docs/Entwuerfe/Paketraster.md`: festes Paketraster der Ablage gegen
-   die Paketgröße des Laufs, Raster ab 1 oder ab Auswahlstart, Verhalten bei
-   Fortsetzungen und vorhandenem Bestand (Paketgröße 1 ergibt eine Zeile je
-   Kante), Folgen für Glossar und Prüflauf.
-2. Die automatische Abstimmung schlägt Paketgrößen auf dem Raster vor, keine
+1. Die automatische Abstimmung schlägt Paketgrößen auf dem Raster vor, keine
    krummen Werte wie 2.501. Andockstelle `PackageTuning`.
-3. Bereichseditor: Raster „Pakete“ mit Paketzählung, Kanten im Tooltip. Die Auswahl
+2. Bereichseditor: Raster „Pakete“ mit Paketzählung, Kanten im Tooltip. Die Auswahl
    heißt sichtbar „Auswahl (größte Kante)“: Auswahl = was gerechnet werden soll,
    Paket = was gerade gerechnet wird, Bereich = was gesichert ist. Editor und Lauf
    zählen Pakete gleich, auch nach einer Änderung der Paketgröße.
-4. Fortsetzungen rechnen auf dem Raster, ohne gespeicherte Prüfgrenzen zu verschieben.
+3. Fortsetzungen rechnen auf dem Raster, ohne gespeicherte Prüfgrenzen zu verschieben.
 
 **Prüfung**
 
