@@ -8,6 +8,15 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-22 – Lange Läufe neben Xcode
+
+Auf dem M1 Pro verlängerten zehn Worker unter fortlaufender Last den
+Release-Build des Core mit `.userInitiated` um 2,92 bis 4,86 s, mit
+`.utility` um 0,28 bis 0,44 s. Vier Worker mit `.userInitiated` erledigten
+74 bzw. 78 Aufträge gegenüber 10 bzw. 5 mit zehn Hintergrund-Workern.
+Alle vollständigen Scans und Prüfungen stimmten mit der Euklid-Referenz überein.
+[Versuchsaufbau, Rohdaten und Grenzen](Experimente/LangeLaeufe/README.md).
+
 ## 2026-12-22 – Dauertest der CLI mit Pause und kill -9
 
 Der [Dauertest](Experimente/Dauerlauf/README.md) bestand auf dem MacBookPro18,1 (M1 Pro,
