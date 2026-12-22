@@ -193,6 +193,7 @@ private let usage = """
       Add-ons allgemein:    --add-ons on|off  \(AddOnCatalog.helpLine(AddOnCatalog.general))
       Add-ons des Suchwegs: \(AddOnCatalog.helpLine(AddOnCatalog.path))
       Ausgabe:              --all  --help  --version  --capabilities (Fähigkeiten je Suchweg)
+                            --completion zsh (zsh-Vervollständigung ausgeben, siehe README)
 
     """
 
@@ -440,6 +441,14 @@ struct CLIController {
         }
         if arguments.contains("--version") {
             writeOutput(versionLine + "\n")
+            return 0
+        }
+        if let index = arguments.firstIndex(of: "--completion") {
+            guard arguments.dropFirst(index + 1).first == "zsh" else {
+                writeError("Fehler: --completion erwartet zsh.\n")
+                return 2
+            }
+            writeOutput(ZshCompletion.script)
             return 0
         }
         if arguments.contains("--capabilities") {

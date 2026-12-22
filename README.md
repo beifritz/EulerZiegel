@@ -84,6 +84,7 @@ eulerziegel --help                # alle Optionen
 | `--all` | Alle Ziegel ausgeben statt der ersten und letzten drei. |
 | `--add-ons on\|off` und Einzelschalter | `--cancellation`, `--progress`, `--triplet-count`, `--filter-stats`, `--signposts`, `--side-pair-capacity <zahl>`. `--add-ons off` schaltet alle ab, die Einzelwerte bleiben erhalten. |
 | `--store`, `--check`, `--series`, `--recheck` | Datenbank, Prüflauf und Nachprüfung, siehe [Ergebnisablage](#ergebnisablage). |
+| `--completion zsh` | Gibt die zsh-Vervollständigung aus, siehe unten. |
 
 Die Suchwege sind im [Glossar](docs/Glossar.md) und in der
 [Core-Schnittstelle](docs/CoreSchnittstelle.md) beschrieben. Alle melden nur
@@ -108,6 +109,24 @@ empfangenen Ergebnisse als unvollständig aus und endet mit Exitcode 130.
 `kill -USR1 <pid>` pausiert einen Such- oder Prüflauf an der nächsten Teilstückgrenze,
 `kill -USR2 <pid>` setzt ihn fort; die Prozesskennung steht beim Start auf stderr. Ungültige
 Argumente oder Profile ergeben Exitcode 2.
+
+**zsh-Vervollständigung.** `eulerziegel --completion zsh` gibt ein Skript aus, das Optionen
+und ihre Werte ergänzt (Verfahren, Modi, Optionsachsen, Prioritäten, Add-ons, Profil- und
+Datenbankdateien). Es entsteht aus denselben Quellen wie `--help` und bleibt damit aktuell.
+Nach einem Update der CLI das Skript neu erzeugen.
+
+```bash
+# Als Datei in fpath, vor compinit bzw. vor `source $ZSH/oh-my-zsh.sh` in ~/.zshrc:
+mkdir -p ~/.zsh/completions
+eulerziegel --completion zsh > ~/.zsh/completions/_eulerziegel
+# ~/.zshrc: fpath=(~/.zsh/completions $fpath)
+
+# Oder direkt in ~/.zshrc, nach compinit bzw. nach oh-my-zsh:
+source <(eulerziegel --completion zsh)
+```
+
+Bei Oh My Zsh genügt auch `$ZSH_CUSTOM/plugins/eulerziegel/_eulerziegel` mit
+`eulerziegel` in `plugins=(…)`. Danach `rm -f ~/.zcompdump*; exec zsh`.
 
 ### GUI
 
