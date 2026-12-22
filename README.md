@@ -166,7 +166,11 @@ stehen im Menü „Ablage“ als „Neue Ablage…“ (⇧⌘N), „Ablage öffn
 schaltet „In Ablage speichern“ die Ablage für den nächsten Scan ein; der Schalter
 gehört nicht zum Profil und ist nach dem Laden eines Profils aus. Mit Ablage
 rechnet der Scan nur die fehlenden Bereiche der Reihe, „Stop“ erhält die schon
-gesicherten. Ohne Ablage wird die ganze Auswahl gerechnet.
+gesicherten. Ohne Ablage wird die ganze Auswahl gerechnet; das Ergebnis ist dann
+„Nicht gesichert“. „Sichern“ (⌘S, im Menü „Ablage“ oder im Hinweis) legt es als Lauf
+in der geöffneten Ablage ab, „Ergebnisse verwerfen“ lässt die Ablage unverändert.
+Liegt ein Teil schon in der Ablage, wird vorerst nichts gesichert. Ein neuer Scan und
+das Beenden der App fragen nach, solange ungesicherte Ergebnisse vorliegen.
 
 **Prüfen.** Der Umschalter im Kopf der Scan-Ansicht wechselt zum Prüflauf, sobald
 die Ablage eine Reihe mit Bereichen enthält. „Prüfen…“ unter „Reihen“ öffnet ihn

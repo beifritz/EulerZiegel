@@ -4,14 +4,53 @@ import SwiftUI
 #if EULER_GUI
 @main
 struct EulerZiegelApp: App {
+    @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
     @State private var viewModel = ScanViewModel()
     @State private var storeViewModel = StoreViewModel(defaults: .standard)
 
     var body: some Scene {
         WindowGroup {
             AppNavigationView(viewModel: viewModel, storeViewModel: storeViewModel)
+                .onAppear {
+                    appDelegate.scan = viewModel
+                    appDelegate.storage = storeViewModel
+                }
         }
         .commands { AppCommands() }
+    }
+}
+
+/// Fragt beim Beenden nach, wenn ein Scan ohne Ablage ungesicherte Ergebnisse hat.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    weak var scan: ScanViewModel?
+    weak var storage: StoreViewModel?
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let scan, let storage, scan.hasUnsavedResults else { return .terminateNow }
+        let canSave = storage.store != nil && !scan.isScanning && !storage.isLoading && !storage.isSaving
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Ungesicherte Ergebnisse sichern?")
+        alert.informativeText = canSave
+            ? String(localized: "Der letzte Scan ist noch nicht in der Ablage gesichert.")
+            : String(localized: "Der letzte Scan ist noch nicht gesichert. Zum Sichern zuerst eine Ablage öffnen.")
+        if canSave { alert.addButton(withTitle: String(localized: "Sichern")) }
+        alert.addButton(withTitle: String(localized: "Nicht sichern"))
+        alert.addButton(withTitle: String(localized: "Abbrechen"))
+        var response = alert.runModal()
+        // Ohne „Sichern“ verschieben sich die Antworten um eine Schaltfläche.
+        if !canSave { response = NSApplication.ModalResponse(rawValue: response.rawValue + 1) }
+        switch response {
+        case .alertFirstButtonReturn:
+            Task {
+                await scan.save(to: storage)
+                sender.reply(toApplicationShouldTerminate: !scan.hasUnsavedResults)
+            }
+            return .terminateLater
+        case .alertSecondButtonReturn:
+            return .terminateNow
+        default:
+            return .terminateCancel
+        }
     }
 }
 
