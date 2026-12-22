@@ -2,8 +2,9 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
-## [Unreleased]
+## [0.21.0] - 2026-12-22
 
+- [VI] Anwendung 0.21.0 (Build 30), Core 0.16.0 (Build 21) unverändert. Meilenstein M3 „Sichern nach Abschluss“ abgeschlossen: Schema 5 nach Entwurf Paketraster, ungesicherter Scan mit Sichern (⌘S), Verwerfen, Erweitern und Nachfrage beim Beenden; Sichern übernimmt nur fehlende Bereiche. 582 Tests grün, Dauertest mit Release-CLI bestanden (400.000 Kanten, 138 Funde wie im Kontrolllauf). Offen für [VI]: Bedienung in der GUI von Hand prüfen (Sichern, Verwerfen, Erweitern, Beenden mit Nachfrage).
 - [VI] M3 Schritt 3: Ein ungesicherter Scan lässt sich um weitere a-Bereiche derselben Reihe erweitern („Erweitern“ im Hinweis, „Lauf“ → „Scan erweitern“). Gerechnet wird nur, was der Lauf noch nicht hält; bisherige Ergebnisse bleiben sichtbar, die Laufzeit wird summiert. Andere Reihe (Suchweg, Optionen, `minEdge`) → Hinweis „neuer Scan nötig“. `HeldSearch.extend` übernimmt die neue Obergrenze und vereinigt die Auswahl; das Sichern vereinigt die Stücke über Kanten statt über `Batch.joined`, weil sich der Vertrag in der Obergrenze unterscheidet.
 - [VI] M3 Schritt 2 (F3): `HeldSearch.save` schneidet gehaltene Aussagen auf die Lücken der aktuellen Abdeckung zu; parallel Abgelegtes bleibt unverändert, ohne Fehlendes entsteht kein Lauf („bereits vollständig gesichert“). Entscheidungen [VI]: Zuschneiden nur in Storage (`SQLiteStore.record(edges:bricks:seconds:run:)`), Core unverändert; Rechenzeit eines Stücks anteilig nach Kanten. Prüfergebnisse werden wie bisher immer angehängt.
 - [CA] M3 Schritt 1c: Beenden der App mit ungesichertem Scan fragt „Sichern / Nicht sichern / Abbrechen“ (`AppDelegate.applicationShouldTerminate`); „Sichern“ nur mit geöffneter Ablage und ohne laufenden Scan. README beschreibt Sichern und Verwerfen.

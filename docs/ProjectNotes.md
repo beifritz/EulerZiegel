@@ -16,22 +16,6 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 
 ## Meilensteine
 
-### M3 – Sichern nach Abschluss [VI]
-
-**Ziel**
-
-Ein Lauf ohne Ablage verhält sich wie ein ungesichertes Dokument. Man kann
-speichern, verwerfen oder weiterrechnen. Details im [Entwurf Ergebnisablage](Entwuerfe/Ergebnisablage.md).
-
-**Vorgehen**
-
-1. Im selben Lauf um weitere a-Bereiche erweitern. Eine andere `minEdge` ergibt
-   eine neue Reihe (F4).
-
-**Prüfung**
-
-Wie im Entwurf. Verwerfen lässt die Ablage unverändert.
-
 ### M4 – Pakete als Bedieneinheit [CA]
 
 **Ziel**
