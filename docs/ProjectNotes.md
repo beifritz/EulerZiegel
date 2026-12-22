@@ -25,12 +25,16 @@ speichern, verwerfen oder weiterrechnen. Details im [Entwurf Ergebnisablage](Ent
 
 **Vorgehen**
 
-1. Pakete mit Grenzen und Zeiten im Lauf halten. Hinweis „nicht gesichert“,
-   Sichern mit ⌘S und Nachfrage beim Beenden. Der Lauf-Eintrag entsteht erst
-   beim Speichern.
-2. Beim Speichern nur fehlende Bereiche übernehmen. Die Bedeutung für
+1. Menüleiste als Grundgerüst: Befehle wirken über `FocusedValue` auf das aktive
+   Fenster. Menü „Ablage“ mit Neu, Öffnen und Schließen (heute nur in der
+   Seitenleiste), Menü „Lauf“ mit Start, Pause/Fortsetzen und Stop wie in der
+   Core-Kopfzeile. Weitere Meilensteine ergänzen ihre Befehle. [VI]
+2. Pakete mit Grenzen und Zeiten im Lauf halten. Hinweis „nicht gesichert“,
+   Sichern mit ⌘S im Menü „Ablage“ und Nachfrage beim Beenden. Der Lauf-Eintrag
+   entsteht erst beim Speichern.
+3. Beim Speichern nur fehlende Bereiche übernehmen. Die Bedeutung für
    Prüflauf und Nachprüfung vorher festlegen.
-3. Im selben Lauf um weitere a-Bereiche erweitern. Eine kleinere `minEdge`
+4. Im selben Lauf um weitere a-Bereiche erweitern. Eine kleinere `minEdge`
    bildet heute eine eigene Reihe und bleibt [offene Frage](Entwuerfe/Ergebnisablage.md).
 
 **Prüfung**

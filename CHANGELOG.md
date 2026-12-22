@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] M3 beginnt mit der Menüleiste als neuem Schritt 1 (Menüs „Ablage“ und „Lauf“, Befehle über `FocusedValue` je Fenster); weitere Meilensteine ergänzen ihre Befehle. „Menüleiste“ kommt nicht ins Glossar.
 - [CA] Projektnotizen: Ideen-Eingang nach Abschluss von M2 eingeordnet (Auftrag [VI]). Neuer Meilenstein M4 „Pakete als Bedieneinheit“ nach M3 mit Paketraster, Bedienung in Paketen, Bezeichnung „Auswahl (größte Kante)“ und Fortsetzungen auf dem Raster (ersetzt den Backlog-Punkt). Backlog: Diagrammrolle für `step` (Core), „Fortsetzen“ in „Läufe“ (GUI), Delta-Laufzeit zum vorherigen Fund (Forschung).
 - [VI] AGENTS.md: Beim Merge nach `main` fassen Merge-Commit und annotierter Tag die übernommenen Versionen, Meilensteine und wichtigsten Änderungen in Stichpunkten zusammen; jeder Merge erhält einen Tag. Der Changelog bleibt die ausführliche Quelle.
 
