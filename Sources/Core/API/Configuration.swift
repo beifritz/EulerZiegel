@@ -44,6 +44,29 @@ extension EulerCore {
 }
 
 extension EulerCore {
+    /// Task-Priorität eines Laufs; Ausführungsparameter, nicht Teil des Suchvertrags.
+    ///
+    /// Sichtbar „Vordergrund“, „Nebenher“ und „Bildschirmschoner“ (Experiment `lange-laeufe`).
+    public enum Priority: String, CaseIterable, Sendable, Codable {
+        /// Volle Rechenleistung (`.userInitiated`), Standard.
+        case foreground
+        /// Neben anderer Arbeit, etwa einem Xcode-Build (`.utility`).
+        case alongside
+        /// Nur, wenn der Rechner sonst nichts zu tun hat (`.background`).
+        case idle
+
+        /// Zugehörige Swift-Task-Priorität.
+        public var taskPriority: TaskPriority {
+            switch self {
+            case .foreground: .userInitiated
+            case .alongside: .utility
+            case .idle: .background
+            }
+        }
+    }
+}
+
+extension EulerCore {
     /// Unveränderliche, geprüfte Einstellungen für einen vollständigen Suchlauf.
     public struct Configuration: Sendable {
         /// Standardverfahren, wenn keines gewählt ist.
@@ -74,6 +97,8 @@ extension EulerCore {
         public var rangeSize: Int { parallel.rangeSize }
         /// Liefertakt gesteuerter Läufe; Ausführungsparameter, nicht Teil des Suchvertrags.
         public var tick: Duration { parallel.tick }
+        /// Task-Priorität der Rechentasks; Ausführungsparameter, nicht Teil des Suchvertrags.
+        public var priority: EulerCore.Priority { parallel.priority }
         let parallel: RangeConfiguration
 
 
@@ -87,6 +112,7 @@ extension EulerCore {
         ///   - workers: Positive maximale Anzahl gleichzeitig berechneter Bereiche.
         ///   - rangeSize: Positive Anzahl größter Kanten pro Bereich.
         ///   - tick: Positiver Liefertakt, wenn eine `RunControl` die Vergabe steuert; Standard 1 s.
+        ///   - priority: Task-Priorität der Rechentasks; Standard `.foreground`.
         ///   - selection: Bereiche größter Kanten innerhalb von `start...end`, aufsteigend und
         ///     disjunkt (angrenzend erlaubt); nil sucht den gesamten Bereich.
         /// - Throws: EulerCore.Error bei ungültigen Werten, unbekannten Optionen oder fehlendem Suchweg.
@@ -97,12 +123,13 @@ extension EulerCore {
             options: EulerCore.Options = [:],
             workers: Int = Self.defaultWorkers, rangeSize: Int = Self.defaultRangeSize,
             tick: Duration = .seconds(1),
+            priority: EulerCore.Priority = .foreground,
             selection: [ClosedRange<Edge>]? = nil
         ) throws {
             guard start >= 1, end >= start, end <= EulerCore.maximumEdge else {
                 throw EulerCore.Error.invalidEdgeRange(start: start, end: end)
             }
-            let parallel = try RangeConfiguration(rangeSize: rangeSize, maximumConcurrentTasks: workers, tick: tick)
+            let parallel = try RangeConfiguration(rangeSize: rangeSize, maximumConcurrentTasks: workers, tick: tick, priority: priority)
             let mode = mode ?? algorithm.preferredMode
             guard let path = EulerCore.Path.find(algorithm: algorithm, mode: mode) else {
                 throw EulerCore.Error.unsupportedPath("\(algorithm.rawValue)/\(mode.rawValue)")

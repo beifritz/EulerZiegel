@@ -141,8 +141,11 @@ Aufrufer eingeführt; unterschiedliche Suchverträge bleiben getrennt.
 Die öffentliche Suche umfasst `EulerCore.batches`, `EulerCore.forEachBatch` und
 `EulerCore.maximumEdge`. Dazu kommen die Typen für Konfiguration, Algorithmus,
 Modus, Suchweg (`EulerCore.Path`, Optionen), Suchvertrag, Fehler, Suchergebnis und `Brick`.
-Workerzahl und Paketgröße sind über `configuration.workers` und
-`configuration.rangeSize` lesbar; die separate `RangeConfiguration` bleibt intern.
+Workerzahl, Paketgröße und Priorität sind über `configuration.workers`,
+`configuration.rangeSize` und `configuration.priority` lesbar; die separate
+`RangeConfiguration` bleibt intern. `EulerCore.Priority` (`foreground`, `alongside`, `idle`)
+setzt die Task-Priorität der Rechentasks (`.userInitiated`, `.utility`, `.background`);
+sie ist Ausführungsparameter und ändert den Suchvertrag nicht.
 Die früheren synchronen Fassaden (`runScan`, `runScanWithCounts`,
 `runBruteForceScan`, `generateTriplets`), `isSameParity` und `BrickSearchStrategy`
 sind entfernt. Direkte Referenzläufe erfolgen über dieselbe Suche mit `.direct`.

@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] M5 Schritt 1, Core: neuer Ausführungsparameter `EulerCore.Priority` mit drei Stufen, sichtbar „Vordergrund“ (`.userInitiated`, Standard), „Nebenher“ (`.utility`) und „Bildschirmschoner“ (`.background`). `RangeExecutor` startet die Rechentasks mit der gewählten Stufe; der Suchvertrag bleibt unverändert, `remaining(after:)` übernimmt Priorität und Liefertakt.
 ## [0.23.0] - 2026-12-22
 
 - Anwendung 0.23.0 (Build 34), Core 0.17.1 (Build 23) unverändert. Release-Build und alle 584 Tests bestanden.

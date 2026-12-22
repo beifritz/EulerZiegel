@@ -1,6 +1,6 @@
 import os
 
-/// Paketgröße, maximale Workerzahl und Liefertakt der asynchronen Core-Suche.
+/// Paketgröße, maximale Workerzahl, Liefertakt und Priorität der asynchronen Core-Suche.
 struct RangeConfiguration: Sendable {
     /// Anzahl größter Kanten pro Arbeitsbereich.
     let rangeSize: Int
@@ -8,20 +8,24 @@ struct RangeConfiguration: Sendable {
     let maximumConcurrentTasks: Int
     /// Höchstdauer eines Teilstücks, wenn eine `RunControl` die Vergabe steuert.
     let tick: Duration
+    /// Task-Priorität der Rechentasks.
+    let priority: EulerCore.Priority
 
     /// Erstellt eine geprüfte Bereichskonfiguration.
     /// - Parameters:
     ///   - rangeSize: Positive Paketgröße.
     ///   - maximumConcurrentTasks: Positive maximale Workerzahl.
     ///   - tick: Positiver Liefertakt.
+    ///   - priority: Task-Priorität der Rechentasks.
     /// - Throws: EulerCore.Error.invalidParallelConfiguration bei nicht positiven Werten.
-    init(rangeSize: Int, maximumConcurrentTasks: Int, tick: Duration = .seconds(1)) throws {
+    init(rangeSize: Int, maximumConcurrentTasks: Int, tick: Duration = .seconds(1), priority: EulerCore.Priority = .foreground) throws {
         guard rangeSize > 0, maximumConcurrentTasks > 0, tick > .zero else {
             throw EulerCore.Error.invalidParallelConfiguration
         }
         self.rangeSize = rangeSize
         self.maximumConcurrentTasks = maximumConcurrentTasks
         self.tick = tick
+        self.priority = priority
     }
 }
 
@@ -74,7 +78,8 @@ enum RangeExecutor {
     static func start(_ configuration: EulerCore.Configuration, makeWorker: @escaping @Sendable () throws -> RangeWorker, progress: EulerCore.Progress? = nil, signposter: OSSignposter? = nil, control: EulerCore.RunControl? = nil) -> (stream: AsyncThrowingStream<EulerCore.Batch, any Error>, task: Task<Void, Never>) {
         let (stream, continuation) = AsyncThrowingStream<EulerCore.Batch, any Error>.makeStream()
         let contract = configuration.contract
-        let task = Task.detached(priority: .userInitiated) {
+        // Gruppentasks erben die Priorität des Rechentasks.
+        let task = Task.detached(priority: configuration.priority.taskPriority) {
             progress?.started(control: control)
             do {
                 try Task.checkCancellation()

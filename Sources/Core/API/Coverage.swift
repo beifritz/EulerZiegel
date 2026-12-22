@@ -90,7 +90,8 @@ extension EulerCore.Configuration {
         let missing = selection.flatMap { coverage.missing(in: $0) }
         guard !missing.isEmpty else { return nil }
         return try EulerCore.Configuration(from: edges.lowerBound, to: edges.upperBound, algorithm: algorithm, mode: mode,
-                                            options: options, workers: workers, rangeSize: rangeSize, selection: missing)
+                                            options: options, workers: workers, rangeSize: rangeSize, tick: tick,
+                                            priority: priority, selection: missing)
     }
 }
 
