@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] README: Vorlage für die `README.md` im Oh-My-Zsh-Plugin-Ordner (`omz plugin info eulerziegel`).
+
 ## [0.24.0] - 2026-12-22
 
 - [VI] Anwendung 0.24.0 (Build 35), Core 0.18.0 (Build 24). Meilenstein M5 „Lange Läufe“ umgesetzt: Priorität „Vordergrund“, „Nebenher“ und „Bildschirmschoner“ in Core, Profil, CLI, GUI und Laufdaten (Schema 6), Kalibrierung je Priorität, Aktivitätsanzeige ohne Flackern, Menü „Zuletzt geöffnet“, zsh-Vervollständigung. 593 Tests grün; Migration einer Kopie der Dev-Datenbank geprüft (99 Läufe, Schema 6, Integrität ok). Offen für [VI]: Handprüfung der GUI (Priorität, Flackern bei Paketgröße 10, Menü „Zuletzt geöffnet“).

@@ -127,6 +127,20 @@ source <(eulerziegel --completion zsh)
 
 Bei Oh My Zsh genügt auch `$ZSH_CUSTOM/plugins/eulerziegel/_eulerziegel` mit
 `eulerziegel` in `plugins=(…)`. Danach `rm -f ~/.zcompdump*; exec zsh`.
+`omz plugin info eulerziegel` zeigt eine `README.md` im Plugin-Ordner, etwa:
+
+```bash
+cat > "$ZSH_CUSTOM/plugins/eulerziegel/README.md" <<'EOF'
+# eulerziegel
+
+zsh-Vervollständigung für die EulerZiegel-CLI.
+
+Aktualisieren nach einem CLI-Update:
+
+    eulerziegel --completion zsh > "$ZSH_CUSTOM/plugins/eulerziegel/_eulerziegel"
+    rm -f ~/.zcompdump*; exec zsh
+EOF
+```
 
 ### GUI
 
