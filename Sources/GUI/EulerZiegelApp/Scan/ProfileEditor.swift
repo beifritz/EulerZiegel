@@ -66,7 +66,7 @@ struct ProfileEditor: View {
                     }
                 }
             }
-            Section("Bereiche (größte Kante)") {
+            Section("Auswahl (größte Kante)") {
                 EdgeRangeEditor(ranges: $viewModel.profile.run.ranges, rangeSize: viewModel.profile.run.rangeSize)
             }
             Section("Add-ons allgemein") {

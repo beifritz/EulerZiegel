@@ -158,6 +158,20 @@ struct StoredCheckTests {
         #expect(run.execution?.rangeSize == 30 && run.execution?.selection == [1...1_000])
     }
 
+    @Test("Fortsetzung schneidet neue Prüfpakete an alten Prüfgrenzen ab")
+    func resumeOnGrid() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let series = try await storeEuclid(url, to: 250)
+        let first = try EulerCore.Configuration(from: 1, to: 250, algorithm: .gaussian, rangeSize: 75)
+        _ = try await check(url, series, first, within: [1...75])
+        let next = try EulerCore.Configuration(from: 1, to: 250, algorithm: .gaussian, rangeSize: 100)
+        let plan = try StoredCheck(store: SQLiteStore(url: url), reference: series, checker: next)
+        #expect(plan.packageCount == 3)
+        _ = try await check(url, series, next)
+        #expect(try storedChecks(url, series: series).map(\.edges) == [1...75, 76...100, 101...200, 201...250])
+    }
+
     @Test("Die Einschränkung schneidet die abgelegten Bereiche zu")
     func restricted() async throws {
         let url = temporaryStoreURL()

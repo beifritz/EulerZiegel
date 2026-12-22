@@ -286,8 +286,6 @@ final class ScanViewModel {
     private func startScan(storage: StoreViewModel?, extending: Bool = false) {
         guard !isScanning, !calibration.isMeasuring else { return }
         updateParallelism()
-        let tune = automaticTuning
-        let tuning = calibration.tuning
         let profile = self.profile
         var planned: EulerCore.Configuration
         do {
@@ -392,13 +390,8 @@ final class ScanViewModel {
             let worker = Task.detached(priority: .userInitiated) { [weak self] in
                 try Task.checkCancellation()
                 let stored = try database.map { database in
-                    let initial = try StoredSearch(store: database, configuration: configuration)
-                    guard tune, !initial.missing.isEmpty else { return initial }
-                    var adjusted = profile
-                    let limit = initial.remaining.flatMap { tuning.limit(for: $0) }
-                    adjusted.run.tune(for: initial.missing, processors: ProcessInfo.processInfo.activeProcessorCount,
-                                      limit: limit)
-                    return try StoredSearch(store: database, configuration: adjusted.configuration())
+                    // Lücken schneiden die im Editor geplanten Pakete nur an.
+                    try StoredSearch(store: database, configuration: configuration)
                 }
                 if let stored, stored.remaining == nil {
                     await MainActor.run {
@@ -434,9 +427,6 @@ final class ScanViewModel {
                     await MainActor.run {
                         guard let self, self.activeRunID == runID else { return }
                         self.searchProgress = progress
-                        if tune {
-                            self.resultDescription += String(localized: " · offene Bereiche mit \(requested.workers) Worker(n), Paketgröße \(requested.rangeSize)")
-                        }
                     }
                     try Task.checkCancellation()
                     let addOns = profile.coreAddOns(progress: progress, forceCancellation: true)

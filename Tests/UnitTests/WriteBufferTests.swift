@@ -40,8 +40,8 @@ struct WriteBufferTests {
         #expect(config.package(containing: 150) == 101...200)
         #expect(config.package(containing: 300) == 201...300 && config.package(containing: 301) == nil)
         let selected = try EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 100, selection: [5...250, 400...420])
-        #expect(selected.package(containing: 210) == 205...250 && selected.package(containing: 300) == nil)
-        #expect(Array(selected.workRanges) == [5...104, 105...204, 205...250, 400...420])
+        #expect(selected.package(containing: 210) == 201...250 && selected.package(containing: 300) == nil)
+        #expect(Array(selected.workRanges) == [5...100, 101...200, 201...250, 400...400, 401...420])
     }
 
     @Test("Vereinigen summiert Ziegel, Tripel und Rechenzeit")

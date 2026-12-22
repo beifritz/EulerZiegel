@@ -310,7 +310,7 @@ extension RunProfile.Run {
         for range in ranges {
             guard range.start > previous, range.start <= range.end,
                   range.end <= EulerCore.maximumEdge else { return nil }
-            count += (range.end - range.start) / size + 1
+            count += EulerCore.Configuration.packageCount(in: range.start...range.end, size: size)
             previous = range.end
         }
         return count
@@ -328,7 +328,7 @@ extension RunProfile.Run {
 
     /// Schlägt Worker und Bereichsgröße vor (GUI-Automatik, CLI `--tune`).
     ///
-    /// Kleine Läufe bleiben zusammen, größere werden auf etwa vier Pakete je aktivem
+    /// Größere Läufe werden auf etwa vier Pakete je aktivem
     /// Prozessor verteilt. Ungültige Bereiche lassen die Werte unverändert.
     /// - Parameters:
     ///   - processors: Anzahl aktiver Prozessorkerne.
@@ -342,6 +342,7 @@ extension RunProfile.Run {
         } else {
             rangeSize = min(edges, EulerCore.Configuration.defaultRangeSize, max(10_000, target))
         }
+        rangeSize = PackageTuning.roundedSize(rangeSize)
         workers = min(cores, batchCount(size: rangeSize) ?? 1)
     }
 }

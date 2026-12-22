@@ -65,7 +65,7 @@ struct StoredCheck {
     /// Prüfpakete des Laufs; je Paket entsteht ein Prüfergebnis.
     var packageCount: Int {
         guard let size = configuration?.rangeSize else { return 0 }
-        return ranges.reduce(0) { $0 + ($1.count - 1) / size + 1 }
+        return ranges.reduce(0) { $0 + EulerCore.Configuration.packageCount(in: $1, size: size) }
     }
 
     /// Stimmt die Paketverteilung auf die bereits gelesene Auswahl ab.

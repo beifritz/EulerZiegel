@@ -153,7 +153,7 @@ struct SaveStatusTests {
 @Suite("GUI-Scan mit Ergebnisablage", .timeLimit(.minutes(1)))
 @MainActor
 struct StoredScanTests {
-    @Test("Automatik stimmt gespeicherte Scans und Prüfungen auf offene Bereiche ab")
+    @Test("Fortsetzung behält das Scanraster, die Prüfung plant eigene Pakete")
     func automaticTuning() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
@@ -168,17 +168,17 @@ struct StoredScanTests {
         model.profile.run.ranges = [.init(start: 1, end: 800)]
         model.scan(store: storage)
         await model.scanTask?.value
-        #expect(storage.runs.first?.execution?.rangeSize == 300)
-        #expect(model.profile.run.rangeSize == 800)
+        #expect(storage.runs.first?.execution?.rangeSize == 500)
+        #expect(model.profile.run.rangeSize == 500)
         let series = try #require(storage.series.first)
         let checker = CheckViewModel(profile: model.profile)
         checker.automaticTuning = true
         checker.within = [.init(start: 501, end: 800)]
         checker.prepare(series: series, storage: storage)
         await checker.preparation?.value
-        #expect(checker.plan?.configuration?.rangeSize == 300)
+        #expect(checker.plan?.configuration?.rangeSize == 200)
         #expect(checker.plan?.configuration?.edges.lowerBound == series.lowerEdge)
-        #expect(model.profile.run.rangeSize == 800)
+        #expect(model.profile.run.rangeSize == 500)
         checker.automaticTuning = false
         checker.profile.run.rangeSize = 42
         checker.prepare(series: series, storage: storage)

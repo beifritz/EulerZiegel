@@ -16,45 +16,23 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 
 ## Meilensteine
 
-### M4 – Pakete als Bedieneinheit [CA]
+### M5 – Lange Läufe [VI]
 
 **Ziel**
 
-Die GUI plant Such- und Prüfläufe in Paketen, Kanten sind zweitrangig. Editor,
-Lauf und Ablage zeigen für dieselbe Auswahl dieselben Paketgrenzen.
-
-**Voraussetzungen**
-
-M3 abgeschlossen, [Entwurf Paketraster](Entwuerfe/Paketraster.md) entschieden.
-Begriffe Paket, Paketgröße und Bestandsbereich im [Glossar](Glossar.md).
-
-**Umfang**
-
-Die CLI plant Läufe und Messungen weiter in Kanten. Grenzen bleiben Kanten,
-die Paketgröße bleibt Ausführungsparameter außerhalb des Suchvertrags. Ändert
-sich das Schema, nutzt der Versuch eine eigene Ablage.
+Task-Priorität und CPU-Zeit für Scans und Prüfungen untersuchen.
 
 **Vorgehen**
 
-1. Die automatische Abstimmung schlägt Paketgrößen auf dem Raster vor, keine
-   krummen Werte wie 2.501. Andockstelle `PackageTuning`.
-2. Bereichseditor: Raster „Pakete“ mit Paketzählung, Kanten im Tooltip. Die Auswahl
-   heißt sichtbar „Auswahl (größte Kante)“: Auswahl = was gerechnet werden soll,
-   Paket = was gerade gerechnet wird, Bereich = was gesichert ist. Editor und Lauf
-   zählen Pakete gleich, auch nach einer Änderung der Paketgröße.
-3. Fortsetzungen rechnen auf dem Raster, ohne gespeicherte Prüfgrenzen zu verschieben.
+1. `.userInitiated` gegen `.utility` mit zehn Workern parallel zu einem Xcode-Build vergleichen.
+2. Die Messreihe gemäß [Entwurf Lange Läufe](Entwuerfe/LangeLaeufe.md) vervollständigen.
 
 **Prüfung**
 
-Für dieselbe Auswahl stimmen Paketgrenzen und Paketzahl in Editor, Lauf und
-Ablage überein. Eine Fortsetzung nach Abbruch legt Bereiche auf dem Raster ab.
-Der [Dauertest](Experimente/Dauerlauf/README.md) besteht.
+Die Ergebnisse nach den Kriterien im Entwurf auswerten.
 
 ### Danach [VI]
 
-- [Lange Läufe](Entwuerfe/LangeLaeufe.md) als nächster Meilenstein nach M4:
-  Task-Priorität und CPU-Zeit. Erster Schritt: `.userInitiated` gegen `.utility` mit zehn Workern
-  parallel zu einem Xcode-Build.
 - Mehrere Fenster mit eigenen Läufen gegen dieselbe SQLite-Datei. Mit
   „nur fehlende Bereiche speichern“ bleibt der Bestand korrekt, parallele
   Fenster kosten höchstens doppelte Rechenzeit.

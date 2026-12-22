@@ -187,9 +187,6 @@ final class CheckViewModel {
         if input.automaticTuning {
             let limit = plan.configuration.flatMap { input.tuning.limit(for: $0) }
             run.tune(for: plan.ranges, processors: ProcessInfo.processInfo.activeProcessorCount, limit: limit)
-            if let largest = plan.ranges.map(\.count).max() {
-                run.rangeSize = min(run.rangeSize, largest)
-            }
             try plan.adjustParallelism(workers: run.workers, rangeSize: run.rangeSize)
             input.profile.run = run
         }

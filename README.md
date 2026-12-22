@@ -143,11 +143,14 @@ unterstützte Add-ons sind gesperrt oder als „wirkungslos“ markiert.
 Workerzahl und Paketgröße selbst, „Jetzt messen“ kalibriert mit einer kurzen Probe.
 Zahlenfelder lesen und zeigen das regionale Zahlenformat.
 
-**Bereiche (größte Kante).** „Bereich hinzufügen“ legt einen Bereich von einer
-Paketgröße hinter dem letzten an, „Entfernen“ löscht den gewählten. Start und Ende
-lassen sich über einen logarithmischen Regler, zwei Felder oder als Text im
-`--ranges`-Format einstellen. Das Raster „frei“, „1-2-5“ oder „Paketgröße“ gilt nur
-für die Sitzung.
+**Auswahl (größte Kante).** Das Raster „Pakete“ beginnt bei Kante 1.
+Bei Paketgröße 100 trifft die Auswahl 76–250 drei Pakete (76–100, 101–200
+und 201–250). Jede Zeile zeigt die Paketnummern und die Anzahl, der Tooltip
+die Kanten. Eine andere Paketgröße lässt die gewählten Kanten unverändert.
+„Paket hinzufügen“ ergänzt die Auswahl bis zur nächsten Paketgrenze.
+„Entfernen“ löscht die gewählte Zeile. Der logarithmische Regler bietet
+auch „frei“ und „1-2-5“. Die Felder Start und Ende sowie „Als Text“ im
+`--ranges`-Format verwenden immer Kanten. Die CLI nimmt weiterhin Kanten entgegen.
 
 **Scan und Ergebnisse.** „Scan“ startet die Suche. Abgeschlossene Pakete erscheinen
 laufend in der Ziegelliste. Das Cockpit zeigt oben Zustand (Läuft, Pausiert, …),
@@ -178,9 +181,9 @@ das Beenden der App fragen nach, solange ungesicherte Ergebnisse vorliegen.
 **Prüfen.** Der Umschalter im Kopf der Scan-Ansicht wechselt zum Prüflauf, sobald
 die Datenbank eine Reihe mit Bereichen enthält. „Prüfen…“ unter „Reihen“ öffnet ihn
 für die gewählte Reihe. Suchweg, Optionen und Add-ons des Prüfers stammen aus einer
-Kopie des Scan-Profils, Untergrenze und Abdeckung sind fest. „Bereiche einschränken“
+Kopie des Scan-Profils, Untergrenze und Abdeckung sind fest. „Auswahl einschränken“
 schneidet die Prüfung auf Bereiche größter Kanten zu, mit demselben Editor wie beim Scan.
-Ohne Nachprüfung bleiben bestandene Kanten darin ausgenommen; „Zu prüfen“ nennt Kanten und Pakete.
+Ohne Nachprüfung bleiben bestandene Kanten darin ausgenommen; „Zu prüfende Pakete“ zählt die verbleibenden Pakete und zeigt die Kantenzahl im Tooltip.
 „Bestandene Bereiche erneut prüfen“ startet eine Nachprüfung (`--recheck`). Der
 Prüfer vergleicht je eigenem Paket und speichert das Ergebnis, sobald das Paket
 fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.

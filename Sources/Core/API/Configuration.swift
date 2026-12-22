@@ -129,13 +129,21 @@ extension EulerCore {
             options[axis.key] ?? axis.defaultValue
         }
 
-        /// Anzahl der Arbeitsbereiche: jeder ausgewählte Bereich in Stücken zu `rangeSize`.
-        var workRangeCount: Int {
-            selection.reduce(0) { $0 + ($1.count - 1) / rangeSize + 1 }
+        /// Zählt die Rasterzellen, die ein Auswahlintervall schneidet.
+        /// - Parameters:
+        ///   - range: Auswahl mit positiven Kanten.
+        ///   - size: Positive Paketgröße.
+        /// - Returns: Anzahl der Pakete einschließlich angeschnittener Randpakete.
+        public static func packageCount(in range: ClosedRange<Edge>, size: Int) -> Int {
+            (range.upperBound - 1) / size - (range.lowerBound - 1) / size + 1
         }
 
-        /// Arbeitsbereiche in aufsteigender Reihenfolge; jeder ausgewählte Bereich wird ab
-        /// seiner eigenen Untergrenze zerlegt, das letzte Stück kann kürzer sein.
+        /// Anzahl der Pakete über alle Auswahlintervalle.
+        var workRangeCount: Int {
+            selection.reduce(0) { $0 + Self.packageCount(in: $1, size: rangeSize) }
+        }
+
+        /// Arbeitsbereiche in aufsteigender Reihenfolge; am Raster ab Kante 1 und an der Auswahl geschnitten.
         var workRanges: WorkRanges { WorkRanges(selection: selection, size: rangeSize) }
 
         /// Paket, in dem eine Kante liegt; dieselbe Zerlegung wie die Arbeitsbereiche.
@@ -152,8 +160,7 @@ extension EulerCore {
                 } else if edge > range.upperBound {
                     low = middle + 1
                 } else {
-                    let start = range.lowerBound + (edge - range.lowerBound) / rangeSize * rangeSize
-                    return start...Swift.min(start + rangeSize - 1, range.upperBound)
+                    return WorkRanges.package(at: edge, within: range, size: rangeSize)
                 }
             }
             return nil
@@ -179,11 +186,18 @@ struct WorkRanges: Sequence, IteratorProtocol, Sendable {
         nextStart = selection.first?.lowerBound
     }
 
+    /// Schneidet die Rasterzelle an beiden Auswahlgrenzen, auch bei Paketgröße Int.max.
+    static func package(at edge: Edge, within range: ClosedRange<Edge>, size: Int) -> ClosedRange<Edge> {
+        let start = edge - (edge - 1) % size
+        let end = start + Swift.min(size - 1, range.upperBound - start)
+        return Swift.max(start, range.lowerBound)...end
+    }
+
     /// Nächstes Stück oder nil am Ende der Auswahl.
     mutating func next() -> ClosedRange<Edge>? {
         guard index < selection.count, let start = nextStart else { return nil }
         let upper = selection[index].upperBound
-        let end = start + Swift.min(size - 1, upper - start)
+        let end = Self.package(at: start, within: selection[index], size: size).upperBound
         if end < upper {
             nextStart = end + 1
         } else {

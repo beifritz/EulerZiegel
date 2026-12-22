@@ -75,9 +75,9 @@ private struct CheckForm: View {
                     set: { viewModel.setRecheck($0, series: series, storage: storage) }
                 ))
             }
-            Section("Prüfauswahl (größte Kante)") {
+            Section("Auswahl (größte Kante)") {
                 VStack(alignment: .leading, spacing: 8) {
-                    Toggle("Bereiche einschränken", isOn: Binding(
+                    Toggle("Auswahl einschränken", isOn: Binding(
                         get: { !viewModel.within.isEmpty },
                         set: { viewModel.restrictRanges($0) }
                     ))
@@ -105,7 +105,8 @@ struct CheckPlanSummary: View {
             if plan.ranges.isEmpty {
                 Text("Nichts zu prüfen")
             } else {
-                Text("Zu prüfen: \(plan.edgeCount) Kanten · \(plan.packageCount) Pakete")
+                Text("Zu prüfende Pakete: \(plan.packageCount)")
+                    .help("\(plan.edgeCount) Kanten")
             }
             if plan.isSelfCheck {
                 Text("Selbstprüfung – gleiches Verfahren wie die Reihe")

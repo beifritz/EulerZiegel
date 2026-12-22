@@ -30,17 +30,20 @@ Anzeige bewegt sich so auch innerhalb eines Teilstücks.
 „Automatisch abstimmen“ aktualisiert Worker und Paketgröße bei Änderungen
 der Auswahl und sperrt beide Eingaben, bis die Automatik ausgeschaltet wird.
 Der Schalter gilt für den jeweiligen Dialog bzw. die Scan-Sitzung. Im JSON
-stehen die Zahlenwerte. Bei gespeicherten Scans wird beim Start nochmals für
-die offenen Lücken gerechnet, im Prüfmodus für die gewählten Bestandsbereiche.
+stehen die Zahlenwerte. Gespeicherte Scans behalten die Paketgröße aus dem Editor.
+Bereits gesicherte Kanten entfallen beim Start. Der Prüflauf stimmt seine
+Paketgröße auf die noch zu prüfenden Kanten ab.
 Die App und die CLI mit `--tune` streben vier Pakete je aktivem Kern an.
-Getrennte Bereiche beginnen jeweils ein eigenes Paket. Die Workerzahl ist auf
+Die Automatik rundet auf 1, 2 oder 5 je Zehnerpotenz ab (2.501 wird 2.000).
+Manuell gewählte Paketgrößen bleiben frei. Auswahlgrenzen und Lücken schneiden
+Pakete am Raster ab Kante 1 zu. Die Workerzahl ist auf
 die verfügbaren Pakete und aktiven Kerne begrenzt. Ohne Messung liegen die
 Vorschläge für Euklid und Gauß bei 10.000 bis 100.000 Kanten, höchstens so
 vielen wie ausgewählt. Brute Force erlaubt bis hinunter zu einer Kante und
 berücksichtigt die höchste ausgewählte Kante sowie Debug oder Release.
 
 In der App startet „Jetzt messen“ eine kurze Probe ohne Datenbankeinträge.
-Die Probe verteilt bis zu zwei Pakete je Kern über die Auswahl und schließt
+Die Probe verteilt bis zu zwei Stichproben je Kern über die Auswahl und schließt
 die höchste Kante ein. Nach drei Sekunden einschließlich Vorbereitung fordert
 die App den Abbruch an. Bei Abbruch oder Fehler bleibt eine frühere Messung
 erhalten. „Neu messen“ ersetzt sie nach erfolgreichem Abschluss.

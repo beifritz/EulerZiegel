@@ -81,7 +81,9 @@ greift deshalb nach dem laufenden Teilstück. Fortsetzungen begonnener Pakete ha
 Den Paketfortschritt meldet der Executor je Teilstück; der Fortschritts-Hook des Suchwegs
 meldet innerhalb eines Aufrufs, `EulerCore.Progress` rechnet Teilbereiche auf ihr Paket um. Ohne Steuerung liefert jedes Paket genau einen Batch.
 GUI und CLI übergeben immer eine Steuerung; die CLI pausiert per `SIGUSR1` und setzt per `SIGUSR2` fort.
-`configuration.package(containing:)` nennt das Paket einer Kante, `batch.joined(with:)`
+Das Paketraster beginnt bei Kante 1. Jedes Auswahlintervall schneidet die
+Rasterzellen unabhängig von seinen Nachbarn. `Configuration.packageCount(in:size:)`
+zählt diese Pakete ohne Aufzählung. `configuration.package(containing:)` nennt das Paket einer Kante, `batch.joined(with:)`
 vereinigt direkt anschließende Teilstücke desselben Laufs; die Ablage fasst so die
 Teilstücke eines Pakets vor dem Sichern zusammen.
 Für laufende Ergebnisse liefert `EulerCore.batches(configuration)` einen

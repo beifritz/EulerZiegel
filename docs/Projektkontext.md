@@ -29,16 +29,17 @@ verändern. Auch ein vollständig durchsuchter Bereich **ohne Treffer** ist
 wertvoll. Aus der Ziegelliste allein lässt sich keine Abdeckung ableiten.
 
 Der Scan zerlegt die ausgewählten a-Kanten in zusammenhängende Pakete.
-Bei einem gespeicherten Scan bestimmt die bestätigte Abdeckung die Lücken.
-Die Prüfung richtet sich nach den gespeicherten Bereichsgrenzen. Ein Prüfer
-darf einen Bereich intern in kleinere Pakete zerlegen. Erst wenn er alle
-Teile hat, kann er den gesamten Bereich mit dem Bestand vergleichen.
+Bei einem gespeicherten Scan bestimmt die gesicherte Abdeckung die Lücken.
+Seit M4 beginnen die Paketraster von Scan und Prüfung bei Kante 1.
+Die Prüfung vergleicht jedes eigene Prüfpaket mit dem Bestand. Bereits
+bestandene Kanten können beim Fortsetzen ein Randpaket verkürzen.
+
 Ein erneuter Lauf mit demselben Verfahren prüft die Reproduzierbarkeit.
 Ein unabhängig implementierter Suchweg kann zusätzlich Fehler aufdecken,
 die bei jeder Wiederholung desselben Verfahrens unbemerkt bleiben.
 
-Deshalb arbeitet der Prüfeditor mit Bereichsnummern und kennt die offenen
-Bereiche des gewählten Prüfers. Beim Einsammeln verstreuter Reste bedeutet
+Der Prüfeditor zeigt Paketnummern. Der Prüfplan berücksichtigt die offenen
+Kanten des gewählten Prüfers. Beim Einsammeln verstreuter Reste bedeutet
 „zusammenfassen“ zunächst eine gemeinsame Auswahl. Historische Grenzen und
 Prüfergebnisse dürfen dabei nicht verloren gehen.
 

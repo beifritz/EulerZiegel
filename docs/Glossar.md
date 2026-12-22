@@ -44,9 +44,10 @@ englischen. Die englische Angabe ist zugleich die Vorlage für spätere Überset
 - Schnellpfad (`SearchesPrimitiveBricks`): Alle SidePairs-Wege und Gauß direkt nutzen die Parität vor der Diagonalprüfung und testen den ggT bei Treffern. Euklid direkt und Brute Force direkt suchen alle Ziegel; der Dispatcher filtert ihr Bereichsergebnis (unabhängige Gegenprobe).
 - Tripelzahl: Anzahl der Seitenpaare ohne Kathete `≡ 2 (mod 4)`, d. h. der Paare, die in einem primitiven Ziegel vorkommen können; auf allen Suchwegen gleich.
 - SidePair-Erzeugung: Euklid skaliert primitive Paare, Brute Force prüft Kathetenpaare direkt, Gauß bestimmt die Partner aus der Primfaktorzerlegung. Alle prüfen beim Eintragen eines Paars die dritte Fläche (`SidePairTable.add`).
-- Bereichsauswahl: Ausgewählte Bereiche größter Kanten `a` (`EulerCore.Configuration.selection`, CLI `--ranges`, Profil `run.ranges`); einziger Weg, Bereiche zu wählen.
+- Bereichsauswahl (sichtbar „Auswahl“): Ausgewählte Bereiche größter Kanten `a` (`EulerCore.Configuration.selection`, CLI `--ranges`, Profil `run.ranges`); einziger Weg, Bereiche zu wählen.
 - Batch (Arbeitspaket, kurz Paket): Ausführungseinheit eines Laufs; `RangeExecutor` zerlegt die Bereichsauswahl in Bereiche größter Kanten zu höchstens der Paketgröße und liefert je Batch ein `EulerCore.Batch`. Fortschrittsanzeigen in CLI und GUI zählen Pakete.
 - Teilstück: Teil eines Pakets, den der Core mit `RunControl` im Liefertakt (`tick`, Standard 1 s) als eigenen Batch liefert; ohne Steuerung ist jedes Paket ein Batch.
+- Paketraster: Einteilung der größten Kanten ab 1 in Pakete gleicher Größe. Auswahlgrenzen und Lücken kürzen Randpakete. Bestandsbereiche bleiben unabhängig vom Raster.
 - Paketgröße: Sichtbarer Name der Größe eines Pakets in größten Kanten (CLI `--range-size`, Profil `run.rangeSize`, Core `rangeSize`). Paketgröße und Workerzahl sind Ausführungsparameter, kein Teil des Suchvertrags.
 - Kantengrenze (engl. *maximum edge*): Größte zulässige Kante `a` im Core (`EulerCore.maximumEdge`); eine Konfiguration darüber lehnt der Core ab.
 - Bestandsbereich (abgelegter Bereich, sichtbar „Bereich“): Zeile in `ranges`; zusammenhängendes Stück der Abdeckung aus einem Lauf. Angrenzende Bereiche desselben Laufs werden beim Ablegen vereinigt, die Paketgröße hinterlässt keine Spur. Bereiche verschiedener Läufe bleiben getrennt.

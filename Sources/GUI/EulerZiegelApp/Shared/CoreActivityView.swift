@@ -17,7 +17,7 @@ struct CoreActivityView: View {
     let tripletCount: Int?
     let filterStatistics: EulerCore.FilterStatistics?
     let activeCount: Int
-    /// Eine Prüfung bestätigt einen Bestandsbereich erst nach seinem letzten Paket.
+    /// Ein Prüfpaket zählt nach dem Vergleich mit dem Bestand.
     var checkProgress: (completed: Int, total: Int)? = nil
     /// Sicherungsstand; nil ohne Ablage.
     var saving: SaveStatus? = nil
@@ -59,7 +59,7 @@ struct CoreActivityView: View {
             }
             .help(saving == nil ? "" : "Berechnete Ergebnisse werden spätestens nach 10 s, bei Pause und am Ende in der Datenbank gesichert.")
             HStack {
-                Text(checkProgress == nil ? "Pakete" : "Geprüfte Bereiche").fixedSize()
+                Text(checkProgress == nil ? "Pakete" : "Geprüfte Pakete").fixedSize()
                 if let counts = checkProgress ?? snapshot.map({ (completed: $0.completedRanges, total: $0.totalRanges) }) {
                     RangeDots(completed: counts.completed, active: isRunning ? activeCount : 0, total: counts.total)
                     Text("\(counts.completed) / \(counts.total)")

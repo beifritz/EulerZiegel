@@ -14,7 +14,7 @@ enum EdgeRaster: Hashable, CaseIterable {
         switch self {
         case .free: "frei"
         case .decades: "1-2-5"
-        case .rangeSize: "Paketgröße"
+        case .rangeSize: "Pakete"
         }
     }
 }
@@ -76,8 +76,11 @@ enum EdgeScale {
             return best
         case .rangeSize:
             let size = max(1, min(rangeSize, maximum))
-            let blocks = max(isStart ? 0 : 1, ((isStart ? edge - 1 : edge) + size / 2) / size)
-            return min(maximum, isStart ? blocks * size + 1 : blocks * size)
+            if isStart {
+                return min((maximum - 1) / size, (edge - 1 + size / 2) / size) * size + 1
+            }
+            let end = max(1, (edge + size / 2) / size) * size
+            return maximum - edge < abs(end - edge) ? maximum : min(maximum, end)
         }
     }
 }
@@ -152,7 +155,7 @@ struct EdgeRangeEditor: View {
     @Binding var ranges: [RunProfile.EdgeRange]
     let rangeSize: Int
     @State private var selection = 0
-    @State private var raster: EdgeRaster = .decades
+    @State private var raster: EdgeRaster = .rangeSize
 
     var body: some View {
         Picker("Raster", selection: $raster) {
@@ -163,21 +166,31 @@ struct EdgeRangeEditor: View {
             HStack {
                 Image(systemName: index == selection ? "largecircle.fill.circle" : "circle")
                     .foregroundStyle(index == selection ? Color.accentColor : .secondary)
-                Text("\(ranges[index].start.formatted()) – \(ranges[index].end.formatted())")
-                    .monospacedDigit()
-                Spacer()
-                let count = max(0, Double(ranges[index].end) - Double(ranges[index].start) + 1)
-                Text("\(count, format: .number.notation(.compactName)) Kanten")
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
+                let interval = ranges[index]
+                if rangeSize > 0, interval.start > 0, interval.start <= interval.end,
+                   interval.end <= EdgeScale.maximum {
+                    let first = (interval.start - 1) / rangeSize + 1
+                    let count = EulerCore.Configuration.packageCount(in: interval.start...interval.end, size: rangeSize)
+                    if count == 1 {
+                        Text("Paket \(first)")
+                    } else {
+                        Text("Pakete \(first) – \(first + count - 1)")
+                    }
+                    Spacer()
+                    Text("Anzahl: \(count)").foregroundStyle(.secondary)
+                } else {
+                    Text("Auswahl oder Paketgröße ungültig")
+                }
             }
+            .monospacedDigit()
             .contentShape(Rectangle())
+            .help("Kanten \(ranges[index].start) – \(ranges[index].end)")
             .onTapGesture { selection = index }
         }
         if ranges.indices.contains(selection) {
             LogRangeSlider(range: $ranges[selection], raster: raster, rangeSize: rangeSize)
             if raster == .rangeSize && ranges[selection].end <= rangeSize {
-                Text("Im ersten Block ist nur Start 1 möglich. Für andere Werte „frei“ wählen oder die Paketgröße verkleinern.")
+                Text("Im ersten Paket ist nur Start 1 möglich. Für andere Werte „frei“ wählen oder die Paketgröße verkleinern.")
                     .foregroundStyle(.secondary)
             }
             HStack {
@@ -186,7 +199,7 @@ struct EdgeRangeEditor: View {
             }
         }
         HStack {
-            Button("Bereich hinzufügen", systemImage: "plus") { add() }
+            Button("Paket hinzufügen", systemImage: "plus") { add() }
                 .disabled((ranges.map(\.end).max() ?? 0) >= EdgeScale.maximum)
             Button("Entfernen", systemImage: "minus") { remove() }
                 .disabled(ranges.count <= 1)
@@ -200,11 +213,12 @@ struct EdgeRangeEditor: View {
         }
     }
 
-    /// Fügt hinter dem letzten Bereich einen neuen Block an.
+    /// Fügt hinter dem letzten Bereich ein Paket bis zur nächsten Rastergrenze an.
     private func add() {
         let previous = ranges.map(\.end).max() ?? 0
         let start = max(0, min(EdgeScale.maximum - 1, previous)) + 1
-        let end = min(EdgeScale.maximum, start + max(1, min(rangeSize, EdgeScale.maximum)) - 1)
+        let size = max(1, min(rangeSize, EdgeScale.maximum))
+        let end = min(EdgeScale.maximum, ((start - 1) / size + 1) * size)
         ranges.append(RunProfile.EdgeRange(start: start, end: end))
         selection = ranges.count - 1
     }
@@ -220,7 +234,7 @@ struct EdgeRangeEditor: View {
     @Previewable @State var ranges = [RunProfile.EdgeRange(start: 1, end: 1_000_000),
                                       RunProfile.EdgeRange(start: 5_000_001, end: 6_000_000)]
     Form {
-        Section("Bereiche (größte Kante)") {
+        Section("Auswahl (größte Kante)") {
             EdgeRangeEditor(ranges: $ranges, rangeSize: 1_000_000)
         }
     }

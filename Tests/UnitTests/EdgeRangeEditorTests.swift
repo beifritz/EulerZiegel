@@ -35,7 +35,8 @@ struct EdgeRangeEditorTests {
         #expect(run.batchCount(size: run.rangeSize) == 100)
         #expect(run.workers == 10 && run.rangeSize == 100_000)
         run.suggestParallelism(processors: 32)
-        #expect(run.batchCount(size: run.rangeSize) == 128)
+        #expect(run.rangeSize == 50_000)
+        #expect(run.batchCount(size: run.rangeSize) == 200)
         run.ranges = [.init(start: 1, end: 5_000_000), .init(start: 6_000_001, end: 11_000_000)]
         run.suggestParallelism(processors: 10)
         #expect(run.batchCount(size: run.rangeSize) == 100)
@@ -45,6 +46,18 @@ struct EdgeRangeEditorTests {
         run.ranges = (0..<100).map { .init(start: 2 * $0 + 1, end: 2 * $0 + 1) }
         run.suggestParallelism(processors: 10)
         #expect(run.batchCount(size: run.rangeSize) == 100)
+    }
+
+    @Test func rasterAndPartialPackages() {
+        var run = RunProfile.Run(ranges: [.init(start: 99, end: 102)])
+        #expect(run.batchCount(size: 100) == 2)
+        #expect(run.batchCount(size: 200) == 1)
+        #expect(PackageTuning.roundedSize(2_501) == 2_000)
+        #expect(EdgeScale.snap(EdgeScale.maximum, raster: .rangeSize, rangeSize: 100_000,
+                               isStart: false) == EdgeScale.maximum)
+        run.ranges = [.init(start: 1, end: 100_001)]
+        run.suggestParallelism(processors: 10, limit: 3_000)
+        #expect(run.rangeSize == 2_000)
     }
 
     @Test func suggestions() {

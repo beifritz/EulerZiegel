@@ -23,6 +23,17 @@ struct PackageTuning: Sendable, Equatable {
         let edgesPerSecond: Double
     }
 
+    /// Rundet positive Vorschläge auf 1, 2 oder 5 je Dekade ab, ohne Zeitlimits zu überschreiten.
+    static func roundedSize(_ value: Int) -> Int {
+        var unit = 1
+        while unit <= value / 10 { unit *= 10 }
+        switch value / unit {
+        case 5...: return 5 * unit
+        case 2...: return 2 * unit
+        default: return unit
+        }
+    }
+
     static func selectedUpper(_ configuration: EulerCore.Configuration) -> Int {
         configuration.selection.last?.upperBound ?? configuration.edges.upperBound
     }
