@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-22
+
+- [VI] Anwendung 0.24.0 (Build 35), Core 0.18.0 (Build 24). Meilenstein M5 „Lange Läufe“ umgesetzt: Priorität „Vordergrund“, „Nebenher“ und „Bildschirmschoner“ in Core, Profil, CLI, GUI und Laufdaten (Schema 6), Kalibrierung je Priorität, Aktivitätsanzeige ohne Flackern, Menü „Zuletzt geöffnet“, zsh-Vervollständigung. 593 Tests grün; Migration einer Kopie der Dev-Datenbank geprüft (99 Läufe, Schema 6, Integrität ok). Offen für [VI]: Handprüfung der GUI (Priorität, Flackern bei Paketgröße 10, Menü „Zuletzt geöffnet“).
+- [VI] Projektnotizen: Nebenhermodus, Flackern und Idee „Zuletzt“ erledigt; neue Idee CLI auf Linux/Raspberry Pi als „Bildschirmschoner“.
 - [VI] M5 Schritt 5, GUI: Menü „Ablage“ → „Zuletzt geöffnet“ mit den letzten fünf Datenbanken und „Liste löschen“. `StoreViewModel.recentStoreURLs` ersetzt `lastStoreURL` als gespeicherte Angabe (Schlüssel `recentStorePaths`, der alte Schlüssel wird übernommen); „Zuletzt“ in der Seitenleiste bleibt. Fehlende Dateien werden gemeldet und aus der Liste genommen.
 - [CA] M5 Schritt 4, GUI: Die Aktivitätsanzeige vergibt die Plätze der Pakete beim Zeichnen (`SlotAssigner`) statt per `onChange(of: activeRanges)`, und `onGeometryChange` meldet nur noch die Spaltenzahl statt der Breite. Ziel: keine Meldungen „tried to update multiple times per frame“ und „cycling between duplicate values“ bei Paketgröße 10; Handprüfung durch [VI] steht aus.
 - [VI] M5 Schritt 3, GUI: Auswahl „Priorität“ in den Laufeinstellungen von Scan und Prüfung; Scan, Prüfung und Kalibrierung rechnen mit der gewählten Stufe, Sortieren und Sichern bleiben bei `.userInitiated`. Kalibrierwerte gelten je Priorität (`PackageTuning.Key`). „Läufe“ zeigt die Priorität, ältere Läufe „–“. `StoredCheck` übernimmt die Priorität des Prüfers.

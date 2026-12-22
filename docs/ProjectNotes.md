@@ -58,11 +58,6 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
 
 ### GUI
 
-- [Nebenhermodus](Experimente/LangeLaeufe/README.md) mit zehn Workern und
-  `.utility` im sichtbaren App-Fenster bei längerer Xcode-Arbeit beurteilen.
-  Später andocken an die Tasks in `ScanViewModel`, `CheckViewModel` und
-  `RangeExecutor`. Kalibrierwerte je Priorität trennen. [CA]
-
 - Fortschritt auf Anforderung statt im festen Takt. Später andocken: nutzt
   dieselbe Generation wie der Liefertakt.
 - [Entwurf „Dimensionen“](Entwuerfe/Dimensionen.md) erproben. [VI]
@@ -78,11 +73,6 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
   (Regel im Kopf des [Glossars](Glossar.md)); neue und geänderte Einträge sofort. [VI]
 - Für eine Klassifikation der Raumdiagonale eine exakte Prüfung ergänzen.
   Die angezeigte Näherung genügt dafür nicht.
-- Aktivitätsanzeige flackert bei sehr kleinen Paketen (Brute Force, Paketgröße 10,
-  10 Worker) zu Beginn des Laufs; Konsole: „onChange(of: Set<Int>) action tried to
-  update multiple times per frame“ (≈100×) und „Geometry action is cycling between
-  duplicate values“. Später andocken: `CoreActivityView` – `onChange(of:
-  snapshot.activeRanges)` → `updateSlots` und `onGeometryChange` im `ViewThatFits`. [VI]
 - Zwei Modi der Paketgröße verständlich machen: feste Paketgröße → Paketdauer schwankt;
   „automatisch“ (feste Zielzeit je Paket) → Paketgröße schwankt. Dynamik nur, wo der Suchweg
   sie braucht (Brute Force, endlose Läufe). Offen: Verträglichkeit mit Raster und Paketzählung
@@ -129,8 +119,8 @@ oder verwerfen.
 - 22.12.2026 [VI] Zeitbudget: Suchlauf bis `EulerCore.maximumEdge` mit vorgegebener Laufzeit (CLI und GUI); nach Ablauf wie Stop beenden, das Gesicherte zeigt, wie weit er kam, und lässt sich fortsetzen.
 - 22.12.2026 [VI] Hilfe und Übersetzung aus README und Glossar speisen (String Catalog, Hilfe im Menü); kein eigener Schritt, nebenbei im Auge behalten: neue Oberflächentexte glossartreu und lokalisierbar halten.
 - 22.12.2026 [VI] Brute-Force-Option `lowerBound` standardmäßig aus; Achtung: der Standard gehört zum Suchvertrag, bestehende Reihen behalten ihren Wert.
+- 22.12.2026 [VI] CLI auf Linux bzw. Raspberry Pi als „Bildschirmschoner“ für gelangweilte Rechner; dort wirkt die Swift-Task-Priorität kaum, `nice` wäre das Mittel.
 - 22.12.2026 [VI] Menüsprache gemischt („File“, „Edit“, „Help“ neben „Lauf“), weil die Entwicklungssprache `en` ist; mit der Mehrsprachigkeit klären.
-- 22.12.2026 [VI] Menü „Ablage“: zuletzt genutzte Ablagen öffnen, wie „Zuletzt“ in der Seitenleiste.
 
 ## Zurückgestellt
 
