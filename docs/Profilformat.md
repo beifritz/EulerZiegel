@@ -46,7 +46,8 @@ Suchweg-Typen. `eulerziegel --capabilities` gibt sie aus:
 | gaussian/direct (bevorzugt) | masks=half/all, factors=sieve/trial | schnell | ja | – | ja |
 | gaussian/side-pairs | masks=half/all, factors=sieve/trial | schnell | ja | ja | ja |
 
-Standardwerte: `factors=sieve, generator=mn, lowerBound=on, masks=half, parity=off, residues=off`.
+Standardwerte: `factors=sieve, generator=mn, lowerBound=off, masks=half, parity=off, residues=off`.
+Bis Core 0.18 war `lowerBound=on` Standard; Reihen und Repo-Profile mit `on` nennen den Wert ausdrücklich.
 
 `addOns.general` gilt für alle Suchwege. Eine nicht unterstützte Option ist ein
 Fehler (Suchvertrag); ein eingeschaltetes, aber nicht unterstütztes Add-on ist

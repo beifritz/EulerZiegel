@@ -26,6 +26,9 @@
   },
   "search" : {
     "algorithm" : "brute-force",
-    "mode" : "direct"
+    "mode" : "direct",
+    "options" : {
+      "lowerBound" : "on"
+    }
   }
 }

@@ -209,7 +209,7 @@ struct ProfileTests {
         #expect(profile.run.ranges == [.init(start: 1, end: 1_000)])
         #expect(profile.search.mode == .sidePairs)
         #expect(profile.search.algorithm == .bruteForce)
-        #expect(profile.search.options == ["parity": "on"])
+        #expect(profile.search.options == ["lowerBound": "on", "parity": "on"])
     }
 
     @Test("Ungültige Profile werden zurückgewiesen", arguments: [
@@ -247,7 +247,7 @@ struct ProfileTests {
         ])
         #expect(options.configuration.selection == [10...300])
         #expect(options.configuration.path.id == "brute-force/direct")
-        #expect(CapabilityText.selectedOptions(options.profile) == "lowerBound=on, parity=on, residues=off")
+        #expect(CapabilityText.selectedOptions(options.profile) == "lowerBound=off, parity=on, residues=off")
         #expect(options.showAll)
     }
 
