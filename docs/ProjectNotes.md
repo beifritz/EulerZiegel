@@ -89,6 +89,10 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
   update multiple times per frame“ (≈100×) und „Geometry action is cycling between
   duplicate values“. Später andocken: `CoreActivityView` – `onChange(of:
   snapshot.activeRanges)` → `updateSlots` und `onGeometryChange` im `ViewThatFits`. [VI]
+- Zwei Modi der Paketgröße verständlich machen: feste Paketgröße → Paketdauer schwankt;
+  „automatisch“ (feste Zielzeit je Paket) → Paketgröße schwankt. Dynamik nur, wo der Suchweg
+  sie braucht (Brute Force, endlose Läufe). Offen: Verträglichkeit mit Raster und Paketzählung
+  aus M4. Später andocken: `RunSettingsFields`, `PackageTuning`, [Paketzeiten](Entwuerfe/Paketzeiten.md). [VI]
 
 ### CLI
 
