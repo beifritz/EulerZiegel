@@ -171,6 +171,7 @@ oder verwerfen.
 - 22.12.2026 [VI] Suchweg nach `misc/Archiv/docs/InternetSuche/IntBrick64.c`: äußere Schleife über die ungerade Kante statt über die größte; Abdeckung und Ablage bräuchten dann eine andere Ordnungsachse. Dazu passt das ij-Raster (Wikipedia, „Höhe primitiver pythagoreischer Tripel“, m = 1 + i + j, n = i − j): Es zerlegt die ungerade Kathete in die Faktoren 1 + 2i und 1 + 2j und ist vollständig; Lücken nur bei ggT(m, n) > 1.
 - 22.12.2026 [VI] Reihenfolge a < b < c bzw. kleinste Kante als äußere Achse; Nutzen noch offen.
 - 22.12.2026 [VI] Grundprofile: Der Schlüssel einer Reihe (Suchweg, Optionen, Untergrenze) wird zum Grundprofil, Ausführungsparameter (Bereiche, Worker, Paketgröße, Add-ons) kommen getrennt hinzu; weniger Profile, Suchweg austauschbar. Offen: `minEdge` steht heute unter `run`.
+- 22.12.2026 [VI] Zeitbudget: Suchlauf bis `EulerCore.maximumEdge` mit vorgegebener Laufzeit (CLI und GUI); nach Ablauf wie Stop beenden, das Gesicherte zeigt, wie weit er kam, und lässt sich fortsetzen.
 
 ## Zurückgestellt
 
