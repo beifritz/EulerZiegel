@@ -16,49 +16,6 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 
 ## Meilensteine
 
-### M6 – Reihe als Grundprofil [VI]
-
-**Ziel**
-
-Eine Reihe (Suchweg, Optionen, kleinste Kante) ist überall dieselbe Einheit: im Profil
-als eigener Block, in der CLI direkt aus der Datenbank wählbar, in der Datenbank wie
-bisher eindeutig. Ausführungsparameter (Bereiche, Worker, Paketgröße, Priorität,
-Add-ons) kommen getrennt hinzu. Brute Force rechnet standardmäßig ohne Unterkante.
-
-**Voraussetzungen**
-
-Schema 6 mit `UNIQUE (path, options, lower_edge)` (F6, Entwurf Paketraster);
-Glossar „Reihe“, „Suchvertrag“, „Grundprofil“ (neu).
-
-**Umfang**
-
-- Entscheidungen [VI] am 22.12.2026: `minEdge` wandert im Profil von `run` nach
-  `search`; alte Profile werden weiter gelesen. Ein Suchlauf lässt sich in der CLI
-  direkt auf eine bestehende Reihe (id oder Name) starten, wie `--check`.
-- `lowerBound` hat künftig den Standard `off`. Bestehende Reihen behalten ihren Wert,
-  Repo-Profile, die bisher stillschweigend `on` nutzen, erhalten `lowerBound=on`
-  ausdrücklich. Der Standard gehört zum Suchvertrag: Core-Minor.
-
-**Vorgehen**
-
-1. Core: Standard von `lowerBound` auf `off`; Repo-Profile unter `Profiles/` mit
-   impliziter Brute-Force-Unterkante auf `lowerBound=on` setzen. Tests und
-   `--capabilities` nachziehen.
-2. Profil: Block `search` enthält `minEdge`; Lesen alter Profile mit `run.minEdge`,
-   Schreiben nur noch neu. `docs/Profilformat.md`, GUI-Editor (Grundprofil getrennt
-   von den Ausführungsparametern darstellen).
-3. CLI: Suchlauf auf eine bestehende Reihe mit `--continue <id|Name>` [VI]; Suchweg,
-   Optionen und kleinste Kante kommen aus der Datenbank, Bereiche und
-   Ausführungsparameter aus den Argumenten. zsh-Vervollständigung ergänzen.
-4. Storage: Schema 7 migriert Brute-Force-Reihen aus der Zeit vor `lowerBound` auf
-   `lowerBound=off` und führt sie mit gleichnamigen Reihen zusammen [VI].
-
-**Prüfung**
-
-Ein altes Profil ergibt dieselbe Reihe wie zuvor; ein Lauf über die Reihe aus der
-Datenbank setzt dieselbe Reihe fort; ohne Angabe rechnet Brute Force mit
-`lowerBound=off`, Repo-Profile bleiben in ihren Reihen. Build und alle Tests grün.
-
 ### Nächste Themen [VI]
 
 - Mehrere Fenster mit eigenen Läufen gegen dieselbe SQLite-Datei. Mit
