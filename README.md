@@ -312,8 +312,11 @@ kleinste Kante (Grundprofil) kommen aus der Datenbank, Bereiche und Ausführungs
 (`--ranges`, `--workers`, `--range-size`, `--tune`, `--priority`) aus den Argumenten.
 Ohne `--ranges` gilt die Reihe bis zu ihrer größten gesicherten Kante; gerechnet werden nur
 Lücken. `--algo`, `--mode`, `--option`, `--min-edge` und `--profile` sind dabei unzulässig.
-Reihen aus früheren Core-Versionen, deren Optionen der heutige Core anders vervollständigt,
-lehnt `--continue` ab, statt still eine neue Reihe zu beginnen.
+Reihen, deren Optionen der heutige Core anders vervollständigt, lehnt `--continue` ab,
+statt still eine neue Reihe zu beginnen. Brute-Force-Reihen aus der Zeit vor der Option
+`lowerBound` erhalten beim Öffnen der Datenbank `lowerBound=off` (Schema 7) und werden mit
+einer gleichnamigen Reihe zusammengeführt; abweichende Funde in gemeinsam abgedeckten Kanten
+verhindern die Migration.
 
 **Prüflauf** (`--check <id|Name>`): Das Verfahren aus den Suchargumenten
 (`--algo`, `--mode`, `--option`) rechnet die Abdeckung der Reihe nach und
@@ -332,7 +335,7 @@ Paket mit den Ziegeln, Zusammenfassung `Prüfung: X Pakete, Y übereinstimmend,
 Z abweichend`; Exit-Code 1 bei Abweichung. Abgebrochene Prüfläufe lassen sich
 fortsetzen.
 
-Schema (Version 5 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
+Schema (Version 7 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
 Spaltennamen und Typen auch für MariaDB gewählt, Fremdschlüssel aktiv). Dateien der
 früheren Einzelablage (Schema 1 und 2) werden abgelehnt und neu gerechnet:
 

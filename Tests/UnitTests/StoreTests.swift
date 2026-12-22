@@ -286,6 +286,57 @@ struct StoreSQLiteTests {
         #expect(run.execution?.selection == [301...500])
     }
 
+    @Test("Migration 6 → 7: Brute-Force-Reihen ohne lowerBound umbenennen oder zusammenführen")
+    func migratesVersion6() async throws {
+        /// Legt eine Reihe ohne Achse `lowerBound` an (wie vor deren Einführung) und daneben die heutige Reihe.
+        func prepare(_ url: URL) async throws -> EulerCore.Configuration {
+            let full = try EulerCore.Configuration(from: 1, to: 600, algorithm: .bruteForce, mode: .direct, rangeSize: 100)
+            let old = try EulerCore.Configuration(from: 1, to: 600, algorithm: .bruteForce, mode: .direct, rangeSize: 100,
+                                                  selection: [1...300])
+            try await StoredSearch(url: url, configuration: old).run(profileName: "alt", addOns: .init()) { _ in }
+            let sidePairs = try EulerCore.Configuration(from: 1, to: 200, algorithm: .bruteForce, mode: .sidePairs, rangeSize: 100)
+            try await StoredSearch(url: url, configuration: sidePairs).run(profileName: "alt", addOns: .init()) { _ in }
+            try manipulate(url, """
+                UPDATE series SET options = replace(options, 'lowerBound=off,', '');
+                UPDATE runs SET options = replace(options, 'lowerBound=off,', '');
+                """)
+            let new = try EulerCore.Configuration(from: 1, to: 600, algorithm: .bruteForce, mode: .direct, rangeSize: 100,
+                                                  selection: [201...600])
+            try await StoredSearch(url: url, configuration: new).run(profileName: "neu", addOns: .init()) { _ in }
+            try manipulate(url, "PRAGMA user_version = 6")
+            return full
+        }
+
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let full = try await prepare(url)
+        #expect(try storedInt(url, "SELECT COUNT(*) FROM series") == 3)
+        let store = try SQLiteStore(url: url)
+        #expect(try storedInt(url, "PRAGMA user_version") == Int(SQLiteStore.schemaVersion))
+        let series = try store.series()
+        #expect(series.count == 2)
+        #expect(series.allSatisfy { $0.options.values["lowerBound"] == "off" })
+        let merged = try #require(try store.series(full.contract.series))
+        #expect(merged.edges == 600 && merged.upperEdge == 600)
+        let ranges = try store.ranges(series: full.contract.series).map(\.edges)
+        #expect(zip(ranges, ranges.dropFirst()).allSatisfy { $0.upperBound < $1.lowerBound })
+        #expect(try store.bricks(series: full.contract.series) == (try await searchAll(full).bricks.filter(\.isPrimitive)))
+        #expect(try store.runs().count == 3)
+        #expect(try store.runs().allSatisfy { $0.contract.options.values["lowerBound"] == "off" })
+        #expect(try StoredSearch(store: store, configuration: full).remaining == nil)
+
+        // Abweichende Funde in gemeinsam abgedeckten Kanten: Migration abgelehnt, Datei bleibt auf Version 6.
+        let broken = temporaryStoreURL()
+        defer { removeStore(broken) }
+        _ = try await prepare(broken)
+        try manipulate(broken, """
+            DELETE FROM findings WHERE a = 240 AND b = 117 AND c = 44
+              AND series_id = (SELECT id FROM series WHERE path = 'brute-force/direct' AND options NOT LIKE '%lowerBound%')
+            """)
+        #expect(throws: EulerCore.StoreError.self) { try SQLiteStore(url: broken) }
+        #expect(try storedInt(broken, "PRAGMA user_version") == 6)
+    }
+
     @Test("Migration 5 → 6: ältere Läufe ohne Priorität, neue Läufe mit Priorität")
     func migratesVersion5() async throws {
         let url = temporaryStoreURL()

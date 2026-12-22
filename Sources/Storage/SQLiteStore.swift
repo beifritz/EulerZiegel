@@ -29,7 +29,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     /// Kennung im Dateikopf (`PRAGMA application_id`), ASCII „EZbr“.
     static let applicationID: Int32 = 0x455A_6272
     /// Aktuelle Schemaversion (`PRAGMA user_version`).
-    static let schemaVersion: Int32 = 6
+    static let schemaVersion: Int32 = 7
 
     /// Migrationen je Ausgangsversion; Eintrag `n` hebt Version `n` auf `n + 1`.
     /// Versionen 1 und 2 (eine Datei je Reihe) werden nicht migriert, sondern neu gerechnet.
@@ -81,6 +81,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         ],
         // Task-Priorität eines Laufs; ältere Läufe bleiben ohne Angabe.
         5: ["ALTER TABLE runs ADD COLUMN priority VARCHAR(16)"],
+        // Reihen ohne Achse `lowerBound`: Datenschritt `mergeSeriesWithoutLowerBound()`.
+        6: [],
     ]
     /// Spalten der Ausführungsparameter und des Rechners in `runs` (ab Schemaversion 4).
     private static let runColumns = [
@@ -185,7 +187,79 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             }
             try transaction {
                 for statement in statements { try execute(statement) }
+                if from == 6 { try mergeSeriesWithoutLowerBound() }
                 try execute("PRAGMA user_version = \(from + 1)")
+            }
+        }
+    }
+
+    /// Schemaversion 6 → 7: Brute-Force-Reihen aus der Zeit vor der Option `lowerBound`.
+    ///
+    /// Diese Läufe rechneten ohne dynamische Unterkante, also wie `lowerBound=off`. Die Reihe
+    /// erhält diese Angabe; gibt es die Reihe mit `lowerBound=off` bereits, werden beide
+    /// zusammengeführt: Funde vereinigt, Läufe und Prüfungen umgehängt, überlappende Bereiche
+    /// am Anfang gekürzt und ganz überdeckte entfernt (Lauf und Rechenzeit bleiben am Bereich).
+    /// Suchläufe erhalten die Optionen ihrer Reihe; Core-Version und Git-Stand bleiben erhalten.
+    /// - Throws: `StoreError.inconsistent`, wenn sich die Funde beider Reihen in gemeinsam
+    ///   abgedeckten Kanten unterscheiden; die Migration wird dann zurückgenommen.
+    private func mergeSeriesWithoutLowerBound() throws {
+        let legacy = try query("SELECT id, path, options, lower_edge FROM series WHERE path LIKE 'brute-force/%'") {
+            (id: $0.int(0), path: $0.text(1), options: Self.options($0.text(2)), lowerEdge: $0.int(3))
+        }.filter { $0.options.values["lowerBound"] == nil }
+        for series in legacy {
+            var options = series.options.values
+            options["lowerBound"] = "off"
+            let text = Self.optionsText(EulerCore.Options(options))
+            // Suchläufe tragen die Optionen ihrer Reihe (`check()`).
+            try execute("UPDATE runs SET options = ? WHERE series_id = ? AND kind = 'search'", [.text(text), .int(series.id)])
+            guard let target = try scalar("SELECT id FROM series WHERE path = ? AND options = ? AND lower_edge = ?",
+                                          [.text(series.path), .text(text), .int(series.lowerEdge)]) else {
+                try execute("UPDATE series SET options = ? WHERE id = ?", [.text(text), .int(series.id)])
+                continue
+            }
+            try compareSharedFindings(series.id, target, name: "\(series.path) \(text) ab \(series.lowerEdge)")
+            try execute("INSERT OR IGNORE INTO findings (series_id, a, b, c) SELECT ?, a, b, c FROM findings WHERE series_id = ?",
+                        [.int(target), .int(series.id)])
+            try execute("DELETE FROM findings WHERE series_id = ?", [.int(series.id)])
+            let ranges = try query("""
+                SELECT start_edge, end_edge, run_id, seconds FROM ranges WHERE series_id IN (?, ?)
+                ORDER BY start_edge, end_edge DESC
+                """, [.int(series.id), .int(target)]) { row -> (start: Int, end: Int, run: String, seconds: Value) in
+                (row.int(0), row.int(1), row.text(2), row.isNull(3) ? .null : .real(row.double(3)))
+            }
+            try execute("DELETE FROM ranges WHERE series_id IN (?, ?)", [.int(series.id), .int(target)])
+            var covered: Int?
+            for range in ranges where covered.map({ range.end > $0 }) ?? true {
+                let start = covered.map { max(range.start, $0 + 1) } ?? range.start
+                try execute("INSERT INTO ranges (series_id, start_edge, end_edge, run_id, seconds) VALUES (?, ?, ?, ?, ?)",
+                            [.int(target), .int(start), .int(range.end), .text(range.run), range.seconds])
+                covered = range.end
+            }
+            try execute("UPDATE runs SET series_id = ? WHERE series_id = ?", [.int(target), .int(series.id)])
+            try execute("UPDATE checks SET series_id = ? WHERE series_id = ?", [.int(target), .int(series.id)])
+            try execute("DELETE FROM series WHERE id = ?", [.int(series.id)])
+        }
+    }
+
+    /// Vergleicht die Funde zweier Reihen in den Kanten, die beide abdecken.
+    private func compareSharedFindings(_ first: Int, _ second: Int, name: String) throws {
+        func ranges(_ id: Int) throws -> [ClosedRange<Int>] {
+            try query("SELECT start_edge, end_edge FROM ranges WHERE series_id = ?", [.int(id)]) { $0.int(0)...$0.int(1) }
+        }
+        let others = try ranges(second)
+        for range in try ranges(first) {
+            for other in others where range.overlaps(other) {
+                let shared = max(range.lowerBound, other.lowerBound)...min(range.upperBound, other.upperBound)
+                for (from, to) in [(first, second), (second, first)] {
+                    let differing = try scalar("""
+                        SELECT COUNT(*) FROM findings f WHERE f.series_id = ? AND f.a BETWEEN ? AND ? AND NOT EXISTS (
+                            SELECT 1 FROM findings g WHERE g.series_id = ? AND g.a = f.a AND g.b = f.b AND g.c = f.c)
+                        """, [.int(from), .int(shared.lowerBound), .int(shared.upperBound), .int(to)]) ?? 0
+                    guard differing == 0 else {
+                        throw EulerCore.StoreError.inconsistent(
+                            "Reihe \(name) ohne und mit lowerBound=off weicht in \(shared.lowerBound)...\(shared.upperBound) ab")
+                    }
+                }
             }
         }
     }

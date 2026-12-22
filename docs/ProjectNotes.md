@@ -50,6 +50,8 @@ Glossar „Reihe“, „Suchvertrag“, „Grundprofil“ (neu).
 3. CLI: Suchlauf auf eine bestehende Reihe mit `--continue <id|Name>` [VI]; Suchweg,
    Optionen und kleinste Kante kommen aus der Datenbank, Bereiche und
    Ausführungsparameter aus den Argumenten. zsh-Vervollständigung ergänzen.
+4. Storage: Schema 7 migriert Brute-Force-Reihen aus der Zeit vor `lowerBound` auf
+   `lowerBound=off` und führt sie mit gleichnamigen Reihen zusammen [VI].
 
 **Prüfung**
 
