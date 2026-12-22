@@ -2,6 +2,10 @@
 
 Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten.
 
+## [Unreleased]
+
+- [VI] M3 von Hand geprüft: App läuft wie geplant (Sichern, Verwerfen, Erweitern, Beenden mit Nachfrage); CLI mit `USR1`/`USR2` und ^C auch mit `--store` in Ordnung. Rückmeldungen in die Projektnotizen übernommen: Flackern der Aktivitätsanzeige bei Paketgröße 10 (GUI-Backlog), `lowerBound` standardmäßig aus, Menüsprache und „Zuletzt“ im Menü „Ablage“ (Ideen-Eingang).
+
 ## [0.21.0] - 2026-12-22
 
 - [VI] Anwendung 0.21.0 (Build 30), Core 0.16.0 (Build 21) unverändert. Meilenstein M3 „Sichern nach Abschluss“ abgeschlossen: Schema 5 nach Entwurf Paketraster, ungesicherter Scan mit Sichern (⌘S), Verwerfen, Erweitern und Nachfrage beim Beenden; Sichern übernimmt nur fehlende Bereiche. 582 Tests grün, Dauertest mit Release-CLI bestanden (400.000 Kanten, 138 Funde wie im Kontrolllauf). Offen für [VI]: Bedienung in der GUI von Hand prüfen (Sichern, Verwerfen, Erweitern, Beenden mit Nachfrage).

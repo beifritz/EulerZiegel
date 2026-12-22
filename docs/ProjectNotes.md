@@ -106,6 +106,11 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
   (Regel im Kopf des [Glossars](Glossar.md)); neue und geänderte Einträge sofort. [VI]
 - Für eine Klassifikation der Raumdiagonale eine exakte Prüfung ergänzen.
   Die angezeigte Näherung genügt dafür nicht.
+- Aktivitätsanzeige flackert bei sehr kleinen Paketen (Brute Force, Paketgröße 10,
+  10 Worker) zu Beginn des Laufs; Konsole: „onChange(of: Set<Int>) action tried to
+  update multiple times per frame“ (≈100×) und „Geometry action is cycling between
+  duplicate values“. Später andocken: `CoreActivityView` – `onChange(of:
+  snapshot.activeRanges)` → `updateSlots` und `onGeometryChange` im `ViewThatFits`. [VI]
 
 ### CLI
 
@@ -147,6 +152,9 @@ oder verwerfen.
 - 22.12.2026 [VI] Grundprofile: Der Schlüssel einer Reihe (Suchweg, Optionen, Untergrenze) wird zum Grundprofil, Ausführungsparameter (Bereiche, Worker, Paketgröße, Add-ons) kommen getrennt hinzu; weniger Profile, Suchweg austauschbar. Offen: `minEdge` steht heute unter `run`.
 - 22.12.2026 [VI] Zeitbudget: Suchlauf bis `EulerCore.maximumEdge` mit vorgegebener Laufzeit (CLI und GUI); nach Ablauf wie Stop beenden, das Gesicherte zeigt, wie weit er kam, und lässt sich fortsetzen.
 - 22.12.2026 [VI] Hilfe und Übersetzung aus README und Glossar speisen (String Catalog, Hilfe im Menü); kein eigener Schritt, nebenbei im Auge behalten: neue Oberflächentexte glossartreu und lokalisierbar halten.
+- 22.12.2026 [VI] Brute-Force-Option `lowerBound` standardmäßig aus; Achtung: der Standard gehört zum Suchvertrag, bestehende Reihen behalten ihren Wert.
+- 22.12.2026 [VI] Menüsprache gemischt („File“, „Edit“, „Help“ neben „Lauf“), weil die Entwicklungssprache `en` ist; mit der Mehrsprachigkeit klären.
+- 22.12.2026 [VI] Menü „Ablage“: zuletzt genutzte Ablagen öffnen, wie „Zuletzt“ in der Seitenleiste.
 
 ## Zurückgestellt
 
