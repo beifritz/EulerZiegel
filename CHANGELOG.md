@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Glossar: „Kantengrenze (engl. *maximum edge*)“ für `EulerCore.maximumEdge` ergänzt.
 - [VI] Glossar: Einträge nennen künftig den englischen Fachbegriff neben dem deutschen; beide gelten im Gespräch gleichwertig, die Oberfläche bleibt deutsch, der Code englisch. Vorbereitung für Mehrsprachigkeit, Nachtrag der bestehenden Einträge im GUI-Backlog.
 - [VI] Entwurf Paketraster entschieden: F1 freie Bereichsgrenzen, angrenzende Stücke desselben Laufs vereinigt, Funde an Reihe und a; F2 Bedienraster ab 1; F3 Suchlauf schneidet auf Lücken zu, Prüfergebnisse werden immer angehängt; F4 andere `minEdge` bleibt eigene Reihe; F5 ungesicherter Lauf hält berechnete Aussagen. Neu F6: Reihe eindeutig über `UNIQUE (path, options, lower_edge)`, Name abgeleitet. M3 beginnt mit der Schemaänderung; Glossar um „Aussage“ und „Bestätigt“ ergänzt.
 - [CA] Entwurf `docs/Entwuerfe/Paketraster.md`: Aussagen des Core und ihre Gültigkeit in der Ablage (berechnet, gesichert, bestätigt). Bestandsaufnahme, Eigenschaften „Aussagen sind in a teilbar und in `minEdge` einschränkbar“ und Fragen F1–F5 mit Empfehlungen; Entscheidung durch [VI] steht aus.
