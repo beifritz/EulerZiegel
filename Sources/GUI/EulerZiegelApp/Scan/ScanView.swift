@@ -12,12 +12,10 @@ struct ScanView: View {
     @Binding var mode: ScanMode
     @Binding var layout: ScanPaneLayout
 
-    private var request: CheckRequest? {
-        if viewModel.isScanning { return nil }
-        return mode == .check || storeViewModel.check?.viewModel.isRunning == true ? storeViewModel.check : nil
-    }
-    private var locked: Bool { viewModel.isScanning || storeViewModel.isSaving || viewModel.calibration.isMeasuring }
-    private var running: Bool { request?.viewModel.isRunning ?? viewModel.isScanning }
+    private var target: RunTarget { RunTarget(scan: viewModel, storage: storeViewModel, mode: mode) }
+    private var request: CheckRequest? { target.request }
+    private var locked: Bool { target.locked }
+    private var running: Bool { target.running }
 
     private var modeSelection: Binding<ScanMode> {
         Binding(get: { running ? (request == nil ? .scan : .check) : mode }, set: { target in
@@ -151,18 +149,15 @@ struct ScanView: View {
             .buttonStyle(.plain)
             .accessibilityValue(layout.isOpen(pane) ? Text("Ausgeklappt") : Text("Eingeklappt"))
             if pane == .core && !viewModel.calibration.isMeasuring {
+                let target = target
                 let check = request?.viewModel
-                let control = check == nil ? viewModel.control : check?.control
                 TimelineView(.animation(minimumInterval: 0.1, paused: !running)) { _ in
                     RunControls(
-                        checking: check != nil, state: running ? control?.state ?? .ended : nil,
+                        checking: check != nil, state: target.state,
                         elapsed: check == nil ? (running || !viewModel.resultDescription.isEmpty ? viewModel.elapsed : nil)
                             : check?.displayedElapsed,
-                        canStart: !locked && !storeViewModel.isLoading &&
-                            (mode != .check || check?.plan?.configuration != nil),
-                        start: { mode.start(scan: viewModel, storage: storeViewModel) },
-                        pause: { control?.pause() }, resume: { control?.resume() },
-                        stop: { if let check { check.stop() } else { viewModel.stop() } }
+                        canStart: target.canStart,
+                        start: target.start, pause: target.pause, resume: target.resume, stop: target.stop
                     )
                 }
                 .layoutPriority(1)
@@ -244,6 +239,50 @@ struct ScanView: View {
 }
 
 /// Laufsteuerung neben der separaten Schaltfläche zum Aufklappen des Cockpits.
+/// Laufzustand und Laufaktionen eines Fensters für Kopfzeile und Menü „Lauf“.
+///
+/// Ein laufender Prüflauf hat Vorrang vor dem gewählten Modus, damit jedes Fenster
+/// dieselbe Arbeit steuert.
+@MainActor
+struct RunTarget {
+    let scan: ScanViewModel
+    let storage: StoreViewModel
+    let mode: ScanMode
+
+    /// Angezeigte Prüfung; nil im Scanmodus.
+    var request: CheckRequest? {
+        if scan.isScanning { return nil }
+        return mode == .check || storage.check?.viewModel.isRunning == true ? storage.check : nil
+    }
+    /// Sperrt Eingaben, solange ein Scan, eine Messung oder das Speichern läuft.
+    var locked: Bool { scan.isScanning || storage.isSaving || scan.calibration.isMeasuring }
+    var running: Bool { request?.viewModel.isRunning ?? scan.isScanning }
+    var canStart: Bool {
+        !locked && !storage.isLoading && (mode != .check || request?.viewModel.plan?.configuration != nil)
+    }
+    /// Zustand der Pausensteuerung; nil ohne laufende Arbeit.
+    var state: EulerCore.RunControl.State? { running ? control?.state ?? .ended : nil }
+
+    private var control: EulerCore.RunControl? {
+        if let check = request?.viewModel { return check.control }
+        return scan.control
+    }
+
+    func start() { mode.start(scan: scan, storage: storage) }
+    func pause() { control?.pause() }
+    func resume() { control?.resume() }
+
+    /// Pausiert einen laufenden Lauf, sonst setzt sie ihn fort. Der Zustand wird beim
+    /// Aufruf gelesen, weil `RunControl` nicht beobachtbar ist.
+    func togglePause() {
+        if control?.state == .running { pause() } else { resume() }
+    }
+
+    func stop() {
+        if let check = request?.viewModel { check.stop() } else { scan.stop() }
+    }
+}
+
 private struct RunControls: View {
     let checking: Bool
     let state: EulerCore.RunControl.State?

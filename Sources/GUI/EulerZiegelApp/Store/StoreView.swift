@@ -25,11 +25,42 @@ struct StoreView<Content: View>: View {
     }
 }
 
+/// Dialoge zum Öffnen und Anlegen einer Ablage für Seitenleiste und Menü „Ablage“.
+@MainActor
+enum StorePanels {
+    private static let databaseType = UTType(filenameExtension: "sqlite") ?? .database
+
+    /// Fragt nach einer vorhandenen Datenbank und öffnet sie.
+    static func open(_ viewModel: StoreViewModel) {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [databaseType]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        Task {
+            let access = url.startAccessingSecurityScopedResource()
+            defer { if access { url.stopAccessingSecurityScopedResource() } }
+            // Das Modell stellt den Fehler für den Dialog bereit.
+            try? await viewModel.open(url: url)
+        }
+    }
+
+    /// Fragt nach Ort und Namen einer neuen Datenbank und legt sie an.
+    static func create(_ viewModel: StoreViewModel) {
+        let panel = NSSavePanel()
+        panel.title = String(localized: "Neue Datenbank")
+        panel.nameFieldStringValue = "EulerZiegel.sqlite"
+        panel.allowedContentTypes = [databaseType]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        Task {
+            // Der gemeinsame Fehlerdialog zeigt auch Fehler beim Anlegen.
+            try? await viewModel.create(url: url)
+        }
+    }
+}
+
 /// Gemeinsame Datenbankverwaltung am Fuß der Seitenleiste.
 struct StoreControls: View {
     @Bindable var viewModel: StoreViewModel
-    @State private var isImporting = false
-    private let databaseType = UTType(filenameExtension: "sqlite") ?? .database
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -53,27 +84,14 @@ struct StoreControls: View {
                     .help(last.path)
                 }
             }
-            Button("Öffnen…", systemImage: "folder") { isImporting = true }
-            Button("Neu…", systemImage: "plus") { createDatabase() }
+            Button("Öffnen…", systemImage: "folder") { StorePanels.open(viewModel) }
+            Button("Neu…", systemImage: "plus") { StorePanels.create(viewModel) }
             Button("Schließen", systemImage: "eject") { viewModel.close() }
                 .disabled(viewModel.store == nil)
         }
         .buttonStyle(.borderless)
         .padding()
         .disabled(viewModel.isLoading || viewModel.isSaving)
-        .fileImporter(isPresented: $isImporting, allowedContentTypes: [databaseType]) { result in
-            switch result {
-            case .success(let url):
-                Task {
-                    let access = url.startAccessingSecurityScopedResource()
-                    defer { if access { url.stopAccessingSecurityScopedResource() } }
-                    // Das Modell stellt den Fehler für den Dialog bereit.
-                    try? await viewModel.open(url: url)
-                }
-            case .failure(let error):
-                viewModel.errorMessage = error.localizedDescription
-            }
-        }
         .alert("Ablagefehler", isPresented: Binding(
             get: { viewModel.errorMessage != nil },
             set: { if !$0 { viewModel.errorMessage = nil } }
@@ -81,18 +99,6 @@ struct StoreControls: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(viewModel.errorMessage ?? "")
-        }
-    }
-
-    private func createDatabase() {
-        let panel = NSSavePanel()
-        panel.title = String(localized: "Neue Datenbank")
-        panel.nameFieldStringValue = "EulerZiegel.sqlite"
-        panel.allowedContentTypes = [databaseType]
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        Task {
-            // Der gemeinsame Fehlerdialog zeigt auch Fehler beim Anlegen.
-            try? await viewModel.create(url: url)
         }
     }
 }

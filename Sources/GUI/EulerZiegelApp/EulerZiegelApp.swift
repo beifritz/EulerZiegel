@@ -11,6 +11,58 @@ struct EulerZiegelApp: App {
         WindowGroup {
             AppNavigationView(viewModel: viewModel, storeViewModel: storeViewModel)
         }
+        .commands { AppCommands() }
+    }
+}
+
+/// Befehle des aktiven Fensters für die Menüleiste.
+struct WindowCommands {
+    let run: RunTarget
+    /// Wechselt im Fenster zur Scanansicht, damit ein gestarteter Lauf sichtbar ist.
+    let showScan: () -> Void
+}
+
+extension FocusedValues {
+    @Entry var windowCommands: WindowCommands?
+}
+
+/// Menüleiste: Ablagebefehle im Menü „Ablage“ des Systems, Laufsteuerung im Menü „Lauf“.
+///
+/// Die Befehle wirken auf das aktive Fenster, weil Modus und Auswahl je Fenster gelten.
+struct AppCommands: Commands {
+    @FocusedValue(\.windowCommands) private var window
+
+    var body: some Commands {
+        CommandGroup(after: .newItem) {
+            let storage = window?.run.storage
+            let blocked = storage == nil || storage?.isLoading == true || storage?.isSaving == true
+                || window?.run.scan.calibration.isMeasuring == true
+            Divider()
+            Button("Neue Ablage…") { storage.map(StorePanels.create) }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
+                .disabled(blocked)
+            Button("Ablage öffnen…") { storage.map(StorePanels.open) }
+                .keyboardShortcut("o")
+                .disabled(blocked)
+            Button("Ablage schließen") { storage?.close() }
+                .disabled(blocked || storage?.store == nil)
+        }
+        CommandMenu("Lauf") {
+            let run = window?.run
+            let running = run?.running == true
+            Button(run?.request == nil ? "Scan starten" : "Prüfung starten") {
+                window?.showScan()
+                run?.start()
+            }
+            .keyboardShortcut("r")
+            .disabled(running || run?.canStart != true)
+            Button("Pause/Fortsetzen") { run?.togglePause() }
+                .keyboardShortcut("p", modifiers: [.command, .option])
+                .disabled(!running)
+            Button("Stop") { run?.stop() }
+                .keyboardShortcut(".")
+                .disabled(!running)
+        }
     }
 }
 
@@ -111,6 +163,10 @@ private struct AppNavigationView: View {
         .onChange(of: storeViewModel.check == nil) {
             if storeViewModel.check == nil { mode = .scan }
         }
+        .focusedSceneValue(\.windowCommands, WindowCommands(
+            run: RunTarget(scan: viewModel, storage: storeViewModel, mode: mode),
+            showScan: { selection = .scan }
+        ))
         .frame(minWidth: 960, idealWidth: 1320, minHeight: 620, idealHeight: 960)
     }
 }

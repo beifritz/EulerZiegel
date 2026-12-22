@@ -125,7 +125,9 @@ nur ein Scan oder eine Prüfung. Jedes Fenster kann ihn pausieren oder stoppen,
 
 **Laufsteuerung.** Die Kopfzeile „Core“ enthält Scan oder Prüfen, Pause,
 Fortsetzen und Stop sowie die aktive Laufzeit. Sie bleibt auch eingeklappt
-sichtbar. „Pause“ vergibt keine neuen Pakete mehr. Bereits vergebene Pakete
+sichtbar. Das Menü „Lauf“ enthält dieselben Befehle für das aktive Fenster:
+„Scan starten“ bzw. „Prüfung starten“ (⌘R, wechselt zur Scan-Ansicht),
+„Pause/Fortsetzen“ (⌥⌘P) und „Stop“ (⌘.). „Pause“ vergibt keine neuen Pakete mehr. Bereits vergebene Pakete
 laufen aus, dann erscheint „Pausiert“ und die Uhr hält an. Pausen zählen nicht
 zur Laufzeit und gelten nur in der laufenden App. „Stop“ bricht kooperativ ab.
 Angezeigte Ziegel bleiben als unvollständiges Ergebnis erhalten, ein teilweise
@@ -158,7 +160,9 @@ Ein gewählter Ziegel zeigt rechts Kantenverhältnisse, Volumen und genäherte D
 
 **Ablage.** Unten in der Seitenleiste zeigt „Ablage“ die geöffnete Datei.
 „Öffnen…“, „Neu…“ und „Schließen“ wählen, erzeugen oder schließen eine
-`.sqlite`-Datei, „Zuletzt“ öffnet die zuletzt genutzte erneut. Unter „Lauf“
+`.sqlite`-Datei, „Zuletzt“ öffnet die zuletzt genutzte erneut. Dieselben Befehle
+stehen im Menü „Ablage“ als „Neue Ablage…“ (⇧⌘N), „Ablage öffnen…“ (⌘O) und
+„Ablage schließen“. Unter „Lauf“
 schaltet „In Ablage speichern“ die Ablage für den nächsten Scan ein; der Schalter
 gehört nicht zum Profil und ist nach dem Laden eines Profils aus. Mit Ablage
 rechnet der Scan nur die fehlenden Bereiche der Reihe, „Stop“ erhält die schon
