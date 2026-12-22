@@ -93,7 +93,7 @@ private func storedChecks(_ url: URL, series: String) throws -> [CheckRecord] {
 
 @Suite("Prüfläufe gegen den Bestand", .timeLimit(.minutes(1)))
 struct StoredCheckTests {
-    /// Legt Euklid-Seitenpaare bis `upper` in Bereichen zu 100 ab.
+    /// Legt Euklid-Seitenpaare bis `upper` mit Paketgröße 100 ab; der Lauf ergibt einen Bereich.
     private func storeEuclid(_ url: URL, to upper: Edge) async throws -> String {
         let configuration = try EulerCore.Configuration(from: 1, to: upper, algorithm: .euclid, rangeSize: 100)
         try await StoredSearch(url: url, configuration: configuration).run(profileName: "Bestand", addOns: .init()) { _ in }
@@ -131,7 +131,7 @@ struct StoredCheckTests {
         #expect(try storedChecks(url, series: series).isEmpty)
     }
 
-    @Test("Große abgelegte Bereiche werden in Batches des Prüfers zerlegt und je Bereich verglichen",
+    @Test("Prüfpakete folgen der Paketgröße des Prüfers, unabhängig von den abgelegten Bereichen",
           arguments: [1, 4])
     func batchesWithinStoredRanges(workers: Int) async throws {
         let url = temporaryStoreURL()
@@ -143,22 +143,23 @@ struct StoredCheckTests {
 
         let gauss = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .gaussian, workers: workers, rangeSize: 30)
         let check = try StoredCheck(store: SQLiteStore(url: url), reference: series, checker: gauss)
-        #expect(check.ranges == [1...500, 501...1_000] && check.partiallyCovered.isEmpty)
+        #expect(check.ranges == [1...1_000] && check.packageCount == 34)
         #expect(check.configuration?.rangeSize == 30 && check.configuration?.workers == workers)
         var results: [EulerCore.Check] = []
         try await check.run(profileName: "Prüfung", addOns: .init()) { results.append($0) }
         results.sort { $0.edges.lowerBound < $1.edges.lowerBound }
-        #expect(results.map(\.edges) == [1...500, 501...1_000])
-        #expect(results.map(\.isMatch) == [false, true])
-        #expect(results[0].missing == [try brick(240, 117, 44)] && results[0].extra.isEmpty)
+        #expect(results.map(\.edges) == (0..<34).map { $0 * 30 + 1...min(1_000, $0 * 30 + 30) })
+        let mismatches = results.filter { !$0.isMatch }
+        #expect(mismatches.map(\.edges) == [211...240])
+        #expect(mismatches.first?.missing == [try brick(240, 117, 44)] && mismatches.first?.extra.isEmpty == true)
         #expect(results.map(\.stored).reduce(0, +) == 4)
-        #expect(try storedChecks(url, series: series).map(\.edges).sorted { $0.lowerBound < $1.lowerBound } == [1...500, 501...1_000])
+        #expect(try storedChecks(url, series: series).count == 34)
         let run = try #require(try SQLiteStore(url: url).runs().first { $0.checkedSeries == series })
-        #expect(run.execution?.rangeSize == 30 && run.execution?.selection == [1...500, 501...1_000])
+        #expect(run.execution?.rangeSize == 30 && run.execution?.selection == [1...1_000])
     }
 
-    @Test("Nur teilweise in der Einschränkung liegende Bereiche werden gemeldet und nicht geprüft")
-    func partiallyCovered() async throws {
+    @Test("Die Einschränkung schneidet die abgelegten Bereiche zu")
+    func restricted() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
         let stored = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 500)
@@ -166,32 +167,32 @@ struct StoredCheckTests {
         let gauss = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .gaussian)
         let check = try StoredCheck(store: SQLiteStore(url: url), reference: stored.contract.series,
                                     checker: gauss, within: [1...700])
-        #expect(check.ranges == [1...500] && check.partiallyCovered == [501...1_000])
+        #expect(check.ranges == [1...700] && check.edgeCount == 700)
         let outside = try StoredCheck(store: SQLiteStore(url: url), reference: stored.contract.series,
                                       checker: gauss, within: [2_000...3_000])
-        #expect(outside.configuration == nil && outside.partiallyCovered.isEmpty)
+        #expect(outside.configuration == nil && outside.ranges.isEmpty)
     }
 
-    @Test("Unabhängige Verfahren bestätigen den Bestand; bestandene Bereiche werden nicht erneut geprüft")
+    @Test("Unabhängige Verfahren bestätigen den Bestand; bestandene Kanten werden nicht erneut geprüft")
     func matches() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
         let series = try await storeEuclid(url, to: 1_000)
 
-        let direct = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .bruteForce, mode: .direct)
+        let direct = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .bruteForce, mode: .direct, rangeSize: 100)
         let directChecks = try await check(url, "1", direct, within: [1...700])
         #expect(directChecks.map(\.edges) == (0..<7).map { $0 * 100 + 1...$0 * 100 + 100 })
         #expect(directChecks.allSatisfy { $0.isMatch })
         let partial = try #require(try SQLiteStore(url: url).series().first)
-        #expect(partial.uncheckedRanges == 3 && partial.checkedRanges == 7)
-        #expect(partial.checkCount == 7 && partial.checksPerRange == 0...1)
+        #expect(partial.uncheckedEdges == 300 && partial.checkedEdges == 700)
+        #expect(partial.checkCount == 7 && partial.checksPerEdge == 0...1)
 
-        let gauss = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .gaussian, mode: .sidePairs)
+        let gauss = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .gaussian, mode: .sidePairs, rangeSize: 100)
         let gaussChecks = try await check(url, series, gauss)
         #expect(gaussChecks.count == 10 && gaussChecks.allSatisfy { $0.isMatch })
         #expect(gaussChecks.map(\.stored).reduce(0, +) == 5)
 
-        // Dasselbe Verfahren prüft nichts erneut; das andere nur die restlichen Bereiche.
+        // Dasselbe Verfahren prüft nichts erneut; das andere nur die restlichen Kanten.
         #expect(try StoredCheck(store: SQLiteStore(url: url), reference: series, checker: gauss).configuration == nil)
         #expect(try await check(url, series, direct, within: [1...1_000]).map(\.edges) == [701...800, 801...900, 901...1_000])
 
@@ -203,7 +204,7 @@ struct StoredCheckTests {
         let runs = try store.runs()
         #expect(runs.filter { $0.checkedSeries == series }.count == 4)
         #expect(runs.allSatisfy { $0.status == .finished })
-        #expect(try store.series().first?.checkedRanges == 15)
+        #expect(try store.series().first?.checkedEdges == 1_500)
         #expect(try storedChecks(url, series: series).count == 25)
     }
 
@@ -213,28 +214,28 @@ struct StoredCheckTests {
         defer { removeStore(url) }
         let name = try await storeEuclid(url, to: 300)
         let store = try SQLiteStore(url: url)
-        let euclid = try EulerCore.Configuration(from: 1, to: 300, algorithm: .euclid)
-        let gauss = try EulerCore.Configuration(from: 1, to: 300, algorithm: .gaussian)
+        let euclid = try EulerCore.Configuration(from: 1, to: 300, algorithm: .euclid, rangeSize: 100)
+        let gauss = try EulerCore.Configuration(from: 1, to: 300, algorithm: .gaussian, rangeSize: 100)
         _ = try await check(url, name, euclid)
-        #expect(try store.series().first?.selfCheckedRanges == 3)
+        #expect(try store.series().first?.selfCheckedEdges == 300)
         _ = try await check(url, name, gauss)
-        #expect(try store.series().first?.independentRanges == 3)
+        #expect(try store.series().first?.independentEdges == 300)
         try manipulate(url, "DELETE FROM findings WHERE a = 240")
         let repeatPlan = try StoredCheck(store: store, reference: name, checker: gauss, recheck: true)
         try await repeatPlan.run(profileName: "Wiederholung", addOns: .init()) { _ in }
         let row = try #require(try store.series().first)
-        #expect(row.checkedRanges == 2 && row.mismatchedRanges == 1)
-        #expect(row.uncheckedRanges == 0 && row.checkCount == 9)
-        #expect(row.checksPerRange == 3...3)
+        #expect(row.checkedEdges == 200 && row.mismatchedEdges == 100)
+        #expect(row.uncheckedEdges == 0 && row.checkCount == 9)
+        #expect(row.checksPerEdge == 3...3)
         #expect(try store.uncheckedRanges(series: name, checker: gauss.contract) == [201...300])
         #expect(try store.uncheckedRanges(series: name, checker: euclid.contract).isEmpty)
         try manipulate(url, "INSERT INTO findings SELECT id, 240, 117, 44 FROM series")
         #expect(try await check(url, name, gauss).map(\.edges) == [201...300])
-        #expect(try store.series().first?.independentRanges == 3)
+        #expect(try store.series().first?.independentEdges == 300)
         #expect(try storedInt(url, "SELECT COUNT(*) FROM checks") == 10)
         let corrected = try #require(try store.series().first)
-        #expect(corrected.checkCount == 10 && corrected.checksPerRange == 3...4)
-        #expect(corrected.uncheckedRanges == 0 && corrected.mismatchedRanges == 0)
+        #expect(corrected.checkCount == 10 && corrected.checksPerEdge == 3...4)
+        #expect(corrected.uncheckedEdges == 0 && corrected.mismatchedEdges == 0)
     }
 
     @Test("Fehlender Fund im Bestand wird als Abweichung mit dem Ziegel abgelegt")
@@ -244,7 +245,7 @@ struct StoredCheckTests {
         let series = try await storeEuclid(url, to: 1_000)
         try manipulate(url, "DELETE FROM findings WHERE a = 240")
 
-        let gauss = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .gaussian, mode: .direct)
+        let gauss = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .gaussian, mode: .direct, rangeSize: 100)
         let results = try await check(url, series, gauss)
         let expected = try brick(240, 117, 44)
         #expect(results.filter { !$0.isMatch }.map(\.edges) == [201...300])
@@ -259,7 +260,7 @@ struct StoredCheckTests {
             #expect(row.missingCount == result.missing.count && row.missing == result.missing)
             #expect(row.extraCount == result.extra.count && row.extra == result.extra)
         }
-        // Der abweichende Bereich bleibt ungeprüft und wird beim nächsten Lauf erneut verglichen.
+        // Das abweichende Prüfpaket bleibt ungeprüft und wird beim nächsten Lauf erneut verglichen.
         #expect(try await check(url, series, gauss).map(\.edges) == [201...300])
     }
 
@@ -293,13 +294,13 @@ struct StoredCheckTests {
         let series = try await storeEuclid(url, to: 300)
         let same = try StoredCheck(store: SQLiteStore(url: url), reference: series,
                                    checker: EulerCore.Configuration(from: 1, to: 300, algorithm: .euclid))
-        #expect(same.isSelfCheck && same.ranges.count == 3)
+        #expect(same.isSelfCheck && same.ranges == [1...300])
         let other = try StoredCheck(store: SQLiteStore(url: url), reference: series,
                                     checker: EulerCore.Configuration(from: 1, to: 300, algorithm: .gaussian))
         #expect(!other.isSelfCheck)
     }
 
-    @Test("Unbekannte Reihe, abweichende Untergrenze und fremder Bereich werden abgelehnt")
+    @Test("Unbekannte Reihe, abweichende Untergrenze und Prüfung außerhalb der Abdeckung werden abgelehnt")
     func rejects() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
@@ -314,19 +315,19 @@ struct StoredCheckTests {
         let run = SearchRun(profileName: "Prüfung", contract: checker.contract, checkedSeries: series)
         try store.begin(run)
         #expect(throws: EulerCore.StoreError.self) {
-            try store.record(EulerCore.Check(edges: 1...150, stored: [], found: []), run: run.id, elapsed: .zero)
+            try store.record(EulerCore.Check(edges: 251...350, stored: [], found: []), run: run.id, elapsed: .zero)
         }
         #expect(throws: EulerCore.StoreError.self) {
             try store.begin(SearchRun(profileName: "x", contract: checker.contract, checkedSeries: "unbekannt"))
         }
     }
 
-    @Test("Abbruch: Lauf cancelled, geprüfte Bereiche bleiben, Fortsetzung prüft den Rest")
+    @Test("Abbruch: Lauf cancelled, geprüfte Pakete bleiben, Fortsetzung prüft den Rest")
     func cancellation() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
         let series = try await storeEuclid(url, to: 1_000)
-        let gauss = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .gaussian, workers: 1)
+        let gauss = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .gaussian, workers: 1, rangeSize: 100)
         let stored = try StoredCheck(store: SQLiteStore(url: url), reference: series, checker: gauss)
         var count = 0
         await #expect(throws: CancellationError.self) {
@@ -355,13 +356,13 @@ struct StoredCheckTests {
                 #expect(try StoredCheck(store: store, reference: series, checker: checker).configuration == nil)
             }
             let stored = try StoredCheck(store: store, reference: series, checker: checker, recheck: true)
-            #expect(stored.ranges.count == 5 && stored.isSelfCheck)
+            #expect(stored.ranges == [1...500] && stored.isSelfCheck)
             runs.append(try #require(try await stored.run(profileName: "Messung", addOns: .init()) { #expect($0.isMatch) }))
         }
         #expect(runs.map { $0.execution?.workers } == [1, 2])
-        // Die Paketgröße ist die des Prüfers (Standard), nicht die der abgelegten Bereiche.
+        // Die Paketgröße ist die des Prüfers (Standard), nicht die des Bestands: ein Prüfpaket je Lauf.
         #expect(runs.map { $0.execution?.rangeSize } == [EulerCore.Configuration.defaultRangeSize, EulerCore.Configuration.defaultRangeSize])
-        #expect(try runs.map { try store.rangeTimes(run: $0.id)?.count } == [5, 5])
+        #expect(try runs.map { try store.rangeTimes(run: $0.id)?.count } == [1, 1])
     }
 
     @Test("CLI: --check mit id oder Name, --series; Obergrenze nur ausdrücklich")

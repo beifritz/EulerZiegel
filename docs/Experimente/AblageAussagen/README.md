@@ -25,6 +25,7 @@ sqlite3 -readonly Daten/dev.sqlite ".backup /tmp/ez-migration/kopie.sqlite"
 
 - Tests der Ablage und Prüfläufe grün, Migrationstest 4 → 5.
 - Kopie der Dev-Ablage migriert ohne Verlust, `PRAGMA foreign_key_check` leer.
+- Paketgröße 1 und 10.000 ergeben dieselben Bereiche und Funde (`packageSizeLeavesNoTrace`).
 - [Dauertest](../Dauerlauf/README.md) besteht.
 
 ## Ergebnisse
@@ -34,3 +35,14 @@ sqlite3 -readonly Daten/dev.sqlite ".backup /tmp/ez-migration/kopie.sqlite"
 Alle Zahlen unverändert, keine verwaisten Verweise. Reihe 10
 (`brute-force/side-pairs … ab 1`) hat 75.832 Bereiche für 75.838 Kanten, das Beispiel
 für Schritt 2.
+
+22.12.2026, Schritte 2 und 3: Vereinigen beim Ablegen und in der Migration, Prüfpakete
+des Prüfers, Prüfstand in Kanten. Frische Kopie der Dev-Ablage migriert in 0,6 s auf
+36 Bereiche (vorher 83.929) mit denselben 4.138.258.935 Kanten, 13.998 Funden und
+4.000 Prüfungen; `foreign_key_check` leer. Alle 575 Tests grün, Dauertest (Release-CLI)
+bestanden: Pause bei 60.000 Kanten, Abbrüche bei 188.000 und 260.000, am Ende 400.000
+Kanten und 138 Funde wie im Kontrolllauf.
+
+Offen: Die GUI-Prüfauswahl zählt weiter nach Bereichsnummer. Seit dem Vereinigen ergibt
+ein Lauf meist nur einen Bereich, die Auswahl wird grob. Vorschlag [CA]: Auswahl in
+Kanten wie beim Scan (`EdgeRangeEditor` ohne `storedRanges`).

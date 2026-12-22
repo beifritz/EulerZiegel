@@ -32,11 +32,11 @@ struct WriteBufferTests {
         try #require(condition())
     }
 
-    @Test("Teilstücke vereinigen sich nur innerhalb ihres Pakets")
-    func joinWithinPackages() throws {
+    @Test("Angrenzende Teilstücke vereinigen sich über Paketgrenzen, Lücken trennen")
+    func joinAdjacent() throws {
         let config = try EulerCore.Configuration(from: 1, to: 300, rangeSize: 100)
-        let parts = [101...150, 1...40, 151...200, 41...100, 201...210].map { batch($0, config) }
-        #expect(StoredSearch.joinedWithinPackages(parts, of: config).map(\.edges) == [1...100, 101...200, 201...210])
+        let parts = [101...150, 1...40, 151...200, 41...100, 201...210, 250...260].map { batch($0, config) }
+        #expect(StoredSearch.joinedAdjacent(parts).map(\.edges) == [1...210, 250...260])
         #expect(config.package(containing: 150) == 101...200)
         #expect(config.package(containing: 300) == 201...300 && config.package(containing: 301) == nil)
         let selected = try EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 100, selection: [5...250, 400...420])
@@ -124,10 +124,12 @@ struct WriteBufferTests {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
         let config = try EulerCore.Configuration(from: 1, to: 1_000, workers: 1, rangeSize: 100)
-        // Das Öffnen legt das Schema an; danach lehnt ein Trigger die obere Hälfte ab.
+        // Das Öffnen legt das Schema an; danach lehnen Trigger die obere Hälfte ab, auch beim Vereinigen.
         let search = try StoredSearch(url: url, configuration: config)
         try manipulate(url, """
-            CREATE TRIGGER reject_upper BEFORE INSERT ON ranges WHEN NEW.start_edge >= 501
+            CREATE TRIGGER reject_upper BEFORE INSERT ON ranges WHEN NEW.end_edge >= 501
+            BEGIN SELECT RAISE(ABORT, 'Schreibfehler'); END;
+            CREATE TRIGGER reject_joined BEFORE UPDATE ON ranges WHEN NEW.end_edge >= 501
             BEGIN SELECT RAISE(ABORT, 'Schreibfehler'); END;
             """)
         let log = SavedLog()
@@ -138,7 +140,7 @@ struct WriteBufferTests {
         #expect(log.all == [1...100, 101...200, 201...300, 301...400, 401...500])
         let store = try SQLiteStore(url: url)
         #expect(try store.runs().last?.status == .failed)
-        try manipulate(url, "DROP TRIGGER reject_upper;")
+        try manipulate(url, "DROP TRIGGER reject_upper; DROP TRIGGER reject_joined;")
         let retry = try StoredSearch(url: url, configuration: config)
         #expect(retry.missing == [501...1_000])
         try await retry.run(profileName: "Rest", addOns: .init()) { _ in }

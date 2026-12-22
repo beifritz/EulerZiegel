@@ -10,10 +10,12 @@ import SQLite3
 ///   z. B. `euclid/side-pairs generator=mn ab 1`, wird daraus abgeleitet (`nameSQL`).
 /// - `runs`: Such- und Prüfläufe mit Vertrag, Git-Stand, Start, Dauer, Status, Ausführungsparametern
 ///   (Worker, Bereichsgröße, Auswahl, Add-ons) sowie Build und Rechner; NULL bei älteren Läufen.
-/// - `ranges`: abgeschlossene Bereiche größter Kanten je Reihe mit Rechenzeit (`seconds`, NULL bei älteren).
+/// - `ranges`: abgeschlossene Bereiche größter Kanten je Reihe mit Rechenzeit (`seconds`, NULL bei älteren);
+///   angrenzende Bereiche desselben Laufs werden beim Ablegen vereinigt (ab Schemaversion 5).
 /// - `bricks`: primitive Ziegel, kanonisch `a > b > c`, jeder genau einmal.
 /// - `findings`: welche Reihe welchen Ziegel gefunden hat; der Bereich folgt aus der größten Kante `a`.
-/// - `checks`, `check_differences`: Prüfergebnisse je Bereich mit Rechenzeit und abweichende Ziegel.
+/// - `checks`, `check_differences`: Prüfergebnisse je Prüfpaket mit Rechenzeit und abweichende Ziegel;
+///   ein Prüfpaket liegt in der Abdeckung, seine Grenzen wählt der Prüflauf.
 ///
 /// Jeder Bereich bzw. Prüfbereich wird in einer Transaktion geschrieben; im WAL-Modus
 /// können andere Programme (z. B. ein Datenbankbetrachter) während eines Laufs lesen.
@@ -38,6 +40,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         ],
         // Reihe eindeutig über ihre Spalten, Funde ohne Bereichsanfang, Prüfungen ohne festen
         // Verweis auf einen Bereich. SQLite kann Schlüssel nicht ändern: Tabellen neu anlegen.
+        // Danach angrenzende Bereiche desselben Laufs vereinigen.
         4: [
             seriesTable.replacingOccurrences(of: "CREATE TABLE series", with: "CREATE TABLE series_new"),
             "INSERT INTO series_new (id, path, options, lower_edge) SELECT id, path, options, lower_edge FROM series",
@@ -56,6 +59,25 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             "ALTER TABLE checks_new RENAME TO checks",
             "CREATE INDEX findings_brick ON findings(a, b, c)",
             "CREATE INDEX checks_series ON checks(series_id, start_edge)",
+            // Angrenzende Bereiche desselben Laufs vereinigen (verlustfrei, Rechenzeiten addiert).
+            """
+            CREATE TEMP TABLE ranges_joined AS
+            WITH marked AS (
+                SELECT *, CASE WHEN start_edge = LAG(end_edge) OVER w + 1 AND run_id = LAG(run_id) OVER w
+                               THEN 0 ELSE 1 END AS starts
+                FROM ranges WINDOW w AS (PARTITION BY series_id ORDER BY start_edge)
+            ), grouped AS (
+                SELECT *, SUM(starts) OVER (PARTITION BY series_id ORDER BY start_edge) AS piece FROM marked
+            )
+            SELECT series_id, MIN(start_edge) AS start_edge, MAX(end_edge) AS end_edge, run_id, SUM(seconds) AS seconds
+            FROM grouped GROUP BY series_id, piece
+            """,
+            "DELETE FROM ranges",
+            """
+            INSERT INTO ranges (series_id, start_edge, end_edge, run_id, seconds)
+            SELECT series_id, start_edge, end_edge, run_id, seconds FROM temp.ranges_joined
+            """,
+            "DROP TABLE temp.ranges_joined",
         ],
     ]
     /// Spalten der Ausführungsparameter und des Rechners in `runs` (ab Schemaversion 4).
@@ -66,27 +88,34 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     /// Älteste Version, die noch migriert wird.
     private static let oldestSupportedVersion = 3
 
-    /// Eine Ergebnisreihe mit Kennung und Abdeckung.
+    /// Eine Ergebnisreihe mit Kennung, Abdeckung und Prüfstand in Kanten.
+    ///
+    /// Je Kante zählt die jüngste Prüfung jedes Prüfverfahrens (Suchweg und Optionen):
+    /// abweichend vor unabhängig bestanden vor nur selbst bestanden.
     struct Series: Equatable {
         let id: Int
         let name: String
         let path: String
         let options: EulerCore.Options
         let lowerEdge: Edge
+        /// Abgelegte Bereiche (Zeilen in `ranges`).
         let ranges: Int
+        /// Abgedeckte Kanten.
+        let edges: Int
         let upperEdge: Edge?
         let bricks: Int
-        let selfCheckedRanges: Int
-        let independentRanges: Int
-        let mismatchedRanges: Int
-        /// Häufigkeit einschließlich Wiederholungen und abweichender Ergebnisse.
+        let selfCheckedEdges: Int
+        let independentEdges: Int
+        let mismatchedEdges: Int
+        /// Gespeicherte Prüfpakete einschließlich Wiederholungen und abweichender Ergebnisse.
         let checkCount: Int
+        /// Kleinste und größte Zahl der Prüfungen über einer geprüften Kante.
         let leastChecks: Int
         let mostChecks: Int
-        var checkedRanges: Int { selfCheckedRanges + independentRanges }
-        var uncheckedRanges: Int { ranges - checkedRanges - mismatchedRanges }
-        var checksPerRange: ClosedRange<Int> {
-            (uncheckedRanges > 0 ? 0 : leastChecks)...mostChecks
+        var checkedEdges: Int { selfCheckedEdges + independentEdges }
+        var uncheckedEdges: Int { edges - checkedEdges - mismatchedEdges }
+        var checksPerEdge: ClosedRange<Int> {
+            (uncheckedEdges > 0 ? 0 : leastChecks)...mostChecks
         }
     }
 
@@ -267,6 +296,15 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         "(\(table).path || ' ' || \(table).options || ' ab ' || \(table).lower_edge)"
     }
 
+    /// Anzahl der abgedeckten Kanten einer Reihe zwischen zwei Grenzen (SQL-Ausdruck).
+    /// Bei Platzhaltern lautet die Reihenfolge: Ende, Start, Reihe, Ende, Start.
+    private static func coveredSQL(_ series: String, _ start: String, _ end: String) -> String {
+        """
+        COALESCE((SELECT SUM(MIN(r.end_edge, \(end)) - MAX(r.start_edge, \(start)) + 1) FROM ranges r
+                  WHERE r.series_id = \(series) AND r.start_edge <= \(end) AND r.end_edge >= \(start)), 0)
+        """
+    }
+
     /// Prüft Bestandsregeln, die das Schema allein nicht erzwingt, z. B. nach Bearbeitung in einem Datenbankbetrachter.
     private func check() throws {
         let mismatchedRuns = try scalar("""
@@ -285,12 +323,11 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             """) ?? 0
         guard outside == 0 else { throw EulerCore.StoreError.inconsistent("Ziegel außerhalb ihres Bereichs") }
         let foreignChecks = try scalar("""
-            SELECT COUNT(*) FROM checks LEFT JOIN ranges
-            ON checks.series_id = ranges.series_id AND checks.start_edge = ranges.start_edge
-            LEFT JOIN runs ON checks.run_id = runs.id
-            WHERE ranges.end_edge IS NOT checks.end_edge OR runs.kind IS NOT 'check' OR runs.series_id IS NOT checks.series_id
+            SELECT COUNT(*) FROM checks c LEFT JOIN runs u ON c.run_id = u.id
+            WHERE u.kind IS NOT 'check' OR u.series_id IS NOT c.series_id
+               OR \(Self.coveredSQL("c.series_id", "c.start_edge", "c.end_edge")) <> c.end_edge - c.start_edge + 1
             """) ?? 0
-        guard foreignChecks == 0 else { throw EulerCore.StoreError.inconsistent("Prüfung passt nicht zu Bereich oder Prüflauf") }
+        guard foreignChecks == 0 else { throw EulerCore.StoreError.inconsistent("Prüfung liegt außerhalb der Abdeckung oder passt nicht zum Prüflauf") }
         let dangling = try scalar("SELECT COUNT(*) FROM pragma_foreign_key_check") ?? 0
         guard dangling == 0 else { throw EulerCore.StoreError.inconsistent("Verweise auf unbekannte Reihen, Läufe, Bereiche oder Ziegel") }
         let bricks = try query("SELECT a, b, c FROM bricks", []) { ($0.int(0), $0.int(1), $0.int(2)) }
@@ -361,9 +398,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                 SELECT COUNT(*) FROM ranges WHERE series_id = ? AND start_edge <= ? AND end_edge >= ?
                 """, [.int(series), .int(batch.edges.upperBound), .int(batch.edges.lowerBound)]) ?? 0
             guard overlapping == 0 else { throw EulerCore.StoreError.overlappingRange(batch.edges) }
-            try execute("INSERT INTO ranges (series_id, start_edge, end_edge, run_id, seconds) VALUES (?, ?, ?, ?, ?)",
-                        [.int(series), .int(batch.edges.lowerBound), .int(batch.edges.upperBound), .text(run.uuidString),
-                         .real(batch.elapsed.inSeconds)])
+            try insertJoined(batch.edges, seconds: batch.elapsed.inSeconds, series: series, run: run)
             for brick in batch.bricks {
                 guard let valid = Brick(a: brick.a, b: brick.b, c: brick.c), valid.isPrimitive,
                       batch.edges.contains(brick.a) else {
@@ -373,6 +408,38 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                 try execute("INSERT INTO findings (series_id, a, b, c) VALUES (?, ?, ?, ?)",
                             [.int(series), .int(brick.a), .int(brick.b), .int(brick.c)])
             }
+        }
+    }
+
+    /// Legt einen Bereich ab und vereinigt ihn mit direkt angrenzenden Bereichen desselben Laufs.
+    ///
+    /// Die Grenzen hängen so nicht von der Paketgröße ab; die Rechenzeiten werden addiert.
+    /// Muss innerhalb einer Transaktion laufen.
+    /// - Parameters:
+    ///   - edges: Neuer, überlappungsfreier Bereich.
+    ///   - seconds: Rechenzeit des neuen Bereichs.
+    ///   - series: Kennung der Reihe.
+    ///   - run: Laufkennung.
+    private func insertJoined(_ edges: ClosedRange<Edge>, seconds: Double, series: Int, run: UUID) throws {
+        let id = Value.text(run.uuidString)
+        var end = edges.upperBound
+        var total = seconds
+        if let next = try query("""
+            SELECT end_edge, COALESCE(seconds, 0) FROM ranges WHERE series_id = ? AND run_id = ? AND start_edge = ?
+            """, [.int(series), id, .int(edges.upperBound + 1)], { ($0.int(0), $0.double(1)) }).first {
+            try execute("DELETE FROM ranges WHERE series_id = ? AND start_edge = ?", [.int(series), .int(edges.upperBound + 1)])
+            end = next.0
+            total += next.1
+        }
+        if let previous = try scalar("""
+            SELECT start_edge FROM ranges WHERE series_id = ? AND run_id = ? AND end_edge = ?
+            """, [.int(series), id, .int(edges.lowerBound - 1)]) {
+            try execute("""
+                UPDATE ranges SET end_edge = ?, seconds = COALESCE(seconds, 0) + ? WHERE series_id = ? AND start_edge = ?
+                """, [.int(end), .real(total), .int(series), .int(previous)])
+        } else {
+            try execute("INSERT INTO ranges (series_id, start_edge, end_edge, run_id, seconds) VALUES (?, ?, ?, ?, ?)",
+                        [.int(series), .int(edges.lowerBound), .int(end), id, .real(total)])
         }
     }
 
@@ -391,15 +458,17 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
 
     func uncheckedRanges(series: String, checker: EulerCore.Contract) throws -> [ClosedRange<Edge>] {
         guard let id = try seriesID(series) else { throw EulerCore.StoreError.inconsistent("unbekannte Reihe \(series)") }
-        return try query("""
-            SELECT start_edge, end_edge FROM ranges r
-            WHERE r.series_id = ? AND COALESCE((
-                SELECT c.result FROM checks c JOIN runs u ON c.run_id = u.id
-                WHERE c.series_id = r.series_id AND c.start_edge = r.start_edge
-                  AND u.path = ? AND u.options = ?
-                ORDER BY c.id DESC LIMIT 1), '') <> 'matched'
-            ORDER BY start_edge
-            """, [.int(id), .text(checker.path), .text(Self.optionsText(checker.options))]) { $0.int(0)...$0.int(1) }
+        let group = CheckGroup(path: checker.path, options: Self.optionsText(checker.options))
+        var result: [ClosedRange<Edge>] = []
+        try Self.sweep(coverage: ranges(seriesID: id).map(\.edges), checks: checkRows(seriesID: id)) { segment, active in
+            guard active.last(where: { $0.group == group })?.matched != true else { return }
+            if let last = result.last, last.upperBound + 1 == segment.lowerBound {
+                result[result.count - 1] = last.lowerBound...segment.upperBound
+            } else {
+                result.append(segment)
+            }
+        }
+        return result
     }
 
     func storedBricks(series: String, in range: ClosedRange<Edge>) throws -> [Brick] {
@@ -413,9 +482,10 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             guard let series = try scalar("SELECT series_id FROM runs WHERE id = ? AND kind = 'check'", [.text(run.uuidString)]) else {
                 throw EulerCore.StoreError.unknownRun(run)
             }
-            guard try scalar("SELECT end_edge FROM ranges WHERE series_id = ? AND start_edge = ?",
-                             [.int(series), .int(check.edges.lowerBound)]) == check.edges.upperBound else {
-                throw EulerCore.StoreError.inconsistent("Geprüfter Bereich \(check.edges) ist kein abgelegter Bereich")
+            guard try scalar("SELECT \(Self.coveredSQL("?", "?", "?"))",
+                             [.int(check.edges.upperBound), .int(check.edges.lowerBound), .int(series),
+                              .int(check.edges.upperBound), .int(check.edges.lowerBound)]) == check.edges.count else {
+                throw EulerCore.StoreError.inconsistent("Geprüfter Bereich \(check.edges) liegt nicht in der Abdeckung")
             }
             try execute("""
                 INSERT INTO checks (run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds)
@@ -442,39 +512,90 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
 
     /// Alle Reihen mit Abdeckung und Prüfstand, nach Kennung.
     func series() throws -> [Series] {
-        try query("""
-            WITH history AS (
-                SELECT c.series_id, c.start_edge, c.result, u.path, u.options,
-                       ROW_NUMBER() OVER (
-                           PARTITION BY c.series_id, c.start_edge, u.path, u.options ORDER BY c.id DESC
-                       ) AS position
-                FROM checks c JOIN runs u ON u.id = c.run_id
-            ), status AS (
-                SELECT h.series_id, h.start_edge,
-                       COUNT(*) AS attempts,
-                       MAX(CASE WHEN h.position <> 1 THEN 0
-                                WHEN h.result = 'mismatch' THEN 3
-                                WHEN h.path <> s.path OR h.options <> s.options THEN 2
-                                ELSE 1 END) AS priority
-                FROM history h JOIN series s ON s.id = h.series_id
-                GROUP BY h.series_id, h.start_edge
-            )
+        let rows = try query("""
             SELECT s.id, \(Self.nameSQL("s")), s.path, s.options, s.lower_edge,
-                   (SELECT COUNT(*) FROM ranges r WHERE r.series_id = s.id),
                    (SELECT MAX(end_edge) FROM ranges r WHERE r.series_id = s.id),
                    (SELECT COUNT(*) FROM findings f WHERE f.series_id = s.id),
-                   COUNT(CASE WHEN t.priority = 1 THEN 1 END),
-                   COUNT(CASE WHEN t.priority = 2 THEN 1 END),
-                   COUNT(CASE WHEN t.priority = 3 THEN 1 END),
-                   COALESCE(SUM(t.attempts), 0), COALESCE(MIN(t.attempts), 0), COALESCE(MAX(t.attempts), 0)
-            FROM series s LEFT JOIN status t ON t.series_id = s.id
-            GROUP BY s.id ORDER BY s.id
+                   (SELECT COUNT(*) FROM checks c WHERE c.series_id = s.id)
+            FROM series s ORDER BY s.id
             """) { row in
-            Series(id: row.int(0), name: row.text(1), path: row.text(2), options: Self.options(row.text(3)),
-                   lowerEdge: row.int(4), ranges: row.int(5), upperEdge: row.isNull(6) ? nil : row.int(6),
-                   bricks: row.int(7), selfCheckedRanges: row.int(8), independentRanges: row.int(9),
-                   mismatchedRanges: row.int(10), checkCount: row.int(11),
-                   leastChecks: row.int(12), mostChecks: row.int(13))
+            (id: row.int(0), name: row.text(1), path: row.text(2), options: row.text(3), lowerEdge: row.int(4),
+             upperEdge: row.isNull(5) ? nil : row.int(5), bricks: row.int(6), checkCount: row.int(7))
+        }
+        return try rows.map { row in
+            let coverage = try ranges(seriesID: row.id).map(\.edges)
+            let own = CheckGroup(path: row.path, options: row.options)
+            // Kanten je Rang: 1 nur selbst bestanden, 2 unabhängig bestanden, 3 abweichend.
+            var edges = [0, 0, 0, 0]
+            var least = Int.max
+            var most = 0
+            try Self.sweep(coverage: coverage, checks: checkRows(seriesID: row.id)) { segment, active in
+                guard !active.isEmpty else { return }
+                least = min(least, active.count)
+                most = max(most, active.count)
+                var latest: [CheckGroup: Bool] = [:]
+                for check in active { latest[check.group] = check.matched }
+                let rank = latest.map { group, matched in !matched ? 3 : group == own ? 1 : 2 }.max() ?? 0
+                edges[rank] += segment.count
+            }
+            return Series(id: row.id, name: row.name, path: row.path, options: Self.options(row.options),
+                          lowerEdge: row.lowerEdge, ranges: coverage.count, edges: coverage.reduce(0) { $0 + $1.count },
+                          upperEdge: row.upperEdge, bricks: row.bricks, selfCheckedEdges: edges[1],
+                          independentEdges: edges[2], mismatchedEdges: edges[3], checkCount: row.checkCount,
+                          leastChecks: most == 0 ? 0 : least, mostChecks: most)
+        }
+    }
+
+    /// Prüfverfahren eines Prüfergebnisses: Suchweg und Optionstext des Prüflaufs.
+    private struct CheckGroup: Hashable {
+        let path: String
+        let options: String
+    }
+
+    /// Prüfergebnis für die Auswertung in Kanten.
+    private struct CheckRow {
+        let edges: ClosedRange<Edge>
+        let group: CheckGroup
+        let matched: Bool
+    }
+
+    /// Prüfergebnisse einer Reihe in Ablagereihenfolge (älteste zuerst).
+    private func checkRows(seriesID: Int) throws -> [CheckRow] {
+        try query("""
+            SELECT c.start_edge, c.end_edge, u.path, u.options, c.result FROM checks c JOIN runs u ON u.id = c.run_id
+            WHERE c.series_id = ? ORDER BY c.id
+            """, [.int(seriesID)]) { row in
+            CheckRow(edges: row.int(0)...row.int(1), group: CheckGroup(path: row.text(2), options: row.text(3)),
+                     matched: row.text(4) == "matched")
+        }
+    }
+
+    /// Zerlegt die Abdeckung an allen Grenzen von Bereichen und Prüfungen und meldet jedes Stück
+    /// mit den Prüfungen, die es ganz überdecken.
+    /// - Parameters:
+    ///   - coverage: Abgelegte Bereiche, aufsteigend und überlappungsfrei.
+    ///   - checks: Prüfungen in Ablagereihenfolge; dieselbe Reihenfolge gilt in `body`.
+    ///   - body: Erhält jedes abgedeckte Stück und die dort aktiven Prüfungen (älteste zuerst).
+    private static func sweep(coverage: [ClosedRange<Edge>], checks: [CheckRow],
+                              _ body: (ClosedRange<Edge>, [CheckRow]) -> Void) {
+        let byStart = checks.indices.sorted { checks[$0].edges.lowerBound < checks[$1].edges.lowerBound }
+        var next = 0
+        var active: [Int] = []
+        for range in coverage {
+            var start = range.lowerBound
+            while start <= range.upperBound {
+                active.removeAll { checks[$0].edges.upperBound < start }
+                while next < byStart.count, checks[byStart[next]].edges.lowerBound <= start {
+                    if checks[byStart[next]].edges.upperBound >= start { active.append(byStart[next]) }
+                    next += 1
+                }
+                // Das Stück endet vor der nächsten Grenze: Bereichsende, Ende einer aktiven oder Start einer neuen Prüfung.
+                var end = range.upperBound
+                for index in active { end = min(end, checks[index].edges.upperBound) }
+                if next < byStart.count { end = min(end, checks[byStart[next]].edges.lowerBound - 1) }
+                body(start...end, active.sorted().map { checks[$0] })
+                start = end + 1
+            }
         }
     }
 

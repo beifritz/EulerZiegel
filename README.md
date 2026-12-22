@@ -173,15 +173,14 @@ die Ablage eine Reihe mit Bereichen enthält. „Prüfen…“ unter „Reihen�
 für die gewählte Reihe. Suchweg, Optionen und Add-ons des Prüfers stammen aus einer
 Kopie des Scan-Profils, Untergrenze und Abdeckung sind fest. „Bereiche einschränken“
 wählt abgelegte Bereiche nach Nummer, aufsteigend nach größter Kante. Ohne
-Nachprüfung zählt „Anzahl“ nur Bereiche, die der Prüfer noch nicht bestanden hat.
-„Bestandene Bereiche erneut prüfen“ startet eine Nachprüfung (`--recheck`). Jedes
-Paket bleibt in einem abgelegten Bereich. Sind alle seine Pakete fertig, wird der
-Bereich verglichen und das Ergebnis gespeichert. „Abweichungen“ listet fehlende
-und überzählige Ziegel.
+Nachprüfung zählt „Anzahl“ nur Bereiche mit noch nicht bestandenen Kanten.
+„Bestandene Bereiche erneut prüfen“ startet eine Nachprüfung (`--recheck`). Der
+Prüfer vergleicht je eigenem Paket und speichert das Ergebnis, sobald das Paket
+fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
 
 **Bestand ansehen.**
 - „Reihen“ zeigt je Reihe Bereiche, kleinste Kante („ab“), größte abgedeckte Kante, Ziegel und die Zahl
-  selbst geprüfter, unabhängig geprüfter und abweichender Bereiche. Je Bereich und
+  selbst geprüfter, unabhängig geprüfter und abweichender Kanten. Je Kante und
   Prüfer gilt die jüngste Prüfung, eine Abweichung hat Vorrang.
 - „Läufe“ listet Such- und Prüfläufe, die neuesten oben, mit Status
   ✓ abgeschlossen, ⚠ abgebrochen, ✗ fehlgeschlagen, … laufend und ↯ unerwartet
@@ -189,7 +188,7 @@ und überzählige Ziegel.
   nennen Worker, Paketgröße, Auswahl, Add-ons, Rechner und Rechenzeit der Bereiche.
 - „Ziegel“ zeigt die Ziegel einer Reihe seitenweise und sortierbar.
 - „DB-Stats“ nennt Pfad, Schemaversion, Reihen, Ziegel, Läufe, Prüfläufe und
-  übereinstimmende Bereiche. „Neu laden“ liest die Ablage erneut.
+  übereinstimmende Kanten. „Neu laden“ liest die Ablage erneut.
 
 ### Performance-Messungen
 
@@ -259,24 +258,23 @@ Primitivität und Bereichszugehörigkeit. Ein ungültiger Fund verwirft den
 gesamten aktuellen Batch einschließlich seiner Bereichsmarkierung.
 
 **Prüflauf** (`--check <id|Name>`): Das Verfahren aus den Suchargumenten
-(`--algo`, `--mode`, `--option`) rechnet die abgelegten Bereiche der Reihe nach und
-vergleicht je Bereich mit dem Bestand. Abgelegt wird nur das Ergebnis (`checks`,
+(`--algo`, `--mode`, `--option`) rechnet die Abdeckung der Reihe nach und
+vergleicht je Paket des Prüfers mit dem Bestand. Abgelegt wird nur das Ergebnis (`checks`,
 Abweichungen in `check_differences`), nicht die Funde des Prüfverfahrens. Geprüft
-werden Bereiche, deren letzte Prüfung mit demselben Verfahren und denselben
-Optionen fehlt oder abweicht; `--recheck` prüft auch bereits bestandene Bereiche erneut, etwa um eine
+werden Kanten, deren letzte Prüfung mit demselben Verfahren und denselben
+Optionen fehlt oder abweicht; `--recheck` prüft die ganze Abdeckung erneut, etwa um eine
 Selbstprüfung mit anderer Workerzahl als Wiederholungsmessung zu nutzen. `--ranges`
-begrenzt sie auf ganz darin liegende abgelegte Bereiche, ohne Angabe gelten alle; nur
-teilweise erfasste meldet die CLI als übersprungen. Worker und `--range-size` gelten für
-die Batches des Prüfers: Große abgelegte Bereiche werden zerlegt und nach dem letzten
-Batch verglichen; die abgelegte Prüfdauer ist die Summe der Batch-Rechenzeiten. Die
+schneidet die Prüfung auf diese Bereiche zu, ohne Angabe gilt die ganze Abdeckung.
+Worker und `--range-size` bestimmen die Prüfpakete, unabhängig von den abgelegten
+Bereichen; die abgelegte Prüfdauer ist die Summe der Batch-Rechenzeiten eines Pakets. Die
 kleinste Kante stammt von der Reihe, ein
 abweichendes `--min-edge` ist ein Fehler. Prüft das Verfahren seine eigene
 Reihe, weist die CLI darauf hin (keine unabhängige Prüfung). Ausgabe je abweichendem
-Bereich mit den Ziegeln, Zusammenfassung `Prüfung: X Bereiche, Y übereinstimmend,
+Paket mit den Ziegeln, Zusammenfassung `Prüfung: X Pakete, Y übereinstimmend,
 Z abweichend`; Exit-Code 1 bei Abweichung. Abgebrochene Prüfläufe lassen sich
 fortsetzen.
 
-Schema (Version 4 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
+Schema (Version 5 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
 Spaltennamen und Typen auch für MariaDB gewählt, Fremdschlüssel aktiv). Dateien der
 früheren Einzelablage (Schema 1 und 2) werden abgelehnt und neu gerechnet:
 
@@ -285,18 +283,19 @@ früheren Einzelablage (Schema 1 und 2) werden abgelehnt und neu gerechnet:
 | `meta(key, value)` | Angaben zur Datenbank |
 | `series(id, path, options, lower_edge)` | Ergebnisreihen, eindeutig über Suchweg, Optionen und Untergrenze; der Name (z. B. `euclid/side-pairs generator=mn ab 1`) wird daraus abgeleitet |
 | `runs(id, kind, series_id, path, options, lower_edge, upper_edge, profile_name, core_version, git_revision, started_at, seconds, status, workers, range_size, selection, add_ons, build, host_model, host_cores, os_version)` | Such- und Prüfläufe; bei `check` ist `series_id` die geprüfte Reihe, der Vertrag der des Prüfers. Ausführungsparameter (geplante Auswahl, z. B. `1...500,1001...2000`; Add-ons, z. B. `cancellation,sidePairCapacity=8`) sowie Build und Rechner; NULL bei Läufen vor Schemaversion 4 |
-| `ranges(series_id, start_edge, end_edge, run_id, seconds)` | abgeschlossene Bereiche größter Kanten je Reihe; `seconds` ist die Rechenzeit im Worker (`EulerCore.Batch.elapsed`) |
+| `ranges(series_id, start_edge, end_edge, run_id, seconds)` | abgeschlossene Bereiche größter Kanten je Reihe; angrenzende Bereiche desselben Laufs werden vereinigt, `seconds` ist die Summe ihrer Rechenzeiten im Worker (`EulerCore.Batch.elapsed`) |
 | `bricks(a, b, c)` | primitive Ziegel, `a > b > c`, jeder einmal |
 | `findings(series_id, a, b, c)` | Funde: welche Reihe welchen Ziegel gefunden hat; der Bereich folgt aus `a` |
-| `checks(id, run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds)` | Prüfergebnis je Bereich (`matched`/`mismatch`) mit Rechenzeit des Prüfverfahrens |
+| `checks(id, run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds)` | Prüfergebnis je Prüfpaket (`matched`/`mismatch`) mit Rechenzeit des Prüfverfahrens; die Grenzen wählt der Prüflauf, sie liegen in der Abdeckung |
 | `check_differences(check_id, a, b, c, kind)` | vom Prüfer zusätzlich gefunden (`missing`) bzw. nur im Bestand (`extra`) |
 
 Schemaversion 3 und 4 werden beim Öffnen auf 5 migriert; die mit 4 hinzugekommenen Spalten
 bleiben bei älteren Läufen NULL (unbekannt). Schema 5 legt `series`, `findings` und `checks`
-neu an: Funde und Prüfungen verweisen nicht mehr auf einen Bereichsanfang. Jeder Bereich und jedes Prüfergebnis wird in einer Transaktion geschrieben. Im WAL-Modus
+neu an: Funde und Prüfungen verweisen nicht mehr auf einen Bereichsanfang, angrenzende
+Bereiche desselben Laufs werden vereinigt. Jeder Bereich und jedes Prüfergebnis wird in einer Transaktion geschrieben. Im WAL-Modus
 können Datenbankbetrachter während eines Laufs lesen. Beim Öffnen prüft die Ablage
 Kennung und Schemaversion, Läufe passend zu ihrer Reihe, überlappende
-Bereiche je Reihe, Funde außerhalb ihres Bereichs, Prüfungen passend zu Bereich und
+Bereiche je Reihe, Funde außerhalb ihres Bereichs, Prüfungen innerhalb der Abdeckung und passend zum
 Prüflauf, fehlende Verweise und ob jeder Ziegel ein primitiver Euler-Ziegel ist;
 Änderungen von Hand, die diese Regeln verletzen, werden so erkannt.
 

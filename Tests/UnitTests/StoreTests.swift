@@ -123,7 +123,7 @@ struct StoreSQLiteTests {
         #expect(firstRun.status == .finished)
 
         let second = try StoredSearch(url: url, configuration: full)
-        #expect(second.coverage.ranges.count == 6)
+        #expect(second.coverage.ranges == [200...300, 500...600])
         #expect(second.missing == [44...199, 301...499, 601...upper])
         var delivered: [ClosedRange<Edge>] = []
         let secondRun = try #require(try await second.run(profileName: "Rest", addOns: .init()) { delivered.append($0.edges) })
@@ -166,9 +166,9 @@ struct StoreSQLiteTests {
         let store = try SQLiteStore(url: url)
         let series = try store.series()
         #expect(series.map(\.name) == [small.configuration.contract.series, berggren.contract.series, gauss.contract.series])
-        #expect(series.map(\.ranges) == [5, 4, 1])
+        #expect(series.map(\.ranges) == [1, 1, 1] && series.map(\.edges) == [500, 1_000, 1_000])
         #expect(series.map(\.upperEdge) == [500, 1_000, 1_000])
-        #expect(try store.ranges(series: berggren.contract.series).map(\.edges) == [1...250, 251...500, 501...750, 751...1_000])
+        #expect(try store.ranges(series: berggren.contract.series).map(\.edges) == [1...1_000])
         let expected = try await searchAll(gauss).bricks.filter(\.isPrimitive)
         #expect(try store.bricks(series: berggren.contract.series) == expected)
         #expect(try store.bricks(series: gauss.contract.series) == expected)
@@ -177,6 +177,22 @@ struct StoreSQLiteTests {
         #expect(try store.series("2") == series[1])
         #expect(try store.series(gauss.contract.series) == series[2])
         #expect(try store.series("9") == nil)
+    }
+
+    @Test("Die Paketgröße hinterlässt keine Spur: gleiche Bereiche und Funde bei Paketgröße 1 und 10.000")
+    func packageSizeLeavesNoTrace() async throws {
+        var results: [(ranges: [ClosedRange<Edge>], bricks: [Brick])] = []
+        for size in [1, 10_000] {
+            let url = temporaryStoreURL()
+            defer { removeStore(url) }
+            let configuration = try EulerCore.Configuration(from: 1, to: 2_000, algorithm: .gaussian, workers: 3, rangeSize: size)
+            try await StoredSearch(url: url, configuration: configuration).run(profileName: "Paketgröße", addOns: .init()) { _ in }
+            let store = try SQLiteStore(url: url)
+            let series = configuration.contract.series
+            results.append((try store.ranges(series: series).map(\.edges), try store.bricks(series: series)))
+        }
+        #expect(results[0].ranges == [1...2_000] && results[1].ranges == [1...2_000])
+        #expect(results[0].bricks == results[1].bricks && !results[0].bricks.isEmpty)
     }
 
     @Test("Abbruch schließt den Lauf mit Status cancelled; Bereiche bleiben erhalten")
@@ -193,13 +209,13 @@ struct StoreSQLiteTests {
         }
         let reopened = try SQLiteStore(url: url)
         #expect(try reopened.runs().map(\.status) == [.cancelled])
-        #expect(try reopened.ranges(series: stored.configuration.contract.series).count == 3)
+        #expect(try reopened.ranges(series: stored.configuration.contract.series).reduce(0) { $0 + $1.edges.count } == 300)
         #expect(try StoredSearch(url: url, configuration: EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 100)).missing.count >= 1)
     }
 
     @Test("Widersprüchliche oder fremde Datenbanken werden abgelehnt", arguments: [
         "INSERT INTO ranges (series_id, start_edge, end_edge, run_id) SELECT series_id, 150, 160, id FROM runs",
-        "DELETE FROM ranges WHERE start_edge = 201",
+        "UPDATE ranges SET end_edge = 200",
         "INSERT INTO bricks (a, b, c) VALUES (480, 234, 88)",
         "INSERT INTO ranges (series_id, start_edge, end_edge, run_id) VALUES (1, 2000, 2100, '00000000-0000-0000-0000-000000000000')",
         "INSERT INTO findings (series_id, a, b, c) VALUES (7, 240, 117, 44)",
@@ -263,17 +279,18 @@ struct StoreSQLiteTests {
         #expect(try storedInt(url, "PRAGMA user_version") == Int(SQLiteStore.schemaVersion))
         let old = try #require(try store.runs().first)
         #expect(old.execution == nil && old.host == nil)
-        #expect(try storedInt(url, "SELECT COUNT(*) FROM ranges WHERE seconds IS NULL") == 3)
+        #expect(try storedInt(url, "SELECT COUNT(*) FROM ranges WHERE seconds IS NULL") == 1)
         let continued = try EulerCore.Configuration(from: 1, to: 500, rangeSize: 100)
         let run = try #require(try await StoredSearch(store: store, configuration: continued).run(profileName: "neu", addOns: .init()) { _ in })
         #expect(run.execution?.selection == [301...500])
     }
 
-    @Test("Migration 4 → 5: Reihe über Spalten eindeutig, Funde und Prüfungen ohne Bereichsverweis")
+    @Test("Migration 4 → 5: Reihe über Spalten eindeutig, Funde und Prüfungen ohne Bereichsverweis, Bereiche vereinigt")
     func migratesVersion4() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
-        // Ablage in Schemaversion 4 von Hand anlegen: eine Reihe, ein Bereich, ein Fund, eine Prüfung.
+        // Ablage in Schemaversion 4 von Hand anlegen: eine Reihe, zwei angrenzende Bereiche eines Laufs,
+        // ein Fund, eine Prüfung.
         let run = "00000000-0000-0000-0000-000000000001"
         let check = "00000000-0000-0000-0000-000000000002"
         let continued = try EulerCore.Configuration(from: 1, to: 500, rangeSize: 100)
@@ -313,16 +330,18 @@ struct StoreSQLiteTests {
                     '0.16.0 (21)', '2026-12-20T10:00:00Z', 1, 'finished'),
                    ('\(check)', 'check', 1, 'brute-force/direct', '-', 1, 300, 'Prüfung',
                     '0.16.0 (21)', '2026-12-20T11:00:00Z', 1, 'finished');
-            INSERT INTO ranges VALUES (1, 1, 300, '\(run)', 0.5);
+            INSERT INTO ranges VALUES (1, 1, 100, '\(run)', 0.2), (1, 101, 300, '\(run)', 0.3);
             INSERT INTO bricks VALUES (240, 117, 44);
-            INSERT INTO findings VALUES (1, 240, 117, 44, 1);
+            INSERT INTO findings VALUES (1, 240, 117, 44, 101);
             INSERT INTO checks VALUES (1, '\(check)', 1, 1, 300, 'matched', 1, 0, 0, 0.4);
             """)
         let store = try SQLiteStore(url: url)
         #expect(try storedInt(url, "PRAGMA user_version") == 5)
         let series = try #require(try store.series().first)
         #expect(series.name == contract.series)
-        #expect(series.bricks == 1 && series.independentRanges == 1)
+        #expect(series.bricks == 1 && series.independentEdges == 300)
+        #expect(try store.ranges(series: series.name).map(\.edges) == [1...300])
+        #expect(try store.rangeTimes(run: #require(UUID(uuidString: run)))?.total == 0.5)
         #expect(try store.storedBricks(series: series.name, in: 1...300) == [Brick(a: 240, b: 117, c: 44)].compactMap { $0 })
         #expect(throws: (any Error).self) {
             try manipulate(url, "INSERT INTO series (path, options, lower_edge) SELECT path, options, lower_edge FROM series")

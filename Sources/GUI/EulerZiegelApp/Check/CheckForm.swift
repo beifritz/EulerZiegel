@@ -38,15 +38,6 @@ private struct CheckForm: View {
             Section("Bestand") {
                 LabeledContent("Reihe", value: series.name)
                 LabeledContent("Kleinste Kante ab (c)", value: series.lowerEdge.formatted())
-                if let size = viewModel.storedSize {
-                    LabeledContent("Paketgröße") {
-                        if size.lowerBound == size.upperBound {
-                            Text("\(size.lowerBound) Kanten")
-                        } else {
-                            Text("\(size.lowerBound) – \(size.upperBound) Kanten")
-                        }
-                    }
-                }
                 if let first = viewModel.storedRanges.first, let last = viewModel.storedRanges.last {
                     LabeledContent("Größte Kante (a)") {
                         Text("\(first.lowerBound) – \(last.upperBound) · \(series.ranges) Bereiche")
@@ -54,22 +45,22 @@ private struct CheckForm: View {
                 }
                 LabeledContent("Prüfstand") {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("\(series.checkedRanges) bestanden · \(series.mismatchedRanges) abweichend")
-                        if series.ranges > 0 {
-                            let share = Double(series.uncheckedRanges) / Double(series.ranges)
-                            Text("\(series.uncheckedRanges) offen (\(share, format: .percent.precision(.fractionLength(0...2))))")
+                        Text("\(series.checkedEdges) Kanten bestanden · \(series.mismatchedEdges) abweichend")
+                        if series.edges > 0 {
+                            let share = Double(series.uncheckedEdges) / Double(series.edges)
+                            Text("\(series.uncheckedEdges) offen (\(share, format: .percent.precision(.fractionLength(0...2))))")
                         }
                     }
                 }
                 LabeledContent("Prüfungen") {
-                    let counts = series.checksPerRange
+                    let counts = series.checksPerEdge
                     if counts.lowerBound == counts.upperBound {
-                        Text("\(series.checkCount) insgesamt · \(counts.lowerBound) je Bereich")
+                        Text("\(series.checkCount) insgesamt · \(counts.lowerBound) je Kante")
                     } else {
-                        Text("\(series.checkCount) insgesamt · \(counts.lowerBound)–\(counts.upperBound) je Bereich")
+                        Text("\(series.checkCount) insgesamt · \(counts.lowerBound)–\(counts.upperBound) je Kante")
                     }
                 }
-                .help("Alle gespeicherten Bereichsprüfungen einschließlich Wiederholungen und Abweichungen")
+                .help("Alle gespeicherten Prüfpakete einschließlich Wiederholungen und Abweichungen")
             }
             .textSelection(.enabled)
             SearchPathSection(search: $viewModel.profile.search)
@@ -116,9 +107,7 @@ struct CheckPlanSummary: View {
             if plan.ranges.isEmpty {
                 Text("Nichts zu prüfen")
             } else {
-                let size = viewModel.profile.run.rangeSize
-                let packages = plan.ranges.reduce(0) { $0 + ($1.count - 1) / max(1, size) + 1 }
-                Text("Zu prüfen: \(plan.ranges.count) Bereiche · \(packages) Pakete")
+                Text("Zu prüfen: \(plan.edgeCount) Kanten · \(plan.packageCount) Pakete")
             }
             if plan.isSelfCheck {
                 Text("Selbstprüfung – gleiches Verfahren wie die Reihe")

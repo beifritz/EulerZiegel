@@ -47,22 +47,12 @@ final class CheckViewModel {
         within = [.init(start: 1, end: storedRanges.count)]
     }
 
-    var storedSize: ClosedRange<Int>? {
-        let sizes = storedRanges.map(\.count)
-        guard let smallest = sizes.min(), let largest = sizes.max() else { return nil }
-        return smallest...largest
-    }
-
-    /// Angefangene Bestandsbereiche zählen auch zwischen zwei Arbeitspaketen als aktiv.
+    /// Angefangene Prüfpakete zählen auch zwischen zwei Teillieferungen als aktiv.
     private var pending: Set<Edge> = []
 
     func activeCount(_ snapshot: EulerCore.Progress.Snapshot?) -> Int {
-        guard isRunning, let plan else { return 0 }
-        var active = pending
-        for edge in snapshot?.activeRanges ?? [] {
-            active.insert(plan.ranges[plan.rangeIndex(containing: edge)].lowerBound)
-        }
-        return active.count
+        guard isRunning else { return 0 }
+        return pending.union(snapshot?.activeRanges ?? []).count
     }
 
     /// Vorbereiteter Prüflauf zur aktuellen Einstellung; nil bei Fehler.
@@ -218,7 +208,7 @@ final class CheckViewModel {
     func run(storage: StoreViewModel) {
         guard !isRunning, !calibration.isMeasuring, !storage.isSaving, !storage.isLoading,
               preparedInputs == inputs, let plan, plan.store === storage.store, let configuration = plan.configuration else { return }
-        total = plan.ranges.count
+        total = plan.packageCount
         pending.removeAll()
         brickCount = 0
         tripletCount = nil
@@ -274,8 +264,8 @@ final class CheckViewModel {
     }
 
     private func accept(_ batch: EulerCore.Batch) {
-        if let plan {
-            pending.insert(plan.ranges[plan.rangeIndex(containing: batch.edges.lowerBound)].lowerBound)
+        if let package = plan?.configuration?.package(containing: batch.edges.lowerBound) {
+            pending.insert(package.lowerBound)
         }
         brickCount += batch.bricks.count
         if let count = batch.tripletCount { tripletCount = (tripletCount ?? 0) + count }
