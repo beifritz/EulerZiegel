@@ -57,7 +57,7 @@ private func storedChecks(_ url: URL, series: String) throws -> [CheckRecord] {
                d.kind, d.a, d.b, d.c
         FROM checks c JOIN series s ON s.id = c.series_id
         LEFT JOIN check_differences d ON d.check_id = c.id
-        WHERE s.name = ? ORDER BY c.id, d.a, d.b, d.c
+        WHERE s.path || ' ' || s.options || ' ab ' || s.lower_edge = ? ORDER BY c.id, d.a, d.b, d.c
         """
     var statement: OpaquePointer?
     defer { sqlite3_finalize(statement) }
@@ -228,7 +228,7 @@ struct StoredCheckTests {
         #expect(row.checksPerRange == 3...3)
         #expect(try store.uncheckedRanges(series: name, checker: gauss.contract) == [201...300])
         #expect(try store.uncheckedRanges(series: name, checker: euclid.contract).isEmpty)
-        try manipulate(url, "INSERT INTO findings SELECT id, 240, 117, 44, 201 FROM series")
+        try manipulate(url, "INSERT INTO findings SELECT id, 240, 117, 44 FROM series")
         #expect(try await check(url, name, gauss).map(\.edges) == [201...300])
         #expect(try store.series().first?.independentRanges == 3)
         #expect(try storedInt(url, "SELECT COUNT(*) FROM checks") == 10)

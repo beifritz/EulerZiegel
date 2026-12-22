@@ -283,18 +283,19 @@ früheren Einzelablage (Schema 1 und 2) werden abgelehnt und neu gerechnet:
 | Tabelle | Inhalt |
 |---|---|
 | `meta(key, value)` | Angaben zur Datenbank |
-| `series(id, name, path, options, lower_edge)` | Ergebnisreihen |
+| `series(id, path, options, lower_edge)` | Ergebnisreihen, eindeutig über Suchweg, Optionen und Untergrenze; der Name (z. B. `euclid/side-pairs generator=mn ab 1`) wird daraus abgeleitet |
 | `runs(id, kind, series_id, path, options, lower_edge, upper_edge, profile_name, core_version, git_revision, started_at, seconds, status, workers, range_size, selection, add_ons, build, host_model, host_cores, os_version)` | Such- und Prüfläufe; bei `check` ist `series_id` die geprüfte Reihe, der Vertrag der des Prüfers. Ausführungsparameter (geplante Auswahl, z. B. `1...500,1001...2000`; Add-ons, z. B. `cancellation,sidePairCapacity=8`) sowie Build und Rechner; NULL bei Läufen vor Schemaversion 4 |
 | `ranges(series_id, start_edge, end_edge, run_id, seconds)` | abgeschlossene Bereiche größter Kanten je Reihe; `seconds` ist die Rechenzeit im Worker (`EulerCore.Batch.elapsed`) |
 | `bricks(a, b, c)` | primitive Ziegel, `a > b > c`, jeder einmal |
-| `findings(series_id, a, b, c, range_start)` | Funde: welche Reihe welchen Ziegel in welchem Bereich gefunden hat |
+| `findings(series_id, a, b, c)` | Funde: welche Reihe welchen Ziegel gefunden hat; der Bereich folgt aus `a` |
 | `checks(id, run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds)` | Prüfergebnis je Bereich (`matched`/`mismatch`) mit Rechenzeit des Prüfverfahrens |
 | `check_differences(check_id, a, b, c, kind)` | vom Prüfer zusätzlich gefunden (`missing`) bzw. nur im Bestand (`extra`) |
 
-Schemaversion 3 wird beim Öffnen auf 4 migriert; die neuen Spalten bleiben bei älteren
-Läufen NULL (unbekannt). Jeder Bereich und jedes Prüfergebnis wird in einer Transaktion geschrieben. Im WAL-Modus
+Schemaversion 3 und 4 werden beim Öffnen auf 5 migriert; die mit 4 hinzugekommenen Spalten
+bleiben bei älteren Läufen NULL (unbekannt). Schema 5 legt `series`, `findings` und `checks`
+neu an: Funde und Prüfungen verweisen nicht mehr auf einen Bereichsanfang. Jeder Bereich und jedes Prüfergebnis wird in einer Transaktion geschrieben. Im WAL-Modus
 können Datenbankbetrachter während eines Laufs lesen. Beim Öffnen prüft die Ablage
-Kennung und Schemaversion, Reihennamen, Läufe passend zu ihrer Reihe, überlappende
+Kennung und Schemaversion, Läufe passend zu ihrer Reihe, überlappende
 Bereiche je Reihe, Funde außerhalb ihres Bereichs, Prüfungen passend zu Bereich und
 Prüflauf, fehlende Verweise und ob jeder Ziegel ein primitiver Euler-Ziegel ist;
 Änderungen von Hand, die diese Regeln verletzen, werden so erkannt.

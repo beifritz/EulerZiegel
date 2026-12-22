@@ -1,6 +1,6 @@
 # Experimente
 
-Die folgenden 20 Experimente sind nach Fragestellung gruppiert. Jeder Link
+Die folgenden 21 Experimente sind nach Fragestellung gruppiert. Jeder Link
 führt zur Auswertung oder zur Anleitung mit den zugehörigen Dateien.
 Das [Forschungslog](../Forschungslog.md) ordnet die Ergebnisse zeitlich ein.
 Messwerte beziehen sich auf die jeweils beschriebenen Builds und Rechner.
@@ -31,5 +31,6 @@ Messwerte beziehen sich auf die jeweils beschriebenen Builds und Rechner.
 - [Add-on-Module](AddonModules/README.md) untersucht gemeinsame Fähigkeiten der Suchwege.
 - [Swift-Protokolle](ProtocolLesson/README.md) zeigt generische Filter und Fähigkeiten anhand zweier ausführbarer Beispiele.
 - [Datenspeicherung](Datenspeicherung/README.md) behandelt die Identität von Reihen, Bereichsabdeckung und Wiederaufnahme.
+- [Ablage als Verwaltung von Aussagen](AblageAussagen/README.md) setzt freie Bereichsgrenzen, Funde an `a` und eindeutige Reihen im Schema um.
 - [Dauerlauf](Dauerlauf/README.md) prüft Pause, Abbruch mit `kill -9` und Neustart der CLI gegen einen Kontrolllauf.
 - [Testabdeckung](CoverageZweige/README.md) vergleicht die von Tests und CLI erreichten Quellbereiche.

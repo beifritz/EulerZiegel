@@ -4,14 +4,15 @@ import SQLite3
 
 /// Ergebnisablage als SQLite-Datenbank für beliebig viele Ergebnisreihen.
 ///
-/// Tabellen (Schemaversion 4, Spaltennamen und Typen auch für MariaDB gewählt):
+/// Tabellen (Schemaversion 5, Spaltennamen und Typen auch für MariaDB gewählt):
 /// - `meta(key, value)`: Angaben zur Datenbank.
-/// - `series`: Ergebnisreihen (Suchweg, Optionen, Untergrenze), z. B. `euclid/side-pairs generator=mn ab 1`.
+/// - `series`: Ergebnisreihen, eindeutig über Suchweg, Optionen und Untergrenze; der Name,
+///   z. B. `euclid/side-pairs generator=mn ab 1`, wird daraus abgeleitet (`nameSQL`).
 /// - `runs`: Such- und Prüfläufe mit Vertrag, Git-Stand, Start, Dauer, Status, Ausführungsparametern
 ///   (Worker, Bereichsgröße, Auswahl, Add-ons) sowie Build und Rechner; NULL bei älteren Läufen.
 /// - `ranges`: abgeschlossene Bereiche größter Kanten je Reihe mit Rechenzeit (`seconds`, NULL bei älteren).
 /// - `bricks`: primitive Ziegel, kanonisch `a > b > c`, jeder genau einmal.
-/// - `findings`: welche Reihe welchen Ziegel in welchem Bereich gefunden hat.
+/// - `findings`: welche Reihe welchen Ziegel gefunden hat; der Bereich folgt aus der größten Kante `a`.
 /// - `checks`, `check_differences`: Prüfergebnisse je Bereich mit Rechenzeit und abweichende Ziegel.
 ///
 /// Jeder Bereich bzw. Prüfbereich wird in einer Transaktion geschrieben; im WAL-Modus
@@ -26,7 +27,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     /// Kennung im Dateikopf (`PRAGMA application_id`), ASCII „EZbr“.
     static let applicationID: Int32 = 0x455A_6272
     /// Aktuelle Schemaversion (`PRAGMA user_version`).
-    static let schemaVersion: Int32 = 4
+    static let schemaVersion: Int32 = 5
 
     /// Migrationen je Ausgangsversion; Eintrag `n` hebt Version `n` auf `n + 1`.
     /// Versionen 1 und 2 (eine Datei je Reihe) werden nicht migriert, sondern neu gerechnet.
@@ -34,6 +35,27 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         3: runColumns.map { "ALTER TABLE runs ADD COLUMN \($0)" } + [
             "ALTER TABLE ranges ADD COLUMN seconds DOUBLE",
             "ALTER TABLE checks ADD COLUMN seconds DOUBLE",
+        ],
+        // Reihe eindeutig über ihre Spalten, Funde ohne Bereichsanfang, Prüfungen ohne festen
+        // Verweis auf einen Bereich. SQLite kann Schlüssel nicht ändern: Tabellen neu anlegen.
+        4: [
+            seriesTable.replacingOccurrences(of: "CREATE TABLE series", with: "CREATE TABLE series_new"),
+            "INSERT INTO series_new (id, path, options, lower_edge) SELECT id, path, options, lower_edge FROM series",
+            "DROP TABLE series",
+            "ALTER TABLE series_new RENAME TO series",
+            findingsTable.replacingOccurrences(of: "CREATE TABLE findings", with: "CREATE TABLE findings_new"),
+            "INSERT INTO findings_new (series_id, a, b, c) SELECT series_id, a, b, c FROM findings",
+            "DROP TABLE findings",
+            "ALTER TABLE findings_new RENAME TO findings",
+            checksTable.replacingOccurrences(of: "CREATE TABLE checks", with: "CREATE TABLE checks_new"),
+            """
+            INSERT INTO checks_new (id, run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds)
+            SELECT id, run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds FROM checks
+            """,
+            "DROP TABLE checks",
+            "ALTER TABLE checks_new RENAME TO checks",
+            "CREATE INDEX findings_brick ON findings(a, b, c)",
+            "CREATE INDEX checks_series ON checks(series_id, start_edge)",
         ],
     ]
     /// Spalten der Ausführungsparameter und des Rechners in `runs` (ab Schemaversion 4).
@@ -123,6 +145,9 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         guard version <= Int(Self.schemaVersion) else {
             throw EulerCore.StoreError.inconsistent("Schemaversion \(version), unterstützt bis \(Self.schemaVersion)")
         }
+        // Migrationen legen Tabellen neu an; Verweise prüft danach `check()`.
+        try execute("PRAGMA foreign_keys = OFF")
+        defer { try? execute("PRAGMA foreign_keys = ON") }
         for from in version..<Int(Self.schemaVersion) {
             guard let statements = Self.migrations[from] else {
                 throw EulerCore.StoreError.inconsistent("keine Migration von Schemaversion \(from)")
@@ -142,15 +167,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             value TEXT NOT NULL
         )
         """,
-        """
-        CREATE TABLE series (
-            id INTEGER PRIMARY KEY,
-            name VARCHAR(255) NOT NULL UNIQUE,
-            path VARCHAR(64) NOT NULL,
-            options TEXT NOT NULL,
-            lower_edge BIGINT NOT NULL
-        )
-        """,
+        seriesTable,
         """
         CREATE TABLE runs (
             id CHAR(36) PRIMARY KEY,
@@ -188,33 +205,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             CHECK (a > b AND b > c AND c > 0)
         )
         """,
-        """
-        CREATE TABLE findings (
-            series_id INTEGER NOT NULL,
-            a BIGINT NOT NULL,
-            b BIGINT NOT NULL,
-            c BIGINT NOT NULL,
-            range_start BIGINT NOT NULL,
-            PRIMARY KEY (series_id, a, b, c),
-            FOREIGN KEY (a, b, c) REFERENCES bricks(a, b, c),
-            FOREIGN KEY (series_id, range_start) REFERENCES ranges(series_id, start_edge)
-        )
-        """,
-        """
-        CREATE TABLE checks (
-            id INTEGER PRIMARY KEY,
-            run_id CHAR(36) NOT NULL REFERENCES runs(id),
-            series_id INTEGER NOT NULL,
-            start_edge BIGINT NOT NULL,
-            end_edge BIGINT NOT NULL,
-            result VARCHAR(8) NOT NULL CHECK (result IN ('matched', 'mismatch')),
-            stored INTEGER NOT NULL,
-            missing INTEGER NOT NULL,
-            extra INTEGER NOT NULL,
-            seconds DOUBLE,
-            FOREIGN KEY (series_id, start_edge) REFERENCES ranges(series_id, start_edge)
-        )
-        """,
+        findingsTable,
+        checksTable,
         """
         CREATE TABLE check_differences (
             check_id INTEGER NOT NULL REFERENCES checks(id),
@@ -225,18 +217,58 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             PRIMARY KEY (check_id, a, b, c)
         )
         """,
-        "CREATE INDEX findings_range ON findings(series_id, range_start)",
         "CREATE INDEX findings_brick ON findings(a, b, c)",
         "CREATE INDEX ranges_run ON ranges(run_id)",
-        "CREATE INDEX checks_range ON checks(series_id, start_edge)"
+        "CREATE INDEX checks_series ON checks(series_id, start_edge)"
     ]
+
+    /// Ergebnisreihen; eindeutig über Suchweg, Optionen und Untergrenze (ab Schemaversion 5).
+    private static let seriesTable = """
+        CREATE TABLE series (
+            id INTEGER PRIMARY KEY,
+            path VARCHAR(64) NOT NULL,
+            options TEXT NOT NULL,
+            lower_edge BIGINT NOT NULL,
+            UNIQUE (path, options, lower_edge)
+        )
+        """
+
+    /// Funde je Reihe; zu welchem Bereich ein Fund gehört, folgt aus `a` (ab Schemaversion 5).
+    private static let findingsTable = """
+        CREATE TABLE findings (
+            series_id INTEGER NOT NULL REFERENCES series(id),
+            a BIGINT NOT NULL,
+            b BIGINT NOT NULL,
+            c BIGINT NOT NULL,
+            PRIMARY KEY (series_id, a, b, c),
+            FOREIGN KEY (a, b, c) REFERENCES bricks(a, b, c)
+        )
+        """
+
+    /// Prüfergebnisse mit eigenen Grenzen; sie müssen in der Abdeckung liegen (ab Schemaversion 5).
+    private static let checksTable = """
+        CREATE TABLE checks (
+            id INTEGER PRIMARY KEY,
+            run_id CHAR(36) NOT NULL REFERENCES runs(id),
+            series_id INTEGER NOT NULL REFERENCES series(id),
+            start_edge BIGINT NOT NULL,
+            end_edge BIGINT NOT NULL CHECK (end_edge >= start_edge),
+            result VARCHAR(8) NOT NULL CHECK (result IN ('matched', 'mismatch')),
+            stored INTEGER NOT NULL,
+            missing INTEGER NOT NULL,
+            extra INTEGER NOT NULL,
+            seconds DOUBLE
+        )
+        """
+
+    /// Reihenname aus den Spalten von `series` (wie `EulerCore.Contract.series`).
+    /// - Parameter table: Name oder Alias der Tabelle `series` in der Abfrage.
+    private static func nameSQL(_ table: String = "series") -> String {
+        "(\(table).path || ' ' || \(table).options || ' ab ' || \(table).lower_edge)"
+    }
 
     /// Prüft Bestandsregeln, die das Schema allein nicht erzwingt, z. B. nach Bearbeitung in einem Datenbankbetrachter.
     private func check() throws {
-        let misnamed = try scalar("""
-            SELECT COUNT(*) FROM series WHERE name <> path || ' ' || options || ' ab ' || lower_edge
-            """) ?? 0
-        guard misnamed == 0 else { throw EulerCore.StoreError.inconsistent("Reihenname passt nicht zu Suchweg, Optionen und Untergrenze") }
         let mismatchedRuns = try scalar("""
             SELECT COUNT(*) FROM runs JOIN series ON runs.series_id = series.id
             WHERE runs.kind = 'search' AND (runs.path <> series.path OR runs.options <> series.options OR runs.lower_edge <> series.lower_edge)
@@ -248,9 +280,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             """) ?? 0
         guard overlaps == 0 else { throw EulerCore.StoreError.inconsistent("überlappende Bereiche") }
         let outside = try scalar("""
-            SELECT COUNT(*) FROM findings JOIN ranges
-            ON findings.series_id = ranges.series_id AND findings.range_start = ranges.start_edge
-            WHERE findings.a < ranges.start_edge OR findings.a > ranges.end_edge
+            SELECT COUNT(*) FROM findings f WHERE NOT EXISTS (
+                SELECT 1 FROM ranges r WHERE r.series_id = f.series_id AND f.a BETWEEN r.start_edge AND r.end_edge)
             """) ?? 0
         guard outside == 0 else { throw EulerCore.StoreError.inconsistent("Ziegel außerhalb ihres Bereichs") }
         let foreignChecks = try scalar("""
@@ -298,9 +329,9 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             } else if let id = try seriesID(run.contract.series) {
                 series = id
             } else {
-                try execute("INSERT INTO series (name, path, options, lower_edge) VALUES (?, ?, ?, ?)",
-                            [.text(run.contract.series), .text(run.contract.path),
-                             .text(Self.optionsText(run.contract.options)), .int(run.contract.lowerEdge)])
+                try execute("INSERT INTO series (path, options, lower_edge) VALUES (?, ?, ?)",
+                            [.text(run.contract.path), .text(Self.optionsText(run.contract.options)),
+                             .int(run.contract.lowerEdge)])
                 series = Int(sqlite3_last_insert_rowid(db))
             }
             try execute("""
@@ -339,8 +370,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                     throw EulerCore.StoreError.inconsistent("Ungültiger Fund \(brick) im Bereich \(batch.edges)")
                 }
                 try execute("INSERT OR IGNORE INTO bricks (a, b, c) VALUES (?, ?, ?)", [.int(brick.a), .int(brick.b), .int(brick.c)])
-                try execute("INSERT INTO findings (series_id, a, b, c, range_start) VALUES (?, ?, ?, ?, ?)",
-                            [.int(series), .int(brick.a), .int(brick.b), .int(brick.c), .int(batch.edges.lowerBound)])
+                try execute("INSERT INTO findings (series_id, a, b, c) VALUES (?, ?, ?, ?)",
+                            [.int(series), .int(brick.a), .int(brick.b), .int(brick.c)])
             }
         }
     }
@@ -373,8 +404,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
 
     func storedBricks(series: String, in range: ClosedRange<Edge>) throws -> [Brick] {
         guard let id = try seriesID(series) else { throw EulerCore.StoreError.inconsistent("unbekannte Reihe \(series)") }
-        return try brickRows("SELECT a, b, c FROM findings WHERE series_id = ? AND range_start = ? ORDER BY a, b, c",
-                             [.int(id), .int(range.lowerBound)])
+        return try brickRows("SELECT a, b, c FROM findings WHERE series_id = ? AND a BETWEEN ? AND ? ORDER BY a, b, c",
+                             [.int(id), .int(range.lowerBound), .int(range.upperBound)])
     }
 
     func record(_ check: EulerCore.Check, run: UUID, elapsed: Duration) throws {
@@ -406,7 +437,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
 
     /// Kennung einer Reihe; nil, wenn sie nicht existiert.
     func seriesID(_ name: String) throws -> Int? {
-        try scalar("SELECT id FROM series WHERE name = ?", [.text(name)])
+        try scalar("SELECT id FROM series WHERE \(Self.nameSQL()) = ?", [.text(name)])
     }
 
     /// Alle Reihen mit Abdeckung und Prüfstand, nach Kennung.
@@ -428,7 +459,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                 FROM history h JOIN series s ON s.id = h.series_id
                 GROUP BY h.series_id, h.start_edge
             )
-            SELECT s.id, s.name, s.path, s.options, s.lower_edge,
+            SELECT s.id, \(Self.nameSQL("s")), s.path, s.options, s.lower_edge,
                    (SELECT COUNT(*) FROM ranges r WHERE r.series_id = s.id),
                    (SELECT MAX(end_edge) FROM ranges r WHERE r.series_id = s.id),
                    (SELECT COUNT(*) FROM findings f WHERE f.series_id = s.id),
@@ -478,7 +509,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         let filter = id == nil ? "" : "WHERE r.id = ?"
         return try query("""
             SELECT r.id, r.profile_name, r.path, r.options, r.lower_edge, r.upper_edge, r.core_version, r.started_at,
-                   r.seconds, r.status, r.git_revision, r.kind, s.name,
+                   r.seconds, r.status, r.git_revision, r.kind, \(Self.nameSQL("s")),
                    r.workers, r.range_size, r.selection, r.add_ons, r.build, r.host_model, r.host_cores, r.os_version
             FROM runs r JOIN series s ON r.series_id = s.id \(filter) ORDER BY r.started_at, r.rowid
             """, id.map { [.text($0.uuidString)] } ?? []) { row in
