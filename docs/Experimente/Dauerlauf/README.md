@@ -3,8 +3,8 @@
 ## Ziel
 
 Automatisch prüfen, dass ein CLI-Lauf mit Ablage Pause, Abbruch mit `kill -9`
-und Neustart ohne Lücken oder Doppelzählung übersteht. Das Skript gehört zur
-Prüfung von Meilenstein M2 in den [Projektnotizen](../../ProjectNotes.md).
+und Neustart ohne Lücken oder Doppelzählung übersteht. Das Skript war Teil der
+Prüfung von Meilenstein M2 (Version 0.20.0, siehe [Changelog](../../../CHANGELOG.md)).
 
 ## Voraussetzungen
 

@@ -1,6 +1,6 @@
 # Ergebnisablage – nach Abschluss oder während des Laufs [VI]
 
-Entwurf. Die Einplanung steht in den [Meilensteinen](../ProjectNotes.md#meilensteine) M2 und M3.
+Entwurf. Die Einplanung steht in den [Meilensteinen](../ProjectNotes.md#meilensteine). M2 ist mit Version 0.20.0 abgeschlossen, M3 steht aus.
 
 **Ziel**
 
@@ -60,7 +60,7 @@ Entscheidungen von [VI] am 20.12.2026, Dokumentmodell und CLI bestätigt:
 
 **Vorgehen [CA]**
 
-1. Meilenstein M2: Meldungen „berechnet“ und „gesichert“ trennen, den
+1. Meilenstein M2 (erledigt in 0.20.0): Meldungen „berechnet“ und „gesichert“ trennen, den
    Puffer nach `Storage` übernehmen. Die GUI zeigt Berechnetes sofort,
    `Coverage` zählt nur Gesichertes. Anzeige „zuletzt gesichert vor 8 s“.
 2. Meilenstein M3: Ein Lauf ohne Ablage verhält sich wie ein ungesichertes

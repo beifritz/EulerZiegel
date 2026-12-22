@@ -16,32 +16,6 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 
 ## Meilensteine
 
-### M2 – Dauerlauf [VI]
-
-**Ziel**
-
-Ein langer Scan oder Prüflauf zeigt regelmäßig Teilstücke, speichert ruhig im
-Hintergrund und übersteht Pause, Stop, Ruhezustand und Absturz ohne Lücken.
-
-**Voraussetzungen**
-
-[Workerzeit-Versuch](Experimente/WorkerzeitAblage/README.md), Modus „während
-des Laufs“ im [Entwurf Ergebnisablage](Entwuerfe/Ergebnisablage.md),
-Fehlerfälle im [Architekturcheck](Architekturcheck.md).
-
-**Vorgehen**
-
-6. Ruhezustand von Hand prüfen [VI], danach Versionssprung für Core und Anwendung.
-   Der [Dauertest](Experimente/Dauerlauf/README.md) besteht.
-
-**Prüfung**
-
-Nach Fortsetzung entsprechen Abdeckung und Funde dem Kontrolllauf, ohne
-Lücken oder Doppelzählung. Ein mehrstündiger Lauf mit Pause, Ruhezustand
-und Neustart der App bleibt vollständig.
-Ein Skript unter `docs/Experimente/Dauerlauf/` prüft Pause, Abbruch mit
-`kill -9` und Neustart der CLI automatisch. Den Ruhezustand prüft [VI] von Hand.
-
 ### M3 – Sichern nach Abschluss [VI]
 
 **Ziel**
@@ -148,6 +122,8 @@ oder verwerfen.
 - 21.12.2026 [CA]: Diagrammrolle für `step` klären (Abbruch und Fortschritt). Heute GaussDirekt `observation`, Hooks `control`.
 - 22.12.2026 [VI]: Paketraster für die automatische Abstimmung (runde Paketgrößen statt z. B. 2.501); hilft auch Ablage und Defragmentierung. Später andocken: `PackageTuning`.
 - 22.12.2026 [VI]: GUI-Bedienung von Such- und Prüflauf grundsätzlich in Paketen denken, Kanten sekundär (Raster „Pakete“ mit Paketzählung, Grenzen bleiben Kanten). Die CLI plant Läufe und Messungen weiter in Kanten. Die Ablage rechnet intern mit einer festen Paketgröße. Hängt am Paketraster; offene Punkte: Raster bei Änderung der Paketgröße, Pakete ab Auswahlstart statt ab 1, Fortsetzungen, zwei Paketzählungen (Lauf, Editor). Vermutlich ein Entwurf.
+- 22.12.2026 [VI]: In „Läufe“ einen unterbrochenen Suchlauf per „Fortsetzen“ als neuen Suchlauf mit denselben Einstellungen übernehmen; die Ablage rechnet dann nur die fehlenden Bereiche.
+- 22.12.2026 [VI]: In „Reihen“ die kleinste Kante („ab“) als eigene Spalte zeigen; der Reihenname bleibt die Kennung.
 - 22.12.2026 [VI]: Forschungskennzahl Delta-Laufzeit zum vorherigen gefundenen Ziegel, dazu Ziegel/s je Suchweg. Vermutung [VI]: Die Rate fällt mit wachsender Kante, ungleichmäßig. Der Abstand in Kanten ist vom Suchweg unabhängig, die Rechenzeit nicht. Ohne Schemaänderung nur je Paket ableitbar (`ranges.seconds`, `findings.range_start`). Darstellung [CA]: über der Kante `a` statt über der Wanduhr, Rechenzeit innerhalb des Pakets linear auf `a` verteilt; so stört der gesammelte Fundzeitpunkt von SidePairs nicht.
 
 ## Zurückgestellt

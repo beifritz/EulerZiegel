@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-22
+
+- [VI] Anwendung 0.20.0 (Build 28), Core 0.16.0 (Build 21). Meilenstein M2 „Dauerlauf“ abgeschlossen: Dauertest-Skript bestanden (Pause, zwei `kill -9`, Neustart), Ruhezustand von [VI] in der GUI geprüft (Reihe 10, Brute Force SidePairs: zwei unterbrochene Läufe und ein Stop, Fortsetzungen ohne Überlappung, offen nur die beim Stop laufenden Pakete). 574 Tests grün.
 - [VI] Projektnotizen: Idee „GUI in Paketen denken, Ablage mit fester Paketgröße“ in den Ideen-Eingang aufgenommen. Kommentare im Bereichseditor nennen „Paketgröße“ statt „Bereichsgröße“.
 - [VI] Forschungslog: doppelten Eintrag „Brute Force bis Kante 1.000.000 auf dem iMac14,2“ entfernt.
 - [CA] Experiment Dauerlauf: `docs/Experimente/Dauerlauf/dauertest.sh` prüft Pause, zwei `kill -9` mit Neustart und den Abschluss eines CLI-Laufs mit Ablage gegen einen Kontrolllauf (Kanten, Lücken, Überlappung, Funde, Laufstatus). Auf dem M1 Pro bestanden (400.000 Kanten, 138 Funde, 1:52 min).
