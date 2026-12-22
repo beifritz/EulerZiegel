@@ -167,6 +167,8 @@ nicht ausgearbeitet und ändern keinen laufenden Meilenstein. Beim Abschluss
 eines Meilensteins entscheidet [VI] je Idee: Meilenstein, Backlog, Entwurf
 oder verwerfen.
 
+- 22.12.2026 [VI] Suchraumbild: Kandidaten (a, b, c) als Würfelzucker, Seitenpaare als Millimeterpapier, eingefärbt nach Schicksal (`minEdge`, Unterkante, Parität, Residuen, Quadratprüfung, Fund); zeigt Weg und Sprünge eines Suchwegs mit 1 Worker und warum die Ablage nur a-Scheiben kennt.
+
 ## Zurückgestellt
 
 - Lokale Kalibrierwerte erst bei nachgewiesenem Nutzen über Sitzungen hinweg
