@@ -199,9 +199,10 @@ private struct RangeDots: View {
 private struct PackageProgress: View {
     let snapshot: EulerCore.Progress.Snapshot
     @ScaledMetric private var columnWidth: CGFloat = 240
-    @State private var width: CGFloat = 0
-    /// Untergrenze des Pakets je Platz; nil ist ein freier Platz.
-    @State private var slots: [EulerZiegelCore.Edge?] = []
+    /// Spalten, die in die verfügbare Breite passen; nur ganze Änderungen lösen ein Neuzeichnen aus.
+    @State private var capacity = 1
+    /// Platzvergabe zwischen zwei Darstellungen; ihre Änderung löst selbst kein Neuzeichnen aus.
+    @State private var assigner = SlotAssigner()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -209,37 +210,21 @@ private struct PackageProgress: View {
             let ready = snapshot.activeFractions.values.count { $0 == 1 }
             Text("Aktive Pakete: \(active) von \(snapshot.parallelism) · davon \(ready) fertig · \(active - ready) in Arbeit")
                 .font(.subheadline.weight(.medium))
+            // Die Plätze werden beim Zeichnen vergeben statt per `onChange`: Bei sehr kleinen
+            // Paketen wechseln die aktiven Pakete mehrmals je Frame.
+            let slots = assigner.slots(for: snapshot.activeRanges, parallelism: snapshot.parallelism)
             ViewThatFits(in: .vertical) {
-                bars.fixedSize(horizontal: false, vertical: true)
-                ScrollView { bars }
+                bars(slots).fixedSize(horizontal: false, vertical: true)
+                ScrollView { bars(slots) }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .onChange(of: snapshot.activeRanges, initial: true) { _, active in
-            updateSlots(active)
-        }
+        .onGeometryChange(for: Int.self) { [columnWidth] proxy in
+            max(1, Int((proxy.size.width + 20) / (columnWidth + 20)))
+        } action: { capacity = $0 }
     }
 
-    /// Behält die Plätze laufender Pakete und vergibt freie Plätze in aufsteigender Reihenfolge.
-    /// Mehr aktive Pakete als Worker erhalten zusätzliche Plätze am Ende.
-    private func updateSlots(_ active: Set<EulerZiegelCore.Edge>) {
-        var next = slots.map { $0.flatMap { active.contains($0) ? $0 : nil } }
-        if next.count < snapshot.parallelism {
-            next += Array(repeating: nil, count: snapshot.parallelism - next.count)
-        }
-        var incoming = active.subtracting(next.compactMap { $0 }).sorted().makeIterator()
-        for index in next.indices where next[index] == nil {
-            guard let edge = incoming.next() else { break }
-            next[index] = edge
-        }
-        while let edge = incoming.next() { next.append(edge) }
-        while next.count > snapshot.parallelism, next.last == .some(nil) { next.removeLast() }
-        if next != slots { slots = next }
-    }
-
-    private var bars: some View {
-        let capacity = max(1, Int((width + 20) / (columnWidth + 20)))
+    private func bars(_ slots: [EulerZiegelCore.Edge?]) -> some View {
         let count = min(capacity, snapshot.parallelism)
         let columns = Array(repeating: GridItem(.flexible(), spacing: 20), count: count)
         return LazyVGrid(columns: columns, spacing: 12) {
@@ -250,6 +235,35 @@ private struct PackageProgress: View {
                            duration: edge.flatMap { snapshot.activeDurations[$0] })
             }
         }
+    }
+}
+
+/// Vergibt feste Plätze je Worker. Ein Paket behält seinen Platz bis zum Abschluss.
+@MainActor
+private final class SlotAssigner {
+    /// Untergrenze des Pakets je Platz; nil ist ein freier Platz.
+    private var slots: [EulerZiegelCore.Edge?] = []
+
+    /// Behält die Plätze laufender Pakete und vergibt freie Plätze in aufsteigender Reihenfolge.
+    /// Mehr aktive Pakete als Worker erhalten zusätzliche Plätze am Ende.
+    /// - Parameters:
+    ///   - active: Untergrenzen der aktiven Pakete.
+    ///   - parallelism: Zahl der Worker.
+    /// - Returns: Plätze; gleiche Eingaben ergeben dieselben Plätze.
+    func slots(for active: Set<EulerZiegelCore.Edge>, parallelism: Int) -> [EulerZiegelCore.Edge?] {
+        var next = slots.map { $0.flatMap { active.contains($0) ? $0 : nil } }
+        if next.count < parallelism {
+            next += Array(repeating: nil, count: parallelism - next.count)
+        }
+        var incoming = active.subtracting(next.compactMap { $0 }).sorted().makeIterator()
+        for index in next.indices where next[index] == nil {
+            guard let edge = incoming.next() else { break }
+            next[index] = edge
+        }
+        while let edge = incoming.next() { next.append(edge) }
+        while next.count > parallelism, next.last == .some(nil) { next.removeLast() }
+        slots = next
+        return next
     }
 }
 
