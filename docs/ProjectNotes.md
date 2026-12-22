@@ -32,7 +32,11 @@ speichern, verwerfen oder weiterrechnen. Details im [Entwurf Ergebnisablage](Ent
    Pakete hält, was „nur fehlende Bereiche übernehmen“ für Prüflauf und
    Nachprüfung bedeutet, ob eine kleinere `minEdge` eine eigene Reihe bildet
    ([offene Frage](Entwuerfe/Ergebnisablage.md)), Folgen für Glossar und
-   Prüflauf. [VI] entscheidet vor Schritt 2.
+   Prüflauf. Leitgedanke [VI]: Der Core erzeugt Aussagen („unter Suchvertrag V
+   enthält a ∈ [x, y] genau diese Ziegel“), die Ablage verwaltet ihre Gültigkeit
+   (berechnet, gesichert, bestätigt). Die Paketgröße gehört nicht in die
+   Schnittstelle. Andere Ordnungsachsen nur als „Später andocken“.
+   [VI] entscheidet vor Schritt 2.
 2. Pakete mit Grenzen und Zeiten im Lauf halten. Hinweis „nicht gesichert“,
    Sichern mit ⌘S im Menü „Ablage“ und Nachfrage beim Beenden. Der Lauf-Eintrag
    entsteht erst beim Speichern.
