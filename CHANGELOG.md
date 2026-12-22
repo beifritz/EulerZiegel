@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] GUI: „Reihen“ zeigt die Untergrenze der kleinsten Kante als eigene Spalte „Kleinste Kante ab“; der Reihenname bleibt die Kennung.
 ## [0.20.0] - 2026-12-22
 
 - [VI] Anwendung 0.20.0 (Build 28), Core 0.16.0 (Build 21). Meilenstein M2 „Dauerlauf“ abgeschlossen: Dauertest-Skript bestanden (Pause, zwei `kill -9`, Neustart), Ruhezustand von [VI] in der GUI geprüft (Reihe 10, Brute Force SidePairs: zwei unterbrochene Läufe und ein Stop, Fortsetzungen ohne Überlappung, offen nur die beim Stop laufenden Pakete). 574 Tests grün.

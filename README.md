@@ -176,7 +176,7 @@ Bereich verglichen und das Ergebnis gespeichert. „Abweichungen“ listet fehle
 und überzählige Ziegel.
 
 **Bestand ansehen.**
-- „Reihen“ zeigt je Reihe Bereiche, größte abgedeckte Kante, Ziegel und die Zahl
+- „Reihen“ zeigt je Reihe Bereiche, kleinste Kante („ab“), größte abgedeckte Kante, Ziegel und die Zahl
   selbst geprüfter, unabhängig geprüfter und abweichender Bereiche. Je Bereich und
   Prüfer gilt die jüngste Prüfung, eine Abweichung hat Vorrang.
 - „Läufe“ listet Such- und Prüfläufe, die neuesten oben, mit Status

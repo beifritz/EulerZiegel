@@ -19,6 +19,8 @@ struct SeriesListView: View {
                         TableColumn("Reihe", value: \.name)
                             .width(min: 200, ideal: 320)
                         TableColumn("Bereiche") { Text($0.ranges, format: .number) }
+                        // Untergrenze der kleinsten Kante c; im Reihennamen als „ab …“ enthalten.
+                        TableColumn("Kleinste Kante ab") { Text($0.lowerEdge, format: .number) }
                         TableColumn("Größte Kante") { row in
                             if let edge = row.upperEdge {
                                 Text(edge, format: .number)
