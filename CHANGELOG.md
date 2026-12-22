@@ -9,6 +9,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 - Paketbildung, Fortschritt und Prüfplan verwenden das Raster ab Kante 1. Auswahlgrenzen und Lücken kürzen Pakete. Fortgesetzte Scans behalten die Paketgröße aus dem Editor. Gespeicherte Prüfergebnisse und das Datenbankschema bleiben unverändert.
 - [CA] Die automatische Abstimmung rundet die Paketgröße auf 1, 2 oder 5 je Zehnerpotenz ab. Manuelle Angaben bleiben frei.
 - App-Tests und Release-Dauertest bestanden. Nach Pause und zwei Abbrüchen waren alle 400.000 Kanten lückenlos und ohne Überlappungen gesichert, alle 138 Funde identisch mit dem Kontrolllauf.
+- [VI] GUI-Handprüfung für M4 bestanden.
 - [VI] Reihenfolge: M4 „Pakete als Bedieneinheit“ vor „Lange Läufe“, weil M4 direkt auf dem Paketraster aus M3 aufbaut.
 
 ## [0.21.1] - 2026-12-22
