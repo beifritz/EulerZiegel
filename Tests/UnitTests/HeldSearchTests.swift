@@ -94,6 +94,34 @@ struct HeldSearchTests {
         #expect(HeldSearch.pieces(of: batch, missingIn: try EulerCore.Coverage([1...1_000])).isEmpty)
     }
 
+    @Test("Erweitern hängt weitere Bereiche derselben Reihe an; Sichern ergibt einen Lauf ohne Lücken")
+    func extendSameRun() async throws {
+        let url = temporaryStoreURL()
+        let reference = temporaryStoreURL()
+        defer { removeStore(url); removeStore(reference) }
+        var held = try await held(EulerCore.Configuration(from: 1, to: 500, rangeSize: 100))
+        let wider = try EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 300)
+        let addition = try #require(try wider.remaining(after: held.coverage))
+        #expect(addition.selection == [501...1_000])
+        held.extend(to: addition)
+        try await EulerCore.forEachBatch(addition, addOns: .init()) { held.add($0) }
+        #expect(held.coverage.ranges == [1...1_000])
+        #expect(held.execution.selection == [1...1_000] && held.execution.rangeSize == 300)
+        let store = try SQLiteStore(url: url)
+        let run = try #require(try held.save(to: store, seconds: 2, complete: true))
+        #expect(run.contract.upperEdge == 1_000)
+        let series = wider.contract.series
+        #expect(try store.ranges(series: series).map(\.edges) == [1...1_000])
+        try await StoredSearch(url: reference, configuration: wider).run(profileName: "Referenz", addOns: .init()) { _ in }
+        #expect(try store.bricks(series: series) == SQLiteStore(url: reference).bricks(series: series))
+    }
+
+    @Test("Bereiche werden geordnet und überlappende oder angrenzende vereinigt")
+    func joinedRanges() {
+        #expect(HeldSearch.joined([501...600, 1...100, 101...200, 150...300, 700...700]) == [1...300, 501...600, 700...700])
+        #expect(HeldSearch.joined([]).isEmpty)
+    }
+
     @Test("Ein unvollständiger Lauf wird mit Status cancelled gesichert")
     func incompleteIsCancelled() async throws {
         let url = temporaryStoreURL()

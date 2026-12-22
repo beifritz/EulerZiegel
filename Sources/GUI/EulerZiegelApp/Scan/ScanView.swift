@@ -465,6 +465,9 @@ private struct UnsavedNotice: View {
                 Button("Sichern") { Task { await viewModel.save(to: storage) } }
                     .disabled(storage.isLoading || storage.isSaving)
             }
+            Button("Erweitern") { viewModel.extend() }
+                .disabled(storage.isSaving)
+                .help("Rechnet die noch fehlenden Bereiche der aktuellen Auswahl im selben Lauf")
             Button("Verwerfen", role: .destructive) { viewModel.discardUnsavedResults() }
                 .disabled(storage.isSaving)
         }

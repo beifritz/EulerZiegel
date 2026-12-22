@@ -230,6 +230,43 @@ struct StoredScanTests {
         #expect(storage.runs.count == 2 && storage.series.first?.ranges == 2)
     }
 
+    @Test("Ein ungesicherter Scan lässt sich um weitere Bereiche derselben Reihe erweitern")
+    func extendUnsavedScan() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let storage = StoreViewModel()
+        try await storage.open(url: url)
+        let model = ScanViewModel()
+        model.profile.run.rangeSize = 100
+        model.profile.run.ranges = [.init(start: 1, end: 500)]
+        model.scan()
+        await model.scanTask?.value
+        let first = model.rows.count
+        #expect(first > 0)
+
+        model.profile.run.ranges = [.init(start: 1, end: 1_000)]
+        model.extend()
+        await model.scanTask?.value
+        #expect(model.errorMessage == nil && model.held?.edgeCount == 1_000)
+        #expect(model.rows.count > first && model.rows.contains { $0.a > 500 })
+        #expect(model.resultDescription.contains("erweitert um 501–1.000"))
+
+        // Nichts Neues in der Auswahl: kein weiterer Lauf.
+        model.extend()
+        await model.scanTask?.value
+        #expect(model.resultDescription.hasSuffix("Auswahl bereits berechnet"))
+
+        // Andere minEdge ergibt eine andere Reihe: Erweitern lehnt ab.
+        model.profile.run.minEdge = 44
+        model.extend()
+        #expect(model.errorMessage != nil && !model.isScanning)
+        model.profile.run.minEdge = 1
+
+        await model.save(to: storage)
+        #expect(storage.runs.count == 1 && storage.series.first?.ranges == 1)
+        #expect(storage.brickCount == model.rows.count)
+    }
+
     @Test("Nur fehlende Bereiche werden berechnet und vollständig abgedeckte Läufe entfallen")
     func continuation() async throws {
         let url = temporaryStoreURL()

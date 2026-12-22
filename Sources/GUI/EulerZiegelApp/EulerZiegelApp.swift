@@ -104,6 +104,11 @@ struct AppCommands: Commands {
             }
             .keyboardShortcut("r")
             .disabled(running || run?.canStart != true)
+            Button("Scan erweitern") {
+                window?.showScan()
+                run?.scan.extend()
+            }
+            .disabled(run?.request != nil || run?.scan.canExtend != true || run?.storage.isSaving == true)
             Button("Pause/Fortsetzen") { run?.togglePause() }
                 .keyboardShortcut("p", modifiers: [.command, .option])
                 .disabled(!running)

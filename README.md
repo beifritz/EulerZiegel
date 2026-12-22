@@ -170,7 +170,9 @@ gesicherten. Ohne Ablage wird die ganze Auswahl gerechnet; das Ergebnis ist dann
 „Nicht gesichert“. „Sichern“ (⌘S, im Menü „Ablage“ oder im Hinweis) legt es als Lauf
 in der geöffneten Ablage ab, „Ergebnisse verwerfen“ lässt die Ablage unverändert.
 Gesichert werden nur die noch fehlenden Bereiche; was inzwischen ein anderes Fenster
-oder die CLI abgelegt hat, bleibt unverändert. Ein neuer Scan und
+oder die CLI abgelegt hat, bleibt unverändert. „Erweitern“ (auch „Lauf“ → „Scan erweitern“)
+rechnet die noch fehlenden Bereiche der aktuellen Auswahl im selben ungesicherten Lauf;
+Suchweg, Optionen und `minEdge` müssen dabei gleich bleiben. Ein neuer Scan und
 das Beenden der App fragen nach, solange ungesicherte Ergebnisse vorliegen.
 
 **Prüfen.** Der Umschalter im Kopf der Scan-Ansicht wechselt zum Prüflauf, sobald

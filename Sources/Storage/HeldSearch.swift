@@ -6,14 +6,19 @@ import Foundation
 ///
 /// Der Lauf-Eintrag entsteht erst beim Sichern; ein verworfener Lauf hinterlässt nichts in
 /// der Ablage. Die Paketgröße bleibt Ausführungsparameter, angrenzende Batches werden beim
-/// Sichern zu Bereichen vereinigt.
+/// Sichern zu Bereichen vereinigt. Ein Lauf lässt sich vor dem Sichern um weitere Bereiche
+/// derselben Reihe erweitern.
 struct HeldSearch: Sendable {
+    /// Auf eine Lücke zugeschnittenes Stück einer Aussage: Bereich, Funde und anteilige Rechenzeit.
+    typealias Piece = (edges: ClosedRange<Edge>, bricks: [Brick], seconds: Double)
+
     /// Profilname für die Laufdaten.
     let profileName: String
-    /// Ausgeführte Konfiguration; liefert Suchvertrag und Ausführungsparameter.
-    let configuration: EulerCore.Configuration
-    /// Ausführungsparameter einschließlich Add-ons.
-    let execution: SearchRun.Execution
+    /// Zuletzt ausgeführte Konfiguration; liefert den Suchvertrag des Laufs. Eine Erweiterung
+    /// ersetzt sie durch dieselbe Reihe mit neuer Auswahl und gegebenenfalls höherer Obergrenze.
+    private(set) var configuration: EulerCore.Configuration
+    /// Ausführungsparameter einschließlich Add-ons; die Auswahl umfasst alle Teile des Laufs.
+    private(set) var execution: SearchRun.Execution
     /// Startzeitpunkt des Laufs.
     let startedAt: Date
     /// Berechnete Aussagen in der Reihenfolge ihres Eingangs.
@@ -38,12 +43,41 @@ struct HeldSearch: Sendable {
     /// Anzahl berechneter Kanten.
     var edgeCount: Int { batches.reduce(0) { $0 + $1.edges.count } }
 
+    /// Berechnete Bereiche, angrenzende vereinigt.
+    var coverage: EulerCore.Coverage {
+        // Batches eines Laufs überschneiden sich nicht; die Vereinigung kann daher nicht scheitern.
+        (try? EulerCore.Coverage(Self.joined(batches.map(\.edges)))) ?? EulerCore.Coverage()
+    }
+
     /// Hält eine berechnete Aussage.
     /// - Parameter batch: Batch dieses Laufs.
-    /// - Precondition: Gleicher Suchvertrag wie die Konfiguration.
+    /// - Precondition: Dieselbe Reihe (Suchweg, Optionen, Untergrenze) wie die Konfiguration.
     mutating func add(_ batch: EulerCore.Batch) {
-        precondition(batch.contract == configuration.contract)
+        precondition(batch.contract.series == configuration.contract.series)
         batches.append(batch)
+    }
+
+    /// Erweitert den Lauf um eine weitere Auswahl derselben Reihe (M3, F4).
+    /// - Parameter addition: Konfiguration der zusätzlich zu rechnenden Bereiche.
+    /// - Precondition: Dieselbe Reihe wie bisher.
+    mutating func extend(to addition: EulerCore.Configuration) {
+        precondition(addition.contract.series == configuration.contract.series)
+        configuration = addition
+        execution = .init(workers: addition.workers, rangeSize: addition.rangeSize,
+                          selection: Self.joined(execution.selection + addition.selection), addOns: execution.addOns)
+    }
+
+    /// Ordnet Bereiche und vereinigt überlappende oder direkt angrenzende.
+    static func joined(_ ranges: [ClosedRange<Edge>]) -> [ClosedRange<Edge>] {
+        var result: [ClosedRange<Edge>] = []
+        for range in ranges.sorted(by: { $0.lowerBound < $1.lowerBound }) {
+            if let last = result.last, range.lowerBound <= last.upperBound + 1 {
+                result[result.count - 1] = last.lowerBound...max(last.upperBound, range.upperBound)
+            } else {
+                result.append(range)
+            }
+        }
+        return result
     }
 
     /// Sichert die noch fehlenden Teile der gehaltenen Aussagen als neuen Lauf (F3).
@@ -60,7 +94,18 @@ struct HeldSearch: Sendable {
     @discardableResult
     func save(to store: SQLiteStore, seconds: Double, complete: Bool) throws -> SearchRun? {
         let coverage = try store.coverage(for: configuration.contract)
-        let pieces = StoredSearch.joinedAdjacent(batches).flatMap { Self.pieces(of: $0, missingIn: coverage) }
+        // Erst zuschneiden, dann vereinigen: Batches einer Erweiterung tragen eine andere
+        // Obergrenze im Vertrag und lassen sich nicht mit `Batch.joined` verbinden.
+        var pieces: [Piece] = []
+        for piece in batches.sorted(by: { $0.edges.lowerBound < $1.edges.lowerBound })
+            .flatMap({ Self.pieces(of: $0, missingIn: coverage) }) {
+            if let last = pieces.last, last.edges.upperBound + 1 == piece.edges.lowerBound {
+                pieces[pieces.count - 1] = (last.edges.lowerBound...piece.edges.upperBound,
+                                            last.bricks + piece.bricks, last.seconds + piece.seconds)
+            } else {
+                pieces.append(piece)
+            }
+        }
         guard !pieces.isEmpty else { return nil }
         let run = SearchRun(profileName: profileName, contract: configuration.contract, startedAt: startedAt,
                             execution: execution)
@@ -84,8 +129,7 @@ struct HeldSearch: Sendable {
     ///   - batch: Gehaltene Aussage.
     ///   - coverage: Abdeckung der Reihe beim Sichern.
     /// - Returns: Stücke aufsteigend; leer, wenn die Aussage schon ganz abgedeckt ist.
-    static func pieces(of batch: EulerCore.Batch, missingIn coverage: EulerCore.Coverage)
-        -> [(edges: ClosedRange<Edge>, bricks: [Brick], seconds: Double)] {
+    static func pieces(of batch: EulerCore.Batch, missingIn coverage: EulerCore.Coverage) -> [Piece] {
         var gaps: [ClosedRange<Edge>] = []
         var next = batch.edges.lowerBound
         for covered in coverage.ranges where covered.upperBound >= next {
