@@ -46,35 +46,58 @@ struct HeldSearch: Sendable {
         batches.append(batch)
     }
 
-    /// Sichert alle gehaltenen Aussagen als neuen Lauf.
+    /// Sichert die noch fehlenden Teile der gehaltenen Aussagen als neuen Lauf (F3).
     ///
-    /// Überschneidet sich eine Aussage mit der Abdeckung der Reihe, wird nichts geschrieben.
+    /// Jede Aussage wird auf die Lücken der aktuellen Abdeckung zugeschnitten. Was ein anderes
+    /// Fenster oder ein CLI-Prozess inzwischen abgelegt hat, bleibt unverändert.
     /// - Parameters:
     ///   - store: Geöffnete Ablage.
     ///   - seconds: Aktive Dauer des Laufs ohne Pausen.
     ///   - complete: Ob der Lauf alle gewählten Bereiche berechnet hat; sonst Status `cancelled`.
-    /// - Returns: Der gesicherte Lauf; nil ohne Aussagen.
-    /// - Throws: `StoreError.overlappingRange` bei schon abgedeckten Bereichen, sonst Schreibfehler.
-    ///   Nach einem Schreibfehler steht der Lauf mit Status `failed` in der Ablage.
+    /// - Returns: Der gesicherte Lauf; nil, wenn nichts fehlte (dann entsteht kein Lauf-Eintrag).
+    /// - Throws: Lese- und Schreibfehler. Nach einem Schreibfehler, etwa weil ein anderer Prozess
+    ///   zwischen Lesen und Schreiben ablegte, steht der Lauf mit Status `failed` in der Ablage.
     @discardableResult
     func save(to store: SQLiteStore, seconds: Double, complete: Bool) throws -> SearchRun? {
-        guard !batches.isEmpty else { return nil }
-        let groups = StoredSearch.joinedAdjacent(batches)
-        let coverage = try store.coverage(for: configuration.contract).ranges
-        for group in groups {
-            if let covered = coverage.first(where: { $0.overlaps(group.edges) }) {
-                throw EulerCore.StoreError.overlappingRange(covered.clamped(to: group.edges))
-            }
-        }
+        let coverage = try store.coverage(for: configuration.contract)
+        let pieces = StoredSearch.joinedAdjacent(batches).flatMap { Self.pieces(of: $0, missingIn: coverage) }
+        guard !pieces.isEmpty else { return nil }
         let run = SearchRun(profileName: profileName, contract: configuration.contract, startedAt: startedAt,
                             execution: execution)
         try store.begin(run)
         do {
-            for group in groups { try store.record(group, run: run.id) }
+            for piece in pieces {
+                try store.record(edges: piece.edges, bricks: piece.bricks, seconds: piece.seconds, run: run.id)
+            }
         } catch {
             return try store.complete(run, seconds: seconds, failure: error)
         }
         try store.finish(run: run.id, seconds: seconds, status: complete ? .finished : .cancelled)
         return try store.runs().first { $0.id == run.id }
+    }
+
+    /// Schneidet eine Aussage auf die Lücken der Abdeckung zu (Eigenschaft „in a teilbar“).
+    ///
+    /// Ein Stück behält die Ziegel mit `a` in seinem Bereich und erhält die Rechenzeit
+    /// anteilig nach Kanten.
+    /// - Parameters:
+    ///   - batch: Gehaltene Aussage.
+    ///   - coverage: Abdeckung der Reihe beim Sichern.
+    /// - Returns: Stücke aufsteigend; leer, wenn die Aussage schon ganz abgedeckt ist.
+    static func pieces(of batch: EulerCore.Batch, missingIn coverage: EulerCore.Coverage)
+        -> [(edges: ClosedRange<Edge>, bricks: [Brick], seconds: Double)] {
+        var gaps: [ClosedRange<Edge>] = []
+        var next = batch.edges.lowerBound
+        for covered in coverage.ranges where covered.upperBound >= next {
+            guard covered.lowerBound <= batch.edges.upperBound else { break }
+            if next < covered.lowerBound { gaps.append(next...(covered.lowerBound - 1)) }
+            next = covered.upperBound + 1
+        }
+        if next <= batch.edges.upperBound { gaps.append(next...batch.edges.upperBound) }
+        let seconds = batch.elapsed.inSeconds
+        return gaps.map { gap in
+            (gap, batch.bricks.filter { gap.contains($0.a) },
+             seconds * Double(gap.count) / Double(batch.edges.count))
+        }
     }
 }

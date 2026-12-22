@@ -214,12 +214,20 @@ struct StoredScanTests {
         #expect(storage.runs.count == 1 && storage.runs.first?.status == .finished)
         #expect(storage.series.first?.ranges == 1 && storage.brickCount == model.rows.count)
 
-        // Bis zum Zuschneiden (F3) schreibt ein überlappendes Sichern nichts und behält die Ergebnisse.
+        // Schon vollständig abgelegt: Sichern legt keinen weiteren Lauf an und gibt die Ergebnisse frei.
         model.scan()
         await model.scanTask?.value
         await model.save(to: storage)
-        #expect(model.errorMessage != nil && model.hasUnsavedResults)
+        #expect(model.errorMessage == nil && !model.hasUnsavedResults)
         #expect(storage.runs.count == 1)
+        #expect(model.resultDescription.hasSuffix("bereits vollständig gesichert"))
+
+        // Erweiterte Auswahl: Nur der fehlende Teil 501…800 kommt als neuer Lauf hinzu.
+        model.profile.run.ranges = [.init(start: 1, end: 800)]
+        model.scan()
+        await model.scanTask?.value
+        await model.save(to: storage)
+        #expect(storage.runs.count == 2 && storage.series.first?.ranges == 2)
     }
 
     @Test("Nur fehlende Bereiche werden berechnet und vollständig abgedeckte Läufe entfallen")

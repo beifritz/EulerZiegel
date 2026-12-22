@@ -169,7 +169,8 @@ rechnet der Scan nur die fehlenden Bereiche der Reihe, „Stop“ erhält die sc
 gesicherten. Ohne Ablage wird die ganze Auswahl gerechnet; das Ergebnis ist dann
 „Nicht gesichert“. „Sichern“ (⌘S, im Menü „Ablage“ oder im Hinweis) legt es als Lauf
 in der geöffneten Ablage ab, „Ergebnisse verwerfen“ lässt die Ablage unverändert.
-Liegt ein Teil schon in der Ablage, wird vorerst nichts gesichert. Ein neuer Scan und
+Gesichert werden nur die noch fehlenden Bereiche; was inzwischen ein anderes Fenster
+oder die CLI abgelegt hat, bleibt unverändert. Ein neuer Scan und
 das Beenden der App fragen nach, solange ungesicherte Ergebnisse vorliegen.
 
 **Prüfen.** Der Umschalter im Kopf der Scan-Ansicht wechselt zum Prüflauf, sobald

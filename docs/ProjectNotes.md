@@ -25,10 +25,7 @@ speichern, verwerfen oder weiterrechnen. Details im [Entwurf Ergebnisablage](Ent
 
 **Vorgehen**
 
-1. Beim Speichern nur fehlende Bereiche übernehmen: Aussagen auf die Lücken
-   zuschneiden ([Entwurf Paketraster](Entwuerfe/Paketraster.md), F3; Andockstelle
-   `HeldSearch.save`), Prüfergebnisse immer anhängen.
-2. Im selben Lauf um weitere a-Bereiche erweitern. Eine andere `minEdge` ergibt
+1. Im selben Lauf um weitere a-Bereiche erweitern. Eine andere `minEdge` ergibt
    eine neue Reihe (F4).
 
 **Prüfung**

@@ -197,8 +197,8 @@ final class ScanViewModel {
 
     /// Sichert die gehaltenen Ergebnisse in der geöffneten Ablage; der Lauf-Eintrag entsteht erst jetzt.
     ///
-    /// Liegt ein Teil schon in der Abdeckung, schreibt das Sichern nichts und meldet einen Fehler;
-    /// die Ergebnisse bleiben dann gehalten.
+    /// Übernommen werden nur die noch fehlenden Bereiche. Nach einem Fehler bleiben die
+    /// Ergebnisse gehalten.
     /// - Parameter storage: Geöffnete Ablage und ihre danach zu aktualisierenden Daten.
     func save(to storage: StoreViewModel) async {
         guard let held, hasUnsavedResults, !isScanning, let store = storage.store,
@@ -208,10 +208,11 @@ final class ScanViewModel {
         let seconds = elapsed.inSeconds
         let complete = heldComplete
         do {
-            try await Task.detached(priority: .userInitiated) {
-                _ = try held.save(to: store, seconds: seconds, complete: complete)
+            let run = try await Task.detached(priority: .userInitiated) {
+                try held.save(to: store, seconds: seconds, complete: complete)
             }.value
             if self.held?.startedAt == held.startedAt { self.held = nil }
+            if run == nil { resultDescription += String(localized: " – bereits vollständig gesichert") }
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription

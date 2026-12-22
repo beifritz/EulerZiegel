@@ -390,19 +390,31 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     }
 
     func record(_ batch: EulerCore.Batch, run: UUID) throws {
+        try record(edges: batch.edges, bricks: batch.bricks, seconds: batch.elapsed.inSeconds, run: run)
+    }
+
+    /// Legt einen Bereich mit seinen Funden in einer Transaktion ab, z. B. das auf eine Lücke
+    /// zugeschnittene Stück einer gehaltenen Aussage.
+    /// - Parameters:
+    ///   - edges: Bereich größter Kanten; darf keinen abgelegten Bereich überschneiden.
+    ///   - bricks: Alle primitiven Ziegel mit `a` in `edges`.
+    ///   - seconds: Rechenzeit des Bereichs.
+    ///   - run: Laufkennung eines begonnenen Suchlaufs.
+    /// - Throws: `StoreError.overlappingRange`, `unknownRun` oder `inconsistent` bei ungültigen Funden.
+    func record(edges: ClosedRange<Edge>, bricks: [Brick], seconds: Double, run: UUID) throws {
         try transaction {
             guard let series = try scalar("SELECT series_id FROM runs WHERE id = ? AND kind = 'search'", [.text(run.uuidString)]) else {
                 throw EulerCore.StoreError.unknownRun(run)
             }
             let overlapping = try scalar("""
                 SELECT COUNT(*) FROM ranges WHERE series_id = ? AND start_edge <= ? AND end_edge >= ?
-                """, [.int(series), .int(batch.edges.upperBound), .int(batch.edges.lowerBound)]) ?? 0
-            guard overlapping == 0 else { throw EulerCore.StoreError.overlappingRange(batch.edges) }
-            try insertJoined(batch.edges, seconds: batch.elapsed.inSeconds, series: series, run: run)
-            for brick in batch.bricks {
+                """, [.int(series), .int(edges.upperBound), .int(edges.lowerBound)]) ?? 0
+            guard overlapping == 0 else { throw EulerCore.StoreError.overlappingRange(edges) }
+            try insertJoined(edges, seconds: seconds, series: series, run: run)
+            for brick in bricks {
                 guard let valid = Brick(a: brick.a, b: brick.b, c: brick.c), valid.isPrimitive,
-                      batch.edges.contains(brick.a) else {
-                    throw EulerCore.StoreError.inconsistent("Ungültiger Fund \(brick) im Bereich \(batch.edges)")
+                      edges.contains(brick.a) else {
+                    throw EulerCore.StoreError.inconsistent("Ungültiger Fund \(brick) im Bereich \(edges)")
                 }
                 try execute("INSERT OR IGNORE INTO bricks (a, b, c) VALUES (?, ?, ?)", [.int(brick.a), .int(brick.b), .int(brick.c)])
                 try execute("INSERT INTO findings (series_id, a, b, c) VALUES (?, ?, ?, ?)",

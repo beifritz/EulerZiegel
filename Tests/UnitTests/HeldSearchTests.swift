@@ -56,19 +56,42 @@ struct HeldSearchTests {
         #expect(try store.runs().isEmpty)
     }
 
-    @Test("Überschneidet sich eine Aussage mit der Abdeckung, wird nichts geschrieben")
-    func overlapWritesNothing() async throws {
+    @Test("Sichern übernimmt nur fehlende Bereiche; Abgelegtes bleibt unverändert (F3)")
+    func savesOnlyMissing() async throws {
         let url = temporaryStoreURL()
-        defer { removeStore(url) }
-        let first = try EulerCore.Configuration(from: 1, to: 600, selection: [401...600])
-        try await StoredSearch(url: url, configuration: first).run(profileName: "Vorher", addOns: .init()) { _ in }
+        let reference = temporaryStoreURL()
+        defer { removeStore(url); removeStore(reference) }
+        let series = try EulerCore.Configuration(from: 1, to: 1_000).contract.series
+        // Parallel abgelegt: 201…300 und 401…600.
+        try await StoredSearch(url: url, configuration: EulerCore.Configuration(from: 1, to: 1_000, selection: [201...300, 401...600]))
+            .run(profileName: "Parallel", addOns: .init()) { _ in }
         let store = try SQLiteStore(url: url)
+        let before = try store.ranges(series: series)
         let held = try await held(EulerCore.Configuration(from: 1, to: 500, rangeSize: 100))
-        #expect(throws: EulerCore.StoreError.overlappingRange(401...500)) {
-            try held.save(to: store, seconds: 0, complete: true)
-        }
-        #expect(try store.runs().count == 1)
-        #expect(try store.ranges(series: first.contract.series).map(\.edges) == [401...600])
+        let run = try #require(try held.save(to: store, seconds: 1, complete: true))
+        let ranges = try store.ranges(series: series)
+        #expect(ranges.map(\.edges) == [1...200, 201...300, 301...400, 401...600])
+        #expect(ranges.filter { $0.run != run.id }.map(\.edges) == before.map(\.edges))
+        try await StoredSearch(url: reference, configuration: EulerCore.Configuration(from: 1, to: 600))
+            .run(profileName: "Referenz", addOns: .init()) { _ in }
+        #expect(try store.bricks(series: series) == SQLiteStore(url: reference).bricks(series: series))
+        // Erneutes Sichern findet nichts Fehlendes und legt keinen Lauf an.
+        #expect(try held.save(to: store, seconds: 1, complete: true) == nil)
+        #expect(try store.runs().count == 2)
+    }
+
+    @Test("Zuschneiden behält Ziegel im Stück und teilt die Rechenzeit nach Kanten")
+    func pieces() async throws {
+        let configuration = try EulerCore.Configuration(from: 1, to: 1_000)
+        let held = try await held(configuration)
+        let batch = try #require(held.batches.first)
+        let pieces = HeldSearch.pieces(of: batch, missingIn: try EulerCore.Coverage([1...249, 501...700]))
+        #expect(pieces.map(\.edges) == [250...500, 701...1_000])
+        #expect(pieces[0].bricks.allSatisfy { (250...500).contains($0.a) })
+        #expect(pieces.reduce(0) { $0 + $1.bricks.count } == batch.bricks.filter { !(1...249).contains($0.a) && !(501...700).contains($0.a) }.count)
+        let total = batch.elapsed.inSeconds
+        #expect(abs(pieces.reduce(0) { $0 + $1.seconds } - total * 551 / 1_000) < 1e-9)
+        #expect(HeldSearch.pieces(of: batch, missingIn: try EulerCore.Coverage([1...1_000])).isEmpty)
     }
 
     @Test("Ein unvollständiger Lauf wird mit Status cancelled gesichert")
