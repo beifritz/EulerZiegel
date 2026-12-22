@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] M3 Schritt 1a: Neuer Typ `HeldSearch` (Storage) hält die berechneten Aussagen eines ungesicherten Suchlaufs im Arbeitsspeicher; `save(to:)` legt den Lauf erst beim Sichern an, vereinigt angrenzende Batches und schreibt nichts, wenn eine Aussage schon in der Abdeckung liegt (Zuschneiden folgt mit F3). Ein unvollständiger Lauf wird als `cancelled` gesichert. Entscheidung [VI]: eigener Typ statt `StoredSearch`; „Sichern“ (⌘S) nur mit geöffneter Ablage.
 - [VI] Experiment `ablage-aussagen` nach `develop` übernommen; M3 Schritt 1 (Schema nach Entwurf Paketraster) abgeschlossen. Neue Ablagen und migrierte Bestände sind Schema 5; die Dev-Ablage migriert beim nächsten Öffnen.
 - [CA] Glossar: „Kantengrenze (engl. *maximum edge*)“ für `EulerCore.maximumEdge` ergänzt.
 - [VI] Glossar: Einträge nennen künftig den englischen Fachbegriff neben dem deutschen; beide gelten im Gespräch gleichwertig, die Oberfläche bleibt deutsch, der Code englisch. Vorbereitung für Mehrsprachigkeit, Nachtrag der bestehenden Einträge im GUI-Backlog.
