@@ -3,7 +3,7 @@ import Foundation
 
 /// Regeln für die automatische Paketgröße (GUI-Automatik, CLI `--tune`). Keine dieser Daten gehört zum Profil.
 enum PackageTuning {
-    /// Rundet positive Vorschläge auf 1, 2 oder 5 je Dekade ab, ohne Zeitlimits zu überschreiten.
+    /// Rundet positive Vorschläge auf 1, 2 oder 5 je Dekade ab; abgerundet bleibt eine Obergrenze eingehalten.
     static func roundedSize(_ value: Int) -> Int {
         var unit = 1
         while unit <= value / 10 { unit *= 10 }

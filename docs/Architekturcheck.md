@@ -69,7 +69,8 @@ Bestandsgrenzen und frühere Prüfhistorie bleiben erhalten.
 
 ## Was warten kann
 
-- `ScanView` hat bereits Teilansichten. Für einen gemeinsamen Laufcontroller
+- `ScanView` ist nach Bereichen aufgeteilt (`ProfilePane`, `CorePane`, `BricksPane`,
+  Laufsteuerung in `RunControls.swift`). Für einen gemeinsamen Laufcontroller
   oder eine Aufteilung von `SQLiteStore` allein nach Dateigröße fehlt ein
   konkreter Nutzen.
 

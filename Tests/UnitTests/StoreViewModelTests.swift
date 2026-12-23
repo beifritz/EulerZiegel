@@ -29,7 +29,7 @@ struct StoreViewModelTests {
         #expect(!FileManager.default.fileExists(atPath: url.path))
     }
 
-    @Test("Zuletzt geöffnet: neueste zuerst, höchstens fünf, alter Schlüssel wird übernommen")
+    @Test("Zuletzt geöffnet: neueste zuerst, höchstens fünf")
     func recentList() async throws {
         let suite = UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -38,11 +38,9 @@ struct StoreViewModelTests {
             defaults.removePersistentDomain(forName: suite)
             urls.forEach(removeStore)
         }
-        defaults.set(urls[0], forKey: "lastStoreURL")
         let model = StoreViewModel(defaults: defaults)
-        #expect(model.recentStoreURLs == [urls[0]])
-        #expect(defaults.object(forKey: "lastStoreURL") == nil)
-        for url in urls.dropFirst() { try await model.create(url: url) }
+        #expect(model.recentStoreURLs.isEmpty)
+        for url in urls { try await model.create(url: url) }
         try await model.open(url: urls[3])
         #expect(model.recentStoreURLs == [urls[3], urls[6], urls[5], urls[4], urls[2]])
         #expect(StoreViewModel(defaults: defaults).recentStoreURLs == model.recentStoreURLs)

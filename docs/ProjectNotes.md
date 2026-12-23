@@ -93,7 +93,7 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
 - Forschungskennzahl Delta-Laufzeit zum vorherigen gefundenen Ziegel und Ziegel/s je
   Suchweg. Vermutung [VI]: Die Rate fällt mit wachsender Kante, ungleichmäßig. Der
   Abstand in Kanten hängt nicht vom Suchweg ab, die Rechenzeit schon. Ohne
-  Schemaänderung nur je Paket ableitbar (`ranges.seconds`, `findings.range_start`).
+  Schemaänderung nur je Bereich ableitbar (`ranges.seconds`; der Bereich eines Funds folgt aus `a`).
   Darstellung über der Kante `a`, die Rechenzeit eines Pakets linear auf `a` verteilt;
   so stört der gesammelte Fundzeitpunkt von SidePairs nicht.
 - Zählreihen primitiver Ziegel bis zur größten Kante X aufbauen; daraus

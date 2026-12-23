@@ -5,8 +5,6 @@ import Observation
 @MainActor
 @Observable
 final class StoreViewModel {
-    /// Früherer Schlüssel für nur eine zuletzt geöffnete Datei; wird beim Start übernommen.
-    private static let lastStoreKey = "lastStoreURL"
     private static let recentStoresKey = "recentStorePaths"
     /// Höchstzahl gemerkter Datenbanken im Menü „Zuletzt geöffnet“.
     static let recentLimit = 5
@@ -19,9 +17,6 @@ final class StoreViewModel {
         self.defaults = defaults
         if let paths = defaults?.stringArray(forKey: Self.recentStoresKey) {
             recentStoreURLs = paths.map { URL(fileURLWithPath: $0) }
-        } else if let last = defaults?.url(forKey: Self.lastStoreKey) {
-            remember(last)
-            defaults?.removeObject(forKey: Self.lastStoreKey)
         }
     }
 
@@ -53,7 +48,7 @@ final class StoreViewModel {
     func selectCheck(_ requested: SQLiteStore.Series? = nil, scan: ScanViewModel) -> Bool {
         guard !scan.isScanning else { return false }
         if let check, requested == nil || requested == check.series {
-            // Die Kalibrierung kann sich auch bei ausgeblendetem Prüfformular ändern.
+            // Profil oder Auswahl können sich bei ausgeblendetem Prüfformular geändert haben; prepare plant dann neu.
             if !isSaving && !isLoading { check.viewModel.prepare(series: check.series, storage: self) }
             return true
         }

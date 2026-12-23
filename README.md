@@ -204,7 +204,7 @@ Ein gewählter Ziegel zeigt rechts Kantenverhältnisse, Volumen und genäherte D
 
 **Datenbank.** Unten in der Seitenleiste zeigt „Datenbank“ die geöffnete Datei.
 „Öffnen…“, „Neu…“ und „Schließen“ wählen, erzeugen oder schließen eine
-`.sqlite`-Datei, „Zuletzt“ öffnet die zuletzt genutzte erneut. Dieselben Befehle
+`.sqlite`-Datei. Dieselben Befehle
 stehen im Menü „Ablage“ (engl. File) als „Neue Datenbank…“ (⇧⌘N), „Datenbank öffnen…“ (⌘O)
 und „Datenbank schließen“; „Zuletzt geöffnet“ bietet dort die letzten fünf Datenbanken an,
 nicht mehr vorhandene Dateien fallen beim Öffnen heraus. Unter „Lauf“
@@ -347,17 +347,18 @@ früheren Einzelablage (Schema 1 und 2) werden abgelehnt und neu gerechnet:
 |---|---|
 | `meta(key, value)` | Angaben zur Datenbank |
 | `series(id, path, options, lower_edge)` | Ergebnisreihen, eindeutig über Suchweg, Optionen und Untergrenze; der Name (z. B. `euclid/side-pairs generator=mn ab 1`) wird daraus abgeleitet |
-| `runs(id, kind, series_id, path, options, lower_edge, upper_edge, profile_name, core_version, git_revision, started_at, seconds, status, workers, range_size, selection, add_ons, build, host_model, host_cores, os_version)` | Such- und Prüfläufe; bei `check` ist `series_id` die geprüfte Reihe, der Vertrag der des Prüfers. Ausführungsparameter (geplante Auswahl, z. B. `1...500,1001...2000`; Add-ons, z. B. `cancellation,sidePairCapacity=8`) sowie Build und Rechner; NULL bei Läufen vor Schemaversion 4 |
+| `runs(id, kind, series_id, path, options, lower_edge, upper_edge, profile_name, core_version, git_revision, started_at, seconds, status, workers, range_size, selection, add_ons, build, host_model, host_cores, os_version, priority)` | Such- und Prüfläufe; bei `check` ist `series_id` die geprüfte Reihe, der Vertrag der des Prüfers. Ausführungsparameter (geplante Auswahl, z. B. `1...500,1001...2000`; Add-ons, z. B. `cancellation,sidePairCapacity=8`) sowie Build, Rechner und Priorität; NULL bei Läufen vor Schemaversion 4 bzw. 6 |
 | `ranges(series_id, start_edge, end_edge, run_id, seconds)` | abgeschlossene Bereiche größter Kanten je Reihe; angrenzende Bereiche desselben Laufs werden vereinigt, `seconds` ist die Summe ihrer Rechenzeiten im Worker (`EulerCore.Batch.elapsed`) |
 | `bricks(a, b, c)` | primitive Ziegel, `a > b > c`, jeder einmal |
 | `findings(series_id, a, b, c)` | Funde: welche Reihe welchen Ziegel gefunden hat; der Bereich folgt aus `a` |
 | `checks(id, run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds)` | Prüfergebnis je Prüfpaket (`matched`/`mismatch`) mit Rechenzeit des Prüfverfahrens; die Grenzen wählt der Prüflauf, sie liegen in der Abdeckung |
 | `check_differences(check_id, a, b, c, kind)` | vom Prüfer zusätzlich gefunden (`missing`) bzw. nur im Bestand (`extra`) |
 
-Schemaversion 3 und 4 werden beim Öffnen auf 5 migriert; die mit 4 hinzugekommenen Spalten
-bleiben bei älteren Läufen NULL (unbekannt). Schema 5 legt `series`, `findings` und `checks`
-neu an: Funde und Prüfungen verweisen nicht mehr auf einen Bereichsanfang, angrenzende
-Bereiche desselben Laufs werden vereinigt. Jeder Bereich und jedes Prüfergebnis wird in einer Transaktion geschrieben. Im WAL-Modus
+Schemaversion 3 bis 6 werden beim Öffnen schrittweise auf 7 migriert; neu hinzugekommene
+Spalten bleiben bei älteren Läufen NULL (unbekannt). Schema 5 legt `series`, `findings` und
+`checks` neu an: Funde und Prüfungen verweisen nicht mehr auf einen Bereichsanfang, angrenzende
+Bereiche desselben Laufs werden vereinigt. Schema 6 ergänzt `runs.priority`, Schema 7 führt
+Brute-Force-Reihen ohne `lowerBound` zusammen (siehe oben). Jeder Bereich und jedes Prüfergebnis wird in einer Transaktion geschrieben. Im WAL-Modus
 können Datenbankbetrachter während eines Laufs lesen. Beim Öffnen prüft die Ablage
 Kennung und Schemaversion, Läufe passend zu ihrer Reihe, überlappende
 Bereiche je Reihe, Funde außerhalb ihres Bereichs, Prüfungen innerhalb der Abdeckung und passend zum

@@ -351,7 +351,7 @@ extension RunProfile.Run {
     /// Prozessor verteilt. Ungültige Bereiche lassen die Werte unverändert.
     /// - Parameters:
     ///   - processors: Anzahl aktiver Prozessorkerne.
-    ///   - limit: Optionale Obergrenze für rechenintensive oder kalibrierte Pakete.
+    ///   - limit: Optionale Obergrenze der Paketgröße, z. B. für Brute Force (`PackageTuning.limit(for:)`).
     mutating func suggestParallelism(processors: Int, limit: Int? = nil) {
         guard let edges = batchCount(size: 1) else { return }
         let cores = min(edges, max(1, processors))
