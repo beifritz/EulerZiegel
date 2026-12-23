@@ -166,11 +166,13 @@ exakt (≈ 1,19·x² bzw. 0,375·x²), die Unsicherheit liegt in der Rate (±10 
 | 10⁷ | ≈ 2,8 h | ≈ 1,2 h | < 1 s | < 1 s |
 | 10⁸ | ≈ 12 Tage | ≈ 5 Tage | 6–7 s | ≈ 6 s |
 | 10⁹ | ≈ 3,1 Jahre | ≈ 1,4 Jahre | 1,5–1,8 min | 80–82 s |
+| 1,75·10⁹ (maxA) | ≈ 10 Jahre | ≈ 4 Jahre | 3–3,5 min | ≈ 2,5 min |
+| 3,04·10⁹ (`maximumEdge`) | ≈ 29 Jahre | ≈ 13 Jahre | 5,5–7 min | ≈ 5 min |
 | 10¹⁰ | ≈ 310 Jahre | ≈ 140 Jahre | 22–29 min | 18–20 min |
 | 10¹¹ | ≈ 31.000 Jahre | ≈ 14.000 Jahre | 5–8 h | 4–5 h |
 | 10¹² | ≈ 3 Mio. Jahre | ≈ 1,4 Mio. Jahre | 3–5 Tage | 2–3 Tage |
 
-Die Spanne wächst mit dem Abstand zur letzten Zählung: ±2 % bei 10⁹, ±10 % bei
+maxA ist das Ende des Profils `maxA-Release` (1.753.413.056). Die Spanne wächst mit dem Abstand zur letzten Zählung: ±2 % bei 10⁹, ±10 % bei
 10¹¹, ±20 % bei 10¹². Nicht enthalten sind Änderungen der Rate selbst (Cache,
 Speicher, Sieb über größere Primzahlen); dafür fehlen Messungen über 3·10⁷.
 
