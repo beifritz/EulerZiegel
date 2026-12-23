@@ -17,10 +17,14 @@ Force exakt (207.256.458 Kandidaten bei 1–15.000). Mit den gemessenen Raten
 (MacBookPro18,1, ein Worker: Brute Force ≈ 1,2·10⁹ bzw. 8,7·10⁸, Euklid SidePairs
 ≈ 9·10⁷ Schritte/s) sagt es für Brute Force direct 20–100 Mio. mit 10 Workern
 ≈ 11 Tage voraus; die GUI nannte 10,5 Tage. Hochgerechnet bis 10⁹: Brute Force
-direct ≈ 3 Jahre, Euklid SidePairs ≈ 2 min. Gauß direct prüft dank der Teilbarkeit
+direct ≈ 3 Jahre, Euklid SidePairs 1,5–1,8 min. Gauß direct prüft dank der Teilbarkeit
 primitiver Ziegel nur etwa ein Drittel der Schritte (exakt gegen die Filterstatistik);
 seine Laufzeit folgt t ≈ 1,96·10⁻⁷ s·x + 2,07·10⁻⁸ s·Schritte auf 1 % bis 3·10⁷,
-hochgerechnet ≈ 1,5 min bis 10⁹.
+hochgerechnet ≈ 80 s bis 10⁹. Zählung bis 10⁸ und Hochrechnung bis 10¹² mit Klammer aus
+konstanter x-Steigung (oben) und konstantem ln-x-Exponenten (unten); die Klammer enthielt in
+Rückwärtsproben über zwei Dekaden stets den gezählten Wert. Bei 10¹² mit 10 Workern: Gauß
+direct 2–3 Tage, Euklid SidePairs 3–5 Tage, Brute Force ≈ 10⁶ Jahre (jenseits von
+`maximumEdge` ≈ 3·10⁹, also reine Suchraumrechnung).
 [Zählmodell, Messung und Hochrechnung](Experimente/Suchraumanalyse/README.md).
 
 ## 2026-12-22 – Lange Läufe neben Xcode

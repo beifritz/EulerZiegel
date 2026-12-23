@@ -23,7 +23,9 @@ Messkonstante je Suchweg und Rechner. Idee [VI] vom 23.12.2026, siehe
 ## Dateien
 
 - [`suchraum.py`](suchraum.py) zählt die Schritte exakt nach den Schleifen des Core,
-  Aufruf `python3 -I suchraum.py 1000 1000000`. Bis 10⁷ in wenigen Sekunden.
+  Aufruf `python3 -I suchraum.py 1000 1000000`. 10⁷ in etwa 15 s, 10⁸ in gut 2 min (1,2 GB).
+- [`hochrechnung.py`](hochrechnung.py) rechnet die Zählung über 10⁸ hinaus mit Fehlerklammer
+  hoch, Aufruf `python3 -I hochrechnung.py`.
 - [`messen.sh`](messen.sh) misst die Laufzeiten mit der Release-CLI, ohne Datenbank.
 
 ## Zählmodell
@@ -76,6 +78,7 @@ ergibt P_G = 1.702.370 und T_G = 6.025.547.
 | 3·10⁶ | 4,5·10¹⁸ | 7.397.939 | 75.151.393 | 1,0·10¹³ | 3,4·10¹² | 8,3·10⁷ | 2,9·10⁷ |
 | 10⁷ | 1,7·10²⁰ | 26.809.924 | 333.396.507 | 1,2·10¹⁴ | 3,8·10¹³ | 3,6·10⁸ | 1,3·10⁸ |
 | 3·10⁷ | 4,5·10²¹ | 86.316.349 | 1.279.847.155 | 1,1·10¹⁵ | 3,4·10¹⁴ | 1,4·10⁹ | 4,7·10⁸ |
+| 10⁸ | 1,7·10²³ | 309.224.756 | 5.512.440.813 | 1,3·10¹⁶ | 3,8·10¹⁵ | 5,8·10⁹ | 2,0·10⁹ |
 
 Kein Suchweg durchläuft C(x,3). Brute Force wächst mit x² (direct ≈ 1,19·x²,
 SidePairs ≈ 0,375·x²), Euklid und Gauß etwa wie x log x (Faktor ≈ 16 bis 17 je Dekade).
@@ -132,27 +135,58 @@ die Restzeitanzeige der GUI nannte im selben Lauf „noch ca. 251h“ (10,5 Tage
 
 ## Hochrechnung
 
-10 Worker, ideal skaliert. Bis 10⁷ (Gauß direct bis 3·10⁷) aus gezählten Schritten,
-darüber hochgerechnet (Brute Force mit x², Euklid mit Faktor 17 bis 19 je Dekade,
-Gauß direct mit dem Wachstum von P_G + T_G, Faktor ≈ 16 je Dekade).
+**Verfahren:** Bis 10⁸ sind die Schritte gezählt, darüber rechnet
+[`hochrechnung.py`](hochrechnung.py) aus den beiden größten Stützstellen weiter.
+Die Zählgrößen wachsen nicht mit festem Exponenten: Die Steigung in x fällt
+(Gauß direct 1,26 → 1,20, Euklid 1,30 → 1,21), der Exponent in ln x steigt
+(Gauß 2,5 → 3,3). Daraus folgt eine Klammer:
+
+```latex
+x\,\frac{v_1}{x_1}\Bigl(\frac{\ln x}{\ln x_1}\Bigr)^{q}
+\;\le\; v(x) \;\le\;
+v_1\Bigl(\frac{x}{x_1}\Bigr)^{s}
+```
+
+mit s und q aus den Stützstellen 3·10⁷ und 10⁸. Die Partnerzahl einer Kante folgt
+etwa d(a²); nach dem Mittelwertsatz für multiplikative Funktionen wächst T daher
+asymptotisch wie x·(ln x)⁸ (d(p²)² = 9, Abschätzung [CA]). Bis 10¹² wirken praktisch
+noch die niedrigen Glieder; der Exponent q steigt deshalb weiter und die Klammer bleibt gültig.
+
+**Rückwärtsprobe:** Aus 3·10⁵/10⁶ gerechnet enthält die Klammer die gezählten Werte
+bei 10⁷ und 10⁸; das Mittel liegt bei 10⁸ um +3,7 % (P + T) bzw. +1,1 % (Gauß direct)
+daneben. Aus 3·10⁷ vorhergesagt lag 10⁸ bei P + T = 5,79–5,89·10⁹ (gezählt 5,82·10⁹)
+und G = 1,94–1,97·10⁹ (gezählt 1,96·10⁹).
+
+**Zeiten** mit 10 Workern, ideal skaliert. Spanne = Klammer der Schritte und bei
+Euklid die Ratenspanne 8,6–10·10⁷/s; bei Brute Force sind die Schritte praktisch
+exakt (≈ 1,19·x² bzw. 0,375·x²), die Unsicherheit liegt in der Rate (±10 %).
 
 | x | BF direct | BF SidePairs | Euklid SidePairs | Gauß direct |
 |---|---|---|---|---|
 | 10⁷ | ≈ 2,8 h | ≈ 1,2 h | < 1 s | < 1 s |
-| 10⁸ | ≈ 11,5 Tage | ≈ 5 Tage | ≈ 7–8 s | ≈ 6 s |
-| 10⁹ | ≈ 3,2 Jahre | ≈ 1,4 Jahre | ≈ 2–2,5 min | ≈ 1,5 min |
-| 10¹⁰ | ≈ 320 Jahre | ≈ 140 Jahre | ≈ 35–45 min | ≈ 20 min |
+| 10⁸ | ≈ 12 Tage | ≈ 5 Tage | 6–7 s | ≈ 6 s |
+| 10⁹ | ≈ 3,1 Jahre | ≈ 1,4 Jahre | 1,5–1,8 min | 80–82 s |
+| 10¹⁰ | ≈ 310 Jahre | ≈ 140 Jahre | 22–29 min | 18–20 min |
+| 10¹¹ | ≈ 31.000 Jahre | ≈ 14.000 Jahre | 5–8 h | 4–5 h |
+| 10¹² | ≈ 3 Mio. Jahre | ≈ 1,4 Mio. Jahre | 3–5 Tage | 2–3 Tage |
 
-Bei SidePairs dürfte ab 10¹⁰ eher der Speicher der Seitenpaartabelle die Grenze
-sein als die Zeit. Gauß direct hält je Bereich nur die Partner einer Kante und
-ist damit für große x der günstigste Weg.
+Die Spanne wächst mit dem Abstand zur letzten Zählung: ±2 % bei 10⁹, ±10 % bei
+10¹¹, ±20 % bei 10¹². Nicht enthalten sind Änderungen der Rate selbst (Cache,
+Speicher, Sieb über größere Primzahlen); dafür fehlen Messungen über 3·10⁷.
+
+**Grenzen des Core:** Quadratsummen sind `UInt64`, die größte Kante ist daher
+`maximumEdge` ≈ 3,04·10⁹. Ab 10¹⁰ sind die Zeilen eine Rechnung über den Suchraum,
+kein heute ausführbarer Lauf. Bei SidePairs dürfte zudem eher der Speicher der
+Seitenpaartabelle die Grenze sein als die Zeit. Gauß direct hält je Bereich nur
+die Partner einer Kante und ist damit für große x der günstigste Weg.
 
 ## Grenzen und offene Schritte
 
 1. Parität, Residuen, `lowerBound` und `minEdge` als Dichten ins Modell aufnehmen
    und mit `--filter-stats` gegenprüfen.
 2. Kostenmodell für Euklid direkt ergänzen; bei Gauß SidePairs den Anteil je Kante wie bei Gauß direct bestimmen.
-3. Hochrechnung über 10⁷ durch Zählung bei 10⁸ absichern (Speicher des Skripts beachten).
+3. Raten über 3·10⁷ messen (bis `maximumEdge`), damit die Hochrechnung nicht nur
+   die Schritte, sondern auch die Rate absichert.
 4. Mehrere Worker messen statt ideal skalieren.
 
 Später andocken: eine reine Funktion je Suchweg-Typ (wie Optionsachsen und
