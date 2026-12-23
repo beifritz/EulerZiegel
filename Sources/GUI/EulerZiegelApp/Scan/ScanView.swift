@@ -1,23 +1,19 @@
 import SwiftUI
 import EulerZiegelCore
 
-/// Suchoberfläche: ordnet Modus-Wahl und die Bereiche Profil, Core und Ziegelliste an.
+/// Scan- und Prüfansicht: ordnet die Bereiche Profil, Core und Ziegelliste an.
+///
+/// Modus und offene Bereiche wählt die Seitenleiste; die Kopfzeilen klappen zusätzlich ein und aus.
 struct ScanView: View {
     @Bindable var viewModel: ScanViewModel
     let storeViewModel: StoreViewModel
-    @Binding var mode: ScanMode
+    let mode: ScanMode
     @Binding var layout: ScanPaneLayout
 
     private var target: RunTarget { RunTarget(scan: viewModel, storage: storeViewModel, mode: mode) }
     private var request: CheckRequest? { target.request }
     private var locked: Bool { target.locked }
     private var running: Bool { target.running }
-
-    private var modeSelection: Binding<ScanMode> {
-        Binding(get: { running ? (request == nil ? .scan : .check) : mode }, set: { target in
-            mode.select(target, scan: viewModel, storage: storeViewModel)
-        })
-    }
 
     var body: some View {
         VStack(spacing: 8) {
@@ -56,14 +52,6 @@ struct ScanView: View {
                     .frame(maxWidth: 360)
                     .disabled(locked || storeViewModel.isLoading)
                 }
-                Picker("Modus", selection: modeSelection) {
-                    Text("Scan").tag(ScanMode.scan)
-                    Text("Prüfen").tag(ScanMode.check)
-                }
-                .labelsHidden()
-                .pickerStyle(.segmented)
-                .fixedSize()
-                .disabled(running || storeViewModel.isLoading || storeViewModel.checkableSeries.isEmpty)
             }
 
             GeometryReader { geometry in
@@ -170,6 +158,15 @@ enum ScanPane: CaseIterable {
         }
     }
 
+    /// Symbol des Bereichs in der Seitenleiste.
+    func systemImage(checking: Bool) -> String {
+        switch self {
+        case .profile: checking ? "checklist" : "slider.horizontal.3"
+        case .core: "cpu"
+        case .bricks: checking ? "exclamationmark.triangle" : "cube"
+        }
+    }
+
     var minimum: CGFloat {
         switch self {
         case .profile, .core: 80
@@ -190,6 +187,11 @@ struct ScanPaneLayout {
 
     mutating func toggle(_ pane: ScanPane) {
         collapsed.formSymmetricDifference([pane])
+    }
+
+    /// Öffnet genau die angegebenen Bereiche, z. B. nach einer Auswahl in der Seitenleiste.
+    mutating func show(_ panes: Set<ScanPane>) {
+        collapsed = Set(ScanPane.allCases).subtracting(panes)
     }
 
     func neighbor(after pane: ScanPane) -> ScanPane? {
@@ -254,7 +256,7 @@ private struct ScanDivider: View {
 #Preview {
     @Previewable @State var layout = ScanPaneLayout()
     @Previewable @State var model = ScanViewModel()
-    ScanView(viewModel: model, storeViewModel: StoreViewModel(), mode: .constant(.scan), layout: $layout)
+    ScanView(viewModel: model, storeViewModel: StoreViewModel(), mode: .scan, layout: $layout)
         .frame(width: 1420, height: 1120)
         .onAppear {
             model.automaticTuning = true
@@ -268,7 +270,7 @@ private struct ScanDivider: View {
         let bricks = [Brick(a: 240, b: 117, c: 44), Brick(a: 480, b: 234, c: 88)].compactMap { $0 }
         await deliver(profile.run.span, bricks, nil, nil)
     })
-    ScanView(viewModel: model, storeViewModel: StoreViewModel(), mode: .constant(.scan), layout: $layout)
+    ScanView(viewModel: model, storeViewModel: StoreViewModel(), mode: .scan, layout: $layout)
         .frame(width: 760, height: 620)
         .task {
             model.scan()

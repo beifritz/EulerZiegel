@@ -149,10 +149,11 @@ optimiert. Sie beginnt mit Gauß direkt, dem Bereich `1...1000` und ohne geöffn
 Datenbank. Wie Fortschritt, Abstimmung und Laufzeitanalyse rechnen, steht in
 [Fortschritt](docs/Fortschritt.md).
 
-**Fenster.** Die Seitenleiste wechselt zwischen „Scan“, „Reihen“, „Läufe“, „Ziegel“
-und „DB-Stats“. In der Scan-Ansicht teilen sich „Profil“, „Core“ und „Ziegelliste“ die
-Höhe. Jeder Bereich lässt sich über seine Kopfzeile einklappen und über die Griffe
-in der Höhe ändern. ⌘N öffnet weitere Fenster. Sie teilen Datenbank, Profil,
+**Fenster.** Die Seitenleiste hat drei Abschnitte: „Scan“ (Profil, Core, Ziegelliste),
+„Prüfung“ (Bestand und Prüfung, Core, Abweichungen) und „Datenbank“ (Reihen, Läufe,
+Ziegel, Statistik). Ein Klick auf einen Bereich von Scan oder Prüfung zeigt nur diesen,
+⌘-Klick nimmt weitere hinzu; die gewählten Bereiche teilen sich die Höhe. Die Kopfzeilen
+klappen Bereiche zusätzlich ein und aus, die Griffe ändern ihre Höhe. ⌘N öffnet weitere Fenster. Sie teilen Datenbank, Profil,
 Prüfauftrag und Ergebnisse, haben aber eigene Auswahl und Höhen. Es läuft immer
 nur ein Scan oder eine Prüfung. Jedes Fenster kann ihn pausieren oder stoppen,
 „Scan läuft“ oben in der Seitenleiste führt zu ihm.
@@ -218,8 +219,9 @@ rechnet die noch fehlenden Bereiche der aktuellen Auswahl im selben ungesicherte
 Suchweg, Optionen und `minEdge` müssen dabei gleich bleiben. Ein neuer Scan und
 das Beenden der App fragen nach, solange ungesicherte Ergebnisse vorliegen.
 
-**Prüfen.** Der Umschalter im Kopf der Scan-Ansicht wechselt zum Prüflauf, sobald
-die Datenbank eine Reihe mit Bereichen enthält. „Prüfen…“ unter „Reihen“ öffnet ihn
+**Prüfen.** Der Abschnitt „Prüfung“ der Seitenleiste wechselt zum Prüflauf, sobald
+die Datenbank eine Reihe mit Bereichen enthält; während eines Laufs ist der andere
+Abschnitt gesperrt. „Prüfen…“ unter „Reihen“ öffnet ihn
 für die gewählte Reihe. Suchweg, Optionen und Add-ons des Prüfers stammen aus einer
 Kopie des Scan-Profils, Untergrenze und Abdeckung sind fest. „Auswahl einschränken“
 schneidet die Prüfung auf Bereiche größter Kanten zu, mit demselben Editor wie beim Scan.
@@ -237,7 +239,7 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
   beendet (etwa nach einem Absturz). Die Details
   nennen Worker, Paketgröße, Auswahl, Add-ons, Priorität, Rechner und Rechenzeit der Bereiche.
 - „Ziegel“ zeigt die Ziegel einer Reihe seitenweise und sortierbar.
-- „DB-Stats“ nennt Pfad, Schemaversion, Reihen, Ziegel, Läufe, Prüfläufe und
+- „Statistik“ nennt Pfad, Schemaversion, Reihen, Ziegel, Läufe, Prüfläufe und
   übereinstimmende Kanten. „Neu laden“ liest die Datenbank erneut.
 
 ### Performance-Messungen

@@ -128,9 +128,8 @@ struct AppCommands: Commands {
     }
 }
 
-/// Bereiche der App in der Reihenfolge der Seitenleiste.
-enum AppDestination: Hashable, CaseIterable {
-    case scan
+/// Ansichten der Datenbank im gleichnamigen Abschnitt der Seitenleiste.
+enum StoreDestination: Hashable, CaseIterable {
     case series
     case runs
     case bricks
@@ -138,8 +137,6 @@ enum AppDestination: Hashable, CaseIterable {
 
     var label: Label<Text, Image> {
         switch self {
-        case .scan:
-            Label("Scan", systemImage: "magnifyingglass")
         case .series:
             Label("Reihen", systemImage: "tablecells")
         case .runs:
@@ -147,16 +144,27 @@ enum AppDestination: Hashable, CaseIterable {
         case .bricks:
             Label("Ziegel", systemImage: "cube")
         case .stats:
-            Label("DB-Stats", systemImage: "chart.bar")
+            Label("Statistik", systemImage: "chart.bar")
         }
     }
 }
 
+/// Eintrag der Seitenleiste: ein Bereich von Scan oder Prüfung oder eine Datenbankansicht.
+enum SidebarItem: Hashable {
+    case pane(ScanMode, ScanPane)
+    case store(StoreDestination)
+}
+
 /// Jedes Fenster verwaltet seine Auswahl und verwendet die gemeinsamen Ansichtsmodelle.
+///
+/// Die Seitenleiste wählt mehrfach: Einträge unter „Scan“ bzw. „Prüfung“ öffnen die
+/// zugehörigen Bereiche der Laufansicht (⌘-Klick für mehrere), ein Datenbankeintrag
+/// ersetzt die Laufansicht.
 private struct AppNavigationView: View {
     let viewModel: ScanViewModel
     let storeViewModel: StoreViewModel
-    @State private var selection: AppDestination = .scan
+    /// Gewählte Datenbankansicht; nil zeigt die Laufansicht.
+    @State private var storeDestination: StoreDestination?
     @State private var mode: ScanMode
     @State private var layout = ScanPaneLayout()
 
@@ -166,16 +174,82 @@ private struct AppNavigationView: View {
         _mode = State(initialValue: storeViewModel.check?.viewModel.isRunning == true ? .check : .scan)
     }
 
+    private var target: RunTarget { RunTarget(scan: viewModel, storage: storeViewModel, mode: mode) }
+
+    /// Angezeigter Modus; eine laufende Arbeit hat Vorrang vor dem gewählten.
+    private var shownMode: ScanMode { target.request == nil ? .scan : .check }
+
+    private var sidebarSelection: Binding<Set<SidebarItem>> {
+        Binding(get: {
+            if let storeDestination { return [.store(storeDestination)] }
+            let shown = shownMode
+            return Set(ScanPane.allCases.filter(layout.isOpen).map { .pane(shown, $0) })
+        }, set: select)
+    }
+
+    /// Übernimmt eine Auswahl der Seitenleiste. Neu gewählte Einträge bestimmen den Abschnitt;
+    /// ein abgelehnter Moduswechsel (z. B. während eines Laufs) lässt die Auswahl unverändert.
+    private func select(_ items: Set<SidebarItem>) {
+        let added = items.subtracting(sidebarSelection.wrappedValue)
+        var addedModes: [ScanMode] = []
+        for item in added {
+            switch item {
+            case .store(let destination):
+                storeDestination = destination
+                return
+            case .pane(let mode, _):
+                addedModes.append(mode)
+            }
+        }
+        // Eine reine Abwahl in der Datenbank lässt deren Ansicht stehen.
+        if addedModes.isEmpty && storeDestination != nil { return }
+        let wanted = addedModes.first { $0 != shownMode } ?? shownMode
+        if wanted != shownMode {
+            mode.select(wanted, scan: viewModel, storage: storeViewModel)
+            guard shownMode == wanted else { return }
+        }
+        storeDestination = nil
+        layout.show(Set(items.compactMap { item in
+            if case .pane(wanted, let pane) = item { pane } else { nil }
+        }))
+    }
+
+    /// Bereiche, deren Moduswechsel gerade nicht möglich wäre, bleiben unwählbar.
+    private func blocked(_ section: ScanMode) -> Bool {
+        guard section != shownMode else { return false }
+        switch section {
+        case .scan: return target.running
+        case .check: return viewModel.isScanning || storeViewModel.isLoading || storeViewModel.checkableSeries.isEmpty
+        }
+    }
+
+    private func paneRows(_ section: ScanMode) -> some View {
+        ForEach(ScanPane.allCases, id: \.self) { pane in
+            Label(pane.title(checking: section == .check), systemImage: pane.systemImage(checking: section == .check))
+                .tag(SidebarItem.pane(section, pane))
+                .selectionDisabled(blocked(section))
+                .disabled(blocked(section))
+        }
+    }
+
     var body: some View {
         NavigationSplitView(columnVisibility: .constant(.all)) {
-            List(AppDestination.allCases, id: \.self, selection: $selection) { destination in
-                destination.label
+            List(selection: sidebarSelection) {
+                Section("Scan") { paneRows(.scan) }
+                Section("Prüfung") { paneRows(.check) }
+                Section("Datenbank") {
+                    ForEach(StoreDestination.allCases, id: \.self) { destination in
+                        destination.label.tag(SidebarItem.store(destination))
+                            .selectionDisabled(storeViewModel.store == nil)
+                            .disabled(storeViewModel.store == nil)
+                    }
+                }
             }
             .safeAreaInset(edge: .top, spacing: 0) {
                 if viewModel.isScanning || storeViewModel.check?.viewModel.isRunning == true {
                     Button {
                         mode = viewModel.isScanning ? .scan : .check
-                        selection = .scan
+                        storeDestination = nil
                     } label: {
                         HStack(spacing: 6) {
                             ProgressView().controlSize(.small)
@@ -197,13 +271,13 @@ private struct AppNavigationView: View {
             .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 300)
             .toolbar(removing: .sidebarToggle)
         } detail: {
-            switch selection {
-            case .scan:
-                ScanView(viewModel: viewModel, storeViewModel: storeViewModel, mode: $mode, layout: $layout)
+            switch storeDestination {
+            case nil:
+                ScanView(viewModel: viewModel, storeViewModel: storeViewModel, mode: mode, layout: $layout)
             case .series:
                 SeriesListView(viewModel: storeViewModel, scan: viewModel) { series in
                     mode.select(.check, scan: viewModel, storage: storeViewModel, series: series)
-                    if mode == .check && storeViewModel.check?.series.id == series.id { selection = .scan }
+                    if mode == .check && storeViewModel.check?.series.id == series.id { storeDestination = nil }
                 }
             case .runs:
                 RunsListView(viewModel: storeViewModel)
@@ -216,13 +290,15 @@ private struct AppNavigationView: View {
         .onChange(of: storeViewModel.store.map(ObjectIdentifier.init)) {
             viewModel.storesResults = false
             mode = .scan
+            // Ohne Datenbank gibt es keine Datenbankansicht; zurück zur Laufansicht.
+            if storeViewModel.store == nil { storeDestination = nil }
         }
         .onChange(of: storeViewModel.check == nil) {
             if storeViewModel.check == nil { mode = .scan }
         }
         .focusedSceneValue(\.windowCommands, WindowCommands(
-            run: RunTarget(scan: viewModel, storage: storeViewModel, mode: mode),
-            showScan: { selection = .scan }
+            run: target,
+            showScan: { storeDestination = nil }
         ))
         .frame(minWidth: 960, idealWidth: 1320, minHeight: 620, idealHeight: 960)
     }

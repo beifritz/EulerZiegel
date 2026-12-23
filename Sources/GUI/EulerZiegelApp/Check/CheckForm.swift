@@ -175,8 +175,7 @@ private struct CheckPreview: PreviewModifier {
     @Previewable @Environment(StoreViewModel.self) var storage
     @Previewable @State var scan = ScanViewModel()
     @Previewable @State var layout = ScanPaneLayout()
-    @Previewable @State var mode = ScanMode.check
-    ScanView(viewModel: scan, storeViewModel: storage, mode: $mode, layout: $layout)
+    ScanView(viewModel: scan, storeViewModel: storage, mode: .check, layout: $layout)
         .frame(width: 1180, height: 1020)
         .onAppear {
             if layout.isOpen(.bricks) { layout.toggle(.bricks) }
