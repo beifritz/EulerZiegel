@@ -192,8 +192,9 @@ bildet der Core aus Auswahl und Paketgröße.
 laufend in der Ziegelliste. Das Cockpit zeigt oben Zustand (Läuft, Pausiert, …),
 Fortschritt mit Restzeit, Ziegel, mit Datenbank „gesichert hh:mm:ss · offen n Kanten“,
 die Pakete als Kreisreihe und bei mehreren Paketen jedes aktive Paket. „Details“
-klappt Phasen, Tripelzahl, Filterzähler, Kanten/s und die Laufzeitanalyse auf; diese
-schlägt nach dem ersten Paket eine Paketgröße für die Wiederholung vor. Die
+klappt Phasen, Tripelzahl, Filterzähler, Kanten/s und die Laufzeitanalyse auf.
+„Laufeinstellungen“ zeigt, womit der laufende oder letzte Lauf gestartet wurde: Reihe,
+gerechnete Auswahl, Worker, Paketgröße, Pakete, Priorität und Add-ons. Die
 Ziegelliste ist über die Spaltenköpfe sortierbar und zeigt ab 1.000 Ziegeln Seiten.
 Ein gewählter Ziegel zeigt rechts Kantenverhältnisse, Volumen und genäherte Diagonalen.
 

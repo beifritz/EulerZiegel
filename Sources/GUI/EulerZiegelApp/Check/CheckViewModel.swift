@@ -84,8 +84,10 @@ final class CheckViewModel {
     private(set) var progress: EulerCore.Progress?
     /// Letzte Momentaufnahme nach dem Lauf; während des Laufs liest die Ansicht `progress`.
     private(set) var phaseProgress: EulerCore.Progress.Snapshot?
+    /// Einstellungen, mit denen der laufende oder letzte Prüflauf gestartet wurde.
+    private(set) var runSettings: RunSettings?
     /// Suchweg des laufenden oder letzten Prüflaufs (Phasennamen).
-    private(set) var progressPath: EulerCore.Path?
+    var progressPath: EulerCore.Path? { runSettings?.configuration.path }
     /// Laufende Aufgabe; Tests warten darauf.
     private(set) var task: Task<Void, Never>?
 
@@ -213,7 +215,7 @@ final class CheckViewModel {
         let progress = profile.collectsProgress ? EulerCore.Progress(configuration: configuration) : nil
         self.progress = progress
         phaseProgress = nil
-        progressPath = configuration.path
+        runSettings = RunSettings(configuration: configuration, addOns: profile.addOns)
         let control = EulerCore.RunControl()
         self.control = control
         let started = ContinuousClock.now

@@ -479,7 +479,7 @@ private struct ScanStatus: View {
                 UnsavedNotice(viewModel: viewModel, storage: storage)
             }
             CoreActivityView(
-                snapshot: viewModel.phaseProgress, path: viewModel.progressPath,
+                snapshot: viewModel.phaseProgress, settings: viewModel.runSettings,
                 isRunning: viewModel.isScanning,
                 state: viewModel.control?.state,
                 brickCount: viewModel.isScanning ? viewModel.receivedBrickCount : viewModel.brickCount,

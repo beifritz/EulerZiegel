@@ -408,6 +408,9 @@ func guiFilterStatistics() async throws {
     #expect(total == first + second)
     model.profile.search.algorithm = .gaussian
     let path = try #require(model.progressPath)
+    // Die Laufeinstellungen zeigen den gestarteten Lauf, nicht den geänderten Editor.
+    #expect(path.algorithm == .bruteForce)
+    #expect(model.runSettings?.configuration.selection == [1...200])
     #expect(FilterStatisticsText.summary(total, for: path).contains("Kandidaten 160"))
     #expect(total.lowerBoundRejected == 16)
     #expect(FilterStatisticsText.summary(total, for: path).contains("Unterkante 16 (10"))

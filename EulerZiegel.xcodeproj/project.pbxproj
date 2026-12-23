@@ -104,6 +104,7 @@
 				EulerZiegelApp/Scan/ScanViewModel.swift,
 				EulerZiegelApp/Shared/EdgeRangeEditor.swift,
 				EulerZiegelApp/Shared/RunActivity.swift,
+				EulerZiegelApp/Shared/RunSettings.swift,
 				EulerZiegelApp/Shared/SaveStatus.swift,
 				EulerZiegelApp/Store/StoreViewModel.swift,
 			);

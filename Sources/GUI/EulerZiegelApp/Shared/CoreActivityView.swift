@@ -4,12 +4,16 @@ import EulerZiegelCore
 /// Gemeinsamer Arbeitsstand für Scan und Prüfung.
 ///
 /// Oben stehen Zustand, Fortschritt, Restzeit, Funde, Sicherungsstand und Pakete;
-/// Phasen, Fachzähler und Laufzeitanalyse liegen unter „Details“.
+/// Phasen, Fachzähler und Laufzeitanalyse liegen unter „Details“, die Startwerte des
+/// Laufs unter „Laufeinstellungen“.
 struct CoreActivityView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("activityDetailsExpanded") private var detailsExpanded = false
+    @AppStorage("activitySettingsExpanded") private var settingsExpanded = false
     let snapshot: EulerCore.Progress.Snapshot?
-    let path: EulerCore.Path?
+    /// Einstellungen beim Start; nil vor dem ersten Lauf.
+    let settings: RunSettings?
+    private var path: EulerCore.Path? { settings?.configuration.path }
     let isRunning: Bool
     var state: EulerCore.RunControl.State? = nil
     let brickCount: Int
@@ -75,6 +79,11 @@ struct CoreActivityView: View {
             }
             DisclosureGroup("Details", isExpanded: $detailsExpanded) {
                 details(analysis)
+            }
+            if let settings {
+                DisclosureGroup("Laufeinstellungen", isExpanded: $settingsExpanded) {
+                    RunSettingsSummary(settings: settings)
+                }
             }
         }
         .monospacedDigit()
@@ -162,6 +171,49 @@ struct CoreActivityView: View {
             .symbolEffect(.rotate, isActive: running && !paused && !reduceMotion)
             .foregroundStyle(done || running ? Color.accentColor : .secondary)
             .accessibilityLabel(done ? Text("Fertig") : running ? (paused ? Text("Pausiert") : Text("Läuft")) : Text("Nicht abgeschlossen"))
+    }
+}
+
+/// Kompakte Übersicht der Laufeinstellungen in der Aktivitätsanzeige.
+private struct RunSettingsSummary: View {
+    let settings: RunSettings
+
+    var body: some View {
+        let configuration = settings.configuration
+        let edges = configuration.selection.reduce(0) { $0 + $1.count }
+        let packages = configuration.selection.reduce(0) {
+            $0 + EulerCore.Configuration.packageCount(in: $1, size: configuration.rangeSize)
+        }
+        let selection = configuration.selection
+            .map { "\($0.lowerBound.formatted())–\($0.upperBound.formatted())" }
+            .joined(separator: ", ")
+        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 4) {
+            GridRow {
+                Text("Reihe").foregroundStyle(.secondary)
+                Text(configuration.contract.series)
+                    .help("Suchweg, vollständige Optionen und kleinste Kante")
+            }
+            GridRow {
+                Text("Auswahl").foregroundStyle(.secondary)
+                Text("\(selection) (\(edges.formatted()) Kanten)")
+                    .lineLimit(3)
+                    .help("Gerechnete Bereiche der größten Kante; gesicherte Kanten entfallen beim Start")
+            }
+            GridRow {
+                Text("Ausführung").foregroundStyle(.secondary)
+                Text("Worker \(configuration.workers.formatted()) · Paketgröße \(configuration.rangeSize.formatted()) · Pakete \(packages.formatted()) · \(configuration.priority.title)")
+            }
+            GridRow {
+                Text("Add-ons").foregroundStyle(.secondary)
+                Text(settings.addOns.enabled
+                     ? "allgemein: \(AddOnCatalog.summary(AddOnCatalog.general, in: settings.addOns)) · Suchweg: \(AddOnCatalog.summary(AddOnCatalog.path, in: settings.addOns))"
+                     : "aus")
+            }
+        }
+        .font(.caption)
+        .textSelection(.enabled)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 4)
     }
 }
 
@@ -355,7 +407,7 @@ private extension View {
         ForEach(EulerCore.Algorithm.allCases, id: \.self) { algorithm in
             if let configuration = try? EulerCore.Configuration(from: 1, to: 9900, algorithm: algorithm, rangeSize: 100) {
                 CoreActivityView(snapshot: EulerCore.Progress(configuration: configuration).snapshot(),
-                                 path: configuration.path, isRunning: true,
+                                 settings: RunSettings(configuration: configuration, addOns: .init()), isRunning: true,
                                  brickCount: 1204, tripletCount: nil, filterStatistics: .init(),
                                  activeCount: 0, saving: {
                                      var status = SaveStatus(lastSaved: .now)
@@ -382,7 +434,7 @@ private struct AnalysisPreview: PreviewModifier {
     }
 
     func body(content: Content, context: (EulerCore.Progress.Snapshot, Int)) -> some View {
-        CoreActivityView(snapshot: context.0, path: nil, isRunning: false,
+        CoreActivityView(snapshot: context.0, settings: nil, isRunning: false,
                          brickCount: context.1, tripletCount: nil, filterStatistics: nil, activeCount: 0)
             .padding()
             .frame(width: 480)
