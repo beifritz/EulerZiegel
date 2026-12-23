@@ -11,10 +11,8 @@ struct CoreActivityView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("activityDetailsExpanded") private var detailsExpanded = false
     @AppStorage("activitySettingsExpanded") private var settingsExpanded = false
-    /// Von Hand gewählte Sichtbarkeit der Balken je Worker; nil folgt der mittleren Paketzeit.
-    /// Ein neuer Lauf, ein Umschalten der Automatik und das Zurückschalten auf den automatischen
-    /// Wert setzen sie zurück.
-    @State private var barsOverride: Bool?
+    /// Sichtbarkeit der Balken je Worker: automatisch, immer an oder immer aus; bleibt über Läufe erhalten.
+    @AppStorage("activityBarsMode") private var barsMode = BarsMode.automatic
     let snapshot: EulerCore.Progress.Snapshot?
     /// Einstellungen beim Start; nil vor dem ersten Lauf.
     let settings: RunSettings?
@@ -100,12 +98,10 @@ struct CoreActivityView: View {
         }
         .monospacedDigit()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onChange(of: isRunning) { if isRunning { barsOverride = nil } }
-        .onChange(of: automaticBars(analysis)) { barsOverride = nil }
     }
 
     /// Balken je Worker sind nur während der Suche mit mehreren Paketen sinnvoll; vorher bleibt
-    /// der Schalter verborgen, damit kein Klick ins Leere die Automatik abschaltet.
+    /// der Schalter verborgen.
     private var barsPossible: Bool {
         isRunning && snapshot.map { $0.totalRanges > 1 && !$0.isPreparing } == true
     }
@@ -126,25 +122,52 @@ struct CoreActivityView: View {
     }
 
     private func showsBars(_ analysis: RunAnalysis?) -> Bool {
-        barsOverride ?? automaticBars(analysis)
+        switch barsMode {
+        case .automatic: automaticBars(analysis)
+        case .on: true
+        case .off: false
+        }
     }
 
-    /// Blendet die Balken je Worker ein oder aus, z. B. um bei schnellen Paketen das Gezappel zu sehen.
-    /// Entspricht die neue Wahl dem automatischen Wert, gilt wieder die Automatik.
+    /// Schaltet reihum automatisch → an → aus, z. B. um bei Paketen um 1 s das Umschalten
+    /// der Automatik zu vermeiden oder bei schnellen Paketen das Gezappel zu sehen.
     private func barsToggle(_ analysis: RunAnalysis?) -> some View {
         let shown = showsBars(analysis)
         return Button {
-            barsOverride = !shown == automaticBars(analysis) ? nil : !shown
+            barsMode = barsMode.next
         } label: {
-            Image(systemName: shown ? "chart.bar.fill" : "chart.bar")
-                // Von Hand gewählt: hervorgehoben, damit die abgeschaltete Automatik auffällt.
-                .foregroundStyle(barsOverride == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.accentColor))
+            HStack(spacing: 2) {
+                Image(systemName: shown ? "chart.bar.fill" : "chart.bar")
+                Text(barsMode.title).font(.caption)
+            }
+            // Feste Wahl hervorgehoben, damit die abgeschaltete Automatik auffällt.
+            .foregroundStyle(barsMode == .automatic ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.accentColor))
         }
         .buttonStyle(.borderless)
-        .help(barsOverride == nil
-              ? (shown ? "Balken je Worker ausblenden (automatisch eingeblendet)" : "Balken je Worker einblenden (automatisch ausgeblendet)")
-              : (shown ? "Balken je Worker ausblenden (von Hand eingeblendet; zurück zur Automatik)" : "Balken je Worker einblenden (von Hand ausgeblendet; zurück zur Automatik)"))
-        .accessibilityLabel(shown ? Text("Balken je Worker ausblenden") : Text("Balken je Worker einblenden"))
+        .help(Text("Balken je Worker: ") + Text(barsMode.title) + Text(" – Klick wechselt zu ") + Text(barsMode.next.title))
+        .accessibilityLabel(Text("Balken je Worker"))
+        .accessibilityValue(Text(barsMode.title))
+    }
+
+    /// Modi des Balkenschalters.
+    enum BarsMode: String {
+        case automatic, on, off
+
+        var next: BarsMode {
+            switch self {
+            case .automatic: .on
+            case .on: .off
+            case .off: .automatic
+            }
+        }
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .automatic: "auto"
+            case .on: "an"
+            case .off: "aus"
+            }
+        }
     }
 
     /// Drehzahlmesser: Kanten je Sekunde, unabhängig von der Workerzahl; bei schnellen Paketen ein Hase.

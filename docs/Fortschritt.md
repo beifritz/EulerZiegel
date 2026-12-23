@@ -61,6 +61,6 @@ Bis zur ersten vollen Welle (so viele Pakete wie Worker) zeigt die App die Balke
 aktiven Pakete. Liegt danach die mittlere Paketzeit unter 1 s und läuft kein aktives Paket
 schon länger, zeigt sie statt der Balken je Worker einen Hasen. Ein kurzes Randpaket am
 Anfang (z. B. eine einzelne Kante) schaltet die Balken so nicht ab. Der Schalter am Ende der
-Zeile „Pakete“ erscheint während der Suche und blendet die Balken von Hand ein oder aus;
-die Handwahl ist farbig und gilt, bis man zurückschaltet, die Automatik umschaltet oder ein
-neuer Lauf beginnt.
+Zeile „Pakete“ erscheint während der Suche und wechselt reihum zwischen „auto“, „an“ und
+„aus“. Eine feste Wahl ist farbig und bleibt über Läufe erhalten, z. B. gegen das Hin und
+Her der Automatik bei Paketen um 1 s.

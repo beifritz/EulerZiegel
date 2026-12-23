@@ -195,7 +195,7 @@ Fortschritt mit Restzeit, Ziegel, mit Datenbank „gesichert hh:mm:ss · offen n
 Kanten/s als Drehzahlmesser, die Pakete als Kreisreihe und bei mehreren Paketen ab 1 s
 Paketzeit jedes aktive Paket als Balken; schnellere Pakete zeigt ein Hase
 ([Fortschritt](docs/Fortschritt.md)).
-Der Balkenschalter am Ende der Zeile „Pakete“ blendet die Balken von Hand ein oder aus.
+Der Balkenschalter am Ende der Zeile „Pakete“ wechselt zwischen „auto“, „an“ und „aus“.
 „Details“ klappt Phasen, Tripelzahl, Filterzähler und die Laufzeitanalyse auf.
 „Laufeinstellungen“ zeigt, womit der laufende oder letzte Lauf gestartet wurde: Reihe,
 gerechnete Auswahl, Worker, Paketgröße, Pakete, Priorität und Add-ons. Die
