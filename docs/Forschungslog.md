@@ -24,7 +24,10 @@ hochgerechnet ≈ 80 s bis 10⁹. Zählung bis 10⁸ und Hochrechnung bis 10¹²
 konstanter x-Steigung (oben) und konstantem ln-x-Exponenten (unten); die Klammer enthielt in
 Rückwärtsproben über zwei Dekaden stets den gezählten Wert. Bei 10¹² mit 10 Workern: Gauß
 direct 2–3 Tage, Euklid SidePairs 3–5 Tage, Brute Force ≈ 10⁶ Jahre (jenseits von
-`maximumEdge` ≈ 3·10⁹, also reine Suchraumrechnung).
+`maximumEdge` ≈ 3·10⁹, also reine Suchraumrechnung). Als suchwegübergreifende Kennzahl
+dient die Suchraumleistung in Kantenkombinationen/s: bei 10⁷ und einem Worker Euklid SidePairs
+4,1·10¹⁹, Gauß direct 3,6·10¹⁹, Euklid direct 3,9·10¹⁸; sie wächst bei Gauß direct von 10⁶ bis
+3·10⁷ um den Faktor 600 und ist daher nur bei gleichem Bereich vergleichbar.
 [Zählmodell, Messung und Hochrechnung](Experimente/Suchraumanalyse/README.md).
 
 ## 2026-12-22 – Lange Läufe neben Xcode

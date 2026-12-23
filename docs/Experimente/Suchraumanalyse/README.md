@@ -10,7 +10,8 @@ t(x) \approx \frac{\text{Schritte}_{\text{Suchweg}}(x)}{\text{Rate}_{\text{Rechn
 ```
 
 Die Schritte folgen allein aus der Mathematik der Schleifen, die Rate ist eine
-Messkonstante je Suchweg und Rechner. Idee [VI] vom 23.12.2026, siehe
+Messkonstante je Suchweg und Rechner. Als suchwegübergreifende Vergleichsgröße
+dient die [Suchraumleistung](#suchraumleistung) in Kantenkombinationen je Sekunde. Idee [VI] vom 23.12.2026, siehe
 [Ideen-Eingang](../../ProjectNotes.md#ideen-eingang).
 
 ## Umfang
@@ -35,11 +36,11 @@ Vielfachen. Daraus folgen:
 
 | Größe | Bedeutung |
 |---|---|
-| C(x,3) | kombinatorischer Suchraum aller Tripel a > b > c |
+| C(x,3) | kombinatorischer Suchraum: Kantenkombinationen a > b > c |
 | P | pythagoreische Paare (a, b), auch nicht primitive |
 | Σb | Summe der kleineren Kante dieser Paare |
 | T | Tripelprüfungen: Summe über a von C(k_a, 2), k_a = Partner von a |
-| P_G | Gauß direct: behaltene Partner der Kanten a ≢ 2 (mod 4) |
+| P_G | Gauß direct: behaltene Partner der Kanten a ≢ 2 (mod 4), gleich der Tripelzahl |
 | T_G | Gauß direct: Paarprüfungen (ungerades a: alle Partnerpaare; a ≡ 0 mod 4: ungerade × durch 4 teilbare Partner) |
 
 Schritte (Quadratprüfungen) je Suchweg:
@@ -132,6 +133,63 @@ wachsendem x überwiegen die Paarprüfungen.
 ```
 
 die Restzeitanzeige der GUI nannte im selben Lauf „noch ca. 251h“ (10,5 Tage).
+
+## Suchraumleistung
+
+**Begriff:** Eine Kantenkombination (Spitzname Zuckerwürfel, ZW) ist eine Wahl
+1 ≤ c < b < a ≤ x, gleich ob ein Suchweg sie prüft oder mathematisch ausschließt.
+Sie ist weder Ziegel noch Prüfschritt. Ihre Zahl hängt nur vom Bereich ab:
+
+```latex
+N(x)=\binom{x}{3}=\frac{x(x-1)(x-2)}{6}, \qquad N(L,U)=\binom{U}{3}-\binom{L-1}{3}
+```
+
+Die Suchraumleistung ist die Zahl der in einer Sekunde abgearbeiteten
+Kantenkombinationen, kurz Kombinationen/s (ZW/s). Sie zerfällt in die Rate des
+Rechners und die mathematische Reduktion des Suchwegs:
+
+```latex
+v_{\mathrm{ZW}}(x)=\frac{N(x)}{t(x)}=r\cdot\frac{N(x)}{S(x)}
+```
+
+mit r = Schritte/s (Hardware und Implementierung, annähernd konstant) und
+S = Schritte des Suchwegs. Kombinationen je Schritt bei x = 10⁷:
+
+| Suchweg | N/S |
+|---|---|
+| Brute Force direct | 1,4·10⁶ |
+| Brute Force SidePairs | 4,4·10⁶ |
+| Euklid/Gauß SidePairs | 4,6·10¹¹ |
+| Gauß direct | 1,3·10¹² |
+
+**Messwerte** (Messung oben, ein Worker):
+
+| Suchweg | Bereich | Dauer | Kombinationen/s |
+|---|---|---|---|
+| brute-force/direct | 1–20.000 / 1–40.000 | 0,31 / 1,25 s | 4,3·10¹² / 8,5·10¹² |
+| brute-force/side-pairs | 1–30.000 / 1–60.000 | 0,39 / 1,54 s | 1,2·10¹³ / 2,3·10¹³ |
+| euclid/side-pairs | 1–10⁶ / 1–10⁷ | 0,23 / 4,05 s | 7,3·10¹⁷ / 4,1·10¹⁹ |
+| gaussian/direct | 1–10⁶ / 10⁷ / 3·10⁷ | 0,353 / 4,59 / 15,4 s | 4,7·10¹⁷ / 3,6·10¹⁹ / 2,9·10²⁰ |
+| gaussian/side-pairs | 1–10⁶ / 1–10⁷ | 0,445 / 5,6 s | 3,8·10¹⁷ / 3,0·10¹⁹ |
+| euclid/direct | 1–10⁷ | 42,6 s | 3,9·10¹⁸ |
+
+**Einordnung:**
+
+- Die Kennzahl ist keine Hardwareleistung und nicht konstant. N wächst mit x³, die
+  Schritte mit x² (Brute Force) bzw. etwa x^1,2 (Euklid, Gauß). Brute Force gewinnt
+  daher linear mit x (v ≈ 0,14·r·x), Gauß direct mit etwa x^1,8; zwischen 10⁶ und 3·10⁷
+  steigt sie bei Gauß um den Faktor 600.
+- Vergleichbar sind Werte nur bei gleichem Bereich, Suchziel (primitive Ziegel),
+  Suchweg mit Optionen, Rechner, Workerzahl und Zeitmessung (hier: Lauf ohne
+  Datenbank, Add-ons aus). Bei gleichem Bereich ist das Verhältnis zweier
+  Suchraumleistungen das umgekehrte Verhältnis ihrer Laufzeiten.
+- Schritte/s bleibt die Messgröße für die Prognose. Eine Geschwindigkeitsfunktion
+  folgt nur über das Schrittmodell, etwa für Gauß direct
+  ```latex
+  v_{\mathrm{ZW}}(x)=\frac{\binom{x}{3}}{\alpha x+\beta\,(P_G+T_G)}
+  ```
+  und liefert damit keine eigene Prognose, aber eine anschauliche Zielgröße:
+  mit 10 Workern bis 10⁹ ≈ 2·10²⁴, bis 10¹² ≈ 8·10²⁹ Kombinationen/s.
 
 ## Hochrechnung
 
