@@ -175,20 +175,18 @@ Wechsel von Algorithmus oder Modus gelten wieder die Standards. Nicht
 unterstützte Add-ons sind gesperrt oder als „wirkungslos“ markiert.
 „Kleinste Kante ab (c)“ entspricht `--min-edge` und steht mit Suchweg und Optionen im
 Abschnitt „Grundprofil (Reihe)“. „Automatisch abstimmen“ setzt
-Workerzahl und Paketgröße selbst, „Jetzt messen“ kalibriert mit einer kurzen Probe.
+Workerzahl und Paketgröße selbst.
 „Priorität“ wählt „Vordergrund“ (volle Leistung), „Nebenher“ (lässt etwa einem Xcode-Build
 Vorrang) oder „Bildschirmschoner“ (rechnet nur bei freiem Rechner, deutlich langsamer); sie gilt
-für Scan, Prüfung und Kalibrierung, und Messwerte der Kalibrierung gelten je Priorität.
+für Scan und Prüfung.
 Zahlenfelder lesen und zeigen das regionale Zahlenformat.
 
-**Auswahl (größte Kante).** Das Raster „Pakete“ beginnt bei Kante 1.
-Bei Paketgröße 100 trifft die Auswahl 76–250 drei Pakete (76–100, 101–200
-und 201–250). Jede Zeile zeigt die Paketnummern und die Anzahl, der Tooltip
-die Kanten. Eine andere Paketgröße lässt die gewählten Kanten unverändert.
-„Paket hinzufügen“ ergänzt die Auswahl bis zur nächsten Paketgrenze.
-„Entfernen“ löscht die gewählte Zeile. Der logarithmische Regler bietet
-auch „frei“ und „1-2-5“. Die Felder Start und Ende sowie „Als Text“ im
-`--ranges`-Format verwenden immer Kanten. Die CLI nimmt weiterhin Kanten entgegen.
+**Auswahl (größte Kante).** Jede Zeile zeigt einen Bereich mit seinen Kanten und
+deren Anzahl. „Bereich hinzufügen“ ergänzt hinter dem letzten Bereich einen weiteren
+bis zum nächsten 1-2-5-Wert, „Entfernen“ löscht die gewählte Zeile. Der
+logarithmische Regler rastet „frei“ oder auf „1-2-5“ ein. Die Felder Start und Ende
+sowie „Als Text“ im `--ranges`-Format verwenden wie die CLI Kanten. Die Pakete
+bildet der Core aus Auswahl und Paketgröße.
 
 **Scan und Ergebnisse.** „Scan“ startet die Suche. Abgeschlossene Pakete erscheinen
 laufend in der Ziegelliste. Das Cockpit zeigt oben Zustand (Läuft, Pausiert, …),
@@ -399,7 +397,7 @@ Sources/
 │   ├── Scan/    Suchlauf: Ansicht, Profileditor und ScanViewModel
 │   ├── Check/   Bestandsprüfung: Formular, Ergebnistabelle und CheckViewModel
 │   ├── Store/   Ablage: Reihen, Läufe, Ziegel, Statistik und Vorschau-Ablage
-│   └── Shared/  Gemeinsame Ansichten, Laufeinstellungen, Kantenbereich und Kalibrierung
+│   └── Shared/  Gemeinsame Ansichten, Laufeinstellungen und Kantenbereich
 ├── Configuration/  Gemeinsame JSON-Profile und Darstellungshilfen für CLI und GUI
 └── Storage/        SQLite-Ergebnisablage, Laufdaten und gespeicherte Such-/Prüfläufe
 Tests/

@@ -102,7 +102,6 @@
 			membershipExceptions = (
 				EulerZiegelApp/Check/CheckViewModel.swift,
 				EulerZiegelApp/Scan/ScanViewModel.swift,
-				EulerZiegelApp/Shared/CalibrationSession.swift,
 				EulerZiegelApp/Shared/EdgeRangeEditor.swift,
 				EulerZiegelApp/Shared/RunActivity.swift,
 				EulerZiegelApp/Shared/SaveStatus.swift,

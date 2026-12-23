@@ -75,7 +75,6 @@ struct AppCommands: Commands {
         CommandGroup(after: .newItem) {
             let storage = window?.run.storage
             let blocked = storage == nil || storage?.isLoading == true || storage?.isSaving == true
-                || window?.run.scan.calibration.isMeasuring == true
             Divider()
             Button("Neue Datenbank…") { storage.map(StorePanels.create) }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
@@ -173,11 +172,7 @@ private struct AppNavigationView: View {
                 destination.label
             }
             .safeAreaInset(edge: .top, spacing: 0) {
-                if viewModel.calibration.isMeasuring {
-                    Button("Messung stoppen", systemImage: "stop.fill") { viewModel.calibration.stop() }
-                        .controlSize(.small)
-                        .padding(8)
-                } else if viewModel.isScanning || storeViewModel.check?.viewModel.isRunning == true {
+                if viewModel.isScanning || storeViewModel.check?.viewModel.isRunning == true {
                     Button {
                         mode = viewModel.isScanning ? .scan : .check
                         selection = .scan
@@ -198,7 +193,6 @@ private struct AppNavigationView: View {
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 StoreControls(viewModel: storeViewModel)
-                    .disabled(viewModel.calibration.isMeasuring)
             }
             .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 300)
             .toolbar(removing: .sidebarToggle)

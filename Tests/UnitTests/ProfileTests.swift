@@ -486,57 +486,16 @@ func primitiveOnlyRemoved() throws {
     #expect(throws: (any Error).self) { try CLIOptions.parse(["--ranges", "1-240", "--primitive", "off"]) }
 }
 
-@Test("Kalibrierung berücksichtigt Lücken und die größte noch offene Kante")
-func calibrationSelection() throws {
-    let config = try EulerCore.Configuration(from: 1, to: 100_000_000, algorithm: .bruteForce,
-        mode: .direct, selection: [1...100, 999_901...1_000_000])
-    let sample = try PackageTuning.sample(config, processors: 2)
-    #expect(sample.selection.count == 4)
-    #expect(sample.selection.last?.upperBound == 1_000_000)
-    for part in sample.selection {
-        #expect(config.selection.contains { $0.lowerBound <= part.lowerBound && part.upperBound <= $0.upperBound })
-    }
+@Test("Automatik begrenzt Brute-Force-Pakete nach der höchsten gewählten Kante")
+func bruteForceLimit() throws {
     #expect(PackageTuning.bruteForceLimit(upperEdge: 1_000_000, debug: true) == 1)
     #expect(PackageTuning.bruteForceLimit(upperEdge: 1_000_000, debug: false) == 100)
-    var tuning = PackageTuning()
-    tuning.measurements[.init(config)] = .init(upperEdge: 1_000_000, edgesPerSecond: 100)
-    #expect(tuning.limit(for: config) == 750)
-    tuning.targets[config.path.id] = 60
-    #expect(tuning.limit(for: config) == 4_500)
-    // Nach einer Messung bestimmt die Zielzeit die Größe, auch über 100.000 Kanten hinaus.
-    var gauss = RunProfile(ranges: [.init(start: 1, end: 1_753_413_056)], algorithm: .gaussian)
-    let gaussConfig = try gauss.configuration()
-    tuning.measurements[.init(gaussConfig)] = .init(upperEdge: 1_753_413_056, edgesPerSecond: 242_000)
-    tuning.targets[gaussConfig.path.id] = 15
-    #expect(tuning.limit(for: gaussConfig) == 3_630_000)
-    gauss.suggestParallelism(processors: 10, tuning: tuning)
-    #expect(gauss.run.rangeSize == 2_000_000 && gauss.run.workers == 10)
-    let other = try EulerCore.Configuration(from: 1, to: 100_000_000, algorithm: .bruteForce, mode: .direct)
-    #expect(tuning.measurements[.init(other)] == nil)
-    // Messwerte gelten je Priorität; die Probe übernimmt die Priorität des Laufs.
-    let idle = try EulerCore.Configuration(from: config.edges.lowerBound, to: config.edges.upperBound,
-                                           algorithm: config.algorithm, mode: config.mode, priority: .idle,
-                                           selection: config.selection)
-    #expect(tuning.measurements[.init(idle)] == nil)
-    #expect(try PackageTuning.sample(idle, processors: 10).priority == .idle)
+    let bruteForce = try EulerCore.Configuration(from: 1, to: 100_000_000, algorithm: .bruteForce,
+        mode: .direct, selection: [1...100, 999_901...1_000_000])
+    #expect(PackageTuning.limit(for: bruteForce) == PackageTuning.bruteForceLimit(upperEdge: 1_000_000))
+    #expect(PackageTuning.limit(for: try EulerCore.Configuration(from: 1, to: 1_000_000, algorithm: .gaussian)) == nil)
 }
 
-@Test("Abbruch einer neuen Probe erhält die Sitzungskalibrierung")
-@MainActor
-func calibrationCancellation() async throws {
-    let profile = RunProfile(ranges: [.init(start: 1, end: 10_000)], algorithm: .gaussian)
-    let config = try profile.configuration()
-    let session = CalibrationSession()
-    session.measure(config, profile: profile, timeoutAfter: .seconds(60))
-    await session.task?.value
-    let previous = try #require(session.tuning.measurements[.init(config)], Comment(rawValue: session.message ?? "Ohne Meldung"))
-    #expect(previous.edgesPerSecond > 0)
-    session.measure(config, profile: profile, timeoutAfter: .seconds(60))
-    session.stop()
-    await session.task?.value
-    #expect(!session.isMeasuring)
-    #expect(session.tuning.measurements[.init(config)] == previous)
-}
 
 @Test("Priorität im Profil und in der CLI; Standard wird nicht geschrieben")
 func prioritySetting() throws {

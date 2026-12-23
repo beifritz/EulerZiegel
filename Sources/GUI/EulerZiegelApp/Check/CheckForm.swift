@@ -66,10 +66,6 @@ private struct CheckForm: View {
             SearchPathSection(search: $viewModel.profile.search)
             Section("Ausführung der Prüfung") {
                 ParallelismFields(run: $viewModel.profile.run, automaticTuning: $viewModel.automaticTuning, sizeLabel: "Paketgröße")
-                if viewModel.automaticTuning, let configuration = viewModel.plan?.configuration {
-                    CalibrationFields(session: viewModel.calibration, configuration: configuration,
-                                      profile: viewModel.profile)
-                }
                 Toggle("Bestandene Bereiche erneut prüfen", isOn: Binding(
                     get: { viewModel.recheck },
                     set: { viewModel.setRecheck($0, series: series, storage: storage) }
@@ -83,13 +79,12 @@ private struct CheckForm: View {
                     ))
                     .disabled(viewModel.storedRanges.isEmpty)
                     if !viewModel.within.isEmpty {
-                        EdgeRangeEditor(ranges: $viewModel.within, rangeSize: viewModel.profile.run.rangeSize)
+                        EdgeRangeEditor(ranges: $viewModel.within)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .onChange(of: viewModel.calibration.tuning) { viewModel.prepare(series: series, storage: storage) }
         .onChange(of: viewModel.automaticTuning) { viewModel.prepare(series: series, storage: storage) }
         .onChange(of: viewModel.profile) { viewModel.prepare(series: series, storage: storage) }
         .onChange(of: viewModel.within) { viewModel.prepare(series: series, storage: storage) }
@@ -129,7 +124,7 @@ private struct CheckStatus: View {
             TimelineView(.animation(minimumInterval: 0.5, paused: !viewModel.isRunning)) { _ in
                 let snapshot = currentSnapshot
                 CoreActivityView(
-                    snapshot: snapshot, path: viewModel.progressPath, targetSeconds: viewModel.analysisTarget, isRunning: viewModel.isRunning,
+                    snapshot: snapshot, path: viewModel.progressPath, isRunning: viewModel.isRunning,
                     state: viewModel.control?.state,
                     brickCount: viewModel.brickCount, tripletCount: viewModel.tripletCount,
                     filterStatistics: viewModel.filterStatistics, activeCount: viewModel.activeCount(snapshot),

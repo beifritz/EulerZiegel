@@ -25,7 +25,7 @@ Im Liefertakt bearbeitet ein Aufruf nur einen Teilbereich des Pakets. `EulerCore
 rechnet dessen Anteil über `configuration.package(containing:)` auf das Paket um; die
 Anzeige bewegt sich so auch innerhalb eines Teilstücks.
 
-## Abstimmung und Kalibrierung
+## Abstimmung
 
 „Automatisch abstimmen“ aktualisiert Worker und Paketgröße bei Änderungen
 der Auswahl und sperrt beide Eingaben, bis die Automatik ausgeschaltet wird.
@@ -37,29 +37,10 @@ Die App und die CLI mit `--tune` streben vier Pakete je aktivem Kern an.
 Die Automatik rundet auf 1, 2 oder 5 je Zehnerpotenz ab (2.501 wird 2.000).
 Manuell gewählte Paketgrößen bleiben frei. Auswahlgrenzen und Lücken schneiden
 Pakete am Raster ab Kante 1 zu. Die Workerzahl ist auf
-die verfügbaren Pakete und aktiven Kerne begrenzt. Ohne Messung liegen die
+die verfügbaren Pakete und aktiven Kerne begrenzt. Die
 Vorschläge für Euklid und Gauß bei 10.000 bis 100.000 Kanten, höchstens so
 vielen wie ausgewählt. Brute Force erlaubt bis hinunter zu einer Kante und
 berücksichtigt die höchste ausgewählte Kante sowie Debug oder Release.
-
-In der App startet „Jetzt messen“ eine kurze Probe ohne Datenbankeinträge.
-Die Probe verteilt bis zu zwei Stichproben je Kern über die Auswahl und schließt
-die höchste Kante ein. Nach drei Sekunden einschließlich Vorbereitung fordert
-die App den Abbruch an. Bei Abbruch oder Fehler bleibt eine frühere Messung
-erhalten. „Neu messen“ ersetzt sie nach erfolgreichem Abschluss.
-
-Der Regler „Zielzeit je Paket“ reicht von 10 bis 60 Sekunden in 5-Sekunden-Schritten.
-Die Zielzeit wirkt auf die automatische Paketgröße nach der Messung, auch über
-100.000 Kanten hinaus; der Speicher wächst kaum mit der Paketgröße. Vorgabe
-sind 10 Sekunden für Brute Force und 30 Sekunden für die übrigen Suchwege.
-Die App verwendet den Durchsatz des langsamsten Probepakets ohne Vorbereitung.
-Die Zeit ist ein Richtwert. Kleine Auswahlen, Bestandsgrenzen und die Verteilung
-auf mehrere Worker können deutlich kürzere Pakete ergeben.
-
-Alle Fenster teilen die Messwerte bis zum Beenden der App. Suchweg, Optionen,
-kleinste Kante und Größenordnung der höchsten gewählten Kante bestimmen, ob
-eine Messung passt. Ein Wechsel der Zielzeit je Suchweg nutzt dieselbe Messung.
-Die CLI verwendet die Grundregel ohne Messung.
 
 ## Laufzeitanalyse
 
@@ -75,17 +56,9 @@ Gesamtdurchsatz. Laufende Pakete zählen dabei ganz, Lücken gar nicht.
 Bei teurer werdenden Kanten und wenigen Restpaketen kann die Schätzung
 deutlich abweichen. Nach Stop entfällt sie.
 
-Der Vorschlag für eine Wiederholung verwendet den gemessenen Durchsatz
-je Worker und die beim Start gewählte Zielzeit. Die CLI nutzt 10 Sekunden
-für Brute Force, sonst 30 Sekunden. Die Größe ist auf den längsten
-Auswahlbereich und ungefähr vier Pakete je paralleler Aufgabe begrenzt.
-Der Vorschlag darf über 100.000 liegen. Er verändert weder die laufende
-Suche noch die Einstellungen oder die Kalibrierung.
-
 Ab dem zweiten messbaren Paket zeigt die Analyse, wie lange dessen
 tatsächliche Kantenzahl beim bisherigen mittleren Durchsatz je Worker
 gedauert hätte. Die Reihenfolge ist die der Paketabschlüsse, auch bei
 gleichzeitig gestarteten Paketen. Der Prognosefehler teilt die Summe
 der absoluten Zeitabweichungen durch die Summe der verglichenen Zeiten.
-Er bewertet die Durchsatzannahme. Die vorgeschlagene Paketgröße wird
-im Beobachtungsmodus nicht ausgeführt.
+Er bewertet die Durchsatzannahme.

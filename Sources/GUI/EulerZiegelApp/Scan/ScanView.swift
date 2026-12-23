@@ -67,7 +67,7 @@ struct ScanView: View {
                 .labelsHidden()
                 .pickerStyle(.segmented)
                 .fixedSize()
-                .disabled(running || viewModel.calibration.isMeasuring || storeViewModel.isLoading || storeViewModel.checkableSeries.isEmpty)
+                .disabled(running || storeViewModel.isLoading || storeViewModel.checkableSeries.isEmpty)
             }
 
             GeometryReader { geometry in
@@ -89,13 +89,7 @@ struct ScanView: View {
                 }
             }
 
-            if viewModel.calibration.isMeasuring {
-                HStack {
-                    ProgressView().controlSize(.small)
-                    Text("Kalibrierung läuft …")
-                    Button("Stop") { viewModel.calibration.stop() }
-                }
-            } else if !running, let request {
+            if !running, let request {
                 CheckPlanSummary(viewModel: request.viewModel)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -104,8 +98,7 @@ struct ScanView: View {
         .frame(minWidth: 480, minHeight: 560)
         .onChange(of: viewModel.profile.run.ranges) { viewModel.updateParallelism() }
         .onChange(of: viewModel.profile.search.minEdge) { viewModel.updateParallelism() }
-        .onChange(of: viewModel.profile.search) { viewModel.updateParallelism() }
-        .onChange(of: viewModel.calibration.tuning, initial: true) { viewModel.updateParallelism() }
+        .onChange(of: viewModel.profile.search, initial: true) { viewModel.updateParallelism() }
         .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json]) { result in
             switch result {
             case .success(let url):
@@ -148,7 +141,7 @@ struct ScanView: View {
             }
             .buttonStyle(.plain)
             .accessibilityValue(layout.isOpen(pane) ? Text("Ausgeklappt") : Text("Eingeklappt"))
-            if pane == .core && !viewModel.calibration.isMeasuring {
+            if pane == .core {
                 let target = target
                 let check = request?.viewModel
                 TimelineView(.animation(minimumInterval: 0.1, paused: !running)) { _ in
@@ -254,8 +247,8 @@ struct RunTarget {
         if scan.isScanning { return nil }
         return mode == .check || storage.check?.viewModel.isRunning == true ? storage.check : nil
     }
-    /// Sperrt Eingaben, solange ein Scan, eine Messung oder das Speichern läuft.
-    var locked: Bool { scan.isScanning || storage.isSaving || scan.calibration.isMeasuring }
+    /// Sperrt Eingaben, solange ein Scan oder das Speichern läuft.
+    var locked: Bool { scan.isScanning || storage.isSaving }
     var running: Bool { request?.viewModel.isRunning ?? scan.isScanning }
     var canStart: Bool {
         !locked && !storage.isLoading && (mode != .check || request?.viewModel.plan?.configuration != nil)
@@ -486,7 +479,7 @@ private struct ScanStatus: View {
                 UnsavedNotice(viewModel: viewModel, storage: storage)
             }
             CoreActivityView(
-                snapshot: viewModel.phaseProgress, path: viewModel.progressPath, targetSeconds: viewModel.analysisTarget,
+                snapshot: viewModel.phaseProgress, path: viewModel.progressPath,
                 isRunning: viewModel.isScanning,
                 state: viewModel.control?.state,
                 brickCount: viewModel.isScanning ? viewModel.receivedBrickCount : viewModel.brickCount,

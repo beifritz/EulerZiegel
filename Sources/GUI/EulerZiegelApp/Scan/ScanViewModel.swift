@@ -47,7 +47,6 @@ struct ResultPage {
 @MainActor
 @Observable
 final class ScanViewModel {
-    let calibration = CalibrationSession()
     var profile = RunProfile()
     var automaticTuning = false {
         didSet { updateParallelism() }
@@ -57,7 +56,7 @@ final class ScanViewModel {
         guard automaticTuning, !isScanning else { return }
         let processors = ProcessInfo.processInfo.activeProcessorCount
         var proposal = profile
-        proposal.suggestParallelism(processors: processors, tuning: calibration.tuning)
+        proposal.suggestParallelism(processors: processors)
         if profile.run != proposal.run { profile.run = proposal.run }
     }
 
@@ -157,8 +156,6 @@ final class ScanViewModel {
         isScanning ? (phaseProgress?.activeFractions.count ?? 0) : 0
     }
     private(set) var phaseProgress: EulerCore.Progress.Snapshot?
-    /// Die beim Start gewählte Zielzeit bleibt für die Auswertung erhalten.
-    private(set) var analysisTarget = 30
     /// Suchweg des laufenden oder letzten Suchlaufs; liefert die Phasennamen der Anzeige.
     private(set) var progressPath: EulerCore.Path?
     @ObservationIgnored private var searchProgress: EulerCore.Progress?
@@ -262,7 +259,7 @@ final class ScanViewModel {
     }
 
     /// Ob der ungesicherte Scan um die aktuelle Auswahl erweitert werden kann.
-    var canExtend: Bool { hasUnsavedResults && !isScanning && !calibration.isMeasuring }
+    var canExtend: Bool { hasUnsavedResults && !isScanning }
 
     /// Erweitert den ungesicherten Scan um die noch nicht berechneten Bereiche der aktuellen Auswahl.
     ///
@@ -284,7 +281,7 @@ final class ScanViewModel {
     ///   - storage: Bei nil wird der vollständige Auftrag ohne Ablage ausgeführt.
     ///   - extending: Rechnet nur die noch nicht gehaltenen Bereiche und behält die bisherigen Ergebnisse.
     private func startScan(storage: StoreViewModel?, extending: Bool = false) {
-        guard !isScanning, !calibration.isMeasuring else { return }
+        guard !isScanning else { return }
         updateParallelism()
         let profile = self.profile
         var planned: EulerCore.Configuration
@@ -347,7 +344,6 @@ final class ScanViewModel {
         lastRowsUpdate = nil
         progress = nil
         searchProgress = database == nil && profile.collectsProgress ? EulerCore.Progress(configuration: configuration) : nil
-        analysisTarget = calibration.tuning.seconds(for: configuration)
         progressPath = configuration.path
         phaseProgress = nil
         if let snapshot = searchProgress?.snapshotIfAvailable() {

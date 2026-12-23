@@ -43,10 +43,6 @@ struct ProfileEditor: View {
                     }
                 }
                 ParallelismFields(run: $viewModel.profile.run, automaticTuning: $viewModel.automaticTuning)
-                if viewModel.automaticTuning, let configuration = try? viewModel.profile.configuration() {
-                    CalibrationFields(session: viewModel.calibration, configuration: configuration,
-                                      profile: viewModel.profile)
-                }
                 HStack {
                     if let count = viewModel.profile.run.batchCount(size: viewModel.profile.run.rangeSize),
                        viewModel.profile.run.workers > 0 {
@@ -56,7 +52,7 @@ struct ProfileEditor: View {
                 }
             }
             Section("Auswahl (größte Kante)") {
-                EdgeRangeEditor(ranges: $viewModel.profile.run.ranges, rangeSize: viewModel.profile.run.rangeSize)
+                EdgeRangeEditor(ranges: $viewModel.profile.run.ranges)
             }
             Section("Add-ons allgemein") {
                 Toggle("Add-ons", isOn: $viewModel.profile.addOns.enabled)

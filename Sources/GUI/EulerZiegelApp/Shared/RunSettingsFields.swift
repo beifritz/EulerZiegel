@@ -96,55 +96,6 @@ struct ParallelismFields: View {
     }
 }
 
-/// Die Zielzeit verändert nur den Vorschlag. Gemessen wird ausschließlich per Knopfdruck.
-struct CalibrationFields: View {
-    let session: CalibrationSession
-    let configuration: EulerCore.Configuration
-    let profile: RunProfile
-
-    var body: some View {
-        let sample = session.tuning.measurements[.init(configuration)]
-        let target = Binding<Double>(
-            get: { Double(session.tuning.seconds(for: configuration)) },
-            set: { session.tuning.targets[configuration.path.id] = Int($0.rounded()) }
-        )
-        LabeledContent("Zielzeit je Paket") {
-            HStack {
-                Slider(value: target, in: 10...60, step: 5) {
-                    Text("Zielzeit je Paket")
-                }
-                .labelsHidden()
-                .accessibilityValue("\(Int(target.wrappedValue)) Sekunden")
-                .frame(maxWidth: 220)
-                Text("\(Int(target.wrappedValue)) s")
-                    .monospacedDigit()
-                    .fixedSize()
-                    .accessibilityHidden(true)
-            }
-        }
-        .help("Richtwert nach der Messung. Kurze Pakete halten mehrere Worker beschäftigt.")
-        LabeledContent("Kalibrierung") {
-            HStack {
-                Text(sample == nil ? "Nicht vorhanden" : "Vorhanden")
-                    .foregroundStyle(.secondary)
-                Button(sample == nil ? "Jetzt messen" : "Neu messen") {
-                    session.measure(configuration, profile: profile)
-                }
-            }
-        }
-        if let sample {
-            LabeledContent("Gemessen bis") { Text(sample.upperEdge, format: .number) }
-            LabeledContent("Je Worker") {
-                Text("\(sample.edgesPerSecond, format: .number.precision(.significantDigits(1...3))) Kanten/s")
-            }
-            .help("Durchsatz des langsamsten Probepakets ohne Vorbereitung")
-        }
-        if let message = session.message {
-            Text(message).foregroundStyle(.secondary)
-        }
-    }
-}
-
 /// Gemeinsame, breitenabhängige Anordnung der Scan- und Prüfeinstellungen.
 struct SettingsGrid<Content: View>: View {
     @ViewBuilder let sections: () -> Content

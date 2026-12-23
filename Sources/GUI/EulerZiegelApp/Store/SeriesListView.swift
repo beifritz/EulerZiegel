@@ -47,7 +47,7 @@ struct SeriesListView: View {
         return Button("Prüfen…") {
             if let series { openCheck(series) }
         }
-        .disabled(series == nil || scan.isScanning || scan.calibration.isMeasuring || (viewModel.isSaving && series != viewModel.check?.series))
+        .disabled(series == nil || scan.isScanning || (viewModel.isSaving && series != viewModel.check?.series))
     }
 }
 

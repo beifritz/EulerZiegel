@@ -236,7 +236,7 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
   - `README.md`: Projektzweck, Aufbau und Nutzung
   - `docs/Profilformat.md`: JSON-Laufprofil mit Feldern, Defaults und Beispielen
   - `docs/CoreSchnittstelle.md`: Suchwege, Vertrag und asynchrone Schnittstelle des Core
-  - `docs/Fortschritt.md`: Fortschrittsmeldung, Abstimmung, Kalibrierung und Laufzeitanalyse
+  - `docs/Fortschritt.md`: Fortschrittsmeldung, Abstimmung und Laufzeitanalyse
   - `docs/Glossar.md`: Begriffe und verbindliche Benennungen
   - `docs/Projektkontext.md`: Gründe für Entwurfsentscheidungen und Kontext für neue Agenten
   - `docs/ProjectNotes.md`: offene Aufgaben und Prioritäten (oben Meilensteine, dann Backlog nach

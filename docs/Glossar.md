@@ -66,7 +66,6 @@ englischen. Die englische Angabe ist zugleich die Vorlage für spätere Überset
 - Suchlauf: Lauf, der neue Ziegel sucht und seine Funde in abgelegten Bereichen einer Reihe ablegt (`StoredSearch`, CLI `--store`, GUI „Scan“).
 - Nachprüfung: Prüflauf, der auch bereits bestandene Bereiche erneut prüft, z. B. als Wiederholungsmessung (`recheck`, CLI `--recheck`, GUI „Bestandene Bereiche erneut prüfen“).
 - Prüflauf: Lauf eines Prüfverfahrens, das die Abdeckung einer Reihe nachrechnet und je eigenem Paket (Prüfpaket) mit dem Bestand vergleicht (`StoredCheck`, CLI `--check`); abgelegt wird nur das Ergebnis (`EulerCore.Check`: übereinstimmend oder fehlende/überzählige Ziegel), nicht die Funde des Prüfers.
-- Kalibrierung: Kurze Probe ohne Ablage, die Paketzeiten misst und daraus Workerzahl und Paketgröße vorschlägt (GUI „Automatisch abstimmen“, CLI `--tune`).
 - Ergebnisreihe (sichtbar „Reihe“): Suchweg, vollständige Optionen und globale Untergrenze (`EulerCore.Contract.series`); Läufe derselben Reihe setzen einen Bestand fort, die Obergrenze darf wachsen.
 - Grundprofil (engl. *base profile*): Suchweg, Optionen und kleinste Kante, die eine Reihe festlegen; Profilblock `search` (`RunProfile.Search`), GUI-Abschnitt „Grundprofil (Reihe)“. `--continue <id|Name>` übernimmt es aus der Datenbank. Gegenstück sind Bereiche und Ausführungsparameter.
 - Abdeckung: Abgeschlossene Bereiche größter Kanten (`EulerCore.Coverage`); Lücken ergeben sich aus diesen Grenzen, nicht aus einer Sortierung.

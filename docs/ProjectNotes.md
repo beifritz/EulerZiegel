@@ -23,8 +23,6 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
   Fenster kosten höchstens doppelte Rechenzeit.
   Später andocken: Reservierungen werden bei der Berechnung der fehlenden
   Bereiche in `StoredSearch` abgezogen.
-- [Paketzeiten](Entwuerfe/Paketzeiten.md): Prognose prüfen, erst danach
-  dynamische Pakete. Sitzungskalibrierung auf dem Mac prüfen.
 
 ## Backlog
 
@@ -73,10 +71,6 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
   (Regel im Kopf des [Glossars](Glossar.md)); neue und geänderte Einträge sofort. [VI]
 - Für eine Klassifikation der Raumdiagonale eine exakte Prüfung ergänzen.
   Die angezeigte Näherung genügt dafür nicht.
-- Zwei Modi der Paketgröße verständlich machen: feste Paketgröße → Paketdauer schwankt;
-  „automatisch“ (feste Zielzeit je Paket) → Paketgröße schwankt. Dynamik nur, wo der Suchweg
-  sie braucht (Brute Force, endlose Läufe). Offen: Verträglichkeit mit Raster und Paketzählung
-  aus M4. Später andocken: `RunSettingsFields`, `PackageTuning`, [Paketzeiten](Entwuerfe/Paketzeiten.md). [VI]
 
 ### CLI
 
@@ -119,13 +113,13 @@ oder verwerfen.
 - 22.12.2026 [VI] Hilfe und Übersetzung aus README und Glossar speisen (String Catalog, Hilfe im Menü); kein eigener Schritt, nebenbei im Auge behalten: neue Oberflächentexte glossartreu und lokalisierbar halten.
 - 22.12.2026 [VI] CLI auf Linux bzw. Raspberry Pi als „Bildschirmschoner“ für gelangweilte Rechner; dort wirkt die Swift-Task-Priorität kaum, `nice` wäre das Mittel.
 - 22.12.2026 [VI] Menüsprache gemischt („File“, „Edit“, „Help“ neben „Lauf“), weil die Entwicklungssprache `en` ist; mit der Mehrsprachigkeit klären.
-- 23.12.2026 [VI] Pakete gleicher Arbeit, vor allem für eine ruhigere Fortschrittsanzeige bei Brute Force (Pakete anfangs < 1 s, dann wachsend): Configuration bildet Bereiche nach `A·(j/N)^(1/(k+1))`, k je Suchweg aus der Kalibrierung, ein Paket je Bereich (`rangeSize` = `Int.max`); Core unverändert. Sinnhaftigkeit nochmals prüfen: dem Suchlauf ist die Paketgröße egal, nur das Auge isst mit.
 
 ## Zurückgestellt
 
-- Lokale Kalibrierwerte erst bei nachgewiesenem Nutzen über Sitzungen hinweg
-  speichern. Hardware, Build, Suchweg, Optionen, Add-ons, Priorität und
-  Kantenlage unterscheiden.
+- Kalibrierung, Zielzeit je Paket, Paketgrößen-Vorschlag und Pakete gleicher Arbeit
+  am 23.12.2026 verworfen [VI]: dem Suchlauf egal, nur für die Anzeige. Später andocken:
+  `PackageTuning.limit(for:)` (Grenze je Suchweg), `EulerCore.Progress.PackageTimes`
+  (Paketzeiten und Prognose), Bereiche aus Configuration mit `rangeSize` = `Int.max`.
 - GPU-Ansätze und Rechenzentrumsbetrieb.
 - MariaDB (läuft auf dem NAS) als zweite Umsetzung von `SearchStore`, sobald das Schema
   zur Ruhe gekommen ist; bis dahin nur SQLite [VI].

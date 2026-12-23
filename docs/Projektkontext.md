@@ -76,12 +76,13 @@ anders aussehen. Die [Messung zur Kantenlage](Experimente/PaketzeitKantenlage/RE
 belegt keine allgemeingültige Formel. Insbesondere können kleinere Pakete
 bei Euklid wiederholtes Durchlaufen vorbereiteter Daten verursachen.
 
-Die App kann auf Wunsch für die Sitzung kalibrieren. Die zusätzliche
-Laufzeitanalyse beobachtet den laufenden Auftrag. Ihr Vorschlag ändert keine
-vergebenen Pakete. Durchsatz je Worker verwendet die Summe der Paketzeiten,
+Die Laufzeitanalyse beobachtet den laufenden Auftrag und ändert keine
+vergebenen Pakete. Kalibrierung, Zielzeit je Paket und Paketgrößen-Vorschlag
+wurden am 23.12.2026 entfernt: Dem Suchlauf ist die Paketgröße weitgehend egal,
+der Aufwand diente vor allem der Anzeige. Durchsatz je Worker verwendet die Summe der Paketzeiten,
 Gesamtdurchsatz die verstrichene Suchzeit. Der angezeigte Prognosefehler
-bewertet Paketzeiten bei tatsächlicher Größe. Er misst weder die Genauigkeit
-der Restzeit noch den Gewinn einer noch gar nicht ausgeführten Empfehlung.
+bewertet Paketzeiten bei tatsächlicher Größe. Er misst nicht die Genauigkeit
+der Restzeit.
 
 Die Erinnerung an gute Ergebnisse mit etwa 40 Tasks im früheren mn-array-
 Versuch ist ein Messanlass, keine Vorgabe für die Workerzahl. Für lange

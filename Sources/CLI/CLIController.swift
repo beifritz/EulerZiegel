@@ -4,11 +4,10 @@ import EulerZiegelCore
 import Foundation
 import Synchronization
 
-/// Verwendet dieselben Messgrößen und Zielzeiten wie die App ohne Sitzungskalibrierung.
-private func writeAnalysis(_ phase: EulerCore.Progress.Snapshot?, path: EulerCore.Path) {
-    guard let phase, let analysis = RunAnalysis(phase, targetSeconds: PackageTuning().seconds(for: path)) else { return }
+/// Verwendet dieselben Messgrößen wie die App.
+private func writeAnalysis(_ phase: EulerCore.Progress.Snapshot?) {
+    guard let phase, let analysis = RunAnalysis(phase) else { return }
     writeOutput("Laufzeitanalyse: \(analysis.rateText) Kanten/s | \(analysis.measurements)\n")
-    writeOutput("\(analysis.recommendation)\n")
     if let last = analysis.lastComparison { writeOutput(last + "\n") }
     if let comparison = analysis.comparison { writeOutput(comparison + "\n") }
 }
@@ -65,7 +64,7 @@ private actor CLIProgress {
         if let filterStatistics, let progress = FilterStatisticsText.progress(filterStatistics, for: path) {
             parts.append("Filter: \(progress)")
         }
-        if let phase, let analysis = RunAnalysis(phase, targetSeconds: PackageTuning().seconds(for: path)),
+        if let phase, let analysis = RunAnalysis(phase),
            let remaining = analysis.remainingText {
             parts.append("\(analysis.rateText) Kanten/s · noch ca. \(remaining)")
         }
@@ -108,7 +107,7 @@ private actor CLIProgress {
             durationLine += " | Vorbereitung (\(path.preparationPhase)): \(RunDurationFormat.share(phase.preparationDuration, of: phase.elapsed))"
         }
         writeOutput(durationLine + "\n")
-        writeAnalysis(phase, path: path)
+        writeAnalysis(phase)
         for line in footer { writeOutput(line + "\n") }
         writeBricks(sorted, all: options.showAll)
     }
@@ -386,7 +385,7 @@ private func runCheck(_ options: CLIOptions) async -> Int {
         while !Task.isCancelled {
             do { try await Task.sleep(for: .seconds(1)) } catch { return }
             let snapshot = phaseProgress.snapshot()
-            if let analysis = RunAnalysis(snapshot, targetSeconds: PackageTuning().seconds(for: configuration)),
+            if let analysis = RunAnalysis(snapshot),
                let remaining = analysis.remainingText {
                 StatusLine.show("Prüfung | Pakete \(snapshot.completedRanges)/\(snapshot.totalRanges) | \(analysis.rateText) Kanten/s · noch ca. \(remaining)")
             }
@@ -394,7 +393,7 @@ private func runCheck(_ options: CLIOptions) async -> Int {
     }
     defer {
         observer.cancel()
-        writeAnalysis(phaseProgress?.snapshot(), path: configuration.path)
+        writeAnalysis(phaseProgress?.snapshot())
     }
     let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled],
                                                          reason: "EulerZiegel-Prüflauf")

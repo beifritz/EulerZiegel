@@ -10,7 +10,6 @@ struct CoreActivityView: View {
     @AppStorage("activityDetailsExpanded") private var detailsExpanded = false
     let snapshot: EulerCore.Progress.Snapshot?
     let path: EulerCore.Path?
-    var targetSeconds: Int = 30
     let isRunning: Bool
     var state: EulerCore.RunControl.State? = nil
     let brickCount: Int
@@ -25,7 +24,7 @@ struct CoreActivityView: View {
     private var paused: Bool { state == .paused }
 
     var body: some View {
-        let analysis = snapshot.flatMap { RunAnalysis($0, targetSeconds: targetSeconds) }
+        let analysis = snapshot.flatMap { RunAnalysis($0) }
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 stateLabel
@@ -129,8 +128,7 @@ struct CoreActivityView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Laufzeitanalyse")
                     Text(analysis.measurements)
-                    Text(analysis.recommendation)
-                        .help("Nur für eine Wiederholung der Auswahl. Der laufende Scan bleibt unverändert.")
+                        .help("Abgeschlossene Pakete, mittlere Paketdauer und Durchsatz je Worker")
                     if let last = analysis.lastComparison { Text(last) }
                     if let comparison = analysis.comparison {
                         Text(comparison)
