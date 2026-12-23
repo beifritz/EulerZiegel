@@ -517,26 +517,69 @@ private extension View {
 }
 
 #if DEBUG
+/// Echter kurzer Lauf für die Vorschau: Mit `running` endet er nach der Hälfte der Pakete,
+/// damit aktive Pakete im Snapshot stehen; sonst läuft er bis zum Ende.
 private struct AnalysisPreview: PreviewModifier {
-    static func makeSharedContext() async throws -> (EulerCore.Progress.Snapshot, Int) {
-        let config = try EulerCore.Configuration(from: 1, to: 10_000, workers: 2, rangeSize: 1_000)
-        let progress = EulerCore.Progress(configuration: config)
-        var count = 0
-        for try await batch in EulerCore.batches(config, addOns: .init(enabled: true, progress: progress)) {
-            count += batch.bricks.count
-        }
-        return (progress.snapshot(), count)
+    var running = false
+
+    struct Run {
+        let configuration: EulerCore.Configuration
+        let half: EulerCore.Progress.Snapshot
+        let end: EulerCore.Progress.Snapshot
+        let halfBricks: Int
+        let endBricks: Int
     }
 
-    func body(content: Content, context: (EulerCore.Progress.Snapshot, Int)) -> some View {
-        CoreActivityView(snapshot: context.0, settings: nil, isRunning: false,
-                         brickCount: context.1, tripletCount: nil, filterStatistics: nil, activeCount: 0)
-            .padding()
-            .frame(width: 480)
+    static func makeSharedContext() async throws -> Run {
+        let config = try EulerCore.Configuration(from: 1, to: 40_000, workers: 4, rangeSize: 1_000)
+        // Zwei getrennte Läufe: Der erste bricht nach der Hälfte ab, der zweite läuft durch.
+        let first = EulerCore.Progress(configuration: config)
+        var half: EulerCore.Progress.Snapshot?
+        var halfBricks = 0
+        for try await batch in EulerCore.batches(config, addOns: .init(enabled: true, progress: first)) {
+            halfBricks += batch.bricks.count
+            let snapshot = first.snapshot()
+            if snapshot.completedRanges * 2 >= snapshot.totalRanges {
+                half = snapshot
+                break
+            }
+        }
+        let second = EulerCore.Progress(configuration: config)
+        var endBricks = 0
+        for try await batch in EulerCore.batches(config, addOns: .init(enabled: true, progress: second)) {
+            endBricks += batch.bricks.count
+        }
+        let end = second.snapshot()
+        return Run(configuration: config, half: half ?? end, end: end, halfBricks: halfBricks, endBricks: endBricks)
     }
+
+    func body(content: Content, context: Run) -> some View {
+        let snapshot = running ? context.half : context.end
+        CoreActivityView(snapshot: snapshot, settings: RunSettings(configuration: context.configuration, addOns: .init()),
+                         isRunning: running,
+                         brickCount: running ? context.halfBricks : context.endBricks,
+                         tripletCount: nil, filterStatistics: nil,
+                         activeCount: running ? snapshot.activeFractions.count : 0)
+            .padding()
+            .frame(width: 640)
+            // Eigene Einstellungen der Vorschau: Balken fest an, unabhängig von der App.
+            .defaultAppStorage(Self.defaults)
+    }
+
+    private static let defaults: UserDefaults = {
+        let defaults = UserDefaults(suiteName: "CoreActivityPreview") ?? .standard
+        defaults.set(CoreActivityView.BarsMode.on.rawValue, forKey: "activityBarsMode")
+        defaults.set(true, forKey: "activityDetailsExpanded")
+        defaults.set(true, forKey: "activitySettingsExpanded")
+        return defaults
+    }()
 }
 
-#Preview("Laufzeitanalyse", traits: .modifier(AnalysisPreview())) {
+#Preview("Laufzeitanalyse laufend", traits: .modifier(AnalysisPreview(running: true))) {
+    EmptyView()
+}
+
+#Preview("Laufzeitanalyse beendet", traits: .modifier(AnalysisPreview())) {
     EmptyView()
 }
 #endif
