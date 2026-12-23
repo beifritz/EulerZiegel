@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Glossar: Einträge Paketzeit, Drehzahlmesser und Balkenschalter.
 - [VI] GUI: Die Ergebniszeile unter der Core-Anzeige zeigt nur noch Statusmeldungen (Abbruch, Erweiterung, bereits gesichert); Profilname und Bereiche stehen bereits im Profilbereich.
 - [VI] Experiment Suchraumanalyse: Zählmodell der Prüfschritte je Suchweg (`suchraum.py`, exakt gegen die Filterstatistik von Brute Force), Messskript und Hochrechnung der Laufzeit; Gauß direct mit eigener Zählung (exakt gegen die Filterstatistik) und Laufzeitmodell je Kante und Schritt; Zählung bis 10⁸ und Hochrechnung bis 10¹² mit Fehlerklammer (`hochrechnung.py`); Kennzahl Suchraumleistung (Kantenkombinationen/s, Spitzname Zuckerwürfel) mit Glossareinträgen. Filterdichten folgen.
 - [VI] Aufräumen vor dem Versionssprung: veraltete Kommentare zu Kalibrierung und Zeitlimits, README (Eintrag „Zuletzt“, Spalte `runs.priority`, Migration bis Schema 7), Architekturcheck und Projektnotizen (`findings.range_start` gibt es seit Schema 5 nicht mehr) nachgezogen; Changelog-Zeilen dieser Version zum Endstand zusammengefasst. Die Übernahme des alten UserDefaults-Schlüssels `lastStoreURL` (seit 0.24 erledigt) entfällt samt Testfall.
