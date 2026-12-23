@@ -12,7 +12,8 @@ struct CoreActivityView: View {
     @AppStorage("activityDetailsExpanded") private var detailsExpanded = false
     @AppStorage("activitySettingsExpanded") private var settingsExpanded = false
     /// Von Hand gewählte Sichtbarkeit der Balken je Worker; nil folgt der mittleren Paketzeit.
-    /// Ein neuer Lauf und das Zurückschalten auf den automatischen Wert setzen sie zurück.
+    /// Ein neuer Lauf, ein Umschalten der Automatik und das Zurückschalten auf den automatischen
+    /// Wert setzen sie zurück.
     @State private var barsOverride: Bool?
     let snapshot: EulerCore.Progress.Snapshot?
     /// Einstellungen beim Start; nil vor dem ersten Lauf.
@@ -81,8 +82,10 @@ struct CoreActivityView: View {
                     Text("–")
                 }
                 barsToggle(analysis)
+                    .opacity(barsPossible ? 1 : 0)
+                    .disabled(!barsPossible)
             }
-            if isRunning, let snapshot, snapshot.totalRanges > 1, !snapshot.isPreparing, showsBars(analysis) {
+            if barsPossible, let snapshot, showsBars(analysis) {
                 Divider()
                 PackageProgress(snapshot: snapshot)
             }
@@ -98,6 +101,13 @@ struct CoreActivityView: View {
         .monospacedDigit()
         .frame(maxWidth: .infinity, alignment: .leading)
         .onChange(of: isRunning) { if isRunning { barsOverride = nil } }
+        .onChange(of: automaticBars(analysis)) { barsOverride = nil }
+    }
+
+    /// Balken je Worker sind nur während der Suche mit mehreren Paketen sinnvoll; vorher bleibt
+    /// der Schalter verborgen, damit kein Klick ins Leere die Automatik abschaltet.
+    private var barsPossible: Bool {
+        isRunning && snapshot.map { $0.totalRanges > 1 && !$0.isPreparing } == true
     }
 
     /// Automatische Sichtbarkeit: Balken je Worker erst ab der Schwelle der mittleren Paketzeit.
@@ -117,6 +127,8 @@ struct CoreActivityView: View {
             barsOverride = !shown == automaticBars(analysis) ? nil : !shown
         } label: {
             Image(systemName: shown ? "chart.bar.fill" : "chart.bar")
+                // Von Hand gewählt: hervorgehoben, damit die abgeschaltete Automatik auffällt.
+                .foregroundStyle(barsOverride == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.accentColor))
         }
         .buttonStyle(.borderless)
         .help(barsOverride == nil
