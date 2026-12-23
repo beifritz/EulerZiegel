@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.26.1] - 2026-12-24
+
+- [VI] Anwendung 0.26.1 (Build 38), Core 0.19.0 (Build 25) unverändert.
+- [VI] CLI: Ctrl-Z pausiert kooperativ wie `USR1` und hält den Prozess erst nach bestätigter Pause an (Schreibpuffer gesichert, Pause nicht in der Laufzeit); zweites Ctrl-Z hält sofort an, `fg`/`bg` setzt fort. Im Hintergrund entfällt die überschreibende Fortschrittszeile.
 ## [0.26.0] - 2026-12-23
 
 - [VI] Anwendung 0.26.0 (Build 37), Core 0.19.0 (Build 25) unverändert. GUI-Arbeitsblock: Seitenleiste mit Scan, Prüfung und Datenbank, Core-Anzeige mit Drehzahlmesser und Balkenschalter, ruhige Anzeige am Laufende; Aufräumen, neue Diagramme und Experiment Suchraumanalyse. 594 Tests grün, App in Debug und Release gebaut.
