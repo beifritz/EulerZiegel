@@ -309,14 +309,10 @@ func analysisWithGaps() throws {
     let first = try #require(RunAnalysis(progress.snapshot()))
     #expect(first.workerRate == 5)
     #expect(first.remainingSeconds == nil)
-    #expect(first.relativeError == nil)
     progress.finished(range: 101...150, elapsed: .seconds(5))
     let snapshot = progress.snapshot()
     let second = try #require(RunAnalysis(snapshot))
     #expect(snapshot.totalEdges == 1_000)
-    #expect(second.lastPrediction == 10)
-    #expect(second.lastSeconds == 5)
-    #expect(second.relativeError == 1)
     #expect(second.workerRate == 6)
     #expect(second.remainingSeconds == 850 / second.totalRate)
     #expect(config.rangeSize == 100)
@@ -326,7 +322,7 @@ func analysisWithGaps() throws {
     #expect(stopped.count == 2)
 }
 
-@Test("Einzelpaket liefert eine Rate ohne Prognosefehler oder Restzeit")
+@Test("Einzelpaket liefert eine Rate ohne Restzeit")
 func singlePackageAnalysis() throws {
     let config = try EulerCore.Configuration(from: 1, to: 1, workers: 10, rangeSize: 100)
     let progress = EulerCore.Progress(configuration: config)
@@ -336,6 +332,4 @@ func singlePackageAnalysis() throws {
     let value = try #require(RunAnalysis(progress.snapshot()))
     #expect(value.meanSeconds == 120)
     #expect(value.remainingSeconds == nil)
-    #expect(value.lastComparison == nil)
-    #expect(value.comparison == nil)
 }

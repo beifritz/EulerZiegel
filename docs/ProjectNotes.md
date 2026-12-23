@@ -39,6 +39,8 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
   für `/var/db/diagnostics` und Vollständigkeit der Aufzeichnung klären.
 - Diagrammrolle für `step` klären (Abbruch und Fortschritt): heute in GaussDirekt
   `observation`, in Hooks `control`. [CA]
+- Bei der nächsten fachlichen Core-Änderung die Prognosefelder von `EulerCore.Progress.PackageTimes`
+  (`lastPrediction`, `absoluteError`, `comparedSeconds`) entfernen; GUI und CLI nutzen sie nicht mehr. [VI]
 - Prüfen, ob sich das schnellere [Laufzeitniveau von Euklid SidePairs](Experimente/EuclidSidePairsLaufzeitniveaus/README.md)
   über die Registerbelegung der Skalierschleife reproduzieren lässt.
 
@@ -113,6 +115,7 @@ oder verwerfen.
 - 22.12.2026 [VI] Hilfe und Übersetzung aus README und Glossar speisen (String Catalog, Hilfe im Menü); kein eigener Schritt, nebenbei im Auge behalten: neue Oberflächentexte glossartreu und lokalisierbar halten.
 - 22.12.2026 [VI] CLI auf Linux bzw. Raspberry Pi als „Bildschirmschoner“ für gelangweilte Rechner; dort wirkt die Swift-Task-Priorität kaum, `nice` wäre das Mittel.
 - 22.12.2026 [VI] Menüsprache gemischt („File“, „Edit“, „Help“ neben „Lauf“), weil die Entwicklungssprache `en` ist; mit der Mehrsprachigkeit klären.
+- 23.12.2026 [VI] Drehzahlmesser Bereich 3: Fortschritt innerhalb einer größten Kante a, wenn einzelne Kanten sehr lange dauern; der Core meldet heute nur den Fortschritt innerhalb eines Pakets.
 
 ## Zurückgestellt
 

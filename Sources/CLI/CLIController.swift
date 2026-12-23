@@ -8,8 +8,6 @@ import Synchronization
 private func writeAnalysis(_ phase: EulerCore.Progress.Snapshot?) {
     guard let phase, let analysis = RunAnalysis(phase) else { return }
     writeOutput("Laufzeitanalyse: \(analysis.rateText) Kanten/s | \(analysis.measurements)\n")
-    if let last = analysis.lastComparison { writeOutput(last + "\n") }
-    if let comparison = analysis.comparison { writeOutput(comparison + "\n") }
 }
 
 /// Sammelt Teilresultate und schreibt die laufende Terminalausgabe.

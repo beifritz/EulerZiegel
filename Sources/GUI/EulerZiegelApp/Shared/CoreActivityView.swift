@@ -4,7 +4,8 @@ import EulerZiegelCore
 /// Gemeinsamer Arbeitsstand für Scan und Prüfung.
 ///
 /// Oben stehen Zustand, Fortschritt, Restzeit, Funde, Sicherungsstand und Pakete;
-/// Phasen, Fachzähler und Laufzeitanalyse liegen unter „Details“, die Startwerte des
+/// Kanten/s steht als Drehzahlmesser in der Ziegelzeile; Balken je Worker erscheinen erst ab
+/// einer mittleren Paketzeit von 1 s. Phasen, Fachzähler und Laufzeitanalyse liegen unter „Details“, die Startwerte des
 /// Laufs unter „Laufeinstellungen“.
 struct CoreActivityView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -26,6 +27,9 @@ struct CoreActivityView: View {
     var saving: SaveStatus? = nil
 
     private var paused: Bool { state == .paused }
+
+    /// Unterhalb dieser mittleren Paketzeit sind Balken je Worker nicht lesbar; dann genügt der Drehzahlmesser.
+    static let fastPackageSeconds = 1.0
 
     var body: some View {
         let analysis = snapshot.flatMap { RunAnalysis($0) }
@@ -59,6 +63,7 @@ struct CoreActivityView: View {
                     }
                 }
                 Spacer()
+                if let analysis { tachometer(analysis) }
             }
             .help(saving == nil ? "" : "Berechnete Ergebnisse werden spätestens nach 10 s, bei Pause und am Ende in der Datenbank gesichert.")
             HStack {
@@ -73,7 +78,8 @@ struct CoreActivityView: View {
                     Text("–")
                 }
             }
-            if isRunning, let snapshot, snapshot.totalRanges > 1, !snapshot.isPreparing {
+            if isRunning, let snapshot, snapshot.totalRanges > 1, !snapshot.isPreparing,
+               !(analysis.map { $0.meanSeconds < Self.fastPackageSeconds } ?? false) {
                 Divider()
                 PackageProgress(snapshot: snapshot)
             }
@@ -88,6 +94,20 @@ struct CoreActivityView: View {
         }
         .monospacedDigit()
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Drehzahlmesser: Kanten je Sekunde, unabhängig von der Workerzahl; bei schnellen Paketen ein Hase.
+    private func tachometer(_ analysis: RunAnalysis) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: "gauge.with.needle").foregroundStyle(.secondary)
+            Text("\(analysis.rateText) Kanten/s")
+            if analysis.meanSeconds < Self.fastPackageSeconds {
+                Image(systemName: "hare.fill")
+                    .foregroundStyle(Color.accentColor)
+                    .accessibilityLabel(Text("Schnelle Pakete"))
+            }
+        }
+        .help("Abgeschlossene Kanten je Sekunde seit Beginn der Suche. Unter \(Self.fastPackageSeconds.formatted()) s je Paket entfallen die Balken je Worker.")
     }
 
     /// Zustandstitel; der längste bestimmt die Breite der Zustandsanzeige.
@@ -125,24 +145,12 @@ struct CoreActivityView: View {
                           active: snapshot?.isPreparing == false)
                 Spacer()
             }
-            HStack(alignment: .top, spacing: 24) {
-                counters
-                if let analysis {
-                    Text("\(analysis.rateText) Kanten/s")
-                        .foregroundStyle(.secondary)
-                        .help("Abgeschlossene Kanten je Sekunde seit Beginn der Suche")
-                }
-            }
+            counters
             if let analysis {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Laufzeitanalyse")
                     Text(analysis.measurements)
                         .help("Abgeschlossene Pakete, mittlere Paketdauer und Durchsatz je Worker")
-                    if let last = analysis.lastComparison { Text(last) }
-                    if let comparison = analysis.comparison {
-                        Text(comparison)
-                            .help("Summe der absoluten Zeitfehler geteilt durch die Dauer der verglichenen Pakete. Das erste Paket liefert den Startwert.")
-                    }
                 }
                 .font(.caption)
                 .frame(maxWidth: .infinity, alignment: .leading)

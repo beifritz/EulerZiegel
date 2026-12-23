@@ -56,9 +56,7 @@ Gesamtdurchsatz. Laufende Pakete zählen dabei ganz, Lücken gar nicht.
 Bei teurer werdenden Kanten und wenigen Restpaketen kann die Schätzung
 deutlich abweichen. Nach Stop entfällt sie.
 
-Ab dem zweiten messbaren Paket zeigt die Analyse, wie lange dessen
-tatsächliche Kantenzahl beim bisherigen mittleren Durchsatz je Worker
-gedauert hätte. Die Reihenfolge ist die der Paketabschlüsse, auch bei
-gleichzeitig gestarteten Paketen. Der Prognosefehler teilt die Summe
-der absoluten Zeitabweichungen durch die Summe der verglichenen Zeiten.
-Er bewertet die Durchsatzannahme.
+Kanten/s steht als Drehzahlmesser in der Ziegelzeile, unabhängig von der Workerzahl.
+Liegt die mittlere Paketzeit unter 1 s, zeigt die App statt der Balken je Worker einen
+Hasen; ab 1 s erscheinen die Balken der aktiven Pakete. Vor dem ersten
+abgeschlossenen Paket gelten die Balken.

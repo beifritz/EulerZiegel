@@ -13,8 +13,6 @@ final class StoreViewModel {
     private let defaults: UserDefaults?
     /// Zuletzt geöffnete Datenbanken, neueste zuerst.
     private(set) var recentStoreURLs: [URL] = []
-    /// Zuletzt geöffnete Datenbank für das Angebot in der Seitenleiste.
-    var lastStoreURL: URL? { recentStoreURLs.first }
 
     /// Nur die App übergibt dauerhafte Einstellungen. Vorschauen und Tests bleiben lokal.
     init(defaults: UserDefaults? = nil) {
@@ -83,12 +81,6 @@ final class StoreViewModel {
     func open(url: URL) async throws {
         guard !isSaving else { return }
         try await load { try SQLiteStore(url: url) }
-    }
-
-    /// Öffnet die gemerkte Datei nur auf Anfrage und legt fehlende Dateien nicht neu an.
-    func reopenLastStore() async {
-        guard store == nil, let url = lastStoreURL else { return }
-        await openRecent(url)
     }
 
     /// Öffnet eine gemerkte Datenbank; eine fehlende Datei wird gemeldet und vergessen.
