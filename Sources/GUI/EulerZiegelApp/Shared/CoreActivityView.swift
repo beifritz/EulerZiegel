@@ -497,6 +497,18 @@ private extension View {
     }
 }
 
+#if DEBUG
+/// Eigene Einstellungen aller Vorschauen dieser Datei: Balkenschalter „an“, Details und
+/// Laufeinstellungen aufgeklappt – unabhängig von den Einstellungen der App.
+@MainActor private let previewDefaults: UserDefaults = {
+    let defaults = UserDefaults(suiteName: "CoreActivityPreview") ?? .standard
+    defaults.set(CoreActivityView.BarsMode.on.rawValue, forKey: "activityBarsMode")
+    defaults.set(true, forKey: "activityDetailsExpanded")
+    defaults.set(true, forKey: "activitySettingsExpanded")
+    return defaults
+}()
+#endif
+
 #Preview("Suchwege") {
     VStack(spacing: 24) {
         ForEach(EulerCore.Algorithm.allCases, id: \.self) { algorithm in
@@ -514,6 +526,7 @@ private extension View {
     }
     .padding()
     .frame(width: 480)
+    .defaultAppStorage(previewDefaults)
 }
 
 #if DEBUG
@@ -562,17 +575,10 @@ private struct AnalysisPreview: PreviewModifier {
                          activeCount: running ? snapshot.activeFractions.count : 0)
             .padding()
             .frame(width: 640)
-            // Eigene Einstellungen der Vorschau: Balken fest an, unabhängig von der App.
-            .defaultAppStorage(Self.defaults)
+            // Natürliche Höhe: Sonst drückt das feste Vorschaufenster die Balken zusammen.
+            .fixedSize(horizontal: false, vertical: true)
+            .defaultAppStorage(previewDefaults)
     }
-
-    private static let defaults: UserDefaults = {
-        let defaults = UserDefaults(suiteName: "CoreActivityPreview") ?? .standard
-        defaults.set(CoreActivityView.BarsMode.on.rawValue, forKey: "activityBarsMode")
-        defaults.set(true, forKey: "activityDetailsExpanded")
-        defaults.set(true, forKey: "activitySettingsExpanded")
-        return defaults
-    }()
 }
 
 #Preview("Laufzeitanalyse laufend", traits: .modifier(AnalysisPreview(running: true))) {
