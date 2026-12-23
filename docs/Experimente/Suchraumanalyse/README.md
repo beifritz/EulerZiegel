@@ -16,7 +16,8 @@ Messkonstante je Suchweg und Rechner. Idee [VI] vom 23.12.2026, siehe
 ## Umfang
 
 - Ohne Parität, Residuen und Unterkante (`lowerBound=off`, `minEdge` 1).
-- Brute Force, Euklid SidePairs und Gauß; Euklid direkt nur gemessen, eigenes Kostenmodell offen.
+- Brute Force, Euklid SidePairs, Gauß SidePairs und Gauß direct; Euklid direkt nur gemessen,
+  eigenes Kostenmodell offen.
 - Eine Rate je Suchweg aus Läufen mit einem Worker; mehrere Worker werden ideal skaliert angenommen.
 
 ## Dateien
@@ -36,6 +37,8 @@ Vielfachen. Daraus folgen:
 | P | pythagoreische Paare (a, b), auch nicht primitive |
 | Σb | Summe der kleineren Kante dieser Paare |
 | T | Tripelprüfungen: Summe über a von C(k_a, 2), k_a = Partner von a |
+| P_G | Gauß direct: behaltene Partner der Kanten a ≢ 2 (mod 4) |
+| T_G | Gauß direct: Paarprüfungen (ungerades a: alle Partnerpaare; a ≡ 0 mod 4: ungerade × durch 4 teilbare Partner) |
 
 Schritte (Quadratprüfungen) je Suchweg:
 
@@ -43,32 +46,41 @@ Schritte (Quadratprüfungen) je Suchweg:
 \begin{aligned}
 \text{BF direct} &= \tbinom{x}{2} - 1 + \Sigma b - P + T \\
 \text{BF SidePairs} &= \tbinom{x}{2} - \tbinom{\lceil x/2 \rceil}{2} + T \\
-\text{Euklid/Gauß} &= P + T
+\text{Euklid/Gauß SidePairs} &= P + T \\
+\text{Gauß direct} &= P_G + T_G
 \end{aligned}
 ```
 
 Brute Force direct prüft je a alle b < a, je Paar alle c < b und je passendem
 (a, c) zusätzlich (b, c). Brute Force SidePairs überspringt Paare zweier
 ungerader Kanten, weil a² + b² ≡ 2 (mod 4) nie ein Quadrat ist. Euklid und Gauß
-erzeugen die Paare, statt sie zu suchen.
+erzeugen die Paare, statt sie zu suchen. Gauß direct nutzt zusätzlich, dass ein
+primitiver Ziegel genau eine ungerade Kante hat und beide geraden durch 4 teilbar
+sind: Kanten a ≡ 2 (mod 4) entfallen, bei a ≡ 0 (mod 4) wird nur ein ungerader mit
+einem durch 4 teilbaren Partner geprüft.
 
 **Gegenprobe** mit der Filterstatistik aus [Unterkante bei Brute Force](../UnterkanteBruteForce/README.md)
 (Referenz ohne Unterkante): Brute Force direct 1–15.000 zählte 207.256.458
 Kandidaten, das Modell ergibt 207.256.458. SidePairs 1–20.000 zählte 149.995.000
-Paarprüfungen, das Modell ohne T ergibt 149.995.000.
+Paarprüfungen, das Modell ohne T ergibt 149.995.000. Gauß direct 1–10⁶ mit
+`--filter-stats` zählte 1.702.370 Tripel und 6.025.547 Paarprüfungen, das Modell
+ergibt P_G = 1.702.370 und T_G = 6.025.547.
 
 ## Ergebnisse: Schritte
 
-| x | C(x,3) | P | T | BF direct | BF SidePairs | Euklid/Gauß |
-|---|---|---|---|---|---|---|
-| 10³ | 1,7·10⁸ | 1.034 | 1.728 | 8,1·10⁵ | 3,8·10⁵ | 2.762 |
-| 10⁵ | 1,7·10¹⁴ | 185.864 | 994.413 | 1,0·10¹⁰ | 3,8·10⁹ | 1,2·10⁶ |
-| 10⁶ | 1,7·10¹⁷ | 2.269.788 | 18.978.874 | 1,1·10¹² | 3,8·10¹¹ | 2,1·10⁷ |
-| 10⁷ | 1,7·10²⁰ | 26.809.924 | 333.396.507 | 1,2·10¹⁴ | 3,8·10¹³ | 3,6·10⁸ |
+| x | C(x,3) | P | T | BF direct | BF SidePairs | Euklid/Gauß SidePairs | Gauß direct |
+|---|---|---|---|---|---|---|---|
+| 10³ | 1,7·10⁸ | 1.034 | 1.728 | 8,1·10⁵ | 3,8·10⁵ | 2.762 | 1.325 |
+| 10⁵ | 1,7·10¹⁴ | 185.864 | 994.413 | 1,0·10¹⁰ | 3,8·10⁹ | 1,2·10⁶ | 4,6·10⁵ |
+| 10⁶ | 1,7·10¹⁷ | 2.269.788 | 18.978.874 | 1,1·10¹² | 3,8·10¹¹ | 2,1·10⁷ | 7,7·10⁶ |
+| 3·10⁶ | 4,5·10¹⁸ | 7.397.939 | 75.151.393 | 1,0·10¹³ | 3,4·10¹² | 8,3·10⁷ | 2,9·10⁷ |
+| 10⁷ | 1,7·10²⁰ | 26.809.924 | 333.396.507 | 1,2·10¹⁴ | 3,8·10¹³ | 3,6·10⁸ | 1,3·10⁸ |
+| 3·10⁷ | 4,5·10²¹ | 86.316.349 | 1.279.847.155 | 1,1·10¹⁵ | 3,4·10¹⁴ | 1,4·10⁹ | 4,7·10⁸ |
 
 Kein Suchweg durchläuft C(x,3). Brute Force wächst mit x² (direct ≈ 1,19·x²,
-SidePairs ≈ 0,375·x²), Euklid und Gauß etwa wie x log x (Faktor ≈ 17 je Dekade).
-Bei x = 10⁷ liegen zwischen Suchraum und Euklid zwölf Größenordnungen.
+SidePairs ≈ 0,375·x²), Euklid und Gauß etwa wie x log x (Faktor ≈ 16 bis 17 je Dekade).
+Bei x = 10⁷ liegen zwischen Suchraum und Euklid zwölf Größenordnungen. Gauß direct
+spart gegenüber P + T etwa zwei Drittel der Schritte durch die Teilbarkeit primitiver Ziegel.
 
 ## Messung am 23.12.2026
 
@@ -81,13 +93,33 @@ MacBookPro18,1 (M1 Pro, 8 + 2 Kerne), macOS 27.2.1, Release-CLI 0.25.0 auf
 | brute-force/direct | 1–20.000 / 1–40.000 | 0,31 / 1,25 s | ≈ 1,2·10⁹ |
 | brute-force/side-pairs | 1–30.000 / 1–60.000 | 0,39 / 1,54 s | ≈ 8,7·10⁸ |
 | euclid/side-pairs | 1–10⁶ / 1–10⁷ | 0,21–0,25 / 3,9–4,2 s | ≈ 8,6–10·10⁷ |
-| gaussian/direct | 1–10⁶ / 1–10⁷ | 0,35–0,37 / 4,6–4,7 s | 5,8 → 7,9·10⁷ |
+| gaussian/direct | 1–10⁶ / 3·10⁶ / 10⁷ / 3·10⁷ | 0,35 / 1,20 / 4,59 / 15,4 s | siehe unten |
 | gaussian/side-pairs | 1–10⁶ / 1–10⁷ | 0,44–0,45 / 5,5–5,7 s | 4,7 → 6,5·10⁷ |
 | euclid/direct | 1–10⁷ | 41,9–43,4 s | 8,6·10⁶ (anderes Kostenmodell) |
 
 Brute Force und Euklid SidePairs zeigen bei beiden Größen dieselbe Rate; dort
 beschreibt das Modell die Arbeit. Bei Gauß steigt die Rate mit x, weil die
-Vorbereitung (Sieb) im Modell fehlt.
+Erzeugung der Partner (Sieb, Faktorisierung, Gaußsche Teiler) je Kante a anfällt.
+
+**Gauß direct** bekommt deshalb einen Anteil je Kante und einen je Schritt.
+Ausgeglichen über die vier Messpunkte (je zwei Läufe, relative kleinste Quadrate):
+
+```latex
+t(x) \approx \alpha\,x + \beta\,(P_G + T_G), \quad
+\alpha \approx 1{,}96\cdot10^{-7}\,\text{s} \;(5{,}1\cdot10^{6}\ \text{Kanten/s}), \quad
+\beta \approx 2{,}07\cdot10^{-8}\,\text{s} \;(4{,}8\cdot10^{7}\ \text{Schritte/s})
+```
+
+| x | gemessen | Modell | Anteil je Kante |
+|---|---|---|---|
+| 10⁶ | 0,353 s | 0,356 s | 55 % |
+| 3·10⁶ | 1,204 s | 1,195 s | 49 % |
+| 10⁷ | 4,585 s | 4,551 s | 43 % |
+| 3·10⁷ | 15,42 s | 15,54 s | 38 % |
+
+Bei 10⁶ zählt die Filterstatistik 20,5 Mio. Masken und 10,3 Mio. Skalierungen
+für 1,7 Mio. behaltene Partner; diese Erzeugung steckt im Anteil je Kante. Mit
+wachsendem x überwiegen die Paarprüfungen.
 
 **Probe an einem echten Lauf:** brute-force/direct von 20 Mio. bis 100 Mio. mit
 10 Workern ergibt nach Modell und Rate
@@ -100,24 +132,26 @@ die Restzeitanzeige der GUI nannte im selben Lauf „noch ca. 251h“ (10,5 Tage
 
 ## Hochrechnung
 
-10 Worker, ideal skaliert. Bis 10⁷ aus gezählten Schritten, darüber hochgerechnet
-(Brute Force mit x², Euklid mit Faktor 17 bis 19 je Dekade).
+10 Worker, ideal skaliert. Bis 10⁷ (Gauß direct bis 3·10⁷) aus gezählten Schritten,
+darüber hochgerechnet (Brute Force mit x², Euklid mit Faktor 17 bis 19 je Dekade,
+Gauß direct mit dem Wachstum von P_G + T_G, Faktor ≈ 16 je Dekade).
 
-| x | BF direct | BF SidePairs | Euklid SidePairs |
-|---|---|---|---|
-| 10⁷ | ≈ 2,8 h | ≈ 1,2 h | < 1 s |
-| 10⁸ | ≈ 11,5 Tage | ≈ 5 Tage | ≈ 7–8 s |
-| 10⁹ | ≈ 3,2 Jahre | ≈ 1,4 Jahre | ≈ 2–2,5 min |
-| 10¹⁰ | ≈ 320 Jahre | ≈ 140 Jahre | ≈ 35–45 min |
+| x | BF direct | BF SidePairs | Euklid SidePairs | Gauß direct |
+|---|---|---|---|---|
+| 10⁷ | ≈ 2,8 h | ≈ 1,2 h | < 1 s | < 1 s |
+| 10⁸ | ≈ 11,5 Tage | ≈ 5 Tage | ≈ 7–8 s | ≈ 6 s |
+| 10⁹ | ≈ 3,2 Jahre | ≈ 1,4 Jahre | ≈ 2–2,5 min | ≈ 1,5 min |
+| 10¹⁰ | ≈ 320 Jahre | ≈ 140 Jahre | ≈ 35–45 min | ≈ 20 min |
 
 Bei SidePairs dürfte ab 10¹⁰ eher der Speicher der Seitenpaartabelle die Grenze
-sein als die Zeit.
+sein als die Zeit. Gauß direct hält je Bereich nur die Partner einer Kante und
+ist damit für große x der günstigste Weg.
 
 ## Grenzen und offene Schritte
 
 1. Parität, Residuen, `lowerBound` und `minEdge` als Dichten ins Modell aufnehmen
    und mit `--filter-stats` gegenprüfen.
-2. Kostenmodell für Euklid direkt und die Vorbereitung bei Gauß ergänzen.
+2. Kostenmodell für Euklid direkt ergänzen; bei Gauß SidePairs den Anteil je Kante wie bei Gauß direct bestimmen.
 3. Hochrechnung über 10⁷ durch Zählung bei 10⁸ absichern (Speicher des Skripts beachten).
 4. Mehrere Worker messen statt ideal skalieren.
 
