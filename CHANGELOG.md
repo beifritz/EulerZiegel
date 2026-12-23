@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] GUI: Der Balkenschalter kehrt zur Automatik zurück, wenn man die Handwahl wieder umschaltet oder ein neuer Lauf beginnt; der Tooltip nennt, ob die Balken automatisch oder von Hand gezeigt werden.
 - [VI] GUI: Die Seitenleiste gliedert sich in „Scan“, „Prüfung“ und „Datenbank“. Die Einträge von Scan und Prüfung öffnen die zugehörigen Bereiche (⌘-Klick für mehrere) und ersetzen den Umschalter „Modus“; das Einklappen über die Kopfzeilen bleibt und folgt der Auswahl. Der Abschnitt „Datenbank“ ist ohne geöffnete Datenbank ausgegraut; „DB-Stats“ heißt dort „Statistik“. `AppDestination` heißt jetzt `StoreDestination`.
 - [VI] GUI: `ScanView` ordnet nur noch an. Die Bereiche liegen in eigenen Dateien (`ProfilePane` mit `ProfileActions`, `CorePane`, `BricksPane`), die Laufsteuerung (`RunTarget`, `RunHeaderControls`, `RunControls`, `UnsavedResults`) in `RunControls.swift`; Verhalten unverändert.
 - [VI] GUI: Ein Schalter am Ende der Zeile „Pakete“ blendet die Balken je Worker von Hand ein oder aus, z. B. um bei schnellen Paketen das Gezappel zu sehen; ohne Eingriff gilt die Schwelle von 1 s.

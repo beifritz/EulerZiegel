@@ -12,6 +12,7 @@ struct CoreActivityView: View {
     @AppStorage("activityDetailsExpanded") private var detailsExpanded = false
     @AppStorage("activitySettingsExpanded") private var settingsExpanded = false
     /// Von Hand gewählte Sichtbarkeit der Balken je Worker; nil folgt der mittleren Paketzeit.
+    /// Ein neuer Lauf und das Zurückschalten auf den automatischen Wert setzen sie zurück.
     @State private var barsOverride: Bool?
     let snapshot: EulerCore.Progress.Snapshot?
     /// Einstellungen beim Start; nil vor dem ersten Lauf.
@@ -79,7 +80,7 @@ struct CoreActivityView: View {
                     Spacer()
                     Text("–")
                 }
-                barsToggle(shown: showsBars(analysis))
+                barsToggle(analysis)
             }
             if isRunning, let snapshot, snapshot.totalRanges > 1, !snapshot.isPreparing, showsBars(analysis) {
                 Divider()
@@ -96,22 +97,31 @@ struct CoreActivityView: View {
         }
         .monospacedDigit()
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onChange(of: isRunning) { if isRunning { barsOverride = nil } }
     }
 
-    /// Balken je Worker: von Hand gewählt, sonst erst ab der Schwelle der mittleren Paketzeit.
+    /// Automatische Sichtbarkeit: Balken je Worker erst ab der Schwelle der mittleren Paketzeit.
+    private func automaticBars(_ analysis: RunAnalysis?) -> Bool {
+        !(analysis.map { $0.meanSeconds < Self.fastPackageSeconds } ?? false)
+    }
+
     private func showsBars(_ analysis: RunAnalysis?) -> Bool {
-        barsOverride ?? !(analysis.map { $0.meanSeconds < Self.fastPackageSeconds } ?? false)
+        barsOverride ?? automaticBars(analysis)
     }
 
     /// Blendet die Balken je Worker ein oder aus, z. B. um bei schnellen Paketen das Gezappel zu sehen.
-    private func barsToggle(shown: Bool) -> some View {
-        Button {
-            barsOverride = !shown
+    /// Entspricht die neue Wahl dem automatischen Wert, gilt wieder die Automatik.
+    private func barsToggle(_ analysis: RunAnalysis?) -> some View {
+        let shown = showsBars(analysis)
+        return Button {
+            barsOverride = !shown == automaticBars(analysis) ? nil : !shown
         } label: {
             Image(systemName: shown ? "chart.bar.fill" : "chart.bar")
         }
         .buttonStyle(.borderless)
-        .help(shown ? "Balken je Worker ausblenden" : "Balken je Worker einblenden")
+        .help(barsOverride == nil
+              ? (shown ? "Balken je Worker ausblenden (automatisch eingeblendet)" : "Balken je Worker einblenden (automatisch ausgeblendet)")
+              : (shown ? "Balken je Worker ausblenden (von Hand eingeblendet; zurück zur Automatik)" : "Balken je Worker einblenden (von Hand ausgeblendet; zurück zur Automatik)"))
         .accessibilityLabel(shown ? Text("Balken je Worker ausblenden") : Text("Balken je Worker einblenden"))
     }
 
