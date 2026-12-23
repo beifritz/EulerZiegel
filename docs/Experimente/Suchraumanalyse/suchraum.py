@@ -13,14 +13,20 @@ Gezählt wird nach den Schleifen des Core, ohne Parität, Residuen und Unterkant
 - Brute Force direct: C(x,2) − 1 + Σb − P + T Quadratprüfungen (b-Schleife ab a = 3,
   c-Schleife je Paar über c < b, zweite Prüfung (b, c) je passendem (a, c)).
 - Brute Force SidePairs: C(x,2) ohne Paare zweier ungerader Kanten (a² + b² ≡ 2 mod 4) plus T.
-- Euklid/Gauß: P + T (Paare werden erzeugt statt gesucht).
+- Euklid/Gauß SidePairs: P + T (Paare werden erzeugt statt gesucht).
+- Gauß direct: Kanten a ≡ 2 (mod 4) entfallen. P_G zählt die behaltenen Partner der übrigen
+  Kanten (Filter „Tripel“), T_G die Paarprüfungen: bei ungeradem a alle Partnerpaare, bei
+  a ≡ 0 (mod 4) nur ungerade × durch 4 teilbare Partner (Filter „Paarprüfungen“).
 """
 import sys
+from array import array
 from math import comb, gcd
 
 
 def count(x):
-    partners = [0] * (x + 1)
+    partners = array("i", bytes(4 * (x + 1)))
+    odd = array("i", bytes(4 * (x + 1)))     # ungerade Partner je a
+    four = array("i", bytes(4 * (x + 1)))    # durch 4 teilbare Partner je a
     pairs = 0
     sum_b = 0
     m = 2
@@ -34,23 +40,40 @@ def count(x):
             if a0 > x:
                 continue
             for s in range(1, x // a0 + 1):
-                partners[s * a0] += 1
+                a, b = s * a0, s * b0
+                partners[a] += 1
                 pairs += 1
-                sum_b += s * b0
+                sum_b += b
+                if b & 1:
+                    odd[a] += 1
+                elif b & 3 == 0:
+                    four[a] += 1
         m += 1
     triplets = sum(k * (k - 1) // 2 for k in partners)
-    return pairs, sum_b, triplets
+    kept = 0
+    checks = 0
+    for a in range(1, x + 1):
+        if a & 3 == 2:
+            continue
+        if a & 1:
+            kept += partners[a]
+            checks += partners[a] * (partners[a] - 1) // 2
+        else:
+            kept += odd[a] + four[a]
+            checks += odd[a] * four[a]
+    return pairs, sum_b, triplets, kept, checks
 
 
 def main():
-    print("| x | C(x,3) | P | Σb | T | BF direct | BF SidePairs | Euklid/Gauß |")
-    print("|---|---|---|---|---|---|---|---|")
+    print("| x | C(x,3) | P | Σb | T | BF direct | BF SidePairs | Euklid/Gauß SidePairs | P_G | T_G | Gauß direct |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|")
     for x in map(int, sys.argv[1:]):
-        pairs, sum_b, triplets = count(x)
+        pairs, sum_b, triplets, kept, checks = count(x)
         all_pairs = comb(x, 2)
         odd_pairs = comb((x + 1) // 2, 2)
         print(f"| {x:,} | {comb(x, 3):.3e} | {pairs:,} | {sum_b:,} | {triplets:,} | "
-              f"{all_pairs - 1 + sum_b - pairs + triplets:,} | {all_pairs - odd_pairs + triplets:,} | {pairs + triplets:,} |")
+              f"{all_pairs - 1 + sum_b - pairs + triplets:,} | {all_pairs - odd_pairs + triplets:,} | {pairs + triplets:,} | "
+              f"{kept:,} | {checks:,} | {kept + checks:,} |")
 
 
 if __name__ == "__main__":

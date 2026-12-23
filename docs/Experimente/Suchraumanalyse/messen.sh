@@ -13,7 +13,9 @@ runs=(
   "--algo euclid --mode side-pairs --ranges 1-10000000"
   "--algo euclid --mode direct --ranges 1-10000000"
   "--algo gaussian --mode direct --ranges 1-1000000"
+  "--algo gaussian --mode direct --ranges 1-3000000"
   "--algo gaussian --mode direct --ranges 1-10000000"
+  "--algo gaussian --mode direct --ranges 1-30000000"
   "--algo gaussian --mode side-pairs --ranges 1-1000000"
   "--algo gaussian --mode side-pairs --ranges 1-10000000"
 )
