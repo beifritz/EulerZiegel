@@ -6,7 +6,7 @@ Aufruf: python3 -I suchraum.py <x> [<x> …]
 Gezählt wird nach den Schleifen des Core, ohne Parität, Residuen und Unterkante
 (`lowerBound=off`, `minEdge` 1):
 
-- C(x,3): kombinatorischer Suchraum aller Kantentripel a > b > c.
+- C(x,3): kombinatorischer Suchraum aller Kantenkombinationen a > b > c.
 - P: pythagoreische Paare (a, b), b < a ≤ x, auch nicht primitive.
 - Σb: Summe der kleineren Kante dieser Paare (Brute Force direct läuft je Paar über alle c < b).
 - T: Tripelprüfungen, Summe über a von C(k_a, 2), k_a = Zahl der Partner von a.
