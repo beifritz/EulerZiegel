@@ -146,6 +146,7 @@ final class ScanViewModel {
     /// Sicherungsstand des laufenden oder letzten Scans mit Ablage; nil ohne Ablage.
     private(set) var saveStatus: SaveStatus?
     private(set) var control: EulerCore.RunControl?
+    /// Statusmeldung des letzten Scans (Abbruch, Erweiterung, bereits gesichert); leer ohne Meldung.
     private(set) var resultDescription = ""
     private(set) var progress: Double?
     /// Aufsummierte Filterstatistik des laufenden oder letzten Suchlaufs.
@@ -213,7 +214,7 @@ final class ScanViewModel {
                 try held.save(to: store, seconds: seconds, complete: complete)
             }.value
             if self.held?.startedAt == held.startedAt { self.held = nil }
-            if run == nil { resultDescription += String(localized: " – bereits vollständig gesichert") }
+            if run == nil { resultDescription = String(localized: "Bereits vollständig gesichert") }
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
@@ -296,7 +297,7 @@ final class ScanViewModel {
                 }
                 guard let remaining = try planned.remaining(after: held.coverage) else {
                     errorMessage = nil
-                    resultDescription += String(localized: " – Auswahl bereits berechnet")
+                    resultDescription = String(localized: "Auswahl bereits berechnet")
                     return
                 }
                 planned = remaining
@@ -330,7 +331,7 @@ final class ScanViewModel {
             // Bisherige Ergebnisse bleiben sichtbar; neue kommen hinzu.
             allRows.append(contentsOf: pendingRows)
             pendingRows = []
-            resultDescription = "\(profile.name): \(profile.run.rangesText) · erweitert um "
+            resultDescription = String(localized: "Erweitert um ")
                 + configuration.selection.map { "\($0.lowerBound.formatted())–\($0.upperBound.formatted())" }
                     .joined(separator: ", ")
         } else {
@@ -340,7 +341,7 @@ final class ScanViewModel {
             selectedBrick = nil
             filterStatistics = nil
             tripletCount = nil
-            resultDescription = "\(profile.name): \(profile.run.rangesText)"
+            resultDescription = ""
         }
         receivedFirstBatch = false
         lastRowsUpdate = nil
@@ -394,7 +395,7 @@ final class ScanViewModel {
                 if let stored, stored.remaining == nil {
                     await MainActor.run {
                         guard let self, self.activeRunID == runID else { return }
-                        self.resultDescription += String(localized: " – bereits vollständig abgedeckt")
+                        self.resultDescription = String(localized: "Bereits vollständig abgedeckt")
                     }
                     return
                 }
@@ -465,7 +466,7 @@ final class ScanViewModel {
                     self.resultDescription = "Abgebrochen – Ergebnis unvollständig"
                 } else {
                     self.errorMessage = error.localizedDescription
-                    self.resultDescription += " – Ergebnis unvollständig"
+                    self.resultDescription = "Ergebnis unvollständig"
                 }
             }
             guard let self, self.activeRunID == runID else { return }

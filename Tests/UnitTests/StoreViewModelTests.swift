@@ -243,7 +243,7 @@ struct StoredScanTests {
         await model.save(to: storage)
         #expect(model.errorMessage == nil && !model.hasUnsavedResults)
         #expect(storage.runs.count == 1)
-        #expect(model.resultDescription.hasSuffix("bereits vollständig gesichert"))
+        #expect(model.resultDescription == "Bereits vollständig gesichert")
 
         // Erweiterte Auswahl: Nur der fehlende Teil 501…800 kommt als neuer Lauf hinzu.
         model.profile.run.ranges = [.init(start: 1, end: 800)]
@@ -272,12 +272,12 @@ struct StoredScanTests {
         await model.scanTask?.value
         #expect(model.errorMessage == nil && model.held?.edgeCount == 1_000)
         #expect(model.rows.count > first && model.rows.contains { $0.a > 500 })
-        #expect(model.resultDescription.contains("erweitert um 501–1.000"))
+        #expect(model.resultDescription == "Erweitert um 501–1.000")
 
         // Nichts Neues in der Auswahl: kein weiterer Lauf.
         model.extend()
         await model.scanTask?.value
-        #expect(model.resultDescription.hasSuffix("Auswahl bereits berechnet"))
+        #expect(model.resultDescription == "Auswahl bereits berechnet")
 
         // Andere minEdge ergibt eine andere Reihe: Erweitern lehnt ab.
         model.profile.search.minEdge = 44

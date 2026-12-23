@@ -104,7 +104,7 @@ struct ScanLifecycleTests {
         #expect(model.isScanning)
         #expect(model.brickCount == 0)
         #expect(model.errorMessage == nil)
-        #expect(model.resultDescription.contains("480"))
+        #expect(model.resultDescription.isEmpty)
 
         let deadline = ContinuousClock.now.advanced(by: lifecycleTimeout)
         while !(await gate.cancelled), ContinuousClock.now < deadline {

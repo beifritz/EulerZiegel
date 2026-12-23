@@ -66,7 +66,7 @@ struct RunHeaderControls: View {
         TimelineView(.animation(minimumInterval: 0.1, paused: !target.running)) { _ in
             RunControls(
                 checking: check != nil, state: target.state,
-                elapsed: check == nil ? (target.running || !scan.resultDescription.isEmpty ? scan.elapsed : nil)
+                elapsed: check == nil ? (target.running || scan.runSettings != nil ? scan.elapsed : nil)
                     : check?.displayedElapsed,
                 canStart: target.canStart,
                 start: target.start, pause: target.pause, resume: target.resume, stop: target.stop
