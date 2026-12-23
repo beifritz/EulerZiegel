@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-23
+
+- [VI] Anwendung 0.26.0 (Build 37), Core 0.19.0 (Build 25) unverändert. GUI-Arbeitsblock: Seitenleiste mit Scan, Prüfung und Datenbank, Core-Anzeige mit Drehzahlmesser und Balkenschalter, ruhige Anzeige am Laufende; Aufräumen, neue Diagramme und Experiment Suchraumanalyse. 594 Tests grün, App in Debug und Release gebaut.
 - [VI] Doku: Diagramme für Anwendung (Übersicht der Bereiche), Storage (SQLite-Schema als ER-Diagramm) und GUI (Aufbau mit Seitenleiste, Bereichen und ViewModels); neue Rolle `ui` (Bedienung) in Legende und Stil.
 - [VI] Glossar: Einträge Paketzeit, Drehzahlmesser und Balkenschalter.
 - [VI] GUI: Die Ergebniszeile unter der Core-Anzeige zeigt nur noch Statusmeldungen (Abbruch, Erweiterung, bereits gesichert); Profilname und Bereiche stehen bereits im Profilbereich.
