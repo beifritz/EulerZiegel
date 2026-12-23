@@ -13,6 +13,9 @@ struct CoreActivityView: View {
     @AppStorage("activitySettingsExpanded") private var settingsExpanded = false
     /// Sichtbarkeit der Balken je Worker: automatisch, immer an oder immer aus; bleibt über Läufe erhalten.
     @AppStorage("activityBarsMode") private var barsMode = BarsMode.automatic
+    /// Die Automatik hat im laufenden Lauf langsame Pakete erkannt; danach bleiben die Balken an,
+    /// und die Paketzeiten werden dafür nicht mehr ausgewertet.
+    @State private var slowLatched = false
     let snapshot: EulerCore.Progress.Snapshot?
     /// Einstellungen beim Start; nil vor dem ersten Lauf.
     let settings: RunSettings?
@@ -98,6 +101,10 @@ struct CoreActivityView: View {
         }
         .monospacedDigit()
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onChange(of: isRunning) { if isRunning { slowLatched = false } }
+        .onChange(of: slowLatched || packagesFast(analysis) == false) { _, slow in
+            if slow { slowLatched = true }
+        }
     }
 
     /// Balken je Worker sind nur während der Suche mit mehreren Paketen sinnvoll; vorher bleibt
@@ -111,12 +118,18 @@ struct CoreActivityView: View {
         !fastPackages(analysis)
     }
 
-    /// Schnelle Pakete: Nach der ersten vollen Welle (so viele Pakete wie Worker) liegt die
-    /// mittlere Paketzeit unter der Schwelle, und kein aktives Paket läuft schon länger.
-    /// Ein kurzes Randpaket am Anfang macht die Pakete so weder dauerhaft noch kurzzeitig schnell.
+    /// Schnelle Pakete, solange die Automatik nicht auf langsam eingerastet ist.
     private func fastPackages(_ analysis: RunAnalysis?) -> Bool {
-        guard let analysis, let snapshot, analysis.count >= snapshot.parallelism,
-              analysis.meanSeconds < Self.fastPackageSeconds else { return false }
+        !slowLatched && packagesFast(analysis) == true
+    }
+
+    /// Urteil über die Paketzeit: Nach der ersten vollen Welle (so viele Pakete wie Worker) sind
+    /// Pakete schnell, wenn die mittlere Paketzeit unter der Schwelle liegt und kein aktives Paket
+    /// schon länger läuft. Ein kurzes Randpaket am Anfang macht die Pakete so nicht schnell.
+    /// - Returns: nil vor der ersten vollen Welle.
+    private func packagesFast(_ analysis: RunAnalysis?) -> Bool? {
+        guard let analysis, let snapshot, analysis.count >= snapshot.parallelism else { return nil }
+        guard analysis.meanSeconds < Self.fastPackageSeconds else { return false }
         let limit = Duration.seconds(Self.fastPackageSeconds)
         return snapshot.activeDurations.values.allSatisfy { $0 < limit }
     }
