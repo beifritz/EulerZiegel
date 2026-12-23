@@ -193,7 +193,8 @@ bildet der Core aus Auswahl und Paketgröße.
 laufend in der Ziegelliste. Das Cockpit zeigt oben Zustand (Läuft, Pausiert, …),
 Fortschritt mit Restzeit, Ziegel, mit Datenbank „gesichert hh:mm:ss · offen n Kanten“,
 Kanten/s als Drehzahlmesser, die Pakete als Kreisreihe und bei mehreren Paketen ab 1 s
-mittlerer Paketzeit jedes aktive Paket als Balken; schnellere Pakete zeigt ein Hase.
+Paketzeit jedes aktive Paket als Balken; schnellere Pakete zeigt ein Hase
+([Fortschritt](docs/Fortschritt.md)).
 Der Balkenschalter am Ende der Zeile „Pakete“ blendet die Balken von Hand ein oder aus.
 „Details“ klappt Phasen, Tripelzahl, Filterzähler und die Laufzeitanalyse auf.
 „Laufeinstellungen“ zeigt, womit der laufende oder letzte Lauf gestartet wurde: Reihe,

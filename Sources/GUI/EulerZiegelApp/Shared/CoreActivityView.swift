@@ -4,8 +4,8 @@ import EulerZiegelCore
 /// Gemeinsamer Arbeitsstand für Scan und Prüfung.
 ///
 /// Oben stehen Zustand, Fortschritt, Restzeit, Funde, Sicherungsstand und Pakete;
-/// Kanten/s steht als Drehzahlmesser in der Ziegelzeile; Balken je Worker erscheinen erst ab
-/// einer mittleren Paketzeit von 1 s. Phasen, Fachzähler und Laufzeitanalyse liegen unter „Details“, die Startwerte des
+/// Kanten/s steht als Drehzahlmesser in der Ziegelzeile; Balken je Worker entfallen nur bei
+/// schnellen Paketen (unter 1 s im Mittel, kein aktives Paket darüber). Phasen, Fachzähler und Laufzeitanalyse liegen unter „Details“, die Startwerte des
 /// Laufs unter „Laufeinstellungen“.
 struct CoreActivityView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -112,7 +112,15 @@ struct CoreActivityView: View {
 
     /// Automatische Sichtbarkeit: Balken je Worker erst ab der Schwelle der mittleren Paketzeit.
     private func automaticBars(_ analysis: RunAnalysis?) -> Bool {
-        !(analysis.map { $0.meanSeconds < Self.fastPackageSeconds } ?? false)
+        !fastPackages(analysis)
+    }
+
+    /// Schnelle Pakete: mittlere Paketzeit unter der Schwelle und kein aktives Paket darüber.
+    /// Ein kurzes Randpaket am Anfang macht die Pakete so nicht schnell, solange die übrigen länger laufen.
+    private func fastPackages(_ analysis: RunAnalysis?) -> Bool {
+        guard let analysis, analysis.meanSeconds < Self.fastPackageSeconds else { return false }
+        let limit = Duration.seconds(Self.fastPackageSeconds)
+        return snapshot?.activeDurations.values.allSatisfy { $0 < limit } ?? true
     }
 
     private func showsBars(_ analysis: RunAnalysis?) -> Bool {
@@ -142,7 +150,7 @@ struct CoreActivityView: View {
         HStack(spacing: 4) {
             Image(systemName: "gauge.with.needle").foregroundStyle(.secondary)
             Text("\(analysis.rateText) Kanten/s")
-            if analysis.meanSeconds < Self.fastPackageSeconds {
+            if fastPackages(analysis) {
                 Image(systemName: "hare.fill")
                     .foregroundStyle(Color.accentColor)
                     .accessibilityLabel(Text("Schnelle Pakete"))

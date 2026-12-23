@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] GUI: Pakete gelten erst als schnell (Hase, keine Balken), wenn neben der mittleren Paketzeit auch kein aktives Paket 1 s überschreitet. Ein kurzes erstes Randpaket (z. B. 0,3 s für eine einzelne Kante vor dem Paketraster) schaltete die Balken sonst bei 36 s langen Paketen ab.
 - [VI] GUI: Der Balkenschalter kehrt zur Automatik zurück, wenn man die Handwahl wieder umschaltet, die Automatik selbst umschaltet oder ein neuer Lauf beginnt. Er erscheint erst, wenn Balken möglich sind (Suche mit mehreren Paketen), und ist bei Handwahl farbig; der Tooltip nennt, ob automatisch oder von Hand.
 - [VI] GUI: Die Seitenleiste gliedert sich in „Scan“, „Prüfung“ und „Datenbank“. Die Einträge von Scan und Prüfung öffnen die zugehörigen Bereiche (⌘-Klick für mehrere) und ersetzen den Umschalter „Modus“; das Einklappen über die Kopfzeilen bleibt und folgt der Auswahl. Der Abschnitt „Datenbank“ ist ohne geöffnete Datenbank ausgegraut; „DB-Stats“ heißt dort „Statistik“. `AppDestination` heißt jetzt `StoreDestination`.
 - [VI] GUI: `ScanView` ordnet nur noch an. Die Bereiche liegen in eigenen Dateien (`ProfilePane` mit `ProfileActions`, `CorePane`, `BricksPane`), die Laufsteuerung (`RunTarget`, `RunHeaderControls`, `RunControls`, `UnsavedResults`) in `RunControls.swift`; Verhalten unverändert.
