@@ -193,6 +193,7 @@ laufend in der Ziegelliste. Das Cockpit zeigt oben Zustand (Läuft, Pausiert, �
 Fortschritt mit Restzeit, Ziegel, mit Datenbank „gesichert hh:mm:ss · offen n Kanten“,
 Kanten/s als Drehzahlmesser, die Pakete als Kreisreihe und bei mehreren Paketen ab 1 s
 mittlerer Paketzeit jedes aktive Paket als Balken; schnellere Pakete zeigt ein Hase.
+Der Balkenschalter am Ende der Zeile „Pakete“ blendet die Balken von Hand ein oder aus.
 „Details“ klappt Phasen, Tripelzahl, Filterzähler und die Laufzeitanalyse auf.
 „Laufeinstellungen“ zeigt, womit der laufende oder letzte Lauf gestartet wurde: Reihe,
 gerechnete Auswahl, Worker, Paketgröße, Pakete, Priorität und Add-ons. Die

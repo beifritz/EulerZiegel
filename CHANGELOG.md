@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] GUI: Ein Schalter am Ende der Zeile „Pakete“ blendet die Balken je Worker von Hand ein oder aus, z. B. um bei schnellen Paketen das Gezappel zu sehen; ohne Eingriff gilt die Schwelle von 1 s.
 - [VI] GUI: Kanten/s steht als Drehzahlmesser in der Ziegelzeile der Core-Anzeige. Unter 1 s mittlerer Paketzeit entfallen die Balken je Worker, ein Hase zeigt die schnellen Pakete; ab 1 s erscheinen die Balken. Ein dritter Bereich (Fortschritt innerhalb einer Kante) steht im Ideen-Eingang.
 - [VI] KISS: Prognosefehler und „Letztes Paket: erwartet / gemessen“ aus GUI und CLI entfernt; die Core-Felder folgen bei der nächsten fachlichen Core-Änderung (Core-Backlog). Der Eintrag „Zuletzt: …“ in der Seitenleiste entfällt, das Menü „Zuletzt geöffnet“ bleibt (`lastStoreURL`, `reopenLastStore` entfernt).
 - [VI] GUI: Die Core-Anzeige von Scan und Prüfung zeigt unter „Laufeinstellungen“ die Startwerte des laufenden oder letzten Laufs (Reihe, gerechnete Auswahl ohne gesicherte Kanten, Worker, Paketgröße, Pakete, Priorität, Add-ons). Spätere Änderungen im Editor wirken erst beim nächsten Start. `RunSettings` ersetzt den gespeicherten `progressPath` der ViewModels.

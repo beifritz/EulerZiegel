@@ -59,4 +59,5 @@ deutlich abweichen. Nach Stop entfällt sie.
 Kanten/s steht als Drehzahlmesser in der Ziegelzeile, unabhängig von der Workerzahl.
 Liegt die mittlere Paketzeit unter 1 s, zeigt die App statt der Balken je Worker einen
 Hasen; ab 1 s erscheinen die Balken der aktiven Pakete. Vor dem ersten
-abgeschlossenen Paket gelten die Balken.
+abgeschlossenen Paket gelten die Balken. Der Schalter am Ende der Zeile „Pakete“
+blendet die Balken von Hand ein oder aus, bis die Ansicht neu entsteht.

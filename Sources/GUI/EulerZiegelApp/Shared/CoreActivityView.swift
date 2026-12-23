@@ -11,6 +11,8 @@ struct CoreActivityView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("activityDetailsExpanded") private var detailsExpanded = false
     @AppStorage("activitySettingsExpanded") private var settingsExpanded = false
+    /// Von Hand gewählte Sichtbarkeit der Balken je Worker; nil folgt der mittleren Paketzeit.
+    @State private var barsOverride: Bool?
     let snapshot: EulerCore.Progress.Snapshot?
     /// Einstellungen beim Start; nil vor dem ersten Lauf.
     let settings: RunSettings?
@@ -77,9 +79,9 @@ struct CoreActivityView: View {
                     Spacer()
                     Text("–")
                 }
+                barsToggle(shown: showsBars(analysis))
             }
-            if isRunning, let snapshot, snapshot.totalRanges > 1, !snapshot.isPreparing,
-               !(analysis.map { $0.meanSeconds < Self.fastPackageSeconds } ?? false) {
+            if isRunning, let snapshot, snapshot.totalRanges > 1, !snapshot.isPreparing, showsBars(analysis) {
                 Divider()
                 PackageProgress(snapshot: snapshot)
             }
@@ -94,6 +96,23 @@ struct CoreActivityView: View {
         }
         .monospacedDigit()
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Balken je Worker: von Hand gewählt, sonst erst ab der Schwelle der mittleren Paketzeit.
+    private func showsBars(_ analysis: RunAnalysis?) -> Bool {
+        barsOverride ?? !(analysis.map { $0.meanSeconds < Self.fastPackageSeconds } ?? false)
+    }
+
+    /// Blendet die Balken je Worker ein oder aus, z. B. um bei schnellen Paketen das Gezappel zu sehen.
+    private func barsToggle(shown: Bool) -> some View {
+        Button {
+            barsOverride = !shown
+        } label: {
+            Image(systemName: shown ? "chart.bar.fill" : "chart.bar")
+        }
+        .buttonStyle(.borderless)
+        .help(shown ? "Balken je Worker ausblenden" : "Balken je Worker einblenden")
+        .accessibilityLabel(shown ? Text("Balken je Worker ausblenden") : Text("Balken je Worker einblenden"))
     }
 
     /// Drehzahlmesser: Kanten je Sekunde, unabhängig von der Workerzahl; bei schnellen Paketen ein Hase.
