@@ -217,7 +217,9 @@ private func writeError(_ message: String) {
 
 /// Fortschrittszeile auf stderr. Im Terminal überschreibt sie sich an Ort und Stelle und
 /// wird auf die Fensterbreite gekürzt; umgeleitet (Datei, Pipe) entsteht je Meldung eine Zeile.
-/// Jede andere Ausgabe schließt eine offene Zeile zuvor mit einem Zeilenumbruch ab.
+/// Im Hintergrund (`bg`) entfällt sie, damit sie die Eingabezeile der Shell nicht überschreibt;
+/// nach `fg` erscheint sie wieder. Jede andere Ausgabe schließt eine offene Zeile zuvor mit
+/// einem Zeilenumbruch ab.
 private enum StatusLine {
     static let isTerminal = isatty(STDERR_FILENO) == 1
     private static let isOpen = Mutex(false)
@@ -228,6 +230,8 @@ private enum StatusLine {
             writeError(line + "\n")
             return
         }
+        // Vordergrund heißt: Die Prozessgruppe besitzt das Terminal.
+        guard tcgetpgrp(STDERR_FILENO) == getpgrp() else { return }
         var window = winsize()
         let columns = ioctl(STDERR_FILENO, TIOCGWINSZ, &window) == 0 ? Int(window.ws_col) : 0
         let shown = columns > 1 && line.count >= columns ? String(line.prefix(columns - 1)) : line
@@ -245,16 +249,29 @@ private enum StatusLine {
 
 /// Pause und Fortsetzen eines CLI-Laufs per Signal, z. B. für Dauertests:
 /// `kill -USR1 <pid>` pausiert an der nächsten Teilstückgrenze, `kill -USR2 <pid>` setzt fort.
-/// Anforderung, bestätigte Pause und Fortsetzen erscheinen je als eigene Zeile auf stderr.
+/// Ctrl-Z (`SIGTSTP`) pausiert ebenso und hält den Prozess erst danach an (`SIGSTOP`), damit
+/// Schreibpuffer und Laufzeit sauber stehen; `fg` oder `bg` (`SIGCONT`) setzt fort. Ein zweites
+/// Ctrl-Z hält sofort an. Anforderung, bestätigte Pause und Fortsetzen erscheinen je als eigene
+/// Zeile auf stderr.
 private final class PauseSignals: Sendable {
     let control = EulerCore.RunControl()
     private let sources: [any DispatchSourceSignal]
     private let watcher: Task<Void, Never>
 
+    /// Stand einer Ctrl-Z-Pause.
+    private struct Suspension {
+        /// Nach bestätigter Pause anhalten.
+        var pending = false
+        /// Die Pause stammt von Ctrl-Z und endet mit `SIGCONT`; eine Pause per `USR1` bleibt bestehen.
+        var ownsPause = false
+    }
+
     init() {
         let control = control
+        let suspension = Mutex(Suspension())
         signal(SIGUSR1, SIG_IGN)
         signal(SIGUSR2, SIG_IGN)
+        signal(SIGTSTP, SIG_IGN)
         let pause = DispatchSource.makeSignalSource(signal: SIGUSR1, queue: .global())
         pause.setEventHandler {
             control.pause()
@@ -262,10 +279,42 @@ private final class PauseSignals: Sendable {
         }
         let resume = DispatchSource.makeSignalSource(signal: SIGUSR2, queue: .global())
         resume.setEventHandler {
+            suspension.withLock { $0 = Suspension() }
             control.resume()
             writeError("Fortgesetzt\n")
         }
-        sources = [pause, resume]
+        let stop = DispatchSource.makeSignalSource(signal: SIGTSTP, queue: .global())
+        stop.setEventHandler {
+            let now = suspension.withLock { state -> Bool in
+                // Zweites Ctrl-Z oder bereits pausiert: sofort anhalten.
+                if state.pending || control.state == .paused {
+                    state.pending = false
+                    return true
+                }
+                state.pending = true
+                state.ownsPause = control.state == .running
+                return false
+            }
+            if now {
+                writeError("Angehalten – fortsetzen mit fg\n")
+                kill(getpid(), SIGSTOP)
+            } else {
+                control.pause()
+                writeError("Pause angefordert (Ctrl-Z) – erneut Ctrl-Z hält sofort an\n")
+            }
+        }
+        // SIGCONT setzt den Prozess in jedem Fall fort; hier endet nur die eigene Pause.
+        let proceed = DispatchSource.makeSignalSource(signal: SIGCONT, queue: .global())
+        proceed.setEventHandler {
+            let owned = suspension.withLock { state in
+                defer { state = Suspension() }
+                return state.ownsPause
+            }
+            guard owned else { return }
+            control.resume()
+            writeError("Fortgesetzt\n")
+        }
+        sources = [pause, resume, stop, proceed]
         sources.forEach { $0.resume() }
         // Die Pause gilt erst, wenn alle vergebenen Teilstücke geliefert sind.
         watcher = Task {
@@ -273,7 +322,18 @@ private final class PauseSignals: Sendable {
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
                 let now = control.state == .paused
-                if now && !paused { writeError("Pausiert\n") }
+                if now && !paused {
+                    let suspend = suspension.withLock { state in
+                        defer { state.pending = false }
+                        return state.pending
+                    }
+                    if suspend {
+                        writeError("Pausiert und angehalten – fortsetzen mit fg\n")
+                        kill(getpid(), SIGSTOP)
+                    } else {
+                        writeError("Pausiert\n")
+                    }
+                }
                 paused = now
             }
         }
@@ -281,7 +341,7 @@ private final class PauseSignals: Sendable {
 
     /// Hinweiszeile mit Prozesskennung für Skripte und Bedienung.
     static var hint: String {
-        "Pause: kill -USR1 \(getpid()) | fortsetzen: kill -USR2 \(getpid())\n"
+        "Pause: Ctrl-Z oder kill -USR1 \(getpid()) | fortsetzen: fg oder kill -USR2 \(getpid())\n"
     }
 
     /// Beendet die Signalbeobachtung; danach gilt wieder die Standardbehandlung.
@@ -290,6 +350,7 @@ private final class PauseSignals: Sendable {
         sources.forEach { $0.cancel() }
         signal(SIGUSR1, SIG_DFL)
         signal(SIGUSR2, SIG_DFL)
+        signal(SIGTSTP, SIG_DFL)
     }
 }
 

@@ -110,6 +110,13 @@ empfangenen Ergebnisse als unvollständig aus und endet mit Exitcode 130.
 `kill -USR2 <pid>` setzt ihn fort; die Prozesskennung steht beim Start auf stderr. Ungültige
 Argumente oder Profile ergeben Exitcode 2.
 
+**Job-Control.** Ctrl-Z pausiert wie `USR1` und hält den Prozess erst an, wenn die Pause
+bestätigt ist (etwa nach einer Sekunde): Der Schreibpuffer ist dann gesichert und die Pause
+zählt nicht zur Laufzeit. Ein zweites Ctrl-Z vorher hält sofort an. `fg` setzt fort, `bg`
+rechnet im Hintergrund weiter; dort entfällt die Fortschrittszeile, Meldungen wie „Pausiert“
+und der Endblock erscheinen weiter. Eine Pause per `USR1` bleibt auch nach `fg` bestehen,
+bis `USR2` sie aufhebt.
+
 **zsh-Vervollständigung.** `eulerziegel --completion zsh` gibt ein Skript aus, das Optionen
 und ihre Werte ergänzt (Verfahren, Modi, Optionsachsen, Prioritäten, Add-ons, Profil- und
 Datenbankdateien). Es entsteht aus denselben Quellen wie `--help` und bleibt damit aktuell.
