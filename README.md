@@ -397,7 +397,7 @@ Sources/
 │   └── Math/    Gemeinsame Zahlentheorie: LegPair, Side, MathHelpers, SegmentedFactorSieve
 ├── CLI/        Kommandozeilenbedienung
 ├── GUI/EulerZiegelApp/  SwiftUI-Oberfläche und Ansichtsmodelle
-│   ├── Scan/    Suchlauf: Ansicht, Profileditor und ScanViewModel
+│   ├── Scan/    Suchlauf: ScanView, je Bereich eine Ansicht (Profil, Core, Ziegelliste), Laufsteuerung, Profileditor und ScanViewModel
 │   ├── Check/   Bestandsprüfung: Formular, Ergebnistabelle und CheckViewModel
 │   ├── Store/   Ablage: Reihen, Läufe, Ziegel, Statistik und Vorschau-Ablage
 │   └── Shared/  Gemeinsame Ansichten, Laufeinstellungen und Kantenbereich

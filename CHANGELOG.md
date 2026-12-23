@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] GUI: `ScanView` ordnet nur noch an. Die Bereiche liegen in eigenen Dateien (`ProfilePane` mit `ProfileActions`, `CorePane`, `BricksPane`), die Laufsteuerung (`RunTarget`, `RunHeaderControls`, `RunControls`, `UnsavedResults`) in `RunControls.swift`; Verhalten unverändert.
 - [VI] GUI: Ein Schalter am Ende der Zeile „Pakete“ blendet die Balken je Worker von Hand ein oder aus, z. B. um bei schnellen Paketen das Gezappel zu sehen; ohne Eingriff gilt die Schwelle von 1 s.
 - [VI] GUI: Kanten/s steht als Drehzahlmesser in der Ziegelzeile der Core-Anzeige. Unter 1 s mittlerer Paketzeit entfallen die Balken je Worker, ein Hase zeigt die schnellen Pakete; ab 1 s erscheinen die Balken. Ein dritter Bereich (Fortschritt innerhalb einer Kante) steht im Ideen-Eingang.
 - [VI] KISS: Prognosefehler und „Letztes Paket: erwartet / gemessen“ aus GUI und CLI entfernt; die Core-Felder folgen bei der nächsten fachlichen Core-Änderung (Core-Backlog). Der Eintrag „Zuletzt: …“ in der Seitenleiste entfällt, das Menü „Zuletzt geöffnet“ bleibt (`lastStoreURL`, `reopenLastStore` entfernt).

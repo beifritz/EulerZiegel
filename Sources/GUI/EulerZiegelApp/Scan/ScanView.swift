@@ -1,14 +1,10 @@
 import SwiftUI
 import EulerZiegelCore
-import UniformTypeIdentifiers
 
-/// Suchoberfläche mit gemeinsamem JSON-Profil für CLI und GUI.
+/// Suchoberfläche: ordnet Modus-Wahl und die Bereiche Profil, Core und Ziegelliste an.
 struct ScanView: View {
     @Bindable var viewModel: ScanViewModel
     let storeViewModel: StoreViewModel
-    @State private var isImporting = false
-    @State private var isExporting = false
-    @State private var exportItem: ProfileExport?
     @Binding var mode: ScanMode
     @Binding var layout: ScanPaneLayout
 
@@ -99,23 +95,6 @@ struct ScanView: View {
         .onChange(of: viewModel.profile.run.ranges) { viewModel.updateParallelism() }
         .onChange(of: viewModel.profile.search.minEdge) { viewModel.updateParallelism() }
         .onChange(of: viewModel.profile.search, initial: true) { viewModel.updateParallelism() }
-        .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json]) { result in
-            switch result {
-            case .success(let url):
-                if !locked { viewModel.loadProfile(from: url) }
-            case .failure(let error): viewModel.errorMessage = error.localizedDescription
-            }
-        }
-        .fileExporter(
-            isPresented: $isExporting,
-            item: exportItem,
-            contentTypes: [.json],
-            defaultFilename: "profil.json"
-        ) { result in
-            if case .failure(let error) = result {
-                viewModel.errorMessage = error.localizedDescription
-            }
-        }
         .alert("Fehler beim Scan oder bei der Profilverwaltung", isPresented: Binding(
             get: { viewModel.errorMessage != nil },
             set: { if !$0 { viewModel.errorMessage = nil } }
@@ -141,22 +120,16 @@ struct ScanView: View {
             }
             .buttonStyle(.plain)
             .accessibilityValue(layout.isOpen(pane) ? Text("Ausgeklappt") : Text("Eingeklappt"))
-            if pane == .core {
-                let target = target
-                let check = request?.viewModel
-                TimelineView(.animation(minimumInterval: 0.1, paused: !running)) { _ in
-                    RunControls(
-                        checking: check != nil, state: target.state,
-                        elapsed: check == nil ? (running || !viewModel.resultDescription.isEmpty ? viewModel.elapsed : nil)
-                            : check?.displayedElapsed,
-                        canStart: target.canStart,
-                        start: target.start, pause: target.pause, resume: target.resume, stop: target.stop
-                    )
+            switch pane {
+            case .profile:
+                if request == nil && layout.isOpen(pane) {
+                    ProfileActions(viewModel: viewModel, locked: locked)
                 }
-                .layoutPriority(1)
-            }
-            if request == nil && pane == .profile && layout.isOpen(pane) {
-                profileActions
+            case .core:
+                RunHeaderControls(target: target)
+                    .layoutPriority(1)
+            case .bricks:
+                EmptyView()
             }
         }
         .padding(.horizontal, 10)
@@ -164,57 +137,12 @@ struct ScanView: View {
         .background(.quaternary, in: RoundedRectangle(cornerRadius: 7))
     }
 
-    private var profileActions: some View {
-        HStack {
-            Button("Profil laden…") { isImporting = true }
-            Button("Profil speichern…") {
-                do {
-                    exportItem = ProfileExport(data: try RunProfileStore.encode(viewModel.makeProfile()))
-                    isExporting = true
-                } catch {
-                    viewModel.errorMessage = error.localizedDescription
-                }
-            }
-        }
-        .disabled(locked)
-    }
-
     @ViewBuilder
     private func paneContent(_ pane: ScanPane) -> some View {
-        if let request {
-            CheckPane(pane: pane, request: request, storage: storeViewModel, locked: locked)
-                .id(request.series.id)
-        } else {
-            scanContent(pane)
-        }
-    }
-
-    @ViewBuilder
-    private func scanContent(_ pane: ScanPane) -> some View {
         switch pane {
-        case .profile:
-            ProfileEditor(viewModel: viewModel, storeURL: storeViewModel.storeURL)
-                .disabled(locked)
-        case .core:
-            ScrollView {
-                ScanStatus(viewModel: viewModel, storage: storeViewModel)
-                    .padding(10)
-            }
-        case .bricks:
-            HStack(alignment: .top, spacing: 12) {
-                BrickResultsTable(
-                    rows: viewModel.rows,
-                    selectedBrick: $viewModel.selectedBrick,
-                    sortOrder: $viewModel.sortOrder,
-                    isScanning: viewModel.isScanning,
-                    minimumTableHeight: 60
-                )
-                if let brick = viewModel.selectedBrick {
-                    BrickDetails(row: BrickRow(brick: brick))
-                        .frame(maxWidth: 350)
-                }
-            }
-            .padding(.top, 6)
+        case .profile: ProfilePane(viewModel: viewModel, storage: storeViewModel, request: request, locked: locked)
+        case .core: CorePane(viewModel: viewModel, storage: storeViewModel, request: request, locked: locked)
+        case .bricks: BricksPane(viewModel: viewModel, storage: storeViewModel, request: request, locked: locked)
         }
     }
 
@@ -229,107 +157,6 @@ struct ScanView: View {
         }
     }
 
-}
-
-/// Laufsteuerung neben der separaten Schaltfläche zum Aufklappen des Cockpits.
-/// Laufzustand und Laufaktionen eines Fensters für Kopfzeile und Menü „Lauf“.
-///
-/// Ein laufender Prüflauf hat Vorrang vor dem gewählten Modus, damit jedes Fenster
-/// dieselbe Arbeit steuert.
-@MainActor
-struct RunTarget {
-    let scan: ScanViewModel
-    let storage: StoreViewModel
-    let mode: ScanMode
-
-    /// Angezeigte Prüfung; nil im Scanmodus.
-    var request: CheckRequest? {
-        if scan.isScanning { return nil }
-        return mode == .check || storage.check?.viewModel.isRunning == true ? storage.check : nil
-    }
-    /// Sperrt Eingaben, solange ein Scan oder das Speichern läuft.
-    var locked: Bool { scan.isScanning || storage.isSaving }
-    var running: Bool { request?.viewModel.isRunning ?? scan.isScanning }
-    var canStart: Bool {
-        !locked && !storage.isLoading && (mode != .check || request?.viewModel.plan?.configuration != nil)
-    }
-    /// Zustand der Pausensteuerung; nil ohne laufende Arbeit.
-    var state: EulerCore.RunControl.State? { running ? control?.state ?? .ended : nil }
-
-    private var control: EulerCore.RunControl? {
-        if let check = request?.viewModel { return check.control }
-        return scan.control
-    }
-
-    /// Startet den Lauf; ein neuer Scan fragt vorher, ob ungesicherte Ergebnisse verworfen werden.
-    func start() {
-        if request == nil, scan.hasUnsavedResults, !UnsavedResults.confirmDiscard() { return }
-        mode.start(scan: scan, storage: storage)
-    }
-
-    /// „Sichern“ ist möglich, wenn ein ungesicherter Scan vorliegt und eine Ablage frei ist.
-    var canSave: Bool {
-        scan.hasUnsavedResults && !scan.isScanning && storage.store != nil && !storage.isLoading && !storage.isSaving
-    }
-
-    func save() { Task { await scan.save(to: storage) } }
-    func pause() { control?.pause() }
-    func resume() { control?.resume() }
-
-    /// Pausiert einen laufenden Lauf, sonst setzt sie ihn fort. Der Zustand wird beim
-    /// Aufruf gelesen, weil `RunControl` nicht beobachtbar ist.
-    func togglePause() {
-        if control?.state == .running { pause() } else { resume() }
-    }
-
-    func stop() {
-        if let check = request?.viewModel { check.stop() } else { scan.stop() }
-    }
-}
-
-private struct RunControls: View {
-    let checking: Bool
-    let state: EulerCore.RunControl.State?
-    let elapsed: Duration?
-    let canStart: Bool
-    let start: () -> Void
-    let pause: () -> Void
-    let resume: () -> Void
-    let stop: () -> Void
-
-    var body: some View {
-        HStack(spacing: 8) {
-            if state == .requested { Text("Pause angefordert").foregroundStyle(.secondary) }
-            if state == .paused { Text("Pausiert").foregroundStyle(.secondary) }
-            if let elapsed {
-                Text(elapsed.formatted(RunDurationFormat.style)).monospacedDigit()
-            }
-            ViewThatFits(in: .horizontal) {
-                actions.fixedSize()
-                actions.labelStyle(.iconOnly).fixedSize()
-            }
-        }
-        .controlSize(.small)
-    }
-
-    private var actions: some View {
-        HStack(spacing: 6) {
-            if let state {
-                if state == .running {
-                    Button("Pause", systemImage: "pause.fill", action: pause).help("Pause")
-                } else if state != .ended {
-                    Button("Fortsetzen", systemImage: "play.fill", action: resume).help("Fortsetzen")
-                }
-                Button("Stop", systemImage: "stop.fill", action: stop).help("Stop")
-                    .disabled(state == .ended)
-            } else {
-                Button(checking ? "Prüfen" : "Scan", systemImage: "play.fill", action: start)
-                    .buttonStyle(.borderedProminent)
-                    .help(checking ? Text("Prüfen") : Text("Scan"))
-                    .disabled(!canStart)
-            }
-        }
-    }
 }
 
 enum ScanPane: CaseIterable {
@@ -424,86 +251,6 @@ private struct ScanDivider: View {
     }
 }
 
-/// Rückfragen zu ungesicherten Ergebnissen eines Scans ohne Ablage.
-@MainActor
-enum UnsavedResults {
-    /// Fragt, ob ungesicherte Ergebnisse für einen neuen Scan verworfen werden dürfen.
-    /// - Returns: true, wenn verworfen werden darf.
-    static func confirmDiscard() -> Bool {
-        let alert = NSAlert()
-        alert.messageText = String(localized: "Ungesicherte Ergebnisse verwerfen?")
-        alert.informativeText = String(localized: "Der neue Scan ersetzt die Ergebnisse des letzten Scans. Sichern ist mit ⌘S möglich.")
-        alert.addButton(withTitle: String(localized: "Verwerfen und starten"))
-        alert.addButton(withTitle: String(localized: "Abbrechen"))
-        return alert.runModal() == .alertFirstButtonReturn
-    }
-}
-
-/// Hinweis „nicht gesichert“ mit Sichern und Verwerfen für einen Scan ohne Ablage.
-private struct UnsavedNotice: View {
-    let viewModel: ScanViewModel
-    let storage: StoreViewModel
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Label("Nicht gesichert", systemImage: "exclamationmark.circle")
-                .foregroundStyle(.orange)
-            Text("\(viewModel.held?.edgeCount ?? 0) Kanten · \(viewModel.brickCount) Ziegel")
-                .foregroundStyle(.secondary)
-            Spacer()
-            if storage.store == nil {
-                Text("Zum Sichern Datenbank öffnen…")
-                    .foregroundStyle(.secondary)
-            } else {
-                Button("Sichern") { Task { await viewModel.save(to: storage) } }
-                    .disabled(storage.isLoading || storage.isSaving)
-            }
-            Button("Erweitern") { viewModel.extend() }
-                .disabled(storage.isSaving)
-                .help("Rechnet die noch fehlenden Bereiche der aktuellen Auswahl im selben Lauf")
-            Button("Verwerfen", role: .destructive) { viewModel.discardUnsavedResults() }
-                .disabled(storage.isSaving)
-        }
-        .font(.caption)
-    }
-}
-
-/// Begrenzt laufende Statusaktualisierungen auf diesen Ansichtsbereich.
-private struct ScanStatus: View {
-    @Bindable var viewModel: ScanViewModel
-    let storage: StoreViewModel
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if viewModel.hasUnsavedResults && !viewModel.isScanning {
-                UnsavedNotice(viewModel: viewModel, storage: storage)
-            }
-            CoreActivityView(
-                snapshot: viewModel.phaseProgress, settings: viewModel.runSettings,
-                isRunning: viewModel.isScanning,
-                state: viewModel.control?.state,
-                brickCount: viewModel.isScanning ? viewModel.receivedBrickCount : viewModel.brickCount,
-                tripletCount: viewModel.tripletCount, filterStatistics: viewModel.filterStatistics,
-                activeCount: viewModel.activePackageCount, saving: viewModel.saveStatus
-            )
-            if !viewModel.resultDescription.isEmpty {
-                Text(viewModel.resultDescription)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-}
-
-/// Übergibt bereits validierte JSON-Daten an den systemeigenen Speicherdialog.
-private struct ProfileExport: Transferable {
-    let data: Data
-
-    static var transferRepresentation: some TransferRepresentation {
-        DataRepresentation(exportedContentType: .json) { item in item.data }
-    }
-}
-
 #Preview {
     @Previewable @State var layout = ScanPaneLayout()
     @Previewable @State var model = ScanViewModel()
@@ -528,17 +275,4 @@ private struct ProfileExport: Transferable {
             await model.scanTask?.value
             model.selectedBrick = model.rows.first?.brick
         }
-}
-
-
-#Preview("Laufsteuerung") {
-    VStack(alignment: .trailing) {
-        ForEach([nil, .running, .requested, .paused] as [EulerCore.RunControl.State?], id: \.self) { state in
-            RunControls(checking: false, state: state, elapsed: .seconds(42), canStart: true,
-                        start: {}, pause: {}, resume: {}, stop: {})
-        }
-        RunControls(checking: true, state: nil, elapsed: nil, canStart: true,
-                    start: {}, pause: {}, resume: {}, stop: {})
-    }
-    .padding()
 }
