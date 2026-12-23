@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] GUI: Ein Scan ohne Ablage hält die Zeile „Nicht gesichert“ in der Core-Anzeige frei, damit die Anzeige am Laufende nicht springt.
 - [VI] GUI: Die Automatik der Balken beginnt mit „aus“, damit kurze Scans nicht aufblitzen. Sie schaltet ein und rastet ein, sobald ein aktives Paket 1 s überschreitet oder nach der ersten vollen Welle die mittlere Paketzeit ≥ 1 s ist. Die Vorschauen stehen in einem gemeinsamen `#if DEBUG`-Block, damit Release baut.
 - [VI] GUI: Die Vorschau „Laufzeitanalyse“ zeigt einen laufenden Stand mit Balken je Worker und Balkenschalter sowie einen beendeten; alle Vorschauen der Core-Anzeige nutzen eigene Vorschau-Einstellungen (`defaultAppStorage`) mit Balkenschalter „an“ und aufgeklappten Details und Laufeinstellungen.
 - [VI] GUI: Pakete gelten erst als schnell (Hase, keine Balken), wenn nach der ersten vollen Welle (so viele Pakete wie Worker) die mittlere Paketzeit unter 1 s liegt und kein aktives Paket 1 s überschreitet; so flackert auch der Start nicht. Ein kurzes erstes Randpaket (z. B. 0,3 s für eine einzelne Kante vor dem Paketraster) schaltete die Balken sonst bei 36 s langen Paketen ab.

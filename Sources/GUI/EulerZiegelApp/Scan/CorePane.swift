@@ -57,8 +57,14 @@ private struct ScanStatus: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if viewModel.hasUnsavedResults && !viewModel.isScanning {
+            // Ein Scan ohne Ablage hält seine Zeile frei, damit die Anzeige beim Erscheinen
+            // von „Nicht gesichert“ nicht springt.
+            if !viewModel.storesResults {
+                let unsaved = viewModel.hasUnsavedResults && !viewModel.isScanning
                 UnsavedNotice(viewModel: viewModel, storage: storage)
+                    .opacity(unsaved ? 1 : 0)
+                    .disabled(!unsaved)
+                    .accessibilityHidden(!unsaved)
             }
             CoreActivityView(
                 snapshot: viewModel.phaseProgress, settings: viewModel.runSettings,
