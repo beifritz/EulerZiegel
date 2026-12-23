@@ -57,10 +57,10 @@ Bei teurer werdenden Kanten und wenigen Restpaketen kann die Schätzung
 deutlich abweichen. Nach Stop entfällt sie.
 
 Kanten/s steht als Drehzahlmesser in der Ziegelzeile, unabhängig von der Workerzahl.
-Liegt die mittlere Paketzeit unter 1 s und läuft kein aktives Paket schon länger, zeigt
-die App statt der Balken je Worker einen Hasen; sonst erscheinen die Balken der aktiven
-Pakete. Ein kurzes Randpaket am Anfang (z. B. eine einzelne Kante) schaltet die Balken so
-nicht ab. Vor dem ersten abgeschlossenen Paket gelten die Balken. Der Schalter am Ende der
+Bis zur ersten vollen Welle (so viele Pakete wie Worker) zeigt die App die Balken der
+aktiven Pakete. Liegt danach die mittlere Paketzeit unter 1 s und läuft kein aktives Paket
+schon länger, zeigt sie statt der Balken je Worker einen Hasen. Ein kurzes Randpaket am
+Anfang (z. B. eine einzelne Kante) schaltet die Balken so nicht ab. Der Schalter am Ende der
 Zeile „Pakete“ erscheint während der Suche und blendet die Balken von Hand ein oder aus;
 die Handwahl ist farbig und gilt, bis man zurückschaltet, die Automatik umschaltet oder ein
 neuer Lauf beginnt.

@@ -115,12 +115,14 @@ struct CoreActivityView: View {
         !fastPackages(analysis)
     }
 
-    /// Schnelle Pakete: mittlere Paketzeit unter der Schwelle und kein aktives Paket darüber.
-    /// Ein kurzes Randpaket am Anfang macht die Pakete so nicht schnell, solange die übrigen länger laufen.
+    /// Schnelle Pakete: Nach der ersten vollen Welle (so viele Pakete wie Worker) liegt die
+    /// mittlere Paketzeit unter der Schwelle, und kein aktives Paket läuft schon länger.
+    /// Ein kurzes Randpaket am Anfang macht die Pakete so weder dauerhaft noch kurzzeitig schnell.
     private func fastPackages(_ analysis: RunAnalysis?) -> Bool {
-        guard let analysis, analysis.meanSeconds < Self.fastPackageSeconds else { return false }
+        guard let analysis, let snapshot, analysis.count >= snapshot.parallelism,
+              analysis.meanSeconds < Self.fastPackageSeconds else { return false }
         let limit = Duration.seconds(Self.fastPackageSeconds)
-        return snapshot?.activeDurations.values.allSatisfy { $0 < limit } ?? true
+        return snapshot.activeDurations.values.allSatisfy { $0 < limit }
     }
 
     private func showsBars(_ analysis: RunAnalysis?) -> Bool {
