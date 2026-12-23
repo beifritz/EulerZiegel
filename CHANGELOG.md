@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Doku: Diagramme für Anwendung (Übersicht der Bereiche), Storage (SQLite-Schema als ER-Diagramm) und GUI (Aufbau mit Seitenleiste, Bereichen und ViewModels); neue Rolle `ui` (Bedienung) in Legende und Stil.
 - [VI] Glossar: Einträge Paketzeit, Drehzahlmesser und Balkenschalter.
 - [VI] GUI: Die Ergebniszeile unter der Core-Anzeige zeigt nur noch Statusmeldungen (Abbruch, Erweiterung, bereits gesichert); Profilname und Bereiche stehen bereits im Profilbereich.
 - [VI] Experiment Suchraumanalyse: Zählmodell der Prüfschritte je Suchweg (`suchraum.py`, exakt gegen die Filterstatistik von Brute Force), Messskript und Hochrechnung der Laufzeit; Gauß direct mit eigener Zählung (exakt gegen die Filterstatistik) und Laufzeitmodell je Kante und Schritt; Zählung bis 10⁸ und Hochrechnung bis 10¹² mit Fehlerklammer (`hochrechnung.py`); Kennzahl Suchraumleistung (Kantenkombinationen/s, Spitzname Zuckerwürfel) mit Glossareinträgen. Filterdichten folgen.

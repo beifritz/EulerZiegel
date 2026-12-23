@@ -12,6 +12,18 @@ Beide Schleifendiagramme verwenden dieselbe Prüfung der dritten Flächendiagona
 über `Side.perfectFaceDiagonal`. Das SidePairs-Diagramm zeigt die Quadratprüfung
 im Detail.
 
+## Anwendung
+
+- [Übersicht](anwendung/Uebersicht.mmd) – Bereiche Core, Configuration, Storage, CLI und GUI mit ihren Abhängigkeiten; Configuration und Storage kennen einander nicht.
+
+## Storage
+
+- [Schema](storage/Schema.mmd) – Tabellen der SQLite-Ablage (Schemaversion 7) mit Schlüsseln und Beziehungen.
+
+## GUI
+
+- [Aufbau](gui/Aufbau.mmd) – Seitenleiste mit Scan, Prüfung und Datenbank, Bereiche und ViewModels.
+
 ## Rendern
 
 `docs/diagramme/rendern.sh` rendert die Diagramme unter `*/` mit der gemeinsamen
@@ -42,6 +54,9 @@ Nativ fehlen Texte in `foreignObject`, deshalb dann PDF (`mmdc --pdfFit`) oder
 
 ### Rollen und Legende
 
+Das ER-Diagramm `storage/Schema.mmd` hat keine Rollen und keine Legende; seine
+Beziehungen stehen als `Kind }o--|| Eltern`, weil das Skript `o{` als Raute deuten würde.
+
 Jedes Diagramm weist seinen Knoten am Dateiende Rollen zu, z. B.
 `class Store,Coverage storage`. Die Farben stehen in `mermaid.css`.
 
@@ -54,6 +69,7 @@ Jedes Diagramm weist seinen Knoten am Dateiende Rollen zu, z. B.
 | `control` | Laufsteuerung, Abbruch |
 | `result` | Berechnungsergebnisse |
 | `storage` | Persistenz, Suchabdeckung |
+| `ui` | Bedienung in CLI und GUI |
 | `decision` | Entscheidung; Rauten ohne Rolle erhalten sie automatisch |
 
 `legend.mmd` enthält je Rolle einen Legendeneintrag. `rendern.sh` hängt jedem
