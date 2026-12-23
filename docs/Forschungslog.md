@@ -8,6 +8,18 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-23 – Suchraum und Prüfschritte je Suchweg
+
+Bis x = 10⁷ umfasst der Suchraum C(x,3) ≈ 1,7·10²⁰ Tripel. Brute Force direct prüft
+1,2·10¹⁴ Quadrate, Brute Force SidePairs 3,8·10¹³, Euklid und Gauß nur 3,6·10⁸
+(Paare plus Tripelprüfungen). Das Zählmodell trifft die Filterstatistik von Brute
+Force exakt (207.256.458 Kandidaten bei 1–15.000). Mit den gemessenen Raten
+(MacBookPro18,1, ein Worker: Brute Force ≈ 1,2·10⁹ bzw. 8,7·10⁸, Euklid SidePairs
+≈ 9·10⁷ Schritte/s) sagt es für Brute Force direct 20–100 Mio. mit 10 Workern
+≈ 11 Tage voraus; die GUI nannte 10,5 Tage. Hochgerechnet bis 10⁹: Brute Force
+direct ≈ 3 Jahre, Euklid SidePairs ≈ 2 min.
+[Zählmodell, Messung und Hochrechnung](Experimente/Suchraumanalyse/README.md).
+
 ## 2026-12-22 – Lange Läufe neben Xcode
 
 Auf dem M1 Pro verlängerten zehn Worker unter fortlaufender Last den
