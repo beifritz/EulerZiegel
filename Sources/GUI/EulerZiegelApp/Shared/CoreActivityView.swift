@@ -4,8 +4,8 @@ import EulerZiegelCore
 /// Gemeinsamer Arbeitsstand für Scan und Prüfung.
 ///
 /// Oben stehen Zustand, Fortschritt, Restzeit, Funde, Sicherungsstand und Pakete;
-/// Kanten/s steht als Drehzahlmesser in der Ziegelzeile; Balken je Worker entfallen nur bei
-/// schnellen Paketen (unter 1 s im Mittel, kein aktives Paket darüber). Phasen, Fachzähler und Laufzeitanalyse liegen unter „Details“, die Startwerte des
+/// Kanten/s steht als Drehzahlmesser in der Ziegelzeile; Balken je Worker erscheinen automatisch
+/// erst, wenn ein Paket 1 s überschreitet (Balkenschalter „auto“, „an“, „aus“). Phasen, Fachzähler und Laufzeitanalyse liegen unter „Details“, die Startwerte des
 /// Laufs unter „Laufeinstellungen“.
 struct CoreActivityView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -113,25 +113,28 @@ struct CoreActivityView: View {
         isRunning && snapshot.map { $0.totalRanges > 1 && !$0.isPreparing } == true
     }
 
-    /// Automatische Sichtbarkeit: Balken je Worker erst ab der Schwelle der mittleren Paketzeit.
+    /// Automatische Sichtbarkeit: aus, bis langsame Pakete erkannt sind; dann an bis Laufende.
+    /// Kurze Scans zeigen so keine kurz aufblitzenden Balken.
     private func automaticBars(_ analysis: RunAnalysis?) -> Bool {
-        !fastPackages(analysis)
+        slowLatched || packagesFast(analysis) == false
     }
 
-    /// Schnelle Pakete, solange die Automatik nicht auf langsam eingerastet ist.
+    /// Schnelle Pakete (Hase), solange die Automatik nicht auf langsam eingerastet ist.
     private func fastPackages(_ analysis: RunAnalysis?) -> Bool {
         !slowLatched && packagesFast(analysis) == true
     }
 
-    /// Urteil über die Paketzeit: Nach der ersten vollen Welle (so viele Pakete wie Worker) sind
-    /// Pakete schnell, wenn die mittlere Paketzeit unter der Schwelle liegt und kein aktives Paket
-    /// schon länger läuft. Ein kurzes Randpaket am Anfang macht die Pakete so nicht schnell.
-    /// - Returns: nil vor der ersten vollen Welle.
+    /// Urteil über die Paketzeit. Langsam, sobald ein aktives Paket die Schwelle überschreitet
+    /// oder nach der ersten vollen Welle (so viele Pakete wie Worker) die mittlere Paketzeit
+    /// darüber liegt. Schnell erst nach der ersten vollen Welle. Ein kurzes Randpaket am Anfang
+    /// macht die Pakete so nicht schnell.
+    /// - Returns: nil, solange noch kein Urteil möglich ist.
     private func packagesFast(_ analysis: RunAnalysis?) -> Bool? {
-        guard let analysis, let snapshot, analysis.count >= snapshot.parallelism else { return nil }
-        guard analysis.meanSeconds < Self.fastPackageSeconds else { return false }
+        guard let snapshot else { return nil }
         let limit = Duration.seconds(Self.fastPackageSeconds)
-        return snapshot.activeDurations.values.allSatisfy { $0 < limit }
+        if snapshot.activeDurations.values.contains(where: { $0 >= limit }) { return false }
+        guard let analysis, analysis.count >= snapshot.parallelism else { return nil }
+        return analysis.meanSeconds < Self.fastPackageSeconds
     }
 
     private func showsBars(_ analysis: RunAnalysis?) -> Bool {
@@ -507,7 +510,6 @@ private extension View {
     defaults.set(true, forKey: "activitySettingsExpanded")
     return defaults
 }()
-#endif
 
 #Preview("Suchwege") {
     VStack(spacing: 24) {
@@ -529,7 +531,6 @@ private extension View {
     .defaultAppStorage(previewDefaults)
 }
 
-#if DEBUG
 /// Echter kurzer Lauf für die Vorschau: Mit `running` endet er nach der Hälfte der Pakete,
 /// damit aktive Pakete im Snapshot stehen; sonst läuft er bis zum Ende.
 private struct AnalysisPreview: PreviewModifier {

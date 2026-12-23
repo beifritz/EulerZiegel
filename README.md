@@ -192,8 +192,8 @@ bildet der Core aus Auswahl und Paketgröße.
 **Scan und Ergebnisse.** „Scan“ startet die Suche. Abgeschlossene Pakete erscheinen
 laufend in der Ziegelliste. Das Cockpit zeigt oben Zustand (Läuft, Pausiert, …),
 Fortschritt mit Restzeit, Ziegel, mit Datenbank „gesichert hh:mm:ss · offen n Kanten“,
-Kanten/s als Drehzahlmesser, die Pakete als Kreisreihe und bei mehreren Paketen ab 1 s
-Paketzeit jedes aktive Paket als Balken; schnellere Pakete zeigt ein Hase
+Kanten/s als Drehzahlmesser, die Pakete als Kreisreihe und bei mehreren Paketen, sobald
+ein Paket 1 s überschreitet, jedes aktive Paket als Balken; schnellere Pakete zeigt ein Hase
 ([Fortschritt](docs/Fortschritt.md)).
 Der Balkenschalter am Ende der Zeile „Pakete“ wechselt zwischen „auto“, „an“ und „aus“.
 „Details“ klappt Phasen, Tripelzahl, Filterzähler und die Laufzeitanalyse auf.
