@@ -4,6 +4,14 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-24
+
+- [VI] Anwendung 0.33.0 (Build 49), Core 0.20.0 (Build 26) unverändert. Meilenstein M10 Zeitbudget abgeschlossen.
+- [VI] Configuration: Profilfeld `run.timeLimit` (Sekunden, nur geschrieben wenn gesetzt) und `TimeBudget` mit Textform (`90m`, `8h`, `1h30m`) und Wächter über die aktive Laufzeit ohne bestätigte Pausen.
+- [VI] CLI: `--time-limit <Dauer>` beendet einen Suchlauf nach dem Budget wie Ctrl-C; Ausgabe „Ergebnis unvollständig (Zeitbudget erreicht)“, Exitcode 3. Die Laufzeile nennt das Budget.
+- [VI] GUI: Feld „Zeitbudget“ im Scanprofil; nach Ablauf endet der Scan wie mit „Stop“ und meldet „Zeitbudget erreicht – Ergebnis unvollständig“.
+- [CA] Entscheidung: Das Zeitbudget gilt nur für Suchläufe und gehört nicht zu den Laufdaten; Prüfläufe und Übernahme beim „Fortsetzen…“ eines Laufs bleiben offen für [VI].
+
 ## [0.32.0] - 2026-12-24
 
 - [VI] Anwendung 0.32.0 (Build 48), Core 0.20.0 (Build 26) unverändert. Meilenstein M9 Lücken je Reihe zeigen abgeschlossen (Backlog-Punkt erledigt).
