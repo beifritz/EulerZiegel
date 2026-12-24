@@ -62,7 +62,8 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
   Erster Schritt: Einzelziegel bei 1 mm, Gesamtvolumen, Würfelkante
   und ein Vergleichssatz. Später andocken: als Auswertung je übernommenem
   Paket im `ScanViewModel`, wo auch Filterstatistik und Zählreihen ansetzen.
-- Lücken der bestätigten Abdeckung je Reihe sichtbar machen.
+- Lücken der bestätigten Abdeckung je Reihe einzeln zeigen (Lage der Lücken); Zahl und
+  offene Kanten zeigt die Reihenliste seit 0.28.0.
 - In „Läufe“ einen unterbrochenen Suchlauf per „Fortsetzen“ als neuen Suchlauf mit
   denselben Einstellungen übernehmen; die Ablage rechnet dann nur die fehlenden
   Bereiche. Neues Verhalten, also Minor-Version. [VI]
