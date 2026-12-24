@@ -6,34 +6,77 @@ import EulerZiegelCore
 @main
 struct EulerZiegelApp: App {
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
-    @State private var viewModel = ScanViewModel()
-    @State private var storeViewModel = StoreViewModel(defaults: .standard)
 
     var body: some Scene {
         WindowGroup {
-            AppNavigationView(viewModel: viewModel, storeViewModel: storeViewModel)
-                .onAppear {
-                    appDelegate.scan = viewModel
-                    appDelegate.storage = storeViewModel
-                }
+            AppWindow(appDelegate: appDelegate)
         }
         .commands { AppCommands() }
     }
 }
 
-/// Fragt beim Beenden nach, wenn ein Scan ohne Ablage ungesicherte Ergebnisse hat.
-final class AppDelegate: NSObject, NSApplicationDelegate {
-    weak var scan: ScanViewModel?
-    weak var storage: StoreViewModel?
+/// Ein Fenster mit eigenem Scan, eigener Datenbank und eigener Prüfung.
+///
+/// Jedes Fenster rechnet unabhängig. Schließt es während eines Laufs, hält es ihn kooperativ
+/// an; Gesichertes bleibt gültig.
+private struct AppWindow: View {
+    let appDelegate: AppDelegate
+    @State private var viewModel = ScanViewModel()
+    @State private var storeViewModel = StoreViewModel(defaults: .standard)
 
+    var body: some View {
+        AppNavigationView(viewModel: viewModel, storeViewModel: storeViewModel)
+            .onAppear { appDelegate.register(scan: viewModel, storage: storeViewModel) }
+            .onDisappear {
+                if viewModel.isScanning { viewModel.stop() }
+                if storeViewModel.check?.viewModel.isRunning == true { storeViewModel.check?.viewModel.stop() }
+                appDelegate.unregister(scan: viewModel)
+            }
+    }
+}
+
+/// Fragt beim Beenden nach, wenn Fenster ungesicherte Scan-Ergebnisse haben.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// Modelle der offenen Fenster; schwach gehalten, damit geschlossene Fenster freigegeben werden.
+    private struct Window {
+        weak var scan: ScanViewModel?
+        weak var storage: StoreViewModel?
+    }
+    private var windows: [Window] = []
+
+    @MainActor
+    func register(scan: ScanViewModel, storage: StoreViewModel) {
+        windows.removeAll { $0.scan == nil || $0.scan === scan }
+        windows.append(Window(scan: scan, storage: storage))
+    }
+
+    @MainActor
+    func unregister(scan: ScanViewModel) {
+        windows.removeAll { $0.scan == nil || $0.scan === scan }
+    }
+
+    @MainActor
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard let scan, let storage, scan.hasUnsavedResults else { return .terminateNow }
-        let canSave = storage.store != nil && !scan.isScanning && !storage.isLoading && !storage.isSaving
+        let unsaved = windows.compactMap { window -> (ScanViewModel, StoreViewModel)? in
+            guard let scan = window.scan, let storage = window.storage, scan.hasUnsavedResults else { return nil }
+            return (scan, storage)
+        }
+        guard !unsaved.isEmpty else { return .terminateNow }
+        // Sichern nur anbieten, wenn jedes betroffene Fenster eine freie Datenbank hat.
+        let canSave = unsaved.allSatisfy { scan, storage in
+            storage.store != nil && !scan.isScanning && !storage.isLoading && !storage.isSaving
+        }
         let alert = NSAlert()
         alert.messageText = String(localized: "Ungesicherte Ergebnisse sichern?")
-        alert.informativeText = canSave
-            ? String(localized: "Der letzte Scan ist noch nicht in der Datenbank gesichert.")
-            : String(localized: "Der letzte Scan ist noch nicht gesichert. Zum Sichern zuerst eine Datenbank öffnen.")
+        if unsaved.count == 1 {
+            alert.informativeText = canSave
+                ? String(localized: "Der letzte Scan ist noch nicht in der Datenbank gesichert.")
+                : String(localized: "Der letzte Scan ist noch nicht gesichert. Zum Sichern zuerst eine Datenbank öffnen.")
+        } else {
+            alert.informativeText = canSave
+                ? String(localized: "In \(unsaved.count) Fenstern ist der letzte Scan noch nicht gesichert.")
+                : String(localized: "In \(unsaved.count) Fenstern ist der letzte Scan noch nicht gesichert. Zum Sichern braucht jedes Fenster eine geöffnete Datenbank.")
+        }
         if canSave { alert.addButton(withTitle: String(localized: "Sichern")) }
         alert.addButton(withTitle: String(localized: "Nicht sichern"))
         alert.addButton(withTitle: String(localized: "Abbrechen"))
@@ -43,8 +86,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         switch response {
         case .alertFirstButtonReturn:
             Task {
-                await scan.save(to: storage)
-                sender.reply(toApplicationShouldTerminate: !scan.hasUnsavedResults)
+                for (scan, storage) in unsaved { await scan.save(to: storage) }
+                sender.reply(toApplicationShouldTerminate: unsaved.allSatisfy { !$0.0.hasUnsavedResults })
             }
             return .terminateLater
         case .alertSecondButtonReturn:
@@ -179,7 +222,7 @@ enum SidebarItem: Hashable {
     case store(StoreDestination)
 }
 
-/// Jedes Fenster verwaltet seine Auswahl und verwendet die gemeinsamen Ansichtsmodelle.
+/// Jedes Fenster verwaltet seine Auswahl mit den Ansichtsmodellen seines `AppWindow`.
 ///
 /// Die Seitenleiste wählt mehrfach: Einträge unter „Scan“ bzw. „Prüfung“ öffnen die
 /// zugehörigen Bereiche der Laufansicht (⌘-Klick für mehrere), ein Datenbankeintrag

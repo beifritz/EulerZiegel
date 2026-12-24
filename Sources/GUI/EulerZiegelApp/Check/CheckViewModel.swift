@@ -322,7 +322,7 @@ enum ScanMode {
         }
     }
 
-    /// Prüft die appweite Laufsperre unmittelbar vor dem Start in jedem Fenster.
+    /// Prüft die Laufsperre des Fensters unmittelbar vor dem Start; jedes Fenster rechnet für sich.
     @MainActor
     func start(scan: ScanViewModel, storage: StoreViewModel) {
         guard !scan.isScanning, !storage.isSaving, !storage.isLoading else { return }
