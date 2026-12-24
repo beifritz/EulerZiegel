@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.27.2] - 2026-12-24
+
+- [VI] Anwendung 0.27.2 (Build 41), Core 0.20.0 (Build 26) unverändert.
+- [VI] CLI: `SIGTERM` (`kill <pid>`, `kill %n`) bricht wie Ctrl-C kooperativ ab, sichert Empfangenes und schließt den Lauf als abgebrochen ab; bisher endete der Prozess sofort.
+- [VI] CLI/GUI: Die Restzeit ist grob gerundet (höchstens zwei Einheiten, ab zwei Tagen Tage und Stunden, ab einem Jahr Jahre), z. B. „noch ca. 12 Jahre“ statt „105.361h 28m 53,647s“.
 ## [0.27.1] - 2026-12-24
 
 - [VI] Anwendung 0.27.1 (Build 40), Core 0.20.0 (Build 26) unverändert.
