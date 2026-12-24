@@ -35,18 +35,14 @@ Je Punkt: Frage, gewählte Variante, Andockstelle zum Umstellen.
 - [CA] Die Reservierung gilt nur im Prozess; CLI und GUI zugleich können Bereiche doppelt
   rechnen (Sichern lehnt Überlappungen ab). Später andocken: Reservierungstabelle im Schema,
   `SearchReservations` in `StoredSearch.swift`.
-
-### M8 Datenbank sichern [VI] – App 0.31.0
-
-**Ziel:** Die Datenbank lässt sich im laufenden Betrieb sichern; angrenzende Bereiche eines
-Laufs verlängert SQL selbst.
-
-**Vorgehen:**
-1. `SQLiteStore.backup(to:)` über die Online-Sicherung von SQLite.
-2. CLI `--backup <Datei>`, GUI „Datenbank sichern…“.
-3. Benachbarte Bereiche desselben Laufs beim Einfügen in SQL verlängern.
-
-**Prüfung:** Sicherung öffnen, Integrität, gleiche Reihen und Funde.
+- Handprüfung M8: „Datenbank sichern…“ während eines Scans; Kopie öffnen, Reihen und Ziegel
+  vergleichen; Ersetzen einer vorhandenen Datei nach Rückfrage des Dialogs.
+- [CA] M8 Schritt 3 („Nachbarbereiche in SQL verlängern“) war schon erfüllt: `insertJoined`
+  verlängert angrenzende Bereiche desselben Laufs; der Puffer vereinigt zusätzlich, um
+  Transaktionen zu sparen. Keine Änderung. Andockstelle: `StoredSearch.joinedAdjacent`.
+- [CA] `--backup` überschreibt keine vorhandene Datei, die GUI ersetzt nach Rückfrage des
+  Sichern-Dialogs. Vorschlagsname `<Datenbank>-<Datum>.sqlite`. Andockstelle:
+  `SQLiteStore.backup(to:replacing:)`, `StorePanels.backup`.
 
 ### M9 Lücken je Reihe zeigen [VI] – App 0.32.0
 

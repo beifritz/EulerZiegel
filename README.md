@@ -84,7 +84,7 @@ eulerziegel --help                # alle Optionen
 | `--profile` | JSON-Profil laden ([Profilformat](docs/Profilformat.md)). Weitere Optionen überschreiben es für diesen Lauf. |
 | `--all` | Alle Ziegel ausgeben statt der ersten und letzten drei. |
 | `--add-ons on\|off` und Einzelschalter | `--cancellation`, `--progress`, `--triplet-count`, `--filter-stats`, `--signposts`, `--side-pair-capacity <zahl>`. `--add-ons off` schaltet alle ab, die Einzelwerte bleiben erhalten. |
-| `--store`, `--continue`, `--check`, `--series`, `--recheck` | Datenbank, Suchlauf auf bestehender Reihe, Prüflauf und Nachprüfung, siehe [Ergebnisablage](#ergebnisablage). |
+| `--store`, `--continue`, `--check`, `--series`, `--recheck`, `--backup` | Datenbank, Suchlauf auf bestehender Reihe, Prüflauf und Nachprüfung, Sicherung, siehe [Ergebnisablage](#ergebnisablage). |
 | `--completion zsh` | Gibt die zsh-Vervollständigung aus, siehe unten. |
 
 Die Suchwege sind im [Glossar](docs/Glossar.md) und in der
@@ -220,8 +220,9 @@ Ein gewählter Ziegel zeigt rechts Kantenverhältnisse, Volumen und genäherte D
 „Öffnen…“, „Neu…“ und „Schließen“ wählen, erzeugen oder schließen eine
 `.sqlite`-Datei. Dieselben Befehle
 stehen im Menü „Ablage“ (engl. File) als „Neue Datenbank…“ (⇧⌘N), „Datenbank öffnen…“ (⌘O)
-und „Datenbank schließen“; „Zuletzt geöffnet“ bietet dort die letzten fünf Datenbanken an,
-nicht mehr vorhandene Dateien fallen beim Öffnen heraus. Unter „Lauf“
+„Datenbank sichern…“ und „Datenbank schließen“; „Zuletzt geöffnet“ bietet dort die letzten fünf Datenbanken an,
+nicht mehr vorhandene Dateien fallen beim Öffnen heraus. „Datenbank sichern…“ schreibt
+eine geprüfte Kopie, auch während ein Lauf schreibt (wie `--backup`). Unter „Lauf“
 schaltet „In Datenbank speichern“ die Datenbank für den nächsten Scan ein; der Schalter
 gehört nicht zum Profil und ist nach dem Laden eines Profils aus. Mit Datenbank
 rechnet der Scan nur die fehlenden Bereiche der Reihe, „Stop“ erhält die schon
@@ -307,7 +308,13 @@ eulerziegel --continue 2 --ranges 1-20000000 --tune # Reihe 2 mit ihrem Grundpro
 eulerziegel --check 1 --algo gaussian               # Reihe 1 mit Gauß nachrechnen und vergleichen
 eulerziegel --check 1 --algo euclid --workers 4 --recheck  # Selbstprüfung als Wiederholungsmessung
 eulerziegel --ranges 1-500000 --store eigene.sqlite      # eigene Datei statt zentraler Datenbank
+eulerziegel --store --backup Sicherung.sqlite            # Kopie der Datenbank, auch während eines Laufs
 ```
+
+`--backup <Datei>` sichert die Datenbank mit der Online-Sicherung von SQLite: Die Kopie
+zeigt einen Stand zwischen zwei Transaktionen, ist mit `integrity_check` geprüft und
+kommt ohne `-wal`-Datei aus. Eine vorhandene Zieldatei wird nicht überschrieben. Laufende
+Suchläufe erscheinen in der Kopie als unerwartet beendet und lassen sich dort fortsetzen.
 
 `--store` ohne Pfad meint die zentrale Datenbank
 `~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite`. Die Umgebungsvariable
