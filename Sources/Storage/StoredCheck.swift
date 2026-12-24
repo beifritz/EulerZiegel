@@ -88,6 +88,7 @@ struct StoredCheck {
     ///   - control: Optionale Pausensteuerung des Laufs.
     ///   - saving: Frist und Obergrenze des Schreibpuffers.
     ///   - saved: Meldet die Bereiche jedes Schreibvorgangs.
+    ///   - pauseSaved: Meldet in einer bestätigten Pause, dass alles Empfangene gesichert ist.
     ///   - deliver: Erhält jedes berechnete Prüfergebnis nach der Übergabe an den Schreibpuffer;
     ///     `saved` kann dieses Ergebnis schon vorher melden.
     /// - Returns: Abgeschlossener Lauf; nil, wenn nichts zu prüfen war.
@@ -97,6 +98,7 @@ struct StoredCheck {
     func run(profileName: String, addOns: EulerCore.AddOns, control: EulerCore.RunControl? = nil,
              onBatch: ((EulerCore.Batch) async -> Void)? = nil,
              saving: SavePolicy = .init(), saved: @escaping @Sendable ([ClosedRange<Edge>]) -> Void = { _ in },
+             pauseSaved: @escaping @Sendable () -> Void = {},
              deliver: (EulerCore.Check) async throws -> Void) async throws -> SearchRun? {
         guard let configuration else { return nil }
         let run = SearchRun(profileName: profileName, contract: configuration.contract, checkedSeries: series.name,
@@ -115,7 +117,7 @@ struct StoredCheck {
                 return item.check.edges
             }, saved: saved)
         do {
-            try await buffer.drive(control: control) {
+            try await buffer.drive(control: control, pauseSaved: pauseSaved) {
                 try await EulerCore.forEachBatch(configuration, addOns: addOns, control: control) { batch in
                     await onBatch?(batch)
                     let range = configuration.package(containing: batch.edges.lowerBound) ?? batch.edges

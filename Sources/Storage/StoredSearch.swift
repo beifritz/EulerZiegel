@@ -48,6 +48,7 @@ struct StoredSearch {
     ///   - control: Optionale Pausensteuerung des Laufs.
     ///   - saving: Frist und Obergrenze des Schreibpuffers.
     ///   - saved: Meldet die Bereiche jedes Schreibvorgangs.
+    ///   - pauseSaved: Meldet in einer bestätigten Pause, dass alles Empfangene gesichert ist.
     ///   - computed: Erhält jeden berechneten Batch nach der Übergabe an den Schreibpuffer, z. B. für
     ///     Ausgabe und Zählung; `saved` kann diesen Batch schon vorher melden.
     /// - Returns: Abgeschlossener Lauf; nil, wenn nichts fehlte.
@@ -56,6 +57,7 @@ struct StoredSearch {
     @discardableResult
     func run(profileName: String, addOns: EulerCore.AddOns, control: EulerCore.RunControl? = nil,
              saving: SavePolicy = .init(), saved: @escaping @Sendable ([ClosedRange<Edge>]) -> Void = { _ in },
+             pauseSaved: @escaping @Sendable () -> Void = {},
              computed: (EulerCore.Batch) async throws -> Void) async throws -> SearchRun? {
         guard let remaining else { return nil }
         let run = SearchRun(profileName: profileName, contract: remaining.contract,
@@ -72,7 +74,7 @@ struct StoredSearch {
                 return batch.edges
             }, saved: saved)
         do {
-            try await buffer.drive(control: control) {
+            try await buffer.drive(control: control, pauseSaved: pauseSaved) {
                 try await EulerCore.forEachBatch(remaining, addOns: addOns, control: control) { batch in
                     try buffer.add(batch)
                     try await computed(batch)

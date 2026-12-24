@@ -839,8 +839,18 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     /// Lässt SQLite gebundene Texte kopieren.
     private static let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
-    private func error() -> EulerCore.StoreError {
-        .inconsistent("SQLite: \(String(cString: sqlite3_errmsg(db)))")
+    /// Belegte Datei (Sperre eines anderen Prozesses) als eigener Fehler, sonst `inconsistent`.
+    private func error() -> any Error {
+        let code = sqlite3_errcode(db) & 0xFF
+        if code == SQLITE_BUSY || code == SQLITE_LOCKED { return Busy() }
+        return EulerCore.StoreError.inconsistent("SQLite: \(String(cString: sqlite3_errmsg(db)))")
+    }
+
+    /// Ein anderer Prozess hält die Schreibsperre länger als die Wartezeit von 5 s.
+    struct Busy: LocalizedError {
+        var errorDescription: String? {
+            String(localized: "Datenbank belegt: Ein anderer Lauf schreibt gerade, z. B. ein angehaltener Job (jobs, fg). Danach erneut starten.")
+        }
     }
 
     private func prepare(_ sql: String, _ values: [Value]) throws -> OpaquePointer {

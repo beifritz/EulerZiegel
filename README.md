@@ -111,9 +111,11 @@ empfangenen Ergebnisse als unvollständig aus und endet mit Exitcode 130.
 Argumente oder Profile ergeben Exitcode 2.
 
 **Job-Control.** Ctrl-Z pausiert wie `USR1` und hält den Prozess erst an, wenn die Pause
-bestätigt ist (etwa nach einer Sekunde): Der Schreibpuffer ist dann gesichert und die Pause
-zählt nicht zur Laufzeit; bis dahin zählt die Statuszeile die offenen Teilstücke herunter.
-Ein zweites Ctrl-Z vorher hält sofort an. `fg` setzt fort, `bg`
+bestätigt und bei einer Datenbank alles gesichert ist („Gesichert und angehalten“, etwa nach
+einer Sekunde). Der angehaltene Prozess hält dann keine Schreibsperre, andere Läufe können
+dieselbe Datenbank weiter nutzen, und die Pause zählt nicht zur Laufzeit. Bis dahin zählt die
+Statuszeile die offenen Teilstücke herunter. Ein zweites Ctrl-Z vorher hält sofort an, auch
+mitten im Sichern; ein anderer Lauf meldet dann „Datenbank belegt“. `fg` setzt fort, `bg`
 rechnet im Hintergrund weiter; dort entfällt die Fortschrittszeile, Meldungen wie „Pausiert“
 und der Endblock erscheinen weiter. Eine Pause per `USR1` bleibt auch nach `fg` bestehen,
 bis `USR2` sie aufhebt.

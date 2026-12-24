@@ -253,9 +253,10 @@ private enum StatusLine {
 
 /// Pause und Fortsetzen eines CLI-Laufs per Signal, z. B. für Dauertests:
 /// `kill -USR1 <pid>` pausiert an der nächsten Teilstückgrenze, `kill -USR2 <pid>` setzt fort.
-/// Ctrl-Z (`SIGTSTP`) pausiert ebenso und hält den Prozess erst danach an (`SIGSTOP`), damit
-/// Schreibpuffer und Laufzeit sauber stehen; `fg` oder `bg` (`SIGCONT`) setzt fort. Ein zweites
-/// Ctrl-Z hält sofort an. Anforderung, bestätigte Pause und Fortsetzen erscheinen je als eigene
+/// Ctrl-Z (`SIGTSTP`) pausiert ebenso und hält den Prozess erst an (`SIGSTOP`), wenn die Pause
+/// bestätigt und bei einer Datenbank alles gesichert ist (`pauseSaved`). So hält der angehaltene
+/// Prozess keine Schreibtransaktion, und die Pause zählt nicht zur Laufzeit; `fg` oder `bg`
+/// (`SIGCONT`) setzt fort. Ein zweites Ctrl-Z hält sofort an, auch mitten im Sichern. Anforderung, bestätigte Pause und Fortsetzen erscheinen je als eigene
 /// Zeile auf stderr.
 private final class PauseSignals: Sendable {
     let control = EulerCore.RunControl()
@@ -268,11 +269,21 @@ private final class PauseSignals: Sendable {
         var pending = false
         /// Die Pause stammt von Ctrl-Z und endet mit `SIGCONT`; eine Pause per `USR1` bleibt bestehen.
         var ownsPause = false
+        /// In der bestätigten Pause ist alles gesichert; ohne Datenbank von Anfang an.
+        var saved = true
     }
 
-    init() {
+    /// Gemeinsamer Ctrl-Z-Stand der Signalquellen, des Beobachters und von `pauseSaved()`.
+    private final class SharedSuspension: Sendable {
+        let state = Mutex(Suspension())
+    }
+
+    private let shared = SharedSuspension()
+
+    /// - Parameter storesResults: Der Lauf sichert in eine Datenbank; Ctrl-Z wartet dann auf `pauseSaved()`.
+    init(storesResults: Bool) {
         let control = control
-        let suspension = Mutex(Suspension())
+        let suspension = shared
         signal(SIGUSR1, SIG_IGN)
         signal(SIGUSR2, SIG_IGN)
         signal(SIGTSTP, SIG_IGN)
@@ -283,34 +294,39 @@ private final class PauseSignals: Sendable {
         }
         let resume = DispatchSource.makeSignalSource(signal: SIGUSR2, queue: .global())
         resume.setEventHandler {
-            suspension.withLock { $0 = Suspension() }
+            suspension.state.withLock { $0 = Suspension() }
             control.resume()
             writeError("Fortgesetzt\n")
         }
         let stop = DispatchSource.makeSignalSource(signal: SIGTSTP, queue: .global())
         stop.setEventHandler {
-            let now = suspension.withLock { state -> Bool in
-                // Zweites Ctrl-Z oder bereits pausiert: sofort anhalten.
-                if state.pending || control.state == .paused {
+            enum Action { case request, afterSave, now }
+            let action = suspension.state.withLock { state -> Action in
+                // Zweites Ctrl-Z: sofort anhalten, auch mitten im Sichern.
+                if state.pending {
                     state.pending = false
-                    return true
+                    return .now
                 }
                 state.pending = true
+                state.saved = !storesResults
                 state.ownsPause = control.state == .running
-                return false
+                return state.ownsPause ? .request : .afterSave
             }
-            if now {
-                writeError("Angehalten – fortsetzen mit fg\n")
-                kill(getpid(), SIGSTOP)
-            } else {
+            switch action {
+            case .request:
                 control.pause()
                 writeError("Pause angefordert (Ctrl-Z) – erneut Ctrl-Z hält sofort an\n")
+            case .afterSave:
+                writeError("Ctrl-Z: hält an, sobald gesichert ist – erneut Ctrl-Z hält sofort an\n")
+            case .now:
+                writeError("Angehalten – fortsetzen mit fg\n")
+                kill(getpid(), SIGSTOP)
             }
         }
         // SIGCONT setzt den Prozess in jedem Fall fort; hier endet nur die eigene Pause.
         let proceed = DispatchSource.makeSignalSource(signal: SIGCONT, queue: .global())
         proceed.setEventHandler {
-            let owned = suspension.withLock { state in
+            let owned = suspension.state.withLock { state in
                 defer { state = Suspension() }
                 return state.ownsPause
             }
@@ -320,27 +336,32 @@ private final class PauseSignals: Sendable {
         }
         sources = [pause, resume, stop, proceed]
         sources.forEach { $0.resume() }
-        // Die Pause gilt erst, wenn alle vergebenen Teilstücke geliefert sind.
+        // Die Pause gilt erst, wenn alle vergebenen Teilstücke geliefert sind; angehalten wird
+        // bei Ctrl-Z erst, wenn auch die Datenbank alles gesichert hat.
         watcher = Task {
             var paused = false
             while !Task.isCancelled {
-                do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
+                do { try await Task.sleep(for: .milliseconds(20)) } catch { return }
                 let now = control.state == .paused
-                if now && !paused {
-                    let suspend = suspension.withLock { state in
-                        defer { state.pending = false }
-                        return state.pending
-                    }
-                    if suspend {
-                        writeError("Pausiert und angehalten – fortsetzen mit fg\n")
-                        kill(getpid(), SIGSTOP)
-                    } else {
-                        writeError("Pausiert\n")
-                    }
-                }
+                if now && !paused { writeError("Pausiert\n") }
                 paused = now
+                guard now else { continue }
+                let suspend = suspension.state.withLock { state in
+                    guard state.pending, state.saved else { return false }
+                    state.pending = false
+                    return true
+                }
+                if suspend {
+                    writeError("Gesichert und angehalten – fortsetzen mit fg\n")
+                    kill(getpid(), SIGSTOP)
+                }
             }
         }
+    }
+
+    /// Meldet aus der Ablage, dass in der bestätigten Pause alles gesichert ist.
+    func pauseSaved() {
+        shared.state.withLock { $0.saved = true }
     }
 
     /// Hinweiszeile mit Prozesskennung für Skripte und Bedienung.
@@ -457,7 +478,7 @@ private func runCheck(_ options: CLIOptions) async -> Int {
     let tally = CheckTally()
     let phaseProgress = options.profile.collectsProgress ? EulerCore.Progress(configuration: configuration) : nil
     let addOns = options.profile.coreAddOns(progress: phaseProgress)
-    let signals = PauseSignals()
+    let signals = PauseSignals(storesResults: true)
     defer { signals.stop() }
     let observer = Task {
         guard let phaseProgress else { return }
@@ -483,7 +504,8 @@ private func runCheck(_ options: CLIOptions) async -> Int {
     defer { ProcessInfo.processInfo.endActivity(activity) }
     writeError(PauseSignals.hint)
     let task = Task {
-        try await check.run(profileName: options.profile.name, addOns: addOns, control: signals.control) {
+        try await check.run(profileName: options.profile.name, addOns: addOns, control: signals.control,
+                            pauseSaved: { signals.pauseSaved() }) {
             await tally.accept($0)
         }
     }
@@ -590,7 +612,7 @@ struct CLIController {
         let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled],
                                                              reason: "EulerZiegel-Suchlauf")
         defer { ProcessInfo.processInfo.endActivity(activity) }
-        let signals = PauseSignals()
+        let signals = PauseSignals(storesResults: storedSearch != nil)
         defer { signals.stop() }
         writeError(PauseSignals.hint)
         let previousHandler = signal(SIGINT, SIG_IGN)
@@ -603,7 +625,8 @@ struct CLIController {
             let addOns = options.profile.coreAddOns(progress: phaseProgress)
             if let stored = storedSearch {
                 let run = try await stored.run(profileName: options.profile.name, addOns: addOns,
-                                               control: signals.control) { batch in
+                                               control: signals.control,
+                                               pauseSaved: { signals.pauseSaved() }) { batch in
                     await progress.accept(batch)
                 }
                 // Zählwerte aus SQL, ohne Ziegel und Bereiche der Reihe zu laden.
