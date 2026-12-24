@@ -48,7 +48,8 @@ CLI und GUI verwenden dasselbe [Profilformat](docs/Profilformat.md). Ein Beispie
 
 In Xcode das Scheme `EulerZiegelApp (Release)` und „Any Mac“ wählen und über
 „Product → Archive“ archivieren. Die App enthält GUI, CLI und das gemeinsame
-Core-Framework für Intel und Apple Silicon. Die komplette App übertragen.
+Core-Framework für Intel und Apple Silicon. Die komplette App übertragen. Beim Merge nach `main` entsteht das Archiv
+per Kommandozeile unter `build/` (siehe `AGENTS.md`).
 Liegt sie in `/Applications`, startet die CLI im Terminal so:
 
 ```sh

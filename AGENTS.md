@@ -150,7 +150,11 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
      `vMAJOR.MINOR.PATCH` versehen. Erste Zeile `EulerZiegel x.y.z (Build n) mit Core a.b.c
      (Build m)`, darunter dieselben Stichpunkte wie im Merge-Commit. Der Changelog bleibt die
      ausführliche Quelle und wird nicht kopiert.
-  7. `main` nach `develop` zurückführen (`git merge --no-ff main`), damit der Tag von
+  7. Vom getaggten Stand ein Archiv mit GUI und CLI bauen: `xcodebuild archive` mit Scheme
+     `EulerZiegelApp (Release)` und `generic/platform=macOS` nach
+     `build/EulerZiegel-x.y.z-n/` (Archiv, `…-Universal.zip` der App, `archive.log`;
+     `build/` ist nicht in git). Das erste Archiv einer Version nutzt deren Build.
+  8. `main` nach `develop` zurückführen (`git merge --no-ff main`), damit der Tag von
      `develop` aus erreichbar ist und `git describe` in den Laufdaten den Meilenstein nennt.
 - Während der Aufbau- und Forschungsphase Versionen unter `1.0.0` verwenden.
 - Pushen nur durch [VI] oder nach ausdrücklicher Freigabe.
