@@ -1,10 +1,12 @@
+import AppKit
 import SwiftUI
 import EulerZiegelCore
 
 /// Zeigt die Abdeckung und den Prüfstand der Reihen einer gewählten SQLite-Ablage.
 ///
 /// „Prüfen…“ wechselt zur gewählten Reihe im Prüfmodus, „Fortsetzen…“ übernimmt ihr
-/// Grundprofil in den Scan. Der Start erfolgt dort.
+/// Grundprofil in den Scan. Der Start erfolgt dort. Unter der Tabelle stehen die Lücken
+/// der gewählten Reihe.
 struct SeriesListView: View {
     let viewModel: StoreViewModel
     let scan: ScanViewModel
@@ -50,7 +52,11 @@ struct SeriesListView: View {
                         continueButton(ids.count == 1 ? ids.first : nil)
                         checkButton(ids.count == 1 ? ids.first : nil)
                     }
-                    HStack {
+                    HStack(alignment: .top) {
+                        if let series = viewModel.series.first(where: { $0.id == selection }) {
+                            SeriesGapsView(viewModel: viewModel, series: series)
+                        }
+                        Spacer()
                         continueButton(selection)
                         checkButton(selection)
                     }
@@ -74,6 +80,53 @@ struct SeriesListView: View {
             if let series { openCheck(series) }
         }
         .disabled(series == nil || scan.isScanning || (viewModel.isSaving && series != viewModel.check?.series))
+    }
+}
+
+/// Lücken einer Reihe bis zu ihrer größten Kante im Format von `--ranges`.
+///
+/// Zeigt höchstens `shown` Lücken; „Kopieren“ übernimmt immer die vollständige Liste, z. B.
+/// für das Bereichsfeld des Scans.
+private struct SeriesGapsView: View {
+    let viewModel: StoreViewModel
+    let series: SQLiteStore.Series
+    private let shown = 20
+    @State private var gaps: [ClosedRange<EulerZiegelCore.Edge>]?
+
+    private static func text(_ gaps: some Collection<ClosedRange<EulerZiegelCore.Edge>>) -> String {
+        RunProfile.EdgeRangeListFormat().format(gaps.map { .init(start: $0.lowerBound, end: $0.upperBound) })
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let gaps {
+                if gaps.isEmpty {
+                    Text("Keine Lücken bis zur größten Kante").foregroundStyle(.secondary)
+                } else {
+                    HStack {
+                        Text("Lücken: \(gaps.count, format: .number) (\(series.openEdges, format: .number) Kanten offen)")
+                        Button("Kopieren", systemImage: "doc.on.doc") {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(Self.text(gaps), forType: .string)
+                        }
+                        .help("Alle Lücken im Format von --ranges kopieren")
+                    }
+                    Text(Self.text(gaps.prefix(shown)) + (gaps.count > shown ? ", …" : ""))
+                        .font(.callout.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                        .lineLimit(3)
+                }
+            } else {
+                ProgressView().controlSize(.small)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // Neu lesen bei anderer Reihe oder geändertem Bestand.
+        .task(id: series) {
+            gaps = nil
+            gaps = try? await viewModel.gaps(series: series)
+        }
     }
 }
 

@@ -16,6 +16,8 @@ struct CLIOptions {
     var listSeries = false
     /// Nur die Ablage in diese Datei sichern (`--backup <Datei>`).
     var backupPath: String? = nil
+    /// Nur die Lücken dieser Reihe auflisten (`--gaps <id|Name>`).
+    var gapsSeries: String? = nil
     /// Suchlauf auf einer bestehenden Reihe (`--continue <id|Name>`); Grundprofil aus der Datenbank.
     var continueSeries: String? = nil
     /// Mit `--check` auch bereits bestandene Bereiche erneut prüfen (`--recheck`), z. B. für Wiederholungsmessungen.
@@ -47,6 +49,7 @@ struct CLIOptions {
         var checkSeries: String?
         var listSeries = false
         var backupPath: String?
+        var gapsSeries: String?
         var recheck = false
         var hasExplicitRange = false
         var tune = false
@@ -118,6 +121,12 @@ struct CLIOptions {
                     throw ProfileError(message: "Genau eine Reihe für --continue angeben (id oder Name).")
                 }
                 continueSeries = value
+                usesStore = true
+            case "--gaps":
+                guard gapsSeries == nil, !value.isEmpty else {
+                    throw ProfileError(message: "Genau eine Reihe für --gaps angeben (id oder Name).")
+                }
+                gapsSeries = value
                 usesStore = true
             case "--backup":
                 guard backupPath == nil, !value.isEmpty else {
@@ -231,14 +240,18 @@ struct CLIOptions {
         guard checkSeries == nil || !listSeries else {
             throw ProfileError(message: "--check und --series nicht zusammen angeben.")
         }
-        guard backupPath == nil || (checkSeries == nil && !listSeries && continueSeries == nil) else {
-            throw ProfileError(message: "--backup nur zusammen mit --store angeben, nicht mit --check, --series oder --continue.")
+        guard backupPath == nil || (checkSeries == nil && !listSeries && continueSeries == nil && gapsSeries == nil) else {
+            throw ProfileError(message: "--backup nur zusammen mit --store angeben, nicht mit --check, --series, --continue oder --gaps.")
+        }
+        guard gapsSeries == nil || (checkSeries == nil && !listSeries && continueSeries == nil) else {
+            throw ProfileError(message: "--gaps nur zusammen mit --store angeben, nicht mit --check, --series oder --continue.")
         }
         guard !recheck || checkSeries != nil else {
             throw ProfileError(message: "--recheck nur zusammen mit --check angeben.")
         }
         return CLIOptions(profile: profile, configuration: configuration, showAll: showAll, usesStore: usesStore,
                           storePath: storePath, checkSeries: checkSeries, listSeries: listSeries, backupPath: backupPath,
+                          gapsSeries: gapsSeries,
                           continueSeries: continueSeries, recheck: recheck,
                           hasExplicitRange: hasExplicitRange, tuned: tune,
                           workersGiven: workersGiven, rangeSizeGiven: rangeSizeGiven)

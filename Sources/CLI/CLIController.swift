@@ -193,6 +193,7 @@ private let usage = """
                             --continue <id|Name> (Suchlauf auf bestehender Reihe: Suchweg, Optionen und kleinste
                             Kante aus der Datenbank; ohne --ranges bis zur größten gesicherten Kante)
                             --series (Reihen der Datenbank auflisten)
+                            --gaps <id|Name> (Lücken einer Reihe bis zur größten gesicherten Kante, Format wie --ranges)
                             --backup <Datei.sqlite> (Datenbank im laufenden Betrieb sichern; Ziel darf nicht existieren)
       Add-ons allgemein:    --add-ons on|off  \(AddOnCatalog.helpLine(AddOnCatalog.general))
       Add-ons des Suchwegs: \(AddOnCatalog.helpLine(AddOnCatalog.path))
@@ -453,6 +454,30 @@ private func listSeries(_ options: CLIOptions) -> Int {
     }
 }
 
+/// Listet die Lücken einer Reihe (`--gaps`): Kopfzeile mit Anzahl und offenen Kanten, dann die
+/// Bereiche im Format von `--ranges`, z. B. für `--continue <Reihe> --ranges …`.
+private func listGaps(_ options: CLIOptions, series reference: String) -> Int {
+    do {
+        let url = try StoreLocation.resolve(path: options.storePath)
+        let store = try SQLiteStore(url: url)
+        guard let series = try store.series(reference) else {
+            writeError("Fehler: Reihe \(reference) nicht gefunden (--series listet die Reihen).\n")
+            return 2
+        }
+        let gaps = try store.gaps(series: series)
+        let upper = series.upperEdge.map { $0.formatted(.number) } ?? "–"
+        writeOutput("Datenbank: \(url.path)\nReihe: \(series.id) | \(series.name) | bis \(upper)"
+            + " | Lücken: \(gaps.count.formatted(.number)) (\(series.openEdges.formatted(.number)) Kanten offen)\n")
+        if !gaps.isEmpty {
+            writeOutput(RunProfile.EdgeRangeListFormat().format(gaps.map { .init(start: $0.lowerBound, end: $0.upperBound) }) + "\n")
+        }
+        return 0
+    } catch {
+        writeError("Fehler: \(error.localizedDescription)\n")
+        return 2
+    }
+}
+
 /// Sichert die Ablage in eine neue Datei (`--backup`) und nennt den gesicherten Bestand.
 private func backup(_ options: CLIOptions, to path: String) -> Int {
     do {
@@ -608,6 +633,7 @@ struct CLIController {
             return 2
         }
 
+        if let reference = parsed.gapsSeries { return listGaps(parsed, series: reference) }
         if let backupPath = parsed.backupPath { return backup(parsed, to: backupPath) }
         if parsed.listSeries { return listSeries(parsed) }
         if parsed.checkSeries != nil { return await runCheck(parsed) }

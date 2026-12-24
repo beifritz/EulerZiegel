@@ -1,3 +1,4 @@
+import EulerZiegelCore
 import Foundation
 import Observation
 
@@ -148,6 +149,17 @@ final class StoreViewModel {
         guard let store else { return [] }
         return try await Task.detached(priority: .userInitiated) {
             try store.bricks(series: series).map(BrickRow.init)
+        }.value
+    }
+
+    /// Liest die Lücken einer Reihe außerhalb des Hauptthreads.
+    /// - Parameter series: Reihe der geöffneten Ablage.
+    /// - Returns: Lücken aufsteigend; ohne Ablage eine leere Liste.
+    /// - Throws: Lesefehler der geöffneten Ablage.
+    func gaps(series: SQLiteStore.Series) async throws -> [ClosedRange<EulerZiegelCore.Edge>] {
+        guard let store else { return [] }
+        return try await Task.detached(priority: .userInitiated) {
+            try store.gaps(series: series)
         }.value
     }
 

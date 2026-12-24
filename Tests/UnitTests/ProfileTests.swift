@@ -263,7 +263,11 @@ struct ProfileTests {
         ["--backup"],
         ["--backup", "a.sqlite", "--backup", "b.sqlite"],
         ["--backup", "a.sqlite", "--series"],
-        ["--backup", "a.sqlite", "--check", "1"]
+        ["--backup", "a.sqlite", "--check", "1"],
+        ["--gaps"],
+        ["--gaps", "1", "--series"],
+        ["--gaps", "1", "--continue", "1"],
+        ["--gaps", "1", "--backup", "a.sqlite"]
     ])
     func invalidArguments(arguments: [String]) {
         #expect(throws: ProfileError.self) { try CLIOptions.parse(arguments) }

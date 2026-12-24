@@ -694,13 +694,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         }
         return try rows.map { row in
             let coverage = try ranges(seriesID: row.id).map(\.edges)
-            // Bereiche sind nach Start sortiert; angrenzende Bereiche verschiedener Läufe sind keine Lücke.
-            var gaps = 0
-            var next = row.lowerEdge
-            for range in coverage {
-                if range.lowerBound > next { gaps += 1 }
-                next = range.upperBound + 1
-            }
+            let gaps = Self.gaps(in: coverage, from: row.lowerEdge).count
             let own = CheckGroup(path: row.path, options: row.options)
             // Kanten je Rang: 1 nur selbst bestanden, 2 unabhängig bestanden, 3 abweichend.
             var edges = [0, 0, 0, 0]
@@ -721,6 +715,26 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                           independentEdges: edges[2], mismatchedEdges: edges[3], checkCount: row.checkCount,
                           leastChecks: most == 0 ? 0 : least, mostChecks: most)
         }
+    }
+
+    /// Offene Bereiche einer Reihe zwischen ihrer Untergrenze und ihrer größten gesicherten Kante.
+    /// - Parameter series: Reihe aus `series()`.
+    /// - Returns: Lücken aufsteigend; leer ohne Bereiche oder bei lückenloser Abdeckung.
+    /// - Throws: Lesefehler.
+    func gaps(series: Series) throws -> [ClosedRange<Edge>] {
+        try Self.gaps(in: ranges(seriesID: series.id).map(\.edges), from: series.lowerEdge)
+    }
+
+    /// Lücken vor und zwischen aufsteigend sortierten, überlappungsfreien Bereichen;
+    /// angrenzende Bereiche verschiedener Läufe sind keine Lücke.
+    private static func gaps(in coverage: [ClosedRange<Edge>], from lower: Edge) -> [ClosedRange<Edge>] {
+        var gaps: [ClosedRange<Edge>] = []
+        var next = lower
+        for range in coverage {
+            if range.lowerBound > next { gaps.append(next...(range.lowerBound - 1)) }
+            next = range.upperBound + 1
+        }
+        return gaps
     }
 
     /// Prüfverfahren eines Prüfergebnisses: Suchweg und Optionstext des Prüflaufs.

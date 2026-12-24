@@ -124,6 +124,7 @@ struct StoreSQLiteTests {
         // Lücken vor dem ersten Bereich und zwischen den Bereichen; offen bis zur größten Kante.
         let gapped = try #require(try SQLiteStore(url: url).series(partial.contract.series))
         #expect(gapped.gaps == 2 && gapped.openEdges == 600 - 44 + 1 - 202)
+        #expect(try SQLiteStore(url: url).gaps(series: gapped) == [44...199, 301...499])
 
         let second = try StoredSearch(url: url, configuration: full)
         #expect(second.coverage.ranges == [200...300, 500...600])
@@ -136,6 +137,7 @@ struct StoreSQLiteTests {
         #expect(try reopened.coverage(for: full.contract).missing(in: full.edges).isEmpty)
         let closed = try #require(try reopened.series(full.contract.series))
         #expect(closed.gaps == 0 && closed.openEdges == 0 && closed.edges == upper - 43)
+        #expect(try reopened.gaps(series: closed).isEmpty)
         let expected = try await searchAll(full).bricks.filter(\.isPrimitive)
         let stored = try reopened.bricks(series: full.contract.series)
         #expect(stored == expected)
