@@ -4,6 +4,13 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-24
+
+- [VI] Anwendung 0.32.0 (Build 48), Core 0.20.0 (Build 26) unverändert. Meilenstein M9 Lücken je Reihe zeigen abgeschlossen (Backlog-Punkt erledigt).
+- [VI] Storage: `SQLiteStore.gaps(series:)` liefert die Lücken einer Reihe bis zur größten gesicherten Kante; die Lückenzahl der Reihenliste nutzt dieselbe Berechnung.
+- [VI] CLI: `--gaps <id|Name>` nennt Lücken und offene Kanten einer Reihe und listet die Lücken in einer Zeile im Format von `--ranges`.
+- [VI] GUI: „Reihen“ zeigt unter der Tabelle die Lücken der gewählten Reihe (die ersten 20) mit Zählung; „Kopieren“ übernimmt alle im Format von `--ranges`.
+
 ## [0.31.0] - 2026-12-24
 
 - [VI] Anwendung 0.31.0 (Build 47), Core 0.20.0 (Build 26) unverändert. Meilenstein M8 Datenbank sichern abgeschlossen.
