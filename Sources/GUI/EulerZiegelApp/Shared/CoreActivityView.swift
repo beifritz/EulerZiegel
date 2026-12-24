@@ -22,6 +22,8 @@ struct CoreActivityView: View {
     private var path: EulerCore.Path? { settings?.configuration.path }
     let isRunning: Bool
     var state: EulerCore.RunControl.State? = nil
+    /// Vergebene, noch nicht gelieferte Teilstücke; ersetzt bei angeforderter Pause die Restzeit.
+    var outstandingChunks = 0
     let brickCount: Int
     let tripletCount: Int?
     let filterStatistics: EulerCore.FilterStatistics?
@@ -47,9 +49,15 @@ struct CoreActivityView: View {
                 Text(snapshot?.searchFraction.formatted(.percent.precision(.fractionLength(0))) ?? "–")
                     .reserving(Text(1.0, format: .percent.precision(.fractionLength(0))), alignment: .trailing)
                 if isRunning {
-                    Text(analysis?.remainingText.map { "noch ca. \($0)" } ?? "")
-                        .foregroundStyle(.secondary)
-                        .reserving(Text(verbatim: "noch ca. 88h 88min 88,888s"), alignment: .leading)
+                    Group {
+                        if state == .requested {
+                            Text(outstandingChunks: outstandingChunks).monospacedDigit()
+                        } else {
+                            Text(analysis?.remainingText.map { "noch ca. \($0)" } ?? "")
+                        }
+                    }
+                    .foregroundStyle(.secondary)
+                    .reserving(Text(verbatim: "noch ca. 88h 88min 88,888s"), alignment: .leading)
                 }
             }
             HStack(spacing: 6) {
@@ -500,6 +508,14 @@ private extension View {
     }
 }
 
+extension Text {
+    /// Offene Teilstücke einer angeforderten Pause, z. B. „noch 2 Teilstücke offen“.
+    /// - Parameter count: Vergebene, noch nicht gelieferte Teilstücke (`RunControl.outstandingChunks`).
+    init(outstandingChunks count: Int) {
+        self = count == 1 ? Text("noch 1 Teilstück offen") : Text("noch \(count) Teilstücke offen")
+    }
+}
+
 #if DEBUG
 /// Eigene Einstellungen aller Vorschauen dieser Datei: Balkenschalter „an“, Details und
 /// Laufeinstellungen aufgeklappt – unabhängig von den Einstellungen der App.
@@ -535,6 +551,8 @@ private extension View {
 /// damit aktive Pakete im Snapshot stehen; sonst läuft er bis zum Ende.
 private struct AnalysisPreview: PreviewModifier {
     var running = false
+    var state: EulerCore.RunControl.State? = nil
+    var outstandingChunks = 0
 
     struct Run {
         let configuration: EulerCore.Configuration
@@ -570,7 +588,7 @@ private struct AnalysisPreview: PreviewModifier {
     func body(content: Content, context: Run) -> some View {
         let snapshot = running ? context.half : context.end
         CoreActivityView(snapshot: snapshot, settings: RunSettings(configuration: context.configuration, addOns: .init()),
-                         isRunning: running,
+                         isRunning: running, state: state, outstandingChunks: outstandingChunks,
                          brickCount: running ? context.halfBricks : context.endBricks,
                          tripletCount: nil, filterStatistics: nil,
                          activeCount: running ? snapshot.activeFractions.count : 0)
@@ -580,6 +598,10 @@ private struct AnalysisPreview: PreviewModifier {
             .fixedSize(horizontal: false, vertical: true)
             .defaultAppStorage(previewDefaults)
     }
+}
+
+#Preview("Pause angefordert", traits: .modifier(AnalysisPreview(running: true, state: .requested, outstandingChunks: 3))) {
+    EmptyView()
 }
 
 #Preview("Laufzeitanalyse laufend", traits: .modifier(AnalysisPreview(running: true))) {

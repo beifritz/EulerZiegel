@@ -24,6 +24,8 @@ struct RunTarget {
     }
     /// Zustand der Pausensteuerung; nil ohne laufende Arbeit.
     var state: EulerCore.RunControl.State? { running ? control?.state ?? .ended : nil }
+    /// Vergebene, noch nicht gelieferte Teilstücke, auf die eine angeforderte Pause wartet.
+    var outstandingChunks: Int { control?.outstandingChunks ?? 0 }
 
     private var control: EulerCore.RunControl? {
         if let check = request?.viewModel { return check.control }
@@ -56,7 +58,8 @@ struct RunTarget {
     }
 }
 
-/// Laufsteuerung in der Kopfzeile „Core“; die Laufzeit wird nur während eines Laufs fortgeschrieben.
+/// Laufsteuerung in der Kopfzeile „Core“; Laufzeit und offene Teilstücke werden nur während
+/// eines Laufs fortgeschrieben, weil `RunControl` nicht beobachtbar ist.
 struct RunHeaderControls: View {
     let target: RunTarget
 
@@ -65,7 +68,7 @@ struct RunHeaderControls: View {
         let check = target.request?.viewModel
         TimelineView(.animation(minimumInterval: 0.1, paused: !target.running)) { _ in
             RunControls(
-                checking: check != nil, state: target.state,
+                checking: check != nil, state: target.state, outstandingChunks: target.outstandingChunks,
                 elapsed: check == nil ? (target.running || scan.runSettings != nil ? scan.elapsed : nil)
                     : check?.displayedElapsed,
                 canStart: target.canStart,
@@ -78,6 +81,8 @@ struct RunHeaderControls: View {
 private struct RunControls: View {
     let checking: Bool
     let state: EulerCore.RunControl.State?
+    /// Offene Teilstücke; nur bei angeforderter Pause angezeigt.
+    var outstandingChunks = 0
     let elapsed: Duration?
     let canStart: Bool
     let start: () -> Void
@@ -87,7 +92,11 @@ private struct RunControls: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            if state == .requested { Text("Pause angefordert").foregroundStyle(.secondary) }
+            if state == .requested {
+                Text("Pause angefordert – \(Text(outstandingChunks: outstandingChunks))")
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
             if state == .paused { Text("Pausiert").foregroundStyle(.secondary) }
             if let elapsed {
                 Text(elapsed.formatted(RunDurationFormat.style)).monospacedDigit()
@@ -138,9 +147,11 @@ enum UnsavedResults {
 #Preview("Laufsteuerung") {
     VStack(alignment: .trailing) {
         ForEach([nil, .running, .requested, .paused] as [EulerCore.RunControl.State?], id: \.self) { state in
-            RunControls(checking: false, state: state, elapsed: .seconds(42), canStart: true,
+            RunControls(checking: false, state: state, outstandingChunks: 2, elapsed: .seconds(42), canStart: true,
                         start: {}, pause: {}, resume: {}, stop: {})
         }
+        RunControls(checking: false, state: .requested, outstandingChunks: 1, elapsed: .seconds(42), canStart: true,
+                    start: {}, pause: {}, resume: {}, stop: {})
         RunControls(checking: true, state: nil, elapsed: nil, canStart: true,
                     start: {}, pause: {}, resume: {}, stop: {})
     }

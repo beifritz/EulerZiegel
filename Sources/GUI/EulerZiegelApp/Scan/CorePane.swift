@@ -66,14 +66,18 @@ private struct ScanStatus: View {
                     .disabled(!unsaved)
                     .accessibilityHidden(!unsaved)
             }
-            CoreActivityView(
-                snapshot: viewModel.phaseProgress, settings: viewModel.runSettings,
-                isRunning: viewModel.isScanning,
-                state: viewModel.control?.state,
-                brickCount: viewModel.isScanning ? viewModel.receivedBrickCount : viewModel.brickCount,
-                tripletCount: viewModel.tripletCount, filterStatistics: viewModel.filterStatistics,
-                activeCount: viewModel.activePackageCount, saving: viewModel.saveStatus
-            )
+            // Der Takt liest Zustand und offene Teilstücke der nicht beobachtbaren `RunControl`.
+            TimelineView(.animation(minimumInterval: 0.5, paused: !viewModel.isScanning)) { _ in
+                CoreActivityView(
+                    snapshot: viewModel.phaseProgress, settings: viewModel.runSettings,
+                    isRunning: viewModel.isScanning,
+                    state: viewModel.control?.state,
+                    outstandingChunks: viewModel.control?.outstandingChunks ?? 0,
+                    brickCount: viewModel.isScanning ? viewModel.receivedBrickCount : viewModel.brickCount,
+                    tripletCount: viewModel.tripletCount, filterStatistics: viewModel.filterStatistics,
+                    activeCount: viewModel.activePackageCount, saving: viewModel.saveStatus
+                )
+            }
             if !viewModel.resultDescription.isEmpty {
                 Text(viewModel.resultDescription)
                     .font(.caption)
