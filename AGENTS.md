@@ -21,6 +21,7 @@
   - Codeänderungen bauen und relevante Tests ausführen.
   - Dokumentations- und Git-Änderungen auf Konsistenz prüfen.
 - Keine fachlich unabhängigen Änderungen ohne vorherige Abstimmung vornehmen.
+- Bei jedem Themenwechsel den Stand des alten Themas in `docs/ProjectNotes.md` nachziehen.
 - Abgeschlossene Arbeiten und wichtige Entscheidungen im `CHANGELOG.md` festhalten.
 
 ## Testpflege
@@ -156,20 +157,15 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
 - Diagramm-SVGs unter `docs/diagramme/` sind erzeugt: nie von Hand bearbeiten, bei Konflikten
   neu rendern. Je Klon den Hook aktivieren: `git config core.hooksPath .githooks`.
 
-## Helfer und Aufträge
+## Helfer
 
-- Es arbeitet ein Chat (Planer). Helfer (Subagenten) startet er nur auf Wunsch von [VI],
-  etwa für größere, klar abgegrenzte Aufgaben oder parallele Messungen.
-- Ein Helfer erhält einen Auftrag aus `docs/ProjectNotes.md` (Ziel, Umfang, Vorgehen,
-  Prüfung), arbeitet in einem eigenen git worktree auf dem Branch `task/<name>` mit eigenen
-  `-derivedDataPath`-Ordnern und ändert weder `develop`, Versionen noch `CHANGELOG.md`.
-- Der Helfer meldet Commit, Build- und Testergebnis, offene Punkte und einen Vorschlag für
-  die Changelog-Zeile direkt an den Planer zurück.
-- Der Planer prüft Diff, Build und Tests, übernimmt mit `git merge --no-ff task/<name>`
-  (Betreff `Auftrag <name> übernehmen`), ergänzt den Changelog, vergibt die Version und
-  entfernt Worktree und Branch.
-- `docs/ProjectNotes.md` ist der Stand aller offenen Themen. Der Planer hält sie bei jedem
-  Themenwechsel aktuell, damit [VI] jederzeit zwischen Themen springen kann.
+- Helfer (Subagenten) nur auf Wunsch von [VI] starten, für abgegrenzte Nebenarbeiten
+  wie Messungen, Aufräumen oder Zombie-Tests.
+- Ein Helfer arbeitet in einem eigenen git worktree auf `task/<name>` mit eigenem
+  `-derivedDataPath`, ändert weder `develop`, Versionen noch `CHANGELOG.md` und meldet
+  Commit, Build- und Testergebnis sowie einen Vorschlag für die Changelog-Zeile.
+- Übernahme nach Prüfung mit `git merge --no-ff task/<name>` (Betreff
+  `Auftrag <name> übernehmen`), danach Worktree und Branch entfernen.
 
 ## Commit-Messages
 - Aufbau nach Git-Konvention: Betreffzeile, Leerzeile, optional Rumpf, Leerzeile, Trailer.

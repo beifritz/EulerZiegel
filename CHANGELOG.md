@@ -7,8 +7,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 ## [0.27.3] - 2026-12-24
 
 - [VI] Anwendung 0.27.3 (Build 42), Core 0.20.0 (Build 26) unverändert.
-- [VI] GUI: Bei „Pause angefordert“ zählen Kopfzeile und Core-Anzeige von Scan und Prüfung wie die CLI die offenen Teilstücke herunter („noch 2 Teilstücke offen“), bis „Pausiert“ erscheint; in der Core-Anzeige an Stelle der Restzeit. Erster Auftrag eines Helfers (`task/gui-teilstuecke`).
-- [VI] Arbeitsweise: Ein Chat plant und übernimmt; Helfer (Subagenten) nur auf Wunsch, je Auftrag in eigenem Worktree auf `task/<name>` (`AGENTS.md`, „Helfer und Aufträge“). Der Versuch mit zwei Xcode-Chats scheiterte an der Nachrichtenzustellung zwischen den Sitzungen. Die Projektnotizen bleiben bei jedem Themenwechsel aktuell; erster Auftrag `gui-teilstuecke`.
+- [VI] GUI: Bei „Pause angefordert“ zählen Kopfzeile und Core-Anzeige von Scan und Prüfung wie die CLI die offenen Teilstücke herunter („noch 2 Teilstücke offen“), bis „Pausiert“ erscheint; in der Core-Anzeige an Stelle der Restzeit.
+- [VI] Arbeitsweise: Helfer (Subagenten) nur auf Wunsch für abgegrenzte Nebenarbeiten, je Auftrag in eigenem Worktree auf `task/<name>` (`AGENTS.md`, „Helfer“); Projektnotizen bei jedem Themenwechsel nachziehen.
 ## [0.27.2] - 2026-12-24
 
 - [VI] Anwendung 0.27.2 (Build 41), Core 0.20.0 (Build 26) unverändert.
