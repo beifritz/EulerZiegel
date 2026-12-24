@@ -499,6 +499,14 @@ final class ScanViewModel {
                     try await search(profile, configuration, initialProgress, control, deliver, hold)
                 }
             }
+            // Das Zeitbudget endet wie Stop; bestätigte Pausen zählen nicht.
+            let budget = Task { () -> Bool in
+                guard let limit = profile.run.timeLimit,
+                      await TimeBudget.wait(seconds: limit, control: control) else { return false }
+                worker.cancel()
+                return true
+            }
+            defer { budget.cancel() }
             do {
                 try await withTaskCancellationHandler {
                     try await worker.value
@@ -512,7 +520,10 @@ final class ScanViewModel {
                 self.heldComplete = database == nil
             } catch {
                 guard let self, self.activeRunID == runID else { return }
-                if error is CancellationError {
+                budget.cancel()
+                if error is CancellationError, await budget.value {
+                    self.resultDescription = String(localized: "Zeitbudget erreicht – Ergebnis unvollständig")
+                } else if error is CancellationError {
                     self.resultDescription = "Abgebrochen – Ergebnis unvollständig"
                 } else {
                     self.errorMessage = error.localizedDescription

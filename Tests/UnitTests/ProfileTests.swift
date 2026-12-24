@@ -102,6 +102,34 @@ func progressSetting() throws {
     #expect(throws: ProfileError.self) { try CLIOptions.parse(["--cancellation", "invalid"]) }
 }
 
+@Test("Zeitbudget: Textform, Profilfeld nur wenn gesetzt, CLI auch mit Profil")
+func timeLimitSetting() throws {
+    let format = TimeBudget.Format()
+    for (text, seconds) in [("90m", 5_400), ("1h30m", 5_400), ("8h", 28_800), ("45s", 45), ("120", 120), (" 2h 5s ", 7_205)] {
+        #expect(try format.parseStrategy.parse(text) == seconds)
+    }
+    #expect(format.format(5_400) == "1h30m" && format.format(28_800) == "8h" && format.format(61) == "1m1s")
+    for text in ["", "0", "0m", "abc", "5x", "1h1h", "m", "90m1"] {
+        #expect(throws: ProfileError.self) { try format.parseStrategy.parse(text) }
+    }
+
+    var profile = RunProfile()
+    #expect(!String(decoding: try RunProfileStore.encode(profile), as: UTF8.self).contains("timeLimit"))
+    profile.run.timeLimit = 5_400
+    #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)).run.timeLimit == 5_400)
+    profile.run.timeLimit = 0
+    #expect(throws: ProfileError.self) { try profile.configuration() }
+
+    #expect(try CLIOptions.parse(["--time-limit", "90m"]).profile.run.timeLimit == 5_400)
+    #expect(try CLIOptions.parse([]).profile.run.timeLimit == nil)
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+    defer { try? FileManager.default.removeItem(at: url) }
+    try RunProfileStore.save(RunProfile(), to: url)
+    #expect(try CLIOptions.parse(["--profile", url.path, "--time-limit", "8h"]).profile.run.timeLimit == 28_800)
+    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--time-limit", "1x"]) }
+    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--time-limit", "1h", "--check", "1"]) }
+}
+
 @Test("Unbekannte Felder werden in jedem Block abgelehnt, auch aus früheren Formaten")
 func unknownFields() throws {
     let flat = #"{"name":"Alt","start":1,"end":100,"algorithm":"euclid","mode":"side-pairs"}"#

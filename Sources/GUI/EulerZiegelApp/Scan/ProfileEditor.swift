@@ -43,6 +43,14 @@ struct ProfileEditor: View {
                     }
                 }
                 ParallelismFields(run: $viewModel.profile.run, automaticTuning: $viewModel.automaticTuning)
+                LabeledContent("Zeitbudget") {
+                    TextField("Zeitbudget", value: $viewModel.profile.run.timeLimit, format: TimeBudget.Format(),
+                              prompt: Text("ohne"))
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 160)
+                }
+                .help("Aktive Laufzeit, z. B. 90m, 8h oder 1h30m; danach endet der Scan wie mit Stop. Leer: ohne Budget.")
                 HStack {
                     if let count = viewModel.profile.run.batchCount(size: viewModel.profile.run.rangeSize),
                        viewModel.profile.run.workers > 0 {

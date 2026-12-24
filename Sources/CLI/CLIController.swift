@@ -145,11 +145,12 @@ private func writeSettings(_ options: CLIOptions, effective: EulerCore.Configura
     let edges = profile.run.rangesText
     let minEdge = profile.search.minEdge == 1 ? "" : " | kleinste Kante ab \(profile.search.minEdge.formatted(.number))"
     let tuned = options.tuned ? " (--tune)" : ""
+    let budget = profile.run.timeLimit.map { " | Zeitbudget: \(TimeBudget.Format().format($0))" } ?? ""
     if let effective {
         writeOutput("Lauf: größte Kante \(rangeText(effective.edges)) | Worker: \(effective.workers.formatted(.number))"
-            + " | Paketgröße: \(effective.rangeSize.formatted(.number))\(tuned) | Priorität: \(effective.priority.title)\n")
+            + " | Paketgröße: \(effective.rangeSize.formatted(.number))\(tuned) | Priorität: \(effective.priority.title)\(budget)\n")
     } else {
-        writeOutput("Lauf: größte Kante \(edges)\(minEdge) | Worker: \(profile.run.workers.formatted(.number)) | Paketgröße: \(profile.run.rangeSize.formatted(.number))\(tuned) | Priorität: \(profile.run.priority.title)\n")
+        writeOutput("Lauf: größte Kante \(edges)\(minEdge) | Worker: \(profile.run.workers.formatted(.number)) | Paketgröße: \(profile.run.rangeSize.formatted(.number))\(tuned) | Priorität: \(profile.run.priority.title)\(budget)\n")
     }
     writeOutput("Add-ons: \(onOff(profile.addOns.enabled))\n"
         + "  allgemein: \(AddOnCatalog.summary(AddOnCatalog.general, in: profile.addOns))\n"
@@ -186,6 +187,8 @@ private let usage = """
                             ausdrücklich angegebene Werte haben Vorrang)
                             --priority \(EulerCore.Priority.allCases.map(\.rawValue).joined(separator: "|")) (Vordergrund, Nebenher,
                             Bildschirmschoner; Standard foreground; auch mit --profile)
+                            --time-limit <Dauer> (aktive Laufzeit, z. B. 90m, 8h, 1h30m; danach wie Ctrl-C,
+                            Gesichertes bleibt, Exit-Code 3; auch mit --profile)
       Datenbank:            --store [<Datei.sqlite>] (primitive Ziegel ablegen, nur fehlende Bereiche rechnen;
                             ohne Pfad die zentrale Datenbank ~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite bzw. $\(StoreLocation.environmentKey))
                             --check <id|Name> (Reihe mit dem Suchweg der Suchargumente nachrechnen und vergleichen)
@@ -708,6 +711,13 @@ struct CLIController {
             return []
         }
         let interrupt = InterruptSignals { search.cancel() }
+        // Das Zeitbudget endet wie Ctrl-C; Pausen zählen nicht.
+        let budget = Task { () -> Bool in
+            guard let limit = options.profile.run.timeLimit,
+                  await TimeBudget.wait(seconds: limit, control: signals.control) else { return false }
+            search.cancel()
+            return true
+        }
         let timer = Task {
             guard options.profile.collectsProgress else { return }
             while !Task.isCancelled {
@@ -720,6 +730,8 @@ struct CLIController {
         defer { interrupt.stop() }
 
         let result = await search.result
+        budget.cancel()
+        let budgetReached = await budget.value
         timer.cancel()
         await timer.value
         if options.profile.collectsProgress { await progress.status() }
@@ -727,6 +739,9 @@ struct CLIController {
         case .success(let footer):
             await progress.finish(incomplete: false, footer: footer)
             return 0
+        case .failure(is CancellationError) where budgetReached:
+            await progress.finish(incomplete: true, reason: "Zeitbudget erreicht")
+            return 3
         case .failure(is CancellationError):
             await progress.finish(incomplete: true)
             return 130

@@ -52,6 +52,7 @@ enum ZshCompletion {
             "--range-size[Paketgröße]:Zahl:",
             "--priority[Task-Priorität]:Priorität:((\(priorities)))",
             "--tune[Worker und Paketgröße vorschlagen]",
+            "--time-limit[Zeitbudget der aktiven Laufzeit, z. B. 90m]:Dauer:",
             "--store[Datenbank verwenden, ohne Pfad die zentrale]::Datenbank:_files -g '*.sqlite'",
             "--check[Reihe nachrechnen und vergleichen]:Reihe (id oder Name):",
             "--continue[Suchlauf auf bestehender Reihe]:Reihe (id oder Name):",

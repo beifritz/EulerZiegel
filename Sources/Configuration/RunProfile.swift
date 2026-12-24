@@ -118,18 +118,21 @@ struct RunProfile: Codable, Equatable, Sendable {
         var rangeSize = EulerCore.Configuration.defaultRangeSize
         /// Task-Priorität: Vordergrund (Standard), Nebenher oder Bildschirmschoner.
         var priority: EulerCore.Priority = .foreground
+        /// Zeitbudget in Sekunden aktiver Laufzeit; nil ohne Budget. Ändert den Suchvertrag nicht.
+        var timeLimit: Int?
 
         init(ranges: [EdgeRange] = [EdgeRange(start: 1, end: 1_000)],
              workers: Int = EulerCore.Configuration.defaultWorkers, rangeSize: Int = EulerCore.Configuration.defaultRangeSize,
-             priority: EulerCore.Priority = .foreground) {
+             priority: EulerCore.Priority = .foreground, timeLimit: Int? = nil) {
             self.ranges = ranges
             self.workers = workers
             self.rangeSize = rangeSize
             self.priority = priority
+            self.timeLimit = timeLimit
         }
 
         /// `minEdge` steht nur noch in früheren Profilen hier; `RunProfile` übernimmt es nach `search`.
-        enum CodingKeys: String, CodingKey, CaseIterable { case ranges, minEdge, workers, rangeSize, priority }
+        enum CodingKeys: String, CodingKey, CaseIterable { case ranges, minEdge, workers, rangeSize, priority, timeLimit }
 
         /// Liest den Block; `ranges` ist Pflicht.
         /// - Parameter decoder: Decoder des Blocks `run`.
@@ -142,9 +145,10 @@ struct RunProfile: Codable, Equatable, Sendable {
             workers = try values.contains(.workers) ? values.decode(Int.self, forKey: .workers) : EulerCore.Configuration.defaultWorkers
             rangeSize = try values.contains(.rangeSize) ? values.decode(Int.self, forKey: .rangeSize) : EulerCore.Configuration.defaultRangeSize
             priority = try values.contains(.priority) ? values.decode(EulerCore.Priority.self, forKey: .priority) : .foreground
+            timeLimit = try values.contains(.timeLimit) ? values.decode(Int.self, forKey: .timeLimit) : nil
         }
 
-        /// Schreibt `priority` nur abweichend von `foreground`.
+        /// Schreibt `priority` nur abweichend von `foreground`, `timeLimit` nur, wenn gesetzt.
         /// - Parameter encoder: Encoder des Blocks `run`.
         /// - Throws: EncodingError.
         func encode(to encoder: any Encoder) throws {
@@ -153,6 +157,7 @@ struct RunProfile: Codable, Equatable, Sendable {
             try values.encode(workers, forKey: .workers)
             try values.encode(rangeSize, forKey: .rangeSize)
             if priority != .foreground { try values.encode(priority, forKey: .priority) }
+            try values.encodeIfPresent(timeLimit, forKey: .timeLimit)
         }
 
         /// Umschließender Bereich größter Kanten für Anzeigen und Testmodelle.
@@ -297,6 +302,9 @@ struct RunProfile: Codable, Equatable, Sendable {
     func configuration() throws -> EulerCore.Configuration {
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw ProfileError(message: "Bitte einen Profilnamen angeben.")
+        }
+        if let limit = run.timeLimit, limit <= 0 {
+            throw ProfileError(message: "Das Zeitbudget muss positiv sein (run.timeLimit in Sekunden).")
         }
         do {
             try coreAddOns().validate()

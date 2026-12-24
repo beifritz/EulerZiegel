@@ -61,6 +61,7 @@ struct CLIOptions {
         var pathGiven = false
         // Ausführungsparameter: gilt auch zusammen mit --profile.
         var priorityOverride: EulerCore.Priority?
+        var timeLimitOverride: Int?
         var modeGiven = false
         // Einzelne Add-ons aus dem Katalog; werden nach dem Laden eines Profils angewandt.
         var addOnOverrides: [(inout RunProfile.AddOns) -> Void] = []
@@ -122,6 +123,8 @@ struct CLIOptions {
                 }
                 continueSeries = value
                 usesStore = true
+            case "--time-limit":
+                timeLimitOverride = try TimeBudget.Format().parseStrategy.parse(value)
             case "--gaps":
                 guard gapsSeries == nil, !value.isEmpty else {
                     throw ProfileError(message: "Genau eine Reihe für --gaps angeben (id oder Name).")
@@ -223,6 +226,7 @@ struct CLIOptions {
         }
         if let addOnsOverride { profile.addOns.enabled = addOnsOverride }
         if let priorityOverride { profile.run.priority = priorityOverride }
+        if let timeLimitOverride { profile.run.timeLimit = timeLimitOverride }
         for override in addOnOverrides { override(&profile.addOns) }
         // Mit --continue steht der Suchweg erst nach dem Lesen der Reihe fest; Vorschlag dort.
         if tune, continueSeries == nil {
@@ -245,6 +249,9 @@ struct CLIOptions {
         }
         guard gapsSeries == nil || (checkSeries == nil && !listSeries && continueSeries == nil) else {
             throw ProfileError(message: "--gaps nur zusammen mit --store angeben, nicht mit --check, --series oder --continue.")
+        }
+        guard timeLimitOverride == nil || (checkSeries == nil && !listSeries && gapsSeries == nil && backupPath == nil) else {
+            throw ProfileError(message: "--time-limit gilt nur für Suchläufe, nicht mit --check, --series, --gaps oder --backup.")
         }
         guard !recheck || checkSeries != nil else {
             throw ProfileError(message: "--recheck nur zusammen mit --check angeben.")

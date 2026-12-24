@@ -1,5 +1,6 @@
 import Foundation
 import SQLite3
+import Synchronization
 import Testing
 @testable import EulerZiegelCore
 
@@ -274,6 +275,40 @@ struct StoreSQLiteTests {
         #expect(throws: SQLiteStore.BackupError.self) { try store.backup(to: url) }
         try store.backup(to: copy, replacing: true)
         #expect(try SQLiteStore(url: copy).runs().count == 2)
+    }
+
+    @Test("Zeitbudget beendet den Lauf wie Stop; die Fortsetzung rechnet den Rest")
+    func timeBudget() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let configuration = try EulerCore.Configuration(from: 1, to: 5_000, rangeSize: 100)
+        let stored = try StoredSearch(url: url, configuration: configuration)
+        let delivered = Mutex(0)
+        let search = Task {
+            try await stored.run(profileName: "Budget", addOns: .init()) { _ in
+                delivered.withLock { $0 += 1 }
+                try await Task.sleep(for: .milliseconds(200))
+            }
+        }
+        // Erst nach den ersten Batches messen, damit eine ausgelastete Testmaschine nichts verfälscht.
+        while delivered.withLock({ $0 }) < 2 { try await Task.sleep(for: .milliseconds(10)) }
+        // Verdrahtung wie in CLI und GUI: Nach Ablauf wird der Lauf abgebrochen.
+        #expect(await TimeBudget.wait(seconds: 1, control: nil))
+        search.cancel()
+        await #expect(throws: CancellationError.self) { try await search.value }
+
+        let reopened = try SQLiteStore(url: url)
+        #expect(try reopened.runs().map(\.status) == [.cancelled])
+        let rest = try StoredSearch(url: url, configuration: configuration)
+        #expect(!rest.missing.isEmpty && rest.missing != [1...5_000])
+        let run = try await rest.run(profileName: "Rest", addOns: .init()) { _ in }
+        #expect(run?.status == .finished)
+        #expect(try StoredSearch(url: url, configuration: configuration).remaining == nil)
+
+        // Ein abgebrochener Wächter meldet kein erreichtes Budget.
+        let watcher = Task { await TimeBudget.wait(seconds: 60, control: nil) }
+        watcher.cancel()
+        #expect(await watcher.value == false)
     }
 
     @Test("Widersprüchliche oder fremde Datenbanken werden abgelehnt", arguments: [
