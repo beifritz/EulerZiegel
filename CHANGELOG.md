@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-24
+
+- [VI] Anwendung 0.28.0 (Build 43), Core 0.20.0 (Build 26) unverändert. Release nach `main` mit Tag `v0.28.0`; umfasst 0.22.0 bis 0.28.0 mit den Meilensteinen M4, M5 und M6.
 - [VI] Release-Ablauf: Beim Merge nach `main` entsteht vom getaggten Stand ein Archiv mit GUI und CLI unter `build/EulerZiegel-x.y.z-n/` (`AGENTS.md`, Schritt 7); das alte Probe-Archiv 0.7.0 ist entfernt.
 - [VI] Testpflege vor dem Release: `progressPath` in Scan- und Prüfmodell entfernt (nur aus einem Test gelesen); `Brick.multiples(upTo:)` bleibt als dokumentierte Core-API. Keine Tests ohne Prüfung, keine deaktivierten Fälle; gleichnamige Testfunktionen prüfen verschiedene Einstiege.
 - [VI] CLI/GUI: Die Reihenliste (`--series`, Tabelle „Reihen“) zeigt die abgedeckten Kanten mit ihrem Anteil an der Kantengrenze, die Zahl der Lücken bis zur größten Kante und die dort offenen Kanten (`SQLiteStore.Series.gaps`, `openEdges`).
