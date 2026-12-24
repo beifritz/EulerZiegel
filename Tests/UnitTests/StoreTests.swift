@@ -218,6 +218,36 @@ struct StoreSQLiteTests {
         #expect(try StoredSearch(url: url, configuration: EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 100)).missing.count >= 1)
     }
 
+    @Test("Gleichzeitige Läufe derselben Reihe rechnen getrennte Bereiche; Abbruch gibt frei")
+    func concurrentRunsReserveRanges() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let first = try StoredSearch(url: url, configuration: EulerCore.Configuration(from: 1, to: 600, rangeSize: 100))
+        var inner: [ClosedRange<Edge>] = []
+        var started = false
+        try await first.run(profileName: "erstes Fenster", addOns: .init()) { _ in
+            guard !started else { return }
+            started = true
+            // Während das erste Fenster rechnet, setzt ein zweites dieselbe Reihe bis 1.000 fort.
+            let second = try StoredSearch(url: url, configuration: EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 100))
+            #expect(second.missing == [601...1_000])
+            let run = try await second.run(profileName: "zweites Fenster", addOns: .init()) { inner.append($0.edges) }
+            #expect(run?.status == .finished)
+        }
+        #expect(inner.min { $0.lowerBound < $1.lowerBound }?.lowerBound == 601)
+        let full = try EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 100)
+        #expect(try StoredSearch(url: url, configuration: full).remaining == nil)
+
+        // Ein abgebrochener Lauf gibt seine nicht gesicherten Bereiche wieder frei.
+        let other = try EulerCore.Configuration(from: 1, to: 500, algorithm: .euclid, rangeSize: 100)
+        await #expect(throws: CancellationError.self) {
+            try await StoredSearch(url: url, configuration: other).run(profileName: "Abbruch", addOns: .init()) { _ in
+                throw CancellationError()
+            }
+        }
+        #expect(try StoredSearch(url: url, configuration: other).missing.reduce(0) { $0 + $1.count } >= 400)
+    }
+
     @Test("Widersprüchliche oder fremde Datenbanken werden abgelehnt", arguments: [
         "INSERT INTO ranges (series_id, start_edge, end_edge, run_id) SELECT series_id, 150, 160, id FROM runs",
         "UPDATE ranges SET end_edge = 200",

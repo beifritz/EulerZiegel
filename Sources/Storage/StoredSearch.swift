@@ -1,5 +1,6 @@
 import EulerZiegelCore
 import Foundation
+import Synchronization
 
 /// Gemeinsamer Ablauf einer Suche mit Ergebnisablage für CLI und GUI.
 ///
@@ -35,7 +36,8 @@ struct StoredSearch {
         self.store = store
         self.configuration = configuration
         coverage = try store.coverage(for: configuration.contract)
-        remaining = try configuration.remaining(after: coverage)
+        let open = try configuration.remaining(after: coverage)
+        remaining = try open.flatMap { try SearchReservations.shared.excludingOthers(from: $0, store: store.url) }
     }
 
     /// Fehlende Bereiche vor dem Lauf.
@@ -59,7 +61,13 @@ struct StoredSearch {
              saving: SavePolicy = .init(), saved: @escaping @Sendable ([ClosedRange<Edge>]) -> Void = { _ in },
              pauseSaved: @escaping @Sendable () -> Void = {},
              computed: (EulerCore.Batch) async throws -> Void) async throws -> SearchRun? {
-        guard let remaining else { return nil }
+        // Reserviert die Bereiche atomar gegen gleichzeitige Suchläufe dieses Prozesses; was ein
+        // anderer Lauf inzwischen reserviert hat, entfällt hier.
+        guard let planned = remaining,
+              let (reservation, remaining) = try SearchReservations.shared.reserve(planned, store: store.url) else {
+            return nil
+        }
+        defer { SearchReservations.shared.release(reservation) }
         let run = SearchRun(profileName: profileName, contract: remaining.contract,
                                  execution: .init(configuration: remaining, addOns: addOns))
         try store.begin(run)
@@ -99,5 +107,77 @@ struct StoredSearch {
             }
         }
         return groups
+    }
+}
+
+/// Bereiche laufender Suchläufe dieses Prozesses je Datenbankdatei und Reihe.
+///
+/// Zwei Fenster, die dieselbe Reihe gleichzeitig fortsetzen, rechnen so keine Bereiche doppelt:
+/// Jeder Lauf reserviert beim Start seine fehlenden Bereiche, ohne die bereits reservierten,
+/// und gibt sie am Ende frei. Was ein abgebrochener Lauf nicht mehr gesichert hat, bleibt eine
+/// Lücke für den nächsten Lauf. Die Reservierung gilt nur im Prozess; CLI und GUI zugleich
+/// schützt sie nicht (später andocken: Reservierungstabelle im Schema).
+final class SearchReservations: Sendable {
+    static let shared = SearchReservations()
+
+    fileprivate struct Key: Hashable {
+        let store: String
+        let series: String
+    }
+
+    /// Kennung einer Reservierung für `release`.
+    struct Token: Sendable {
+        fileprivate let key: Key
+        fileprivate let id: UUID
+    }
+
+    private let state = Mutex<[Key: [UUID: [ClosedRange<Edge>]]]>([:])
+
+    private static func key(_ configuration: EulerCore.Configuration, store: URL) -> Key {
+        Key(store: store.standardizedFileURL.resolvingSymlinksInPath().path, series: configuration.contract.series)
+    }
+
+    /// Entfernt die von anderen Läufen reservierten Bereiche aus der Auswahl.
+    /// - Returns: Konfiguration der übrigen Bereiche; nil, wenn alles reserviert ist.
+    func excludingOthers(from configuration: EulerCore.Configuration, store: URL) throws -> EulerCore.Configuration? {
+        let key = Self.key(configuration, store: store)
+        return try state.withLock { try Self.excluding($0[key, default: [:]].values.flatMap { $0 }, from: configuration) }
+    }
+
+    /// Reserviert die nicht anderweitig reservierten Bereiche der Auswahl.
+    /// - Returns: Reservierung und Konfiguration der reservierten Bereiche; nil, wenn nichts übrig ist.
+    func reserve(_ configuration: EulerCore.Configuration, store: URL) throws
+        -> (Token, EulerCore.Configuration)? {
+        let key = Self.key(configuration, store: store)
+        return try state.withLock { reservations in
+            let others = reservations[key, default: [:]].values.flatMap { $0 }
+            guard let free = try Self.excluding(others, from: configuration) else { return nil }
+            let token = Token(key: key, id: UUID())
+            reservations[key, default: [:]][token.id] = free.selection
+            return (token, free)
+        }
+    }
+
+    /// Gibt eine Reservierung frei.
+    func release(_ token: Token) {
+        state.withLock { reservations in
+            reservations[token.key]?[token.id] = nil
+            if reservations[token.key]?.isEmpty == true { reservations[token.key] = nil }
+        }
+    }
+
+    /// Auswahl ohne die reservierten Bereiche; überlappende Reservierungen werden zuvor auf die
+    /// Auswahl beschnitten, damit sie eine überlappungsfreie Abdeckung bilden.
+    private static func excluding(_ reserved: [ClosedRange<Edge>],
+                                  from configuration: EulerCore.Configuration) throws -> EulerCore.Configuration? {
+        let pieces = configuration.selection.flatMap { wanted in
+            reserved.compactMap { range -> ClosedRange<Edge>? in
+                let lower = Swift.max(wanted.lowerBound, range.lowerBound)
+                let upper = Swift.min(wanted.upperBound, range.upperBound)
+                return lower <= upper ? lower...upper : nil
+            }
+        }
+        guard !pieces.isEmpty else { return configuration }
+        return try configuration.remaining(after: EulerCore.Coverage(pieces))
     }
 }
