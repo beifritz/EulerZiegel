@@ -14,6 +14,8 @@ struct CLIOptions {
     var checkSeries: String? = nil
     /// Nur die Reihen der Ablage auflisten (`--series`).
     var listSeries = false
+    /// Nur die Ablage in diese Datei sichern (`--backup <Datei>`).
+    var backupPath: String? = nil
     /// Suchlauf auf einer bestehenden Reihe (`--continue <id|Name>`); Grundprofil aus der Datenbank.
     var continueSeries: String? = nil
     /// Mit `--check` auch bereits bestandene Bereiche erneut prüfen (`--recheck`), z. B. für Wiederholungsmessungen.
@@ -44,6 +46,7 @@ struct CLIOptions {
         var storePath: String?
         var checkSeries: String?
         var listSeries = false
+        var backupPath: String?
         var recheck = false
         var hasExplicitRange = false
         var tune = false
@@ -115,6 +118,12 @@ struct CLIOptions {
                     throw ProfileError(message: "Genau eine Reihe für --continue angeben (id oder Name).")
                 }
                 continueSeries = value
+                usesStore = true
+            case "--backup":
+                guard backupPath == nil, !value.isEmpty else {
+                    throw ProfileError(message: "Genau eine Sicherungsdatei für --backup angeben.")
+                }
+                backupPath = value
                 usesStore = true
             case "--check":
                 guard checkSeries == nil, !value.isEmpty else {
@@ -222,11 +231,14 @@ struct CLIOptions {
         guard checkSeries == nil || !listSeries else {
             throw ProfileError(message: "--check und --series nicht zusammen angeben.")
         }
+        guard backupPath == nil || (checkSeries == nil && !listSeries && continueSeries == nil) else {
+            throw ProfileError(message: "--backup nur zusammen mit --store angeben, nicht mit --check, --series oder --continue.")
+        }
         guard !recheck || checkSeries != nil else {
             throw ProfileError(message: "--recheck nur zusammen mit --check angeben.")
         }
         return CLIOptions(profile: profile, configuration: configuration, showAll: showAll, usesStore: usesStore,
-                          storePath: storePath, checkSeries: checkSeries, listSeries: listSeries,
+                          storePath: storePath, checkSeries: checkSeries, listSeries: listSeries, backupPath: backupPath,
                           continueSeries: continueSeries, recheck: recheck,
                           hasExplicitRange: hasExplicitRange, tuned: tune,
                           workersGiven: workersGiven, rangeSizeGiven: rangeSizeGiven)

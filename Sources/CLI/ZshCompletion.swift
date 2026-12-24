@@ -57,6 +57,7 @@ enum ZshCompletion {
             "--continue[Suchlauf auf bestehender Reihe]:Reihe (id oder Name):",
             "--recheck[Mit --check auch bestandene Bereiche prüfen]",
             "--series[Reihen der Datenbank auflisten]",
+            "--backup[Datenbank sichern]:Sicherungsdatei:_files -g '*.sqlite'",
             "--all[Alle Ziegel ausgeben]",
             "--add-ons[Alle Add-ons an oder aus]:an/aus:(on off)",
         ]

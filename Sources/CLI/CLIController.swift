@@ -193,6 +193,7 @@ private let usage = """
                             --continue <id|Name> (Suchlauf auf bestehender Reihe: Suchweg, Optionen und kleinste
                             Kante aus der Datenbank; ohne --ranges bis zur größten gesicherten Kante)
                             --series (Reihen der Datenbank auflisten)
+                            --backup <Datei.sqlite> (Datenbank im laufenden Betrieb sichern; Ziel darf nicht existieren)
       Add-ons allgemein:    --add-ons on|off  \(AddOnCatalog.helpLine(AddOnCatalog.general))
       Add-ons des Suchwegs: \(AddOnCatalog.helpLine(AddOnCatalog.path))
       Ausgabe:              --all  --help  --version  --capabilities (Fähigkeiten je Suchweg)
@@ -452,6 +453,22 @@ private func listSeries(_ options: CLIOptions) -> Int {
     }
 }
 
+/// Sichert die Ablage in eine neue Datei (`--backup`) und nennt den gesicherten Bestand.
+private func backup(_ options: CLIOptions, to path: String) -> Int {
+    do {
+        let url = try StoreLocation.resolve(path: options.storePath)
+        let destination = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
+        try SQLiteStore(url: url).backup(to: destination)
+        let copy = try SQLiteStore(url: destination)
+        writeOutput("Datenbank: \(url.path)\nGesichert nach: \(destination.path) | Reihen: \(try copy.series().count.formatted(.number))"
+            + " | Läufe: \(try copy.runs().count.formatted(.number)) | Ziegel: \(try copy.brickCount().formatted(.number))\n")
+        return 0
+    } catch {
+        writeError("Fehler: \(error.localizedDescription)\n")
+        return 2
+    }
+}
+
 /// Zählt Prüfergebnisse und meldet Abweichungen sofort.
 private actor CheckTally {
     private(set) var matched = 0
@@ -591,6 +608,7 @@ struct CLIController {
             return 2
         }
 
+        if let backupPath = parsed.backupPath { return backup(parsed, to: backupPath) }
         if parsed.listSeries { return listSeries(parsed) }
         if parsed.checkSeries != nil { return await runCheck(parsed) }
         if let reference = parsed.continueSeries {

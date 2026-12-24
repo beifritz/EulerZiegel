@@ -102,6 +102,26 @@ final class StoreViewModel {
         }
     }
 
+    /// Ob gerade eine Sicherung läuft.
+    private(set) var isBackingUp = false
+
+    /// Sichert die geöffnete Ablage außerhalb des Hauptthreads, auch während ein Lauf schreibt.
+    /// - Parameter url: Zieldatei; eine vorhandene Datei wird ersetzt (der Sichern-Dialog hat gefragt).
+    /// - Throws: Sicherungs- oder Dateifehler; der Fehler steht auch für den gemeinsamen Dialog bereit.
+    func backup(to url: URL) async throws {
+        guard let store, !isBackingUp else { return }
+        isBackingUp = true
+        defer { isBackingUp = false }
+        do {
+            try await Task.detached(priority: .userInitiated) {
+                try store.backup(to: url, replacing: true)
+            }.value
+        } catch {
+            errorMessage = error.localizedDescription
+            throw error
+        }
+    }
+
     /// Gibt die Ablage und alle aus ihr geladenen Daten nach Abschluss laufender Zugriffe frei.
     func close() {
         guard !isSaving, !isLoading else { return }

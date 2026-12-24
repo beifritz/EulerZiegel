@@ -157,6 +157,80 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         sqlite3_close(db)
     }
 
+    // MARK: Sicherung
+
+    /// Sichert die Datenbank im laufenden Betrieb in eine eigenständige Datei.
+    ///
+    /// Nutzt die Online-Sicherung von SQLite in einem Schritt: Die Kopie zeigt einen
+    /// Stand zwischen zwei Transaktionen, auch wenn andere Verbindungen gerade schreiben.
+    /// Sie wird zuerst neben dem Ziel angelegt, mit `integrity_check` geprüft, ohne WAL
+    /// abgeschlossen und erst dann an den Zielort verschoben. Laufende Suchläufe erscheinen in der
+    /// Kopie als unerwartet beendet und lassen sich dort fortsetzen.
+    /// - Parameters:
+    ///   - destination: Zieldatei; ihr Ordner muss existieren.
+    ///   - replacing: Ob eine vorhandene Zieldatei ersetzt wird, z. B. nach Bestätigung im Sichern-Dialog.
+    /// - Throws: `BackupError`, wenn das Ziel die Datenbank selbst ist, schon existiert oder die
+    ///   Sicherung bzw. ihre Prüfung scheitert; Dateifehler beim Verschieben.
+    func backup(to destination: URL, replacing: Bool = false) throws {
+        func canonical(_ url: URL) -> String { url.standardizedFileURL.resolvingSymlinksInPath().path }
+        guard canonical(destination) != canonical(url) else {
+            throw BackupError(message: "Sicherung nicht in die geöffnete Datenbank selbst schreiben.")
+        }
+        let files = FileManager.default
+        guard replacing || !files.fileExists(atPath: destination.path) else {
+            throw BackupError(message: "Sicherungsdatei \(destination.path) existiert bereits.")
+        }
+        let temporary = destination.deletingLastPathComponent()
+            .appendingPathComponent(".\(destination.lastPathComponent)-\(UUID().uuidString).sqlite")
+        defer {
+            for suffix in ["", "-wal", "-shm"] { try? files.removeItem(atPath: temporary.path + suffix) }
+        }
+        var target: OpaquePointer?
+        guard sqlite3_open_v2(temporary.path, &target, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, nil) == SQLITE_OK,
+              let target else {
+            let message = target.map { String(cString: sqlite3_errmsg($0)) } ?? "unbekannt"
+            sqlite3_close(target)
+            throw BackupError(message: "Sicherungsdatei nicht anzulegen: \(message)")
+        }
+        func fail(_ what: String) -> any Error {
+            BackupError(message: "Sicherung \(what): \(String(cString: sqlite3_errmsg(target)))")
+        }
+        do {
+            defer { sqlite3_close(target) }
+            try connectionLock.withLock {
+                guard let backup = sqlite3_backup_init(target, "main", db, "main") else { throw fail("nicht zu beginnen") }
+                let code = sqlite3_backup_step(backup, -1)
+                sqlite3_backup_finish(backup)
+                guard code == SQLITE_DONE else { throw fail("abgebrochen") }
+            }
+            // Eigenständige Datei ohne WAL-Begleitdateien; die Ablage stellt beim Öffnen wieder auf WAL.
+            guard sqlite3_exec(target, "PRAGMA journal_mode = DELETE", nil, nil, nil) == SQLITE_OK else {
+                throw fail("nicht abzuschließen")
+            }
+            var statement: OpaquePointer?
+            guard sqlite3_prepare_v2(target, "PRAGMA integrity_check", -1, &statement, nil) == SQLITE_OK else {
+                throw fail("nicht zu prüfen")
+            }
+            defer { sqlite3_finalize(statement) }
+            let result = sqlite3_step(statement) == SQLITE_ROW
+                ? sqlite3_column_text(statement, 0).map { String(cString: $0) } : nil
+            guard result == "ok" else { throw fail("fehlerhaft (\(result ?? "keine Antwort"))") }
+        }
+        if files.fileExists(atPath: destination.path) {
+            // Begleitdateien einer ersetzten Datenbank gehörten nicht zur Sicherung.
+            for suffix in ["-wal", "-shm"] { try? files.removeItem(atPath: destination.path + suffix) }
+            _ = try files.replaceItemAt(destination, withItemAt: temporary)
+        } else {
+            try files.moveItem(at: temporary, to: destination)
+        }
+    }
+
+    /// Fehler beim Sichern mit Grund, z. B. vorhandene Zieldatei oder gescheiterte Prüfung der Kopie.
+    struct BackupError: LocalizedError {
+        let message: String
+        var errorDescription: String? { message }
+    }
+
     // MARK: Schema und Prüfung
 
     /// Legt das Schema in einer leeren Datei an oder prüft Kennung und Version einer vorhandenen.

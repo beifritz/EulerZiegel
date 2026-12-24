@@ -248,6 +248,32 @@ struct StoreSQLiteTests {
         #expect(try StoredSearch(url: url, configuration: other).missing.reduce(0) { $0 + $1.count } >= 400)
     }
 
+    @Test("Sicherung während eines offenen Laufs: eigenständige, gleiche Datei; Ziel wird nur auf Wunsch ersetzt")
+    func backup() async throws {
+        let url = temporaryStoreURL()
+        let copy = temporaryStoreURL()
+        defer { removeStore(url); removeStore(copy) }
+        let configuration = try EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 100)
+        try await StoredSearch(url: url, configuration: configuration).run(profileName: "Bestand", addOns: .init()) { _ in }
+        let store = try SQLiteStore(url: url)
+        let open = SearchRun(profileName: "offen", contract: configuration.contract,
+                             execution: .init(configuration: configuration, addOns: .init()))
+        try store.begin(open)
+
+        try store.backup(to: copy)
+        #expect(!FileManager.default.fileExists(atPath: copy.path + "-wal"))
+        #expect(try storedInt(copy, "SELECT COUNT(*) FROM pragma_integrity_check WHERE integrity_check = 'ok'") == 1)
+        #expect(try storedBricks(copy) == storedBricks(url))
+        let restored = try SQLiteStore(url: copy)
+        #expect(try restored.series().map(\.name) == store.series().map(\.name))
+        #expect(try restored.runs().map(\.id) == store.runs().map(\.id))
+
+        #expect(throws: SQLiteStore.BackupError.self) { try store.backup(to: copy) }
+        #expect(throws: SQLiteStore.BackupError.self) { try store.backup(to: url) }
+        try store.backup(to: copy, replacing: true)
+        #expect(try SQLiteStore(url: copy).runs().count == 2)
+    }
+
     @Test("Widersprüchliche oder fremde Datenbanken werden abgelehnt", arguments: [
         "INSERT INTO ranges (series_id, start_edge, end_edge, run_id) SELECT series_id, 150, 160, id FROM runs",
         "UPDATE ranges SET end_edge = 200",

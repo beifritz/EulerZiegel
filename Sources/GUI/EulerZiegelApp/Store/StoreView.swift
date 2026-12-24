@@ -28,7 +28,7 @@ struct StoreView<Content: View>: View {
 /// Dialoge zum Öffnen und Anlegen einer Ablage für Seitenleiste und Menü „Ablage“.
 @MainActor
 enum StorePanels {
-    private static let databaseType = UTType(filenameExtension: "sqlite") ?? .database
+    fileprivate static let databaseType = UTType(filenameExtension: "sqlite") ?? .database
 
     /// Fragt nach einer vorhandenen Datenbank und öffnet sie.
     static func open(_ viewModel: StoreViewModel) {
@@ -54,6 +54,27 @@ enum StorePanels {
         Task {
             // Der gemeinsame Fehlerdialog zeigt auch Fehler beim Anlegen.
             try? await viewModel.create(url: url)
+        }
+    }
+}
+
+extension StorePanels {
+    /// Fragt nach dem Ziel einer Sicherung der geöffneten Datenbank und meldet das Ergebnis.
+    static func backup(_ viewModel: StoreViewModel) {
+        guard let source = viewModel.storeURL else { return }
+        let panel = NSSavePanel()
+        panel.title = String(localized: "Datenbank sichern")
+        let date = Date.now.formatted(.iso8601.year().month().day())
+        panel.nameFieldStringValue = "\(source.deletingPathExtension().lastPathComponent)-\(date).sqlite"
+        panel.allowedContentTypes = [databaseType]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        Task {
+            // Fehler zeigt der gemeinsame Dialog.
+            guard (try? await viewModel.backup(to: url)) != nil else { return }
+            let alert = NSAlert()
+            alert.messageText = String(localized: "Datenbank gesichert")
+            alert.informativeText = url.path
+            alert.runModal()
         }
     }
 }

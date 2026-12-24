@@ -159,6 +159,8 @@ struct AppCommands: Commands {
                     .disabled(storage?.recentStoreURLs.isEmpty != false)
             }
             .disabled(blocked || storage?.recentStoreURLs.isEmpty != false)
+            Button("Datenbank sichern…") { storage.map(StorePanels.backup) }
+                .disabled(storage?.store == nil || storage?.isLoading == true || storage?.isBackingUp == true)
             Button("Datenbank schließen") { storage?.close() }
                 .disabled(blocked || storage?.store == nil)
         }
