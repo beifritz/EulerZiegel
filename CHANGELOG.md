@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] CLI/GUI: Die Reihenliste (`--series`, Tabelle „Reihen“) zeigt die abgedeckten Kanten mit ihrem Anteil an der Kantengrenze, die Zahl der Lücken bis zur größten Kante und die dort offenen Kanten (`SQLiteStore.Series.gaps`, `openEdges`).
 ## [0.27.3] - 2026-12-24
 
 - [VI] Anwendung 0.27.3 (Build 42), Core 0.20.0 (Build 26) unverändert.

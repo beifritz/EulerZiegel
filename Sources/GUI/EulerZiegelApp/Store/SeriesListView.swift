@@ -1,4 +1,5 @@
 import SwiftUI
+import EulerZiegelCore
 
 /// Zeigt die Abdeckung und den Prüfstand der Reihen einer gewählten SQLite-Ablage.
 ///
@@ -28,10 +29,19 @@ struct SeriesListView: View {
                                 Text("–")
                             }
                         }
+                        TableColumn("Abgedeckt") { row in
+                            Text(row.edges, format: .number)
+                                .help(Text("\(row.maximumEdgeShare, format: .percent.precision(.significantDigits(1...2))) der Kantengrenze \(EulerCore.maximumEdge, format: .number)"))
+                        }
+                        TableColumn("Lücken") { Text($0.gaps, format: .number) }
+                        TableColumn("Offen") { Text($0.openEdges, format: .number) }
                         TableColumn("Ziegel") { Text($0.bricks, format: .number) }
-                        TableColumn("Nur selbst") { Text($0.selfCheckedEdges, format: .number) }
-                        TableColumn("Unabhängig") { Text($0.independentEdges, format: .number) }
-                        TableColumn("Abweichend") { Text($0.mismatchedEdges, format: .number) }
+                        // Prüfstand; `Group`, weil eine Tabelle ohne Gruppen höchstens zehn Spalten fasst.
+                        Group {
+                            TableColumn("Nur selbst") { (row: SQLiteStore.Series) in Text(row.selfCheckedEdges, format: .number) }
+                            TableColumn("Unabhängig") { (row: SQLiteStore.Series) in Text(row.independentEdges, format: .number) }
+                            TableColumn("Abweichend") { (row: SQLiteStore.Series) in Text(row.mismatchedEdges, format: .number) }
+                        }
                     }
                     .contextMenu(forSelectionType: SQLiteStore.Series.ID.self) { ids in
                         checkButton(ids.count == 1 ? ids.first : nil)

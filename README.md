@@ -292,7 +292,7 @@ SQLite-Datenbank ab und rechnet beim nächsten Aufruf nur die fehlenden Bereiche
 eulerziegel --ranges 1-5000000 --store                   # zentrale Datenbank, legt 1...5.000.000 ab
 eulerziegel --ranges 1-10000000 --store                  # rechnet nur 5.000.001...10.000.000
 eulerziegel --algo gaussian --ranges 1-10000000 --store  # zweite Ergebnisreihe in derselben Datenbank
-eulerziegel --series                                # Reihen mit Abdeckung und Prüfstand
+eulerziegel --series                                # Reihen mit Abdeckung, Lücken und Prüfstand
 eulerziegel --continue 2 --ranges 1-20000000 --tune # Reihe 2 mit ihrem Grundprofil erweitern
 eulerziegel --check 1 --algo gaussian               # Reihe 1 mit Gauß nachrechnen und vergleichen
 eulerziegel --check 1 --algo euclid --workers 4 --recheck  # Selbstprüfung als Wiederholungsmessung

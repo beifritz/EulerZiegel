@@ -437,7 +437,10 @@ private func listSeries(_ options: CLIOptions) -> Int {
         }
         for item in series {
             let upper = item.upperEdge.map { $0.formatted(.number) } ?? "–"
+            let share = item.maximumEdgeShare.formatted(.percent.precision(.significantDigits(1...2)))
             writeOutput("\(item.id) | \(item.name) | bis \(upper) | Bereiche: \(item.ranges.formatted(.number))"
+                + " | abgedeckt: \(item.edges.formatted(.number)) (\(share) der Kantengrenze)"
+                + " | Lücken: \(item.gaps.formatted(.number)) (\(item.openEdges.formatted(.number)) Kanten offen)"
                 + " | Ziegel: \(item.bricks.formatted(.number)) | Kanten nur selbst: \(item.selfCheckedEdges.formatted(.number))"
                 + " | unabhängig: \(item.independentEdges.formatted(.number))"
                 + " | abweichend: \(item.mismatchedEdges.formatted(.number))\n")

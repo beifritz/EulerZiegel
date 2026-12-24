@@ -106,6 +106,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         let ranges: Int
         /// Abgedeckte Kanten.
         let edges: Int
+        /// Lücken zwischen der Untergrenze der Reihe und ihrer größten Kante.
+        let gaps: Int
         let upperEdge: Edge?
         let bricks: Int
         let selfCheckedEdges: Int
@@ -117,6 +119,10 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         let leastChecks: Int
         let mostChecks: Int
         var checkedEdges: Int { selfCheckedEdges + independentEdges }
+        /// Kanten in den Lücken bis zur größten Kante.
+        var openEdges: Int { upperEdge.map { $0 - lowerEdge + 1 - edges } ?? 0 }
+        /// Anteil der abgedeckten Kanten an allen Kanten von der Untergrenze bis `EulerCore.maximumEdge`.
+        var maximumEdgeShare: Double { Double(edges) / Double(EulerCore.maximumEdge - lowerEdge + 1) }
         var uncheckedEdges: Int { edges - checkedEdges - mismatchedEdges }
         var checksPerEdge: ClosedRange<Int> {
             (uncheckedEdges > 0 ? 0 : leastChecks)...mostChecks
@@ -614,6 +620,13 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         }
         return try rows.map { row in
             let coverage = try ranges(seriesID: row.id).map(\.edges)
+            // Bereiche sind nach Start sortiert; angrenzende Bereiche verschiedener Läufe sind keine Lücke.
+            var gaps = 0
+            var next = row.lowerEdge
+            for range in coverage {
+                if range.lowerBound > next { gaps += 1 }
+                next = range.upperBound + 1
+            }
             let own = CheckGroup(path: row.path, options: row.options)
             // Kanten je Rang: 1 nur selbst bestanden, 2 unabhängig bestanden, 3 abweichend.
             var edges = [0, 0, 0, 0]
@@ -629,7 +642,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                 edges[rank] += segment.count
             }
             return Series(id: row.id, name: row.name, path: row.path, options: Self.options(row.options),
-                          lowerEdge: row.lowerEdge, ranges: coverage.count, edges: coverage.reduce(0) { $0 + $1.count },
+                          lowerEdge: row.lowerEdge, ranges: coverage.count, edges: coverage.reduce(0) { $0 + $1.count }, gaps: gaps,
                           upperEdge: row.upperEdge, bricks: row.bricks, selfCheckedEdges: edges[1],
                           independentEdges: edges[2], mismatchedEdges: edges[3], checkCount: row.checkCount,
                           leastChecks: most == 0 ? 0 : least, mostChecks: most)
