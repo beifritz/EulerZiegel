@@ -8,7 +8,7 @@ flowchart TD
     Dispatcher["SearchDispatcher.prepare<br/>Suchweg vorbereiten<br/>Ohne Schnellpfad primitive Ziegel je Bereich filtern"]
     Worker["RangeWorker"]
     Group["Task-Gruppe<br/>Arbeitsbereiche der Auswahl begrenzt parallel ausführen"]
-    Group -.->|Paketdauer bei aktivem Fortschritt| Times["Progress.PackageTimes<br/>Kanten, Dauer und Fehler je Abschluss fortschreiben"]
+    Group -.->|Paketdauer bei aktivem Fortschritt| Times["Progress.PackageTimes<br/>Kanten und Dauer je Abschluss fortschreiben"]
     Times -.-> Analysis["RunAnalysis in Configuration<br/>GUI und CLI lesen den Snapshot ohne Rückkopplung"]
     Result["RangeResult"]
     Batch["EulerCore.Batch<br/>Ziegel, Tripelzahl, Filterstatistik, Suchvertrag und Rechenzeit"]

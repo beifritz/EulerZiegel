@@ -39,8 +39,6 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
   für `/var/db/diagnostics` und Vollständigkeit der Aufzeichnung klären.
 - Diagrammrolle für `step` klären (Abbruch und Fortschritt): heute in GaussDirekt
   `observation`, in Hooks `control`. [CA]
-- Bei der nächsten fachlichen Core-Änderung die Prognosefelder von `EulerCore.Progress.PackageTimes`
-  (`lastPrediction`, `absoluteError`, `comparedSeconds`) entfernen; GUI und CLI nutzen sie nicht mehr. [VI]
 - Prüfen, ob sich das schnellere [Laufzeitniveau von Euklid SidePairs](Experimente/EuclidSidePairsLaufzeitniveaus/README.md)
   über die Registerbelegung der Skalierschleife reproduzieren lässt.
 
@@ -123,7 +121,7 @@ oder verwerfen.
 - Kalibrierung, Zielzeit je Paket, Paketgrößen-Vorschlag und Pakete gleicher Arbeit
   am 23.12.2026 verworfen [VI]: dem Suchlauf egal, nur für die Anzeige. Später andocken:
   `PackageTuning.limit(for:)` (Grenze je Suchweg), `EulerCore.Progress.PackageTimes`
-  (Paketzeiten und Prognose), Bereiche aus Configuration mit `rangeSize` = `Int.max`.
+  (Paketzeiten), Bereiche aus Configuration mit `rangeSize` = `Int.max`.
 - GPU-Ansätze und Rechenzentrumsbetrieb.
 - MariaDB (läuft auf dem NAS) als zweite Umsetzung von `SearchStore`, sobald das Schema
   zur Ruhe gekommen ist; bis dahin nur SQLite [VI].

@@ -80,7 +80,9 @@ Kosten je Aufruf (bei Euklid rund 1 ms) klein. Jedes Teilstück wird einzeln ver
 greift deshalb nach dem laufenden Teilstück. Fortsetzungen begonnener Pakete haben Vorrang.
 Den Paketfortschritt meldet der Executor je Teilstück; der Fortschritts-Hook des Suchwegs
 meldet innerhalb eines Aufrufs, `EulerCore.Progress` rechnet Teilbereiche auf ihr Paket um. Ohne Steuerung liefert jedes Paket genau einen Batch.
-GUI und CLI übergeben immer eine Steuerung; die CLI pausiert per `SIGUSR1` und setzt per `SIGUSR2` fort.
+`RunControl.outstandingChunks` nennt die vergebenen, noch nicht gelieferten Teilstücke, auf die eine
+angeforderte Pause wartet. GUI und CLI übergeben immer eine Steuerung; die CLI pausiert per `SIGUSR1`
+oder Ctrl-Z und setzt per `SIGUSR2` oder `fg` fort.
 Das Paketraster beginnt bei Kante 1. Jedes Auswahlintervall schneidet die
 Rasterzellen unabhängig von seinen Nachbarn. `Configuration.packageCount(in:size:)`
 zählt diese Pakete ohne Aufzählung. `configuration.package(containing:)` nennt das Paket einer Kante, `batch.joined(with:)`

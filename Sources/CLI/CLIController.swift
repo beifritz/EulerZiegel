@@ -41,10 +41,14 @@ private actor CLIProgress {
     /// Schreibt eine kompakte Fortschrittszeile, z. B.
     /// `Suche 38 % | Bereiche 21/60 | Ziegel 959 | 3,009s`.
     /// Die Phasenaufteilung der Laufzeit steht nur im Endblock.
-    func status() {
+    /// - Parameter control: Pausensteuerung; bei angeforderter Pause zählt die Zeile die offenen Pakete herunter.
+    func status(control: EulerCore.RunControl? = nil) {
         let phase = phaseProgress?.snapshot()
         let elapsed = phase?.elapsed ?? started.duration(to: .now)
         var parts: [String] = []
+        if let control, let pause = pauseText(control) {
+            parts.append(pause)
+        }
         if let phase {
             if phase.isPreparing {
                 parts.append("Vorbereitung (\(path.preparationPhase))")
@@ -354,6 +358,20 @@ private final class PauseSignals: Sendable {
     }
 }
 
+/// Pausenstand für die Statuszeile, z. B. „Pause angefordert, noch 3 Teilstücke offen“.
+/// Gezählt werden die vergebenen Teilstücke, auf die die Pause wartet; angefangene Pakete
+/// bleiben über die Pause hinweg aktiv.
+/// - Returns: nil, solange der Lauf nicht pausiert.
+private func pauseText(_ control: EulerCore.RunControl) -> String? {
+    switch control.state {
+    case .running, .ended: return nil
+    case .paused: return "Pausiert"
+    case .requested:
+        let open = control.outstandingChunks
+        return "Pause angefordert, noch \(open) \(open == 1 ? "Teilstück" : "Teilstücke") offen"
+    }
+}
+
 /// Bereich als `von...bis` mit Tausendertrennung.
 private func rangeText(_ range: ClosedRange<Edge>) -> String {
     "\(range.lowerBound.formatted(.number))...\(range.upperBound.formatted(.number))"
@@ -439,14 +457,20 @@ private func runCheck(_ options: CLIOptions) async -> Int {
     let tally = CheckTally()
     let phaseProgress = options.profile.collectsProgress ? EulerCore.Progress(configuration: configuration) : nil
     let addOns = options.profile.coreAddOns(progress: phaseProgress)
+    let signals = PauseSignals()
+    defer { signals.stop() }
     let observer = Task {
         guard let phaseProgress else { return }
         while !Task.isCancelled {
-            do { try await Task.sleep(for: .seconds(1)) } catch { return }
+            let requested = signals.control.state == .requested
+            do { try await Task.sleep(for: requested ? .milliseconds(100) : .seconds(1)) } catch { return }
             let snapshot = phaseProgress.snapshot()
+            let pause = pauseText(signals.control).map { "\($0) | " } ?? ""
             if let analysis = RunAnalysis(snapshot),
                let remaining = analysis.remainingText {
-                StatusLine.show("Prüfung | Pakete \(snapshot.completedRanges)/\(snapshot.totalRanges) | \(analysis.rateText) Kanten/s · noch ca. \(remaining)")
+                StatusLine.show("Prüfung | \(pause)Pakete \(snapshot.completedRanges)/\(snapshot.totalRanges) | \(analysis.rateText) Kanten/s · noch ca. \(remaining)")
+            } else if !pause.isEmpty {
+                StatusLine.show("Prüfung | \(pause)Pakete \(snapshot.completedRanges)/\(snapshot.totalRanges)")
             }
         }
     }
@@ -457,8 +481,6 @@ private func runCheck(_ options: CLIOptions) async -> Int {
     let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled],
                                                          reason: "EulerZiegel-Prüflauf")
     defer { ProcessInfo.processInfo.endActivity(activity) }
-    let signals = PauseSignals()
-    defer { signals.stop() }
     writeError(PauseSignals.hint)
     let task = Task {
         try await check.run(profileName: options.profile.name, addOns: addOns, control: signals.control) {
@@ -602,8 +624,10 @@ struct CLIController {
         let timer = Task {
             guard options.profile.collectsProgress else { return }
             while !Task.isCancelled {
-                await progress.status()
-                do { try await Task.sleep(for: .seconds(1)) } catch { return }
+                await progress.status(control: signals.control)
+                // Während einer angeforderten Pause zählt die Zeile die offenen Pakete zügig herunter.
+                let pause = signals.control.state == .requested
+                do { try await Task.sleep(for: pause ? .milliseconds(100) : .seconds(1)) } catch { return }
             }
         }
         defer {

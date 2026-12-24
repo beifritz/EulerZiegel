@@ -482,6 +482,20 @@ func waitForPause(_ control: EulerCore.RunControl) async throws {
 
 @Suite("Pause an Paketgrenzen", .timeLimit(.minutes(1)))
 struct RunControlTests {
+    @Test("Offene Teilstücke zählen bis zur Pause herunter")
+    func outstandingChunks() {
+        let control = EulerCore.RunControl()
+        #expect(control.reserve())
+        #expect(control.reserve())
+        #expect(control.outstandingChunks == 2)
+        control.pause()
+        #expect(!control.reserve())
+        control.delivered()
+        #expect(control.outstandingChunks == 1)
+        control.delivered()
+        #expect(control.outstandingChunks == 0)
+    }
+
     @Test("Vorbereitung und zwei Pausen erhalten alle Pakete und die aktive Zeit", arguments: [1, 4])
     func repeatedPause(workers: Int) async throws {
         // Langer Takt: Jedes Paket bleibt ein Teilstück, auch wenn der Probe-Worker unter Last wartet.

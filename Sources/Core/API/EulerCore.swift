@@ -196,6 +196,10 @@ extension EulerCore {
         /// Aktueller Zustand der Paketvergabe.
         public var state: State { lock.withLock { phase } }
 
+        /// Vergebene, noch nicht gelieferte Teilstücke. Eine angeforderte Pause gilt, sobald
+        /// die Zahl 0 erreicht und gepufferte Ergebnisse veröffentlicht sind.
+        public var outstandingChunks: Int { lock.withLock { outstanding } }
+
         /// Sperrt neue Pakete. Bereits vergebene Pakete laufen aus.
         public func pause() {
             lock.withLock {
