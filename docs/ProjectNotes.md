@@ -21,20 +21,20 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 Entscheidungen, die [CA] im unbeaufsichtigten Betrieb getroffen hat, und Handprüfungen.
 Je Punkt: Frage, gewählte Variante, Andockstelle zum Umstellen.
 
-### M7 Mehrere Fenster [VI] – App 0.30.0
-
-**Ziel:** Jedes Fenster hat eigenen Scan, eigene Prüfung und eigene Datenbank und rechnet
-unabhängig; gleichzeitige Suchläufe auf dieselbe Reihe rechnen keine Bereiche doppelt.
-
-**Vorgehen:**
-1. `ScanViewModel` und `StoreViewModel` je Fenster statt je App; Nachfrage beim Beenden je
-   Fenster mit ungesicherten Ergebnissen.
-2. Laufsperre je Fenster statt appweit (`ScanMode.start`).
-3. Reservierung im Prozess: laufende Suchläufe tragen ihre Bereiche je Datenbankdatei ein,
-   `StoredSearch.missing` zieht fremde Reservierungen ab. Später andocken: Reservierungs-
-   tabelle im Schema für CLI und GUI zugleich.
-
-**Prüfung:** Tests mit zwei Suchläufen auf derselben Datei; Handprüfung mit zwei Fenstern.
+- Handprüfung M7: zwei Fenster mit verschiedenen Datenbanken bzw. Reihen rechnen zugleich;
+  zwei Fenster setzen dieselbe Reihe fort, das zweite zeigt nur die Rest-Bereiche; Beenden
+  mit ungesicherten Ergebnissen in zwei Fenstern fragt einmal für beide.
+- [CA] Schließen eines Fensters stoppt seinen Lauf und verwirft ungesicherte Scan-Ergebnisse
+  ohne Nachfrage (nur beim Beenden der App wird gefragt). Andockstelle: `AppWindow` in
+  `EulerZiegelApp.swift`, Nachfrage über einen Fenster-Delegate (`windowShouldClose`).
+- [CA] Die Liste zuletzt geöffneter Datenbanken aktualisiert sich nur im Fenster, das sie
+  ändert; andere Fenster sehen sie nach dem nächsten Öffnen. Andockstelle: `StoreViewModel`.
+- [CA] Sind alle fehlenden Bereiche von einem anderen Fenster reserviert, endet der Scan sofort
+  ohne Lauf wie bei einer vollständigen Reihe. Andockstelle: `StoredSearch.run` (Rückgabe nil),
+  ggf. eigener Hinweis „in anderem Fenster in Arbeit“.
+- [CA] Die Reservierung gilt nur im Prozess; CLI und GUI zugleich können Bereiche doppelt
+  rechnen (Sichern lehnt Überlappungen ab). Später andocken: Reservierungstabelle im Schema,
+  `SearchReservations` in `StoredSearch.swift`.
 
 ### M8 Datenbank sichern [VI] – App 0.31.0
 

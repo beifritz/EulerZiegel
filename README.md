@@ -165,10 +165,12 @@ Datenbank. Wie Fortschritt, Abstimmung und Laufzeitanalyse rechnen, steht in
 „Prüfung“ (Bestand und Prüfung, Core, Abweichungen) und „Datenbank“ (Reihen, Läufe,
 Ziegel, Statistik). Ein Klick auf einen Bereich von Scan oder Prüfung zeigt nur diesen,
 ⌘-Klick nimmt weitere hinzu; die gewählten Bereiche teilen sich die Höhe. Die Kopfzeilen
-klappen Bereiche zusätzlich ein und aus, die Griffe ändern ihre Höhe. ⌘N öffnet weitere Fenster. Sie teilen Datenbank, Profil,
-Prüfauftrag und Ergebnisse, haben aber eigene Auswahl und Höhen. Es läuft immer
-nur ein Scan oder eine Prüfung. Jedes Fenster kann ihn pausieren oder stoppen,
-„Scan läuft“ oben in der Seitenleiste führt zu ihm.
+klappen Bereiche zusätzlich ein und aus, die Griffe ändern ihre Höhe. ⌘N öffnet weitere Fenster. Jedes hat eigene Datenbank, eigenes Profil,
+eigenen Prüfauftrag und eigene Ergebnisse und rechnet unabhängig; „Scan läuft“ oben in
+der Seitenleiste führt zum Lauf des Fensters. Setzen zwei Fenster dieselbe Reihe in
+derselben Datei fort, rechnet das spätere nur die Bereiche, die das frühere nicht
+reserviert hat; CLI und GUI zugleich stimmen sich nicht ab. Schließen eines Fensters
+stoppt seinen Lauf, beim Beenden fragt die App für alle Fenster mit ungesicherten Ergebnissen nach.
 
 **Laufsteuerung.** Die Kopfzeile „Core“ enthält Scan oder Prüfen, Pause,
 Fortsetzen und Stop sowie die aktive Laufzeit. Sie bleibt auch eingeklappt
