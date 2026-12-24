@@ -4,6 +4,13 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-24
+
+- [VI] Anwendung 0.29.0 (Build 45), Core 0.20.0 (Build 26) unverändert.
+- [VI] GUI: „Fortsetzen…“ in „Reihen“ übernimmt wie `--continue` das Grundprofil einer Reihe und ihre Kanten bis zur größten gesicherten Kante in den Scan und schaltet das Sichern in die Datenbank ein; der Scan rechnet nur die Lücken.
+- [VI] GUI: „Fortsetzen…“ in „Läufe“ übernimmt einen abgebrochenen, fehlgeschlagenen oder unerwartet beendeten Suchlauf mit Profilname, Grundprofil, geplanter Auswahl, Workern, Paketgröße und Priorität; die Add-ons bleiben wie eingestellt (Backlog-Punkt erledigt).
+- [VI] Entscheidung: Profil und CLI nennen den Suchweg weiter zweiteilig (`algorithm`/`mode`, `--algo`/`--mode`). Eine Variante mit `search.path` bzw. `--path` wie in der Datenbank wurde verworfen: Die Reihe ist schon über `UNIQUE (path, options, lower_edge)` und die Prüfung beim Fortsetzen eindeutig, zwei Schreibweisen brächten nur Pflegeaufwand.
+- [VI] Configuration: `RunProfile.continueSeries` bündelt die Übernahme einer Reihe für CLI und GUI, einschließlich der Ablehnung von Reihen, die der heutige Core anders benennt; `CLIOptions.continuing` nutzt sie.
 ## [0.28.1] - 2026-12-24
 
 - [VI] Anwendung 0.28.1 (Build 44), Core 0.20.0 (Build 26) unverändert.
