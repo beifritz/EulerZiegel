@@ -4,6 +4,13 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-24
+
+- [VI] Anwendung 0.30.0 (Build 46), Core 0.20.0 (Build 26) unverändert. Meilenstein M7 Mehrere Fenster abgeschlossen.
+- [VI] GUI: Jedes Fenster hat eigenen Scan, eigene Prüfung und eigene Datenbank (`AppWindow` hält `ScanViewModel` und `StoreViewModel`); die Laufsperre gilt je Fenster. Löst die frühere Entscheidung ab, dass alle Fenster Datenbank, Profil, Prüfauftrag und Ergebnisse teilen.
+- [VI] GUI: Beim Beenden fragt die App einmal für alle Fenster mit ungesicherten Ergebnissen nach und bietet „Sichern“ nur an, wenn alle sichern können; Schließen eines Fensters stoppt seinen Lauf.
+- [CA] Storage: `SearchReservations` reserviert die Bereiche laufender Suchläufe je Datenbankdatei und Reihe im Prozess; `StoredSearch` rechnet nur nicht reservierte fehlende Bereiche und gibt die Reservierung am Ende, auch nach Abbruch, frei. CLI und GUI zugleich stimmen sich nicht ab (offen für [VI]).
+
 ## [0.29.0] - 2026-12-24
 
 - [VI] Anwendung 0.29.0 (Build 45), Core 0.20.0 (Build 26) unverändert.
