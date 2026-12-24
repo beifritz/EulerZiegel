@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Arbeitsweise: Regeln für die Zusammenarbeit mehrerer Sitzungen (Planer und Bearbeiter, eigener Worktree und Branch `task/<name>`, Übernahme nur durch den Planer) in `AGENTS.md`; erster Auftrag `gui-teilstuecke` in den Projektnotizen.
 ## [0.27.2] - 2026-12-24
 
 - [VI] Anwendung 0.27.2 (Build 41), Core 0.20.0 (Build 26) unverändert.

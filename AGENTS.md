@@ -156,6 +156,25 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
 - Diagramm-SVGs unter `docs/diagramme/` sind erzeugt: nie von Hand bearbeiten, bei Konflikten
   neu rendern. Je Klon den Hook aktivieren: `git config core.hooksPath .githooks`.
 
+## Zusammenarbeit mehrerer Sitzungen
+
+- Eine Sitzung plant, prüft und übernimmt (Planer); weitere Sitzungen arbeiten Aufträge ab
+  (Bearbeiter). [VI] legt fest, welche Sitzung plant.
+- Der Planer führt den Auftrag in `docs/ProjectNotes.md` (Ziel, Umfang, Vorgehen, Prüfung)
+  und schickt dem Bearbeiter per Nachricht nur Verweis, Ausgangscommit und Branchnamen.
+- Jede Aufgabe gehört genau einer Sitzung; der Auftrag nennt die betroffenen Bereiche.
+- Der Bearbeiter arbeitet in einem eigenen git worktree neben dem Projektordner
+  (`../EulerZiegel-worktrees/<name>`) auf dem Branch `task/<name>` und baut mit eigenen
+  `-derivedDataPath`-Ordnern.
+- Der Bearbeiter committet nur auf seinem Branch und ändert weder `develop`, Versionen
+  noch `CHANGELOG.md`; Changelog-Zeilen schlägt er in der Rückmeldung vor.
+- Zum Abschluss meldet der Bearbeiter per Nachricht Commit, Build- und Testergebnis und
+  offene Punkte.
+- Der Planer prüft Diff, Build und Tests, übernimmt mit `git merge --no-ff task/<name>`
+  (Betreff `Auftrag <name> übernehmen`), ergänzt den Changelog, vergibt die Version und
+  entfernt Worktree und Branch.
+- Pushen bleibt [VI] vorbehalten; die Dev-Datenbank verändert keine Sitzung.
+
 ## Commit-Messages
 - Aufbau nach Git-Konvention: Betreffzeile, Leerzeile, optional Rumpf, Leerzeile, Trailer.
 - Betreff auf Deutsch, knapp (Richtwert ≤ 72 Zeichen, inhaltlich vor Länge),
