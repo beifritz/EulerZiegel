@@ -66,30 +66,25 @@ private struct CheckForm: View {
             SearchPathSection(search: $viewModel.profile.search)
             Section("Ausführung der Prüfung") {
                 ParallelismFields(run: $viewModel.profile.run, automaticTuning: $viewModel.automaticTuning, sizeLabel: "Paketgröße")
-                if viewModel.automaticTuning, let configuration = viewModel.plan?.configuration {
-                    CalibrationFields(session: viewModel.calibration, configuration: configuration,
-                                      profile: viewModel.profile)
-                }
                 Toggle("Bestandene Bereiche erneut prüfen", isOn: Binding(
                     get: { viewModel.recheck },
                     set: { viewModel.setRecheck($0, series: series, storage: storage) }
                 ))
             }
-            Section("Prüfauswahl (größte Kante)") {
+            Section("Auswahl (größte Kante)") {
                 VStack(alignment: .leading, spacing: 8) {
-                    Toggle("Bereiche einschränken", isOn: Binding(
+                    Toggle("Auswahl einschränken", isOn: Binding(
                         get: { !viewModel.within.isEmpty },
                         set: { viewModel.restrictRanges($0) }
                     ))
                     .disabled(viewModel.storedRanges.isEmpty)
                     if !viewModel.within.isEmpty {
-                        EdgeRangeEditor(ranges: $viewModel.within, rangeSize: viewModel.profile.run.rangeSize)
+                        EdgeRangeEditor(ranges: $viewModel.within)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .onChange(of: viewModel.calibration.tuning) { viewModel.prepare(series: series, storage: storage) }
         .onChange(of: viewModel.automaticTuning) { viewModel.prepare(series: series, storage: storage) }
         .onChange(of: viewModel.profile) { viewModel.prepare(series: series, storage: storage) }
         .onChange(of: viewModel.within) { viewModel.prepare(series: series, storage: storage) }
@@ -105,7 +100,8 @@ struct CheckPlanSummary: View {
             if plan.ranges.isEmpty {
                 Text("Nichts zu prüfen")
             } else {
-                Text("Zu prüfen: \(plan.edgeCount) Kanten · \(plan.packageCount) Pakete")
+                Text("Zu prüfende Pakete: \(plan.packageCount)")
+                    .help("\(plan.edgeCount) Kanten")
             }
             if plan.isSelfCheck {
                 Text("Selbstprüfung – gleiches Verfahren wie die Reihe")
@@ -121,15 +117,16 @@ struct CheckPlanSummary: View {
 private struct CheckStatus: View {
     let viewModel: CheckViewModel
 
-    /// Arbeitsstand und Zähler; während des Laufs alle 0,5 s aus dem Core gelesen, damit
+    /// Arbeitsstand, Zähler und offene Teilstücke; während des Laufs alle 0,5 s aus dem Core gelesen, damit
     /// Paketbalken und Zähler bei kleinen Paketen ruhig bleiben.
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             TimelineView(.animation(minimumInterval: 0.5, paused: !viewModel.isRunning)) { _ in
                 let snapshot = currentSnapshot
                 CoreActivityView(
-                    snapshot: snapshot, path: viewModel.progressPath, targetSeconds: viewModel.analysisTarget, isRunning: viewModel.isRunning,
+                    snapshot: snapshot, settings: viewModel.runSettings, isRunning: viewModel.isRunning,
                     state: viewModel.control?.state,
+                    outstandingChunks: viewModel.control?.outstandingChunks ?? 0,
                     brickCount: viewModel.brickCount, tripletCount: viewModel.tripletCount,
                     filterStatistics: viewModel.filterStatistics, activeCount: viewModel.activeCount(snapshot),
                     checkProgress: viewModel.total > 0 ? (viewModel.checkedCount, viewModel.total) : nil,
@@ -179,8 +176,7 @@ private struct CheckPreview: PreviewModifier {
     @Previewable @Environment(StoreViewModel.self) var storage
     @Previewable @State var scan = ScanViewModel()
     @Previewable @State var layout = ScanPaneLayout()
-    @Previewable @State var mode = ScanMode.check
-    ScanView(viewModel: scan, storeViewModel: storage, mode: $mode, layout: $layout)
+    ScanView(viewModel: scan, storeViewModel: storage, mode: .check, layout: $layout)
         .frame(width: 1180, height: 1020)
         .onAppear {
             if layout.isOpen(.bricks) { layout.toggle(.bricks) }

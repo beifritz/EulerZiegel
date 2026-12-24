@@ -13,6 +13,12 @@ struct WriteBufferTests {
     }
 
     /// Liefert genau einmal true.
+    final class Flag: Sendable {
+        private let value = Mutex(false)
+        func set() { value.withLock { $0 = true } }
+        var isSet: Bool { value.withLock { $0 } }
+    }
+
     final class Once: Sendable {
         private let done = Mutex(false)
         func first() -> Bool { done.withLock { defer { $0 = true }; return !$0 } }
@@ -40,8 +46,8 @@ struct WriteBufferTests {
         #expect(config.package(containing: 150) == 101...200)
         #expect(config.package(containing: 300) == 201...300 && config.package(containing: 301) == nil)
         let selected = try EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 100, selection: [5...250, 400...420])
-        #expect(selected.package(containing: 210) == 205...250 && selected.package(containing: 300) == nil)
-        #expect(Array(selected.workRanges) == [5...104, 105...204, 205...250, 400...420])
+        #expect(selected.package(containing: 210) == 201...250 && selected.package(containing: 300) == nil)
+        #expect(Array(selected.workRanges) == [5...100, 101...200, 201...250, 400...400, 401...420])
     }
 
     @Test("Vereinigen summiert Ziegel, Tripel und Rechenzeit")
@@ -94,7 +100,7 @@ struct WriteBufferTests {
         #expect(log.all.sorted { $0.lowerBound < $1.lowerBound } == parts)
     }
 
-    @Test("Eine bestätigte Pause sichert sofort, nicht erst nach der Frist")
+    @Test("Eine bestätigte Pause sichert sofort, nicht erst nach der Frist, und meldet das Ende des Sicherns")
     func pauseSaves() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
@@ -103,15 +109,19 @@ struct WriteBufferTests {
         let control = EulerCore.RunControl()
         let log = SavedLog()
         let once = Once()
+        let pauseSaved = Flag()
         let run = Task {
             try await stored.run(profileName: "Pause", addOns: .init(), control: control,
-                                 saving: .init(window: .seconds(60)), saved: log.append) { _ in
+                                 saving: .init(window: .seconds(60)), saved: log.append,
+                                 pauseSaved: { pauseSaved.set() }) { _ in
                 if once.first() { control.pause() }
             }
         }
         try await waitUntil { control.state != .running }
         try await waitForPause(control)
-        try await waitUntil { !log.all.isEmpty }
+        // Die Meldung kommt erst nach dem Sichern; danach ist der Bestand vollständig abgelegt.
+        try await waitUntil { pauseSaved.isSet }
+        #expect(!log.all.isEmpty)
         let coverage = try SQLiteStore(url: url).coverage(for: config.contract).ranges
         #expect(coverage == log.all.sorted { $0.lowerBound < $1.lowerBound })
         control.resume()

@@ -19,14 +19,37 @@ struct StoreViewModelTests {
         try await first.create(url: url)
         first.close()
         let next = StoreViewModel(defaults: defaults)
-        #expect(next.store == nil && next.lastStoreURL == url)
-        await next.reopenLastStore()
+        #expect(next.store == nil && next.recentStoreURLs.first == url)
+        await next.openRecent(url)
         #expect(next.storeURL == url)
         next.close()
         removeStore(url)
-        await next.reopenLastStore()
+        await next.openRecent(url)
         #expect(next.store == nil && next.errorMessage != nil)
         #expect(!FileManager.default.fileExists(atPath: url.path))
+    }
+
+    @Test("Zuletzt geöffnet: neueste zuerst, höchstens fünf")
+    func recentList() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let urls = (0..<7).map { _ in temporaryStoreURL() }
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            urls.forEach(removeStore)
+        }
+        let model = StoreViewModel(defaults: defaults)
+        #expect(model.recentStoreURLs.isEmpty)
+        for url in urls { try await model.create(url: url) }
+        try await model.open(url: urls[3])
+        #expect(model.recentStoreURLs == [urls[3], urls[6], urls[5], urls[4], urls[2]])
+        #expect(StoreViewModel(defaults: defaults).recentStoreURLs == model.recentStoreURLs)
+        removeStore(urls[6])
+        await model.openRecent(urls[6])
+        #expect(model.errorMessage != nil && !model.recentStoreURLs.contains(urls[6]))
+        #expect(model.storeURL == urls[3])
+        model.clearRecentStores()
+        #expect(model.recentStoreURLs.isEmpty && StoreViewModel(defaults: defaults).recentStoreURLs.isEmpty)
     }
 
     @Test("Neue Datenbank schützt vorhandene Dateien und lässt sich wieder öffnen")
@@ -127,7 +150,7 @@ struct StoreViewModelTests {
         try Data("Keine SQLite-Datei".utf8).write(to: invalid)
         await #expect(throws: (any Error).self) { try await model.open(url: invalid) }
         #expect(model.store === original)
-        #expect(model.lastStoreURL == url)
+        #expect(model.recentStoreURLs.first == url)
         #expect(model.series.count == 1 && model.runs.count == 1)
         #expect(model.errorMessage != nil && !model.isLoading)
         try await model.reload()
@@ -153,7 +176,7 @@ struct SaveStatusTests {
 @Suite("GUI-Scan mit Ergebnisablage", .timeLimit(.minutes(1)))
 @MainActor
 struct StoredScanTests {
-    @Test("Automatik stimmt gespeicherte Scans und Prüfungen auf offene Bereiche ab")
+    @Test("Fortsetzung behält das Scanraster, die Prüfung plant eigene Pakete")
     func automaticTuning() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
@@ -168,17 +191,17 @@ struct StoredScanTests {
         model.profile.run.ranges = [.init(start: 1, end: 800)]
         model.scan(store: storage)
         await model.scanTask?.value
-        #expect(storage.runs.first?.execution?.rangeSize == 300)
-        #expect(model.profile.run.rangeSize == 800)
+        #expect(storage.runs.first?.execution?.rangeSize == 500)
+        #expect(model.profile.run.rangeSize == 500)
         let series = try #require(storage.series.first)
         let checker = CheckViewModel(profile: model.profile)
         checker.automaticTuning = true
         checker.within = [.init(start: 501, end: 800)]
         checker.prepare(series: series, storage: storage)
         await checker.preparation?.value
-        #expect(checker.plan?.configuration?.rangeSize == 300)
+        #expect(checker.plan?.configuration?.rangeSize == 200)
         #expect(checker.plan?.configuration?.edges.lowerBound == series.lowerEdge)
-        #expect(model.profile.run.rangeSize == 800)
+        #expect(model.profile.run.rangeSize == 500)
         checker.automaticTuning = false
         checker.profile.run.rangeSize = 42
         checker.prepare(series: series, storage: storage)
@@ -220,7 +243,7 @@ struct StoredScanTests {
         await model.save(to: storage)
         #expect(model.errorMessage == nil && !model.hasUnsavedResults)
         #expect(storage.runs.count == 1)
-        #expect(model.resultDescription.hasSuffix("bereits vollständig gesichert"))
+        #expect(model.resultDescription == "Bereits vollständig gesichert")
 
         // Erweiterte Auswahl: Nur der fehlende Teil 501…800 kommt als neuer Lauf hinzu.
         model.profile.run.ranges = [.init(start: 1, end: 800)]
@@ -249,18 +272,18 @@ struct StoredScanTests {
         await model.scanTask?.value
         #expect(model.errorMessage == nil && model.held?.edgeCount == 1_000)
         #expect(model.rows.count > first && model.rows.contains { $0.a > 500 })
-        #expect(model.resultDescription.contains("erweitert um 501–1.000"))
+        #expect(model.resultDescription == "Erweitert um 501–1.000")
 
         // Nichts Neues in der Auswahl: kein weiterer Lauf.
         model.extend()
         await model.scanTask?.value
-        #expect(model.resultDescription.hasSuffix("Auswahl bereits berechnet"))
+        #expect(model.resultDescription == "Auswahl bereits berechnet")
 
         // Andere minEdge ergibt eine andere Reihe: Erweitern lehnt ab.
-        model.profile.run.minEdge = 44
+        model.profile.search.minEdge = 44
         model.extend()
         #expect(model.errorMessage != nil && !model.isScanning)
-        model.profile.run.minEdge = 1
+        model.profile.search.minEdge = 1
 
         await model.save(to: storage)
         #expect(storage.runs.count == 1 && storage.series.first?.ranges == 1)
@@ -389,20 +412,6 @@ struct StoredScanTests {
         #expect(first == .scan)
         first.select(.check, scan: scan, storage: storage)
         #expect(storage.check?.viewModel === request.viewModel)
-
-        #expect(request.viewModel.calibration === scan.calibration)
-        request.viewModel.prepare(series: request.series, storage: storage)
-        await request.viewModel.preparation?.value
-        let probe = try #require(request.viewModel.plan?.configuration)
-        let database = try #require(storage.store)
-        let runs = try database.runs().count
-        scan.calibration.measure(probe, profile: request.viewModel.profile, timeoutAfter: .seconds(60))
-        first.start(scan: scan, storage: storage)
-        second.start(scan: scan, storage: storage)
-        #expect(!scan.isScanning && !request.viewModel.isRunning)
-        await scan.calibration.task?.value
-        #expect(try database.runs().count == runs)
-        #expect(scan.calibration.tuning.measurements[.init(probe)] != nil)
 
         request.viewModel.prepare(series: request.series, storage: storage)
         await request.viewModel.preparation?.value

@@ -5,15 +5,37 @@ import Observation
 @MainActor
 @Observable
 final class StoreViewModel {
-    private static let lastStoreKey = "lastStoreURL"
+    private static let recentStoresKey = "recentStorePaths"
+    /// Höchstzahl gemerkter Datenbanken im Menü „Zuletzt geöffnet“.
+    static let recentLimit = 5
     private let defaults: UserDefaults?
-    private(set) var lastStoreURL: URL?
+    /// Zuletzt geöffnete Datenbanken, neueste zuerst.
+    private(set) var recentStoreURLs: [URL] = []
 
     /// Nur die App übergibt dauerhafte Einstellungen. Vorschauen und Tests bleiben lokal.
     init(defaults: UserDefaults? = nil) {
         self.defaults = defaults
-        lastStoreURL = defaults?.url(forKey: Self.lastStoreKey)
+        if let paths = defaults?.stringArray(forKey: Self.recentStoresKey) {
+            recentStoreURLs = paths.map { URL(fileURLWithPath: $0) }
+        }
     }
+
+    /// Setzt eine Datei an die Spitze der Liste und kürzt sie auf die Höchstzahl.
+    private func remember(_ url: URL) {
+        let url = url.standardizedFileURL
+        var urls = recentStoreURLs.filter { $0.standardizedFileURL != url }
+        urls.insert(url, at: 0)
+        setRecent(Array(urls.prefix(Self.recentLimit)))
+    }
+
+    private func setRecent(_ urls: [URL]) {
+        guard urls != recentStoreURLs else { return }
+        recentStoreURLs = urls
+        defaults?.set(urls.map(\.path), forKey: Self.recentStoresKey)
+    }
+
+    /// Leert das Menü „Zuletzt geöffnet“; die geöffnete Datenbank bleibt offen.
+    func clearRecentStores() { setRecent([]) }
 
     private(set) var store: SQLiteStore?
     var storeURL: URL? { store?.url }
@@ -24,15 +46,15 @@ final class StoreViewModel {
     /// Ohne Vorgabe bleibt die bisherige Auswahl erhalten. Ein Reihenwechsel beginnt neu.
     @discardableResult
     func selectCheck(_ requested: SQLiteStore.Series? = nil, scan: ScanViewModel) -> Bool {
-        guard !scan.isScanning, !scan.calibration.isMeasuring else { return false }
+        guard !scan.isScanning else { return false }
         if let check, requested == nil || requested == check.series {
-            // Die Kalibrierung kann sich auch bei ausgeblendetem Prüfformular ändern.
+            // Profil oder Auswahl können sich bei ausgeblendetem Prüfformular geändert haben; prepare plant dann neu.
             if !isSaving && !isLoading { check.viewModel.prepare(series: check.series, storage: self) }
             return true
         }
         guard !isLoading, !isSaving, let selected = requested ?? checkableSeries.first,
               selected.ranges > 0, series.contains(selected) else { return false }
-        let model = CheckViewModel(profile: scan.profile, calibration: scan.calibration)
+        let model = CheckViewModel(profile: scan.profile)
         model.prepare(series: selected, storage: self)
         check = CheckRequest(series: selected, viewModel: model)
         return true
@@ -56,16 +78,17 @@ final class StoreViewModel {
         try await load { try SQLiteStore(url: url) }
     }
 
-    /// Öffnet die gemerkte Datei nur auf Anfrage und legt fehlende Dateien nicht neu an.
-    func reopenLastStore() async {
-        guard store == nil, !isSaving, let url = lastStoreURL else { return }
-        // load stellt den Fehler für den gemeinsamen Dialog bereit.
-        try? await load {
-            guard try url.checkResourceIsReachable() else {
-                throw CocoaError(.fileReadNoSuchFile)
-            }
-            return try SQLiteStore(url: url)
+    /// Öffnet eine gemerkte Datenbank; eine fehlende Datei wird gemeldet und vergessen.
+    /// - Parameter url: Eintrag aus `recentStoreURLs`.
+    func openRecent(_ url: URL) async {
+        guard !isSaving else { return }
+        guard (try? url.checkResourceIsReachable()) == true else {
+            setRecent(recentStoreURLs.filter { $0 != url })
+            errorMessage = CocoaError(.fileReadNoSuchFile, userInfo: [NSFilePathErrorKey: url.path]).localizedDescription
+            return
         }
+        // load stellt den Fehler für den gemeinsamen Dialog bereit.
+        try? await load { try SQLiteStore(url: url) }
     }
 
     /// Reserviert einen neuen Dateinamen exklusiv, bevor SQLite das Schema anlegt.
@@ -145,10 +168,7 @@ final class StoreViewModel {
                     check = nil
                 }
             }
-            if lastStoreURL != snapshot.0.url {
-                lastStoreURL = snapshot.0.url
-                defaults?.set(snapshot.0.url, forKey: Self.lastStoreKey)
-            }
+            remember(snapshot.0.url)
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription

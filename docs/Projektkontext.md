@@ -29,16 +29,17 @@ verändern. Auch ein vollständig durchsuchter Bereich **ohne Treffer** ist
 wertvoll. Aus der Ziegelliste allein lässt sich keine Abdeckung ableiten.
 
 Der Scan zerlegt die ausgewählten a-Kanten in zusammenhängende Pakete.
-Bei einem gespeicherten Scan bestimmt die bestätigte Abdeckung die Lücken.
-Die Prüfung richtet sich nach den gespeicherten Bereichsgrenzen. Ein Prüfer
-darf einen Bereich intern in kleinere Pakete zerlegen. Erst wenn er alle
-Teile hat, kann er den gesamten Bereich mit dem Bestand vergleichen.
+Bei einem gespeicherten Scan bestimmt die gesicherte Abdeckung die Lücken.
+Seit M4 beginnen die Paketraster von Scan und Prüfung bei Kante 1.
+Die Prüfung vergleicht jedes eigene Prüfpaket mit dem Bestand. Bereits
+bestandene Kanten können beim Fortsetzen ein Randpaket verkürzen.
+
 Ein erneuter Lauf mit demselben Verfahren prüft die Reproduzierbarkeit.
 Ein unabhängig implementierter Suchweg kann zusätzlich Fehler aufdecken,
 die bei jeder Wiederholung desselben Verfahrens unbemerkt bleiben.
 
-Deshalb arbeitet der Prüfeditor mit Bereichsnummern und kennt die offenen
-Bereiche des gewählten Prüfers. Beim Einsammeln verstreuter Reste bedeutet
+Der Prüfeditor zeigt Paketnummern. Der Prüfplan berücksichtigt die offenen
+Kanten des gewählten Prüfers. Beim Einsammeln verstreuter Reste bedeutet
 „zusammenfassen“ zunächst eine gemeinsame Auswahl. Historische Grenzen und
 Prüfergebnisse dürfen dabei nicht verloren gehen.
 
@@ -75,12 +76,13 @@ anders aussehen. Die [Messung zur Kantenlage](Experimente/PaketzeitKantenlage/RE
 belegt keine allgemeingültige Formel. Insbesondere können kleinere Pakete
 bei Euklid wiederholtes Durchlaufen vorbereiteter Daten verursachen.
 
-Die App kann auf Wunsch für die Sitzung kalibrieren. Die zusätzliche
-Laufzeitanalyse beobachtet den laufenden Auftrag. Ihr Vorschlag ändert keine
-vergebenen Pakete. Durchsatz je Worker verwendet die Summe der Paketzeiten,
-Gesamtdurchsatz die verstrichene Suchzeit. Der angezeigte Prognosefehler
-bewertet Paketzeiten bei tatsächlicher Größe. Er misst weder die Genauigkeit
-der Restzeit noch den Gewinn einer noch gar nicht ausgeführten Empfehlung.
+Die Laufzeitanalyse beobachtet den laufenden Auftrag und ändert keine
+vergebenen Pakete. Kalibrierung, Zielzeit je Paket und Paketgrößen-Vorschlag
+wurden am 23.12.2026 entfernt: Dem Suchlauf ist die Paketgröße weitgehend egal,
+der Aufwand diente vor allem der Anzeige. Durchsatz je Worker verwendet die Summe der Paketzeiten,
+Gesamtdurchsatz die verstrichene Suchzeit. Der Prognosefehler wurde mit der
+Kalibrierung überflüssig und am 23.12.2026 entfernt; Kanten/s dient als
+Drehzahlmesser.
 
 Die Erinnerung an gute Ergebnisse mit etwa 40 Tasks im früheren mn-array-
 Versuch ist ein Messanlass, keine Vorgabe für die Workerzahl. Für lange

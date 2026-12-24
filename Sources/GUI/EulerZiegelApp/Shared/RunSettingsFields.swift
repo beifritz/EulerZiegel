@@ -2,11 +2,16 @@ import SwiftUI
 import EulerZiegelCore
 
 /// Suchweg und Optionen; gemeinsam für Scan und Prüfverfahren.
+///
+/// Mit `firstStart` zeigt der Abschnitt auch die kleinste Kante und damit das ganze
+/// Grundprofil einer Reihe (Scan); die Prüfung übernimmt die kleinste Kante der Reihe.
 struct SearchPathSection: View {
     @Binding var search: RunProfile.Search
+    /// Start des ersten gewählten Bereichs; nil blendet die kleinste Kante aus.
+    var firstStart: EulerZiegelCore.Edge? = nil
 
     var body: some View {
-        Section("Suchweg") {
+        Section(firstStart == nil ? LocalizedStringKey("Suchweg") : LocalizedStringKey("Grundprofil (Reihe)")) {
             Picker("Algorithmus", selection: $search.algorithm) {
                 ForEach(EulerCore.Algorithm.allCases, id: \.self) { algorithm in
                     Text(algorithm.title).tag(algorithm)
@@ -28,6 +33,19 @@ struct SearchPathSection: View {
                     }
                 }
                 .help(axis.summary)
+            }
+            if let firstStart {
+                LabeledContent("Kleinste Kante ab (c)") {
+                    TextField("Kleinste Kante ab (c)", value: $search.minEdge, format: .number)
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 160)
+                }
+                .help("Gilt für alle Bereiche. Eine andere Untergrenze bildet eine eigene Ergebnisreihe.")
+                if search.minEdge < 1 || search.minEdge > firstStart {
+                    Text("Die kleinste Kante muss mindestens 1 sein und darf den ersten Bereichsstart nicht überschreiten.")
+                        .foregroundStyle(.secondary)
+                }
             }
         }
         // Optionen gelten je Suchweg; beim Wechsel gelten wieder die Standards.
@@ -69,55 +87,12 @@ struct ParallelismFields: View {
                 .frame(width: 160)
         }
         .disabled(automaticTuning)
-    }
-}
-
-/// Die Zielzeit verändert nur den Vorschlag. Gemessen wird ausschließlich per Knopfdruck.
-struct CalibrationFields: View {
-    let session: CalibrationSession
-    let configuration: EulerCore.Configuration
-    let profile: RunProfile
-
-    var body: some View {
-        let sample = session.tuning.measurements[.init(configuration)]
-        let target = Binding<Double>(
-            get: { Double(session.tuning.seconds(for: configuration)) },
-            set: { session.tuning.targets[configuration.path.id] = Int($0.rounded()) }
-        )
-        LabeledContent("Zielzeit je Paket") {
-            HStack {
-                Slider(value: target, in: 10...60, step: 5) {
-                    Text("Zielzeit je Paket")
-                }
-                .labelsHidden()
-                .accessibilityValue("\(Int(target.wrappedValue)) Sekunden")
-                .frame(maxWidth: 220)
-                Text("\(Int(target.wrappedValue)) s")
-                    .monospacedDigit()
-                    .fixedSize()
-                    .accessibilityHidden(true)
+        Picker("Priorität", selection: $run.priority) {
+            ForEach(EulerCore.Priority.allCases, id: \.self) { priority in
+                Text(priority.title).tag(priority)
             }
         }
-        .help("Richtwert nach der Messung. Kurze Pakete halten mehrere Worker beschäftigt.")
-        LabeledContent("Kalibrierung") {
-            HStack {
-                Text(sample == nil ? "Nicht vorhanden" : "Vorhanden")
-                    .foregroundStyle(.secondary)
-                Button(sample == nil ? "Jetzt messen" : "Neu messen") {
-                    session.measure(configuration, profile: profile)
-                }
-            }
-        }
-        if let sample {
-            LabeledContent("Gemessen bis") { Text(sample.upperEdge, format: .number) }
-            LabeledContent("Je Worker") {
-                Text("\(sample.edgesPerSecond, format: .number.precision(.significantDigits(1...3))) Kanten/s")
-            }
-            .help("Durchsatz des langsamsten Probepakets ohne Vorbereitung")
-        }
-        if let message = session.message {
-            Text(message).foregroundStyle(.secondary)
-        }
+        .help(run.priority.help)
     }
 }
 

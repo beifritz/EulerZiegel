@@ -73,16 +73,6 @@ struct StoreControls: View {
                     .help(url.path)
             } else {
                 Text("Keine geöffnet").foregroundStyle(.secondary)
-                if let last = viewModel.lastStoreURL {
-                    Button {
-                        Task { await viewModel.reopenLastStore() }
-                    } label: {
-                        Label("Zuletzt: \(last.lastPathComponent)", systemImage: "clock.arrow.circlepath")
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    }
-                    .help(last.path)
-                }
             }
             Button("Öffnen…", systemImage: "folder") { StorePanels.open(viewModel) }
             Button("Neu…", systemImage: "plus") { StorePanels.create(viewModel) }

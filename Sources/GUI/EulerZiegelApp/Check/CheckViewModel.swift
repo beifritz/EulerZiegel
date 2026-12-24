@@ -17,7 +17,6 @@ struct CheckRow: Identifiable, Equatable, Sendable {
 @Observable
 final class CheckViewModel {
     /// Prüfverfahren und Ausführungsparameter; Bereiche und Untergrenze kommen von der Reihe.
-    let calibration: CalibrationSession
     var profile: RunProfile
     var automaticTuning = true
     /// Auch Bereiche prüfen, die dieses Verfahren bereits bestanden hat (`--recheck`).
@@ -85,16 +84,13 @@ final class CheckViewModel {
     private(set) var progress: EulerCore.Progress?
     /// Letzte Momentaufnahme nach dem Lauf; während des Laufs liest die Ansicht `progress`.
     private(set) var phaseProgress: EulerCore.Progress.Snapshot?
-    /// Die beim Start gewählte Zielzeit bleibt für die Auswertung erhalten.
-    private(set) var analysisTarget = 30
-    /// Suchweg des laufenden oder letzten Prüflaufs (Phasennamen).
-    private(set) var progressPath: EulerCore.Path?
+    /// Einstellungen, mit denen der laufende oder letzte Prüflauf gestartet wurde.
+    private(set) var runSettings: RunSettings?
     /// Laufende Aufgabe; Tests warten darauf.
     private(set) var task: Task<Void, Never>?
 
     /// - Parameter profile: Scan-Profil für Suchweg, Optionen und Add-ons.
-    init(profile: RunProfile, calibration: CalibrationSession = CalibrationSession()) {
-        self.calibration = calibration
+    init(profile: RunProfile) {
         self.profile = profile
         self.profile.run = .init()
     }
@@ -102,13 +98,12 @@ final class CheckViewModel {
     private struct Inputs: Equatable, Sendable {
         var profile: RunProfile
         let automaticTuning: Bool
-        let tuning: PackageTuning
         let recheck: Bool
         var within: [RunProfile.EdgeRange]
     }
 
     private var inputs: Inputs {
-        Inputs(profile: profile, automaticTuning: automaticTuning, tuning: calibration.tuning,
+        Inputs(profile: profile, automaticTuning: automaticTuning,
                recheck: recheck, within: within)
     }
 
@@ -180,16 +175,14 @@ final class CheckViewModel {
             from: series.lowerEdge, to: series.upperEdge ?? series.lowerEdge,
             algorithm: search.algorithm, mode: search.mode, options: search.options,
             workers: input.automaticTuning ? 1 : run.workers,
-            rangeSize: input.automaticTuning ? EulerCore.Configuration.defaultRangeSize : run.rangeSize)
+            rangeSize: input.automaticTuning ? EulerCore.Configuration.defaultRangeSize : run.rangeSize,
+            priority: run.priority)
         var plan = try StoredCheck(store: database, reference: series.name, checker: checker,
                                    recheck: input.recheck, within: selection.isEmpty ? nil : selection)
         try Task.checkCancellation()
         if input.automaticTuning {
-            let limit = plan.configuration.flatMap { input.tuning.limit(for: $0) }
+            let limit = plan.configuration.flatMap { PackageTuning.limit(for: $0) }
             run.tune(for: plan.ranges, processors: ProcessInfo.processInfo.activeProcessorCount, limit: limit)
-            if let largest = plan.ranges.map(\.count).max() {
-                run.rangeSize = min(run.rangeSize, largest)
-            }
             try plan.adjustParallelism(workers: run.workers, rangeSize: run.rangeSize)
             input.profile.run = run
         }
@@ -199,7 +192,7 @@ final class CheckViewModel {
     /// Startet den vorbereiteten Prüflauf; die Ablage ist währenddessen für andere Läufe gesperrt.
     /// - Parameter storage: Geöffnete Ablage; wird nach dem Lauf neu gelesen.
     func run(storage: StoreViewModel) {
-        guard !isRunning, !calibration.isMeasuring, !storage.isSaving, !storage.isLoading,
+        guard !isRunning, !storage.isSaving, !storage.isLoading,
               preparedInputs == inputs, let plan, plan.store === storage.store, let configuration = plan.configuration else { return }
         total = plan.packageCount
         pending.removeAll()
@@ -220,14 +213,14 @@ final class CheckViewModel {
         let progress = profile.collectsProgress ? EulerCore.Progress(configuration: configuration) : nil
         self.progress = progress
         phaseProgress = nil
-        analysisTarget = calibration.tuning.seconds(for: configuration)
-        progressPath = configuration.path
+        runSettings = RunSettings(configuration: configuration, addOns: profile.addOns)
         let control = EulerCore.RunControl()
         self.control = control
         let started = ContinuousClock.now
         startedAt = started
         task = Task { [weak self] in
-            let worker = Task.detached(priority: .userInitiated) { [weak self] in
+            // Der Core rechnet mit der gewählten Priorität; dieser Task bereitet nur vor und legt ab.
+            let worker = Task.detached(priority: configuration.priority.taskPriority) { [weak self] in
                 let addOns = profile.coreAddOns(progress: progress, forceCancellation: true)
                 try await plan.run(profileName: profile.name, addOns: addOns, control: control, onBatch: { [weak self] batch in
                     await self?.accept(batch)
@@ -332,7 +325,7 @@ enum ScanMode {
     /// Prüft die appweite Laufsperre unmittelbar vor dem Start in jedem Fenster.
     @MainActor
     func start(scan: ScanViewModel, storage: StoreViewModel) {
-        guard !scan.isScanning, !scan.calibration.isMeasuring, !storage.isSaving, !storage.isLoading else { return }
+        guard !scan.isScanning, !storage.isSaving, !storage.isLoading else { return }
         switch self {
         case .scan:
             if scan.storesResults {

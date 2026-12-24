@@ -29,7 +29,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     /// Kennung im Dateikopf (`PRAGMA application_id`), ASCII „EZbr“.
     static let applicationID: Int32 = 0x455A_6272
     /// Aktuelle Schemaversion (`PRAGMA user_version`).
-    static let schemaVersion: Int32 = 5
+    static let schemaVersion: Int32 = 7
 
     /// Migrationen je Ausgangsversion; Eintrag `n` hebt Version `n` auf `n + 1`.
     /// Versionen 1 und 2 (eine Datei je Reihe) werden nicht migriert, sondern neu gerechnet.
@@ -79,6 +79,10 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             """,
             "DROP TABLE temp.ranges_joined",
         ],
+        // Task-Priorität eines Laufs; ältere Läufe bleiben ohne Angabe.
+        5: ["ALTER TABLE runs ADD COLUMN priority VARCHAR(16)"],
+        // Reihen ohne Achse `lowerBound`: Datenschritt `mergeSeriesWithoutLowerBound()`.
+        6: [],
     ]
     /// Spalten der Ausführungsparameter und des Rechners in `runs` (ab Schemaversion 4).
     private static let runColumns = [
@@ -102,6 +106,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         let ranges: Int
         /// Abgedeckte Kanten.
         let edges: Int
+        /// Lücken zwischen der Untergrenze der Reihe und ihrer größten Kante.
+        let gaps: Int
         let upperEdge: Edge?
         let bricks: Int
         let selfCheckedEdges: Int
@@ -113,6 +119,10 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         let leastChecks: Int
         let mostChecks: Int
         var checkedEdges: Int { selfCheckedEdges + independentEdges }
+        /// Kanten in den Lücken bis zur größten Kante.
+        var openEdges: Int { upperEdge.map { $0 - lowerEdge + 1 - edges } ?? 0 }
+        /// Anteil der abgedeckten Kanten an allen Kanten von der Untergrenze bis `EulerCore.maximumEdge`.
+        var maximumEdgeShare: Double { Double(edges) / Double(EulerCore.maximumEdge - lowerEdge + 1) }
         var uncheckedEdges: Int { edges - checkedEdges - mismatchedEdges }
         var checksPerEdge: ClosedRange<Int> {
             (uncheckedEdges > 0 ? 0 : leastChecks)...mostChecks
@@ -183,7 +193,79 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             }
             try transaction {
                 for statement in statements { try execute(statement) }
+                if from == 6 { try mergeSeriesWithoutLowerBound() }
                 try execute("PRAGMA user_version = \(from + 1)")
+            }
+        }
+    }
+
+    /// Schemaversion 6 → 7: Brute-Force-Reihen aus der Zeit vor der Option `lowerBound`.
+    ///
+    /// Diese Läufe rechneten ohne dynamische Unterkante, also wie `lowerBound=off`. Die Reihe
+    /// erhält diese Angabe; gibt es die Reihe mit `lowerBound=off` bereits, werden beide
+    /// zusammengeführt: Funde vereinigt, Läufe und Prüfungen umgehängt, überlappende Bereiche
+    /// am Anfang gekürzt und ganz überdeckte entfernt (Lauf und Rechenzeit bleiben am Bereich).
+    /// Suchläufe erhalten die Optionen ihrer Reihe; Core-Version und Git-Stand bleiben erhalten.
+    /// - Throws: `StoreError.inconsistent`, wenn sich die Funde beider Reihen in gemeinsam
+    ///   abgedeckten Kanten unterscheiden; die Migration wird dann zurückgenommen.
+    private func mergeSeriesWithoutLowerBound() throws {
+        let legacy = try query("SELECT id, path, options, lower_edge FROM series WHERE path LIKE 'brute-force/%'") {
+            (id: $0.int(0), path: $0.text(1), options: Self.options($0.text(2)), lowerEdge: $0.int(3))
+        }.filter { $0.options.values["lowerBound"] == nil }
+        for series in legacy {
+            var options = series.options.values
+            options["lowerBound"] = "off"
+            let text = Self.optionsText(EulerCore.Options(options))
+            // Suchläufe tragen die Optionen ihrer Reihe (`check()`).
+            try execute("UPDATE runs SET options = ? WHERE series_id = ? AND kind = 'search'", [.text(text), .int(series.id)])
+            guard let target = try scalar("SELECT id FROM series WHERE path = ? AND options = ? AND lower_edge = ?",
+                                          [.text(series.path), .text(text), .int(series.lowerEdge)]) else {
+                try execute("UPDATE series SET options = ? WHERE id = ?", [.text(text), .int(series.id)])
+                continue
+            }
+            try compareSharedFindings(series.id, target, name: "\(series.path) \(text) ab \(series.lowerEdge)")
+            try execute("INSERT OR IGNORE INTO findings (series_id, a, b, c) SELECT ?, a, b, c FROM findings WHERE series_id = ?",
+                        [.int(target), .int(series.id)])
+            try execute("DELETE FROM findings WHERE series_id = ?", [.int(series.id)])
+            let ranges = try query("""
+                SELECT start_edge, end_edge, run_id, seconds FROM ranges WHERE series_id IN (?, ?)
+                ORDER BY start_edge, end_edge DESC
+                """, [.int(series.id), .int(target)]) { row -> (start: Int, end: Int, run: String, seconds: Value) in
+                (row.int(0), row.int(1), row.text(2), row.isNull(3) ? .null : .real(row.double(3)))
+            }
+            try execute("DELETE FROM ranges WHERE series_id IN (?, ?)", [.int(series.id), .int(target)])
+            var covered: Int?
+            for range in ranges where covered.map({ range.end > $0 }) ?? true {
+                let start = covered.map { max(range.start, $0 + 1) } ?? range.start
+                try execute("INSERT INTO ranges (series_id, start_edge, end_edge, run_id, seconds) VALUES (?, ?, ?, ?, ?)",
+                            [.int(target), .int(start), .int(range.end), .text(range.run), range.seconds])
+                covered = range.end
+            }
+            try execute("UPDATE runs SET series_id = ? WHERE series_id = ?", [.int(target), .int(series.id)])
+            try execute("UPDATE checks SET series_id = ? WHERE series_id = ?", [.int(target), .int(series.id)])
+            try execute("DELETE FROM series WHERE id = ?", [.int(series.id)])
+        }
+    }
+
+    /// Vergleicht die Funde zweier Reihen in den Kanten, die beide abdecken.
+    private func compareSharedFindings(_ first: Int, _ second: Int, name: String) throws {
+        func ranges(_ id: Int) throws -> [ClosedRange<Int>] {
+            try query("SELECT start_edge, end_edge FROM ranges WHERE series_id = ?", [.int(id)]) { $0.int(0)...$0.int(1) }
+        }
+        let others = try ranges(second)
+        for range in try ranges(first) {
+            for other in others where range.overlaps(other) {
+                let shared = max(range.lowerBound, other.lowerBound)...min(range.upperBound, other.upperBound)
+                for (from, to) in [(first, second), (second, first)] {
+                    let differing = try scalar("""
+                        SELECT COUNT(*) FROM findings f WHERE f.series_id = ? AND f.a BETWEEN ? AND ? AND NOT EXISTS (
+                            SELECT 1 FROM findings g WHERE g.series_id = ? AND g.a = f.a AND g.b = f.b AND g.c = f.c)
+                        """, [.int(from), .int(shared.lowerBound), .int(shared.upperBound), .int(to)]) ?? 0
+                    guard differing == 0 else {
+                        throw EulerCore.StoreError.inconsistent(
+                            "Reihe \(name) ohne und mit lowerBound=off weicht in \(shared.lowerBound)...\(shared.upperBound) ab")
+                    }
+                }
             }
         }
     }
@@ -212,7 +294,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             started_at VARCHAR(32) NOT NULL,
             seconds DOUBLE,
             status VARCHAR(16) NOT NULL CHECK (status IN ('running', 'finished', 'cancelled', 'failed')),
-            \(runColumns.joined(separator: ",\n    "))
+            \(runColumns.joined(separator: ",\n    ")),
+            priority VARCHAR(16)
         )
         """,
         """
@@ -374,8 +457,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             try execute("""
                 INSERT INTO runs (id, kind, series_id, path, options, lower_edge, upper_edge, profile_name, core_version,
                                   git_revision, started_at, seconds, status, workers, range_size, selection, add_ons,
-                                  build, host_model, host_cores, os_version)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                  build, host_model, host_cores, os_version, priority)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, [.text(run.id.uuidString), .text(run.checkedSeries == nil ? "search" : "check"), .int(series),
                       .text(run.contract.path), .text(Self.optionsText(run.contract.options)),
                       .int(run.contract.lowerEdge), .int(run.contract.upperEdge), .text(run.profileName),
@@ -385,7 +468,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                       run.execution.map { .text(Self.selectionText($0.selection)) } ?? .null,
                       run.execution.map { .text($0.addOns) } ?? .null,
                       run.host.map { .text($0.build) } ?? .null, run.host.map { .text($0.model) } ?? .null,
-                      run.host.map { .int($0.cores) } ?? .null, run.host.map { .text($0.osVersion) } ?? .null])
+                      run.host.map { .int($0.cores) } ?? .null, run.host.map { .text($0.osVersion) } ?? .null,
+                      run.execution?.priority.map { .text($0.rawValue) } ?? .null])
         }
     }
 
@@ -536,6 +620,13 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         }
         return try rows.map { row in
             let coverage = try ranges(seriesID: row.id).map(\.edges)
+            // Bereiche sind nach Start sortiert; angrenzende Bereiche verschiedener Läufe sind keine Lücke.
+            var gaps = 0
+            var next = row.lowerEdge
+            for range in coverage {
+                if range.lowerBound > next { gaps += 1 }
+                next = range.upperBound + 1
+            }
             let own = CheckGroup(path: row.path, options: row.options)
             // Kanten je Rang: 1 nur selbst bestanden, 2 unabhängig bestanden, 3 abweichend.
             var edges = [0, 0, 0, 0]
@@ -551,7 +642,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                 edges[rank] += segment.count
             }
             return Series(id: row.id, name: row.name, path: row.path, options: Self.options(row.options),
-                          lowerEdge: row.lowerEdge, ranges: coverage.count, edges: coverage.reduce(0) { $0 + $1.count },
+                          lowerEdge: row.lowerEdge, ranges: coverage.count, edges: coverage.reduce(0) { $0 + $1.count }, gaps: gaps,
                           upperEdge: row.upperEdge, bricks: row.bricks, selfCheckedEdges: edges[1],
                           independentEdges: edges[2], mismatchedEdges: edges[3], checkCount: row.checkCount,
                           leastChecks: most == 0 ? 0 : least, mostChecks: most)
@@ -643,7 +734,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         return try query("""
             SELECT r.id, r.profile_name, r.path, r.options, r.lower_edge, r.upper_edge, r.core_version, r.started_at,
                    r.seconds, r.status, r.git_revision, r.kind, \(Self.nameSQL("s")),
-                   r.workers, r.range_size, r.selection, r.add_ons, r.build, r.host_model, r.host_cores, r.os_version
+                   r.workers, r.range_size, r.selection, r.add_ons, r.build, r.host_model, r.host_cores, r.os_version,
+                   r.priority
             FROM runs r JOIN series s ON r.series_id = s.id \(filter) ORDER BY r.started_at, r.rowid
             """, id.map { [.text($0.uuidString)] } ?? []) { row in
             guard let id = UUID(uuidString: row.text(0)), let started = try? Date(row.text(7), strategy: .iso8601),
@@ -657,7 +749,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                                      checkedSeries: row.text(11) == "check" ? row.text(12) : nil,
                                      execution: row.isNull(13) ? nil : SearchRun.Execution(
                                         workers: row.int(13), rangeSize: row.int(14),
-                                        selection: try Self.selection(row.text(15)), addOns: row.text(16)),
+                                        selection: try Self.selection(row.text(15)), addOns: row.text(16),
+                                        priority: row.isNull(21) ? nil : EulerCore.Priority(rawValue: row.text(21))),
                                      host: row.isNull(17) ? nil : SearchRun.Host(
                                         build: row.text(17), model: row.text(18), cores: row.int(19), osVersion: row.text(20)))
             run.seconds = row.isNull(8) ? nil : row.double(8)
@@ -759,8 +852,18 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     /// Lässt SQLite gebundene Texte kopieren.
     private static let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
-    private func error() -> EulerCore.StoreError {
-        .inconsistent("SQLite: \(String(cString: sqlite3_errmsg(db)))")
+    /// Belegte Datei (Sperre eines anderen Prozesses) als eigener Fehler, sonst `inconsistent`.
+    private func error() -> any Error {
+        let code = sqlite3_errcode(db) & 0xFF
+        if code == SQLITE_BUSY || code == SQLITE_LOCKED { return Busy() }
+        return EulerCore.StoreError.inconsistent("SQLite: \(String(cString: sqlite3_errmsg(db)))")
+    }
+
+    /// Ein anderer Prozess hält die Schreibsperre länger als die Wartezeit von 5 s.
+    struct Busy: LocalizedError {
+        var errorDescription: String? {
+            String(localized: "Datenbank belegt: Ein anderer Lauf schreibt gerade, z. B. ein angehaltener Job (jobs, fg). Danach erneut starten.")
+        }
     }
 
     private func prepare(_ sql: String, _ values: [Value]) throws -> OpaquePointer {

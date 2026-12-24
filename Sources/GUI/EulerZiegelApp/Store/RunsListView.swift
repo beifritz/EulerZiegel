@@ -95,8 +95,16 @@ struct RunsListView: View {
                 if let execution = run.execution {
                     LabeledContent("Worker", value: execution.workers.formatted(.number))
                     LabeledContent("Paketgröße", value: execution.rangeSize.formatted(.number))
-                    LabeledContent("Auswahl", value: execution.selectionText)
+                    if run.contract.coreVersion.compare("0.17.0", options: .numeric) != .orderedAscending,
+                       execution.rangeSize > 0 {
+                        let count = execution.selection.reduce(0) {
+                            $0 + EulerCore.Configuration.packageCount(in: $1, size: execution.rangeSize)
+                        }
+                        LabeledContent("Geplante Pakete", value: count.formatted())
+                    }
+                    LabeledContent("Auswahl (größte Kante)", value: execution.selectionText)
                     LabeledContent("Add-ons", value: execution.addOns)
+                    LabeledContent("Priorität", value: execution.priority?.title ?? "–")
                 } else {
                     LabeledContent("Ausführung", value: "unbekannt (vor Schemaversion 4)")
                 }

@@ -1,0 +1,27 @@
+flowchart TD
+    GUI["GUI<br/>EulerZiegelApp: Scan, Prüfung, Datenbank"]
+    CLI["CLI<br/>eulerziegel: CLIController, CLIOptions, Zsh-Vervollständigung"]
+    Configuration["Configuration<br/>RunProfile und RunProfileStore, AddOnCatalog,<br/>RunAnalysis, PackageTuning, Darstellungstexte; kein SQL"]
+    Storage["Storage<br/>StoredSearch, StoredCheck, HeldSearch,<br/>WriteBuffer, RunLock, SearchRun"]
+    SQLite["SQLiteStore<br/>SearchStore und CheckStore, Schema 7"]
+    Core["EulerZiegelCore (Framework)<br/>EulerCore: Path, Configuration, Contract, Batch,<br/>Coverage, RunControl, Progress, Check"]
+    Profiles[("Profiles/*.json<br/>Laufprofile")]
+    File[("SQLite-Datei<br/>z. B. Daten/dev.sqlite")]
+
+    GUI --> Configuration
+    GUI --> Storage
+    CLI --> Configuration
+    CLI --> Storage
+    Configuration -->|Suchwege, Optionen, Fortschritt| Core
+    Storage -->|Batches, Suchvertrag, Abdeckung| Core
+    Storage --> SQLite
+    SQLite --> File
+    Profiles -.->|JSON lesen und schreiben| Configuration
+    GUI -.->|Laufsteuerung und Anzeige| Core
+    CLI -.->|Laufsteuerung und Ausgabe| Core
+
+    %% Configuration und Storage kennen einander nicht; CLI und GUI verbinden beide.
+    %% Rollen (Stil in mermaid.css, Legende erzeugt rendern.sh)
+    class GUI,CLI ui
+    class Configuration,Core api
+    class Storage,SQLite,Profiles,File storage

@@ -21,6 +21,7 @@
   - Codeänderungen bauen und relevante Tests ausführen.
   - Dokumentations- und Git-Änderungen auf Konsistenz prüfen.
 - Keine fachlich unabhängigen Änderungen ohne vorherige Abstimmung vornehmen.
+- Bei jedem Themenwechsel den Stand des alten Themas in `docs/ProjectNotes.md` nachziehen.
 - Abgeschlossene Arbeiten und wichtige Entscheidungen im `CHANGELOG.md` festhalten.
 
 ## Testpflege
@@ -149,12 +150,26 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
      `vMAJOR.MINOR.PATCH` versehen. Erste Zeile `EulerZiegel x.y.z (Build n) mit Core a.b.c
      (Build m)`, darunter dieselben Stichpunkte wie im Merge-Commit. Der Changelog bleibt die
      ausführliche Quelle und wird nicht kopiert.
-  7. `main` nach `develop` zurückführen (`git merge --no-ff main`), damit der Tag von
+  7. Vom getaggten Stand ein Archiv mit GUI und CLI bauen: `xcodebuild archive` mit Scheme
+     `EulerZiegelApp (Release)` und `generic/platform=macOS` nach
+     `build/EulerZiegel-x.y.z-n/` (Archiv, `…-Universal.zip` der App, `archive.log`;
+     `build/` ist nicht in git). Das erste Archiv einer Version nutzt deren Build.
+  8. `main` nach `develop` zurückführen (`git merge --no-ff main`), damit der Tag von
      `develop` aus erreichbar ist und `git describe` in den Laufdaten den Meilenstein nennt.
 - Während der Aufbau- und Forschungsphase Versionen unter `1.0.0` verwenden.
 - Pushen nur durch [VI] oder nach ausdrücklicher Freigabe.
 - Diagramm-SVGs unter `docs/diagramme/` sind erzeugt: nie von Hand bearbeiten, bei Konflikten
   neu rendern. Je Klon den Hook aktivieren: `git config core.hooksPath .githooks`.
+
+## Helfer
+
+- Helfer (Subagenten) nur auf Wunsch von [VI] starten, für abgegrenzte Nebenarbeiten
+  wie Messungen, Aufräumen oder Zombie-Tests.
+- Ein Helfer arbeitet in einem eigenen git worktree auf `task/<name>` mit eigenem
+  `-derivedDataPath`, ändert weder `develop`, Versionen noch `CHANGELOG.md` und meldet
+  Commit, Build- und Testergebnis sowie einen Vorschlag für die Changelog-Zeile.
+- Übernahme nach Prüfung mit `git merge --no-ff task/<name>` (Betreff
+  `Auftrag <name> übernehmen`), danach Worktree und Branch entfernen.
 
 ## Commit-Messages
 - Aufbau nach Git-Konvention: Betreffzeile, Leerzeile, optional Rumpf, Leerzeile, Trailer.
@@ -236,7 +251,7 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
   - `README.md`: Projektzweck, Aufbau und Nutzung
   - `docs/Profilformat.md`: JSON-Laufprofil mit Feldern, Defaults und Beispielen
   - `docs/CoreSchnittstelle.md`: Suchwege, Vertrag und asynchrone Schnittstelle des Core
-  - `docs/Fortschritt.md`: Fortschrittsmeldung, Abstimmung, Kalibrierung und Laufzeitanalyse
+  - `docs/Fortschritt.md`: Fortschrittsmeldung, Abstimmung und Laufzeitanalyse
   - `docs/Glossar.md`: Begriffe und verbindliche Benennungen
   - `docs/Projektkontext.md`: Gründe für Entwurfsentscheidungen und Kontext für neue Agenten
   - `docs/ProjectNotes.md`: offene Aufgaben und Prioritäten (oben Meilensteine, dann Backlog nach

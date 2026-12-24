@@ -63,10 +63,10 @@ extension EulerCore {
         public var errorDescription: String? {
             switch self {
             case .incompatibleContract(let stored, let requested):
-                "Die Ablage gehört zu \(stored), angefragt ist \(requested); fortsetzbar nur bei gleichem Suchweg, gleichen Optionen und gleicher Untergrenze."
-            case .overlappingRange(let range): "Bereich \(range.lowerBound)...\(range.upperBound) überschneidet einen abgelegten Bereich."
-            case .unknownRun(let id): "Lauf \(id.uuidString) ist in der Ablage nicht bekannt."
-            case .inconsistent(let reason): "Ablage widersprüchlich: \(reason)"
+                "Die Datenbank gehört zu \(stored), angefragt ist \(requested); fortsetzbar nur bei gleichem Suchweg, gleichen Optionen und gleicher Untergrenze."
+            case .overlappingRange(let range): "Bereich \(range.lowerBound)...\(range.upperBound) überschneidet einen gesicherten Bereich."
+            case .unknownRun(let id): "Lauf \(id.uuidString) ist in der Datenbank nicht bekannt."
+            case .inconsistent(let reason): "Datenbank widersprüchlich: \(reason)"
             }
         }
     }
@@ -90,7 +90,8 @@ extension EulerCore.Configuration {
         let missing = selection.flatMap { coverage.missing(in: $0) }
         guard !missing.isEmpty else { return nil }
         return try EulerCore.Configuration(from: edges.lowerBound, to: edges.upperBound, algorithm: algorithm, mode: mode,
-                                            options: options, workers: workers, rangeSize: rangeSize, selection: missing)
+                                            options: options, workers: workers, rangeSize: rangeSize, tick: tick,
+                                            priority: priority, selection: missing)
     }
 }
 

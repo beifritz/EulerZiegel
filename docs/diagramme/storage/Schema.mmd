@@ -1,0 +1,83 @@
+%% SQLite-Schema der Ablage (Schemaversion 7, Sources/Storage/SQLiteStore.swift).
+%% Beziehungen stehen als Kind }o--|| Eltern, weil rendern.sh "o{" als Raute deuten würde.
+erDiagram
+    meta {
+        VARCHAR key PK "z. B. Anlagezeit, Rechner"
+        TEXT value
+    }
+    series {
+        INTEGER id PK
+        VARCHAR path UK "Suchweg, z. B. gaussian/direct"
+        TEXT options UK "Optionen sortiert"
+        BIGINT lower_edge UK "minEdge"
+    }
+    runs {
+        CHAR id PK "UUID"
+        VARCHAR kind "search oder check"
+        INTEGER series_id FK
+        VARCHAR path "Vertrag zum Laufzeitpunkt"
+        TEXT options
+        BIGINT lower_edge
+        BIGINT upper_edge
+        TEXT profile_name
+        TEXT core_version
+        TEXT git_revision
+        VARCHAR started_at
+        DOUBLE seconds
+        VARCHAR status "running, finished, cancelled, failed"
+        INTEGER workers "Ausführungsparameter"
+        BIGINT range_size
+        TEXT selection
+        TEXT add_ons
+        VARCHAR build
+        TEXT host_model "Rechner"
+        INTEGER host_cores
+        TEXT os_version
+        VARCHAR priority
+    }
+    ranges {
+        INTEGER series_id PK, FK
+        BIGINT start_edge PK
+        BIGINT end_edge
+        CHAR run_id FK
+        DOUBLE seconds
+    }
+    bricks {
+        BIGINT a PK "a > b > c > 0"
+        BIGINT b PK
+        BIGINT c PK
+    }
+    findings {
+        INTEGER series_id PK, FK
+        BIGINT a PK, FK "Bereich folgt aus a"
+        BIGINT b PK, FK
+        BIGINT c PK, FK
+    }
+    checks {
+        INTEGER id PK
+        CHAR run_id FK
+        INTEGER series_id FK
+        BIGINT start_edge "innerhalb der Abdeckung"
+        BIGINT end_edge
+        VARCHAR result "matched oder mismatch"
+        INTEGER stored
+        INTEGER missing
+        INTEGER extra
+        DOUBLE seconds
+    }
+    check_differences {
+        INTEGER check_id PK, FK
+        BIGINT a PK
+        BIGINT b PK
+        BIGINT c PK
+        VARCHAR kind "missing oder extra"
+    }
+
+    runs }o--|| series : "rechnet für"
+    ranges }o--|| series : "Abdeckung"
+    ranges }o--|| runs : "berechnet von"
+    findings }o--|| series : "Funde"
+    findings }o--|| bricks : "Ziegel"
+    checks }o--|| series : "prüft"
+    checks }o--|| runs : "Prüflauf"
+    check_differences }o--|| checks : "Abweichungen"

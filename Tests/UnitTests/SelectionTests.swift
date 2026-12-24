@@ -53,10 +53,15 @@ struct SelectionTests {
         #expect(bricks.contains { $0.a == 240 && $0.b == 117 && $0.c == 44 })
     }
 
-    @Test("Arbeitsbereiche beginnen an jeder Auswahlgrenze")
+    @Test("Pakete folgen dem Raster ab 1 und enden an Auswahlgrenzen")
     func workRanges() throws {
         let configuration = try EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 40, selection: [10...99, 100...100, 901...1_000])
-        #expect(Array(configuration.workRanges) == [10...49, 50...89, 90...99, 100...100, 901...940, 941...980, 981...1_000])
+        #expect(Array(configuration.workRanges) == [10...40, 41...80, 81...99, 100...100, 901...920, 921...960, 961...1_000])
+        for package in configuration.workRanges {
+            #expect(configuration.package(containing: package.lowerBound) == package)
+            #expect(configuration.package(containing: package.upperBound) == package)
+        }
+        #expect(configuration.package(containing: 101) == nil)
         #expect(configuration.workRangeCount == 7)
         #expect(EulerCore.Progress(configuration: configuration).snapshot().totalRanges == 7)
     }
@@ -65,7 +70,7 @@ struct SelectionTests {
     func defaultSelection() throws {
         let configuration = try EulerCore.Configuration(from: 5, to: 250, rangeSize: 100)
         #expect(configuration.selection == [5...250])
-        #expect(Array(configuration.workRanges) == [5...104, 105...204, 205...250])
+        #expect(Array(configuration.workRanges) == [5...100, 101...200, 201...250])
         #expect(try EulerCore.Configuration(from: 5, to: 250, selection: [5...250]).selection == [5...250])
     }
 
@@ -91,7 +96,7 @@ struct SelectionTests {
         var profile = RunProfile()
         profile.run.ranges = [.init(start: 300, end: 400), .init(start: 100, end: 200)]
         #expect(message(profile) == EulerCore.Error.overlappingSelection(300...400, 100...200).localizedDescription)
-        profile.run.minEdge = 150
+        profile.search.minEdge = 150
         profile.run.ranges = [.init(start: 100, end: 200)]
         #expect(message(profile) == EulerCore.Error.selectionOutsideEdges(100...200, edges: 150...200).localizedDescription)
         profile.run.ranges = []

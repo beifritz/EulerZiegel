@@ -121,7 +121,7 @@ Verwerfen leert die Liste. Erweitern hängt weitere Aussagen an. Der Lauf-Eintra
 entsteht erst beim Speichern (Entscheidung vom 20.12.2026).
 
 Empfehlung [CA]: so umsetzen. Die Paketzeiten bleiben Laufdaten (`runs`) bzw.
-Forschung ([Paketzeiten](Paketzeiten.md)). Die Ablage braucht sie nicht für die Gültigkeit.
+Forschung (Forschungslog). Die Ablage braucht sie nicht für die Gültigkeit.
 
 ### F6 – Wie ist eine Reihe eindeutig? [VI]
 

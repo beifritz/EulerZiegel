@@ -4,28 +4,42 @@ import EulerZiegelCore
 /// Gemeinsamer Arbeitsstand für Scan und Prüfung.
 ///
 /// Oben stehen Zustand, Fortschritt, Restzeit, Funde, Sicherungsstand und Pakete;
-/// Phasen, Fachzähler und Laufzeitanalyse liegen unter „Details“.
+/// Kanten/s steht als Drehzahlmesser in der Ziegelzeile; Balken je Worker erscheinen automatisch
+/// erst, wenn ein Paket 1 s überschreitet (Balkenschalter „auto“, „an“, „aus“). Phasen, Fachzähler und Laufzeitanalyse liegen unter „Details“, die Startwerte des
+/// Laufs unter „Laufeinstellungen“.
 struct CoreActivityView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("activityDetailsExpanded") private var detailsExpanded = false
+    @AppStorage("activitySettingsExpanded") private var settingsExpanded = false
+    /// Sichtbarkeit der Balken je Worker: automatisch, immer an oder immer aus; bleibt über Läufe erhalten.
+    @AppStorage("activityBarsMode") private var barsMode = BarsMode.automatic
+    /// Die Automatik hat im laufenden Lauf langsame Pakete erkannt; danach bleiben die Balken an,
+    /// und die Paketzeiten werden dafür nicht mehr ausgewertet.
+    @State private var slowLatched = false
     let snapshot: EulerCore.Progress.Snapshot?
-    let path: EulerCore.Path?
-    var targetSeconds: Int = 30
+    /// Einstellungen beim Start; nil vor dem ersten Lauf.
+    let settings: RunSettings?
+    private var path: EulerCore.Path? { settings?.configuration.path }
     let isRunning: Bool
     var state: EulerCore.RunControl.State? = nil
+    /// Vergebene, noch nicht gelieferte Teilstücke; ersetzt bei angeforderter Pause die Restzeit.
+    var outstandingChunks = 0
     let brickCount: Int
     let tripletCount: Int?
     let filterStatistics: EulerCore.FilterStatistics?
     let activeCount: Int
-    /// Eine Prüfung bestätigt einen Bestandsbereich erst nach seinem letzten Paket.
+    /// Ein Prüfpaket zählt nach dem Vergleich mit dem Bestand.
     var checkProgress: (completed: Int, total: Int)? = nil
     /// Sicherungsstand; nil ohne Ablage.
     var saving: SaveStatus? = nil
 
     private var paused: Bool { state == .paused }
 
+    /// Unterhalb dieser mittleren Paketzeit sind Balken je Worker nicht lesbar; dann genügt der Drehzahlmesser.
+    static let fastPackageSeconds = 1.0
+
     var body: some View {
-        let analysis = snapshot.flatMap { RunAnalysis($0, targetSeconds: targetSeconds) }
+        let analysis = snapshot.flatMap { RunAnalysis($0) }
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 stateLabel
@@ -35,9 +49,15 @@ struct CoreActivityView: View {
                 Text(snapshot?.searchFraction.formatted(.percent.precision(.fractionLength(0))) ?? "–")
                     .reserving(Text(1.0, format: .percent.precision(.fractionLength(0))), alignment: .trailing)
                 if isRunning {
-                    Text(analysis?.remainingText.map { "noch ca. \($0)" } ?? "")
-                        .foregroundStyle(.secondary)
-                        .reserving(Text(verbatim: "noch ca. 88h 88min 88,888s"), alignment: .leading)
+                    Group {
+                        if state == .requested {
+                            Text(outstandingChunks: outstandingChunks).monospacedDigit()
+                        } else {
+                            Text(analysis?.remainingText.map { "noch ca. \($0)" } ?? "")
+                        }
+                    }
+                    .foregroundStyle(.secondary)
+                    .reserving(Text(verbatim: "noch ca. 88h 88min 88,888s"), alignment: .leading)
                 }
             }
             HStack(spacing: 6) {
@@ -56,10 +76,11 @@ struct CoreActivityView: View {
                     }
                 }
                 Spacer()
+                if let analysis { tachometer(analysis) }
             }
             .help(saving == nil ? "" : "Berechnete Ergebnisse werden spätestens nach 10 s, bei Pause und am Ende in der Datenbank gesichert.")
             HStack {
-                Text(checkProgress == nil ? "Pakete" : "Geprüfte Bereiche").fixedSize()
+                Text(checkProgress == nil ? "Pakete" : "Geprüfte Pakete").fixedSize()
                 if let counts = checkProgress ?? snapshot.map({ (completed: $0.completedRanges, total: $0.totalRanges) }) {
                     RangeDots(completed: counts.completed, active: isRunning ? activeCount : 0, total: counts.total)
                     Text("\(counts.completed) / \(counts.total)")
@@ -69,17 +90,122 @@ struct CoreActivityView: View {
                     Spacer()
                     Text("–")
                 }
+                barsToggle(analysis)
+                    .opacity(barsPossible ? 1 : 0)
+                    .disabled(!barsPossible)
             }
-            if isRunning, let snapshot, snapshot.totalRanges > 1, !snapshot.isPreparing {
+            if barsPossible, let snapshot, showsBars(analysis) {
                 Divider()
                 PackageProgress(snapshot: snapshot)
             }
             DisclosureGroup("Details", isExpanded: $detailsExpanded) {
                 details(analysis)
             }
+            if let settings {
+                DisclosureGroup("Laufeinstellungen", isExpanded: $settingsExpanded) {
+                    RunSettingsSummary(settings: settings)
+                }
+            }
         }
         .monospacedDigit()
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onChange(of: isRunning) { if isRunning { slowLatched = false } }
+        .onChange(of: slowLatched || packagesFast(analysis) == false) { _, slow in
+            if slow { slowLatched = true }
+        }
+    }
+
+    /// Balken je Worker sind nur während der Suche mit mehreren Paketen sinnvoll; vorher bleibt
+    /// der Schalter verborgen.
+    private var barsPossible: Bool {
+        isRunning && snapshot.map { $0.totalRanges > 1 && !$0.isPreparing } == true
+    }
+
+    /// Automatische Sichtbarkeit: aus, bis langsame Pakete erkannt sind; dann an bis Laufende.
+    /// Kurze Scans zeigen so keine kurz aufblitzenden Balken.
+    private func automaticBars(_ analysis: RunAnalysis?) -> Bool {
+        slowLatched || packagesFast(analysis) == false
+    }
+
+    /// Schnelle Pakete (Hase), solange die Automatik nicht auf langsam eingerastet ist.
+    private func fastPackages(_ analysis: RunAnalysis?) -> Bool {
+        !slowLatched && packagesFast(analysis) == true
+    }
+
+    /// Urteil über die Paketzeit. Langsam, sobald ein aktives Paket die Schwelle überschreitet
+    /// oder nach der ersten vollen Welle (so viele Pakete wie Worker) die mittlere Paketzeit
+    /// darüber liegt. Schnell erst nach der ersten vollen Welle. Ein kurzes Randpaket am Anfang
+    /// macht die Pakete so nicht schnell.
+    /// - Returns: nil, solange noch kein Urteil möglich ist.
+    private func packagesFast(_ analysis: RunAnalysis?) -> Bool? {
+        guard let snapshot else { return nil }
+        let limit = Duration.seconds(Self.fastPackageSeconds)
+        if snapshot.activeDurations.values.contains(where: { $0 >= limit }) { return false }
+        guard let analysis, analysis.count >= snapshot.parallelism else { return nil }
+        return analysis.meanSeconds < Self.fastPackageSeconds
+    }
+
+    private func showsBars(_ analysis: RunAnalysis?) -> Bool {
+        switch barsMode {
+        case .automatic: automaticBars(analysis)
+        case .on: true
+        case .off: false
+        }
+    }
+
+    /// Schaltet reihum automatisch → an → aus, z. B. um bei Paketen um 1 s das Umschalten
+    /// der Automatik zu vermeiden oder bei schnellen Paketen das Gezappel zu sehen.
+    private func barsToggle(_ analysis: RunAnalysis?) -> some View {
+        let shown = showsBars(analysis)
+        return Button {
+            barsMode = barsMode.next
+        } label: {
+            HStack(spacing: 2) {
+                Image(systemName: shown ? "chart.bar.fill" : "chart.bar")
+                Text(barsMode.title).font(.caption)
+            }
+            // Feste Wahl hervorgehoben, damit die abgeschaltete Automatik auffällt.
+            .foregroundStyle(barsMode == .automatic ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.accentColor))
+        }
+        .buttonStyle(.borderless)
+        .help(Text("Balken je Worker: ") + Text(barsMode.title) + Text(" – Klick wechselt zu ") + Text(barsMode.next.title))
+        .accessibilityLabel(Text("Balken je Worker"))
+        .accessibilityValue(Text(barsMode.title))
+    }
+
+    /// Modi des Balkenschalters.
+    enum BarsMode: String {
+        case automatic, on, off
+
+        var next: BarsMode {
+            switch self {
+            case .automatic: .on
+            case .on: .off
+            case .off: .automatic
+            }
+        }
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .automatic: "auto"
+            case .on: "an"
+            case .off: "aus"
+            }
+        }
+    }
+
+    /// Drehzahlmesser: Kanten je Sekunde, unabhängig von der Workerzahl; bei schnellen Paketen ein Hase.
+    private func tachometer(_ analysis: RunAnalysis) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: "gauge.with.needle").foregroundStyle(.secondary)
+            Text("\(analysis.rateText) Kanten/s")
+            if fastPackages(analysis) {
+                Image(systemName: "hare.fill")
+                    .foregroundStyle(Color.accentColor)
+                    .accessibilityLabel(Text("Schnelle Pakete"))
+            }
+        }
+        .help("Abgeschlossene Kanten je Sekunde seit Beginn der Suche. Unter \(Self.fastPackageSeconds.formatted()) s je Paket entfallen die Balken je Worker.")
     }
 
     /// Zustandstitel; der längste bestimmt die Breite der Zustandsanzeige.
@@ -117,25 +243,12 @@ struct CoreActivityView: View {
                           active: snapshot?.isPreparing == false)
                 Spacer()
             }
-            HStack(alignment: .top, spacing: 24) {
-                counters
-                if let analysis {
-                    Text("\(analysis.rateText) Kanten/s")
-                        .foregroundStyle(.secondary)
-                        .help("Abgeschlossene Kanten je Sekunde seit Beginn der Suche")
-                }
-            }
+            counters
             if let analysis {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Laufzeitanalyse")
                     Text(analysis.measurements)
-                    Text(analysis.recommendation)
-                        .help("Nur für eine Wiederholung der Auswahl. Der laufende Scan bleibt unverändert.")
-                    if let last = analysis.lastComparison { Text(last) }
-                    if let comparison = analysis.comparison {
-                        Text(comparison)
-                            .help("Summe der absoluten Zeitfehler geteilt durch die Dauer der verglichenen Pakete. Das erste Paket liefert den Startwert.")
-                    }
+                        .help("Abgeschlossene Pakete, mittlere Paketdauer und Durchsatz je Worker")
                 }
                 .font(.caption)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -164,6 +277,49 @@ struct CoreActivityView: View {
             .symbolEffect(.rotate, isActive: running && !paused && !reduceMotion)
             .foregroundStyle(done || running ? Color.accentColor : .secondary)
             .accessibilityLabel(done ? Text("Fertig") : running ? (paused ? Text("Pausiert") : Text("Läuft")) : Text("Nicht abgeschlossen"))
+    }
+}
+
+/// Kompakte Übersicht der Laufeinstellungen in der Aktivitätsanzeige.
+private struct RunSettingsSummary: View {
+    let settings: RunSettings
+
+    var body: some View {
+        let configuration = settings.configuration
+        let edges = configuration.selection.reduce(0) { $0 + $1.count }
+        let packages = configuration.selection.reduce(0) {
+            $0 + EulerCore.Configuration.packageCount(in: $1, size: configuration.rangeSize)
+        }
+        let selection = configuration.selection
+            .map { "\($0.lowerBound.formatted())–\($0.upperBound.formatted())" }
+            .joined(separator: ", ")
+        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 4) {
+            GridRow {
+                Text("Reihe").foregroundStyle(.secondary)
+                Text(configuration.contract.series)
+                    .help("Suchweg, vollständige Optionen und kleinste Kante")
+            }
+            GridRow {
+                Text("Auswahl").foregroundStyle(.secondary)
+                Text("\(selection) (\(edges.formatted()) Kanten)")
+                    .lineLimit(3)
+                    .help("Gerechnete Bereiche der größten Kante; gesicherte Kanten entfallen beim Start")
+            }
+            GridRow {
+                Text("Ausführung").foregroundStyle(.secondary)
+                Text("Worker \(configuration.workers.formatted()) · Paketgröße \(configuration.rangeSize.formatted()) · Pakete \(packages.formatted()) · \(configuration.priority.title)")
+            }
+            GridRow {
+                Text("Add-ons").foregroundStyle(.secondary)
+                Text(settings.addOns.enabled
+                     ? "allgemein: \(AddOnCatalog.summary(AddOnCatalog.general, in: settings.addOns)) · Suchweg: \(AddOnCatalog.summary(AddOnCatalog.path, in: settings.addOns))"
+                     : "aus")
+            }
+        }
+        .font(.caption)
+        .textSelection(.enabled)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 4)
     }
 }
 
@@ -199,9 +355,10 @@ private struct RangeDots: View {
 private struct PackageProgress: View {
     let snapshot: EulerCore.Progress.Snapshot
     @ScaledMetric private var columnWidth: CGFloat = 240
-    @State private var width: CGFloat = 0
-    /// Untergrenze des Pakets je Platz; nil ist ein freier Platz.
-    @State private var slots: [EulerZiegelCore.Edge?] = []
+    /// Spalten, die in die verfügbare Breite passen; nur ganze Änderungen lösen ein Neuzeichnen aus.
+    @State private var capacity = 1
+    /// Platzvergabe zwischen zwei Darstellungen; ihre Änderung löst selbst kein Neuzeichnen aus.
+    @State private var assigner = SlotAssigner()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -209,37 +366,21 @@ private struct PackageProgress: View {
             let ready = snapshot.activeFractions.values.count { $0 == 1 }
             Text("Aktive Pakete: \(active) von \(snapshot.parallelism) · davon \(ready) fertig · \(active - ready) in Arbeit")
                 .font(.subheadline.weight(.medium))
+            // Die Plätze werden beim Zeichnen vergeben statt per `onChange`: Bei sehr kleinen
+            // Paketen wechseln die aktiven Pakete mehrmals je Frame.
+            let slots = assigner.slots(for: snapshot.activeRanges, parallelism: snapshot.parallelism)
             ViewThatFits(in: .vertical) {
-                bars.fixedSize(horizontal: false, vertical: true)
-                ScrollView { bars }
+                bars(slots).fixedSize(horizontal: false, vertical: true)
+                ScrollView { bars(slots) }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .onChange(of: snapshot.activeRanges, initial: true) { _, active in
-            updateSlots(active)
-        }
+        .onGeometryChange(for: Int.self) { [columnWidth] proxy in
+            max(1, Int((proxy.size.width + 20) / (columnWidth + 20)))
+        } action: { capacity = $0 }
     }
 
-    /// Behält die Plätze laufender Pakete und vergibt freie Plätze in aufsteigender Reihenfolge.
-    /// Mehr aktive Pakete als Worker erhalten zusätzliche Plätze am Ende.
-    private func updateSlots(_ active: Set<EulerZiegelCore.Edge>) {
-        var next = slots.map { $0.flatMap { active.contains($0) ? $0 : nil } }
-        if next.count < snapshot.parallelism {
-            next += Array(repeating: nil, count: snapshot.parallelism - next.count)
-        }
-        var incoming = active.subtracting(next.compactMap { $0 }).sorted().makeIterator()
-        for index in next.indices where next[index] == nil {
-            guard let edge = incoming.next() else { break }
-            next[index] = edge
-        }
-        while let edge = incoming.next() { next.append(edge) }
-        while next.count > snapshot.parallelism, next.last == .some(nil) { next.removeLast() }
-        if next != slots { slots = next }
-    }
-
-    private var bars: some View {
-        let capacity = max(1, Int((width + 20) / (columnWidth + 20)))
+    private func bars(_ slots: [EulerZiegelCore.Edge?]) -> some View {
         let count = min(capacity, snapshot.parallelism)
         let columns = Array(repeating: GridItem(.flexible(), spacing: 20), count: count)
         return LazyVGrid(columns: columns, spacing: 12) {
@@ -250,6 +391,35 @@ private struct PackageProgress: View {
                            duration: edge.flatMap { snapshot.activeDurations[$0] })
             }
         }
+    }
+}
+
+/// Vergibt feste Plätze je Worker. Ein Paket behält seinen Platz bis zum Abschluss.
+@MainActor
+private final class SlotAssigner {
+    /// Untergrenze des Pakets je Platz; nil ist ein freier Platz.
+    private var slots: [EulerZiegelCore.Edge?] = []
+
+    /// Behält die Plätze laufender Pakete und vergibt freie Plätze in aufsteigender Reihenfolge.
+    /// Mehr aktive Pakete als Worker erhalten zusätzliche Plätze am Ende.
+    /// - Parameters:
+    ///   - active: Untergrenzen der aktiven Pakete.
+    ///   - parallelism: Zahl der Worker.
+    /// - Returns: Plätze; gleiche Eingaben ergeben dieselben Plätze.
+    func slots(for active: Set<EulerZiegelCore.Edge>, parallelism: Int) -> [EulerZiegelCore.Edge?] {
+        var next = slots.map { $0.flatMap { active.contains($0) ? $0 : nil } }
+        if next.count < parallelism {
+            next += Array(repeating: nil, count: parallelism - next.count)
+        }
+        var incoming = active.subtracting(next.compactMap { $0 }).sorted().makeIterator()
+        for index in next.indices where next[index] == nil {
+            guard let edge = incoming.next() else { break }
+            next[index] = edge
+        }
+        while let edge = incoming.next() { next.append(edge) }
+        while next.count > parallelism, next.last == .some(nil) { next.removeLast() }
+        slots = next
+        return next
     }
 }
 
@@ -338,12 +508,31 @@ private extension View {
     }
 }
 
+extension Text {
+    /// Offene Teilstücke einer angeforderten Pause, z. B. „noch 2 Teilstücke offen“.
+    /// - Parameter count: Vergebene, noch nicht gelieferte Teilstücke (`RunControl.outstandingChunks`).
+    init(outstandingChunks count: Int) {
+        self = count == 1 ? Text("noch 1 Teilstück offen") : Text("noch \(count) Teilstücke offen")
+    }
+}
+
+#if DEBUG
+/// Eigene Einstellungen aller Vorschauen dieser Datei: Balkenschalter „an“, Details und
+/// Laufeinstellungen aufgeklappt – unabhängig von den Einstellungen der App.
+@MainActor private let previewDefaults: UserDefaults = {
+    let defaults = UserDefaults(suiteName: "CoreActivityPreview") ?? .standard
+    defaults.set(CoreActivityView.BarsMode.on.rawValue, forKey: "activityBarsMode")
+    defaults.set(true, forKey: "activityDetailsExpanded")
+    defaults.set(true, forKey: "activitySettingsExpanded")
+    return defaults
+}()
+
 #Preview("Suchwege") {
     VStack(spacing: 24) {
         ForEach(EulerCore.Algorithm.allCases, id: \.self) { algorithm in
             if let configuration = try? EulerCore.Configuration(from: 1, to: 9900, algorithm: algorithm, rangeSize: 100) {
                 CoreActivityView(snapshot: EulerCore.Progress(configuration: configuration).snapshot(),
-                                 path: configuration.path, isRunning: true,
+                                 settings: RunSettings(configuration: configuration, addOns: .init()), isRunning: true,
                                  brickCount: 1204, tripletCount: nil, filterStatistics: .init(),
                                  activeCount: 0, saving: {
                                      var status = SaveStatus(lastSaved: .now)
@@ -355,29 +544,71 @@ private extension View {
     }
     .padding()
     .frame(width: 480)
+    .defaultAppStorage(previewDefaults)
 }
 
-#if DEBUG
+/// Echter kurzer Lauf für die Vorschau: Mit `running` endet er nach der Hälfte der Pakete,
+/// damit aktive Pakete im Snapshot stehen; sonst läuft er bis zum Ende.
 private struct AnalysisPreview: PreviewModifier {
-    static func makeSharedContext() async throws -> (EulerCore.Progress.Snapshot, Int) {
-        let config = try EulerCore.Configuration(from: 1, to: 10_000, workers: 2, rangeSize: 1_000)
-        let progress = EulerCore.Progress(configuration: config)
-        var count = 0
-        for try await batch in EulerCore.batches(config, addOns: .init(enabled: true, progress: progress)) {
-            count += batch.bricks.count
-        }
-        return (progress.snapshot(), count)
+    var running = false
+    var state: EulerCore.RunControl.State? = nil
+    var outstandingChunks = 0
+
+    struct Run {
+        let configuration: EulerCore.Configuration
+        let half: EulerCore.Progress.Snapshot
+        let end: EulerCore.Progress.Snapshot
+        let halfBricks: Int
+        let endBricks: Int
     }
 
-    func body(content: Content, context: (EulerCore.Progress.Snapshot, Int)) -> some View {
-        CoreActivityView(snapshot: context.0, path: nil, isRunning: false,
-                         brickCount: context.1, tripletCount: nil, filterStatistics: nil, activeCount: 0)
+    static func makeSharedContext() async throws -> Run {
+        let config = try EulerCore.Configuration(from: 1, to: 40_000, workers: 4, rangeSize: 1_000)
+        // Zwei getrennte Läufe: Der erste bricht nach der Hälfte ab, der zweite läuft durch.
+        let first = EulerCore.Progress(configuration: config)
+        var half: EulerCore.Progress.Snapshot?
+        var halfBricks = 0
+        for try await batch in EulerCore.batches(config, addOns: .init(enabled: true, progress: first)) {
+            halfBricks += batch.bricks.count
+            let snapshot = first.snapshot()
+            if snapshot.completedRanges * 2 >= snapshot.totalRanges {
+                half = snapshot
+                break
+            }
+        }
+        let second = EulerCore.Progress(configuration: config)
+        var endBricks = 0
+        for try await batch in EulerCore.batches(config, addOns: .init(enabled: true, progress: second)) {
+            endBricks += batch.bricks.count
+        }
+        let end = second.snapshot()
+        return Run(configuration: config, half: half ?? end, end: end, halfBricks: halfBricks, endBricks: endBricks)
+    }
+
+    func body(content: Content, context: Run) -> some View {
+        let snapshot = running ? context.half : context.end
+        CoreActivityView(snapshot: snapshot, settings: RunSettings(configuration: context.configuration, addOns: .init()),
+                         isRunning: running, state: state, outstandingChunks: outstandingChunks,
+                         brickCount: running ? context.halfBricks : context.endBricks,
+                         tripletCount: nil, filterStatistics: nil,
+                         activeCount: running ? snapshot.activeFractions.count : 0)
             .padding()
-            .frame(width: 480)
+            .frame(width: 640)
+            // Natürliche Höhe: Sonst drückt das feste Vorschaufenster die Balken zusammen.
+            .fixedSize(horizontal: false, vertical: true)
+            .defaultAppStorage(previewDefaults)
     }
 }
 
-#Preview("Laufzeitanalyse", traits: .modifier(AnalysisPreview())) {
+#Preview("Pause angefordert", traits: .modifier(AnalysisPreview(running: true, state: .requested, outstandingChunks: 3))) {
+    EmptyView()
+}
+
+#Preview("Laufzeitanalyse laufend", traits: .modifier(AnalysisPreview(running: true))) {
+    EmptyView()
+}
+
+#Preview("Laufzeitanalyse beendet", traits: .modifier(AnalysisPreview())) {
     EmptyView()
 }
 #endif

@@ -83,17 +83,22 @@ final class WriteBuffer<Item: Sendable>: @unchecked Sendable {
     /// ursprüngliche Fehler weitergegeben.
     /// - Parameters:
     ///   - control: Optionale Steuerung; ihre bestätigte Pause löst das Sichern aus.
+    ///   - pauseSaved: Meldet in einer bestätigten Pause, dass alles Empfangene gesichert ist
+    ///     und keine Schreibtransaktion mehr offen ist, z. B. bevor die CLI den Prozess anhält.
     ///   - produce: Liefert die Ergebnisse über `add`.
-    func drive(control: EulerCore.RunControl?, _ produce: () async throws -> Void) async throws {
+    func drive(control: EulerCore.RunControl?, pauseSaved: @escaping @Sendable () -> Void = {},
+               _ produce: () async throws -> Void) async throws {
         let watcher = Task.detached(priority: .userInitiated) { [self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(20))
                 // Erst die bestätigte Pause: Dann sind alle vergebenen Teile eingetroffen.
-                if tick(pausing: control?.state == .paused) {
+                let pausing = control?.state == .paused
+                if tick(pausing: pausing) {
                     // Ein pausierter Lauf läuft weiter, damit das nächste `add` den Fehler meldet.
                     control?.resume()
                     return
                 }
+                if pausing { pauseSaved() }
             }
         }
         defer { watcher.cancel() }

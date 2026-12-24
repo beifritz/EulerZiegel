@@ -11,25 +11,13 @@ extension EulerCore {
             public private(set) var edges = 0
             /// Summe der Paketzeiten, auch wenn sie sich zeitlich überschneiden.
             public private(set) var seconds = 0.0
-            /// Vorhersage für die Größe des letzten Pakets aus allen vorherigen Laufzeiten.
-            public private(set) var lastPrediction: Double?
             /// Zuletzt gemessene Paketzeit in Sekunden.
             public private(set) var lastSeconds = 0.0
-            /// Summe der absoluten Zeitfehler ab dem zweiten messbaren Paket.
-            public private(set) var absoluteError = 0.0
-            /// Tatsächliche Dauer der Pakete mit Vergleichswert.
-            public private(set) var comparedSeconds = 0.0
 
-            /// Vergleicht den bisherigen Durchsatz mit der tatsächlichen Größe dieses Pakets.
+            /// Nimmt die Dauer eines übernommenen Pakets auf.
             mutating func record(edges size: Int, elapsed: Duration) {
                 guard elapsed > .zero, size > 0 else { return }
                 let actual = elapsed / .seconds(1)
-                if edges > 0 {
-                    let predicted = seconds * Double(size) / Double(edges)
-                    lastPrediction = predicted
-                    absoluteError += abs(predicted - actual)
-                    comparedSeconds += actual
-                }
                 count += 1
                 edges += size
                 lastSeconds = actual

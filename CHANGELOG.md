@@ -4,6 +4,98 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-24
+
+- [VI] Anwendung 0.28.0 (Build 43), Core 0.20.0 (Build 26) unverändert. Release nach `main` mit Tag `v0.28.0`; umfasst 0.22.0 bis 0.28.0 mit den Meilensteinen M4, M5 und M6.
+- [VI] Release-Ablauf: Beim Merge nach `main` entsteht vom getaggten Stand ein Archiv mit GUI und CLI unter `build/EulerZiegel-x.y.z-n/` (`AGENTS.md`, Schritt 7); das alte Probe-Archiv 0.7.0 ist entfernt.
+- [VI] Testpflege vor dem Release: `progressPath` in Scan- und Prüfmodell entfernt (nur aus einem Test gelesen); `Brick.multiples(upTo:)` bleibt als dokumentierte Core-API. Keine Tests ohne Prüfung, keine deaktivierten Fälle; gleichnamige Testfunktionen prüfen verschiedene Einstiege.
+- [VI] CLI/GUI: Die Reihenliste (`--series`, Tabelle „Reihen“) zeigt die abgedeckten Kanten mit ihrem Anteil an der Kantengrenze, die Zahl der Lücken bis zur größten Kante und die dort offenen Kanten (`SQLiteStore.Series.gaps`, `openEdges`).
+## [0.27.3] - 2026-12-24
+
+- [VI] Anwendung 0.27.3 (Build 42), Core 0.20.0 (Build 26) unverändert.
+- [VI] GUI: Bei „Pause angefordert“ zählen Kopfzeile und Core-Anzeige von Scan und Prüfung wie die CLI die offenen Teilstücke herunter („noch 2 Teilstücke offen“), bis „Pausiert“ erscheint; in der Core-Anzeige an Stelle der Restzeit.
+- [VI] Arbeitsweise: Helfer (Subagenten) nur auf Wunsch für abgegrenzte Nebenarbeiten, je Auftrag in eigenem Worktree auf `task/<name>` (`AGENTS.md`, „Helfer“); Projektnotizen bei jedem Themenwechsel nachziehen.
+## [0.27.2] - 2026-12-24
+
+- [VI] Anwendung 0.27.2 (Build 41), Core 0.20.0 (Build 26) unverändert.
+- [VI] CLI: `SIGTERM` (`kill <pid>`, `kill %n`) bricht wie Ctrl-C kooperativ ab, sichert Empfangenes und schließt den Lauf als abgebrochen ab; bisher endete der Prozess sofort.
+- [VI] CLI/GUI: Die Restzeit ist grob gerundet (höchstens zwei Einheiten, ab zwei Tagen Tage und Stunden, ab einem Jahr Jahre), z. B. „noch ca. 12 Jahre“ statt „105.361h 28m 53,647s“.
+## [0.27.1] - 2026-12-24
+
+- [VI] Anwendung 0.27.1 (Build 40), Core 0.20.0 (Build 26) unverändert.
+- [VI] CLI/Storage: Ctrl-Z hält erst an, wenn der Schreibpuffer die bestätigte Pause gesichert hat (`pauseSaved` von `StoredSearch`/`StoredCheck`). Bisher konnte `SIGSTOP` mitten in die Schreibtransaktion treffen; der angehaltene Job hielt die Sperre, ein zweiter Lauf scheiterte mit „database is locked“ (gefunden von [VI] mit `--range-size 1`).
+- [VI] Storage: Eine belegte Datenbank (`SQLITE_BUSY`/`SQLITE_LOCKED` nach 5 s Wartezeit) meldet „Datenbank belegt …“ statt „Datenbank widersprüchlich“.
+## [0.27.0] - 2026-12-24
+
+- [VI] Anwendung 0.27.0 (Build 39), Core 0.20.0 (Build 26).
+- [VI] Core: `RunControl.outstandingChunks` nennt die vergebenen, noch nicht gelieferten Teilstücke, auf die eine angeforderte Pause wartet.
+- [VI] Core: Die Prognosefelder `lastPrediction`, `absoluteError` und `comparedSeconds` von `EulerCore.Progress.PackageTimes` entfallen (aus dem Backlog mit dieser Core-Änderung mitgezogen).
+- [VI] CLI: Bei angeforderter Pause zählt die Statuszeile die offenen Teilstücke herunter („Pause angefordert, noch 2 Teilstücke offen“), dann „Pausiert“; während der Anforderung alle 0,1 s aktualisiert, auch in der Prüfung.
+## [0.26.1] - 2026-12-24
+
+- [VI] Anwendung 0.26.1 (Build 38), Core 0.19.0 (Build 25) unverändert.
+- [VI] CLI: Ctrl-Z pausiert kooperativ wie `USR1` und hält den Prozess erst nach bestätigter Pause an (Schreibpuffer gesichert, Pause nicht in der Laufzeit); zweites Ctrl-Z hält sofort an, `fg`/`bg` setzt fort. Im Hintergrund entfällt die überschreibende Fortschrittszeile.
+## [0.26.0] - 2026-12-23
+
+- [VI] Anwendung 0.26.0 (Build 37), Core 0.19.0 (Build 25) unverändert. GUI-Arbeitsblock: Seitenleiste mit Scan, Prüfung und Datenbank, Core-Anzeige mit Drehzahlmesser und Balkenschalter, ruhige Anzeige am Laufende; Aufräumen, neue Diagramme und Experiment Suchraumanalyse. 594 Tests grün, App in Debug und Release gebaut.
+- [VI] Doku: Diagramme für Anwendung (Übersicht der Bereiche), Storage (SQLite-Schema als ER-Diagramm) und GUI (Aufbau mit Seitenleiste, Bereichen und ViewModels); neue Rolle `ui` (Bedienung) in Legende und Stil.
+- [VI] Glossar: Einträge Paketzeit, Drehzahlmesser und Balkenschalter.
+- [VI] GUI: Die Ergebniszeile unter der Core-Anzeige zeigt nur noch Statusmeldungen (Abbruch, Erweiterung, bereits gesichert); Profilname und Bereiche stehen bereits im Profilbereich.
+- [VI] Experiment Suchraumanalyse: Zählmodell der Prüfschritte je Suchweg (`suchraum.py`, exakt gegen die Filterstatistik von Brute Force), Messskript und Hochrechnung der Laufzeit; Gauß direct mit eigener Zählung (exakt gegen die Filterstatistik) und Laufzeitmodell je Kante und Schritt; Zählung bis 10⁸ und Hochrechnung bis 10¹² mit Fehlerklammer (`hochrechnung.py`); Kennzahl Suchraumleistung (Kantenkombinationen/s, Spitzname Zuckerwürfel) mit Glossareinträgen. Filterdichten folgen.
+- [VI] Aufräumen vor dem Versionssprung: veraltete Kommentare zu Kalibrierung und Zeitlimits, README (Eintrag „Zuletzt“, Spalte `runs.priority`, Migration bis Schema 7), Architekturcheck und Projektnotizen (`findings.range_start` gibt es seit Schema 5 nicht mehr) nachgezogen; Changelog-Zeilen dieser Version zum Endstand zusammengefasst. Die Übernahme des alten UserDefaults-Schlüssels `lastStoreURL` (seit 0.24 erledigt) entfällt samt Testfall.
+- [VI] GUI: Die Seitenleiste gliedert sich in „Scan“, „Prüfung“ und „Datenbank“. Die Einträge von Scan und Prüfung öffnen die zugehörigen Bereiche (⌘-Klick für mehrere) und ersetzen den Umschalter „Modus“; das Einklappen über die Kopfzeilen bleibt und folgt der Auswahl. Der Abschnitt „Datenbank“ ist ohne geöffnete Datenbank ausgegraut; „DB-Stats“ heißt dort „Statistik“. `AppDestination` heißt jetzt `StoreDestination`.
+- [VI] GUI: `ScanView` ordnet nur noch an. Die Bereiche liegen in eigenen Dateien (`ProfilePane` mit `ProfileActions`, `CorePane`, `BricksPane`), die Laufsteuerung (`RunTarget`, `RunHeaderControls`, `RunControls`, `UnsavedResults`) in `RunControls.swift`; Verhalten unverändert.
+- [VI] GUI: Kanten/s steht als Drehzahlmesser in der Ziegelzeile der Core-Anzeige. Die Balken je Worker steuert ein Schalter am Ende der Zeile „Pakete“ mit „auto“, „an“ und „aus“ (Klick reihum; feste Wahl farbig und über Läufe gemerkt; sichtbar erst, wenn Balken möglich sind). „auto“ beginnt ohne Balken, damit kurze Scans nicht aufblitzen, und rastet bis zum Laufende auf Balken ein, sobald ein aktives Paket 1 s überschreitet oder nach der ersten vollen Welle (so viele Pakete wie Worker) die mittlere Paketzeit ≥ 1 s ist; sonst zeigt ein Hase schnelle Pakete. Anlass: Ein erstes Randpaket mit einer Kante (0,3 s) schaltete die Balken bei 36 s langen Paketen ab, und um 1 s schaltete die Automatik hin und her. Ein dritter Bereich (Fortschritt innerhalb einer Kante) steht im Ideen-Eingang.
+- [VI] GUI: Ein Scan ohne Ablage hält die Zeile „Nicht gesichert“ in der Core-Anzeige frei, damit die Anzeige am Laufende nicht springt.
+- [VI] GUI: Die Core-Anzeige von Scan und Prüfung zeigt unter „Laufeinstellungen“ die Startwerte des laufenden oder letzten Laufs (Reihe, gerechnete Auswahl ohne gesicherte Kanten, Worker, Paketgröße, Pakete, Priorität, Add-ons). Spätere Änderungen im Editor wirken erst beim nächsten Start. `RunSettings` ersetzt den gespeicherten `progressPath` der ViewModels.
+- [VI] GUI: Die Vorschauen der Core-Anzeige stehen in einem `#if DEBUG`-Block und nutzen eigene Einstellungen (`defaultAppStorage`: Balkenschalter „an“, Details und Laufeinstellungen aufgeklappt); „Laufzeitanalyse“ zeigt einen laufenden Stand mit Balken je Worker und einen beendeten.
+- [VI] KISS: Prognosefehler und „Letztes Paket: erwartet / gemessen“ aus GUI und CLI entfernt; die Core-Felder folgen bei der nächsten fachlichen Core-Änderung (Core-Backlog). Der Eintrag „Zuletzt: …“ in der Seitenleiste entfällt, das Menü „Zuletzt geöffnet“ bleibt (`lastStoreURL`, `reopenLastStore` entfernt).
+- [VI] Paketlogik verschlankt: Kalibrierung („Jetzt messen“/„Neu messen“, `CalibrationSession`), Regler „Zielzeit je Paket“, Paketgrößen-Vorschlag der Laufzeitanalyse (GUI und CLI) und das Auswahl-Raster „Pakete“ entfernt. Dem Suchlauf ist die Paketgröße weitgehend egal; der Aufwand diente vor allem der Anzeige. Die Automatik („Automatisch abstimmen“, `--tune`) bleibt bei etwa vier Paketen je Kern, höchstens 100.000 Kanten, für Brute Force mit der Grenze nach der höchsten gewählten Kante. Die Auswahl zeigt Bereiche in Kanten („Bereich hinzufügen“, Raster „frei“ und „1-2-5“). Durchsatz und Restzeit bleiben. Entwurf `Paketzeiten.md`, Backlog „Zwei Modi der Paketgröße“ und Idee „Pakete gleicher Arbeit“ verworfen. Speicher je Paket mit einem Worker ist kein Grund für einen Deckel: euclid/side-pairs 759 → 821 MB von 100.000 bis 10 Mio. Kanten, gaussian/side-pairs 26 → 60 MB bis 4 Mio., gaussian/direct 24 → 29 MB.
+
+## [0.25.0] - 2026-12-22
+
+- [VI] Anwendung 0.25.0 (Build 36), Core 0.19.0 (Build 25). Meilenstein M6 „Reihe als Grundprofil“ umgesetzt: `lowerBound` standardmäßig `off` (Suchvertrag, Core-Minor), `minEdge` im Profilblock `search`, Scan-Editor mit Abschnitt „Grundprofil (Reihe)“, CLI `--continue <id|Name>`, Schema 7 führt Brute-Force-Reihen aus der Zeit vor `lowerBound` zusammen. 596 Tests grün; Migration einer Kopie der Dev-Datenbank geprüft. Offen für [VI]: Handprüfung (Editor, alte Profile, `--continue` an der echten Datenbank nach Sicherungskopie).
+- [VI] Projektnotizen: M6 entfernt; Glossar „Grundprofil“ ergänzt.
+- [VI] M6 Schritt 4, Storage: Schema 7. Brute-Force-Reihen aus der Zeit vor der Option `lowerBound` rechneten ohne dynamische Unterkante und erhalten beim Öffnen `lowerBound=off`, ihre Suchläufe ebenso. Gibt es diese Reihe schon, werden beide zusammengeführt: Funde vereinigt, Läufe und Prüfungen umgehängt, überlappende Bereiche gekürzt, ganz überdeckte entfernt. Weichen Funde in gemeinsam abgedeckten Kanten ab, bricht die Migration ab. Dev-Datenbank (Kopie): Reihen 3+9 und 5+10 zusammengeführt, 4 und 6 umbenannt, Funde in den Überlappungen identisch.
+- [VI] M6 Schritt 3, CLI: `--continue <id|Name>` rechnet auf einer bestehenden Reihe der Datenbank. Grundprofil (Suchweg, Optionen, kleinste Kante) aus der Datenbank, Bereiche und Ausführungsparameter aus den Argumenten; ohne `--ranges` bis zur größten gesicherten Kante. Angaben zum Grundprofil oder `--profile` daneben sind ein Fehler. Reihen, deren Optionen der heutige Core anders vervollständigt (z. B. Brute-Force-Reihen aus der Zeit vor der Achse `lowerBound`), werden abgelehnt statt still eine neue Reihe zu beginnen. Hilfe, zsh-Vervollständigung und README ergänzt.
+- [VI] M6 Schritt 2: `minEdge` gehört im Profil zum Block `search` (Grundprofil: Suchweg, Optionen, kleinste Kante); frühere Profile mit `run.minEdge` werden weiter gelesen, beide Angaben zugleich sind ein Fehler. Der Scan-Editor zeigt die kleinste Kante im Abschnitt „Grundprofil (Reihe)“, getrennt von den Ausführungsparametern unter „Lauf“. `--series` bleibt unverändert, weil es die Optionswerte bereits zeigt.
+- [VI] M6 Schritt 1, Core: Die Brute-Force-Option `lowerBound` hat den Standard `off`. Weil der Standard zum Suchvertrag gehört, ergeben Aufrufe ohne Angabe eine Reihe mit `lowerBound=off`; bestehende Reihen behalten ihren Wert. Die Brute-Force-Profile unter `Profiles/` nennen `lowerBound=on` jetzt ausdrücklich und bleiben in ihren Reihen.
+- [VI] Handprüfung von M5 bestanden: Priorität in Scan, Prüfung und Kalibrierung, kein Flackern bei Paketgröße 10, Menü „Zuletzt geöffnet“, zsh-Vervollständigung mit Oh My Zsh. Gegenprüfung der Prioritätsanhebung mit Instruments folgt später (Core-Backlog).
+- [VI] Neuer Meilenstein M6 „Reihe als Grundprofil“ aus den Ideen „Grundprofile“ und „`lowerBound` standardmäßig aus“: `minEdge` in den Suchblock des Profils, CLI-Suchlauf direkt auf eine Reihe der Datenbank, `lowerBound` Standard `off`, Repo-Profile behalten ausdrücklich `on`.
+- [VI] README: Vorlage für die `README.md` im Oh-My-Zsh-Plugin-Ordner (`omz plugin info eulerziegel`).
+
+## [0.24.0] - 2026-12-22
+
+- [VI] Anwendung 0.24.0 (Build 35), Core 0.18.0 (Build 24). Meilenstein M5 „Lange Läufe“ umgesetzt: Priorität „Vordergrund“, „Nebenher“ und „Bildschirmschoner“ in Core, Profil, CLI, GUI und Laufdaten (Schema 6), Kalibrierung je Priorität, Aktivitätsanzeige ohne Flackern, Menü „Zuletzt geöffnet“, zsh-Vervollständigung. 593 Tests grün; Migration einer Kopie der Dev-Datenbank geprüft (99 Läufe, Schema 6, Integrität ok). Offen für [VI]: Handprüfung der GUI (Priorität, Flackern bei Paketgröße 10, Menü „Zuletzt geöffnet“).
+- [VI] Projektnotizen: Nebenhermodus, Flackern und Idee „Zuletzt“ erledigt; neue Idee CLI auf Linux/Raspberry Pi als „Bildschirmschoner“.
+- [VI] M5 Schritt 5, GUI: Menü „Ablage“ → „Zuletzt geöffnet“ mit den letzten fünf Datenbanken und „Liste löschen“. `StoreViewModel.recentStoreURLs` ersetzt `lastStoreURL` als gespeicherte Angabe (Schlüssel `recentStorePaths`, der alte Schlüssel wird übernommen); „Zuletzt“ in der Seitenleiste bleibt. Fehlende Dateien werden gemeldet und aus der Liste genommen.
+- [CA] M5 Schritt 4, GUI: Die Aktivitätsanzeige vergibt die Plätze der Pakete beim Zeichnen (`SlotAssigner`) statt per `onChange(of: activeRanges)`, und `onGeometryChange` meldet nur noch die Spaltenzahl statt der Breite. Ziel: keine Meldungen „tried to update multiple times per frame“ und „cycling between duplicate values“ bei Paketgröße 10; Handprüfung durch [VI] steht aus.
+- [VI] M5 Schritt 3, GUI: Auswahl „Priorität“ in den Laufeinstellungen von Scan und Prüfung; Scan, Prüfung und Kalibrierung rechnen mit der gewählten Stufe, Sortieren und Sichern bleiben bei `.userInitiated`. Kalibrierwerte gelten je Priorität (`PackageTuning.Key`). „Läufe“ zeigt die Priorität, ältere Läufe „–“. `StoredCheck` übernimmt die Priorität des Prüfers.
+- [VI] CLI: `--completion zsh` gibt eine zsh-Vervollständigung aus, erzeugt aus Verfahren, Modi, Optionsachsen, Prioritäten und Add-on-Katalog; Einbindung über `fpath`, `source` oder Oh-My-Zsh-Plugin im README.
+- [VI] M5 Schritt 2: Profilfeld `run.priority` (nur abweichend vom Standard geschrieben), CLI-Option `--priority` (auch zusammen mit `--profile`), Kopfzeile nennt die Stufe. Schema 6: `runs.priority` hält die Priorität in den Laufdaten (`SearchRun.Execution.priority`); ältere Läufe bleiben ohne Angabe, die Migration 5 → 6 ergänzt nur die Spalte. Glossar „Priorität“.
+- [VI] M5 Schritt 1, Core: neuer Ausführungsparameter `EulerCore.Priority` mit drei Stufen, sichtbar „Vordergrund“ (`.userInitiated`, Standard), „Nebenher“ (`.utility`) und „Bildschirmschoner“ (`.background`). `RangeExecutor` startet die Rechentasks mit der gewählten Stufe; der Suchvertrag bleibt unverändert, `remaining(after:)` übernimmt Priorität und Liefertakt.
+## [0.23.0] - 2026-12-22
+
+- Anwendung 0.23.0 (Build 34), Core 0.17.1 (Build 23) unverändert. Release-Build und alle 584 Tests bestanden.
+- M5 „Lange Läufe“ untersucht Scan und Prüfung mit vier und zehn Workern bei drei Task-Prioritäten. Reproduzierbare Messungen, Rohdaten und Auswertung unter `docs/Experimente/LangeLaeufe/`.
+- [CA] Zehn Worker mit `.utility` sind ein Kandidat für einen Nebenhermodus. Prioritäten, Profile, Datenbankschema und Zeitbasis bleiben unverändert. CPU-Zeit wird nur im Experiment erhoben.
+
+## [0.22.1] - 2026-12-22
+
+- [VI] Anwendung 0.22.1 (Build 33), Core 0.17.1 (Build 23). Patch: Core-Fehlertexte „Datenbank“, GUI-Backlog Modi der Paketgröße.
+- [VI] GUI-Backlog: zwei Modi der Paketgröße (fest oder „automatisch“ mit Zielzeit) verständlich darstellen; Dynamik nur für Brute Force und endlose Läufe.
+- [VI] Core: Fehlermeldungen von `EulerCore.StoreError` sagen „Datenbank“ statt „Ablage“ und „gesicherten“ statt „abgelegten Bereich“; nachgezogen, solange Core 0.17.0 noch nicht nach `main` übernommen ist.
+
+## [0.22.0] - 2026-12-22
+
+- Anwendung 0.22.0 (Build 32), Core 0.17.0 (Build 22). M4 „Pakete als Bedieneinheit“.
+- Scan und Prüfung zeigen unter „Auswahl (größte Kante)“ die Paketnummern und die Anzahl. Kanten stehen im Tooltip und bleiben direkt editierbar. Die Laufdetails zeigen die geplante Paketzahl ab Core 0.17.0.
+- Paketbildung, Fortschritt und Prüfplan verwenden das Raster ab Kante 1. Auswahlgrenzen und Lücken kürzen Pakete. Fortgesetzte Scans behalten die Paketgröße aus dem Editor. Gespeicherte Prüfergebnisse und das Datenbankschema bleiben unverändert.
+- [CA] Die automatische Abstimmung rundet die Paketgröße auf 1, 2 oder 5 je Zehnerpotenz ab. Manuelle Angaben bleiben frei.
+- App-Tests und Release-Dauertest bestanden. Nach Pause und zwei Abbrüchen waren alle 400.000 Kanten lückenlos und ohne Überlappungen gesichert, alle 138 Funde identisch mit dem Kontrolllauf.
+- [VI] GUI-Handprüfung für M4 bestanden.
+- [VI] Reihenfolge: M4 „Pakete als Bedieneinheit“ vor „Lange Läufe“, weil M4 direkt auf dem Paketraster aus M3 aufbaut.
+
 ## [0.21.1] - 2026-12-22
 
 - [VI] Anwendung 0.21.1 (Build 31), Core 0.16.0 (Build 21) unverändert. Patch mit Textänderung „Datenbank“ statt „Ablage“ und Doku nach der Handprüfung von M3.

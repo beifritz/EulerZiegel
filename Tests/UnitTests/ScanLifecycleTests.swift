@@ -48,20 +48,20 @@ struct ScanLifecycleTests {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: url) }
         model.profile.run.ranges = [.init(start: 240, end: 240)]
-        model.profile.run.minEdge = 44
+        model.profile.search.minEdge = 44
         try RunProfileStore.save(model.makeProfile(), to: url)
-        model.profile.run.minEdge = 1
+        model.profile.search.minEdge = 1
         model.loadProfile(from: url)
-        #expect(model.profile.run.minEdge == 44)
+        #expect(model.profile.search.minEdge == 44)
         for minimum in [44, 45] {
-            model.profile.run.minEdge = minimum
+            model.profile.search.minEdge = minimum
             model.scan()
             await model.scanTask?.value
             #expect(model.errorMessage == nil)
             #expect(model.brickCount == (minimum == 44 ? 1 : 0))
         }
         for invalid in [0, 241] {
-            model.profile.run.minEdge = invalid
+            model.profile.search.minEdge = invalid
             #expect(throws: ProfileError.self) { try model.makeProfile() }
         }
     }
@@ -104,7 +104,7 @@ struct ScanLifecycleTests {
         #expect(model.isScanning)
         #expect(model.brickCount == 0)
         #expect(model.errorMessage == nil)
-        #expect(model.resultDescription.contains("480"))
+        #expect(model.resultDescription.isEmpty)
 
         let deadline = ContinuousClock.now.advanced(by: lifecycleTimeout)
         while !(await gate.cancelled), ContinuousClock.now < deadline {
@@ -407,7 +407,10 @@ func guiFilterStatistics() async throws {
     let total = try #require(model.filterStatistics)
     #expect(total == first + second)
     model.profile.search.algorithm = .gaussian
-    let path = try #require(model.progressPath)
+    let path = try #require(model.runSettings?.configuration.path)
+    // Die Laufeinstellungen zeigen den gestarteten Lauf, nicht den geänderten Editor.
+    #expect(path.algorithm == .bruteForce)
+    #expect(model.runSettings?.configuration.selection == [1...200])
     #expect(FilterStatisticsText.summary(total, for: path).contains("Kandidaten 160"))
     #expect(total.lowerBoundRejected == 16)
     #expect(FilterStatisticsText.summary(total, for: path).contains("Unterkante 16 (10"))

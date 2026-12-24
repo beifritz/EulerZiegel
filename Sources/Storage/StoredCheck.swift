@@ -56,7 +56,8 @@ struct StoredCheck {
         }
         configuration = try EulerCore.Configuration(
             from: series.lowerEdge, to: last.upperBound, algorithm: checker.algorithm, mode: checker.mode,
-            options: checker.options, workers: checker.workers, rangeSize: checker.rangeSize, selection: ranges)
+            options: checker.options, workers: checker.workers, rangeSize: checker.rangeSize,
+            priority: checker.priority, selection: ranges)
     }
 
     /// Zu prüfende Kanten.
@@ -65,7 +66,7 @@ struct StoredCheck {
     /// Prüfpakete des Laufs; je Paket entsteht ein Prüfergebnis.
     var packageCount: Int {
         guard let size = configuration?.rangeSize else { return 0 }
-        return ranges.reduce(0) { $0 + ($1.count - 1) / size + 1 }
+        return ranges.reduce(0) { $0 + EulerCore.Configuration.packageCount(in: $1, size: size) }
     }
 
     /// Stimmt die Paketverteilung auf die bereits gelesene Auswahl ab.
@@ -73,7 +74,8 @@ struct StoredCheck {
         guard let current = configuration else { return }
         configuration = try EulerCore.Configuration(
             from: current.edges.lowerBound, to: current.edges.upperBound, algorithm: current.algorithm,
-            mode: current.mode, options: current.options, workers: workers, rangeSize: rangeSize, selection: ranges)
+            mode: current.mode, options: current.options, workers: workers, rangeSize: rangeSize,
+            priority: current.priority, selection: ranges)
     }
 
     /// Prüft die Bereiche und vergleicht je Paket des Prüfers, sobald alle seine Batches
@@ -86,6 +88,7 @@ struct StoredCheck {
     ///   - control: Optionale Pausensteuerung des Laufs.
     ///   - saving: Frist und Obergrenze des Schreibpuffers.
     ///   - saved: Meldet die Bereiche jedes Schreibvorgangs.
+    ///   - pauseSaved: Meldet in einer bestätigten Pause, dass alles Empfangene gesichert ist.
     ///   - deliver: Erhält jedes berechnete Prüfergebnis nach der Übergabe an den Schreibpuffer;
     ///     `saved` kann dieses Ergebnis schon vorher melden.
     /// - Returns: Abgeschlossener Lauf; nil, wenn nichts zu prüfen war.
@@ -95,6 +98,7 @@ struct StoredCheck {
     func run(profileName: String, addOns: EulerCore.AddOns, control: EulerCore.RunControl? = nil,
              onBatch: ((EulerCore.Batch) async -> Void)? = nil,
              saving: SavePolicy = .init(), saved: @escaping @Sendable ([ClosedRange<Edge>]) -> Void = { _ in },
+             pauseSaved: @escaping @Sendable () -> Void = {},
              deliver: (EulerCore.Check) async throws -> Void) async throws -> SearchRun? {
         guard let configuration else { return nil }
         let run = SearchRun(profileName: profileName, contract: configuration.contract, checkedSeries: series.name,
@@ -113,7 +117,7 @@ struct StoredCheck {
                 return item.check.edges
             }, saved: saved)
         do {
-            try await buffer.drive(control: control) {
+            try await buffer.drive(control: control, pauseSaved: pauseSaved) {
                 try await EulerCore.forEachBatch(configuration, addOns: addOns, control: control) { batch in
                     await onBatch?(batch)
                     let range = configuration.package(containing: batch.edges.lowerBound) ?? batch.edges

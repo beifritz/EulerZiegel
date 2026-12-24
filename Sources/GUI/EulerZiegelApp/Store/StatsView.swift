@@ -5,7 +5,7 @@ struct StatsView: View {
     let viewModel: StoreViewModel
 
     var body: some View {
-        StoreView(title: "DB-Stats", viewModel: viewModel) {
+        StoreView(title: "Statistik", viewModel: viewModel) {
             Form {
                 Section("Datenbank") {
                     LabeledContent("Pfad", value: viewModel.storeURL?.path ?? "–")
@@ -35,7 +35,7 @@ struct StatsView: View {
 }
 
 #if DEBUG
-#Preview("DB-Stats mit Beispieldaten") {
+#Preview("Statistik mit Beispieldaten") {
     @Previewable @State var model = StoreViewModel()
     StatsView(viewModel: model)
         .frame(width: 900, height: 560)

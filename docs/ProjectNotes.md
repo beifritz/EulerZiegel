@@ -16,58 +16,23 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 
 ## Meilensteine
 
-### M4 – Pakete als Bedieneinheit [CA]
+### Nächste Themen [VI]
 
-**Ziel**
-
-Die GUI plant Such- und Prüfläufe in Paketen, Kanten sind zweitrangig. Editor,
-Lauf und Ablage zeigen für dieselbe Auswahl dieselben Paketgrenzen.
-
-**Voraussetzungen**
-
-M3 abgeschlossen, [Entwurf Paketraster](Entwuerfe/Paketraster.md) entschieden.
-Begriffe Paket, Paketgröße und Bestandsbereich im [Glossar](Glossar.md).
-
-**Umfang**
-
-Die CLI plant Läufe und Messungen weiter in Kanten. Grenzen bleiben Kanten,
-die Paketgröße bleibt Ausführungsparameter außerhalb des Suchvertrags. Ändert
-sich das Schema, nutzt der Versuch eine eigene Ablage.
-
-**Vorgehen**
-
-1. Die automatische Abstimmung schlägt Paketgrößen auf dem Raster vor, keine
-   krummen Werte wie 2.501. Andockstelle `PackageTuning`.
-2. Bereichseditor: Raster „Pakete“ mit Paketzählung, Kanten im Tooltip. Die Auswahl
-   heißt sichtbar „Auswahl (größte Kante)“: Auswahl = was gerechnet werden soll,
-   Paket = was gerade gerechnet wird, Bereich = was gesichert ist. Editor und Lauf
-   zählen Pakete gleich, auch nach einer Änderung der Paketgröße.
-3. Fortsetzungen rechnen auf dem Raster, ohne gespeicherte Prüfgrenzen zu verschieben.
-
-**Prüfung**
-
-Für dieselbe Auswahl stimmen Paketgrenzen und Paketzahl in Editor, Lauf und
-Ablage überein. Eine Fortsetzung nach Abbruch legt Bereiche auf dem Raster ab.
-Der [Dauertest](Experimente/Dauerlauf/README.md) besteht.
-
-### Danach [VI]
-
-- [Lange Läufe](Entwuerfe/LangeLaeufe.md) als nächster Meilenstein nach M3; die Reihenfolge zu M4 legt [VI] fest:
-  Task-Priorität und CPU-Zeit. Erster Schritt: `.userInitiated` gegen `.utility` mit zehn Workern
-  parallel zu einem Xcode-Build.
 - Mehrere Fenster mit eigenen Läufen gegen dieselbe SQLite-Datei. Mit
   „nur fehlende Bereiche speichern“ bleibt der Bestand korrekt, parallele
   Fenster kosten höchstens doppelte Rechenzeit.
   Später andocken: Reservierungen werden bei der Berechnung der fehlenden
   Bereiche in `StoredSearch` abgezogen.
-- [Paketzeiten](Entwuerfe/Paketzeiten.md): Prognose prüfen, erst danach
-  dynamische Pakete. Sitzungskalibrierung auf dem Mac prüfen.
 
 ## Backlog
 
 Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
 
 ### Core
+
+- Die [Prioritätsanhebung bei `worker.value`](Experimente/LangeLaeufe/README.md)
+  mit einer lesbaren Instruments-Spur gegenprüfen. Die M5-Aufnahme lieferte
+  keine Task-Zustände. [CA]
 
 - In Instruments die Intervalle `prepare` und `range` unter Points of Interest
   prüfen. Bei „log archive is corrupt or incomplete“ zuerst Leserechte
@@ -76,8 +41,6 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
   `observation`, in Hooks `control`. [CA]
 - Prüfen, ob sich das schnellere [Laufzeitniveau von Euklid SidePairs](Experimente/EuclidSidePairsLaufzeitniveaus/README.md)
   über die Registerbelegung der Skalierschleife reproduzieren lässt.
-- Mit der nächsten fachlichen Core-Änderung die Texte von `EulerCore.StoreError`
-  (`Coverage.swift`) von „Ablage“ auf „Datenbank“ umstellen. [VI]
 
 ### Storage
 
@@ -108,11 +71,6 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
   (Regel im Kopf des [Glossars](Glossar.md)); neue und geänderte Einträge sofort. [VI]
 - Für eine Klassifikation der Raumdiagonale eine exakte Prüfung ergänzen.
   Die angezeigte Näherung genügt dafür nicht.
-- Aktivitätsanzeige flackert bei sehr kleinen Paketen (Brute Force, Paketgröße 10,
-  10 Worker) zu Beginn des Laufs; Konsole: „onChange(of: Set<Int>) action tried to
-  update multiple times per frame“ (≈100×) und „Geometry action is cycling between
-  duplicate values“. Später andocken: `CoreActivityView` – `onChange(of:
-  snapshot.activeRanges)` → `updateSlots` und `onGeometryChange` im `ViewThatFits`. [VI]
 
 ### CLI
 
@@ -133,7 +91,7 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
 - Forschungskennzahl Delta-Laufzeit zum vorherigen gefundenen Ziegel und Ziegel/s je
   Suchweg. Vermutung [VI]: Die Rate fällt mit wachsender Kante, ungleichmäßig. Der
   Abstand in Kanten hängt nicht vom Suchweg ab, die Rechenzeit schon. Ohne
-  Schemaänderung nur je Paket ableitbar (`ranges.seconds`, `findings.range_start`).
+  Schemaänderung nur je Bereich ableitbar (`ranges.seconds`; der Bereich eines Funds folgt aus `a`).
   Darstellung über der Kante `a`, die Rechenzeit eines Pakets linear auf `a` verteilt;
   so stört der gesammelte Fundzeitpunkt von SidePairs nicht.
 - Zählreihen primitiver Ziegel bis zur größten Kante X aufbauen; daraus
@@ -151,18 +109,19 @@ oder verwerfen.
 - 22.12.2026 [VI] Suchraumbild: Kandidaten (a, b, c) als Würfelzucker, Seitenpaare als Millimeterpapier, eingefärbt nach Schicksal (`minEdge`, Unterkante, Parität, Residuen, Quadratprüfung, Fund); zeigt Weg und Sprünge eines Suchwegs mit 1 Worker und warum die Ablage nur a-Scheiben kennt.
 - 22.12.2026 [VI] Suchweg nach `misc/Archiv/docs/InternetSuche/IntBrick64.c`: äußere Schleife über die ungerade Kante statt über die größte; Abdeckung und Ablage bräuchten dann eine andere Ordnungsachse. Dazu passt das ij-Raster (Wikipedia, „Höhe primitiver pythagoreischer Tripel“, m = 1 + i + j, n = i − j): Es zerlegt die ungerade Kathete in die Faktoren 1 + 2i und 1 + 2j und ist vollständig; Lücken nur bei ggT(m, n) > 1.
 - 22.12.2026 [VI] Reihenfolge a < b < c bzw. kleinste Kante als äußere Achse; Nutzen noch offen.
-- 22.12.2026 [VI] Grundprofile: Der Schlüssel einer Reihe (Suchweg, Optionen, Untergrenze) wird zum Grundprofil, Ausführungsparameter (Bereiche, Worker, Paketgröße, Add-ons) kommen getrennt hinzu; weniger Profile, Suchweg austauschbar. Offen: `minEdge` steht heute unter `run`.
 - 22.12.2026 [VI] Zeitbudget: Suchlauf bis `EulerCore.maximumEdge` mit vorgegebener Laufzeit (CLI und GUI); nach Ablauf wie Stop beenden, das Gesicherte zeigt, wie weit er kam, und lässt sich fortsetzen.
 - 22.12.2026 [VI] Hilfe und Übersetzung aus README und Glossar speisen (String Catalog, Hilfe im Menü); kein eigener Schritt, nebenbei im Auge behalten: neue Oberflächentexte glossartreu und lokalisierbar halten.
-- 22.12.2026 [VI] Brute-Force-Option `lowerBound` standardmäßig aus; Achtung: der Standard gehört zum Suchvertrag, bestehende Reihen behalten ihren Wert.
+- 22.12.2026 [VI] CLI auf Linux bzw. Raspberry Pi als „Bildschirmschoner“ für gelangweilte Rechner; dort wirkt die Swift-Task-Priorität kaum, `nice` wäre das Mittel.
 - 22.12.2026 [VI] Menüsprache gemischt („File“, „Edit“, „Help“ neben „Lauf“), weil die Entwicklungssprache `en` ist; mit der Mehrsprachigkeit klären.
-- 22.12.2026 [VI] Menü „Ablage“: zuletzt genutzte Ablagen öffnen, wie „Zuletzt“ in der Seitenleiste.
+- 23.12.2026 [VI] Mathematische Suchraumanalyse: ausgehend von N(x) = C(x, 3) = x(x−1)(x−2)/6 vor einem Scan vorausberechnen, welchen Suchraum und Prüfaufwand eine Suchvariante hat; Filter (Parität, Residuen, `lowerBound`, `minEdge`) einzeln, kombiniert und in ihrer Reihenfolge, die implizite Reduktion durch Euklid und Gauß, Kandidatenerzeugung getrennt von der Prüfung; Abgleich mit Filterstatistik und Scans, unabhängig von der Laufzeitmessung. Verwandt: Idee „Suchraumbild“, [Unterkante Brute Force](Experimente/UnterkanteBruteForce/README.md), Zählreihen im Backlog. Erster Versuch ohne Filter: [Suchraumanalyse](Experimente/Suchraumanalyse/README.md); offen sind Filterdichten, Euklid direkt und der Anteil je Kante bei Gauß SidePairs.
+- 23.12.2026 [VI] Drehzahlmesser Bereich 3: Fortschritt innerhalb einer größten Kante a, wenn einzelne Kanten sehr lange dauern; der Core meldet heute nur den Fortschritt innerhalb eines Pakets.
 
 ## Zurückgestellt
 
-- Lokale Kalibrierwerte erst bei nachgewiesenem Nutzen über Sitzungen hinweg
-  speichern. Hardware, Build, Suchweg, Optionen, Add-ons, Priorität und
-  Kantenlage unterscheiden.
+- Kalibrierung, Zielzeit je Paket, Paketgrößen-Vorschlag und Pakete gleicher Arbeit
+  am 23.12.2026 verworfen [VI]: dem Suchlauf egal, nur für die Anzeige. Später andocken:
+  `PackageTuning.limit(for:)` (Grenze je Suchweg), `EulerCore.Progress.PackageTimes`
+  (Paketzeiten), Bereiche aus Configuration mit `rangeSize` = `Int.max`.
 - GPU-Ansätze und Rechenzentrumsbetrieb.
 - MariaDB (läuft auf dem NAS) als zweite Umsetzung von `SearchStore`, sobald das Schema
   zur Ruhe gekommen ist; bis dahin nur SQLite [VI].

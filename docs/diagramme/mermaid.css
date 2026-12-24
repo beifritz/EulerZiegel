@@ -74,6 +74,16 @@
 
 
 /* ------------------------------------------------------------
+   UI – Bedienung in CLI und GUI
+   ------------------------------------------------------------ */
+
+.node.ui > :is(rect, polygon, circle, ellipse, path) {
+    fill: #FCEBD9 !important;
+    stroke: #C08850 !important;
+}
+
+
+/* ------------------------------------------------------------
    Decision – Entscheidungen und Verzweigungen
    Rauten ohne eigene Rolle erhalten diese Farbe automatisch.
    ------------------------------------------------------------ */

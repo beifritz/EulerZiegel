@@ -8,6 +8,37 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-23 – Suchraum und Prüfschritte je Suchweg
+
+Bis x = 10⁷ umfasst der Suchraum C(x,3) ≈ 1,7·10²⁰ Tripel. Brute Force direct prüft
+1,2·10¹⁴ Quadrate, Brute Force SidePairs 3,8·10¹³, Euklid und Gauß nur 3,6·10⁸
+(Paare plus Tripelprüfungen). Das Zählmodell trifft die Filterstatistik von Brute
+Force exakt (207.256.458 Kandidaten bei 1–15.000). Mit den gemessenen Raten
+(MacBookPro18,1, ein Worker: Brute Force ≈ 1,2·10⁹ bzw. 8,7·10⁸, Euklid SidePairs
+≈ 9·10⁷ Schritte/s) sagt es für Brute Force direct 20–100 Mio. mit 10 Workern
+≈ 11 Tage voraus; die GUI nannte 10,5 Tage. Hochgerechnet bis 10⁹: Brute Force
+direct ≈ 3 Jahre, Euklid SidePairs 1,5–1,8 min. Gauß direct prüft dank der Teilbarkeit
+primitiver Ziegel nur etwa ein Drittel der Schritte (exakt gegen die Filterstatistik);
+seine Laufzeit folgt t ≈ 1,96·10⁻⁷ s·x + 2,07·10⁻⁸ s·Schritte auf 1 % bis 3·10⁷,
+hochgerechnet ≈ 80 s bis 10⁹. Zählung bis 10⁸ und Hochrechnung bis 10¹² mit Klammer aus
+konstanter x-Steigung (oben) und konstantem ln-x-Exponenten (unten); die Klammer enthielt in
+Rückwärtsproben über zwei Dekaden stets den gezählten Wert. Bei 10¹² mit 10 Workern: Gauß
+direct 2–3 Tage, Euklid SidePairs 3–5 Tage, Brute Force ≈ 10⁶ Jahre (jenseits von
+`maximumEdge` ≈ 3·10⁹, also reine Suchraumrechnung). Als suchwegübergreifende Kennzahl
+dient die Suchraumleistung in Kantenkombinationen/s: bei 10⁷ und einem Worker Euklid SidePairs
+4,1·10¹⁹, Gauß direct 3,6·10¹⁹, Euklid direct 3,9·10¹⁸; sie wächst bei Gauß direct von 10⁶ bis
+3·10⁷ um den Faktor 600 und ist daher nur bei gleichem Bereich vergleichbar.
+[Zählmodell, Messung und Hochrechnung](Experimente/Suchraumanalyse/README.md).
+
+## 2026-12-22 – Lange Läufe neben Xcode
+
+Auf dem M1 Pro verlängerten zehn Worker unter fortlaufender Last den
+Release-Build des Core mit `.userInitiated` um 2,92 bis 4,86 s, mit
+`.utility` um 0,28 bis 0,44 s. Vier Worker mit `.userInitiated` erledigten
+74 bzw. 78 Aufträge gegenüber 10 bzw. 5 mit zehn Hintergrund-Workern.
+Alle vollständigen Scans und Prüfungen stimmten mit der Euklid-Referenz überein.
+[Versuchsaufbau, Rohdaten und Grenzen](Experimente/LangeLaeufe/README.md).
+
 ## 2026-12-22 – Dauertest der CLI mit Pause und kill -9
 
 Der [Dauertest](Experimente/Dauerlauf/README.md) bestand auf dem MacBookPro18,1 (M1 Pro,

@@ -124,7 +124,7 @@ extension BruteForce {
 extension BruteForce {
     /// Optionsachsen der Brute Force.
     enum Options {
-        static let lowerBound = EulerCore.OptionAxis(key: "lowerBound", values: ["off", "on"], defaultValue: "on",
+        static let lowerBound = EulerCore.OptionAxis(key: "lowerBound", values: ["off", "on"], defaultValue: "off",
                                                       summary: "Dynamische Unterkante für ganzzahlige Flächendiagonalen")
         static let parity = EulerCore.OptionAxis(key: "parity", values: ["off", "on"], defaultValue: "off",
                                                   summary: "Zwei ungerade Kanten überspringen")

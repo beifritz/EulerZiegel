@@ -47,7 +47,6 @@ struct ResultPage {
 @MainActor
 @Observable
 final class ScanViewModel {
-    let calibration = CalibrationSession()
     var profile = RunProfile()
     var automaticTuning = false {
         didSet { updateParallelism() }
@@ -57,7 +56,7 @@ final class ScanViewModel {
         guard automaticTuning, !isScanning else { return }
         let processors = ProcessInfo.processInfo.activeProcessorCount
         var proposal = profile
-        proposal.suggestParallelism(processors: processors, tuning: calibration.tuning)
+        proposal.suggestParallelism(processors: processors)
         if profile.run != proposal.run { profile.run = proposal.run }
     }
 
@@ -147,6 +146,7 @@ final class ScanViewModel {
     /// Sicherungsstand des laufenden oder letzten Scans mit Ablage; nil ohne Ablage.
     private(set) var saveStatus: SaveStatus?
     private(set) var control: EulerCore.RunControl?
+    /// Statusmeldung des letzten Scans (Abbruch, Erweiterung, bereits gesichert); leer ohne Meldung.
     private(set) var resultDescription = ""
     private(set) var progress: Double?
     /// Aufsummierte Filterstatistik des laufenden oder letzten Suchlaufs.
@@ -157,10 +157,8 @@ final class ScanViewModel {
         isScanning ? (phaseProgress?.activeFractions.count ?? 0) : 0
     }
     private(set) var phaseProgress: EulerCore.Progress.Snapshot?
-    /// Die beim Start gewählte Zielzeit bleibt für die Auswertung erhalten.
-    private(set) var analysisTarget = 30
-    /// Suchweg des laufenden oder letzten Suchlaufs; liefert die Phasennamen der Anzeige.
-    private(set) var progressPath: EulerCore.Path?
+    /// Einstellungen, mit denen der laufende oder letzte Suchlauf gestartet wurde.
+    private(set) var runSettings: RunSettings?
     @ObservationIgnored private var searchProgress: EulerCore.Progress?
     private var completedEdges = 0
     private(set) var elapsed: Duration = .zero
@@ -214,7 +212,7 @@ final class ScanViewModel {
                 try held.save(to: store, seconds: seconds, complete: complete)
             }.value
             if self.held?.startedAt == held.startedAt { self.held = nil }
-            if run == nil { resultDescription += String(localized: " – bereits vollständig gesichert") }
+            if run == nil { resultDescription = String(localized: "Bereits vollständig gesichert") }
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
@@ -262,7 +260,7 @@ final class ScanViewModel {
     }
 
     /// Ob der ungesicherte Scan um die aktuelle Auswahl erweitert werden kann.
-    var canExtend: Bool { hasUnsavedResults && !isScanning && !calibration.isMeasuring }
+    var canExtend: Bool { hasUnsavedResults && !isScanning }
 
     /// Erweitert den ungesicherten Scan um die noch nicht berechneten Bereiche der aktuellen Auswahl.
     ///
@@ -284,10 +282,8 @@ final class ScanViewModel {
     ///   - storage: Bei nil wird der vollständige Auftrag ohne Ablage ausgeführt.
     ///   - extending: Rechnet nur die noch nicht gehaltenen Bereiche und behält die bisherigen Ergebnisse.
     private func startScan(storage: StoreViewModel?, extending: Bool = false) {
-        guard !isScanning, !calibration.isMeasuring else { return }
+        guard !isScanning else { return }
         updateParallelism()
-        let tune = automaticTuning
-        let tuning = calibration.tuning
         let profile = self.profile
         var planned: EulerCore.Configuration
         do {
@@ -299,7 +295,7 @@ final class ScanViewModel {
                 }
                 guard let remaining = try planned.remaining(after: held.coverage) else {
                     errorMessage = nil
-                    resultDescription += String(localized: " – Auswahl bereits berechnet")
+                    resultDescription = String(localized: "Auswahl bereits berechnet")
                     return
                 }
                 planned = remaining
@@ -333,7 +329,7 @@ final class ScanViewModel {
             // Bisherige Ergebnisse bleiben sichtbar; neue kommen hinzu.
             allRows.append(contentsOf: pendingRows)
             pendingRows = []
-            resultDescription = "\(profile.name): \(profile.run.rangesText) · erweitert um "
+            resultDescription = String(localized: "Erweitert um ")
                 + configuration.selection.map { "\($0.lowerBound.formatted())–\($0.upperBound.formatted())" }
                     .joined(separator: ", ")
         } else {
@@ -343,14 +339,13 @@ final class ScanViewModel {
             selectedBrick = nil
             filterStatistics = nil
             tripletCount = nil
-            resultDescription = "\(profile.name): \(profile.run.rangesText)"
+            resultDescription = ""
         }
         receivedFirstBatch = false
         lastRowsUpdate = nil
         progress = nil
         searchProgress = database == nil && profile.collectsProgress ? EulerCore.Progress(configuration: configuration) : nil
-        analysisTarget = calibration.tuning.seconds(for: configuration)
-        progressPath = configuration.path
+        runSettings = RunSettings(configuration: configuration, addOns: profile.addOns)
         phaseProgress = nil
         if let snapshot = searchProgress?.snapshotIfAvailable() {
             phaseProgress = snapshot
@@ -389,21 +384,16 @@ final class ScanViewModel {
         let initialProgress = searchProgress
         scanTask = Task { [weak self] in
             // Explizit außerhalb des MainActor rechnen und Abbruch weiterreichen.
-            let worker = Task.detached(priority: .userInitiated) { [weak self] in
+            let worker = Task.detached(priority: configuration.priority.taskPriority) { [weak self] in
                 try Task.checkCancellation()
                 let stored = try database.map { database in
-                    let initial = try StoredSearch(store: database, configuration: configuration)
-                    guard tune, !initial.missing.isEmpty else { return initial }
-                    var adjusted = profile
-                    let limit = initial.remaining.flatMap { tuning.limit(for: $0) }
-                    adjusted.run.tune(for: initial.missing, processors: ProcessInfo.processInfo.activeProcessorCount,
-                                      limit: limit)
-                    return try StoredSearch(store: database, configuration: adjusted.configuration())
+                    // Lücken schneiden die im Editor geplanten Pakete nur an.
+                    try StoredSearch(store: database, configuration: configuration)
                 }
                 if let stored, stored.remaining == nil {
                     await MainActor.run {
                         guard let self, self.activeRunID == runID else { return }
-                        self.resultDescription += String(localized: " – bereits vollständig abgedeckt")
+                        self.resultDescription = String(localized: "Bereits vollständig abgedeckt")
                     }
                     return
                 }
@@ -434,9 +424,6 @@ final class ScanViewModel {
                     await MainActor.run {
                         guard let self, self.activeRunID == runID else { return }
                         self.searchProgress = progress
-                        if tune {
-                            self.resultDescription += String(localized: " · offene Bereiche mit \(requested.workers) Worker(n), Paketgröße \(requested.rangeSize)")
-                        }
                     }
                     try Task.checkCancellation()
                     let addOns = profile.coreAddOns(progress: progress, forceCancellation: true)
@@ -477,7 +464,7 @@ final class ScanViewModel {
                     self.resultDescription = "Abgebrochen – Ergebnis unvollständig"
                 } else {
                     self.errorMessage = error.localizedDescription
-                    self.resultDescription += " – Ergebnis unvollständig"
+                    self.resultDescription = "Ergebnis unvollständig"
                 }
             }
             guard let self, self.activeRunID == runID else { return }

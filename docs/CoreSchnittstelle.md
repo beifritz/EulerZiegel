@@ -80,8 +80,12 @@ Kosten je Aufruf (bei Euklid rund 1 ms) klein. Jedes Teilstück wird einzeln ver
 greift deshalb nach dem laufenden Teilstück. Fortsetzungen begonnener Pakete haben Vorrang.
 Den Paketfortschritt meldet der Executor je Teilstück; der Fortschritts-Hook des Suchwegs
 meldet innerhalb eines Aufrufs, `EulerCore.Progress` rechnet Teilbereiche auf ihr Paket um. Ohne Steuerung liefert jedes Paket genau einen Batch.
-GUI und CLI übergeben immer eine Steuerung; die CLI pausiert per `SIGUSR1` und setzt per `SIGUSR2` fort.
-`configuration.package(containing:)` nennt das Paket einer Kante, `batch.joined(with:)`
+`RunControl.outstandingChunks` nennt die vergebenen, noch nicht gelieferten Teilstücke, auf die eine
+angeforderte Pause wartet. GUI und CLI übergeben immer eine Steuerung; die CLI pausiert per `SIGUSR1`
+oder Ctrl-Z und setzt per `SIGUSR2` oder `fg` fort.
+Das Paketraster beginnt bei Kante 1. Jedes Auswahlintervall schneidet die
+Rasterzellen unabhängig von seinen Nachbarn. `Configuration.packageCount(in:size:)`
+zählt diese Pakete ohne Aufzählung. `configuration.package(containing:)` nennt das Paket einer Kante, `batch.joined(with:)`
 vereinigt direkt anschließende Teilstücke desselben Laufs; die Ablage fasst so die
 Teilstücke eines Pakets vor dem Sichern zusammen.
 Für laufende Ergebnisse liefert `EulerCore.batches(configuration)` einen
@@ -139,8 +143,11 @@ Aufrufer eingeführt; unterschiedliche Suchverträge bleiben getrennt.
 Die öffentliche Suche umfasst `EulerCore.batches`, `EulerCore.forEachBatch` und
 `EulerCore.maximumEdge`. Dazu kommen die Typen für Konfiguration, Algorithmus,
 Modus, Suchweg (`EulerCore.Path`, Optionen), Suchvertrag, Fehler, Suchergebnis und `Brick`.
-Workerzahl und Paketgröße sind über `configuration.workers` und
-`configuration.rangeSize` lesbar; die separate `RangeConfiguration` bleibt intern.
+Workerzahl, Paketgröße und Priorität sind über `configuration.workers`,
+`configuration.rangeSize` und `configuration.priority` lesbar; die separate
+`RangeConfiguration` bleibt intern. `EulerCore.Priority` (`foreground`, `alongside`, `idle`)
+setzt die Task-Priorität der Rechentasks (`.userInitiated`, `.utility`, `.background`);
+sie ist Ausführungsparameter und ändert den Suchvertrag nicht.
 Die früheren synchronen Fassaden (`runScan`, `runScanWithCounts`,
 `runBruteForceScan`, `generateTriplets`), `isSameParity` und `BrickSearchStrategy`
 sind entfernt. Direkte Referenzläufe erfolgen über dieselbe Suche mit `.direct`.

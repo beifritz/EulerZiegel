@@ -28,6 +28,7 @@
     "algorithm" : "brute-force",
     "mode" : "side-pairs",
     "options" : {
+      "lowerBound" : "on",
       "parity" : "on"
     }
   }

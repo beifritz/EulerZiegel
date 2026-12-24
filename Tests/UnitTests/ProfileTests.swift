@@ -53,7 +53,7 @@ func cliTune() throws {
     #expect(try model.makeProfile().run.span == 1...1_000)
     #expect(try model.makeProfile().run.rangeSize == 1_000)
     let cli = try CLIOptions.parse(["--min-edge", value, "--range-size", value, "--ranges", "1000-2000"])
-    #expect(cli.profile.run.minEdge == 1_000)
+    #expect(cli.profile.search.minEdge == 1_000)
     #expect(cli.profile.run.rangeSize == 1_000)
     let encoded = try RunProfileStore.encode(model.makeProfile())
     let decoded = try RunProfileStore.decode(encoded)
@@ -209,7 +209,7 @@ struct ProfileTests {
         #expect(profile.run.ranges == [.init(start: 1, end: 1_000)])
         #expect(profile.search.mode == .sidePairs)
         #expect(profile.search.algorithm == .bruteForce)
-        #expect(profile.search.options == ["parity": "on"])
+        #expect(profile.search.options == ["lowerBound": "on", "parity": "on"])
     }
 
     @Test("Ungültige Profile werden zurückgewiesen", arguments: [
@@ -247,7 +247,7 @@ struct ProfileTests {
         ])
         #expect(options.configuration.selection == [10...300])
         #expect(options.configuration.path.id == "brute-force/direct")
-        #expect(CapabilityText.selectedOptions(options.profile) == "lowerBound=on, parity=on, residues=off")
+        #expect(CapabilityText.selectedOptions(options.profile) == "lowerBound=off, parity=on, residues=off")
         #expect(options.showAll)
     }
 
@@ -486,40 +486,97 @@ func primitiveOnlyRemoved() throws {
     #expect(throws: (any Error).self) { try CLIOptions.parse(["--ranges", "1-240", "--primitive", "off"]) }
 }
 
-@Test("Kalibrierung berücksichtigt Lücken und die größte noch offene Kante")
-func calibrationSelection() throws {
-    let config = try EulerCore.Configuration(from: 1, to: 100_000_000, algorithm: .bruteForce,
-        mode: .direct, selection: [1...100, 999_901...1_000_000])
-    let sample = try PackageTuning.sample(config, processors: 2)
-    #expect(sample.selection.count == 4)
-    #expect(sample.selection.last?.upperBound == 1_000_000)
-    for part in sample.selection {
-        #expect(config.selection.contains { $0.lowerBound <= part.lowerBound && part.upperBound <= $0.upperBound })
-    }
+@Test("Automatik begrenzt Brute-Force-Pakete nach der höchsten gewählten Kante")
+func bruteForceLimit() throws {
     #expect(PackageTuning.bruteForceLimit(upperEdge: 1_000_000, debug: true) == 1)
     #expect(PackageTuning.bruteForceLimit(upperEdge: 1_000_000, debug: false) == 100)
-    var tuning = PackageTuning()
-    tuning.measurements[.init(config)] = .init(upperEdge: 1_000_000, edgesPerSecond: 100)
-    #expect(tuning.limit(for: config) == 750)
-    tuning.targets[config.path.id] = 60
-    #expect(tuning.limit(for: config) == 4_500)
-    let other = try EulerCore.Configuration(from: 1, to: 100_000_000, algorithm: .bruteForce, mode: .direct)
-    #expect(tuning.measurements[.init(other)] == nil)
+    let bruteForce = try EulerCore.Configuration(from: 1, to: 100_000_000, algorithm: .bruteForce,
+        mode: .direct, selection: [1...100, 999_901...1_000_000])
+    #expect(PackageTuning.limit(for: bruteForce) == PackageTuning.bruteForceLimit(upperEdge: 1_000_000))
+    #expect(PackageTuning.limit(for: try EulerCore.Configuration(from: 1, to: 1_000_000, algorithm: .gaussian)) == nil)
 }
 
-@Test("Abbruch einer neuen Probe erhält die Sitzungskalibrierung")
-@MainActor
-func calibrationCancellation() async throws {
-    let profile = RunProfile(ranges: [.init(start: 1, end: 10_000)], algorithm: .gaussian)
-    let config = try profile.configuration()
-    let session = CalibrationSession()
-    session.measure(config, profile: profile, timeoutAfter: .seconds(60))
-    await session.task?.value
-    let previous = try #require(session.tuning.measurements[.init(config)], Comment(rawValue: session.message ?? "Ohne Meldung"))
-    #expect(previous.edgesPerSecond > 0)
-    session.measure(config, profile: profile, timeoutAfter: .seconds(60))
-    session.stop()
-    await session.task?.value
-    #expect(!session.isMeasuring)
-    #expect(session.tuning.measurements[.init(config)] == previous)
+
+@Test("Priorität im Profil und in der CLI; Standard wird nicht geschrieben")
+func prioritySetting() throws {
+    let minimal = #"{"name":"Minimal","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"ranges":[{"start":1,"end":240}]}}"#
+    #expect(try RunProfileStore.decode(Data(minimal.utf8)).run.priority == .foreground)
+    var profile = RunProfile()
+    #expect(!String(decoding: try RunProfileStore.encode(profile), as: UTF8.self).contains("priority"))
+    profile.run.priority = .alongside
+    #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)).run.priority == .alongside)
+    #expect(try profile.configuration().priority == .alongside)
+    let invalid = minimal.replacingOccurrences(of: #""end":240}]}"#, with: #""end":240}],"priority":"hoch"}"#)
+    #expect(throws: (any Error).self) { try RunProfileStore.decode(Data(invalid.utf8)) }
+    #expect(try CLIOptions.parse(["--priority", "idle"]).configuration.priority == .idle)
+    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--priority", "hoch"]) }
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+    defer { try? FileManager.default.removeItem(at: url) }
+    try RunProfileStore.save(profile, to: url)
+    #expect(try CLIOptions.parse(["--profile", url.path]).configuration.priority == .alongside)
+    #expect(try CLIOptions.parse(["--profile", url.path, "--priority", "idle"]).configuration.priority == .idle)
+}
+
+@Test("minEdge gehört zum Suchblock; frühere Profile mit run.minEdge werden weiter gelesen")
+func minEdgeInSearch() throws {
+    let legacy = #"{"name":"Alt","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"ranges":[{"start":100,"end":240}],"minEdge":44}}"#
+    let profile = try RunProfileStore.decode(Data(legacy.utf8))
+    #expect(profile.search.minEdge == 44)
+    #expect(try profile.configuration().edges.lowerBound == 44)
+    let written = String(decoding: try RunProfileStore.encode(profile), as: UTF8.self)
+    let json = try #require(try JSONSerialization.jsonObject(with: Data(written.utf8)) as? [String: Any])
+    #expect((json["search"] as? [String: Any])?["minEdge"] as? Int == 44)
+    #expect((json["run"] as? [String: Any])?["minEdge"] == nil)
+    #expect(try RunProfileStore.decode(Data(written.utf8)) == profile)
+    let both = legacy.replacingOccurrences(of: #""mode":"side-pairs"}"#, with: #""mode":"side-pairs","minEdge":44}"#)
+    #expect(throws: (any Error).self) { try RunProfileStore.decode(Data(both.utf8)) }
+    #expect(!String(decoding: try RunProfileStore.encode(RunProfile()), as: UTF8.self).contains("minEdge"))
+}
+
+@Test("--continue übernimmt das Grundprofil der Reihe; Bereiche und Ausführung aus den Argumenten")
+func continueSeries() async throws {
+    #expect(try CLIOptions.parse(["--continue", "3"]).continueSeries == "3")
+    #expect(try CLIOptions.parse(["--continue", "3"]).usesStore)
+    for conflict in [["--algo", "euclid"], ["--mode", "direct"], ["--option", "parity=on"], ["--min-edge", "5"],
+                     ["--profile", "x.json"], ["--check", "1"], ["--series"]] {
+        #expect(throws: ProfileError.self) { try CLIOptions.parse(["--continue", "3"] + conflict) }
+    }
+
+    let url = temporaryStoreURL()
+    defer { removeStore(url) }
+    let original = try EulerCore.Configuration(from: 50, to: 500, algorithm: .euclid, options: ["generator": "berggren"],
+                                               rangeSize: 100)
+    try await StoredSearch(url: url, configuration: original).run(profileName: "Reihe", addOns: .init()) { _ in }
+    let series = try #require(try SQLiteStore(url: url).series(String(original.contract.series)))
+
+    // Ohne --ranges: bis zur größten gesicherten Kante, also nichts zu rechnen.
+    let gaps = try CLIOptions.parse(["--continue", "1", "--store", url.path, "--priority", "idle"]).continuing(series)
+    #expect(gaps.configuration.contract == original.contract)
+    #expect(gaps.configuration.edges == 50...500)
+    #expect(gaps.configuration.priority == .idle)
+    #expect(try StoredSearch(url: url, configuration: gaps.configuration).remaining == nil)
+
+    // Mit --ranges und --tune: dieselbe Reihe, neue Bereiche; --workers hat Vorrang.
+    let extended = try CLIOptions.parse(["--continue", "1", "--store", url.path, "--ranges", "400-2000", "--tune",
+                                         "--workers", "3"], processors: 10).continuing(series, processors: 10)
+    #expect(extended.configuration.contract.series == original.contract.series)
+    #expect(extended.profile.search.minEdge == 50)
+    #expect(extended.configuration.workers == 3)
+    #expect(try StoredSearch(url: url, configuration: extended.configuration).missing == [501...2_000])
+
+    // Reihe aus einem früheren Core ohne heutige Optionsachse: nicht still in eine neue Reihe rechnen.
+    let legacy = SQLiteStore.Series(id: 9, name: "brute-force/direct parity=off,residues=off ab 1", path: "brute-force/direct",
+                                    options: ["parity": "off", "residues": "off"], lowerEdge: 1, ranges: 1, edges: 100, gaps: 0,
+                                    upperEdge: 100, bricks: 0, selfCheckedEdges: 0, independentEdges: 0, mismatchedEdges: 0,
+                                    checkCount: 0, leastChecks: 0, mostChecks: 0)
+    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--continue", "9"]).continuing(legacy) }
+}
+
+@Test("Restzeit wird grob gerundet und ab einem Jahr in Jahren angegeben")
+func remainingEstimate() {
+    let german = Locale(identifier: "de_DE")
+    #expect(RunDurationFormat.estimate(seconds: 105_361.5 * 3_600, locale: german) == "12 Jahre")
+    #expect(RunDurationFormat.estimate(seconds: 65.4, locale: german) == "1min 5s")
+    #expect(RunDurationFormat.estimate(seconds: 3 * 86_400 + 5 * 3_600 + 59, locale: german) == "3d 5h")
+    #expect(RunDurationFormat.estimate(seconds: 5 * 3_600 + 12 * 60 + 40, locale: german) == "5h 13min")
 }

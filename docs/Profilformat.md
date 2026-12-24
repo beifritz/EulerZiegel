@@ -3,7 +3,8 @@
 Gemeinsames JSON-Laufprofil für CLI, GUI und Tests. Einstieg: [README](../README.md#nutzung).
 
 Profile verwenden ein gemeinsames JSON-Format ohne Versionsfeld, gegliedert in
-Suchweg (`search`), Lauf (`run`) und Add-ons (`addOns`), zum Beispiel:
+Grundprofil (`search`: Suchweg, Optionen, kleinste Kante; bestimmt die Reihe), Lauf (`run`:
+Bereiche und Ausführungsparameter) und Add-ons (`addOns`), zum Beispiel:
 
 ```json
 {
@@ -21,9 +22,14 @@ Suchweg (`search`), Lauf (`run`) und Add-ons (`addOns`), zum Beispiel:
 
 Pflichtfelder: `name`, `search.algorithm`, `search.mode`, `run.ranges` (Bereiche der
 größten Kante, z. B. `[{ "start": 201, "end": 300 }, { "start": 801, "end": 1000 }]`).
-Das optionale `run.minEdge` (Standard 1) begrenzt die kleinste Kante.
+Das optionale `search.minEdge` (Standard 1) begrenzt die kleinste Kante und gehört zur Reihe.
+Frühere Profile mit `run.minEdge` werden weiter gelesen; gespeichert wird es unter `search`.
+Beide Angaben zugleich sind ein Fehler.
 Eine fehlende `note` ist leer; sie lässt sich in der GUI mehrzeilig bearbeiten.
 Fehlende `options` bzw. Achsen erhalten ihren Standard, fehlende `workers` und `rangeSize` 1 und 100.000.
+Das optionale `run.priority` wählt die Task-Priorität: `foreground` (Vordergrund, Standard),
+`alongside` (Nebenher) oder `idle` (Bildschirmschoner). Es wird nur geschrieben, wenn es vom
+Standard abweicht, und ändert den Suchvertrag nicht.
 Die GUI bearbeitet die Bereiche als Text wie bei `--ranges` (`1-1000,5001-6000`).
 Ein fehlender Block `addOns` und fehlende Felder darin bedeuten `true`;
 `sidePairCapacity` erhält 0, `filterStatistics` und `signposts` erhalten `false`.
@@ -43,7 +49,8 @@ Suchweg-Typen. `eulerziegel --capabilities` gibt sie aus:
 | gaussian/direct (bevorzugt) | masks=half/all, factors=sieve/trial | schnell | ja | – | ja |
 | gaussian/side-pairs | masks=half/all, factors=sieve/trial | schnell | ja | ja | ja |
 
-Standardwerte: `factors=sieve, generator=mn, lowerBound=on, masks=half, parity=off, residues=off`.
+Standardwerte: `factors=sieve, generator=mn, lowerBound=off, masks=half, parity=off, residues=off`.
+Bis Core 0.18 war `lowerBound=on` Standard; Reihen und Repo-Profile mit `on` nennen den Wert ausdrücklich.
 
 `addOns.general` gilt für alle Suchwege. Eine nicht unterstützte Option ist ein
 Fehler (Suchvertrag); ein eingeschaltetes, aber nicht unterstütztes Add-on ist
