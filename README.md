@@ -80,6 +80,7 @@ eulerziegel --help                # alle Optionen
 | `--min-edge` | Kleinste Kante `c`, Standard 1. Ein Wert `L` über 1 bildet eine eigene Reihe. Wegen `c ≥ √(2a+1)` betrifft er nur `a ≤ (L²−1)/2`. |
 | `--workers`, `--range-size` | Workerzahl und Paketgröße, positive ganze Zahlen. Standard 1 und 100.000. |
 | `--priority` | Task-Priorität `foreground` (Vordergrund, Standard), `alongside` (Nebenher, lässt etwa einem Xcode-Build Vorrang) oder `idle` (Bildschirmschoner, rechnet nur bei freiem Rechner, deutlich langsamer). Gilt auch zusammen mit `--profile`. |
+| `--time-limit` | Zeitbudget der aktiven Laufzeit eines Suchlaufs, z. B. `90m`, `8h`, `1h30m` oder Sekunden ohne Einheit. Danach endet der Lauf wie mit Ctrl-C, bestätigte Pausen zählen nicht. Gilt auch zusammen mit `--profile`. |
 | `--tune` | Schlägt Workerzahl und Paketgröße aus Bereichen und Prozessorkernen vor. Ausdrückliche Werte haben Vorrang. Mit `--check` nur zusammen mit `--ranges`. |
 | `--profile` | JSON-Profil laden ([Profilformat](docs/Profilformat.md)). Weitere Optionen überschreiben es für diesen Lauf. |
 | `--all` | Alle Ziegel ausgeben statt der ersten und letzten drei. |
@@ -107,7 +108,9 @@ ersten Paketwelle erscheint eine Restzeit, im Endblock die Laufzeitanalyse.
 Zahlen werden im regionalen Format gelesen und ausgegeben (`1000` oder `1.000`);
 JSON-Profile enthalten unformatierte Zahlen. Ctrl-C und `kill <pid>` (`SIGTERM`, auch
 `kill %n` für einen Job) brechen kooperativ ab, sichern Empfangenes, geben die Ergebnisse
-als unvollständig aus und enden mit Exitcode 130.
+als unvollständig aus und enden mit Exitcode 130. Ein erreichtes Zeitbudget (`--time-limit`)
+endet ebenso, meldet „Ergebnis unvollständig (Zeitbudget erreicht)“ und Exitcode 3; mit
+Datenbank setzt der nächste Aufruf mit `--continue` den Rest fort.
 `kill -USR1 <pid>` pausiert einen Such- oder Prüflauf an der nächsten Teilstückgrenze,
 `kill -USR2 <pid>` setzt ihn fort; die Prozesskennung steht beim Start auf stderr. Ungültige
 Argumente oder Profile ergeben Exitcode 2.
@@ -193,7 +196,8 @@ Abschnitt „Grundprofil (Reihe)“. „Automatisch abstimmen“ setzt
 Workerzahl und Paketgröße selbst.
 „Priorität“ wählt „Vordergrund“ (volle Leistung), „Nebenher“ (lässt etwa einem Xcode-Build
 Vorrang) oder „Bildschirmschoner“ (rechnet nur bei freiem Rechner, deutlich langsamer); sie gilt
-für Scan und Prüfung.
+für Scan und Prüfung. „Zeitbudget“ (nur Scan, z. B. `90m` oder `8h`, leer ohne Budget) beendet
+den Scan nach dieser aktiven Laufzeit wie „Stop“ und meldet „Zeitbudget erreicht“.
 Zahlenfelder lesen und zeigen das regionale Zahlenformat.
 
 **Auswahl (größte Kante).** Jede Zeile zeigt einen Bereich mit seinen Kanten und

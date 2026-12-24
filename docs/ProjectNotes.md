@@ -47,18 +47,17 @@ Je Punkt: Frage, gewählte Variante, Andockstelle zum Umstellen.
   die kopierte Liste in das Bereichsfeld des Scans einsetzen.
 - [CA] Die GUI zeigt die ersten 20 Lücken unter der Tabelle (kein eigener Detailbereich),
   „Kopieren“ übernimmt alle. Andockstelle: `SeriesGapsView` in `SeriesListView.swift`.
-
-### M10 Zeitbudget [VI] – App 0.33.0
-
-**Ziel:** Ein Suchlauf endet nach einer vorgegebenen aktiven Laufzeit wie mit Stop und lässt
-sich fortsetzen.
-
-**Vorgehen:**
-1. Profil `run.timeLimit`, CLI `--time-limit`, GUI-Feld unter „Lauf“.
-2. Nach Ablauf der aktiven Laufzeit kooperativ abbrechen; Pausen zählen nicht.
-3. Anzeige „Zeitbudget erreicht“.
-
-**Prüfung:** Test mit kurzem Budget; Fortsetzung rechnet den Rest.
+- Handprüfung M10: Scan mit Zeitbudget `1m` und Datenbank, dazwischen pausieren (die Pause
+  verlängert das Budget); Meldung „Zeitbudget erreicht“, „Fortsetzen…“ in „Reihen“ rechnet den Rest.
+- [CA] Das Zeitbudget liegt in der Anwendung (`TimeBudget` in Configuration), nicht im Core;
+  der Wächter bricht den Lauf wie Stop ab. Es gilt nur für Suchläufe, nicht für Prüfläufe, und
+  steht nicht in den Laufdaten. Andockstelle: `TimeBudget.wait`, `ScanViewModel.start`,
+  `CLIController` (Task `budget`); für Prüfläufe `CheckViewModel` und `runCheck`.
+- [CA] CLI-Exitcode 3 bei erreichtem Zeitbudget (130 bleibt Ctrl-C), damit Skripte
+  „fertig“ (0) von „Budget erreicht, Rest offen“ unterscheiden. Andockstelle: `CLIController.run`.
+- [CA] Glossar ergänzt: Lücke, Bereichsreservierung, Sicherung, Zeitbudget (Vorschlag, bitte prüfen).
+- [CA] „Fortsetzen…“ in „Läufe“ übernimmt das Zeitbudget nicht, weil es nicht in den
+  Laufdaten steht; es bleibt das im Editor eingestellte.
 
 ## Backlog
 

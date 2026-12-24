@@ -30,6 +30,10 @@ Fehlende `options` bzw. Achsen erhalten ihren Standard, fehlende `workers` und `
 Das optionale `run.priority` wählt die Task-Priorität: `foreground` (Vordergrund, Standard),
 `alongside` (Nebenher) oder `idle` (Bildschirmschoner). Es wird nur geschrieben, wenn es vom
 Standard abweicht, und ändert den Suchvertrag nicht.
+Das optionale `run.timeLimit` (Sekunden, positiv) ist das Zeitbudget der aktiven Laufzeit eines
+Suchlaufs; danach endet er wie mit Stop und lässt sich fortsetzen. Es wird nur geschrieben, wenn
+es gesetzt ist, ändert den Suchvertrag nicht und steht nicht in den Laufdaten. CLI und GUI lesen
+es auch als `90m`, `8h` oder `1h30m`.
 Die GUI bearbeitet die Bereiche als Text wie bei `--ranges` (`1-1000,5001-6000`).
 Ein fehlender Block `addOns` und fehlende Felder darin bedeuten `true`;
 `sidePairCapacity` erhält 0, `filterStatistics` und `signposts` erhalten `false`.
