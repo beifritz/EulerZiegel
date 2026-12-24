@@ -18,6 +18,10 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 
 ### Nächste Themen [VI]
 
+- GUI: Das Fenster „Über EulerZiegelApp“ zeigt neben „Version 0.28.0 (43)“ auch die
+  Core-Version wie `eulerziegel --version` („Core 0.20.0 (26)“, ggf. `git describe`).
+  Andockstelle: `EulerCore.version` und `versionLine` in `Sources/CLI/CLIController.swift`;
+  in der GUI über die Credits des Standard-Info-Fensters.
 - Mehrere Fenster mit eigenen Läufen gegen dieselbe SQLite-Datei. Mit
   „nur fehlende Bereiche speichern“ bleibt der Bestand korrekt, parallele
   Fenster kosten höchstens doppelte Rechenzeit.
