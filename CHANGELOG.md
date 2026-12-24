@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.27.1] - 2026-12-24
+
+- [VI] Anwendung 0.27.1 (Build 40), Core 0.20.0 (Build 26) unverändert.
+- [VI] CLI/Storage: Ctrl-Z hält erst an, wenn der Schreibpuffer die bestätigte Pause gesichert hat (`pauseSaved` von `StoredSearch`/`StoredCheck`). Bisher konnte `SIGSTOP` mitten in die Schreibtransaktion treffen; der angehaltene Job hielt die Sperre, ein zweiter Lauf scheiterte mit „database is locked“ (gefunden von [VI] mit `--range-size 1`).
+- [VI] Storage: Eine belegte Datenbank (`SQLITE_BUSY`/`SQLITE_LOCKED` nach 5 s Wartezeit) meldet „Datenbank belegt …“ statt „Datenbank widersprüchlich“.
 ## [0.27.0] - 2026-12-24
 
 - [VI] Anwendung 0.27.0 (Build 39), Core 0.20.0 (Build 26).
