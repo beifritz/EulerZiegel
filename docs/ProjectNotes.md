@@ -23,9 +23,6 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
   Fenster kosten höchstens doppelte Rechenzeit.
   Später andocken: Reservierungen werden bei der Berechnung der fehlenden
   Bereiche in `StoredSearch` abgezogen.
-- Handprüfung [VI]: GUI zählt bei „Pause angefordert“ die offenen Teilstücke in
-  Kopfzeile und Core-Anzeige herunter (Scan und Prüfung, z. B. Brute Force direct ab
-  10⁷, Paketgröße 1, 10 Worker). Offen: Zahl an beiden Stellen oder nur an einer?
 
 ## Backlog
 
