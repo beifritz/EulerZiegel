@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-24
+
+- [VI] Anwendung 0.27.0 (Build 39), Core 0.20.0 (Build 26).
+- [VI] Core: `RunControl.outstandingChunks` nennt die vergebenen, noch nicht gelieferten Teilstücke, auf die eine angeforderte Pause wartet.
+- [VI] Core: Die Prognosefelder `lastPrediction`, `absoluteError` und `comparedSeconds` von `EulerCore.Progress.PackageTimes` entfallen (aus dem Backlog mit dieser Core-Änderung mitgezogen).
+- [VI] CLI: Bei angeforderter Pause zählt die Statuszeile die offenen Teilstücke herunter („Pause angefordert, noch 2 Teilstücke offen“), dann „Pausiert“; während der Anforderung alle 0,1 s aktualisiert, auch in der Prüfung.
 ## [0.26.1] - 2026-12-24
 
 - [VI] Anwendung 0.26.1 (Build 38), Core 0.19.0 (Build 25) unverändert.
