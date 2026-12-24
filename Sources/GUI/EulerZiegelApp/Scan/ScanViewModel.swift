@@ -159,8 +159,6 @@ final class ScanViewModel {
     private(set) var phaseProgress: EulerCore.Progress.Snapshot?
     /// Einstellungen, mit denen der laufende oder letzte Suchlauf gestartet wurde.
     private(set) var runSettings: RunSettings?
-    /// Suchweg des laufenden oder letzten Suchlaufs; liefert die Phasennamen der Anzeige.
-    var progressPath: EulerCore.Path? { runSettings?.configuration.path }
     @ObservationIgnored private var searchProgress: EulerCore.Progress?
     private var completedEdges = 0
     private(set) var elapsed: Duration = .zero

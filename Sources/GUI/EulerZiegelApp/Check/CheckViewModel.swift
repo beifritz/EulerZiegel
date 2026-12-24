@@ -86,8 +86,6 @@ final class CheckViewModel {
     private(set) var phaseProgress: EulerCore.Progress.Snapshot?
     /// Einstellungen, mit denen der laufende oder letzte Prüflauf gestartet wurde.
     private(set) var runSettings: RunSettings?
-    /// Suchweg des laufenden oder letzten Prüflaufs (Phasennamen).
-    var progressPath: EulerCore.Path? { runSettings?.configuration.path }
     /// Laufende Aufgabe; Tests warten darauf.
     private(set) var task: Task<Void, Never>?
 

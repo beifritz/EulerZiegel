@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Testpflege vor dem Release: `progressPath` in Scan- und Prüfmodell entfernt (nur aus einem Test gelesen); `Brick.multiples(upTo:)` bleibt als dokumentierte Core-API. Keine Tests ohne Prüfung, keine deaktivierten Fälle; gleichnamige Testfunktionen prüfen verschiedene Einstiege.
 - [VI] CLI/GUI: Die Reihenliste (`--series`, Tabelle „Reihen“) zeigt die abgedeckten Kanten mit ihrem Anteil an der Kantengrenze, die Zahl der Lücken bis zur größten Kante und die dort offenen Kanten (`SQLiteStore.Series.gaps`, `openEdges`).
 ## [0.27.3] - 2026-12-24
 

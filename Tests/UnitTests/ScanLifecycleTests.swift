@@ -407,7 +407,7 @@ func guiFilterStatistics() async throws {
     let total = try #require(model.filterStatistics)
     #expect(total == first + second)
     model.profile.search.algorithm = .gaussian
-    let path = try #require(model.progressPath)
+    let path = try #require(model.runSettings?.configuration.path)
     // Die Laufeinstellungen zeigen den gestarteten Lauf, nicht den geänderten Editor.
     #expect(path.algorithm == .bruteForce)
     #expect(model.runSettings?.configuration.selection == [1...200])
