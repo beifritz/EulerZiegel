@@ -43,17 +43,10 @@ Je Punkt: Frage, gewählte Variante, Andockstelle zum Umstellen.
 - [CA] `--backup` überschreibt keine vorhandene Datei, die GUI ersetzt nach Rückfrage des
   Sichern-Dialogs. Vorschlagsname `<Datenbank>-<Datum>.sqlite`. Andockstelle:
   `SQLiteStore.backup(to:replacing:)`, `StorePanels.backup`.
-
-### M9 Lücken je Reihe zeigen [VI] – App 0.32.0
-
-**Ziel:** Wo die Lücken einer Reihe liegen, ist in CLI und GUI ablesbar.
-
-**Vorgehen:**
-1. `SQLiteStore.gaps(series:)` mit den offenen Bereichen bis zur größten Kante.
-2. CLI `--gaps <id|Name>` im Format von `--ranges`.
-3. GUI: Lückenliste zur gewählten Reihe unter „Reihen“.
-
-**Prüfung:** Tests mit einer Reihe aus Teilbereichen.
+- Handprüfung M9: Reihe mit vielen Lücken wählen; Liste, Zählung und „Kopieren“ prüfen und
+  die kopierte Liste in das Bereichsfeld des Scans einsetzen.
+- [CA] Die GUI zeigt die ersten 20 Lücken unter der Tabelle (kein eigener Detailbereich),
+  „Kopieren“ übernimmt alle. Andockstelle: `SeriesGapsView` in `SeriesListView.swift`.
 
 ### M10 Zeitbudget [VI] – App 0.33.0
 
@@ -105,8 +98,6 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
   Erster Schritt: Einzelziegel bei 1 mm, Gesamtvolumen, Würfelkante
   und ein Vergleichssatz. Später andocken: als Auswertung je übernommenem
   Paket im `ScanViewModel`, wo auch Filterstatistik und Zählreihen ansetzen.
-- Lücken der bestätigten Abdeckung je Reihe einzeln zeigen (Lage der Lücken); Zahl und
-  offene Kanten zeigt die Reihenliste seit 0.28.0.
 - Filterstatistik grafisch darstellen.
 - Mehrsprachigkeit vorbereiten: Glossareinträge um den englischen Fachbegriff ergänzen
   (Regel im Kopf des [Glossars](Glossar.md)); neue und geänderte Einträge sofort. [VI]

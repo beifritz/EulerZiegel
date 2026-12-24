@@ -84,7 +84,7 @@ eulerziegel --help                # alle Optionen
 | `--profile` | JSON-Profil laden ([Profilformat](docs/Profilformat.md)). Weitere Optionen überschreiben es für diesen Lauf. |
 | `--all` | Alle Ziegel ausgeben statt der ersten und letzten drei. |
 | `--add-ons on\|off` und Einzelschalter | `--cancellation`, `--progress`, `--triplet-count`, `--filter-stats`, `--signposts`, `--side-pair-capacity <zahl>`. `--add-ons off` schaltet alle ab, die Einzelwerte bleiben erhalten. |
-| `--store`, `--continue`, `--check`, `--series`, `--recheck`, `--backup` | Datenbank, Suchlauf auf bestehender Reihe, Prüflauf und Nachprüfung, Sicherung, siehe [Ergebnisablage](#ergebnisablage). |
+| `--store`, `--continue`, `--check`, `--series`, `--gaps`, `--recheck`, `--backup` | Datenbank, Suchlauf auf bestehender Reihe, Prüflauf und Nachprüfung, Lücken, Sicherung, siehe [Ergebnisablage](#ergebnisablage). |
 | `--completion zsh` | Gibt die zsh-Vervollständigung aus, siehe unten. |
 
 Die Suchwege sind im [Glossar](docs/Glossar.md) und in der
@@ -253,7 +253,8 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
   Prüfer gilt die jüngste Prüfung, eine Abweichung hat Vorrang. „Fortsetzen…“ übernimmt
   wie `--continue` das Grundprofil der Reihe und als Auswahl ihre Kanten bis zur größten
   gesicherten Kante in den Scan und schaltet „In Datenbank speichern“ ein; der Scan
-  rechnet nur die Lücken.
+  rechnet nur die Lücken. Unter der Tabelle stehen die Lücken der gewählten Reihe im
+  Format von `--ranges` (die ersten 20); „Kopieren“ übernimmt alle, wie `--gaps`.
 - „Läufe“ listet Such- und Prüfläufe, die neuesten oben, mit Status
   ✓ abgeschlossen, ⚠ abgebrochen, ✗ fehlgeschlagen, … laufend und ↯ unerwartet
   beendet (etwa nach einem Absturz). Die Details
@@ -304,6 +305,7 @@ eulerziegel --ranges 1-5000000 --store                   # zentrale Datenbank, l
 eulerziegel --ranges 1-10000000 --store                  # rechnet nur 5.000.001...10.000.000
 eulerziegel --algo gaussian --ranges 1-10000000 --store  # zweite Ergebnisreihe in derselben Datenbank
 eulerziegel --series                                # Reihen mit Abdeckung, Lücken und Prüfstand
+eulerziegel --gaps 3                                # Lücken der Reihe 3, Format wie --ranges
 eulerziegel --continue 2 --ranges 1-20000000 --tune # Reihe 2 mit ihrem Grundprofil erweitern
 eulerziegel --check 1 --algo gaussian               # Reihe 1 mit Gauß nachrechnen und vergleichen
 eulerziegel --check 1 --algo euclid --workers 4 --recheck  # Selbstprüfung als Wiederholungsmessung
@@ -344,6 +346,8 @@ kleinste Kante (Grundprofil) kommen aus der Datenbank, Bereiche und Ausführungs
 (`--ranges`, `--workers`, `--range-size`, `--tune`, `--priority`) aus den Argumenten.
 Ohne `--ranges` gilt die Reihe bis zu ihrer größten gesicherten Kante; gerechnet werden nur
 Lücken. `--algo`, `--mode`, `--option`, `--min-edge` und `--profile` sind dabei unzulässig.
+`--gaps <id|Name>` nennt die Lücken bis zur größten gesicherten Kante in einer Zeile, die sich
+als `--ranges` übernehmen lässt, z. B. um nur einen Teil davon fortzusetzen.
 Reihen, deren Optionen der heutige Core anders vervollständigt, lehnt `--continue` ab,
 statt still eine neue Reihe zu beginnen. Brute-Force-Reihen aus der Zeit vor der Option
 `lowerBound` erhalten beim Öffnen der Datenbank `lowerBound=off` (Schema 7) und werden mit
