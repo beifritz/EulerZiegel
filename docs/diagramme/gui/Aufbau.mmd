@@ -33,6 +33,8 @@ flowchart TD
     ProfilePane -.->|Prüfung| CheckVM
     StoreVM -.->|startet Prüfung| CheckVM
     Store -.-> StoreVM
+    Series -.->|"Fortsetzen…: Grundprofil der Reihe"| ScanVM
+    Runs -.->|"Fortsetzen…: Einstellungen des Laufs"| ScanVM
     ScanVM -.->|Storage und Configuration| Core["EulerZiegelCore"]
     CheckVM -.-> Core
 

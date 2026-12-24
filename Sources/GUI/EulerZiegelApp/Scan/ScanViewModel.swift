@@ -254,6 +254,58 @@ final class ScanViewModel {
         }
     }
 
+    /// Übernimmt das Grundprofil einer Reihe und als Auswahl ihre Kanten bis zur größten
+    /// gesicherten Kante; ein Scan in die Datenbank rechnet dann nur die Lücken.
+    /// - Parameter series: Reihe der geöffneten Datenbank.
+    /// - Returns: Ob die Übernahme gelang; sonst nennt `errorMessage` den Grund.
+    @discardableResult
+    func continueSeries(_ series: SQLiteStore.Series) -> Bool {
+        guard let upperEdge = series.upperEdge else {
+            errorMessage = String(localized: "Reihe \(series.name) hat noch keine Bereiche.")
+            return false
+        }
+        return adopt(path: series.path, options: series.options, minEdge: series.lowerEdge, series: series.name,
+                     ranges: [.init(start: series.lowerEdge, end: upperEdge)])
+    }
+
+    /// Übernimmt einen Suchlauf mit Profilname, Grundprofil, geplanter Auswahl und
+    /// Ausführungsparametern; ein Scan in die Datenbank rechnet nur, was davon noch fehlt.
+    /// Die Add-ons bleiben wie im Editor eingestellt.
+    /// - Parameter run: Suchlauf der geöffneten Datenbank.
+    /// - Returns: Ob die Übernahme gelang; sonst nennt `errorMessage` den Grund.
+    @discardableResult
+    func continueRun(_ run: SearchRun) -> Bool {
+        let contract = run.contract
+        let selection = run.execution?.selection ?? [contract.edges]
+        return adopt(path: contract.path, options: contract.options, minEdge: contract.lowerEdge,
+                     series: contract.series, ranges: selection.map { .init(start: $0.lowerBound, end: $0.upperBound) }) { profile in
+            profile.name = run.profileName
+            if let execution = run.execution {
+                profile.run.workers = execution.workers
+                profile.run.rangeSize = execution.rangeSize
+                if let priority = execution.priority { profile.run.priority = priority }
+            }
+        }
+    }
+
+    /// Setzt das Grundprofil einer Reihe in den Editor und schaltet das Sichern in die Datenbank ein.
+    private func adopt(path: String, options: EulerCore.Options, minEdge: Edge, series: String,
+                       ranges: [RunProfile.EdgeRange], adjust: (inout RunProfile) -> Void = { _ in }) -> Bool {
+        guard !isScanning else { return false }
+        var profile = self.profile
+        adjust(&profile)
+        do {
+            try profile.continueSeries(path: path, options: options, minEdge: minEdge, series: series, ranges: ranges)
+            self.profile = profile
+            storesResults = true
+            errorMessage = nil
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
+    }
+
     /// Startet die Suche mit einem unveränderlichen Abbild der aktuellen Einstellungen.
     func scan() {
         startScan(storage: nil)

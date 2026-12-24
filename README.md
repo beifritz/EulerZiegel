@@ -244,13 +244,20 @@ Prüfer vergleicht je eigenem Paket und speichert das Ergebnis, sobald das Paket
 fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
 
 **Bestand ansehen.**
-- „Reihen“ zeigt je Reihe Bereiche, kleinste Kante („ab“), größte abgedeckte Kante, Ziegel und die Zahl
+- „Reihen“ zeigt je Reihe Bereiche, kleinste Kante („ab“), größte abgedeckte Kante, abgedeckte
+  Kanten, Lücken, offene Kanten, Ziegel und die Zahl
   selbst geprüfter, unabhängig geprüfter und abweichender Kanten. Je Kante und
-  Prüfer gilt die jüngste Prüfung, eine Abweichung hat Vorrang.
+  Prüfer gilt die jüngste Prüfung, eine Abweichung hat Vorrang. „Fortsetzen…“ übernimmt
+  wie `--continue` das Grundprofil der Reihe und als Auswahl ihre Kanten bis zur größten
+  gesicherten Kante in den Scan und schaltet „In Datenbank speichern“ ein; der Scan
+  rechnet nur die Lücken.
 - „Läufe“ listet Such- und Prüfläufe, die neuesten oben, mit Status
   ✓ abgeschlossen, ⚠ abgebrochen, ✗ fehlgeschlagen, … laufend und ↯ unerwartet
   beendet (etwa nach einem Absturz). Die Details
   nennen Worker, Paketgröße, Auswahl, Add-ons, Priorität, Rechner und Rechenzeit der Bereiche.
+  Bei einem abgebrochenen, fehlgeschlagenen oder unerwartet beendeten Suchlauf übernimmt
+  „Fortsetzen…“ Profilname, Grundprofil, Auswahl, Worker, Paketgröße und Priorität in den
+  Scan; die Add-ons bleiben wie eingestellt. Mit automatischer Abstimmung gelten deren Werte.
 - „Ziegel“ zeigt die Ziegel einer Reihe seitenweise und sortierbar.
 - „Statistik“ nennt Pfad, Schemaversion, Reihen, Ziegel, Läufe, Prüfläufe und
   übereinstimmende Kanten. „Neu laden“ liest die Datenbank erneut.

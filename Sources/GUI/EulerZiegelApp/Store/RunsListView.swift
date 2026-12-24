@@ -2,8 +2,14 @@ import SwiftUI
 import EulerZiegelCore
 
 /// Such- und Prüfläufe der geöffneten Ablage mit den Details der ausgewählten Zeile.
+///
+/// „Fortsetzen…“ übernimmt einen unterbrochenen Suchlauf in den Scan; der Start erfolgt dort.
 struct RunsListView: View {
     let viewModel: StoreViewModel
+    /// Ob gerade ein Lauf übernommen werden darf (kein Scan und keine Prüfung aktiv).
+    var canContinue = false
+    /// Übernimmt einen Suchlauf mit seinen Einstellungen in den Scan.
+    var continueRun: (SearchRun) -> Void = { _ in }
     @State private var selection: UUID?
     /// Bereichszeiten des ausgewählten Laufs; nil, solange nicht geladen oder nicht erfasst.
     @State private var rangeTimes: (count: Int, total: Double, longest: Double)?
@@ -20,6 +26,13 @@ struct RunsListView: View {
                             rangeTimes = nil
                             rangeTimes = try? await viewModel.rangeTimes(run: run.id)
                         }
+                    // Nur Suchläufe, die nicht abgeschlossen sind und von keinem Prozess mehr gerechnet werden.
+                    if run.checkedSeries == nil, ![.finished, .running].contains(run.status) {
+                        Button("Fortsetzen…") { continueRun(run) }
+                            .help("Profil, Auswahl und Ausführung des Laufs in den Scan übernehmen; der Scan rechnet nur Fehlendes")
+                            .disabled(!canContinue)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
                 }
             }
         }

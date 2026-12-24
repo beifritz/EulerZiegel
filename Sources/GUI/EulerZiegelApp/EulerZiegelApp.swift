@@ -213,6 +213,15 @@ private struct AppNavigationView: View {
 
     /// Übernimmt eine Auswahl der Seitenleiste. Neu gewählte Einträge bestimmen den Abschnitt;
     /// ein abgelehnter Moduswechsel (z. B. während eines Laufs) lässt die Auswahl unverändert.
+    /// Wechselt in den Scan, übernimmt dort Reihe oder Lauf und zeigt Profil oder Fehlermeldung.
+    /// - Parameter adopt: Übernahme in das Scanprofil; gelingt sie nicht, nennt der Scan den Grund.
+    private func continueInScan(_ adopt: () -> Bool) {
+        mode.select(.scan, scan: viewModel, storage: storeViewModel)
+        guard mode == .scan else { return }
+        if adopt(), !layout.isOpen(.profile) { layout.toggle(.profile) }
+        storeDestination = nil
+    }
+
     private func select(_ items: Set<SidebarItem>) {
         let added = items.subtracting(sidebarSelection.wrappedValue)
         var addedModes: [ScanMode] = []
@@ -302,9 +311,14 @@ private struct AppNavigationView: View {
                 SeriesListView(viewModel: storeViewModel, scan: viewModel) { series in
                     mode.select(.check, scan: viewModel, storage: storeViewModel, series: series)
                     if mode == .check && storeViewModel.check?.series.id == series.id { storeDestination = nil }
+                } continueScan: { series in
+                    continueInScan { viewModel.continueSeries(series) }
                 }
             case .runs:
-                RunsListView(viewModel: storeViewModel)
+                RunsListView(viewModel: storeViewModel,
+                             canContinue: !viewModel.isScanning && storeViewModel.check?.viewModel.isRunning != true) { run in
+                    continueInScan { viewModel.continueRun(run) }
+                }
             case .bricks:
                 BricksListView(viewModel: storeViewModel)
             case .stats:

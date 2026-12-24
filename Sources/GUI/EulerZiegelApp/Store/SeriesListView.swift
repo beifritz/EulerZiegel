@@ -3,11 +3,14 @@ import EulerZiegelCore
 
 /// Zeigt die Abdeckung und den Prüfstand der Reihen einer gewählten SQLite-Ablage.
 ///
-/// „Prüfen…“ wechselt zur gewählten Reihe im Prüfmodus. Der Start erfolgt dort.
+/// „Prüfen…“ wechselt zur gewählten Reihe im Prüfmodus, „Fortsetzen…“ übernimmt ihr
+/// Grundprofil in den Scan. Der Start erfolgt dort.
 struct SeriesListView: View {
     let viewModel: StoreViewModel
     let scan: ScanViewModel
     let openCheck: (SQLiteStore.Series) -> Void
+    /// Übernimmt die Reihe in den Scan wie `eulerziegel --continue`.
+    var continueScan: (SQLiteStore.Series) -> Void = { _ in }
     @State private var selection: SQLiteStore.Series.ID?
 
     var body: some View {
@@ -44,12 +47,25 @@ struct SeriesListView: View {
                         }
                     }
                     .contextMenu(forSelectionType: SQLiteStore.Series.ID.self) { ids in
+                        continueButton(ids.count == 1 ? ids.first : nil)
                         checkButton(ids.count == 1 ? ids.first : nil)
                     }
-                    checkButton(selection)
+                    HStack {
+                        continueButton(selection)
+                        checkButton(selection)
+                    }
                 }
             }
         }
+    }
+
+    private func continueButton(_ id: SQLiteStore.Series.ID?) -> some View {
+        let series = viewModel.series.first { $0.id == id && $0.ranges > 0 }
+        return Button("Fortsetzen…") {
+            if let series { continueScan(series) }
+        }
+        .help("Grundprofil der Reihe in den Scan übernehmen; der Scan rechnet nur die Lücken")
+        .disabled(series == nil || scan.isScanning || viewModel.check?.viewModel.isRunning == true)
     }
 
     private func checkButton(_ id: SQLiteStore.Series.ID?) -> some View {

@@ -42,6 +42,42 @@ private let lifecycleTimeout: Duration = .seconds(30)
 @Suite("GUI-Suchlebenszyklus")
 @MainActor
 struct ScanLifecycleTests {
+    @Test("Fortsetzen übernimmt Reihe oder Lauf in den Scan und schaltet das Sichern ein")
+    func continueSeriesAndRun() throws {
+        let model = ScanViewModel()
+        let configuration = try EulerCore.Configuration(from: 10, to: 900, algorithm: .gaussian, mode: .direct,
+                                                        workers: 3, rangeSize: 50, priority: .idle,
+                                                        selection: [100...200, 400...900])
+        let contract = configuration.contract
+        let run = SearchRun(profileName: "Lauf", contract: contract,
+                            execution: .init(configuration: configuration, addOns: .init()))
+        #expect(model.continueRun(run))
+        #expect(model.profile.name == "Lauf" && model.storesResults && model.errorMessage == nil)
+        #expect(model.profile.run.ranges == [.init(start: 100, end: 200), .init(start: 400, end: 900)])
+        #expect(model.profile.run.workers == 3 && model.profile.run.rangeSize == 50 && model.profile.run.priority == .idle)
+        #expect(try model.profile.configuration().contract.series == contract.series)
+
+        model.profile = RunProfile()
+        model.storesResults = false
+        let series = SQLiteStore.Series(id: 1, name: contract.series, path: contract.path, options: contract.options,
+                                        lowerEdge: 10, ranges: 2, edges: 602, gaps: 2, upperEdge: 900, bricks: 0,
+                                        selfCheckedEdges: 0, independentEdges: 0, mismatchedEdges: 0,
+                                        checkCount: 0, leastChecks: 0, mostChecks: 0)
+        #expect(model.continueSeries(series))
+        #expect(model.profile.run.ranges == [.init(start: 10, end: 900)] && model.storesResults)
+        #expect(model.profile.search.minEdge == 10 && model.profile.search.algorithm == .gaussian)
+
+        // Eine Reihe, die der heutige Core anders benennt, ändert das Profil nicht und meldet den Grund.
+        let before = model.profile
+        let legacy = SQLiteStore.Series(id: 2, name: "brute-force/direct parity=off,residues=off ab 1",
+                                        path: "brute-force/direct", options: ["parity": "off", "residues": "off"],
+                                        lowerEdge: 1, ranges: 1, edges: 100, gaps: 0, upperEdge: 100, bricks: 0,
+                                        selfCheckedEdges: 0, independentEdges: 0, mismatchedEdges: 0,
+                                        checkCount: 0, leastChecks: 0, mostChecks: 0)
+        #expect(!model.continueSeries(legacy))
+        #expect(model.profile == before && model.errorMessage != nil)
+    }
+
     @Test("Kleinste Kante bleibt im Profil erhalten und begrenzt den Scan")
     func minimumEdge() async throws {
         let model = ScanViewModel()

@@ -580,3 +580,27 @@ func remainingEstimate() {
     #expect(RunDurationFormat.estimate(seconds: 3 * 86_400 + 5 * 3_600 + 59, locale: german) == "3d 5h")
     #expect(RunDurationFormat.estimate(seconds: 5 * 3_600 + 12 * 60 + 40, locale: german) == "5h 13min")
 }
+
+@Test("Grundprofil einer Reihe übernehmen; unbekannte oder anders benannte Reihen lassen das Profil unverändert")
+func continueSeriesProfile() throws {
+    let base = try EulerCore.Configuration(from: 50, to: 2_000, algorithm: .bruteForce, mode: .direct,
+                                           options: ["parity": "on"])
+    let contract = base.contract
+    var profile = RunProfile()
+    try profile.continueSeries(path: contract.path, options: contract.options, minEdge: 50, series: contract.series,
+                               ranges: [.init(start: 50, end: 2_000)])
+    #expect(profile.search.algorithm == .bruteForce && profile.search.mode == .direct && profile.search.minEdge == 50)
+    #expect(try profile.configuration().contract.series == contract.series)
+
+    let before = profile
+    #expect(throws: ProfileError.self) {
+        try profile.continueSeries(path: "unbekannt/weg", options: [:], minEdge: 1, series: "unbekannt/weg ab 1")
+    }
+    // Reihe aus der Zeit vor der Achse `lowerBound`: der heutige Core nennt sie anders.
+    #expect(throws: ProfileError.self) {
+        try profile.continueSeries(path: "brute-force/direct", options: ["parity": "off", "residues": "off"], minEdge: 1,
+                                   series: "brute-force/direct parity=off,residues=off ab 1",
+                                   ranges: [.init(start: 1, end: 100)])
+    }
+    #expect(profile == before)
+}

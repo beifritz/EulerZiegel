@@ -313,6 +313,33 @@ struct RunProfile: Codable, Equatable, Sendable {
         }
     }
 
+    /// Übernimmt das Grundprofil einer bestehenden Reihe, damit ein Suchlauf in dieser Reihe weiterrechnet.
+    ///
+    /// Gemeinsam für CLI (`--continue`) und GUI („Fortsetzen…“ in „Reihen“ und „Läufe“).
+    /// - Parameters:
+    ///   - path: Kennung des Suchwegs der Reihe, z. B. `brute-force/direct`.
+    ///   - options: Optionen der Reihe.
+    ///   - minEdge: Kleinste Kante der Reihe.
+    ///   - series: Name der Reihe; die Konfiguration muss genau diese Reihe ergeben.
+    ///   - ranges: Neue Auswahl; nil behält die bisherige.
+    /// - Throws: ProfileError bei unbekanntem Suchweg, ungültiger Konfiguration oder wenn der
+    ///   heutige Core die Optionen zu einer anderen Reihe vervollständigt (etwa Reihen aus der
+    ///   Zeit vor einer Optionsachse); das Profil bleibt dann unverändert.
+    mutating func continueSeries(path: String, options: EulerCore.Options, minEdge: Edge, series: String,
+                                 ranges: [EdgeRange]? = nil) throws {
+        guard let known = EulerCore.Path.all.first(where: { $0.id == path }) else {
+            throw ProfileError(message: "Suchweg \(path) der Reihe ist in dieser Version unbekannt.")
+        }
+        var profile = self
+        profile.search = Search(algorithm: known.algorithm, mode: known.mode, options: options, minEdge: minEdge)
+        if let ranges { profile.run.ranges = ranges }
+        let computed = try profile.configuration().contract.series
+        guard computed == series else {
+            throw ProfileError(message: "Reihe \(series) ist mit diesem Core nicht fortsetzbar; er rechnet \(computed).")
+        }
+        self = profile
+    }
+
     /// Prüft Dateimetadaten und lässt den Core die Suchwerte prüfen.
     /// - Throws: ProfileError bei ungültigem Profil.
     func validate() throws {

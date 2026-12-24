@@ -246,30 +246,23 @@ extension CLIOptions {
     ///   deren Optionen der heutige Core anders vervollständigt.
     func continuing(_ series: SQLiteStore.Series,
                     processors: Int = ProcessInfo.processInfo.activeProcessorCount) throws -> CLIOptions {
-        guard let path = EulerCore.Path.all.first(where: { $0.id == series.path }) else {
-            throw ProfileError(message: "Suchweg \(series.path) der Reihe ist in dieser Version unbekannt.")
-        }
-        var profile = profile
-        profile.search = RunProfile.Search(algorithm: path.algorithm, mode: path.mode, options: series.options,
-                                           minEdge: series.lowerEdge)
+        var ranges: [RunProfile.EdgeRange]?
         if !hasExplicitRange {
             guard let upperEdge = series.upperEdge else {
                 throw ProfileError(message: "Reihe \(series.name) hat noch keine Bereiche; --ranges angeben.")
             }
-            profile.run.ranges = [.init(start: series.lowerEdge, end: upperEdge)]
+            ranges = [.init(start: series.lowerEdge, end: upperEdge)]
         }
+        var profile = profile
+        try profile.continueSeries(path: series.path, options: series.options, minEdge: series.lowerEdge,
+                                   series: series.name, ranges: ranges)
         if tuned {
             let given = profile.run
             profile.suggestParallelism(processors: processors)
             if workersGiven { profile.run.workers = given.workers }
             if rangeSizeGiven { profile.run.rangeSize = given.rangeSize }
         }
-        // Reihen aus früheren Core-Versionen können Optionsachsen fehlen; sonst entstünde still eine neue Reihe.
         let configuration = try profile.configuration()
-        guard configuration.contract.series == series.name else {
-            throw ProfileError(message: "Reihe \(series.name) ist mit diesem Core nicht fortsetzbar; "
-                               + "er rechnet \(configuration.contract.series).")
-        }
         return CLIOptions(profile: profile, configuration: configuration, showAll: showAll,
                           usesStore: true, storePath: storePath, continueSeries: continueSeries,
                           hasExplicitRange: hasExplicitRange, tuned: tuned,
