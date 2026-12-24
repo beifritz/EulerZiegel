@@ -4,6 +4,14 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-24
+
+- [VI] Anwendung 0.31.0 (Build 47), Core 0.20.0 (Build 26) unverändert. Meilenstein M8 Datenbank sichern abgeschlossen.
+- [VI] Storage: `SQLiteStore.backup(to:replacing:)` sichert die Datenbank im laufenden Betrieb über die Online-Sicherung von SQLite in eine eigenständige Datei ohne WAL, geprüft mit `integrity_check`; Ziel gleich der Quelle oder (ohne `replacing`) vorhanden wird abgelehnt.
+- [VI] CLI: `--backup <Datei>` zusammen mit `--store` sichert die Datenbank und nennt Reihen, Läufe und Ziegel der Kopie.
+- [VI] GUI: „Datenbank sichern…“ im Menü „Ablage“ mit Vorschlagsnamen `<Datenbank>-<Datum>.sqlite` und Bestätigung.
+- [CA] Entscheidung: Angrenzende Bereiche desselben Laufs verlängert die Ablage schon in SQL (`insertJoined`); der Schreibpuffer vereinigt weiter, um Transaktionen zu sparen.
+
 ## [0.30.0] - 2026-12-24
 
 - [VI] Anwendung 0.30.0 (Build 46), Core 0.20.0 (Build 26) unverändert. Meilenstein M7 Mehrere Fenster abgeschlossen.
