@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.28.1] - 2026-12-24
+
+- [VI] Anwendung 0.28.1 (Build 44), Core 0.20.0 (Build 26) unverändert.
+- [VI] GUI: Das Fenster „Über EulerZiegelApp“ zeigt unter der App-Version die Core-Version und den Git-Stand wie `eulerziegel --version`, z. B. „Core 0.20.0 (26)“ und „v0.28.0“.
 ## [0.28.0] - 2026-12-24
 
 - [VI] Anwendung 0.28.0 (Build 43), Core 0.20.0 (Build 26) unverändert. Release nach `main` mit Tag `v0.28.0`; umfasst 0.22.0 bis 0.28.0 mit den Meilensteinen M4, M5 und M6.
