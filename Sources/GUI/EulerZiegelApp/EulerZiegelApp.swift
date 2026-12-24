@@ -1,5 +1,6 @@
 // Einstiegspunkt der SwiftUI-Oberfläche.
 import SwiftUI
+import EulerZiegelCore
 
 #if EULER_GUI
 @main
@@ -54,6 +55,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
+/// Standard-Info-Fenster; unter der App-Version stehen Core-Version und Git-Stand wie bei
+/// `eulerziegel --version`.
+enum AboutPanel {
+    /// Zusatztext, z. B. „Core 0.20.0 (26)“ und darunter „v0.28.0“.
+    static var credits: String {
+        String(localized: "Core \(EulerCore.version)") + (EulerCore.gitRevision.map { "\n\($0)" } ?? "")
+    }
+
+    static func show() {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .center
+        let text = NSAttributedString(string: credits, attributes: [
+            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
+            .foregroundColor: NSColor.secondaryLabelColor,
+            .paragraphStyle: paragraph,
+        ])
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: text])
+    }
+}
+
 /// Befehle des aktiven Fensters für die Menüleiste.
 struct WindowCommands {
     let run: RunTarget
@@ -72,6 +93,9 @@ struct AppCommands: Commands {
     @FocusedValue(\.windowCommands) private var window
 
     var body: some Commands {
+        CommandGroup(replacing: .appInfo) {
+            Button("Über EulerZiegelApp") { AboutPanel.show() }
+        }
         CommandGroup(after: .newItem) {
             let storage = window?.run.storage
             let blocked = storage == nil || storage?.isLoading == true || storage?.isSaving == true
