@@ -24,14 +24,14 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
   Später andocken: Reservierungen werden bei der Berechnung der fehlenden
   Bereiche in `StoredSearch` abgezogen.
 
-### Auftrag gui-teilstuecke [VI]
+### Auftrag gui-teilstuecke [VI] – offen, Planer oder Helfer
 
 **Ziel:** Bei „Pause angefordert“ zeigt die GUI wie die CLI die noch offenen Teilstücke,
 z. B. „Pause angefordert – noch 2 Teilstücke offen“, bis „Pausiert“ erscheint.
 
 **Voraussetzungen:** `EulerCore.RunControl.outstandingChunks` (Core 0.20.0); CLI-Vorbild
-`pauseText` in `Sources/CLI/CLIController.swift`; Abschnitt „Zusammenarbeit mehrerer
-Sitzungen“ in `AGENTS.md`.
+`pauseText` in `Sources/CLI/CLIController.swift`; Abschnitt
+„Helfer und Aufträge“ in `AGENTS.md`.
 
 **Umfang:** Nur `Sources/GUI` (Scan und Prüfung); kein Core, keine CLI, kein Storage.
 Text glossartreu und lokalisierbar, Einzahl/Mehrzahl beachten.

@@ -156,24 +156,20 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
 - Diagramm-SVGs unter `docs/diagramme/` sind erzeugt: nie von Hand bearbeiten, bei Konflikten
   neu rendern. Je Klon den Hook aktivieren: `git config core.hooksPath .githooks`.
 
-## Zusammenarbeit mehrerer Sitzungen
+## Helfer und Aufträge
 
-- Eine Sitzung plant, prüft und übernimmt (Planer); weitere Sitzungen arbeiten Aufträge ab
-  (Bearbeiter). [VI] legt fest, welche Sitzung plant.
-- Der Planer führt den Auftrag in `docs/ProjectNotes.md` (Ziel, Umfang, Vorgehen, Prüfung)
-  und schickt dem Bearbeiter per Nachricht nur Verweis, Ausgangscommit und Branchnamen.
-- Jede Aufgabe gehört genau einer Sitzung; der Auftrag nennt die betroffenen Bereiche.
-- Der Bearbeiter arbeitet in einem eigenen git worktree neben dem Projektordner
-  (`../EulerZiegel-worktrees/<name>`) auf dem Branch `task/<name>` und baut mit eigenen
-  `-derivedDataPath`-Ordnern.
-- Der Bearbeiter committet nur auf seinem Branch und ändert weder `develop`, Versionen
-  noch `CHANGELOG.md`; Changelog-Zeilen schlägt er in der Rückmeldung vor.
-- Zum Abschluss meldet der Bearbeiter per Nachricht Commit, Build- und Testergebnis und
-  offene Punkte.
+- Es arbeitet ein Chat (Planer). Helfer (Subagenten) startet er nur auf Wunsch von [VI],
+  etwa für größere, klar abgegrenzte Aufgaben oder parallele Messungen.
+- Ein Helfer erhält einen Auftrag aus `docs/ProjectNotes.md` (Ziel, Umfang, Vorgehen,
+  Prüfung), arbeitet in einem eigenen git worktree auf dem Branch `task/<name>` mit eigenen
+  `-derivedDataPath`-Ordnern und ändert weder `develop`, Versionen noch `CHANGELOG.md`.
+- Der Helfer meldet Commit, Build- und Testergebnis, offene Punkte und einen Vorschlag für
+  die Changelog-Zeile direkt an den Planer zurück.
 - Der Planer prüft Diff, Build und Tests, übernimmt mit `git merge --no-ff task/<name>`
   (Betreff `Auftrag <name> übernehmen`), ergänzt den Changelog, vergibt die Version und
   entfernt Worktree und Branch.
-- Pushen bleibt [VI] vorbehalten; die Dev-Datenbank verändert keine Sitzung.
+- `docs/ProjectNotes.md` ist der Stand aller offenen Themen. Der Planer hält sie bei jedem
+  Themenwechsel aktuell, damit [VI] jederzeit zwischen Themen springen kann.
 
 ## Commit-Messages
 - Aufbau nach Git-Konvention: Betreffzeile, Leerzeile, optional Rumpf, Leerzeile, Trailer.
