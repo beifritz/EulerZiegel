@@ -16,13 +16,60 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 
 ## Meilensteine
 
-### Nächste Themen [VI]
+### Offen für [VI]
 
-- Mehrere Fenster mit eigenen Läufen gegen dieselbe SQLite-Datei. Mit
-  „nur fehlende Bereiche speichern“ bleibt der Bestand korrekt, parallele
-  Fenster kosten höchstens doppelte Rechenzeit.
-  Später andocken: Reservierungen werden bei der Berechnung der fehlenden
-  Bereiche in `StoredSearch` abgezogen.
+Entscheidungen, die [CA] im unbeaufsichtigten Betrieb getroffen hat, und Handprüfungen.
+Je Punkt: Frage, gewählte Variante, Andockstelle zum Umstellen.
+
+### M7 Mehrere Fenster [VI] – App 0.30.0
+
+**Ziel:** Jedes Fenster hat eigenen Scan, eigene Prüfung und eigene Datenbank und rechnet
+unabhängig; gleichzeitige Suchläufe auf dieselbe Reihe rechnen keine Bereiche doppelt.
+
+**Vorgehen:**
+1. `ScanViewModel` und `StoreViewModel` je Fenster statt je App; Nachfrage beim Beenden je
+   Fenster mit ungesicherten Ergebnissen.
+2. Laufsperre je Fenster statt appweit (`ScanMode.start`).
+3. Reservierung im Prozess: laufende Suchläufe tragen ihre Bereiche je Datenbankdatei ein,
+   `StoredSearch.missing` zieht fremde Reservierungen ab. Später andocken: Reservierungs-
+   tabelle im Schema für CLI und GUI zugleich.
+
+**Prüfung:** Tests mit zwei Suchläufen auf derselben Datei; Handprüfung mit zwei Fenstern.
+
+### M8 Datenbank sichern [VI] – App 0.31.0
+
+**Ziel:** Die Datenbank lässt sich im laufenden Betrieb sichern; angrenzende Bereiche eines
+Laufs verlängert SQL selbst.
+
+**Vorgehen:**
+1. `SQLiteStore.backup(to:)` über die Online-Sicherung von SQLite.
+2. CLI `--backup <Datei>`, GUI „Datenbank sichern…“.
+3. Benachbarte Bereiche desselben Laufs beim Einfügen in SQL verlängern.
+
+**Prüfung:** Sicherung öffnen, Integrität, gleiche Reihen und Funde.
+
+### M9 Lücken je Reihe zeigen [VI] – App 0.32.0
+
+**Ziel:** Wo die Lücken einer Reihe liegen, ist in CLI und GUI ablesbar.
+
+**Vorgehen:**
+1. `SQLiteStore.gaps(series:)` mit den offenen Bereichen bis zur größten Kante.
+2. CLI `--gaps <id|Name>` im Format von `--ranges`.
+3. GUI: Lückenliste zur gewählten Reihe unter „Reihen“.
+
+**Prüfung:** Tests mit einer Reihe aus Teilbereichen.
+
+### M10 Zeitbudget [VI] – App 0.33.0
+
+**Ziel:** Ein Suchlauf endet nach einer vorgegebenen aktiven Laufzeit wie mit Stop und lässt
+sich fortsetzen.
+
+**Vorgehen:**
+1. Profil `run.timeLimit`, CLI `--time-limit`, GUI-Feld unter „Lauf“.
+2. Nach Ablauf der aktiven Laufzeit kooperativ abbrechen; Pausen zählen nicht.
+3. Anzeige „Zeitbudget erreicht“.
+
+**Prüfung:** Test mit kurzem Budget; Fortsetzung rechnet den Rest.
 
 ## Backlog
 
@@ -107,7 +154,6 @@ oder verwerfen.
 - 22.12.2026 [VI] Suchraumbild: Kandidaten (a, b, c) als Würfelzucker, Seitenpaare als Millimeterpapier, eingefärbt nach Schicksal (`minEdge`, Unterkante, Parität, Residuen, Quadratprüfung, Fund); zeigt Weg und Sprünge eines Suchwegs mit 1 Worker und warum die Ablage nur a-Scheiben kennt.
 - 22.12.2026 [VI] Suchweg nach `misc/Archiv/docs/InternetSuche/IntBrick64.c`: äußere Schleife über die ungerade Kante statt über die größte; Abdeckung und Ablage bräuchten dann eine andere Ordnungsachse. Dazu passt das ij-Raster (Wikipedia, „Höhe primitiver pythagoreischer Tripel“, m = 1 + i + j, n = i − j): Es zerlegt die ungerade Kathete in die Faktoren 1 + 2i und 1 + 2j und ist vollständig; Lücken nur bei ggT(m, n) > 1.
 - 22.12.2026 [VI] Reihenfolge a < b < c bzw. kleinste Kante als äußere Achse; Nutzen noch offen.
-- 22.12.2026 [VI] Zeitbudget: Suchlauf bis `EulerCore.maximumEdge` mit vorgegebener Laufzeit (CLI und GUI); nach Ablauf wie Stop beenden, das Gesicherte zeigt, wie weit er kam, und lässt sich fortsetzen.
 - 22.12.2026 [VI] Hilfe und Übersetzung aus README und Glossar speisen (String Catalog, Hilfe im Menü); kein eigener Schritt, nebenbei im Auge behalten: neue Oberflächentexte glossartreu und lokalisierbar halten.
 - 22.12.2026 [VI] CLI auf Linux bzw. Raspberry Pi als „Bildschirmschoner“ für gelangweilte Rechner; dort wirkt die Swift-Task-Priorität kaum, `nice` wäre das Mittel.
 - 22.12.2026 [VI] Menüsprache gemischt („File“, „Edit“, „Help“ neben „Lauf“), weil die Entwicklungssprache `en` ist; mit der Mehrsprachigkeit klären.
