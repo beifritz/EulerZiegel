@@ -117,7 +117,7 @@ struct CheckPlanSummary: View {
 private struct CheckStatus: View {
     let viewModel: CheckViewModel
 
-    /// Arbeitsstand und Zähler; während des Laufs alle 0,5 s aus dem Core gelesen, damit
+    /// Arbeitsstand, Zähler und offene Teilstücke; während des Laufs alle 0,5 s aus dem Core gelesen, damit
     /// Paketbalken und Zähler bei kleinen Paketen ruhig bleiben.
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -126,6 +126,7 @@ private struct CheckStatus: View {
                 CoreActivityView(
                     snapshot: snapshot, settings: viewModel.runSettings, isRunning: viewModel.isRunning,
                     state: viewModel.control?.state,
+                    outstandingChunks: viewModel.control?.outstandingChunks ?? 0,
                     brickCount: viewModel.brickCount, tripletCount: viewModel.tripletCount,
                     filterStatistics: viewModel.filterStatistics, activeCount: viewModel.activeCount(snapshot),
                     checkProgress: viewModel.total > 0 ? (viewModel.checkedCount, viewModel.total) : nil,
