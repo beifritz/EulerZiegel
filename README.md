@@ -104,8 +104,9 @@ ersten Paketwelle erscheint eine Restzeit, im Endblock die Laufzeitanalyse.
 `--progress off` blendet beides aus.
 
 Zahlen werden im regionalen Format gelesen und ausgegeben (`1000` oder `1.000`);
-JSON-Profile enthalten unformatierte Zahlen. Ctrl-C bricht kooperativ ab, gibt die
-empfangenen Ergebnisse als unvollständig aus und endet mit Exitcode 130.
+JSON-Profile enthalten unformatierte Zahlen. Ctrl-C und `kill <pid>` (`SIGTERM`, auch
+`kill %n` für einen Job) brechen kooperativ ab, sichern Empfangenes, geben die Ergebnisse
+als unvollständig aus und enden mit Exitcode 130.
 `kill -USR1 <pid>` pausiert einen Such- oder Prüflauf an der nächsten Teilstückgrenze,
 `kill -USR2 <pid>` setzt ihn fort; die Prozesskennung steht beim Start auf stderr. Ungültige
 Argumente oder Profile ergeben Exitcode 2.

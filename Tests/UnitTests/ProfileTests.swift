@@ -571,3 +571,12 @@ func continueSeries() async throws {
                                     checkCount: 0, leastChecks: 0, mostChecks: 0)
     #expect(throws: ProfileError.self) { try CLIOptions.parse(["--continue", "9"]).continuing(legacy) }
 }
+
+@Test("Restzeit wird grob gerundet und ab einem Jahr in Jahren angegeben")
+func remainingEstimate() {
+    let german = Locale(identifier: "de_DE")
+    #expect(RunDurationFormat.estimate(seconds: 105_361.5 * 3_600, locale: german) == "12 Jahre")
+    #expect(RunDurationFormat.estimate(seconds: 65.4, locale: german) == "1min 5s")
+    #expect(RunDurationFormat.estimate(seconds: 3 * 86_400 + 5 * 3_600 + 59, locale: german) == "3d 5h")
+    #expect(RunDurationFormat.estimate(seconds: 5 * 3_600 + 12 * 60 + 40, locale: german) == "5h 13min")
+}

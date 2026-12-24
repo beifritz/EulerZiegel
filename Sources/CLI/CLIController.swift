@@ -393,6 +393,32 @@ private func pauseText(_ control: EulerCore.RunControl) -> String? {
     }
 }
 
+/// Kooperativer Abbruch per Ctrl-C (`SIGINT`) und `kill` (`SIGTERM`): Empfangenes wird gesichert
+/// und der Lauf als abgebrochen abgeschlossen. Bei einem angehaltenen Job schickt die Shell mit
+/// `kill %n` zusätzlich `SIGCONT`, damit der Abbruch ankommt.
+private final class InterruptSignals {
+    private let sources: [any DispatchSourceSignal]
+    private let previous: [(number: Int32, handler: sig_t?)]
+
+    /// - Parameter cancel: Bricht den laufenden Task ab.
+    init(_ cancel: @escaping @Sendable () -> Void) {
+        let numbers = [SIGINT, SIGTERM]
+        previous = numbers.map { ($0, signal($0, SIG_IGN)) }
+        sources = numbers.map { number in
+            let source = DispatchSource.makeSignalSource(signal: number, queue: .global())
+            source.setEventHandler(handler: cancel)
+            source.resume()
+            return source
+        }
+    }
+
+    /// Beendet die Beobachtung und stellt die vorherige Behandlung wieder her.
+    func stop() {
+        sources.forEach { $0.cancel() }
+        previous.forEach { signal($0.number, $0.handler) }
+    }
+}
+
 /// Bereich als `von...bis` mit Tausendertrennung.
 private func rangeText(_ range: ClosedRange<Edge>) -> String {
     "\(range.lowerBound.formatted(.number))...\(range.upperBound.formatted(.number))"
@@ -509,14 +535,8 @@ private func runCheck(_ options: CLIOptions) async -> Int {
             await tally.accept($0)
         }
     }
-    let previousHandler = signal(SIGINT, SIG_IGN)
-    let interrupt = DispatchSource.makeSignalSource(signal: SIGINT, queue: .global())
-    interrupt.setEventHandler { task.cancel() }
-    interrupt.resume()
-    defer {
-        interrupt.cancel()
-        signal(SIGINT, previousHandler)
-    }
+    let interrupt = InterruptSignals { task.cancel() }
+    defer { interrupt.stop() }
     do {
         let run = try await task.value
         writeOutput("\(await tally.summary())\n")
@@ -615,8 +635,6 @@ struct CLIController {
         let signals = PauseSignals(storesResults: storedSearch != nil)
         defer { signals.stop() }
         writeError(PauseSignals.hint)
-        let previousHandler = signal(SIGINT, SIG_IGN)
-        let interrupt = DispatchSource.makeSignalSource(signal: SIGINT, queue: .global())
         let search = Task { () async throws -> [String] in
             // Mit Ablage nur die fehlenden Bereiche; der Fortschritt zählt dann genau diese.
             let configuration = storedSearch?.remaining ?? options.configuration
@@ -642,8 +660,7 @@ struct CLIController {
             try Task.checkCancellation()
             return []
         }
-        interrupt.setEventHandler { search.cancel() }
-        interrupt.resume()
+        let interrupt = InterruptSignals { search.cancel() }
         let timer = Task {
             guard options.profile.collectsProgress else { return }
             while !Task.isCancelled {
@@ -653,10 +670,7 @@ struct CLIController {
                 do { try await Task.sleep(for: pause ? .milliseconds(100) : .seconds(1)) } catch { return }
             }
         }
-        defer {
-            interrupt.cancel()
-            signal(SIGINT, previousHandler)
-        }
+        defer { interrupt.stop() }
 
         let result = await search.result
         timer.cancel()

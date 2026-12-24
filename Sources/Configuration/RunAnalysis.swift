@@ -34,7 +34,7 @@ struct RunAnalysis: Sendable {
     }
 
     var remainingText: String? {
-        remainingSeconds.map { Duration.seconds($0).formatted(RunDurationFormat.style) }
+        remainingSeconds.map { RunDurationFormat.estimate(seconds: $0) }
     }
 
     /// Gemeinsame, regional formatierte Angaben für den Endblock und die GUI.
