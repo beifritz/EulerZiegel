@@ -1,0 +1,1122 @@
+{
+  "sourceLanguage" : "de",
+  "strings" : {
+    "" : {
+
+    },
+    " – Klick wechselt zu " : {
+
+    },
+    "–" : {
+
+    },
+    "· bearbeitet" : {
+
+    },
+    "%@ – Laufstatus konnte nicht gespeichert werden. %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ – Laufstatus konnte nicht gespeichert werden. %2$@"
+          }
+        }
+      }
+    },
+    "%@ (%@ Kanten)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (%2$@ Kanten)"
+          }
+        }
+      }
+    },
+    "%@ der Kantengrenze %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ der Kantengrenze %2$@"
+          }
+        }
+      }
+    },
+    "%@ Jahre" : {
+
+    },
+    "%@ Kanten/s" : {
+
+    },
+    "%@–%@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@–%2$@"
+          }
+        }
+      }
+    },
+    "%@: (%@, %@, %@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: (%2$@, %3$@, %4$@)"
+          }
+        }
+      }
+    },
+    "%lld – %lld · %lld Bereiche" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld – %2$lld · %3$lld Bereiche"
+          }
+        }
+      }
+    },
+    "%lld / %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "%lld insgesamt · %lld je Kante" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld insgesamt · %2$lld je Kante"
+          }
+        }
+      }
+    },
+    "%lld insgesamt · %lld–%lld je Kante" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld insgesamt · %2$lld–%3$lld je Kante"
+          }
+        }
+      }
+    },
+    "%lld Kanten" : {
+
+    },
+    "%lld Kanten · %lld Ziegel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld Kanten · %2$lld Ziegel"
+          }
+        }
+      }
+    },
+    "%lld Kanten bestanden · %lld abweichend" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld Kanten bestanden · %2$lld abweichend"
+          }
+        }
+      }
+    },
+    "%lld offen (%@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld offen (%2$@)"
+          }
+        }
+      }
+    },
+    "%lld von %lld erledigt, %lld in Arbeit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld von %2$lld erledigt, %3$lld in Arbeit"
+          }
+        }
+      }
+    },
+    "%lld–%lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld–%2$lld"
+          }
+        }
+      }
+    },
+    "1 … %lld" : {
+
+    },
+    "1-2-5" : {
+
+    },
+    "1-1000,5001-6000" : {
+
+    },
+    "a" : {
+
+    },
+    "a ≤ %@" : {
+
+    },
+    "ab %lld" : {
+
+    },
+    "ab ≈ %@" : {
+
+    },
+    "Abbrechen" : {
+
+    },
+    "Abgebrochen" : {
+
+    },
+    "Abgedeckt" : {
+
+    },
+    "Abgeschlossen" : {
+
+    },
+    "Abgeschlossene Kanten je Sekunde seit Beginn der Suche. Unter %@ s je Paket entfallen die Balken je Worker." : {
+
+    },
+    "Abgeschlossene Pakete, mittlere Paketdauer und Durchsatz je Worker" : {
+
+    },
+    "Abweichend" : {
+
+    },
+    "Abweichend %@" : {
+
+    },
+    "Abweichungen" : {
+
+    },
+    "Abweichungen %@–%@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Abweichungen %1$@–%2$@"
+          }
+        }
+      }
+    },
+    "ac ≈ %@" : {
+
+    },
+    "Add-ons" : {
+
+    },
+    "Add-ons allgemein" : {
+
+    },
+    "Add-ons des Suchwegs" : {
+
+    },
+    "Aktion, die das Profil zuletzt gefüllt hat" : {
+
+    },
+    "Aktive Laufzeit, z. B. 90m, 8h oder 1h30m; danach endet der Scan wie mit Stop. Leer: ohne Budget." : {
+
+    },
+    "Aktive Laufzeit, z. B. 90m, 8h oder 1h30m; danach endet die Prüfung wie mit Stop. Leer: ohne Budget." : {
+
+    },
+    "Aktive Pakete: %lld von %lld · davon %lld fertig · %lld in Arbeit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Aktive Pakete: %1$lld von %2$lld · davon %3$lld fertig · %4$lld in Arbeit"
+          }
+        }
+      }
+    },
+    "Algorithmus" : {
+
+    },
+    "Alle Einstellungen des Laufs samt Add-ons in den Scan übernehmen; ohne Datenbank, damit die ganze Auswahl neu gerechnet wird" : {
+
+    },
+    "Alle gespeicherten Prüfpakete einschließlich Wiederholungen und Abweichungen" : {
+
+    },
+    "Alle Lücken im Format von --ranges kopieren" : {
+
+    },
+    "allgemein: %@ · Suchweg: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "allgemein: %1$@ · Suchweg: %2$@"
+          }
+        }
+      }
+    },
+    "Als Profil sichern…" : {
+
+    },
+    "Als Text" : {
+
+    },
+    "an" : {
+
+    },
+    "Anzahl primitiver Ziegel mit größter Kante a ≤ X, wie eulerziegel --count." : {
+
+    },
+    "Anzahl: %lld" : {
+
+    },
+    "Art" : {
+
+    },
+    "Aufgeklappt" : {
+
+    },
+    "aus" : {
+
+    },
+    "Ausführung" : {
+
+    },
+    "Ausführung der Prüfung" : {
+
+    },
+    "Ausgeklappt" : {
+
+    },
+    "Auswahl" : {
+
+    },
+    "Auswahl (größte Kante)" : {
+
+    },
+    "Auswahl bereits berechnet" : {
+
+    },
+    "Auswahl einschränken" : {
+
+    },
+    "auto" : {
+
+    },
+    "Automatisch abstimmen" : {
+
+    },
+    "b" : {
+
+    },
+    "Balken je Worker" : {
+
+    },
+    "Balken je Worker: " : {
+
+    },
+    "bc ≈ %@" : {
+
+    },
+    "Beendet" : {
+
+    },
+    "Berechnete Ergebnisse werden spätestens nach 10 s, bei Pause und am Ende in der Datenbank gesichert." : {
+
+    },
+    "Bereich" : {
+
+    },
+    "Bereich hinzufügen" : {
+
+    },
+    "Bereich ungültig" : {
+
+    },
+    "Bereiche" : {
+
+    },
+    "Bereichshöhe" : {
+
+    },
+    "Bereit" : {
+
+    },
+    "Bereits vollständig abgedeckt" : {
+
+    },
+    "Bereits vollständig gesichert" : {
+
+    },
+    "Bestand" : {
+
+    },
+    "Bestand neu lesen (geschieht auch automatisch alle paar Sekunden)" : {
+
+    },
+    "Bestand und Prüfung" : {
+
+    },
+    "Bestandene Bereiche erneut prüfen" : {
+
+    },
+    "c" : {
+
+    },
+    "Core" : {
+
+    },
+    "Core %@" : {
+
+    },
+    "Core-Version" : {
+
+    },
+    "Datenbank" : {
+
+    },
+    "Datenbank belegt: Ein anderer Lauf schreibt gerade, z. B. ein angehaltener Job (jobs, fg). Danach erneut starten." : {
+
+    },
+    "Datenbank gesichert" : {
+
+    },
+    "Datenbank öffnen…" : {
+
+    },
+    "Datenbank schließen" : {
+
+    },
+    "Datenbank sichern" : {
+
+    },
+    "Datenbank sichern…" : {
+
+    },
+    "Datenbank wird gelesen …" : {
+
+    },
+    "Datenbankfehler" : {
+
+    },
+    "Dauer" : {
+
+    },
+    "Davon Prüfläufe" : {
+
+    },
+    "Der letzte Scan ist noch nicht gesichert. Zum Sichern zuerst eine Datenbank öffnen." : {
+
+    },
+    "Der letzte Scan ist noch nicht in der Datenbank gesichert." : {
+
+    },
+    "Der neue Scan ersetzt die Ergebnisse des letzten Scans. Sichern ist mit ⌘S möglich." : {
+
+    },
+    "Details" : {
+
+    },
+    "Diagonalen (Näherungswerte)" : {
+
+    },
+    "Die kleinste Kante muss mindestens 1 sein und darf den ersten Bereichsstart nicht überschreiten." : {
+
+    },
+    "Eingeklappt" : {
+
+    },
+    "Einstellungen des Laufs als JSON-Profil sichern, etwa für die CLI" : {
+
+    },
+    "Ende" : {
+
+    },
+    "Entfernen" : {
+
+    },
+    "Ergebnisse verwerfen" : {
+
+    },
+    "Erste" : {
+
+    },
+    "Erweitern" : {
+
+    },
+    "Erweitert um " : {
+
+    },
+    "fehlend" : {
+
+    },
+    "Fehler beim Scan oder bei der Profilverwaltung" : {
+
+    },
+    "Fehlgeschlagen" : {
+
+    },
+    "Fertig" : {
+
+    },
+    "Form a:b:c ≈ 1 : %@ : %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Form a:b:c ≈ 1 : %1$@ : %2$@"
+          }
+        }
+      }
+    },
+    "Fortsetzen" : {
+
+    },
+    "Fortsetzen: Lauf vom %@" : {
+
+    },
+    "Fortsetzen: Reihe %lld" : {
+
+    },
+    "Fortsetzen…" : {
+
+    },
+    "frei" : {
+
+    },
+    "Freier Platz" : {
+
+    },
+    "Geladen: %@" : {
+
+    },
+    "Geplante Pakete" : {
+
+    },
+    "Geprüfte Pakete" : {
+
+    },
+    "Geprüfte Reihe" : {
+
+    },
+    "Gerechnete Bereiche der größten Kante; gesicherte Kanten entfallen beim Start" : {
+
+    },
+    "Gerundete Werte belegen keine Ganzzahligkeit." : {
+
+    },
+    "gesichert %@" : {
+
+    },
+    "Gilt für alle Bereiche. Eine andere Untergrenze bildet eine eigene Ergebnisreihe." : {
+
+    },
+    "Git-Stand" : {
+
+    },
+    "Größte Kante" : {
+
+    },
+    "Größte Kante (a)" : {
+
+    },
+    "Grundprofil (Reihe)" : {
+
+    },
+    "Grundprofil der Reihe in den Scan übernehmen; der Scan rechnet nur die Lücken" : {
+
+    },
+    "Grundprofil der Reihe mit den Lücken als Auswahl in den Scan übernehmen" : {
+
+    },
+    "Herkunft" : {
+
+    },
+    "Hintergrund" : {
+
+    },
+    "In %lld Fenstern ist der letzte Scan noch nicht gesichert." : {
+
+    },
+    "In %lld Fenstern ist der letzte Scan noch nicht gesichert. Zum Sichern braucht jedes Fenster eine geöffnete Datenbank." : {
+
+    },
+    "In Datenbank speichern" : {
+
+    },
+    "Kandidaten" : {
+
+    },
+    "Kanten %lld – %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Kanten %1$lld – %2$lld"
+          }
+        }
+      }
+    },
+    "Kanten von %lld bis %lld aufsteigend und ohne Überschneidungen eingeben." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Kanten von %1$lld bis %2$lld aufsteigend und ohne Überschneidungen eingeben."
+          }
+        }
+      }
+    },
+    "Kanten: %@ × %@ × %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Kanten: %1$@ × %2$@ × %3$@"
+          }
+        }
+      }
+    },
+    "Keine Abweichungen" : {
+
+    },
+    "Keine Datenbank geöffnet" : {
+
+    },
+    "Keine Datenbank geöffnet." : {
+
+    },
+    "Keine Ergebnisse" : {
+
+    },
+    "Keine geöffnet" : {
+
+    },
+    "Keine Läufe vorhanden" : {
+
+    },
+    "Keine Lücken bis zur größten Kante" : {
+
+    },
+    "Keine Reihen vorhanden" : {
+
+    },
+    "Keine Zählreihe: Die Reihe ist ab ihrer Untergrenze nicht abgedeckt." : {
+
+    },
+    "Kleinste Kante ab" : {
+
+    },
+    "Kleinste Kante ab (c)" : {
+
+    },
+    "Kopieren" : {
+
+    },
+    "Lauf" : {
+
+    },
+    "Lauf abgebrochen" : {
+
+    },
+    "Laufdetails" : {
+
+    },
+    "Läufe" : {
+
+    },
+    "Läufe insgesamt" : {
+
+    },
+    "Laufeinstellungen" : {
+
+    },
+    "Läuft" : {
+
+    },
+    "Laufzeitanalyse" : {
+
+    },
+    "Letzte" : {
+
+    },
+    "Liste löschen" : {
+
+    },
+    "Lücken" : {
+
+    },
+    "Lücken: %@ (%@ Kanten offen)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Lücken: %1$@ (%2$@ Kanten offen)"
+          }
+        }
+      }
+    },
+    "Lücken: Reihe %lld" : {
+
+    },
+    "Lückenlos ab der Untergrenze abgedeckt; dahinter wird nicht gezählt" : {
+
+    },
+    "Name, unter dem der Lauf in der Datenbank steht; gilt für Such- und Prüflauf" : {
+
+    },
+    "Nebenher" : {
+
+    },
+    "Neu laden" : {
+
+    },
+    "Neu…" : {
+
+    },
+    "Neue Datenbank" : {
+
+    },
+    "Neue Datenbank…" : {
+
+    },
+    "Neues Profil" : {
+
+    },
+    "Nicht abgeschlossen" : {
+
+    },
+    "Nicht gesichert" : {
+
+    },
+    "Nicht sichern" : {
+
+    },
+    "Nichts zu prüfen" : {
+
+    },
+    "noch %lld Teilstücke offen" : {
+
+    },
+    "noch 1 Teilstück offen" : {
+
+    },
+    "noch ca. %@" : {
+
+    },
+    "Noch keine Prüfung gestartet" : {
+
+    },
+    "noch nicht gesichert" : {
+
+    },
+    "Notiz" : {
+
+    },
+    "Nr." : {
+
+    },
+    "Nur Effizienzkerne, wenn der Rechner sonst frei ist; deutlich langsamer." : {
+
+    },
+    "Nur selbst" : {
+
+    },
+    "Offen" : {
+
+    },
+    "offen %@ Kanten" : {
+
+    },
+    "Öffne eine Datenbank in der Seitenleiste oder lege dort eine neue an." : {
+
+    },
+    "Öffnen…" : {
+
+    },
+    "ohne" : {
+
+    },
+    "OK" : {
+
+    },
+    "Optionen" : {
+
+    },
+    "Paar-Hits" : {
+
+    },
+    "Paarprüfungen" : {
+
+    },
+    "Paket ab %lld" : {
+
+    },
+    "Pakete" : {
+
+    },
+    "Pakete: %@ · Ø %@ · %@ Kanten/s je Worker" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Pakete: %1$@ · Ø %2$@ · %3$@ Kanten/s je Worker"
+          }
+        }
+      }
+    },
+    "Pakete: %lld · Parallel bis zu %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Pakete: %1$lld · Parallel bis zu %2$lld"
+          }
+        }
+      }
+    },
+    "Paketgröße" : {
+
+    },
+    "Paritätsfilter" : {
+
+    },
+    "Partner" : {
+
+    },
+    "Pause" : {
+
+    },
+    "Pause angefordert" : {
+
+    },
+    "Pause angefordert – %@" : {
+
+    },
+    "Pause/Fortsetzen" : {
+
+    },
+    "Pausiert" : {
+
+    },
+    "Pfad" : {
+
+    },
+    "Phase" : {
+
+    },
+    "Priorität" : {
+
+    },
+    "Profil" : {
+
+    },
+    "Profil laden…" : {
+
+    },
+    "Profil speichern…" : {
+
+    },
+    "Profil, Auswahl und Ausführung des Laufs in den Scan übernehmen; der Scan rechnet nur Fehlendes" : {
+
+    },
+    "Profildaten" : {
+
+    },
+    "Profilname" : {
+
+    },
+    "Prüfen" : {
+
+    },
+    "Prüfen: Reihe %lld" : {
+
+    },
+    "Prüfen…" : {
+
+    },
+    "Prüfstand" : {
+
+    },
+    "Prüfung" : {
+
+    },
+    "Prüfung abgebrochen – unvollständig" : {
+
+    },
+    "Prüfung läuft" : {
+
+    },
+    "Prüfung starten" : {
+
+    },
+    "Prüfung unvollständig" : {
+
+    },
+    "Prüfungen" : {
+
+    },
+    "Quadratprüfungen" : {
+
+    },
+    "Raster" : {
+
+    },
+    "Raumdiagonale ≈ %@" : {
+
+    },
+    "Rechenzeit der Bereiche" : {
+
+    },
+    "Rechner" : {
+
+    },
+    "Rechnet die noch fehlenden Bereiche der aktuellen Auswahl im selben Lauf" : {
+
+    },
+    "Rechnet neben anderer Arbeit, etwa einem Xcode-Build, und lässt ihr Vorrang." : {
+
+    },
+    "Reihe" : {
+
+    },
+    "Reihe %@ hat keine Lücken." : {
+
+    },
+    "Reihe %@ hat noch keine Bereiche." : {
+
+    },
+    "Reihe %lld prüfen" : {
+
+    },
+    "Reihen" : {
+
+    },
+    "Scan" : {
+
+    },
+    "Scan erweitern" : {
+
+    },
+    "Scan läuft" : {
+
+    },
+    "Scan starten" : {
+
+    },
+    "Schemaversion" : {
+
+    },
+    "Schließen" : {
+
+    },
+    "Schnelle Pakete" : {
+
+    },
+    "Seite %@ von %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Seite %1$@ von %2$@"
+          }
+        }
+      }
+    },
+    "Selbstprüfung – gleiches Verfahren wie die Reihe" : {
+
+    },
+    "Sichern" : {
+
+    },
+    "Skalierungen" : {
+
+    },
+    "Start" : {
+
+    },
+    "Statistik" : {
+
+    },
+    "Status" : {
+
+    },
+    "Stop" : {
+
+    },
+    "Suche" : {
+
+    },
+    "Suchweg" : {
+
+    },
+    "Suchweg, Optionen oder minEdge weichen ab – für diese Auswahl ist ein neuer Scan nötig." : {
+
+    },
+    "Suchweg, vollständige Optionen und kleinste Kante" : {
+
+    },
+    "Treffer" : {
+
+    },
+    "Tripel" : {
+
+    },
+    "Über EulerZiegelApp" : {
+
+    },
+    "Übereinstimmend %@" : {
+
+    },
+    "Übereinstimmende Kanten" : {
+
+    },
+    "Übernehmen…" : {
+
+    },
+    "überzählig" : {
+
+    },
+    "Unabhängig" : {
+
+    },
+    "Unerwartet beendet" : {
+
+    },
+    "Ungesicherte Ergebnisse sichern?" : {
+
+    },
+    "Ungesicherte Ergebnisse verwerfen?" : {
+
+    },
+    "Untergrenze %@: gezählt werden nur Ziegel mit c ≥ %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Untergrenze %1$@: gezählt werden nur Ziegel mit c ≥ %2$@."
+          }
+        }
+      }
+    },
+    "UUID" : {
+
+    },
+    "Verschiedene primitive Ziegel" : {
+
+    },
+    "Verwerfen" : {
+
+    },
+    "Verwerfen und starten" : {
+
+    },
+    "Volle Rechenleistung; andere Programme warten eher." : {
+
+    },
+    "Vollständig bis" : {
+
+    },
+    "Volumen: %@" : {
+
+    },
+    "Vorbereitung" : {
+
+    },
+    "Vordergrund" : {
+
+    },
+    "Weiter" : {
+
+    },
+    "Wiederholen: Lauf vom %@" : {
+
+    },
+    "Wiederholen…" : {
+
+    },
+    "wirkungslos bei %@" : {
+
+    },
+    "Worker" : {
+
+    },
+    "Worker %@ · Paketgröße %@ · Pakete %@ · %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Worker %1$@ · Paketgröße %2$@ · Pakete %3$@ · %4$@"
+          }
+        }
+      }
+    },
+    "Workerzahl" : {
+
+    },
+    "Zählreihe" : {
+
+    },
+    "Zeitbudget" : {
+
+    },
+    "Zeitbudget erreicht – Ergebnis unvollständig" : {
+
+    },
+    "Zeitbudget erreicht – Prüfung unvollständig" : {
+
+    },
+    "Ziegel" : {
+
+    },
+    "Ziegel werden geladen …" : {
+
+    },
+    "Ziegeldetails" : {
+
+    },
+    "Ziegelliste" : {
+
+    },
+    "Ziehen, um die Bereichshöhe zu ändern" : {
+
+    },
+    "Zu prüfende Pakete: %lld" : {
+
+    },
+    "Zugeklappt" : {
+
+    },
+    "Zuletzt geöffnet" : {
+
+    },
+    "Zum laufenden Vorgang wechseln" : {
+
+    },
+    "Zum Sichern Datenbank öffnen…" : {
+
+    },
+    "Zurück" : {
+
+    }
+  },
+  "version" : "1.0"
+}
