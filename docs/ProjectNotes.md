@@ -16,7 +16,22 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 
 ## Meilensteine
 
-Kein offener Meilenstein; [VI] wählt den nächsten aus Backlog oder Ideen-Eingang.
+### M15 Profil-Aktion und CLI-Statistik [VI] – App 0.38.0
+
+**Ziel:** ⌘I startet die CLI wieder zuverlässig mit `Profiling.json`, und die CLI gibt mit
+`--stats` Zählreihe und Datenbankangaben aus, wie die GUI-Ansicht „Statistik“.
+
+**Vorgehen:**
+1. Aktion „Profile“ der CLI-Schemes: klären, wann Xcode `<MacroExpansion>` aus
+   `EulerZiegelCLI (Release)` entfernt (beim App-Start beobachtet), und eine Lösung finden, die
+   Xcode stehen lässt; beide CLI-Schemes gleich ausstatten.
+2. CLI: `--count` wird zu `--stats`, Parameter wie bisher (`--stats [<id|Name>]`, ohne Wert
+   alle Ziegel). Ausgabe zusätzlich mit den Datenbankangaben der Statistik-Ansicht (Pfad,
+   Schemaversion, Bestand). README, zsh-Vervollständigung, Tests und Glossar („Zählreihe“)
+   nachziehen; ob `--count` als Alias bleibt, entscheidet [VI] vor der Umsetzung.
+
+**Prüfung:** ⌘I nach Neustart von Xcode und App findet `Profiling.json`, das Scheme bleibt
+unverändert; `--stats` mit und ohne Reihe liefert Zählreihe und Datenbankangaben; Tests grün.
 
 ## Backlog
 
@@ -68,10 +83,6 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
 
 ### CLI
 
-- Aktion „Profile“ dauerhaft machen: Ohne `<MacroExpansion>` löst Instruments `$(PROJECT_DIR)`
-  nicht auf und findet `Profiling.json` nicht; Xcode entfernt den Block aber beim Start der App
-  wieder aus `EulerZiegelCLI (Release)`. Das Debug-Scheme hat ihn nicht. Klären, welche Aktion
-  ihn entfernt, und eine Lösung finden, die Xcode stehen lässt. [CA]
 - Für größere Ergebnismengen bereichsweise Ausgabe oder Export prüfen.
   GUI und CLI halten sämtliche Ziegel im Speicher, eine künstliche
   Obergrenze ist nicht vorgesehen.
