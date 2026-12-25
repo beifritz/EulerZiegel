@@ -799,6 +799,18 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         return all.first { $0.name == reference }
     }
 
+    /// Profilname des jüngsten Suchlaufs einer Reihe; „Fortsetzen…“ einer Reihe übernimmt ihn
+    /// in CLI und GUI.
+    /// - Parameter series: Reihe aus `series()`.
+    /// - Returns: Profilname; nil, wenn die Reihe keinen Suchlauf hat.
+    /// - Throws: Lesefehler.
+    func latestSearchProfileName(series: Series) throws -> String? {
+        try text("""
+            SELECT profile_name FROM runs WHERE series_id = ? AND kind = 'search'
+            ORDER BY started_at DESC, rowid DESC LIMIT 1
+            """, [.int(series.id)])
+    }
+
     /// Abgelegte Bereiche einer Reihe aufsteigend mit Laufkennung.
     func ranges(series name: String) throws -> [(edges: ClosedRange<Edge>, run: UUID)] {
         guard let id = try seriesID(name) else { return [] }

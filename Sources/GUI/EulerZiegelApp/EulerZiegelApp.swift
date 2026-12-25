@@ -357,7 +357,9 @@ private struct AppNavigationView: View {
                     mode.select(.check, scan: viewModel, storage: storeViewModel, series: series)
                     if mode == .check && storeViewModel.check?.series.id == series.id { storeDestination = nil }
                 } continueScan: { series in
-                    continueInScan { viewModel.continueSeries(series) }
+                    // Der Profilname kommt wie bei `--continue` aus dem jüngsten Suchlauf der Reihe.
+                    let name = try? storeViewModel.store?.latestSearchProfileName(series: series)
+                    continueInScan { viewModel.continueSeries(series, profileName: name ?? nil) }
                 }
             case .runs:
                 RunsListView(viewModel: storeViewModel,

@@ -605,6 +605,13 @@ func continueSeries() async throws {
     #expect(gaps.configuration.priority == .idle)
     #expect(try StoredSearch(url: url, configuration: gaps.configuration).remaining == nil)
 
+    // Profilname: ohne --name der des jüngsten Suchlaufs der Reihe, mit --name der angegebene.
+    let store = try SQLiteStore(url: url)
+    let latest = try store.latestSearchProfileName(series: series)
+    #expect(latest == "Reihe")
+    #expect(try CLIOptions.parse(["--continue", "1"]).continuing(series, profileName: latest).profile.name == "Reihe")
+    #expect(try CLIOptions.parse(["--continue", "1", "--name", "Neu"]).continuing(series, profileName: latest).profile.name == "Neu")
+
     // Mit --ranges und --tune: dieselbe Reihe, neue Bereiche; --workers hat Vorrang.
     let extended = try CLIOptions.parse(["--continue", "1", "--store", url.path, "--ranges", "400-2000", "--tune",
                                          "--workers", "3"], processors: 10).continuing(series, processors: 10)

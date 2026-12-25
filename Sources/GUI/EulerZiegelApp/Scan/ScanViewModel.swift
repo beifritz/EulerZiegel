@@ -256,16 +256,20 @@ final class ScanViewModel {
 
     /// Übernimmt das Grundprofil einer Reihe und als Auswahl ihre Kanten bis zur größten
     /// gesicherten Kante; ein Scan in die Datenbank rechnet dann nur die Lücken.
-    /// - Parameter series: Reihe der geöffneten Datenbank.
+    /// - Parameters:
+    ///   - series: Reihe der geöffneten Datenbank.
+    ///   - profileName: Profilname des jüngsten Suchlaufs der Reihe; nil behält den bisherigen.
     /// - Returns: Ob die Übernahme gelang; sonst nennt `errorMessage` den Grund.
     @discardableResult
-    func continueSeries(_ series: SQLiteStore.Series) -> Bool {
+    func continueSeries(_ series: SQLiteStore.Series, profileName: String? = nil) -> Bool {
         guard let upperEdge = series.upperEdge else {
             errorMessage = String(localized: "Reihe \(series.name) hat noch keine Bereiche.")
             return false
         }
         return adopt(path: series.path, options: series.options, minEdge: series.lowerEdge, series: series.name,
-                     ranges: [.init(start: series.lowerEdge, end: upperEdge)])
+                     ranges: [.init(start: series.lowerEdge, end: upperEdge)]) { profile in
+            if let profileName { profile.name = profileName }
+        }
     }
 
     /// Übernimmt einen Suchlauf mit Profilname, Grundprofil, geplanter Auswahl und

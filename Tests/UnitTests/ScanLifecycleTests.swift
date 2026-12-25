@@ -63,7 +63,8 @@ struct ScanLifecycleTests {
                                         lowerEdge: 10, ranges: 2, edges: 602, gaps: 2, upperEdge: 900, bricks: 0,
                                         selfCheckedEdges: 0, independentEdges: 0, mismatchedEdges: 0,
                                         checkCount: 0, leastChecks: 0, mostChecks: 0)
-        #expect(model.continueSeries(series))
+        #expect(model.continueSeries(series, profileName: "Letzter Lauf"))
+        #expect(model.profile.name == "Letzter Lauf")
         #expect(model.profile.run.ranges == [.init(start: 10, end: 900)] && model.storesResults)
         #expect(model.profile.search.minEdge == 10 && model.profile.search.algorithm == .gaussian)
 

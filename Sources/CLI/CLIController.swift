@@ -649,7 +649,7 @@ struct CLIController {
                     writeError("Fehler: Reihe \(reference) nicht gefunden (--series listet die Reihen).\n")
                     return 2
                 }
-                parsed = try parsed.continuing(series)
+                parsed = try parsed.continuing(series, profileName: store.latestSearchProfileName(series: series))
             } catch {
                 writeError("Fehler: \(error.localizedDescription)\n")
                 return 2

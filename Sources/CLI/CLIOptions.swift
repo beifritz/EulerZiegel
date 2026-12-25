@@ -30,6 +30,8 @@ struct CLIOptions {
     /// Ob `--workers` bzw. `--range-size` ausdrücklich angegeben sind; sie haben Vorrang vor `--tune`.
     var workersGiven = false
     var rangeSizeGiven = false
+    /// Ob `--name` angegeben ist; dann behält `--continue` diesen Profilnamen.
+    var nameGiven = false
 
     /// Liest CLI-Argumente und lädt bei Bedarf das Profil.
     /// - Parameters:
@@ -268,7 +270,8 @@ struct CLIOptions {
                           gapsSeries: gapsSeries,
                           continueSeries: continueSeries, recheck: recheck,
                           hasExplicitRange: hasExplicitRange, tuned: tune,
-                          workersGiven: workersGiven, rangeSizeGiven: rangeSizeGiven)
+                          workersGiven: workersGiven, rangeSizeGiven: rangeSizeGiven,
+                          nameGiven: nameOverride != nil)
     }
 }
 
@@ -277,13 +280,15 @@ extension CLIOptions {
     ///
     /// Suchweg, Optionen und kleinste Kante kommen aus der Datenbank. Ohne `--ranges` gilt die
     /// Reihe bis zu ihrer größten gesicherten Kante; die Datenbank rechnet nur die Lücken.
+    /// Ohne `--name` gilt der Profilname des jüngsten Suchlaufs der Reihe.
     /// - Parameters:
     ///   - series: Reihe aus der Datenbank.
+    ///   - profileName: Profilname des jüngsten Suchlaufs der Reihe; nil behält den bisherigen.
     ///   - processors: Kerne für `--tune`; nil wählt sie nach der Priorität (`PackageTuning.processors(for:)`).
     /// - Returns: Optionen mit dem Grundprofil der Reihe.
     /// - Throws: ProfileError bei unbekanntem Suchweg, ungültigen Bereichen oder einer Reihe,
     ///   deren Optionen der heutige Core anders vervollständigt.
-    func continuing(_ series: SQLiteStore.Series,
+    func continuing(_ series: SQLiteStore.Series, profileName: String? = nil,
                     processors: Int? = nil) throws -> CLIOptions {
         var ranges: [RunProfile.EdgeRange]?
         if !hasExplicitRange {
@@ -293,6 +298,7 @@ extension CLIOptions {
             ranges = [.init(start: series.lowerEdge, end: upperEdge)]
         }
         var profile = profile
+        if !nameGiven, let profileName { profile.name = profileName }
         try profile.continueSeries(path: series.path, options: series.options, minEdge: series.lowerEdge,
                                    series: series.name, ranges: ranges)
         if tuned {
@@ -305,6 +311,6 @@ extension CLIOptions {
         return CLIOptions(profile: profile, configuration: configuration, showAll: showAll,
                           usesStore: true, storePath: storePath, continueSeries: continueSeries,
                           hasExplicitRange: hasExplicitRange, tuned: tuned,
-                          workersGiven: workersGiven, rangeSizeGiven: rangeSizeGiven)
+                          workersGiven: workersGiven, rangeSizeGiven: rangeSizeGiven, nameGiven: nameGiven)
     }
 }

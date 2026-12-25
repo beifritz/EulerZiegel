@@ -259,7 +259,7 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
   Prüfer gilt die jüngste Prüfung, eine Abweichung hat Vorrang. „Fortsetzen…“ übernimmt
   wie `--continue` das Grundprofil der Reihe und als Auswahl ihre Kanten bis zur größten
   gesicherten Kante in den Scan und schaltet „In Datenbank speichern“ ein; der Scan
-  rechnet nur die Lücken. Unter der Tabelle stehen die Lücken der gewählten Reihe im
+  rechnet nur die Lücken. Der Profilname kommt aus dem jüngsten Suchlauf der Reihe. Unter der Tabelle stehen die Lücken der gewählten Reihe im
   Format von `--ranges` (die ersten 20); „Kopieren“ übernimmt alle, wie `--gaps`.
 - „Läufe“ listet Such- und Prüfläufe, die neuesten oben, mit Status
   ✓ abgeschlossen, ⚠ abgebrochen, ✗ fehlgeschlagen, … laufend und ↯ unerwartet
@@ -352,6 +352,7 @@ kleinste Kante (Grundprofil) kommen aus der Datenbank, Bereiche und Ausführungs
 (`--ranges`, `--workers`, `--range-size`, `--tune`, `--priority`) aus den Argumenten.
 Ohne `--ranges` gilt die Reihe bis zu ihrer größten gesicherten Kante; gerechnet werden nur
 Lücken. `--algo`, `--mode`, `--option`, `--min-edge` und `--profile` sind dabei unzulässig.
+Der Profilname kommt wie in der GUI aus dem jüngsten Suchlauf der Reihe, `--name` ersetzt ihn.
 `--gaps <id|Name>` nennt die Lücken bis zur größten gesicherten Kante in einer Zeile, die sich
 als `--ranges` übernehmen lässt, z. B. um nur einen Teil davon fortzusetzen.
 Reihen, deren Optionen der heutige Core anders vervollständigt, lehnt `--continue` ab,
