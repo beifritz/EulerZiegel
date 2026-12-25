@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Projektnotizen nach M16 bereinigt, kein neuer Meilenstein. Ideen-Eingang entschieden: Suchraumbild und „Hilfe im Menü“ in den GUI-Backlog, Suchraumanalyse und „andere äußere Ordnungsachse“ (IntBrick64, ij-Raster, a < b < c zusammengeführt) unter Mathematik und Forschung, Drehzahlmesser Bereich 3 unter Core, Qualitätssiegel und externer Abgleich mit der Testreferenz zu einem Storage-Eintrag zusammengeführt; CLI auf Linux/Raspberry Pi und Search Game zurückgestellt. Regel „neue Oberflächentexte glossartreu und lokalisierbar“ in AGENTS.md. Zählreihen verweisen auf `--stats`; Entwürfe Ergebnisablage und Paketraster als umgesetzt gekennzeichnet.
+
 ## [0.39.0] - 2026-12-25
 
 - [VI] Anwendung 0.39.0 (Build 57), Core 0.20.0 (Build 26) unverändert.

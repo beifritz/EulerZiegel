@@ -193,6 +193,7 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
 -  Minimal‑invasive Änderungen; Kommentare mitziehen.
 - Sichtbare Texte im Core nur zusammen mit einer fachlichen Core-Änderung anpassen,
   damit kein eigener Core-Versionssprung entsteht; bis dahin im Backlog unter `Core` führen.
+- Neue Oberflächentexte glossartreu und lokalisierbar anlegen (String Catalog).
 
 ## VI – Verfasser / Initiator
 - Kürzel: **[VI]**
