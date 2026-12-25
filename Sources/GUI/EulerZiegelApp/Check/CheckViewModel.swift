@@ -10,14 +10,41 @@ struct CheckRow: Identifiable, Equatable, Sendable {
 
 /// Zustand und Ablauf eines Prüflaufs aus der Ansicht „Reihen“ (wie `--check`).
 ///
-/// Suchweg, Optionen und Add-ons stammen aus dem Scan-Profil. Der Prüfer
-/// stimmt Worker und Paketgröße eigenständig ab. Reihe, Recheck und Einschränkung sind
+/// Profilname, Notiz, Suchweg (hier der Prüfweg), Priorität und Add-ons teilt der Prüflauf mit
+/// dem Profil des Scans im selben Fenster; Änderungen wirken in beiden Laufarten. Worker und
+/// Paketgröße stimmt der Prüfer eigenständig ab. Reihe, Recheck und Einschränkung sind
 /// Sitzungszustand. `StoredCheck` bestimmt die Bereiche und legt die Ergebnisse ab.
 @MainActor
 @Observable
 final class CheckViewModel {
+    /// Profil des Fensters; Quelle der gemeinsamen Werte beider Laufarten.
+    private let scan: ScanViewModel
+    /// Eigene Ausführungswerte des Prüflaufs: Worker und Paketgröße.
+    private var checkRun = RunProfile.Run()
+
     /// Prüfverfahren und Ausführungsparameter; Bereiche und Untergrenze kommen von der Reihe.
-    var profile: RunProfile
+    ///
+    /// Liest und schreibt die gemeinsamen Werte im Profil des Scans, Worker und Paketgröße
+    /// im eigenen Lauf des Prüfers.
+    var profile: RunProfile {
+        get {
+            var profile = scan.profile
+            profile.run = checkRun
+            profile.run.priority = scan.profile.run.priority
+            return profile
+        }
+        set {
+            // Nur Geändertes schreiben, damit der Scan keine unnötigen Aktualisierungen erhält.
+            var shared = scan.profile
+            shared.name = newValue.name
+            shared.note = newValue.note
+            shared.search = newValue.search
+            shared.addOns = newValue.addOns
+            shared.run.priority = newValue.run.priority
+            if shared != scan.profile { scan.profile = shared }
+            if checkRun != newValue.run { checkRun = newValue.run }
+        }
+    }
     var automaticTuning = true
     /// Auch Bereiche prüfen, die dieses Verfahren bereits bestanden hat (`--recheck`).
     var recheck = false
@@ -89,10 +116,9 @@ final class CheckViewModel {
     /// Laufende Aufgabe; Tests warten darauf.
     private(set) var task: Task<Void, Never>?
 
-    /// - Parameter profile: Scan-Profil für Suchweg, Optionen und Add-ons.
-    init(profile: RunProfile) {
-        self.profile = profile
-        self.profile.run = .init()
+    /// - Parameter scan: Scan des Fensters, dessen Profil der Prüflauf teilt.
+    init(scan: ScanViewModel) {
+        self.scan = scan
     }
 
     private struct Inputs: Equatable, Sendable {

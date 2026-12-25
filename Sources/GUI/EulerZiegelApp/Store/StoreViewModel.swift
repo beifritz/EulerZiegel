@@ -55,7 +55,7 @@ final class StoreViewModel {
         }
         guard !isLoading, !isSaving, let selected = requested ?? checkableSeries.first,
               selected.ranges > 0, series.contains(selected) else { return false }
-        let model = CheckViewModel(profile: scan.profile)
+        let model = CheckViewModel(scan: scan)
         model.prepare(series: selected, storage: self)
         check = CheckRequest(series: selected, viewModel: model)
         return true
