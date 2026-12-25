@@ -16,15 +16,6 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 
 ## Meilensteine
 
-### M15 Profil-Aktion und CLI-Statistik [VI] – App 0.38.0
-
-**Ziel:** Beide CLI-Schemes starten mit ⌘I zuverlässig mit `Profiling.json`.
-
-**Prüfung:**
-1. Nach Xcode-Neustart und nach Start der GUI beide CLI-Schemes mit ⌘I prüfen.
-   Je Schritt den Git-Diff der Schemes kontrollieren und bei einer Änderung den Auslöser festhalten.
-2. Nach bestandener Prüfung M15 als Anwendung 0.38.0 (Build 56) abschließen.
-
 ## Backlog
 
 Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.

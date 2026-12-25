@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-25
+
+- [VI] Anwendung 0.38.0 (Build 56), Core 0.20.0 (Build 26) unverändert.
+- [VI] M15 „Profil-Aktion und CLI-Statistik“ abgeschlossen. `--stats` bestätigt. Nach Xcode-Neustart liefen alle vier Schemes und beide CLI-Profile-Aktionen mit ⌘I erfolgreich. Die Scheme-Dateien blieben unverändert.
 - [VI] M15: `--stats [<id|Name>]` ersetzt `--count` ohne Alias. Pfad, Schemaversion und Bestand gelten wie in der GUI für die gesamte Datenbank. Die Auswahl beschränkt nur die Zählreihe. Hilfe, zsh-Vervollständigung und GUI-Verweis angepasst.
 - [CA] Beide CLI-Schemes starten die Profile-Aktion mit `--profile @executable_path/Profiling.json`. Der CLI-Build kopiert das Profil neben die ausführbare Datei. Damit entfällt die Abhängigkeit von `MacroExpansion`, das im Debug-Scheme bereits fehlte. Der genaue Auslöser der Entfernung ist ungeklärt.
 
