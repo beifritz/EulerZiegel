@@ -22,10 +22,10 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 und die Veröffentlichung folgen erst nach Entscheidung [VI].
 
 **Vorgehen:** Teil A im [Entwurf „GitHub vorbereiten“](Entwuerfe/GitHub.md) ist entschieden [VI].
-1. AGENTS.md und Doku einschließlich `Entwuerfe/` und `Experimente/` auf private Angaben durchsehen.
-2. Bereinigte Kopie der Historie mit `git filter-repo` und `.mailmap` (`eulerziegel@`) in einem
-   eigenen Ordner, mit Prüfskript; danach Umzug: Kopie wird Arbeitsrepository, das bisherige
-   schreibgeschütztes Archiv.
+1. Bereinigte Kopie der Historie mit `git filter-repo` und `.mailmap` (`eulerziegel@`) in einem
+   eigenen Ordner, mit Prüfskript; private Angaben in alten Ständen (Vorname, Heimatpfad) per
+   `--replace-text` mit der unversionierten Liste `misc/GitHub/replace-text.txt`; danach Umzug:
+   Kopie wird Arbeitsrepository, das bisherige schreibgeschütztes Archiv.
 
 **Prüfung:** Kopie ohne Fremdmaterial und private Adresse, Build und Tests der Kopie grün;
 Original-Repository unverändert.

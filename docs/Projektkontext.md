@@ -7,7 +7,7 @@ Arbeitsweise [AGENTS.md](../AGENTS.md). Den tatsächlich ausgelieferten Stand
 zeigen [Changelog](../CHANGELOG.md) und Git. Ein Versuch unter
 `docs/Experimente/` kann auf `develop` liegen, ohne Teil der App zu sein.
 
-## Wie [VI] [VI] das Projekt nutzt
+## Wie [VI] das Projekt nutzt
 
 EulerZiegel ist ein Lern- und Forschungsprojekt. [VI] möchte verstehen,
 warum etwas funktioniert. Ein konkretes Zahlenbeispiel oder ein kleiner
@@ -92,7 +92,7 @@ Kerne tatsächlich rechnen.
 
 ## Workerzeit und die Analogie zur Blockverwaltung
 
-[VI]s Ausgangsfrage war, wann endlich Daten ankommen. „Workerzeit“ meint
+Die Ausgangsfrage von [VI] war, wann endlich Daten ankommen. „Workerzeit“ meint
 hier den gewünschten Liefertakt. Im [ersten Versuch](Experimente/Workerzeit/README.md)
 signalisiert ein externer Taktgeber den Lieferwunsch. Jeder Worker merkt sich
 die Generation selbst und beendet zuerst seine aktuelle a-Kante. Eine teure
