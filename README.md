@@ -189,7 +189,9 @@ geprüfter Bereich bleibt offen.
 **Profil.** Die Karten Profil, Suchweg, Lauf, Bereiche, „Add-ons allgemein“ und
 „Add-ons des Suchwegs“ bearbeiten dasselbe JSON-Profil wie die CLI
 ([Profilformat](docs/Profilformat.md)); „Profil laden…“ und „Profil speichern…“
-lesen und schreiben es. Der Suchweg zeigt je Optionsachse eine Auswahl, beim
+lesen und schreiben es. „Herkunft“ nennt die Aktion, die das Profil zuletzt gefüllt hat
+(„Neues Profil“, „Geladen: …“, „Fortsetzen: Reihe …“ oder „Fortsetzen: Lauf vom …“), und
+„bearbeitet“, sobald man danach etwas ändert. Der Suchweg zeigt je Optionsachse eine Auswahl, beim
 Wechsel von Algorithmus oder Modus gelten wieder die Standards. Nicht
 unterstützte Add-ons sind gesperrt oder als „wirkungslos“ markiert.
 „Kleinste Kante ab (c)“ entspricht `--min-edge` und steht mit Suchweg und Optionen im

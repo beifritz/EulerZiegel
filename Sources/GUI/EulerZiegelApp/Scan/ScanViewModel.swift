@@ -52,6 +52,32 @@ final class ScanViewModel {
         didSet { updateParallelism() }
     }
 
+    /// Aktion, die das Profil zuletzt gefüllt hat, mit dem Profil unmittelbar danach.
+    struct ProfileOrigin: Equatable {
+        let title: String
+        let profile: RunProfile
+    }
+
+    /// Herkunft des Profils; nil für ein neues Profil.
+    private(set) var origin: ProfileOrigin?
+
+    /// Herkunftszeile im Profil, z. B. „Fortsetzen: Reihe 3“.
+    var originTitle: String { origin?.title ?? String(localized: "Neues Profil") }
+
+    /// Ob das Profil seit seiner Herkunft geändert wurde. Werte der automatischen Abstimmung zählen nicht.
+    var isEditedSinceOrigin: Bool {
+        guard let origin else { return false }
+        func comparable(_ profile: RunProfile) -> RunProfile {
+            var profile = profile
+            if automaticTuning {
+                profile.run.workers = 0
+                profile.run.rangeSize = 0
+            }
+            return profile
+        }
+        return comparable(origin.profile) != comparable(profile)
+    }
+
     func updateParallelism() {
         guard automaticTuning, !isScanning else { return }
         let processors = PackageTuning.processors(for: profile.run.priority)
@@ -247,6 +273,7 @@ final class ScanViewModel {
             let profile = try RunProfileStore.load(from: url)
             self.profile = profile
             updateParallelism()
+            origin = ProfileOrigin(title: String(localized: "Geladen: \(url.lastPathComponent)"), profile: self.profile)
             storesResults = false
             errorMessage = nil
         } catch {
@@ -266,7 +293,8 @@ final class ScanViewModel {
             errorMessage = String(localized: "Reihe \(series.name) hat noch keine Bereiche.")
             return false
         }
-        return adopt(path: series.path, options: series.options, minEdge: series.lowerEdge, series: series.name,
+        return adopt(String(localized: "Fortsetzen: Reihe \(series.id)"),
+                     path: series.path, options: series.options, minEdge: series.lowerEdge, series: series.name,
                      ranges: [.init(start: series.lowerEdge, end: upperEdge)]) { profile in
             if let profileName { profile.name = profileName }
         }
@@ -281,7 +309,9 @@ final class ScanViewModel {
     func continueRun(_ run: SearchRun) -> Bool {
         let contract = run.contract
         let selection = run.execution?.selection ?? [contract.edges]
-        return adopt(path: contract.path, options: contract.options, minEdge: contract.lowerEdge,
+        let started = run.startedAt.formatted(date: .numeric, time: .shortened)
+        return adopt(String(localized: "Fortsetzen: Lauf vom \(started)"),
+                     path: contract.path, options: contract.options, minEdge: contract.lowerEdge,
                      series: contract.series, ranges: selection.map { .init(start: $0.lowerBound, end: $0.upperBound) }) { profile in
             profile.name = run.profileName
             if let execution = run.execution {
@@ -293,7 +323,7 @@ final class ScanViewModel {
     }
 
     /// Setzt das Grundprofil einer Reihe in den Editor und schaltet das Sichern in die Datenbank ein.
-    private func adopt(path: String, options: EulerCore.Options, minEdge: Edge, series: String,
+    private func adopt(_ title: String, path: String, options: EulerCore.Options, minEdge: Edge, series: String,
                        ranges: [RunProfile.EdgeRange], adjust: (inout RunProfile) -> Void = { _ in }) -> Bool {
         guard !isScanning else { return false }
         var profile = self.profile
@@ -303,6 +333,7 @@ final class ScanViewModel {
             self.profile = profile
             storesResults = true
             errorMessage = nil
+            origin = ProfileOrigin(title: title, profile: profile)
             return true
         } catch {
             errorMessage = error.localizedDescription

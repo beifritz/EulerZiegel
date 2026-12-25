@@ -21,6 +21,15 @@ struct ProfileEditor: View {
     private var sections: some View {
         Group {
             Section("Profildaten") {
+                LabeledContent("Herkunft") {
+                    HStack(spacing: 4) {
+                        Text(viewModel.originTitle)
+                        if viewModel.isEditedSinceOrigin {
+                            Text("· bearbeitet").foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .help("Aktion, die das Profil zuletzt gefüllt hat")
                 LabeledContent("Profilname") {
                     TextField("Profilname", text: $viewModel.profile.name).labelsHidden()
                 }

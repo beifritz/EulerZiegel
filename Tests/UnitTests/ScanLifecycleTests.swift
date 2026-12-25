@@ -45,6 +45,7 @@ struct ScanLifecycleTests {
     @Test("Fortsetzen übernimmt Reihe oder Lauf in den Scan und schaltet das Sichern ein")
     func continueSeriesAndRun() throws {
         let model = ScanViewModel()
+        #expect(model.origin == nil && !model.isEditedSinceOrigin)
         let configuration = try EulerCore.Configuration(from: 10, to: 900, algorithm: .gaussian, mode: .direct,
                                                         workers: 3, rangeSize: 50, priority: .idle,
                                                         selection: [100...200, 400...900])
@@ -53,6 +54,9 @@ struct ScanLifecycleTests {
                             execution: .init(configuration: configuration, addOns: .init()))
         #expect(model.continueRun(run))
         #expect(model.profile.name == "Lauf" && model.storesResults && model.errorMessage == nil)
+        #expect(model.originTitle.hasPrefix("Fortsetzen: Lauf vom") && !model.isEditedSinceOrigin)
+        model.profile.note = "geändert"
+        #expect(model.isEditedSinceOrigin)
         #expect(model.profile.run.ranges == [.init(start: 100, end: 200), .init(start: 400, end: 900)])
         #expect(model.profile.run.workers == 3 && model.profile.run.rangeSize == 50 && model.profile.run.priority == .idle)
         #expect(try model.profile.configuration().contract.series == contract.series)
@@ -65,6 +69,7 @@ struct ScanLifecycleTests {
                                         checkCount: 0, leastChecks: 0, mostChecks: 0)
         #expect(model.continueSeries(series, profileName: "Letzter Lauf"))
         #expect(model.profile.name == "Letzter Lauf")
+        #expect(model.originTitle == "Fortsetzen: Reihe 1" && !model.isEditedSinceOrigin)
         #expect(model.profile.run.ranges == [.init(start: 10, end: 900)] && model.storesResults)
         #expect(model.profile.search.minEdge == 10 && model.profile.search.algorithm == .gaussian)
 
@@ -77,6 +82,7 @@ struct ScanLifecycleTests {
                                         checkCount: 0, leastChecks: 0, mostChecks: 0)
         #expect(!model.continueSeries(legacy))
         #expect(model.profile == before && model.errorMessage != nil)
+        #expect(model.originTitle == "Fortsetzen: Reihe 1")
     }
 
     @Test("Kleinste Kante bleibt im Profil erhalten und begrenzt den Scan")
