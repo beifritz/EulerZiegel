@@ -98,13 +98,11 @@ struct CoreActivityView: View {
                 Divider()
                 PackageProgress(snapshot: snapshot)
             }
-            DisclosureGroup("Details", isExpanded: $detailsExpanded) {
-                details(analysis)
-            }
-            if let settings {
-                DisclosureGroup("Laufeinstellungen", isExpanded: $settingsExpanded) {
-                    RunSettingsSummary(settings: settings)
-                }
+            // Nebeneinander, wenn die Breite reicht: Das spart Höhe, sodass aufgeklappte Details
+            // seltener eine Scrollleiste ein- und ausblenden.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 24) { disclosures(analysis) }
+                VStack(alignment: .leading, spacing: 8) { disclosures(analysis) }
             }
         }
         .monospacedDigit()
@@ -112,6 +110,22 @@ struct CoreActivityView: View {
         .onChange(of: isRunning) { if isRunning { slowLatched = false } }
         .onChange(of: slowLatched || packagesFast(analysis) == false) { _, slow in
             if slow { slowLatched = true }
+        }
+    }
+
+    /// Aufklappbare Blöcke „Details“ und „Laufeinstellungen“.
+    @ViewBuilder
+    private func disclosures(_ analysis: RunAnalysis?) -> some View {
+        DisclosureGroup("Details", isExpanded: $detailsExpanded) {
+            details(analysis)
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        if let settings {
+            // Lange Zeilen brechen um; die Wunschbreite entscheidet, ob beide nebeneinander passen.
+            DisclosureGroup("Laufeinstellungen", isExpanded: $settingsExpanded) {
+                RunSettingsSummary(settings: settings)
+            }
+            .frame(minWidth: 240, idealWidth: 320, maxWidth: .infinity, alignment: .leading)
         }
     }
 
