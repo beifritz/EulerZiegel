@@ -22,10 +22,11 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 und die Veröffentlichung folgen erst nach Entscheidung [VI].
 
 **Vorgehen:** Teil A im [Entwurf „GitHub vorbereiten“](Entwuerfe/GitHub.md) ist entschieden [VI].
-1. Bereinigte Kopie der Historie mit `git filter-repo` und `.mailmap` (`eulerziegel@`) in einem
-   eigenen Ordner, mit Prüfskript; private Angaben in alten Ständen (Vorname, Heimatpfad) per
-   `--replace-text` mit der unversionierten Liste `misc/GitHub/replace-text.txt`; danach Umzug:
-   Kopie wird Arbeitsrepository, das bisherige schreibgeschütztes Archiv.
+1. Umzug auf die bereinigte Kopie (erzeugt und geprüft mit den unversionierten Skripten
+   `misc/GitHub/erzeugen.sh` und `pruefen.sh`): auf dem NAS das bisherige Repository als
+   schreibgeschütztes Archiv umbenennen und die Kopie als neues `origin` anlegen; lokal Ordner
+   tauschen, ignorierte Ordner (`misc/`, `Daten/`, `build/`) übernehmen, `user.email` auf die
+   Projektadresse und `core.hooksPath` setzen.
 
 **Prüfung:** Kopie ohne Fremdmaterial und private Adresse, Build und Tests der Kopie grün;
 Original-Repository unverändert.
