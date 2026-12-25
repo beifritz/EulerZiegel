@@ -19,11 +19,10 @@ struct DimensionSummary: Equatable {
             totalVolume += volume
             if largest.map({ volume > Self.volume(of: $0) }) ?? true { largest = brick }
         }
-        pointer = max(pointer, VolumeReference.ladderPosition(totalVolume))
     }
 
-    /// Zeigerstand auf der Größenleiter (`VolumeReference.ladderPosition`); läuft nur vorwärts.
-    private(set) var pointer = 0.0
+    /// Zeigerstand des Gesamtvolumens auf der Größenleiter (`VolumeReference.ladderPosition`).
+    var pointer: Double { VolumeReference.ladderPosition(totalVolume) }
 
     /// Kante des Würfels mit demselben Gesamtvolumen.
     var cubeEdge: Double { cbrt(totalVolume) }

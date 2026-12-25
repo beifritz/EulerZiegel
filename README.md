@@ -239,8 +239,7 @@ Fund mit Kantenlängen, Schrägbild, Volumen und einem Vergleich („entspricht 
 und die Kante eines Würfels gleichen Volumens. Die „Größenleiter“ zeigt die Vergleichsobjekte
 vom Mauerziegel bis zur Erde über ihrem Volumen (logarithmisch), schon vor dem Scan mit einem
 grauen Streifen für die Reichweite eines Einzelziegels im Bereich (Untergrenze³ bis
-Obergrenze³; folgt dem Profil nach 0,5 s Ruhe), und einen Zeiger auf das Gesamtvolumen, der
-nur vorwärts läuft. Eine Erweiterung zählt weiter, ein neuer Scan beginnt von vorn.
+Obergrenze³; folgt dem Profil nach 0,5 s Ruhe), und einen Zeiger auf das Gesamtvolumen. Eine Erweiterung zählt weiter, ein neuer Scan beginnt von vorn.
 
 **Datenbank.** Unten in der Seitenleiste zeigt „Datenbank“ die geöffnete Datei.
 „Öffnen…“, „Neu…“ und „Schließen“ wählen, erzeugen oder schließen eine

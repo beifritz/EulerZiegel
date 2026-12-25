@@ -106,7 +106,7 @@ private struct CollectionSummary: View {
 }
 
 /// Vergleichsobjekte als Kurve über ihrem Volumen (logarithmisch) mit einem Zeiger auf das
-/// Gesamtvolumen der Sammlung. Der Zeiger läuft nur vorwärts (`DimensionSummary.pointer`).
+/// Gesamtvolumen der Sammlung (`DimensionSummary.pointer`).
 /// Ein grauer Streifen zeigt die Reichweite eines Einzelziegels im Bereich, von
 /// Untergrenze³ bis Obergrenze³ der größten Kante.
 private struct SizeLadder: View {
@@ -186,8 +186,8 @@ private struct SizeLadder: View {
                 }
             }
         }
-        // Nur vorwärts animieren; ein neuer Scan setzt den Zeiger ohne Bewegung zurück.
-        // Kürzer als der kleinste Takt (0,5 s), damit die Bewegung nie nachläuft.
+        // Ein neuer Scan setzt den Zeiger ohne Bewegung zurück. Kürzer als der kleinste
+        // Takt (0,5 s), damit die Bewegung nie nachläuft.
         .animation(summary.count > 0 ? .easeOut(duration: 0.4) : nil, value: summary.pointer)
         .accessibilityElement()
         .accessibilityLabel("Größenleiter")

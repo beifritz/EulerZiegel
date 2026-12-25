@@ -72,17 +72,4 @@ struct DimensionsTests {
         let positions = volumes.map(VolumeReference.ladderPosition)
         #expect(zip(positions, positions.dropFirst()).allSatisfy { $0 <= $1 })
     }
-
-    @Test("Zeiger läuft mit jedem Paket nur vorwärts")
-    func pointerForward() throws {
-        var summary = DimensionSummary()
-        var previous = summary.pointer
-        let edges = [(240, 117, 44), (275, 252, 240), (693, 480, 140), (99_988_560, 58_793_931, 2_868_580)]
-        for (a, b, c) in edges {
-            summary.add([try #require(Brick(a: a, b: b, c: c))])
-            #expect(summary.pointer >= previous)
-            previous = summary.pointer
-        }
-        #expect(summary.pointer == VolumeReference.ladderPosition(summary.totalVolume))
-    }
 }

@@ -33,7 +33,7 @@ Funde des Laufs bei 1 mm je Kanteneinheit wären. Core bleibt unverändert.
    Paket im `ScanViewModel`. Maßstabswahl, Meilenstein-Leiste und 3D später.
 4. GUI: „Dimensionen“ beruhigen und einordnen [VI]: „Letzter Fund“ wechselt höchstens alle 2 s
    (immer zum neuesten); Größenleiter als Diagramm (x: Vergleichsobjekte, y: Volumen logarithmisch)
-   mit Zeiger auf das Gesamtvolumen, „vorwärts immer, rückwärts nimmer“.
+   mit Zeiger auf das Gesamtvolumen.
 
 **Prüfung:** Testsuite mehrfach grün; `docs/diagramme/rendern.sh -c` ohne Befund; App in
 Debug und Release gebaut, Ziegel (240, 117, 44) zeigt 24 × 11,7 × 4,4 cm und etwa 1,24 l.

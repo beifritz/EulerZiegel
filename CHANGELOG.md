@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] GUI: „Vorwärts immer, rückwärts nimmer“ für den Zeiger der Größenleiter verworfen; `DimensionSummary.pointer` folgt direkt dem Gesamtvolumen. Test `pointerForward` entfällt, `ladderPosition` bleibt geprüft.
+
 - [CA] GUI: Nachlauf bei Gauß ab 10⁸ behoben. Der Core zählt ein Teilstück erst nach der Lieferung als erledigt; die GUI lieferte jeden Batch einzeln per `MainActor.run`. Bei vielen kurzen Teilstücken stauten sich die Batches, während der Haupt-Thread zeichnete, und Pause wie Laufende zählten diesen Rückstau erst herunter. Jetzt nimmt ein Eingang je Lauf (`ScanInbox`, `Mutex`) die Lieferungen ohne MainActor an; `ScanViewModel.drainInbox` übernimmt sie gebündelt im 0,1-s-Takt, vor der Pausenbestätigung, bei Stop und am Laufende. Core unverändert.
 
 - [VI] M16 Schritt 4: „Dimensionen“ zeigt nur den Ist-Stand im Takt eines Reglers „Aktualisierung“ (0,5–2 s, Standard 1 s, in den Einstellungen der App gespeichert); die 2-s-Dämpfung `DampedLargest` entfällt, „Größter Fund“ ist der bisher größte Fund der Sammlung. Zeigeranimation 0,4 s, kürzer als der kleinste Takt. Vergleichsobjekte beginnen beim Mauerziegel (Dünnformat DF 240 × 115 × 52 mm nach DIN 105, etwa 1,44 l, nahe am ersten Euler-Ziegel); Zuckerwürfel und Literkarton entfallen, die Leiter beginnt bei 1 l.
