@@ -54,7 +54,7 @@ final class ScanViewModel {
 
     func updateParallelism() {
         guard automaticTuning, !isScanning else { return }
-        let processors = ProcessInfo.processInfo.activeProcessorCount
+        let processors = PackageTuning.processors(for: profile.run.priority)
         var proposal = profile
         proposal.suggestParallelism(processors: processors)
         if profile.run != proposal.run { profile.run = proposal.run }

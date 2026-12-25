@@ -82,6 +82,7 @@ struct ScanView: View {
         .frame(minWidth: 480, minHeight: 560)
         .onChange(of: viewModel.profile.run.ranges) { viewModel.updateParallelism() }
         .onChange(of: viewModel.profile.search.minEdge) { viewModel.updateParallelism() }
+        .onChange(of: viewModel.profile.run.priority) { viewModel.updateParallelism() }
         .onChange(of: viewModel.profile.search, initial: true) { viewModel.updateParallelism() }
         .alert("Fehler beim Scan oder bei der Profilverwaltung", isPresented: Binding(
             get: { viewModel.errorMessage != nil },

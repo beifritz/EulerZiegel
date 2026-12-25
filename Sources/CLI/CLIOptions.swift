@@ -34,11 +34,11 @@ struct CLIOptions {
     /// Liest CLI-Argumente und lädt bei Bedarf das Profil.
     /// - Parameters:
     ///   - arguments: Argumente ohne Programmnamen.
-    ///   - processors: Aktive Prozessorkerne für `--tune`.
+    ///   - processors: Kerne für `--tune`; nil wählt sie nach der Priorität (`PackageTuning.processors(for:)`).
     /// - Returns: Validierte Such- und Ausgabeoptionen.
     /// - Throws: Ein Argument-, Datei- oder Profilfehler.
     static func parse(_ arguments: [String],
-                      processors: Int = ProcessInfo.processInfo.activeProcessorCount) throws -> CLIOptions {
+                      processors: Int? = nil) throws -> CLIOptions {
         var profile = RunProfile(ranges: [.init(start: 1, end: 100)])
         var profilePath: String?
         var hasSearchArguments = false
@@ -235,7 +235,7 @@ struct CLIOptions {
                 throw ProfileError(message: "--tune mit --check nur zusammen mit --ranges angeben.")
             }
             let given = profile.run
-            profile.suggestParallelism(processors: processors)
+            profile.suggestParallelism(processors: processors ?? PackageTuning.processors(for: profile.run.priority))
             // Ausdrücklich angegebene Werte haben Vorrang.
             if workersGiven { profile.run.workers = given.workers }
             if rangeSizeGiven { profile.run.rangeSize = given.rangeSize }
@@ -272,12 +272,12 @@ extension CLIOptions {
     /// Reihe bis zu ihrer größten gesicherten Kante; die Datenbank rechnet nur die Lücken.
     /// - Parameters:
     ///   - series: Reihe aus der Datenbank.
-    ///   - processors: Aktive Prozessorkerne für `--tune`.
+    ///   - processors: Kerne für `--tune`; nil wählt sie nach der Priorität (`PackageTuning.processors(for:)`).
     /// - Returns: Optionen mit dem Grundprofil der Reihe.
     /// - Throws: ProfileError bei unbekanntem Suchweg, ungültigen Bereichen oder einer Reihe,
     ///   deren Optionen der heutige Core anders vervollständigt.
     func continuing(_ series: SQLiteStore.Series,
-                    processors: Int = ProcessInfo.processInfo.activeProcessorCount) throws -> CLIOptions {
+                    processors: Int? = nil) throws -> CLIOptions {
         var ranges: [RunProfile.EdgeRange]?
         if !hasExplicitRange {
             guard let upperEdge = series.upperEdge else {
@@ -290,7 +290,7 @@ extension CLIOptions {
                                    series: series.name, ranges: ranges)
         if tuned {
             let given = profile.run
-            profile.suggestParallelism(processors: processors)
+            profile.suggestParallelism(processors: processors ?? PackageTuning.processors(for: profile.run.priority))
             if workersGiven { profile.run.workers = given.workers }
             if rangeSizeGiven { profile.run.rangeSize = given.rangeSize }
         }

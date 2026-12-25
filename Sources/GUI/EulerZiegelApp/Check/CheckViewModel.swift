@@ -182,7 +182,7 @@ final class CheckViewModel {
         try Task.checkCancellation()
         if input.automaticTuning {
             let limit = plan.configuration.flatMap { PackageTuning.limit(for: $0) }
-            run.tune(for: plan.ranges, processors: ProcessInfo.processInfo.activeProcessorCount, limit: limit)
+            run.tune(for: plan.ranges, processors: PackageTuning.processors(for: run.priority), limit: limit)
             try plan.adjustParallelism(workers: run.workers, rangeSize: run.rangeSize)
             input.profile.run = run
         }
