@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.34.1] - 2026-12-25
+
+- [VI] Anwendung 0.34.1 (Build 51), Core 0.20.0 (Build 26) unverändert.
+- [VI] GUI: Die Core-Anzeige zuckt bei schnellen Paketen (z. B. Brute Force mit kleinen Kanten und Paketgröße 1) nicht mehr: Filterzähler, Tripel und Drehzahlmesser haben feste Zahlenbreiten, der Hase einen reservierten Platz, die Laufzeitanalyse zwei feste Zeilen.
+- [VI] Projektnotizen: Idee „Profilname und Laufname“ im Ideen-Eingang, zeitnah zu besprechen.
+
 ## [0.34.0] - 2026-12-25
 
 - [VI] Anwendung 0.34.0 (Build 50), Core 0.20.0 (Build 26) unverändert.
