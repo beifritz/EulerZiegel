@@ -16,20 +16,6 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 
 ## Meilensteine
 
-### M13 Mehrsprachigkeit vorbereiten [VI] – App 0.37.0
-
-**Ziel:** Die App ist technisch übersetzbar, die Menüs sind einheitlich Deutsch; übersetzt
-wird noch nicht.
-
-**Vorgehen:**
-1. String Catalog für GUI und Configuration anlegen; Entwicklungssprache Deutsch [CA], damit
-   Systemmenüs („Ablage“, „Bearbeiten“, „Hilfe“) zur App passen.
-2. Texte, die nicht automatisch im Katalog landen (`String`-Variablen, `help`-Texte), auf
-   lokalisierbare Formen umstellen; Core-Texte bleiben bis zur nächsten Core-Änderung.
-3. Glossar um den englischen Fachbegriff je Eintrag ergänzen.
-
-**Prüfung:** Menüs durchgehend Deutsch; Katalog ohne fehlende Schlüssel; Build und Tests grün.
-
 ### M14 GitHub vorbereiten [VI] – nur Entwurf
 
 **Ziel:** Ein Entwurf mit allen Grundsatzfragen und je einer Empfehlung [CA], sodass [VI] nur
