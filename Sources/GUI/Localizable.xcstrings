@@ -321,6 +321,9 @@
     "an" : {
 
     },
+    "Anzahl" : {
+
+    },
     "Anzahl primitiver Ziegel mit größter Kante a ≤ X, wie eulerziegel --stats." : {
 
     },
@@ -666,6 +669,9 @@
 
     },
     "Grundprofil der Reihe mit den Lücken als Auswahl in den Scan übernehmen" : {
+
+    },
+    "Gruppe" : {
 
     },
     "Herkunft" : {
@@ -1403,6 +1409,9 @@
 
     },
     "Würfel gleichen Volumens: Kante %@" : {
+
+    },
+    "Zähler" : {
 
     },
     "Zählreihe" : {

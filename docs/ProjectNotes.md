@@ -23,7 +23,7 @@ Filter wirken, wie die Anzahl der Ziegel mit X wächst und wie schnell die Suchw
 Für das Qualitätssiegel liegt ein entschiedener Entwurf vor. Core bleibt unverändert.
 
 **Vorgehen:**
-1. GUI: Filterstatistik grafisch darstellen (Swift Charts). [VI]
+1. ~~GUI: Filterstatistik grafisch darstellen.~~ Erledigt, Karte „Filterstatistik“ im Cockpit. [VI]
 2. GUI: Vollständigkeitskarte [CA]: in der Datenbank-Ansicht je Reihe ein Balken über der
    größten Kante `a`, eingefärbt nach fehlend, gesichert und bestätigt; zeigt Lücken bis X,
    ohne Schemaänderung.

@@ -539,6 +539,25 @@ func filterGroupsSelectCounters() throws {
     #expect(pairs.contains("Skalierungen ≡ 2 (mod 4) 5"))
 }
 
+@Test("Zeilen der Filterstatistik folgen dem Suchweg und tragen Text und Diagramm")
+func filterStatisticsRows() throws {
+    let brute = try #require(EulerCore.Path.find(algorithm: .bruteForce, mode: .sidePairs))
+    var values = EulerCore.FilterStatistics()
+    values.candidates = 100
+    values.parityRejected = 25
+    values.nonPrimitiveHits = 3
+    let rows = FilterStatisticsText.rows(values, for: brute)
+    // Die Gruppe nur mit Paarprüfungen und Ziegeln bleibt ohne Schritte weg, Nullen in belegten Gruppen bleiben.
+    #expect(rows.map(\.label).contains("Residuen"))
+    #expect(!rows.map(\.label).contains("Ziegel"))
+    #expect(rows.map(\.id) == Array(rows.indices))
+    #expect(rows.first { $0.label == "Parität" }?.share == 0.25)
+    #expect(rows.first { $0.label == "Kandidaten" }?.share == nil)
+    #expect(rows.last?.groupTitle == "Primitiv")
+    #expect(FilterStatisticsText.text(rows[0]) == "Kandidaten 100")
+    #expect(FilterStatisticsText.rows(.init(), for: brute).isEmpty)
+}
+
 @Test("Text der Filterstatistik mit Anteilen und Hinweis für andere Suchwege")
 func filterStatisticsText() throws {
     let brute = try #require(EulerCore.Path.find(algorithm: .bruteForce, mode: .direct))

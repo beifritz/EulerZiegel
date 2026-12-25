@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] M17 Schritt 1: Filterstatistik grafisch. Neue Cockpit-Karte „Filterstatistik“ (Scan und Prüfung) mit einem Balken je Zähler in der Reihenfolge des Suchwegs, logarithmische Länge, Wert und Anteil; Gruppen mit Überschrift (z. B. „Primitiv“) beginnen mit eigener Zeile. Grundlage ist `FilterStatisticsText.rows`, aus dem auch die einzeilige CLI-Zusammenfassung entsteht (Ausgabe unverändert). Swift Charts verworfen: Die Achsenbeschriftung lag in den Balken; ein Grid mit eigenen Balken bleibt ausgerichtet. Core unverändert.
+
 - [VI] M17 „Daten sichtbar machen“ (App 0.40.0) aus der A-Gruppe gebildet: Filterstatistik grafisch, Vollständigkeitskarte, Zählkurve N(X), Ziegel/s je Suchweg, Entwurf Qualitätssiegel; die Umsetzung des Siegels bleibt in A. Ideen [CA] eingetragen: Vollständigkeitskarte in M17, Zählreihen als CSV/JSON in B (CLI), Laufzeitwächter in C (Core).
 
 - [VI] Backlog nach ABC-Analyse [CA] geordnet: A (Qualitätssiegel und Testreferenz, Zählreihen, Filterstatistik grafisch, Ziegel/s je Suchweg), B, C (nur mitnehmen) und „Geparkt“; je Eintrag steht der Bereich der Quellstruktur vorn. Regel in AGENTS.md angepasst.
