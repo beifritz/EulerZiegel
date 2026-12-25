@@ -114,19 +114,24 @@ struct CoreActivityView: View {
     }
 
     /// Aufklappbare Karten „Details“ und „Laufeinstellungen“ im Stil der Profilkarten.
+    ///
+    /// Die ruhigen Laufeinstellungen stehen vorn, die Details mit wechselnden Zahlen dahinter.
+    /// Feste Wunschbreiten statt der Textbreite entscheiden, ob beide nebeneinander passen;
+    /// so wechselt die Anordnung nicht mit den Zählerständen.
     @ViewBuilder
     private func disclosures(_ analysis: RunAnalysis?) -> some View {
-        ActivityCard(title: "Details", isExpanded: $detailsExpanded) {
-            details(analysis)
-        }
-        .fixedSize(horizontal: true, vertical: false)
         if let settings {
-            // Lange Zeilen brechen um; die Wunschbreite entscheidet, ob beide nebeneinander passen.
+            // Lange Zeilen brechen um.
             ActivityCard(title: "Laufeinstellungen", isExpanded: $settingsExpanded) {
                 RunSettingsSummary(settings: settings)
             }
             .frame(minWidth: 240, idealWidth: 320, maxWidth: .infinity, alignment: .leading)
         }
+        // Raum für vier Spalten der Filterzähler, so breit wie die Mindestbreite der Profilkarten.
+        ActivityCard(title: "Details", isExpanded: $detailsExpanded) {
+            details(analysis)
+        }
+        .frame(minWidth: 540, idealWidth: 540, maxWidth: .infinity, alignment: .leading)
     }
 
     /// Balken je Worker sind nur während der Suche mit mehreren Paketen sinnvoll; vorher bleibt

@@ -218,7 +218,7 @@ Kanten/s als Drehzahlmesser, die Pakete als Kreisreihe und bei mehreren Paketen,
 ein Paket 1 s überschreitet, jedes aktive Paket als Balken; schnellere Pakete zeigt ein Hase
 ([Fortschritt](docs/Fortschritt.md)).
 Der Balkenschalter am Ende der Zeile „Pakete“ wechselt zwischen „auto“, „an“ und „aus“.
-Die Karten „Details“ und „Laufeinstellungen“ stehen nebeneinander, wenn die Breite reicht, und
+Die Karten „Laufeinstellungen“ und „Details“ stehen nebeneinander, wenn die Breite reicht, und
 klappen über ihre Überschrift auf. „Details“ zeigt Phasen, Tripelzahl, Filterzähler und die Laufzeitanalyse.
 „Laufeinstellungen“ zeigt, womit der laufende oder letzte Lauf gestartet wurde: Reihe,
 gerechnete Auswahl, Worker, Paketgröße, Pakete, Priorität und Add-ons. Die
