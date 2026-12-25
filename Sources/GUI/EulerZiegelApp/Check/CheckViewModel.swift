@@ -11,21 +11,21 @@ struct CheckRow: Identifiable, Equatable, Sendable {
 /// Zustand und Ablauf eines Prüflaufs aus der Ansicht „Reihen“ (wie `--check`).
 ///
 /// Profilname, Notiz, Suchweg (hier der Prüfweg), Priorität und Add-ons teilt der Prüflauf mit
-/// dem Profil des Scans im selben Fenster; Änderungen wirken in beiden Laufarten. Worker und
-/// Paketgröße stimmt der Prüfer eigenständig ab. Reihe, Recheck und Einschränkung sind
+/// dem Profil des Scans im selben Fenster; Änderungen wirken in beiden Laufarten. Worker,
+/// Paketgröße und Zeitbudget führt der Prüfer eigenständig. Reihe, Recheck und Einschränkung sind
 /// Sitzungszustand. `StoredCheck` bestimmt die Bereiche und legt die Ergebnisse ab.
 @MainActor
 @Observable
 final class CheckViewModel {
     /// Profil des Fensters; Quelle der gemeinsamen Werte beider Laufarten.
     private let scan: ScanViewModel
-    /// Eigene Ausführungswerte des Prüflaufs: Worker und Paketgröße.
+    /// Eigene Ausführungswerte des Prüflaufs: Worker, Paketgröße und Zeitbudget.
     private var checkRun = RunProfile.Run()
 
     /// Prüfverfahren und Ausführungsparameter; Bereiche und Untergrenze kommen von der Reihe.
     ///
-    /// Liest und schreibt die gemeinsamen Werte im Profil des Scans, Worker und Paketgröße
-    /// im eigenen Lauf des Prüfers.
+    /// Liest und schreibt die gemeinsamen Werte im Profil des Scans, Worker, Paketgröße und
+    /// Zeitbudget im eigenen Lauf des Prüfers.
     var profile: RunProfile {
         get {
             var profile = scan.profile
@@ -256,6 +256,13 @@ final class CheckViewModel {
                     await self?.accept(check)
                 }
             }
+            // Das Zeitbudget endet wie Stop; bestätigte Pausen zählen nicht.
+            let budget = Task { () -> Bool in
+                guard let limit = profile.run.timeLimit,
+                      await TimeBudget.wait(seconds: limit, control: control) else { return false }
+                worker.cancel()
+                return true
+            }
             var failure: (any Error)?
             do {
                 try await withTaskCancellationHandler {
@@ -266,7 +273,10 @@ final class CheckViewModel {
             } catch {
                 failure = error
             }
-            await self?.finish(failure: failure, elapsed: control.elapsed(since: started), series: plan.series, storage: storage)
+            budget.cancel()
+            let budgetReached = await budget.value
+            await self?.finish(failure: failure, budgetReached: budgetReached,
+                               elapsed: control.elapsed(since: started), series: plan.series, storage: storage)
         }
     }
 
@@ -297,13 +307,15 @@ final class CheckViewModel {
         }
     }
 
-    private func finish(failure: (any Error)?, elapsed: Duration, series: SQLiteStore.Series,
-                        storage: StoreViewModel) async {
+    private func finish(failure: (any Error)?, budgetReached: Bool, elapsed: Duration,
+                        series: SQLiteStore.Series, storage: StoreViewModel) async {
         self.elapsed = elapsed
         control = nil
         phaseProgress = progress?.snapshot()
         if let failure {
-            if failure is CancellationError {
+            if failure is CancellationError, budgetReached {
+                resultDescription = String(localized: "Zeitbudget erreicht – Prüfung unvollständig")
+            } else if failure is CancellationError {
                 resultDescription = String(localized: "Prüfung abgebrochen – unvollständig")
             } else {
                 runError = failure.localizedDescription

@@ -190,7 +190,7 @@ private let usage = """
                             --priority \(EulerCore.Priority.allCases.map(\.rawValue).joined(separator: "|")) (Vordergrund, Nebenher,
                             Hintergrund; Standard foreground; auch mit --profile)
                             --time-limit <Dauer> (aktive Laufzeit, z. B. 90m, 8h, 1h30m; danach wie Ctrl-C,
-                            Gesichertes bleibt, Exit-Code 3; auch mit --profile)
+                            Gesichertes bleibt, Exit-Code 3; auch mit --profile und --check)
       Datenbank:            --store [<Datei.sqlite>] (primitive Ziegel ablegen, nur fehlende Bereiche rechnen;
                             ohne Pfad die zentrale Datenbank ~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite bzw. $\(StoreLocation.environmentKey))
                             --check <id|Name> (Reihe mit dem Suchweg der Suchargumente nachrechnen und vergleichen)
@@ -587,14 +587,27 @@ private func runCheck(_ options: CLIOptions) async -> Int {
     }
     let interrupt = InterruptSignals { task.cancel() }
     defer { interrupt.stop() }
+    // Das Zeitbudget endet wie Ctrl-C; Pausen zählen nicht.
+    let budget = Task { () -> Bool in
+        guard let limit = options.profile.run.timeLimit,
+              await TimeBudget.wait(seconds: limit, control: signals.control) else { return false }
+        task.cancel()
+        return true
+    }
+    let result = await task.result
+    budget.cancel()
+    let budgetReached = await budget.value
     do {
-        let run = try await task.value
+        let run = try result.get()
         writeOutput("\(await tally.summary())\n")
         if let seconds = run?.seconds {
             writeOutput("Dauer: \(Duration.seconds(seconds).formatted(RunDurationFormat.style))\n")
         }
         if let run, let line = rangeTimesLine(run, store: check.store) { writeOutput(line + "\n") }
         return await tally.mismatched == 0 ? 0 : 1
+    } catch is CancellationError where budgetReached {
+        writeOutput("\nZeitbudget erreicht, Prüfung unvollständig; \(await tally.summary())\n")
+        return 3
     } catch is CancellationError {
         writeOutput("\nPrüfung abgebrochen; \(await tally.summary())\n")
         return 130

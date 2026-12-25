@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Zeitbudget auch für Prüfläufe: Feld „Zeitbudget“ im Prüfformular (eigenes Budget je Laufart) und `--check … --time-limit` in der CLI, Exitcode 3 wie beim Suchlauf.
 - [VI] Entscheidung zum [Entwurf „Profil als Ausgangspunkt“](docs/Entwuerfe/ProfilAlsAusgangspunkt.md): ein Profilformular mit Laufart „Suchlauf“/„Prüflauf“; das JSON-Profil bleibt ein Suchprofil (CLI prüft weiter mit `--check`); „Fortsetzen…“ übernimmt den Profilnamen aus dem Lauf bzw. dem letzten Suchlauf der Reihe. Als Meilenstein M11 eingeplant; Glossar um „Laufart“ ergänzt.
 
 ## [0.34.1] - 2026-12-25

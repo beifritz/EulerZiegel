@@ -186,6 +186,23 @@ struct ParallelismFields: View {
     }
 }
 
+/// Zeitbudget der aktiven Laufzeit (`run.timeLimit`); leer bedeutet ohne Budget.
+struct TimeBudgetField: View {
+    @Binding var timeLimit: Int?
+    /// Wirkung im jeweiligen Lauf, z. B. „danach endet der Scan wie mit Stop“.
+    let help: LocalizedStringKey
+
+    var body: some View {
+        LabeledContent("Zeitbudget") {
+            TextField("Zeitbudget", value: $timeLimit, format: TimeBudget.Format(), prompt: Text("ohne"))
+                .labelsHidden()
+                .multilineTextAlignment(.trailing)
+                .frame(width: 160)
+        }
+        .help(help)
+    }
+}
+
 /// Gemeinsame, breitenabhängige Anordnung der Scan- und Prüfeinstellungen.
 struct SettingsGrid<Content: View>: View {
     @ViewBuilder let sections: () -> Content

@@ -68,6 +68,8 @@ private struct CheckForm: View {
             SearchPathSection(search: $viewModel.profile.search)
             Section("Ausführung der Prüfung") {
                 ParallelismFields(run: $viewModel.profile.run, automaticTuning: $viewModel.automaticTuning, sizeLabel: "Paketgröße")
+                TimeBudgetField(timeLimit: $viewModel.profile.run.timeLimit,
+                                help: "Aktive Laufzeit, z. B. 90m, 8h oder 1h30m; danach endet die Prüfung wie mit Stop. Leer: ohne Budget.")
                 Toggle("Bestandene Bereiche erneut prüfen", isOn: Binding(
                     get: { viewModel.recheck },
                     set: { viewModel.setRecheck($0, series: series, storage: storage) }

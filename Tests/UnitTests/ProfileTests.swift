@@ -127,7 +127,8 @@ func timeLimitSetting() throws {
     try RunProfileStore.save(RunProfile(), to: url)
     #expect(try CLIOptions.parse(["--profile", url.path, "--time-limit", "8h"]).profile.run.timeLimit == 28_800)
     #expect(throws: ProfileError.self) { try CLIOptions.parse(["--time-limit", "1x"]) }
-    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--time-limit", "1h", "--check", "1"]) }
+    #expect(try CLIOptions.parse(["--time-limit", "1h", "--check", "1"]).profile.run.timeLimit == 3_600)
+    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--time-limit", "1h", "--series"]) }
 }
 
 @Test("--name setzt den Profilnamen, auch mit --profile")

@@ -80,7 +80,7 @@ eulerziegel --help                # alle Optionen
 | `--min-edge` | Kleinste Kante `c`, Standard 1. Ein Wert `L` über 1 bildet eine eigene Reihe. Wegen `c ≥ √(2a+1)` betrifft er nur `a ≤ (L²−1)/2`. |
 | `--workers`, `--range-size` | Workerzahl und Paketgröße, positive ganze Zahlen. Standard 1 und 100.000. |
 | `--priority` | Task-Priorität `foreground` (Vordergrund, Standard), `alongside` (Nebenher, lässt etwa einem Xcode-Build Vorrang) oder `idle` (Hintergrund, rechnet nur auf den Effizienzkernen und nur bei freiem Rechner, deutlich langsamer). Gilt auch zusammen mit `--profile`. |
-| `--time-limit` | Zeitbudget der aktiven Laufzeit eines Suchlaufs, z. B. `90m`, `8h`, `1h30m` oder Sekunden ohne Einheit. Danach endet der Lauf wie mit Ctrl-C, bestätigte Pausen zählen nicht. Gilt auch zusammen mit `--profile`. |
+| `--time-limit` | Zeitbudget der aktiven Laufzeit eines Such- oder Prüflaufs (`--check`), z. B. `90m`, `8h`, `1h30m` oder Sekunden ohne Einheit. Danach endet der Lauf wie mit Ctrl-C, bestätigte Pausen zählen nicht. Gilt auch zusammen mit `--profile`. |
 | `--tune` | Schlägt Workerzahl und Paketgröße aus Bereichen und Prozessorkernen vor. Ausdrückliche Werte haben Vorrang. Mit `--check` nur zusammen mit `--ranges`. |
 | `--profile` | JSON-Profil laden ([Profilformat](docs/Profilformat.md)). Weitere Optionen überschreiben es für diesen Lauf. |
 | `--name` | Profilname, unter dem der Lauf in der Datenbank steht (Spalte „Profilname“ in „Läufe“); ohne Angabe „Standard“ bzw. der Name aus `--profile`. Gilt auch für `--check` und `--continue`. |
@@ -200,8 +200,8 @@ Workerzahl und Paketgröße selbst, bei Priorität „Hintergrund“ höchstens 
 Effizienzkerne (ebenso `--tune`).
 „Priorität“ wählt „Vordergrund“ (volle Leistung), „Nebenher“ (lässt etwa einem Xcode-Build
 Vorrang) oder „Hintergrund“ (rechnet nur auf den Effizienzkernen und nur bei freiem Rechner, deutlich langsamer); sie gilt
-für Scan und Prüfung. „Zeitbudget“ (nur Scan, z. B. `90m` oder `8h`, leer ohne Budget) beendet
-den Scan nach dieser aktiven Laufzeit wie „Stop“ und meldet „Zeitbudget erreicht“.
+für Scan und Prüfung. „Zeitbudget“ (z. B. `90m` oder `8h`, leer ohne Budget; Scan und Prüfung
+je eigenes) beendet den Lauf nach dieser aktiven Laufzeit wie „Stop“ und meldet „Zeitbudget erreicht“.
 Zahlenfelder lesen und zeigen das regionale Zahlenformat.
 
 **Auswahl (größte Kante).** Jede Zeile zeigt einen Bereich mit seinen Kanten und

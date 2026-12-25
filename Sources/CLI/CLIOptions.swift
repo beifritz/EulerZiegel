@@ -259,8 +259,8 @@ struct CLIOptions {
         guard gapsSeries == nil || (checkSeries == nil && !listSeries && continueSeries == nil) else {
             throw ProfileError(message: "--gaps nur zusammen mit --store angeben, nicht mit --check, --series oder --continue.")
         }
-        guard timeLimitOverride == nil || (checkSeries == nil && !listSeries && gapsSeries == nil && backupPath == nil) else {
-            throw ProfileError(message: "--time-limit gilt nur für Suchläufe, nicht mit --check, --series, --gaps oder --backup.")
+        guard timeLimitOverride == nil || (!listSeries && gapsSeries == nil && backupPath == nil) else {
+            throw ProfileError(message: "--time-limit gilt nur für Such- und Prüfläufe, nicht mit --series, --gaps oder --backup.")
         }
         guard !recheck || checkSeries != nil else {
             throw ProfileError(message: "--recheck nur zusammen mit --check angeben.")
