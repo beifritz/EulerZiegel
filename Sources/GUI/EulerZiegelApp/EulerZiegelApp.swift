@@ -1,38 +1,82 @@
 // Einstiegspunkt der SwiftUI-Oberfläche.
 import SwiftUI
+import EulerZiegelCore
 
 #if EULER_GUI
 @main
 struct EulerZiegelApp: App {
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
-    @State private var viewModel = ScanViewModel()
-    @State private var storeViewModel = StoreViewModel(defaults: .standard)
 
     var body: some Scene {
         WindowGroup {
-            AppNavigationView(viewModel: viewModel, storeViewModel: storeViewModel)
-                .onAppear {
-                    appDelegate.scan = viewModel
-                    appDelegate.storage = storeViewModel
-                }
+            AppWindow(appDelegate: appDelegate)
         }
         .commands { AppCommands() }
     }
 }
 
-/// Fragt beim Beenden nach, wenn ein Scan ohne Ablage ungesicherte Ergebnisse hat.
-final class AppDelegate: NSObject, NSApplicationDelegate {
-    weak var scan: ScanViewModel?
-    weak var storage: StoreViewModel?
+/// Ein Fenster mit eigenem Scan, eigener Datenbank und eigener Prüfung.
+///
+/// Jedes Fenster rechnet unabhängig. Schließt es während eines Laufs, hält es ihn kooperativ
+/// an; Gesichertes bleibt gültig.
+private struct AppWindow: View {
+    let appDelegate: AppDelegate
+    @State private var viewModel = ScanViewModel()
+    @State private var storeViewModel = StoreViewModel(defaults: .standard)
 
+    var body: some View {
+        AppNavigationView(viewModel: viewModel, storeViewModel: storeViewModel)
+            .onAppear { appDelegate.register(scan: viewModel, storage: storeViewModel) }
+            .onDisappear {
+                if viewModel.isScanning { viewModel.stop() }
+                if storeViewModel.check?.viewModel.isRunning == true { storeViewModel.check?.viewModel.stop() }
+                appDelegate.unregister(scan: viewModel)
+            }
+    }
+}
+
+/// Fragt beim Beenden nach, wenn Fenster ungesicherte Scan-Ergebnisse haben.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// Modelle der offenen Fenster; schwach gehalten, damit geschlossene Fenster freigegeben werden.
+    private struct Window {
+        weak var scan: ScanViewModel?
+        weak var storage: StoreViewModel?
+    }
+    private var windows: [Window] = []
+
+    @MainActor
+    func register(scan: ScanViewModel, storage: StoreViewModel) {
+        windows.removeAll { $0.scan == nil || $0.scan === scan }
+        windows.append(Window(scan: scan, storage: storage))
+    }
+
+    @MainActor
+    func unregister(scan: ScanViewModel) {
+        windows.removeAll { $0.scan == nil || $0.scan === scan }
+    }
+
+    @MainActor
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard let scan, let storage, scan.hasUnsavedResults else { return .terminateNow }
-        let canSave = storage.store != nil && !scan.isScanning && !storage.isLoading && !storage.isSaving
+        let unsaved = windows.compactMap { window -> (ScanViewModel, StoreViewModel)? in
+            guard let scan = window.scan, let storage = window.storage, scan.hasUnsavedResults else { return nil }
+            return (scan, storage)
+        }
+        guard !unsaved.isEmpty else { return .terminateNow }
+        // Sichern nur anbieten, wenn jedes betroffene Fenster eine freie Datenbank hat.
+        let canSave = unsaved.allSatisfy { scan, storage in
+            storage.store != nil && !scan.isScanning && !storage.isLoading && !storage.isSaving
+        }
         let alert = NSAlert()
         alert.messageText = String(localized: "Ungesicherte Ergebnisse sichern?")
-        alert.informativeText = canSave
-            ? String(localized: "Der letzte Scan ist noch nicht in der Datenbank gesichert.")
-            : String(localized: "Der letzte Scan ist noch nicht gesichert. Zum Sichern zuerst eine Datenbank öffnen.")
+        if unsaved.count == 1 {
+            alert.informativeText = canSave
+                ? String(localized: "Der letzte Scan ist noch nicht in der Datenbank gesichert.")
+                : String(localized: "Der letzte Scan ist noch nicht gesichert. Zum Sichern zuerst eine Datenbank öffnen.")
+        } else {
+            alert.informativeText = canSave
+                ? String(localized: "In \(unsaved.count) Fenstern ist der letzte Scan noch nicht gesichert.")
+                : String(localized: "In \(unsaved.count) Fenstern ist der letzte Scan noch nicht gesichert. Zum Sichern braucht jedes Fenster eine geöffnete Datenbank.")
+        }
         if canSave { alert.addButton(withTitle: String(localized: "Sichern")) }
         alert.addButton(withTitle: String(localized: "Nicht sichern"))
         alert.addButton(withTitle: String(localized: "Abbrechen"))
@@ -42,8 +86,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         switch response {
         case .alertFirstButtonReturn:
             Task {
-                await scan.save(to: storage)
-                sender.reply(toApplicationShouldTerminate: !scan.hasUnsavedResults)
+                for (scan, storage) in unsaved { await scan.save(to: storage) }
+                sender.reply(toApplicationShouldTerminate: unsaved.allSatisfy { !$0.0.hasUnsavedResults })
             }
             return .terminateLater
         case .alertSecondButtonReturn:
@@ -51,6 +95,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         default:
             return .terminateCancel
         }
+    }
+}
+
+/// Standard-Info-Fenster; unter der App-Version stehen Core-Version und Git-Stand wie bei
+/// `eulerziegel --version`.
+enum AboutPanel {
+    /// Zusatztext, z. B. „Core 0.20.0 (26)“ und darunter „v0.28.0“.
+    static var credits: String {
+        String(localized: "Core \(EulerCore.version)") + (EulerCore.gitRevision.map { "\n\($0)" } ?? "")
+    }
+
+    static func show() {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .center
+        let text = NSAttributedString(string: credits, attributes: [
+            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
+            .foregroundColor: NSColor.secondaryLabelColor,
+            .paragraphStyle: paragraph,
+        ])
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: text])
     }
 }
 
@@ -72,6 +136,9 @@ struct AppCommands: Commands {
     @FocusedValue(\.windowCommands) private var window
 
     var body: some Commands {
+        CommandGroup(replacing: .appInfo) {
+            Button("Über EulerZiegelApp") { AboutPanel.show() }
+        }
         CommandGroup(after: .newItem) {
             let storage = window?.run.storage
             let blocked = storage == nil || storage?.isLoading == true || storage?.isSaving == true
@@ -92,6 +159,8 @@ struct AppCommands: Commands {
                     .disabled(storage?.recentStoreURLs.isEmpty != false)
             }
             .disabled(blocked || storage?.recentStoreURLs.isEmpty != false)
+            Button("Datenbank sichern…") { storage.map(StorePanels.backup) }
+                .disabled(storage?.store == nil || storage?.isLoading == true || storage?.isBackingUp == true)
             Button("Datenbank schließen") { storage?.close() }
                 .disabled(blocked || storage?.store == nil)
         }
@@ -155,7 +224,7 @@ enum SidebarItem: Hashable {
     case store(StoreDestination)
 }
 
-/// Jedes Fenster verwaltet seine Auswahl und verwendet die gemeinsamen Ansichtsmodelle.
+/// Jedes Fenster verwaltet seine Auswahl mit den Ansichtsmodellen seines `AppWindow`.
 ///
 /// Die Seitenleiste wählt mehrfach: Einträge unter „Scan“ bzw. „Prüfung“ öffnen die
 /// zugehörigen Bereiche der Laufansicht (⌘-Klick für mehrere), ein Datenbankeintrag
@@ -189,6 +258,15 @@ private struct AppNavigationView: View {
 
     /// Übernimmt eine Auswahl der Seitenleiste. Neu gewählte Einträge bestimmen den Abschnitt;
     /// ein abgelehnter Moduswechsel (z. B. während eines Laufs) lässt die Auswahl unverändert.
+    /// Wechselt in den Scan, übernimmt dort Reihe oder Lauf und zeigt Profil oder Fehlermeldung.
+    /// - Parameter adopt: Übernahme in das Scanprofil; gelingt sie nicht, nennt der Scan den Grund.
+    private func continueInScan(_ adopt: () -> Bool) {
+        mode.select(.scan, scan: viewModel, storage: storeViewModel)
+        guard mode == .scan else { return }
+        if adopt(), !layout.isOpen(.profile) { layout.toggle(.profile) }
+        storeDestination = nil
+    }
+
     private func select(_ items: Set<SidebarItem>) {
         let added = items.subtracting(sidebarSelection.wrappedValue)
         var addedModes: [ScanMode] = []
@@ -278,9 +356,21 @@ private struct AppNavigationView: View {
                 SeriesListView(viewModel: storeViewModel, scan: viewModel) { series in
                     mode.select(.check, scan: viewModel, storage: storeViewModel, series: series)
                     if mode == .check && storeViewModel.check?.series.id == series.id { storeDestination = nil }
+                } continueScan: { series in
+                    // Der Profilname kommt wie bei `--continue` aus dem jüngsten Suchlauf der Reihe.
+                    let name = try? storeViewModel.store?.latestSearchProfileName(series: series)
+                    continueInScan { viewModel.continueSeries(series, profileName: name ?? nil) }
+                } continueGaps: { series, gaps in
+                    let name = try? storeViewModel.store?.latestSearchProfileName(series: series)
+                    continueInScan { viewModel.continueGaps(series, gaps: gaps, profileName: name ?? nil) }
                 }
             case .runs:
-                RunsListView(viewModel: storeViewModel)
+                RunsListView(viewModel: storeViewModel,
+                             canContinue: !viewModel.isScanning && storeViewModel.check?.viewModel.isRunning != true) { run in
+                    continueInScan { viewModel.continueRun(run) }
+                } repeatRun: { run in
+                    continueInScan { viewModel.repeatRun(run) }
+                }
             case .bricks:
                 BricksListView(viewModel: storeViewModel)
             case .stats:

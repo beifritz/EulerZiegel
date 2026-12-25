@@ -35,6 +35,8 @@ private struct CheckForm: View {
 
     var body: some View {
         SettingsGrid {
+            // Profildaten und Add-ons teilt der Prüflauf mit dem Scan desselben Fensters.
+            ProfileDataSection(profile: $viewModel.profile, origin: String(localized: "Prüfen: Reihe \(series.id)"))
             Section("Bestand") {
                 LabeledContent("Reihe", value: series.name)
                 LabeledContent("Kleinste Kante ab (c)", value: series.lowerEdge.formatted())
@@ -66,6 +68,8 @@ private struct CheckForm: View {
             SearchPathSection(search: $viewModel.profile.search)
             Section("Ausführung der Prüfung") {
                 ParallelismFields(run: $viewModel.profile.run, automaticTuning: $viewModel.automaticTuning, sizeLabel: "Paketgröße")
+                TimeBudgetField(timeLimit: $viewModel.profile.run.timeLimit,
+                                help: "Aktive Laufzeit, z. B. 90m, 8h oder 1h30m; danach endet die Prüfung wie mit Stop. Leer: ohne Budget.")
                 Toggle("Bestandene Bereiche erneut prüfen", isOn: Binding(
                     get: { viewModel.recheck },
                     set: { viewModel.setRecheck($0, series: series, storage: storage) }
@@ -84,6 +88,7 @@ private struct CheckForm: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            AddOnSections(addOns: $viewModel.profile.addOns, search: viewModel.profile.search)
         }
         .onChange(of: viewModel.automaticTuning) { viewModel.prepare(series: series, storage: storage) }
         .onChange(of: viewModel.profile) { viewModel.prepare(series: series, storage: storage) }
@@ -145,7 +150,7 @@ private struct CheckStatus: View {
     }
 
     private var currentSnapshot: EulerCore.Progress.Snapshot? {
-        viewModel.isRunning ? viewModel.progress?.snapshotIfAvailable() ?? viewModel.phaseProgress : viewModel.phaseProgress
+        viewModel.displayedSnapshot()
     }
 
     /// Zähler erst nach einem Start; vorher „–“.

@@ -1,3 +1,4 @@
+import EulerZiegelCore
 import Foundation
 import Observation
 
@@ -54,7 +55,7 @@ final class StoreViewModel {
         }
         guard !isLoading, !isSaving, let selected = requested ?? checkableSeries.first,
               selected.ranges > 0, series.contains(selected) else { return false }
-        let model = CheckViewModel(profile: scan.profile)
+        let model = CheckViewModel(scan: scan)
         model.prepare(series: selected, storage: self)
         check = CheckRequest(series: selected, viewModel: model)
         return true
@@ -66,6 +67,10 @@ final class StoreViewModel {
     var checkRunCount: Int { runs.count { $0.checkedSeries != nil } }
     var checkedEdgeCount: Int { series.reduce(0) { $0 + $1.checkedEdges } }
     private(set) var isLoading = false
+    /// Laufendes stilles Neuladen; ein reguläres Laden wartet darauf.
+    @ObservationIgnored private var refreshing: Task<Void, Never>?
+    /// Zählt Ladevorgänge mit geändertem Bestand; Ansichten mit eigenen Abfragen lesen danach neu.
+    private(set) var revision = 0
     /// Verhindert einen Wechsel der Zielablage bis zum Abschluss des Schreibvorgangs.
     var isSaving = false
     var errorMessage: String?
@@ -102,6 +107,26 @@ final class StoreViewModel {
         }
     }
 
+    /// Ob gerade eine Sicherung läuft.
+    private(set) var isBackingUp = false
+
+    /// Sichert die geöffnete Ablage außerhalb des Hauptthreads, auch während ein Lauf schreibt.
+    /// - Parameter url: Zieldatei; eine vorhandene Datei wird ersetzt (der Sichern-Dialog hat gefragt).
+    /// - Throws: Sicherungs- oder Dateifehler; der Fehler steht auch für den gemeinsamen Dialog bereit.
+    func backup(to url: URL) async throws {
+        guard let store, !isBackingUp else { return }
+        isBackingUp = true
+        defer { isBackingUp = false }
+        do {
+            try await Task.detached(priority: .userInitiated) {
+                try store.backup(to: url, replacing: true)
+            }.value
+        } catch {
+            errorMessage = error.localizedDescription
+            throw error
+        }
+    }
+
     /// Gibt die Ablage und alle aus ihr geladenen Daten nach Abschluss laufender Zugriffe frei.
     func close() {
         guard !isSaving, !isLoading else { return }
@@ -120,6 +145,20 @@ final class StoreViewModel {
         try await load { store }
     }
 
+    /// Liest den Bestand still neu, etwa nachdem die CLI in dieselbe Datenbank geschrieben hat.
+    ///
+    /// Setzt `isLoading` nicht, damit Knöpfe und Ansichten ruhig bleiben. Übersprungen, solange
+    /// geladen oder gespeichert wird; ein eigener Lauf liest danach ohnehin neu. Unveränderter
+    /// Bestand löst keine Aktualisierung der Ansichten aus.
+    func refresh() async {
+        guard let store, !isLoading, !isSaving, refreshing == nil else { return }
+        // load stellt den Fehler für den gemeinsamen Dialog bereit.
+        let task = Task { _ = try? await load(quiet: true) { store } }
+        refreshing = task
+        await task.value
+        refreshing = nil
+    }
+
     /// Liest nur die Ziegel der ausgewählten Reihe außerhalb des Hauptthreads.
     /// - Parameter series: Vollständiger Reihenname.
     /// - Returns: Tabellenzeilen in Kantenreihenfolge, ohne Ablage eine leere Liste.
@@ -128,6 +167,28 @@ final class StoreViewModel {
         guard let store else { return [] }
         return try await Task.detached(priority: .userInitiated) {
             try store.bricks(series: series).map(BrickRow.init)
+        }.value
+    }
+
+    /// Liest die Lücken einer Reihe außerhalb des Hauptthreads.
+    /// - Parameter series: Reihe der geöffneten Ablage.
+    /// - Returns: Lücken aufsteigend; ohne Ablage eine leere Liste.
+    /// - Throws: Lesefehler der geöffneten Ablage.
+    func gaps(series: SQLiteStore.Series) async throws -> [ClosedRange<EulerZiegelCore.Edge>] {
+        guard let store else { return [] }
+        return try await Task.detached(priority: .userInitiated) {
+            try store.gaps(series: series)
+        }.value
+    }
+
+    /// Liest die Zählreihe einer Reihe außerhalb des Hauptthreads.
+    /// - Parameter series: Reihe der geöffneten Ablage.
+    /// - Returns: Vollständige Grenze und Zählwerte; nil ohne Ablage.
+    /// - Throws: Lesefehler der geöffneten Ablage.
+    func countSeries(series: SQLiteStore.Series) async throws -> SQLiteStore.CountSeries? {
+        guard let store else { return nil }
+        return try await Task.detached(priority: .userInitiated) {
+            try store.countSeries(series: series)
         }.value
     }
 
@@ -145,18 +206,29 @@ final class StoreViewModel {
     /// Führt nur einen Ladevorgang gleichzeitig aus und behält bei Fehlern den letzten Bestand.
     /// - Parameter source: Öffnet eine neue Ablage oder liefert die aktuelle.
     /// - Throws: Der in der Oberfläche angezeigte Ablagefehler.
-    private func load(_ source: @Sendable @escaping () throws -> SQLiteStore) async throws {
-        guard !isLoading else { return }
-        isLoading = true
-        defer { isLoading = false }
+    /// - Parameters:
+    ///   - quiet: Stilles Neuladen ohne `isLoading`; unveränderten Bestand nicht neu zuweisen und
+    ///     nichts übernehmen, wenn inzwischen eine andere oder keine Ablage geöffnet ist.
+    ///   - source: Öffnet die Ablage oder liefert die geöffnete.
+    private func load(quiet: Bool = false, _ source: @Sendable @escaping () throws -> SQLiteStore) async throws {
+        if !quiet {
+            await refreshing?.value
+            guard !isLoading else { return }
+            isLoading = true
+        }
+        defer { if !quiet { isLoading = false } }
         do {
             // Die SQLite-Konsistenzprüfung kann bei großen Ablagen länger dauern.
             let snapshot = try await Task.detached(priority: .userInitiated) {
                 let store = try source()
                 return try (store, store.series(), Array(store.runs().reversed()), store.brickCount())
             }.value
+            if quiet, store !== snapshot.0 || (series == snapshot.1 && runs == snapshot.2 && brickCount == snapshot.3) {
+                return
+            }
             if store !== snapshot.0 { check = nil }
             (store, series, runs, brickCount) = snapshot
+            revision += 1
             if let current = check {
                 if let updated = series.first(where: { $0.id == current.series.id && $0.ranges > 0 }) {
                     check = CheckRequest(series: updated, viewModel: current.viewModel)
@@ -168,8 +240,11 @@ final class StoreViewModel {
                     check = nil
                 }
             }
-            remember(snapshot.0.url)
-            errorMessage = nil
+            // Stilles Neuladen lässt eine offene Fehlermeldung anderer Vorgänge stehen.
+            if !quiet {
+                remember(snapshot.0.url)
+                errorMessage = nil
+            }
         } catch {
             errorMessage = error.localizedDescription
             throw error

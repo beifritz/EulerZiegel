@@ -52,9 +52,35 @@ final class ScanViewModel {
         didSet { updateParallelism() }
     }
 
+    /// Aktion, die das Profil zuletzt gefüllt hat, mit dem Profil unmittelbar danach.
+    struct ProfileOrigin: Equatable {
+        let title: String
+        let profile: RunProfile
+    }
+
+    /// Herkunft des Profils; nil für ein neues Profil.
+    private(set) var origin: ProfileOrigin?
+
+    /// Herkunftszeile im Profil, z. B. „Fortsetzen: Reihe 3“.
+    var originTitle: String { origin?.title ?? String(localized: "Neues Profil") }
+
+    /// Ob das Profil seit seiner Herkunft geändert wurde. Werte der automatischen Abstimmung zählen nicht.
+    var isEditedSinceOrigin: Bool {
+        guard let origin else { return false }
+        func comparable(_ profile: RunProfile) -> RunProfile {
+            var profile = profile
+            if automaticTuning {
+                profile.run.workers = 0
+                profile.run.rangeSize = 0
+            }
+            return profile
+        }
+        return comparable(origin.profile) != comparable(profile)
+    }
+
     func updateParallelism() {
         guard automaticTuning, !isScanning else { return }
-        let processors = ProcessInfo.processInfo.activeProcessorCount
+        let processors = PackageTuning.processors(for: profile.run.priority)
         var proposal = profile
         proposal.suggestParallelism(processors: processors)
         if profile.run != proposal.run { profile.run = proposal.run }
@@ -247,10 +273,161 @@ final class ScanViewModel {
             let profile = try RunProfileStore.load(from: url)
             self.profile = profile
             updateParallelism()
+            origin = ProfileOrigin(title: String(localized: "Geladen: \(url.lastPathComponent)"), profile: self.profile)
             storesResults = false
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Übernimmt das Grundprofil einer Reihe und als Auswahl ihre Kanten bis zur größten
+    /// gesicherten Kante; ein Scan in die Datenbank rechnet dann nur die Lücken.
+    /// - Parameters:
+    ///   - series: Reihe der geöffneten Datenbank.
+    ///   - profileName: Profilname des jüngsten Suchlaufs der Reihe; nil behält den bisherigen.
+    /// - Returns: Ob die Übernahme gelang; sonst nennt `errorMessage` den Grund.
+    @discardableResult
+    func continueSeries(_ series: SQLiteStore.Series, profileName: String? = nil) -> Bool {
+        guard let upperEdge = series.upperEdge else {
+            errorMessage = String(localized: "Reihe \(series.name) hat noch keine Bereiche.")
+            return false
+        }
+        return adopt(String(localized: "Fortsetzen: Reihe \(series.id)"),
+                     path: series.path, options: series.options, minEdge: series.lowerEdge, series: series.name,
+                     ranges: [.init(start: series.lowerEdge, end: upperEdge)]) { profile in
+            if let profileName { profile.name = profileName }
+        }
+    }
+
+    /// Übernimmt einen Suchlauf mit Profilname, Grundprofil, geplanter Auswahl und
+    /// Ausführungsparametern; ein Scan in die Datenbank rechnet nur, was davon noch fehlt.
+    /// Die Add-ons bleiben wie im Editor eingestellt.
+    /// - Parameter run: Suchlauf der geöffneten Datenbank.
+    /// - Returns: Ob die Übernahme gelang; sonst nennt `errorMessage` den Grund.
+    @discardableResult
+    func continueRun(_ run: SearchRun) -> Bool {
+        let contract = run.contract
+        let selection = run.execution?.selection ?? [contract.edges]
+        let started = run.startedAt.formatted(date: .numeric, time: .shortened)
+        return adopt(String(localized: "Fortsetzen: Lauf vom \(started)"),
+                     path: contract.path, options: contract.options, minEdge: contract.lowerEdge,
+                     series: contract.series, ranges: selection.map { .init(start: $0.lowerBound, end: $0.upperBound) }) { profile in
+            profile.name = run.profileName
+            if let execution = run.execution {
+                profile.run.workers = execution.workers
+                profile.run.rangeSize = execution.rangeSize
+                if let priority = execution.priority { profile.run.priority = priority }
+            }
+        }
+    }
+
+    /// Übernimmt die Lücken einer Reihe als Auswahl in das Profil; Grundprofil wie bei „Fortsetzen…“.
+    /// - Parameters:
+    ///   - series: Reihe der geöffneten Datenbank.
+    ///   - gaps: Lücken bis zur größten Kante, aufsteigend.
+    ///   - profileName: Profilname des letzten Suchlaufs der Reihe; nil behält den Namen im Editor.
+    /// - Returns: Ob die Übernahme gelang; sonst nennt `errorMessage` den Grund.
+    @discardableResult
+    func continueGaps(_ series: SQLiteStore.Series, gaps: [ClosedRange<Edge>], profileName: String? = nil) -> Bool {
+        guard !gaps.isEmpty else {
+            errorMessage = String(localized: "Reihe \(series.name) hat keine Lücken.")
+            return false
+        }
+        return adopt(String(localized: "Lücken: Reihe \(series.id)"),
+                     path: series.path, options: series.options, minEdge: series.lowerEdge, series: series.name,
+                     ranges: gaps.map { .init(start: $0.lowerBound, end: $0.upperBound) }) { profile in
+            if let profileName { profile.name = profileName }
+        }
+    }
+
+    /// Übernimmt einen Suchlauf unverändert, etwa für einen Laufzeitvergleich.
+    ///
+    /// Anders als „Fortsetzen…“ kommen auch die Add-ons aus den Laufdaten; die automatische
+    /// Abstimmung wird ausgeschaltet und nicht in die Datenbank gespeichert, damit der Scan die
+    /// ganze Auswahl erneut rechnet.
+    /// - Parameter run: Suchlauf der geöffneten Datenbank.
+    /// - Returns: Ob die Übernahme gelang; sonst nennt `errorMessage` den Grund.
+    @discardableResult
+    func repeatRun(_ run: SearchRun) -> Bool {
+        guard !isScanning else { return false }
+        do {
+            let profile = try Self.profile(repeating: run)
+            automaticTuning = false
+            self.profile = profile
+            storesResults = false
+            errorMessage = nil
+            let started = run.startedAt.formatted(date: .numeric, time: .shortened)
+            origin = ProfileOrigin(title: String(localized: "Wiederholen: Lauf vom \(started)"), profile: profile)
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
+    }
+
+    /// Profil mit den Einstellungen eines Suchlaufs: Profilname, Grundprofil, geplante Auswahl,
+    /// Worker, Paketgröße, Priorität und Add-ons. Notiz und Zeitbudget bleiben leer, weil die
+    /// Laufdaten sie nicht enthalten.
+    /// - Parameter run: Suchlauf aus der Datenbank.
+    /// - Returns: Geprüftes Profil, etwa für „Lauf wiederholen“ oder „Als Profil sichern…“.
+    /// - Throws: ProfileError, wenn der heutige Core die Reihe nicht mehr ergibt.
+    static func profile(repeating run: SearchRun) throws -> RunProfile {
+        let contract = run.contract
+        var profile = RunProfile()
+        profile.name = run.profileName
+        if let execution = run.execution {
+            profile.run.workers = execution.workers
+            profile.run.rangeSize = execution.rangeSize
+            if let priority = execution.priority { profile.run.priority = priority }
+            profile.addOns = addOns(from: execution.addOns)
+        }
+        let selection = run.execution?.selection ?? [contract.edges]
+        try profile.continueSeries(path: contract.path, options: contract.options, minEdge: contract.lowerEdge,
+                                   series: contract.series,
+                                   ranges: selection.map { .init(start: $0.lowerBound, end: $0.upperBound) })
+        return profile
+    }
+
+    /// Liest die Add-on-Textform der Laufdaten (`SearchRun.Execution.text`), z. B.
+    /// `cancellation,progress,sidePairCapacity=64`; `-` bedeutet alle aus.
+    static func addOns(from text: String) -> RunProfile.AddOns {
+        var addOns = RunProfile.AddOns()
+        guard text != "-" else {
+            addOns.enabled = false
+            return addOns
+        }
+        var values: [String: String] = [:]
+        for item in text.split(separator: ",") {
+            let parts = item.split(separator: "=", maxSplits: 1).map(String.init)
+            values[parts[0]] = parts.count > 1 ? parts[1] : ""
+        }
+        func has(_ addOn: EulerCore.AddOn) -> Bool { values[addOn.rawValue] != nil }
+        addOns.general.cancellation = has(.cancellation)
+        addOns.general.progress = has(.progress)
+        addOns.general.signposts = has(.signposts)
+        addOns.path.tripletCount = has(.tripletCount)
+        addOns.path.filterStatistics = has(.filterStatistics)
+        addOns.path.sidePairCapacity = values[EulerCore.AddOn.sidePairCapacity.rawValue].flatMap { Int($0) } ?? 0
+        return addOns
+    }
+
+    /// Setzt das Grundprofil einer Reihe in den Editor und schaltet das Sichern in die Datenbank ein.
+    private func adopt(_ title: String, path: String, options: EulerCore.Options, minEdge: Edge, series: String,
+                       ranges: [RunProfile.EdgeRange], adjust: (inout RunProfile) -> Void = { _ in }) -> Bool {
+        guard !isScanning else { return false }
+        var profile = self.profile
+        adjust(&profile)
+        do {
+            try profile.continueSeries(path: path, options: options, minEdge: minEdge, series: series, ranges: ranges)
+            self.profile = profile
+            storesResults = true
+            errorMessage = nil
+            origin = ProfileOrigin(title: title, profile: profile)
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
         }
     }
 
@@ -329,9 +506,9 @@ final class ScanViewModel {
             // Bisherige Ergebnisse bleiben sichtbar; neue kommen hinzu.
             allRows.append(contentsOf: pendingRows)
             pendingRows = []
-            resultDescription = String(localized: "Erweitert um ")
-                + configuration.selection.map { "\($0.lowerBound.formatted())–\($0.upperBound.formatted())" }
-                    .joined(separator: ", ")
+            let added = configuration.selection.map { "\($0.lowerBound.formatted())–\($0.upperBound.formatted())" }
+                .joined(separator: ", ")
+            resultDescription = String(localized: "Erweitert um \(added)")
         } else {
             allRows = []
             pendingRows = []
@@ -447,6 +624,14 @@ final class ScanViewModel {
                     try await search(profile, configuration, initialProgress, control, deliver, hold)
                 }
             }
+            // Das Zeitbudget endet wie Stop; bestätigte Pausen zählen nicht.
+            let budget = Task { () -> Bool in
+                guard let limit = profile.run.timeLimit,
+                      await TimeBudget.wait(seconds: limit, control: control) else { return false }
+                worker.cancel()
+                return true
+            }
+            defer { budget.cancel() }
             do {
                 try await withTaskCancellationHandler {
                     try await worker.value
@@ -460,11 +645,14 @@ final class ScanViewModel {
                 self.heldComplete = database == nil
             } catch {
                 guard let self, self.activeRunID == runID else { return }
-                if error is CancellationError {
-                    self.resultDescription = "Abgebrochen – Ergebnis unvollständig"
+                budget.cancel()
+                if error is CancellationError, await budget.value {
+                    self.resultDescription = String(localized: "Zeitbudget erreicht – Ergebnis unvollständig")
+                } else if error is CancellationError {
+                    self.resultDescription = String(localized: "Abgebrochen – Ergebnis unvollständig")
                 } else {
                     self.errorMessage = error.localizedDescription
-                    self.resultDescription = "Ergebnis unvollständig"
+                    self.resultDescription = String(localized: "Ergebnis unvollständig")
                 }
             }
             guard let self, self.activeRunID == runID else { return }
@@ -526,6 +714,6 @@ final class ScanViewModel {
         scanTask?.cancel()
         scanTask = nil
         isScanning = false
-        resultDescription = "Abgebrochen – Ergebnis unvollständig"
+        resultDescription = String(localized: "Abgebrochen – Ergebnis unvollständig")
     }
 }

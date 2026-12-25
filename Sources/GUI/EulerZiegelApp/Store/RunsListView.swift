@@ -2,8 +2,20 @@ import SwiftUI
 import EulerZiegelCore
 
 /// Such- und Prüfläufe der geöffneten Ablage mit den Details der ausgewählten Zeile.
+///
+/// „Fortsetzen…“ übernimmt einen unterbrochenen Suchlauf in den Scan, „Wiederholen…“ jeden
+/// Suchlauf mit allen Einstellungen; der Start erfolgt dort. „Als Profil sichern…“ schreibt die
+/// Einstellungen eines Suchlaufs als JSON-Profil, etwa für die CLI.
 struct RunsListView: View {
     let viewModel: StoreViewModel
+    /// Ob gerade ein Lauf übernommen werden darf (kein Scan und keine Prüfung aktiv).
+    var canContinue = false
+    /// Übernimmt einen Suchlauf mit seinen Einstellungen in den Scan.
+    var continueRun: (SearchRun) -> Void = { _ in }
+    /// Übernimmt einen Suchlauf unverändert in den Scan.
+    var repeatRun: (SearchRun) -> Void = { _ in }
+    @State private var exportItem: ProfileExport?
+    @State private var exportName = "profil.json"
     @State private var selection: UUID?
     /// Bereichszeiten des ausgewählten Laufs; nil, solange nicht geladen oder nicht erfasst.
     @State private var rangeTimes: (count: Int, total: Double, longest: Double)?
@@ -20,10 +32,40 @@ struct RunsListView: View {
                             rangeTimes = nil
                             rangeTimes = try? await viewModel.rangeTimes(run: run.id)
                         }
+                    if run.checkedSeries == nil {
+                        HStack {
+                            Spacer()
+                            Button("Als Profil sichern…") { export(run) }
+                                .help("Einstellungen des Laufs als JSON-Profil sichern, etwa für die CLI")
+                            Button("Wiederholen…") { repeatRun(run) }
+                                .help("Alle Einstellungen des Laufs samt Add-ons in den Scan übernehmen; ohne Datenbank, damit die ganze Auswahl neu gerechnet wird")
+                                .disabled(!canContinue)
+                            // Nur Suchläufe, die nicht abgeschlossen sind und von keinem Prozess mehr gerechnet werden.
+                            if ![.finished, .running].contains(run.status) {
+                                Button("Fortsetzen…") { continueRun(run) }
+                                    .help("Profil, Auswahl und Ausführung des Laufs in den Scan übernehmen; der Scan rechnet nur Fehlendes")
+                                    .disabled(!canContinue)
+                            }
+                        }
+                    }
                 }
             }
         }
         .onChange(of: viewModel.storeURL) { selection = nil }
+        .fileExporter(isPresented: Binding(get: { exportItem != nil }, set: { if !$0 { exportItem = nil } }),
+                      item: exportItem, contentTypes: [.json], defaultFilename: exportName) { result in
+            if case .failure(let error) = result { viewModel.errorMessage = error.localizedDescription }
+        }
+    }
+
+    /// Bereitet das JSON-Profil eines Suchlaufs für den Speicherdialog vor.
+    private func export(_ run: SearchRun) {
+        do {
+            exportItem = ProfileExport(data: try RunProfileStore.encode(ScanViewModel.profile(repeating: run)))
+            exportName = "\(run.profileName).json"
+        } catch {
+            viewModel.errorMessage = error.localizedDescription
+        }
     }
 
     private var runsTable: some View {
@@ -32,7 +74,7 @@ struct RunsListView: View {
                 Text(run.startedAt, format: .dateTime.day().month().year().hour().minute().second())
             }
             .width(min: 155, ideal: 175)
-            TableColumn("Profil", value: \.profileName)
+            TableColumn("Profilname", value: \.profileName)
                 .width(min: 100, ideal: 140)
             TableColumn("Reihe") { run in
                 Text(verbatim: run.contract.path + " " + run.optionsText)
@@ -106,14 +148,16 @@ struct RunsListView: View {
                     LabeledContent("Add-ons", value: execution.addOns)
                     LabeledContent("Priorität", value: execution.priority?.title ?? "–")
                 } else {
-                    LabeledContent("Ausführung", value: "unbekannt (vor Schemaversion 4)")
+                    LabeledContent("Ausführung", value: String(localized: "unbekannt (vor Schemaversion 4)"))
                 }
-                LabeledContent("Rechner", value: run.host?.summary ?? "unbekannt")
+                LabeledContent("Rechner", value: run.host?.summary ?? String(localized: "unbekannt"))
                 if let rangeTimes {
                     LabeledContent("Rechenzeit der Bereiche",
-                                   value: "\(rangeTimes.count.formatted(.number)) Bereiche, Summe "
-                                       + Duration.seconds(rangeTimes.total).formatted(RunDurationFormat.style)
-                                       + ", längster " + Duration.seconds(rangeTimes.longest).formatted(RunDurationFormat.style))
+                                   value: String(localized: """
+                                       \(rangeTimes.count.formatted(.number)) Bereiche, Summe \
+                                       \(Duration.seconds(rangeTimes.total).formatted(RunDurationFormat.style)), \
+                                       längster \(Duration.seconds(rangeTimes.longest).formatted(RunDurationFormat.style))
+                                       """))
                 }
             }
             .textSelection(.enabled)

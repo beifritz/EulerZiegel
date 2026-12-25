@@ -3,14 +3,28 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Gemeinsamer Ladezustand der Ansichten einer Ergebnisablage.
+///
+/// Solange die Ansicht sichtbar und die App aktiv ist, liest sie den Bestand alle
+/// `refreshInterval` still neu, damit etwa Läufe der CLI erscheinen; „Neu laden“ tut das sofort.
 struct StoreView<Content: View>: View {
+    static var refreshInterval: Duration { .seconds(5) }
+
     let title: LocalizedStringKey
     @Bindable var viewModel: StoreViewModel
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         VStack(spacing: 16) {
-            Text(title).font(.title).frame(maxWidth: .infinity, alignment: .leading)
+            HStack {
+                Text(title).font(.title)
+                Spacer()
+                Button("Neu laden", systemImage: "arrow.clockwise") {
+                    Task { await viewModel.refresh() }
+                }
+                .labelStyle(.iconOnly)
+                .help("Bestand neu lesen (geschieht auch automatisch alle paar Sekunden)")
+                .disabled(viewModel.store == nil || viewModel.isLoading || viewModel.isSaving)
+            }
             if viewModel.isLoading {
                 ProgressView("Datenbank wird gelesen …")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -22,13 +36,19 @@ struct StoreView<Content: View>: View {
             }
         }
         .padding()
+        .task {
+            while !Task.isCancelled {
+                if NSApp.isActive { await viewModel.refresh() }
+                try? await Task.sleep(for: Self.refreshInterval)
+            }
+        }
     }
 }
 
 /// Dialoge zum Öffnen und Anlegen einer Ablage für Seitenleiste und Menü „Ablage“.
 @MainActor
 enum StorePanels {
-    private static let databaseType = UTType(filenameExtension: "sqlite") ?? .database
+    fileprivate static let databaseType = UTType(filenameExtension: "sqlite") ?? .database
 
     /// Fragt nach einer vorhandenen Datenbank und öffnet sie.
     static func open(_ viewModel: StoreViewModel) {
@@ -54,6 +74,27 @@ enum StorePanels {
         Task {
             // Der gemeinsame Fehlerdialog zeigt auch Fehler beim Anlegen.
             try? await viewModel.create(url: url)
+        }
+    }
+}
+
+extension StorePanels {
+    /// Fragt nach dem Ziel einer Sicherung der geöffneten Datenbank und meldet das Ergebnis.
+    static func backup(_ viewModel: StoreViewModel) {
+        guard let source = viewModel.storeURL else { return }
+        let panel = NSSavePanel()
+        panel.title = String(localized: "Datenbank sichern")
+        let date = Date.now.formatted(.iso8601.year().month().day())
+        panel.nameFieldStringValue = "\(source.deletingPathExtension().lastPathComponent)-\(date).sqlite"
+        panel.allowedContentTypes = [databaseType]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        Task {
+            // Fehler zeigt der gemeinsame Dialog.
+            guard (try? await viewModel.backup(to: url)) != nil else { return }
+            let alert = NSAlert()
+            alert.messageText = String(localized: "Datenbank gesichert")
+            alert.informativeText = url.path
+            alert.runModal()
         }
     }
 }

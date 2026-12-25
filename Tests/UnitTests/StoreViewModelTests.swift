@@ -6,6 +6,61 @@ import Testing
 @Suite("GUI-Ergebnisablage", .timeLimit(.minutes(1)))
 @MainActor
 struct StoreViewModelTests {
+    @Test("Such- und Prüflauf teilen Profilname, Notiz, Suchweg, Priorität und Add-ons; Worker und Paketgröße nicht")
+    func sharedProfile() {
+        let scan = ScanViewModel()
+        scan.profile.run.workers = 7
+        scan.profile.run.rangeSize = 70
+        let check = CheckViewModel(scan: scan)
+        check.profile.name = "Prüfprofil"
+        check.profile.note = "Notiz"
+        check.profile.search = .init(algorithm: .euclid, mode: .direct)
+        check.profile.run.priority = .alongside
+        check.profile.addOns.general.signposts = true
+        check.profile.run.workers = 2
+        check.profile.run.rangeSize = 20
+        #expect(scan.profile.name == "Prüfprofil" && scan.profile.note == "Notiz")
+        #expect(scan.profile.search == .init(algorithm: .euclid, mode: .direct))
+        #expect(scan.profile.run.priority == .alongside && scan.profile.addOns.general.signposts)
+        #expect(scan.profile.run.workers == 7 && scan.profile.run.rangeSize == 70)
+        #expect(check.profile.run.workers == 2 && check.profile.run.rangeSize == 20)
+        scan.profile.name = "Scan"
+        #expect(check.profile.name == "Scan")
+    }
+
+    @Test("Stilles Neuladen übernimmt fremde Schreibvorgänge, ohne isLoading und ohne leere Änderungen")
+    func quietRefresh() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let model = StoreViewModel()
+        try await model.create(url: url)
+        let revision = model.revision
+        await model.refresh()
+        #expect(model.revision == revision && model.runs.isEmpty)
+
+        // Ein zweiter Zugriff schreibt wie die CLI in dieselbe Datei.
+        let configuration = try EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 500)
+        _ = try await StoredSearch(url: url, configuration: configuration)
+            .run(profileName: "CLI", addOns: .init()) { _ in }
+        model.errorMessage = "andere Meldung"
+        await model.refresh()
+        #expect(model.revision == revision + 1 && !model.isLoading)
+        #expect(model.runs.first?.profileName == "CLI" && model.series.count == 1 && model.brickCount == 5)
+        #expect(model.errorMessage == "andere Meldung")
+        let first = try #require(model.series.first)
+        let counts = try #require(try await model.countSeries(series: first))
+        #expect(counts.complete == 1_000 && counts.points.last?.count == model.brickCount)
+
+        // Während eines eigenen Laufs liest erst dessen Abschluss neu.
+        model.isSaving = true
+        try SQLiteStore(url: url).begin(SearchRun(profileName: "Später", contract: configuration.contract))
+        await model.refresh()
+        #expect(model.runs.count == 1)
+        model.isSaving = false
+        await model.refresh()
+        #expect(model.runs.first?.profileName == "Später")
+    }
+
     @Test("Letzte Datei bleibt nach Schließen und Neustart nur als Angebot erhalten")
     func recentDatabase() async throws {
         let suite = UUID().uuidString
@@ -194,7 +249,7 @@ struct StoredScanTests {
         #expect(storage.runs.first?.execution?.rangeSize == 500)
         #expect(model.profile.run.rangeSize == 500)
         let series = try #require(storage.series.first)
-        let checker = CheckViewModel(profile: model.profile)
+        let checker = CheckViewModel(scan: model)
         checker.automaticTuning = true
         checker.within = [.init(start: 501, end: 800)]
         checker.prepare(series: series, storage: storage)
@@ -405,9 +460,11 @@ struct StoredScanTests {
         first.select(.check, scan: scan, storage: storage)
         let request = try #require(storage.check)
         #expect(request.series == storage.series.first)
+        // Such- und Prüflauf teilen den Suchweg; die Bereiche des Scans bleiben.
         let original = scan.profile
         request.viewModel.profile.search = .init(algorithm: .bruteForce, mode: .direct)
-        #expect(scan.profile == original)
+        #expect(scan.profile.search == .init(algorithm: .bruteForce, mode: .direct))
+        #expect(scan.profile.run == original.run)
         first.select(.scan, scan: scan, storage: storage)
         #expect(first == .scan)
         first.select(.check, scan: scan, storage: storage)
@@ -504,7 +561,7 @@ struct StoredScanTests {
         let storage = StoreViewModel()
         try await storage.open(url: url)
         let series = try #require(storage.series.first)
-        let model = CheckViewModel(profile: RunProfile())
+        let model = CheckViewModel(scan: ScanViewModel())
         model.prepare(series: series, storage: storage)
         await model.preparation?.value
         model.restrictRanges(true)
@@ -552,7 +609,9 @@ struct StoredScanTests {
         profile.search = .init(algorithm: .gaussian, mode: .direct)
         profile.run.workers = 3
         profile.run.rangeSize = 40
-        let model = CheckViewModel(profile: profile)
+        let scan = ScanViewModel()
+        scan.profile = profile
+        let model = CheckViewModel(scan: scan)
         #expect(model.automaticTuning)
         model.prepare(series: series, storage: storage)
         await model.preparation?.value

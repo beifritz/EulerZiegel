@@ -79,12 +79,14 @@ eulerziegel --help                # alle Optionen
 | `--ranges` | Bereichsauswahl der größten Kante `a`, Standard `1-100`. Aufsteigend, ohne Überlappung. `500` steht für `500-500`. |
 | `--min-edge` | Kleinste Kante `c`, Standard 1. Ein Wert `L` über 1 bildet eine eigene Reihe. Wegen `c ≥ √(2a+1)` betrifft er nur `a ≤ (L²−1)/2`. |
 | `--workers`, `--range-size` | Workerzahl und Paketgröße, positive ganze Zahlen. Standard 1 und 100.000. |
-| `--priority` | Task-Priorität `foreground` (Vordergrund, Standard), `alongside` (Nebenher, lässt etwa einem Xcode-Build Vorrang) oder `idle` (Bildschirmschoner, rechnet nur bei freiem Rechner, deutlich langsamer). Gilt auch zusammen mit `--profile`. |
+| `--priority` | Task-Priorität `foreground` (Vordergrund, Standard), `alongside` (Nebenher, lässt etwa einem Xcode-Build Vorrang) oder `idle` (Hintergrund, rechnet nur auf den Effizienzkernen und nur bei freiem Rechner, deutlich langsamer). Gilt auch zusammen mit `--profile`. |
+| `--time-limit` | Zeitbudget der aktiven Laufzeit eines Such- oder Prüflaufs (`--check`), z. B. `90m`, `8h`, `1h30m` oder Sekunden ohne Einheit. Danach endet der Lauf wie mit Ctrl-C, bestätigte Pausen zählen nicht. Gilt auch zusammen mit `--profile`. |
 | `--tune` | Schlägt Workerzahl und Paketgröße aus Bereichen und Prozessorkernen vor. Ausdrückliche Werte haben Vorrang. Mit `--check` nur zusammen mit `--ranges`. |
 | `--profile` | JSON-Profil laden ([Profilformat](docs/Profilformat.md)). Weitere Optionen überschreiben es für diesen Lauf. |
+| `--name` | Profilname, unter dem der Lauf in der Datenbank steht (Spalte „Profilname“ in „Läufe“); ohne Angabe „Standard“ bzw. der Name aus `--profile`. Gilt auch für `--check` und `--continue`. |
 | `--all` | Alle Ziegel ausgeben statt der ersten und letzten drei. |
 | `--add-ons on\|off` und Einzelschalter | `--cancellation`, `--progress`, `--triplet-count`, `--filter-stats`, `--signposts`, `--side-pair-capacity <zahl>`. `--add-ons off` schaltet alle ab, die Einzelwerte bleiben erhalten. |
-| `--store`, `--continue`, `--check`, `--series`, `--recheck` | Datenbank, Suchlauf auf bestehender Reihe, Prüflauf und Nachprüfung, siehe [Ergebnisablage](#ergebnisablage). |
+| `--store`, `--continue`, `--check`, `--series`, `--gaps`, `--count`, `--recheck`, `--backup` | Datenbank, Suchlauf auf bestehender Reihe, Prüflauf und Nachprüfung, Lücken, Zählreihe, Sicherung, siehe [Ergebnisablage](#ergebnisablage). |
 | `--completion zsh` | Gibt die zsh-Vervollständigung aus, siehe unten. |
 
 Die Suchwege sind im [Glossar](docs/Glossar.md) und in der
@@ -107,7 +109,9 @@ ersten Paketwelle erscheint eine Restzeit, im Endblock die Laufzeitanalyse.
 Zahlen werden im regionalen Format gelesen und ausgegeben (`1000` oder `1.000`);
 JSON-Profile enthalten unformatierte Zahlen. Ctrl-C und `kill <pid>` (`SIGTERM`, auch
 `kill %n` für einen Job) brechen kooperativ ab, sichern Empfangenes, geben die Ergebnisse
-als unvollständig aus und enden mit Exitcode 130.
+als unvollständig aus und enden mit Exitcode 130. Ein erreichtes Zeitbudget (`--time-limit`)
+endet ebenso, meldet „Ergebnis unvollständig (Zeitbudget erreicht)“ und Exitcode 3; mit
+Datenbank setzt der nächste Aufruf mit `--continue` den Rest fort.
 `kill -USR1 <pid>` pausiert einen Such- oder Prüflauf an der nächsten Teilstückgrenze,
 `kill -USR2 <pid>` setzt ihn fort; die Prozesskennung steht beim Start auf stderr. Ungültige
 Argumente oder Profile ergeben Exitcode 2.
@@ -165,10 +169,12 @@ Datenbank. Wie Fortschritt, Abstimmung und Laufzeitanalyse rechnen, steht in
 „Prüfung“ (Bestand und Prüfung, Core, Abweichungen) und „Datenbank“ (Reihen, Läufe,
 Ziegel, Statistik). Ein Klick auf einen Bereich von Scan oder Prüfung zeigt nur diesen,
 ⌘-Klick nimmt weitere hinzu; die gewählten Bereiche teilen sich die Höhe. Die Kopfzeilen
-klappen Bereiche zusätzlich ein und aus, die Griffe ändern ihre Höhe. ⌘N öffnet weitere Fenster. Sie teilen Datenbank, Profil,
-Prüfauftrag und Ergebnisse, haben aber eigene Auswahl und Höhen. Es läuft immer
-nur ein Scan oder eine Prüfung. Jedes Fenster kann ihn pausieren oder stoppen,
-„Scan läuft“ oben in der Seitenleiste führt zu ihm.
+klappen Bereiche zusätzlich ein und aus, die Griffe ändern ihre Höhe. ⌘N öffnet weitere Fenster. Jedes hat eigene Datenbank, eigenes Profil,
+eigenen Prüfauftrag und eigene Ergebnisse und rechnet unabhängig; „Scan läuft“ oben in
+der Seitenleiste führt zum Lauf des Fensters. Setzen zwei Fenster dieselbe Reihe in
+derselben Datei fort, rechnet das spätere nur die Bereiche, die das frühere nicht
+reserviert hat; CLI und GUI zugleich stimmen sich nicht ab. Schließen eines Fensters
+stoppt seinen Lauf, beim Beenden fragt die App für alle Fenster mit ungesicherten Ergebnissen nach.
 
 **Laufsteuerung.** Die Kopfzeile „Core“ enthält Scan oder Prüfen, Pause,
 Fortsetzen und Stop sowie die aktive Laufzeit. Sie bleibt auch eingeklappt
@@ -183,15 +189,19 @@ geprüfter Bereich bleibt offen.
 **Profil.** Die Karten Profil, Suchweg, Lauf, Bereiche, „Add-ons allgemein“ und
 „Add-ons des Suchwegs“ bearbeiten dasselbe JSON-Profil wie die CLI
 ([Profilformat](docs/Profilformat.md)); „Profil laden…“ und „Profil speichern…“
-lesen und schreiben es. Der Suchweg zeigt je Optionsachse eine Auswahl, beim
+lesen und schreiben es. „Herkunft“ nennt die Aktion, die das Profil zuletzt gefüllt hat
+(„Neues Profil“, „Geladen: …“, „Fortsetzen: Reihe …“ oder „Fortsetzen: Lauf vom …“), und
+„bearbeitet“, sobald man danach etwas ändert. Der Suchweg zeigt je Optionsachse eine Auswahl, beim
 Wechsel von Algorithmus oder Modus gelten wieder die Standards. Nicht
 unterstützte Add-ons sind gesperrt oder als „wirkungslos“ markiert.
 „Kleinste Kante ab (c)“ entspricht `--min-edge` und steht mit Suchweg und Optionen im
 Abschnitt „Grundprofil (Reihe)“. „Automatisch abstimmen“ setzt
-Workerzahl und Paketgröße selbst.
+Workerzahl und Paketgröße selbst, bei Priorität „Hintergrund“ höchstens so viele Worker wie
+Effizienzkerne (ebenso `--tune`).
 „Priorität“ wählt „Vordergrund“ (volle Leistung), „Nebenher“ (lässt etwa einem Xcode-Build
-Vorrang) oder „Bildschirmschoner“ (rechnet nur bei freiem Rechner, deutlich langsamer); sie gilt
-für Scan und Prüfung.
+Vorrang) oder „Hintergrund“ (rechnet nur auf den Effizienzkernen und nur bei freiem Rechner, deutlich langsamer); sie gilt
+für Scan und Prüfung. „Zeitbudget“ (z. B. `90m` oder `8h`, leer ohne Budget; Scan und Prüfung
+je eigenes) beendet den Lauf nach dieser aktiven Laufzeit wie „Stop“ und meldet „Zeitbudget erreicht“.
 Zahlenfelder lesen und zeigen das regionale Zahlenformat.
 
 **Auswahl (größte Kante).** Jede Zeile zeigt einen Bereich mit seinen Kanten und
@@ -208,7 +218,8 @@ Kanten/s als Drehzahlmesser, die Pakete als Kreisreihe und bei mehreren Paketen,
 ein Paket 1 s überschreitet, jedes aktive Paket als Balken; schnellere Pakete zeigt ein Hase
 ([Fortschritt](docs/Fortschritt.md)).
 Der Balkenschalter am Ende der Zeile „Pakete“ wechselt zwischen „auto“, „an“ und „aus“.
-„Details“ klappt Phasen, Tripelzahl, Filterzähler und die Laufzeitanalyse auf.
+Die Karten „Laufeinstellungen“ und „Details“ stehen nebeneinander, wenn die Breite reicht, und
+klappen über ihre Überschrift auf. „Details“ zeigt Phasen, Tripelzahl, Filterzähler und die Laufzeitanalyse.
 „Laufeinstellungen“ zeigt, womit der laufende oder letzte Lauf gestartet wurde: Reihe,
 gerechnete Auswahl, Worker, Paketgröße, Pakete, Priorität und Add-ons. Die
 Ziegelliste ist über die Spaltenköpfe sortierbar und zeigt ab 1.000 Ziegeln Seiten.
@@ -218,8 +229,9 @@ Ein gewählter Ziegel zeigt rechts Kantenverhältnisse, Volumen und genäherte D
 „Öffnen…“, „Neu…“ und „Schließen“ wählen, erzeugen oder schließen eine
 `.sqlite`-Datei. Dieselben Befehle
 stehen im Menü „Ablage“ (engl. File) als „Neue Datenbank…“ (⇧⌘N), „Datenbank öffnen…“ (⌘O)
-und „Datenbank schließen“; „Zuletzt geöffnet“ bietet dort die letzten fünf Datenbanken an,
-nicht mehr vorhandene Dateien fallen beim Öffnen heraus. Unter „Lauf“
+„Datenbank sichern…“ und „Datenbank schließen“; „Zuletzt geöffnet“ bietet dort die letzten fünf Datenbanken an,
+nicht mehr vorhandene Dateien fallen beim Öffnen heraus. „Datenbank sichern…“ schreibt
+eine geprüfte Kopie, auch während ein Lauf schreibt (wie `--backup`). Unter „Lauf“
 schaltet „In Datenbank speichern“ die Datenbank für den nächsten Scan ein; der Schalter
 gehört nicht zum Profil und ist nach dem Laden eines Profils aus. Mit Datenbank
 rechnet der Scan nur die fehlenden Bereiche der Reihe, „Stop“ erhält die schon
@@ -235,8 +247,11 @@ das Beenden der App fragen nach, solange ungesicherte Ergebnisse vorliegen.
 **Prüfen.** Der Abschnitt „Prüfung“ der Seitenleiste wechselt zum Prüflauf, sobald
 die Datenbank eine Reihe mit Bereichen enthält; während eines Laufs ist der andere
 Abschnitt gesperrt. „Prüfen…“ unter „Reihen“ öffnet ihn
-für die gewählte Reihe. Suchweg, Optionen und Add-ons des Prüfers stammen aus einer
-Kopie des Scan-Profils, Untergrenze und Abdeckung sind fest. „Auswahl einschränken“
+für die gewählte Reihe. Such- und Prüflauf eines Fensters teilen ein Profil: Profilname,
+Notiz, Suchweg (hier der Prüfweg), Priorität und Add-ons gelten in beiden Abschnitten,
+Änderungen wirken sofort im anderen. Worker, Paketgröße und „Automatisch abstimmen“ führt
+jede Laufart selbst. Das Prüfformular zeigt dieselben Karten „Profildaten“ und Add-ons wie
+der Scan, „Herkunft“ nennt die geprüfte Reihe. Untergrenze und Abdeckung sind fest. „Auswahl einschränken“
 schneidet die Prüfung auf Bereiche größter Kanten zu, mit demselben Editor wie beim Scan.
 Ohne Nachprüfung bleiben bestandene Kanten darin ausgenommen; „Zu prüfende Pakete“ zählt die verbleibenden Pakete und zeigt die Kantenzahl im Tooltip.
 „Bestandene Bereiche erneut prüfen“ startet eine Nachprüfung (`--recheck`). Der
@@ -244,16 +259,34 @@ Prüfer vergleicht je eigenem Paket und speichert das Ergebnis, sobald das Paket
 fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
 
 **Bestand ansehen.**
-- „Reihen“ zeigt je Reihe Bereiche, kleinste Kante („ab“), größte abgedeckte Kante, Ziegel und die Zahl
+- „Reihen“ zeigt je Reihe Bereiche, kleinste Kante („ab“), größte abgedeckte Kante, abgedeckte
+  Kanten, Lücken, offene Kanten, Ziegel und die Zahl
   selbst geprüfter, unabhängig geprüfter und abweichender Kanten. Je Kante und
-  Prüfer gilt die jüngste Prüfung, eine Abweichung hat Vorrang.
+  Prüfer gilt die jüngste Prüfung, eine Abweichung hat Vorrang. „Fortsetzen…“ übernimmt
+  wie `--continue` das Grundprofil der Reihe und als Auswahl ihre Kanten bis zur größten
+  gesicherten Kante in den Scan und schaltet „In Datenbank speichern“ ein; der Scan
+  rechnet nur die Lücken. Der Profilname kommt aus dem jüngsten Suchlauf der Reihe. Unter der Tabelle stehen die Lücken der gewählten Reihe im
+  Format von `--ranges` (die ersten 20); „Kopieren“ übernimmt alle, wie `--gaps`.
+  „Übernehmen…“ füllt das Profil wie „Fortsetzen…“, aber mit den Lücken als Auswahl.
 - „Läufe“ listet Such- und Prüfläufe, die neuesten oben, mit Status
   ✓ abgeschlossen, ⚠ abgebrochen, ✗ fehlgeschlagen, … laufend und ↯ unerwartet
   beendet (etwa nach einem Absturz). Die Details
   nennen Worker, Paketgröße, Auswahl, Add-ons, Priorität, Rechner und Rechenzeit der Bereiche.
-- „Ziegel“ zeigt die Ziegel einer Reihe seitenweise und sortierbar.
+  Bei einem abgebrochenen, fehlgeschlagenen oder unerwartet beendeten Suchlauf übernimmt
+  „Fortsetzen…“ Profilname, Grundprofil, Auswahl, Worker, Paketgröße und Priorität in den
+  Scan; die Add-ons bleiben wie eingestellt. Mit automatischer Abstimmung gelten deren Werte.
+  Für jeden Suchlauf übernimmt „Wiederholen…“ alle Einstellungen samt Add-ons, schaltet die
+  automatische Abstimmung und „In Datenbank speichern“ aus und rechnet so die ganze Auswahl
+  erneut, etwa für Laufzeitvergleiche. „Als Profil sichern…“ schreibt dieselben Einstellungen
+  als JSON-Profil, z. B. für `--profile` der CLI.
+- „Ziegel“ zeigt die Ziegel einer Reihe seitenweise und sortierbar. Die Spalte „Nr.“ zählt
+  fortlaufend über alle Seiten, wie in der Ziegelliste des Scans.
 - „Statistik“ nennt Pfad, Schemaversion, Reihen, Ziegel, Läufe, Prüfläufe und
-  übereinstimmende Kanten. „Neu laden“ liest die Datenbank erneut.
+  übereinstimmende Kanten. „Zählreihe“ zeigt für eine wählbare Reihe die Anzahl primitiver
+  Ziegel mit größter Kante a ≤ X bis zur vollständigen Grenze, wie `--count`.
+- Alle vier Ansichten lesen den Bestand alle 5 s still neu, solange die App aktiv ist, sodass
+  etwa Läufe der CLI in derselben Datenbank erscheinen; während eines eigenen Laufs erst nach
+  dessen Ende. Der Knopf ↻ neben dem Titel liest sofort neu.
 
 ### Performance-Messungen
 
@@ -294,11 +327,20 @@ eulerziegel --ranges 1-5000000 --store                   # zentrale Datenbank, l
 eulerziegel --ranges 1-10000000 --store                  # rechnet nur 5.000.001...10.000.000
 eulerziegel --algo gaussian --ranges 1-10000000 --store  # zweite Ergebnisreihe in derselben Datenbank
 eulerziegel --series                                # Reihen mit Abdeckung, Lücken und Prüfstand
+eulerziegel --gaps 3                                # Lücken der Reihe 3, Format wie --ranges
+eulerziegel --count 3                               # Zählreihe der Reihe 3: Ziegel mit größter Kante ≤ X
+eulerziegel --count                                 # Zählreihe aller Ziegel der Datenbank
 eulerziegel --continue 2 --ranges 1-20000000 --tune # Reihe 2 mit ihrem Grundprofil erweitern
 eulerziegel --check 1 --algo gaussian               # Reihe 1 mit Gauß nachrechnen und vergleichen
 eulerziegel --check 1 --algo euclid --workers 4 --recheck  # Selbstprüfung als Wiederholungsmessung
 eulerziegel --ranges 1-500000 --store eigene.sqlite      # eigene Datei statt zentraler Datenbank
+eulerziegel --store --backup Sicherung.sqlite            # Kopie der Datenbank, auch während eines Laufs
 ```
+
+`--backup <Datei>` sichert die Datenbank mit der Online-Sicherung von SQLite: Die Kopie
+zeigt einen Stand zwischen zwei Transaktionen, ist mit `integrity_check` geprüft und
+kommt ohne `-wal`-Datei aus. Eine vorhandene Zieldatei wird nicht überschrieben. Laufende
+Suchläufe erscheinen in der Kopie als unerwartet beendet und lassen sich dort fortsetzen.
 
 `--store` ohne Pfad meint die zentrale Datenbank
 `~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite`. Die Umgebungsvariable
@@ -328,6 +370,14 @@ kleinste Kante (Grundprofil) kommen aus der Datenbank, Bereiche und Ausführungs
 (`--ranges`, `--workers`, `--range-size`, `--tune`, `--priority`) aus den Argumenten.
 Ohne `--ranges` gilt die Reihe bis zu ihrer größten gesicherten Kante; gerechnet werden nur
 Lücken. `--algo`, `--mode`, `--option`, `--min-edge` und `--profile` sind dabei unzulässig.
+Der Profilname kommt wie in der GUI aus dem jüngsten Suchlauf der Reihe, `--name` ersetzt ihn.
+`--gaps <id|Name>` nennt die Lücken bis zur größten gesicherten Kante in einer Zeile, die sich
+als `--ranges` übernehmen lässt, z. B. um nur einen Teil davon fortzusetzen.
+`--count <id|Name>` gibt die Zählreihe aus: die Anzahl primitiver Ziegel mit größter Kante
+`a ≤ X` für X = 10, 20, 50, 100, … und an der vollständigen Grenze, bis zu der die Reihe
+lückenlos ab ihrer Untergrenze abgedeckt ist. Dahinter wird nicht gezählt. Bei einer
+Untergrenze L > 1 zählen nur Ziegel mit `c ≥ L`. Ohne Reihe zählt `--count` alle verschiedenen
+Ziegel der Datenbank (`bricks`) bis zur größten vollständigen Grenze einer Reihe ab 1.
 Reihen, deren Optionen der heutige Core anders vervollständigt, lehnt `--continue` ab,
 statt still eine neue Reihe zu beginnen. Brute-Force-Reihen aus der Zeit vor der Option
 `lowerBound` erhalten beim Öffnen der Datenbank `lowerBound=off` (Schema 7) und werden mit

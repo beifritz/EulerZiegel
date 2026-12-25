@@ -86,7 +86,7 @@ struct RunProfile: Codable, Equatable, Sendable {
             try text.split(separator: ",", omittingEmptySubsequences: false).map { item in
                 let bounds = item.trimmingCharacters(in: .whitespaces).split(separator: "-", omittingEmptySubsequences: false)
                 guard (1...2).contains(bounds.count), let start = Edge(bounds[0]), let end = Edge(bounds[bounds.count - 1]) else {
-                    throw ProfileError(message: "Ungültiger Bereich '\(item)'; erwartet z. B. 201-300,801-1000.")
+                    throw ProfileError(message: String(localized: "Ungültiger Bereich '\(item)'; erwartet z. B. 201-300,801-1000."))
                 }
                 return EdgeRange(start: start, end: end)
             }
@@ -116,20 +116,23 @@ struct RunProfile: Codable, Equatable, Sendable {
         var ranges: [EdgeRange] = [EdgeRange(start: 1, end: 1_000)]
         var workers = EulerCore.Configuration.defaultWorkers
         var rangeSize = EulerCore.Configuration.defaultRangeSize
-        /// Task-Priorität: Vordergrund (Standard), Nebenher oder Bildschirmschoner.
+        /// Task-Priorität: Vordergrund (Standard), Nebenher oder Hintergrund.
         var priority: EulerCore.Priority = .foreground
+        /// Zeitbudget in Sekunden aktiver Laufzeit; nil ohne Budget. Ändert den Suchvertrag nicht.
+        var timeLimit: Int?
 
         init(ranges: [EdgeRange] = [EdgeRange(start: 1, end: 1_000)],
              workers: Int = EulerCore.Configuration.defaultWorkers, rangeSize: Int = EulerCore.Configuration.defaultRangeSize,
-             priority: EulerCore.Priority = .foreground) {
+             priority: EulerCore.Priority = .foreground, timeLimit: Int? = nil) {
             self.ranges = ranges
             self.workers = workers
             self.rangeSize = rangeSize
             self.priority = priority
+            self.timeLimit = timeLimit
         }
 
         /// `minEdge` steht nur noch in früheren Profilen hier; `RunProfile` übernimmt es nach `search`.
-        enum CodingKeys: String, CodingKey, CaseIterable { case ranges, minEdge, workers, rangeSize, priority }
+        enum CodingKeys: String, CodingKey, CaseIterable { case ranges, minEdge, workers, rangeSize, priority, timeLimit }
 
         /// Liest den Block; `ranges` ist Pflicht.
         /// - Parameter decoder: Decoder des Blocks `run`.
@@ -142,9 +145,10 @@ struct RunProfile: Codable, Equatable, Sendable {
             workers = try values.contains(.workers) ? values.decode(Int.self, forKey: .workers) : EulerCore.Configuration.defaultWorkers
             rangeSize = try values.contains(.rangeSize) ? values.decode(Int.self, forKey: .rangeSize) : EulerCore.Configuration.defaultRangeSize
             priority = try values.contains(.priority) ? values.decode(EulerCore.Priority.self, forKey: .priority) : .foreground
+            timeLimit = try values.contains(.timeLimit) ? values.decode(Int.self, forKey: .timeLimit) : nil
         }
 
-        /// Schreibt `priority` nur abweichend von `foreground`.
+        /// Schreibt `priority` nur abweichend von `foreground`, `timeLimit` nur, wenn gesetzt.
         /// - Parameter encoder: Encoder des Blocks `run`.
         /// - Throws: EncodingError.
         func encode(to encoder: any Encoder) throws {
@@ -153,6 +157,7 @@ struct RunProfile: Codable, Equatable, Sendable {
             try values.encode(workers, forKey: .workers)
             try values.encode(rangeSize, forKey: .rangeSize)
             if priority != .foreground { try values.encode(priority, forKey: .priority) }
+            try values.encodeIfPresent(timeLimit, forKey: .timeLimit)
         }
 
         /// Umschließender Bereich größter Kanten für Anzeigen und Testmodelle.
@@ -167,7 +172,7 @@ struct RunProfile: Codable, Equatable, Sendable {
             get throws {
                 try ranges.map { range in
                     guard range.start <= range.end else {
-                        throw ProfileError(message: "Bereich \(range): Anfang liegt über dem Ende.")
+                        throw ProfileError(message: String(localized: "Bereich \(range): Anfang liegt über dem Ende."))
                     }
                     return range.start...range.end
                 }
@@ -296,7 +301,10 @@ struct RunProfile: Codable, Equatable, Sendable {
     /// - Throws: ProfileError mit einer verständlichen Konfigurationsmeldung.
     func configuration() throws -> EulerCore.Configuration {
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw ProfileError(message: "Bitte einen Profilnamen angeben.")
+            throw ProfileError(message: String(localized: "Bitte einen Profilnamen angeben."))
+        }
+        if let limit = run.timeLimit, limit <= 0 {
+            throw ProfileError(message: String(localized: "Das Zeitbudget muss positiv sein (run.timeLimit in Sekunden)."))
         }
         do {
             try coreAddOns().validate()
@@ -311,6 +319,33 @@ struct RunProfile: Codable, Equatable, Sendable {
         } catch {
             throw ProfileError(message: error.localizedDescription)
         }
+    }
+
+    /// Übernimmt das Grundprofil einer bestehenden Reihe, damit ein Suchlauf in dieser Reihe weiterrechnet.
+    ///
+    /// Gemeinsam für CLI (`--continue`) und GUI („Fortsetzen…“ in „Reihen“ und „Läufe“).
+    /// - Parameters:
+    ///   - path: Kennung des Suchwegs der Reihe, z. B. `brute-force/direct`.
+    ///   - options: Optionen der Reihe.
+    ///   - minEdge: Kleinste Kante der Reihe.
+    ///   - series: Name der Reihe; die Konfiguration muss genau diese Reihe ergeben.
+    ///   - ranges: Neue Auswahl; nil behält die bisherige.
+    /// - Throws: ProfileError bei unbekanntem Suchweg, ungültiger Konfiguration oder wenn der
+    ///   heutige Core die Optionen zu einer anderen Reihe vervollständigt (etwa Reihen aus der
+    ///   Zeit vor einer Optionsachse); das Profil bleibt dann unverändert.
+    mutating func continueSeries(path: String, options: EulerCore.Options, minEdge: Edge, series: String,
+                                 ranges: [EdgeRange]? = nil) throws {
+        guard let known = EulerCore.Path.all.first(where: { $0.id == path }) else {
+            throw ProfileError(message: String(localized: "Suchweg \(path) der Reihe ist in dieser Version unbekannt."))
+        }
+        var profile = self
+        profile.search = Search(algorithm: known.algorithm, mode: known.mode, options: options, minEdge: minEdge)
+        if let ranges { profile.run.ranges = ranges }
+        let computed = try profile.configuration().contract.series
+        guard computed == series else {
+            throw ProfileError(message: String(localized: "Reihe \(series) ist mit diesem Core nicht fortsetzbar; er rechnet \(computed)."))
+        }
+        self = profile
     }
 
     /// Prüft Dateimetadaten und lässt den Core die Suchwerte prüfen.
@@ -382,7 +417,7 @@ extension RunProfile {
         let legacy = try values.nestedContainer(keyedBy: Run.CodingKeys.self, forKey: .run)
         if legacy.contains(.minEdge) {
             guard !(try values.nestedContainer(keyedBy: Search.CodingKeys.self, forKey: .search).contains(.minEdge)) else {
-                throw ProfileError(message: "minEdge nur im Block search angeben, nicht zusätzlich in run.")
+                throw ProfileError(message: String(localized: "minEdge nur im Block search angeben, nicht zusätzlich in run."))
             }
             search.minEdge = try legacy.decode(Edge.self, forKey: .minEdge)
         }
@@ -409,7 +444,7 @@ extension Decoder {
         let unknown = try container(keyedBy: AnyCodingKey.self).allKeys.map(\.stringValue)
             .filter { !known.contains($0) }.sorted()
         guard unknown.isEmpty else {
-            throw ProfileError(message: "Unbekanntes Feld in '\(block)': \(unknown.joined(separator: ", ")); erlaubt: \(known.joined(separator: ", ")).")
+            throw ProfileError(message: String(localized: "Unbekanntes Feld in '\(block)': \(unknown.joined(separator: ", ")); erlaubt: \(known.joined(separator: ", "))."))
         }
     }
 }

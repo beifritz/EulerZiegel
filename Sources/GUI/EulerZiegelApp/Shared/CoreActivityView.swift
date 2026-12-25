@@ -98,13 +98,11 @@ struct CoreActivityView: View {
                 Divider()
                 PackageProgress(snapshot: snapshot)
             }
-            DisclosureGroup("Details", isExpanded: $detailsExpanded) {
-                details(analysis)
-            }
-            if let settings {
-                DisclosureGroup("Laufeinstellungen", isExpanded: $settingsExpanded) {
-                    RunSettingsSummary(settings: settings)
-                }
+            // Nebeneinander, wenn die Breite reicht: Das spart Höhe, sodass aufgeklappte Details
+            // seltener eine Scrollleiste ein- und ausblenden.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 12) { disclosures(analysis) }
+                VStack(alignment: .leading, spacing: 8) { disclosures(analysis) }
             }
         }
         .monospacedDigit()
@@ -113,6 +111,27 @@ struct CoreActivityView: View {
         .onChange(of: slowLatched || packagesFast(analysis) == false) { _, slow in
             if slow { slowLatched = true }
         }
+    }
+
+    /// Aufklappbare Karten „Details“ und „Laufeinstellungen“ im Stil der Profilkarten.
+    ///
+    /// Die ruhigen Laufeinstellungen stehen vorn, die Details mit wechselnden Zahlen dahinter.
+    /// Feste Wunschbreiten statt der Textbreite entscheiden, ob beide nebeneinander passen;
+    /// so wechselt die Anordnung nicht mit den Zählerständen.
+    @ViewBuilder
+    private func disclosures(_ analysis: RunAnalysis?) -> some View {
+        if let settings {
+            // Lange Zeilen brechen um.
+            ActivityCard(title: "Laufeinstellungen", isExpanded: $settingsExpanded) {
+                RunSettingsSummary(settings: settings)
+            }
+            .frame(minWidth: 240, idealWidth: 320, maxWidth: .infinity, alignment: .leading)
+        }
+        // Raum für vier Spalten der Filterzähler, so breit wie die Mindestbreite der Profilkarten.
+        ActivityCard(title: "Details", isExpanded: $detailsExpanded) {
+            details(analysis)
+        }
+        .frame(minWidth: 540, idealWidth: 540, maxWidth: .infinity, alignment: .leading)
     }
 
     /// Balken je Worker sind nur während der Suche mit mehreren Paketen sinnvoll; vorher bleibt
@@ -198,12 +217,16 @@ struct CoreActivityView: View {
     private func tachometer(_ analysis: RunAnalysis) -> some View {
         HStack(spacing: 4) {
             Image(systemName: "gauge.with.needle").foregroundStyle(.secondary)
+            // Feste Breite für den Wert und ein stets reservierter Platz für den Hasen: Die Anzeige
+            // springt weder bei wechselnder Stellenzahl noch beim Erscheinen des Hasen seitlich.
             Text("\(analysis.rateText) Kanten/s")
-            if fastPackages(analysis) {
-                Image(systemName: "hare.fill")
-                    .foregroundStyle(Color.accentColor)
-                    .accessibilityLabel(Text("Schnelle Pakete"))
-            }
+                .reserving(Text("\(888_888_888.formatted()) Kanten/s"), alignment: .trailing)
+            let fast = fastPackages(analysis)
+            Image(systemName: "hare.fill")
+                .foregroundStyle(Color.accentColor)
+                .opacity(fast ? 1 : 0)
+                .accessibilityHidden(!fast)
+                .accessibilityLabel(Text("Schnelle Pakete"))
         }
         .help("Abgeschlossene Kanten je Sekunde seit Beginn der Suche. Unter \(Self.fastPackageSeconds.formatted()) s je Paket entfallen die Balken je Worker.")
     }
@@ -247,7 +270,9 @@ struct CoreActivityView: View {
             if let analysis {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Laufzeitanalyse")
+                    // Zwei Zeilen fest reserviert: wechselnde Textlängen brechen sonst mal ein-, mal zweizeilig um.
                     Text(analysis.measurements)
+                        .lineLimit(2, reservesSpace: true)
                         .help("Abgeschlossene Pakete, mittlere Paketdauer und Durchsatz je Worker")
                 }
                 .font(.caption)
@@ -263,7 +288,7 @@ struct CoreActivityView: View {
         Grid(alignment: .leading, horizontalSpacing: 12) {
             GridRow {
                 Text("Tripel").foregroundStyle(.secondary)
-                Text(tripletCount?.formatted() ?? "–").gridColumnAlignment(.trailing)
+                Text(tripletCount?.formatted() ?? "–").reservingCount().gridColumnAlignment(.trailing)
             }
             if let filterStatistics, let path {
                 AlgoStatsView(path: path, statistics: filterStatistics)
@@ -277,6 +302,38 @@ struct CoreActivityView: View {
             .symbolEffect(.rotate, isActive: running && !paused && !reduceMotion)
             .foregroundStyle(done || running ? Color.accentColor : .secondary)
             .accessibilityLabel(done ? Text("Fertig") : running ? (paused ? Text("Pausiert") : Text("Läuft")) : Text("Nicht abgeschlossen"))
+    }
+}
+
+/// Karte wie im Profil (`GroupBox`), deren Inhalt sich über die Überschrift auf- und zuklappen lässt.
+private struct ActivityCard<Content: View>: View {
+    let title: LocalizedStringKey
+    @Binding var isExpanded: Bool
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        GroupBox {
+            if isExpanded {
+                content()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(6)
+            }
+        } label: {
+            Button {
+                isExpanded.toggle()
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "chevron.right")
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Text(title)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(isExpanded ? Text("Aufgeklappt") : Text("Zugeklappt"))
+        }
     }
 }
 
@@ -466,28 +523,28 @@ private struct AlgoStatsView: View {
         if fields.contains(\.scales) {
             GridRow {
                 Text("Skalierungen")
-                Text(statistics.scales, format: .number)
+                Text(statistics.scales, format: .number).reservingCount()
                 Text("Partner")
-                Text(statistics.partners, format: .number)
+                Text(statistics.partners, format: .number).reservingCount()
             }
             GridRow {
                 Text("Paarprüfungen")
-                Text(statistics.pairChecks, format: .number)
+                Text(statistics.pairChecks, format: .number).reservingCount()
                 Text("Paar-Hits")
-                Text(statistics.pairHits, format: .number)
+                Text(statistics.pairHits, format: .number).reservingCount()
             }
         } else if fields.contains(\.candidates) {
             GridRow {
                 Text("Kandidaten")
-                Text(statistics.candidates, format: .number)
+                Text(statistics.candidates, format: .number).reservingCount()
                 Text("Paritätsfilter")
-                Text(statistics.parityRejected, format: .number)
+                Text(statistics.parityRejected, format: .number).reservingCount()
             }
             GridRow {
                 Text("Quadratprüfungen")
-                Text(statistics.squareChecks, format: .number)
+                Text(statistics.squareChecks, format: .number).reservingCount()
                 Text("Treffer")
-                Text(statistics.hits, format: .number)
+                Text(statistics.hits, format: .number).reservingCount()
             }
         }
     }
@@ -505,6 +562,12 @@ private extension View {
             self
         }
         .fixedSize()
+    }
+
+    /// Reserviert die Breite einer 15-stelligen Zahl, damit wachsende Zähler die Spalten
+    /// daneben nicht bei jeder neuen Stelle verschieben.
+    func reservingCount() -> some View {
+        reserving(Text(888_888_888_888_888, format: .number), alignment: .trailing)
     }
 }
 

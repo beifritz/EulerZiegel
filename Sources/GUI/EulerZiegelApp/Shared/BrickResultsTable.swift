@@ -2,6 +2,8 @@ import SwiftUI
 import EulerZiegelCore
 
 /// Zeigt die gefundenen Ziegel mit numerischer Sortierung über die Spaltenköpfe.
+///
+/// „Nr.“ ist die Zeilennummer in der aktuellen Sortierung über alle Seiten.
 struct BrickResultsTable: View {
     let rows: [BrickRow]
     @Binding var selectedBrick: Brick?
@@ -12,8 +14,16 @@ struct BrickResultsTable: View {
 
     var body: some View {
         let page = ResultPage(count: rows.count, requestedIndex: pageIndex)
+        let pageRows = Array(rows[page.range])
+        // Erste Position je Ziegel; doppelte Zeilen dürfen die Ansicht nicht abbrechen.
+        let numbers = Dictionary(pageRows.enumerated().map { ($1.id, page.range.lowerBound + $0 + 1) },
+                                 uniquingKeysWith: { first, _ in first })
         VStack {
-            Table(Array(rows[page.range]), selection: $selectedBrick, sortOrder: $sortOrder) {
+            Table(pageRows, selection: $selectedBrick, sortOrder: $sortOrder) {
+                TableColumn("Nr.") { row in
+                    Text((numbers[row.id] ?? 0).formatted()).monospacedDigit().foregroundStyle(.secondary)
+                }
+                .width(min: 50, ideal: 70)
                 TableColumn("a", value: \BrickRow.a) { row in
                     Text(row.a.formatted()).monospacedDigit()
                 }

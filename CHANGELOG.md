@@ -4,6 +4,100 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-25
+
+- [VI] Anwendung 0.37.0 (Build 54), Core 0.20.0 (Build 26) unverändert.
+- [VI] Meilenstein M13 „Mehrsprachigkeit vorbereiten“ abgeschlossen: Systemmenüs und Oberfläche durchgehend Deutsch, GUI und CLI von Hand geprüft. Nächster Meilenstein M14 „GitHub vorbereiten“ (Entwurf).
+- [CA] Glossar: englischer Fachbegriff bei allen deutschen Begriffen (Vorlage für die Übersetzung); reine Codenamen ohne Zusatz. Projektnotizen: Core-Texte für die nächste Core-Änderung und ein einmal flatternder Migrationstest im Backlog.
+- [CA] GUI: Restliche Texte als `String` (Scan-Ergebnis, Laufdetails in „Läufe“) über `String(localized:)` als ganze Sätze statt verketteter Teile; „Debug“/„Release“ als feste Texte. Katalog 374 Schlüssel, ohne veraltete Einträge und ohne Befund.
+- [CA] Storage: Fehlermeldungen der Datenbank und der Sicherung sowie die Kurztexte zu Ausführung und Rechner über `String(localized:)` im Katalog; die Sicherungsfehler nennen jetzt ganze Sätze statt Satzteilen. Wortlaut und CLI-Ausgabe bleiben gleich.
+- [CA] Configuration: In der GUI sichtbare Texte (Add-on-Beschriftungen, an/aus, Hinweise, Profil- und Zeitbudgetfehler) über `String(localized:)` im Katalog; CLI-Formate (`--capabilities`, `on|off`), Profildaten wie „Standard“ und Core-Texte bleiben unverändert. Die CLI-Ausgabe ändert sich nicht.
+- [CA] GUI: String Catalog `Sources/GUI/Localizable.xcstrings` (Quellsprache Deutsch) im App-Target; Xcode übernimmt beim Bauen die Texte aus GUI, Configuration und Storage (309 Schlüssel, ohne Befund). Übersetzungen folgen später.
+- [CA] GUI: Entwicklungssprache Deutsch (`developmentRegion = de`, Regionen `de` und `Base`), damit die Systemmenüs („Ablage“, „Bearbeiten“, „Fenster“) zur deutschen Oberfläche passen; Englisch kommt erst mit der Übersetzung dazu. Das App-Target extrahiert lokalisierbare Texte (`SWIFT_EMIT_LOC_STRINGS`, String Catalogs bevorzugt).
+- [VI] Glossar: „Zählreihe“ bestätigt. README nennt die Spalte „Nr.“ der Ziegeltabellen.
+
+## [0.36.0] - 2026-12-25
+
+- [VI] Anwendung 0.36.0 (Build 53), Core 0.20.0 (Build 26) unverändert.
+- [VI] Meilenstein M12 „Zählreihen primitiver Ziegel“ abgeschlossen. Nach M12 kurzfristig eingeplant: M13 „Mehrsprachigkeit vorbereiten“ (String Catalog, Entwicklungssprache Deutsch [CA], Glossar englisch) und M14 „GitHub vorbereiten“ als Entwurf mit Empfehlungen; die zugehörigen Backlog- und Ideenzeilen sind darin aufgegangen.
+- [VI] Projektnotizen: Vorhaben „Projekt für GitHub bereitmachen“ und „Mehrsprachigkeit der App“ im Ideen-Eingang angekündigt; beide vor einer Einplanung zu besprechen.
+- [VI] Projektnotizen: Ideen „Qualitätssiegel“ (Stufen je Kante bis zur Referenz Brute Force ohne Filter, Prüfsumme je Bereich) und „Externer Abgleich“ im Ideen-Eingang; ein gespeicherter Vorgänger je Ziegel ist nicht nötig, er folgt aus der Ordnung a > b > c.
+- [VI] GUI: Die Ziegeltabellen in Scan, Prüfung und „Datenbank“ → „Ziegel“ zeigen die Spalte „Nr.“, die Zeilennummer in der aktuellen Sortierung über alle Seiten.
+- [VI] CLI: `--count` ohne Reihe gibt die Zählreihe aller verschiedenen Ziegel der Datenbank (`bricks`) aus, vollständig bis zur größten vollständigen Grenze einer Reihe ab 1 (`SQLiteStore.countAll()`).
+- [VI] GUI: Abschnitt „Zählreihe“ in „Statistik“ mit Reihenwahl, vollständiger Grenze und den Zählwerten wie `--count`; liest bei geändertem Bestand neu.
+- [VI] CLI: `--count <id|Name>` gibt die Zählreihe einer Reihe aus (größte Kante ≤ X | Ziegel), mit vollständiger Grenze und Hinweis bei Untergrenze > 1; nicht kombinierbar mit `--check`, `--series`, `--continue`, `--gaps`, `--backup` und `--time-limit`.
+- [VI] Storage: `SQLiteStore.countSeries(series:)` liefert die Zählreihe einer Reihe, N(X) an den Stützstellen 1·, 2·, 5·10^k und an der vollständigen Grenze; hinter der ersten Lücke wird nicht gezählt.
+- [VI] Meilenstein M12 „Zählreihen primitiver Ziegel“ eingeplant; Glossar-Vorschlag „Zählreihe“ [CA]; erledigte Backlog-Zeile „Ablage sichern“ gestrichen (seit M8 umgesetzt).
+- [VI] Festlegungen zum Entwurf „Profil als Ausgangspunkt“ bestätigt: Laufart über die Seitenleiste, Herkunftszeile, Befehle füllen nur das Profil, „Wiederholen…“ mit Add-ons aus den Laufdaten, ohne Datenbank und Abstimmung, Notiz und Zeitbudget leer, beide neuen Laufaktionen nur für Suchläufe.
+- [VI] Backlog-Zeile „Benachbarte Bereiche in SQL verlängern“ gestrichen: `insertJoined` erfüllt sie, der Puffer vereinigt bewusst zusätzlich.
+- [VI] Festlegungen [CA] und Handprüfungen aus M7–M10 bestätigt, darunter Glossar (Lücke, Bereichsreservierung, Sicherung, Zeitbudget), Exitcode 3 beim Zeitbudget, Schließen eines Fensters ohne Nachfrage und 20 angezeigte Lücken; Liste „Offen für [VI]“ geleert. Die prozesslokale Bereichsreservierung steht als „Später andocken“ im Backlog unter Storage.
+
+## [0.35.0] - 2026-12-25
+
+- [VI] Anwendung 0.35.0 (Build 52), Core 0.20.0 (Build 26) unverändert.
+- [VI] Meilenstein M11 „Profil als Ausgangspunkt“ abgeschlossen; Entwurf als umgesetzt gekennzeichnet.
+- [VI] Projektnotizen: Idee „Search Game“ im Ideen-Eingang.
+- [VI] M11 Schritte 1–4: Spalte „Profilname“ in „Läufe“ und CLI `--name`; „Fortsetzen…“ übernimmt den Profilnamen aus dem Lauf bzw. dem letzten Suchlauf der Reihe (GUI und `--continue`); Herkunftszeile im Profil mit „bearbeitet“; Such- und Prüflauf teilen Profilname, Notiz, Suchweg, Priorität und Add-ons, Worker, Paketgröße und Zeitbudget führt jede Laufart selbst; Profildaten und Add-ons als gemeinsame Karten in Scan und Prüfung.
+- [VI] GUI: Neue Aktionen nach dem Entwurf „Profil als Ausgangspunkt“: „Übernehmen…“ bei den Lücken einer Reihe (Lücken als Auswahl), „Wiederholen…“ und „Als Profil sichern…“ für Suchläufe in „Läufe“. [CA] „Wiederholen…“ übernimmt auch die Add-ons aus den Laufdaten, schaltet automatische Abstimmung und Datenbank aus und rechnet die ganze Auswahl neu; Notiz und Zeitbudget fehlen in den Laufdaten und bleiben leer.
+- [VI] GUI: „Details“ und „Laufeinstellungen“ der Laufanzeige sind aufklappbare Karten wie im Profil und stehen nebeneinander, wenn die Breite reicht (Laufeinstellungen vorn, Details mit fester Wunschbreite 540 pt dahinter); die geringere Höhe soll das Zucken durch ein- und ausblendende Scrollleisten vermeiden.
+- [VI] GUI: Die Prüfung hält während des Laufs die zuletzt gelesene Momentaufnahme; bei belegtem Arbeitsstand fielen Laufzeitanalyse und Phasen unter „Details“ sonst kurz weg (Zucken bei kleinen Paketen).
+- [VI] GUI: Die Datenbankansichten lesen den Bestand alle 5 s still neu (nur bei aktiver App, nicht während eines eigenen Laufs, ohne Ladeanzeige) und haben einen Knopf „Neu laden“ neben dem Titel; der bisherige Knopf in „Statistik“ entfällt. „Ziegel“ liest nur bei geändertem Bestand neu und behält die Sortierung.
+- [VI] Zeitbudget auch für Prüfläufe: Feld „Zeitbudget“ im Prüfformular (eigenes Budget je Laufart) und `--check … --time-limit` in der CLI, Exitcode 3 wie beim Suchlauf.
+- [VI] Entscheidung zum [Entwurf „Profil als Ausgangspunkt“](docs/Entwuerfe/ProfilAlsAusgangspunkt.md): ein Profilformular mit Laufart „Suchlauf“/„Prüflauf“; das JSON-Profil bleibt ein Suchprofil (CLI prüft weiter mit `--check`); „Fortsetzen…“ übernimmt den Profilnamen aus dem Lauf bzw. dem letzten Suchlauf der Reihe. Als Meilenstein M11 eingeplant; Glossar um „Laufart“ ergänzt.
+
+## [0.34.1] - 2026-12-25
+
+- [VI] Anwendung 0.34.1 (Build 51), Core 0.20.0 (Build 26) unverändert.
+- [VI] GUI: Die Core-Anzeige zuckt bei schnellen Paketen (z. B. Brute Force mit kleinen Kanten und Paketgröße 1) nicht mehr: Filterzähler, Tripel und Drehzahlmesser haben feste Zahlenbreiten, der Hase einen reservierten Platz, die Laufzeitanalyse zwei feste Zeilen.
+- [VI] Projektnotizen: Idee „Profilname und Laufname“ im Ideen-Eingang, zeitnah zu besprechen.
+
+## [0.34.0] - 2026-12-25
+
+- [VI] Anwendung 0.34.0 (Build 50), Core 0.20.0 (Build 26) unverändert.
+- [VI] Entscheidung: Die Priorität `idle` heißt sichtbar „Hintergrund“ statt „Bildschirmschoner“; macOS rechnet bei `.background` nur auf den Effizienzkernen, der Hilfetext nennt das. Profilwert `idle` und `--priority idle` bleiben.
+- [VI] Configuration/CLI/GUI: „Automatisch abstimmen“, die Prüfung und `--tune` stimmen bei „Hintergrund“ auf die Zahl der Effizienzkerne ab (`PackageTuning.processors(for:)`), sonst wie bisher auf alle aktiven Kerne; die GUI stimmt beim Wechsel der Priorität neu ab.
+
+## [0.33.0] - 2026-12-24
+
+- [VI] Anwendung 0.33.0 (Build 49), Core 0.20.0 (Build 26) unverändert. Meilenstein M10 Zeitbudget abgeschlossen.
+- [VI] Configuration: Profilfeld `run.timeLimit` (Sekunden, nur geschrieben wenn gesetzt) und `TimeBudget` mit Textform (`90m`, `8h`, `1h30m`) und Wächter über die aktive Laufzeit ohne bestätigte Pausen.
+- [VI] CLI: `--time-limit <Dauer>` beendet einen Suchlauf nach dem Budget wie Ctrl-C; Ausgabe „Ergebnis unvollständig (Zeitbudget erreicht)“, Exitcode 3. Die Laufzeile nennt das Budget.
+- [VI] GUI: Feld „Zeitbudget“ im Scanprofil; nach Ablauf endet der Scan wie mit „Stop“ und meldet „Zeitbudget erreicht – Ergebnis unvollständig“.
+- [CA] Entscheidung: Das Zeitbudget gilt nur für Suchläufe und gehört nicht zu den Laufdaten; Prüfläufe und Übernahme beim „Fortsetzen…“ eines Laufs bleiben offen für [VI].
+
+## [0.32.0] - 2026-12-24
+
+- [VI] Anwendung 0.32.0 (Build 48), Core 0.20.0 (Build 26) unverändert. Meilenstein M9 Lücken je Reihe zeigen abgeschlossen (Backlog-Punkt erledigt).
+- [VI] Storage: `SQLiteStore.gaps(series:)` liefert die Lücken einer Reihe bis zur größten gesicherten Kante; die Lückenzahl der Reihenliste nutzt dieselbe Berechnung.
+- [VI] CLI: `--gaps <id|Name>` nennt Lücken und offene Kanten einer Reihe und listet die Lücken in einer Zeile im Format von `--ranges`.
+- [VI] GUI: „Reihen“ zeigt unter der Tabelle die Lücken der gewählten Reihe (die ersten 20) mit Zählung; „Kopieren“ übernimmt alle im Format von `--ranges`.
+
+## [0.31.0] - 2026-12-24
+
+- [VI] Anwendung 0.31.0 (Build 47), Core 0.20.0 (Build 26) unverändert. Meilenstein M8 Datenbank sichern abgeschlossen.
+- [VI] Storage: `SQLiteStore.backup(to:replacing:)` sichert die Datenbank im laufenden Betrieb über die Online-Sicherung von SQLite in eine eigenständige Datei ohne WAL, geprüft mit `integrity_check`; Ziel gleich der Quelle oder (ohne `replacing`) vorhanden wird abgelehnt.
+- [VI] CLI: `--backup <Datei>` zusammen mit `--store` sichert die Datenbank und nennt Reihen, Läufe und Ziegel der Kopie.
+- [VI] GUI: „Datenbank sichern…“ im Menü „Ablage“ mit Vorschlagsnamen `<Datenbank>-<Datum>.sqlite` und Bestätigung.
+- [CA] Entscheidung: Angrenzende Bereiche desselben Laufs verlängert die Ablage schon in SQL (`insertJoined`); der Schreibpuffer vereinigt weiter, um Transaktionen zu sparen.
+
+## [0.30.0] - 2026-12-24
+
+- [VI] Anwendung 0.30.0 (Build 46), Core 0.20.0 (Build 26) unverändert. Meilenstein M7 Mehrere Fenster abgeschlossen.
+- [VI] GUI: Jedes Fenster hat eigenen Scan, eigene Prüfung und eigene Datenbank (`AppWindow` hält `ScanViewModel` und `StoreViewModel`); die Laufsperre gilt je Fenster. Löst die frühere Entscheidung ab, dass alle Fenster Datenbank, Profil, Prüfauftrag und Ergebnisse teilen.
+- [VI] GUI: Beim Beenden fragt die App einmal für alle Fenster mit ungesicherten Ergebnissen nach und bietet „Sichern“ nur an, wenn alle sichern können; Schließen eines Fensters stoppt seinen Lauf.
+- [CA] Storage: `SearchReservations` reserviert die Bereiche laufender Suchläufe je Datenbankdatei und Reihe im Prozess; `StoredSearch` rechnet nur nicht reservierte fehlende Bereiche und gibt die Reservierung am Ende, auch nach Abbruch, frei. CLI und GUI zugleich stimmen sich nicht ab (offen für [VI]).
+
+## [0.29.0] - 2026-12-24
+
+- [VI] Anwendung 0.29.0 (Build 45), Core 0.20.0 (Build 26) unverändert.
+- [VI] GUI: „Fortsetzen…“ in „Reihen“ übernimmt wie `--continue` das Grundprofil einer Reihe und ihre Kanten bis zur größten gesicherten Kante in den Scan und schaltet das Sichern in die Datenbank ein; der Scan rechnet nur die Lücken.
+- [VI] GUI: „Fortsetzen…“ in „Läufe“ übernimmt einen abgebrochenen, fehlgeschlagenen oder unerwartet beendeten Suchlauf mit Profilname, Grundprofil, geplanter Auswahl, Workern, Paketgröße und Priorität; die Add-ons bleiben wie eingestellt (Backlog-Punkt erledigt).
+- [VI] Entscheidung: Profil und CLI nennen den Suchweg weiter zweiteilig (`algorithm`/`mode`, `--algo`/`--mode`). Eine Variante mit `search.path` bzw. `--path` wie in der Datenbank wurde verworfen: Die Reihe ist schon über `UNIQUE (path, options, lower_edge)` und die Prüfung beim Fortsetzen eindeutig, zwei Schreibweisen brächten nur Pflegeaufwand.
+- [VI] Configuration: `RunProfile.continueSeries` bündelt die Übernahme einer Reihe für CLI und GUI, einschließlich der Ablehnung von Reihen, die der heutige Core anders benennt; `CLIOptions.continuing` nutzt sie.
+## [0.28.1] - 2026-12-24
+
+- [VI] Anwendung 0.28.1 (Build 44), Core 0.20.0 (Build 26) unverändert.
+- [VI] GUI: Das Fenster „Über EulerZiegelApp“ zeigt unter der App-Version die Core-Version und den Git-Stand wie `eulerziegel --version`, z. B. „Core 0.20.0 (26)“ und „v0.28.0“.
 ## [0.28.0] - 2026-12-24
 
 - [VI] Anwendung 0.28.0 (Build 43), Core 0.20.0 (Build 26) unverändert. Release nach `main` mit Tag `v0.28.0`; umfasst 0.22.0 bis 0.28.0 mit den Meilensteinen M4, M5 und M6.

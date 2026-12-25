@@ -10,14 +10,41 @@ struct CheckRow: Identifiable, Equatable, Sendable {
 
 /// Zustand und Ablauf eines Prüflaufs aus der Ansicht „Reihen“ (wie `--check`).
 ///
-/// Suchweg, Optionen und Add-ons stammen aus dem Scan-Profil. Der Prüfer
-/// stimmt Worker und Paketgröße eigenständig ab. Reihe, Recheck und Einschränkung sind
+/// Profilname, Notiz, Suchweg (hier der Prüfweg), Priorität und Add-ons teilt der Prüflauf mit
+/// dem Profil des Scans im selben Fenster; Änderungen wirken in beiden Laufarten. Worker,
+/// Paketgröße und Zeitbudget führt der Prüfer eigenständig. Reihe, Recheck und Einschränkung sind
 /// Sitzungszustand. `StoredCheck` bestimmt die Bereiche und legt die Ergebnisse ab.
 @MainActor
 @Observable
 final class CheckViewModel {
+    /// Profil des Fensters; Quelle der gemeinsamen Werte beider Laufarten.
+    private let scan: ScanViewModel
+    /// Eigene Ausführungswerte des Prüflaufs: Worker, Paketgröße und Zeitbudget.
+    private var checkRun = RunProfile.Run()
+
     /// Prüfverfahren und Ausführungsparameter; Bereiche und Untergrenze kommen von der Reihe.
-    var profile: RunProfile
+    ///
+    /// Liest und schreibt die gemeinsamen Werte im Profil des Scans, Worker, Paketgröße und
+    /// Zeitbudget im eigenen Lauf des Prüfers.
+    var profile: RunProfile {
+        get {
+            var profile = scan.profile
+            profile.run = checkRun
+            profile.run.priority = scan.profile.run.priority
+            return profile
+        }
+        set {
+            // Nur Geändertes schreiben, damit der Scan keine unnötigen Aktualisierungen erhält.
+            var shared = scan.profile
+            shared.name = newValue.name
+            shared.note = newValue.note
+            shared.search = newValue.search
+            shared.addOns = newValue.addOns
+            shared.run.priority = newValue.run.priority
+            if shared != scan.profile { scan.profile = shared }
+            if checkRun != newValue.run { checkRun = newValue.run }
+        }
+    }
     var automaticTuning = true
     /// Auch Bereiche prüfen, die dieses Verfahren bereits bestanden hat (`--recheck`).
     var recheck = false
@@ -84,15 +111,24 @@ final class CheckViewModel {
     private(set) var progress: EulerCore.Progress?
     /// Letzte Momentaufnahme nach dem Lauf; während des Laufs liest die Ansicht `progress`.
     private(set) var phaseProgress: EulerCore.Progress.Snapshot?
+    /// Zuletzt gelesene Momentaufnahme des laufenden Prüflaufs.
+    @ObservationIgnored private var lastSnapshot: EulerCore.Progress.Snapshot?
+
+    /// Momentaufnahme für die Anzeige. Ist der Arbeitsstand gerade belegt, gilt die zuletzt
+    /// gelesene; sonst fielen Laufzeitanalyse und Phasen bei kleinen Paketen immer wieder weg.
+    func displayedSnapshot() -> EulerCore.Progress.Snapshot? {
+        guard isRunning else { return phaseProgress }
+        if let snapshot = progress?.snapshotIfAvailable() { lastSnapshot = snapshot }
+        return lastSnapshot
+    }
     /// Einstellungen, mit denen der laufende oder letzte Prüflauf gestartet wurde.
     private(set) var runSettings: RunSettings?
     /// Laufende Aufgabe; Tests warten darauf.
     private(set) var task: Task<Void, Never>?
 
-    /// - Parameter profile: Scan-Profil für Suchweg, Optionen und Add-ons.
-    init(profile: RunProfile) {
-        self.profile = profile
-        self.profile.run = .init()
+    /// - Parameter scan: Scan des Fensters, dessen Profil der Prüflauf teilt.
+    init(scan: ScanViewModel) {
+        self.scan = scan
     }
 
     private struct Inputs: Equatable, Sendable {
@@ -182,7 +218,7 @@ final class CheckViewModel {
         try Task.checkCancellation()
         if input.automaticTuning {
             let limit = plan.configuration.flatMap { PackageTuning.limit(for: $0) }
-            run.tune(for: plan.ranges, processors: ProcessInfo.processInfo.activeProcessorCount, limit: limit)
+            run.tune(for: plan.ranges, processors: PackageTuning.processors(for: run.priority), limit: limit)
             try plan.adjustParallelism(workers: run.workers, rangeSize: run.rangeSize)
             input.profile.run = run
         }
@@ -213,6 +249,7 @@ final class CheckViewModel {
         let progress = profile.collectsProgress ? EulerCore.Progress(configuration: configuration) : nil
         self.progress = progress
         phaseProgress = nil
+        lastSnapshot = nil
         runSettings = RunSettings(configuration: configuration, addOns: profile.addOns)
         let control = EulerCore.RunControl()
         self.control = control
@@ -230,6 +267,13 @@ final class CheckViewModel {
                     await self?.accept(check)
                 }
             }
+            // Das Zeitbudget endet wie Stop; bestätigte Pausen zählen nicht.
+            let budget = Task { () -> Bool in
+                guard let limit = profile.run.timeLimit,
+                      await TimeBudget.wait(seconds: limit, control: control) else { return false }
+                worker.cancel()
+                return true
+            }
             var failure: (any Error)?
             do {
                 try await withTaskCancellationHandler {
@@ -240,7 +284,10 @@ final class CheckViewModel {
             } catch {
                 failure = error
             }
-            await self?.finish(failure: failure, elapsed: control.elapsed(since: started), series: plan.series, storage: storage)
+            budget.cancel()
+            let budgetReached = await budget.value
+            await self?.finish(failure: failure, budgetReached: budgetReached,
+                               elapsed: control.elapsed(since: started), series: plan.series, storage: storage)
         }
     }
 
@@ -271,13 +318,15 @@ final class CheckViewModel {
         }
     }
 
-    private func finish(failure: (any Error)?, elapsed: Duration, series: SQLiteStore.Series,
-                        storage: StoreViewModel) async {
+    private func finish(failure: (any Error)?, budgetReached: Bool, elapsed: Duration,
+                        series: SQLiteStore.Series, storage: StoreViewModel) async {
         self.elapsed = elapsed
         control = nil
         phaseProgress = progress?.snapshot()
         if let failure {
-            if failure is CancellationError {
+            if failure is CancellationError, budgetReached {
+                resultDescription = String(localized: "Zeitbudget erreicht – Prüfung unvollständig")
+            } else if failure is CancellationError {
                 resultDescription = String(localized: "Prüfung abgebrochen – unvollständig")
             } else {
                 runError = failure.localizedDescription
@@ -322,7 +371,7 @@ enum ScanMode {
         }
     }
 
-    /// Prüft die appweite Laufsperre unmittelbar vor dem Start in jedem Fenster.
+    /// Prüft die Laufsperre des Fensters unmittelbar vor dem Start; jedes Fenster rechnet für sich.
     @MainActor
     func start(scan: ScanViewModel, storage: StoreViewModel) {
         guard !scan.isScanning, !storage.isSaving, !storage.isLoading else { return }

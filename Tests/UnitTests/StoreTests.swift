@@ -1,5 +1,6 @@
 import Foundation
 import SQLite3
+import Synchronization
 import Testing
 @testable import EulerZiegelCore
 
@@ -104,6 +105,51 @@ struct CoverageTests {
 
 @Suite("Ergebnisablage in SQLite", .timeLimit(.minutes(1)))
 struct StoreSQLiteTests {
+    @Test("Zählreihe zählt nur bis zur vollständigen Grenze; Suchwege ab 1 liefern gleiche Werte")
+    func countSeries() async throws {
+        #expect(SQLiteStore.CountSeries.supportEdges(upTo: 1_000) == [10, 20, 50, 100, 200, 500, 1_000])
+        #expect(SQLiteStore.CountSeries.supportEdges(upTo: 240) == [10, 20, 50, 100, 200, 240])
+        #expect(SQLiteStore.CountSeries.supportEdges(upTo: 5) == [5])
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        var results: [SQLiteStore.CountSeries] = []
+        var reference: [Brick] = []
+        for (algorithm, mode) in [(EulerCore.Algorithm.gaussian, EulerCore.Mode.direct), (.bruteForce, .sidePairs)] {
+            let configuration = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: algorithm, mode: mode, rangeSize: 250)
+            _ = try await StoredSearch(url: url, configuration: configuration).run(profileName: "Zählung", addOns: .init()) { _ in }
+            let store = try SQLiteStore(url: url)
+            let series = try #require(try store.series(configuration.contract.series))
+            let counts = try store.countSeries(series: series)
+            let bricks = try store.bricks(series: series.name)
+            #expect(counts.complete == 1_000 && counts.points.last?.count == series.bricks)
+            for point in counts.points {
+                #expect(point.count == bricks.count { $0.a <= point.edge })
+            }
+            // Der kleinste primitive Euler-Ziegel hat die größte Kante 240.
+            #expect(counts.points.first { $0.edge == 200 }?.count == 0)
+            #expect(try #require(counts.points.first { $0.edge == 500 }).count >= 1)
+            results.append(counts)
+            reference = bricks
+        }
+        #expect(results[0] == results[1])
+
+        // Mit Lücke endet die Zählreihe davor; ohne abgedeckte Untergrenze gibt es keine.
+        let gapped = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .euclid, mode: .direct,
+                                                 rangeSize: 250, selection: [1...300, 500...1_000])
+        _ = try await StoredSearch(url: url, configuration: gapped).run(profileName: "Lücke", addOns: .init()) { _ in }
+        let late = try EulerCore.Configuration(from: 1, to: 400, algorithm: .euclid, mode: .sidePairs,
+                                               rangeSize: 250, selection: [100...400])
+        _ = try await StoredSearch(url: url, configuration: late).run(profileName: "Spät", addOns: .init()) { _ in }
+        let store = try SQLiteStore(url: url)
+        let gappedCounts = try store.countSeries(series: try #require(try store.series(gapped.contract.series)))
+        #expect(gappedCounts.complete == 300 && gappedCounts.points.map(\.edge) == [10, 20, 50, 100, 200, 300])
+        #expect(gappedCounts.points.last?.count == reference.count { $0.a <= 300 })
+        let lateCounts = try store.countSeries(series: try #require(try store.series(late.contract.series)))
+        #expect(lateCounts.complete == nil && lateCounts.points.isEmpty)
+        // Über alle Ziegel bis zur größten vollständigen Reihe ab 1; gleiche Funde ergeben gleiche Werte.
+        #expect(try store.countAll() == results[0])
+    }
+
     /// Alle Suchwege mit Standardoptionen; die direkte Brute Force mit kleinerer Grenze.
     static let paths = EulerCore.Path.all
 
@@ -124,6 +170,7 @@ struct StoreSQLiteTests {
         // Lücken vor dem ersten Bereich und zwischen den Bereichen; offen bis zur größten Kante.
         let gapped = try #require(try SQLiteStore(url: url).series(partial.contract.series))
         #expect(gapped.gaps == 2 && gapped.openEdges == 600 - 44 + 1 - 202)
+        #expect(try SQLiteStore(url: url).gaps(series: gapped) == [44...199, 301...499])
 
         let second = try StoredSearch(url: url, configuration: full)
         #expect(second.coverage.ranges == [200...300, 500...600])
@@ -136,6 +183,7 @@ struct StoreSQLiteTests {
         #expect(try reopened.coverage(for: full.contract).missing(in: full.edges).isEmpty)
         let closed = try #require(try reopened.series(full.contract.series))
         #expect(closed.gaps == 0 && closed.openEdges == 0 && closed.edges == upper - 43)
+        #expect(try reopened.gaps(series: closed).isEmpty)
         let expected = try await searchAll(full).bricks.filter(\.isPrimitive)
         let stored = try reopened.bricks(series: full.contract.series)
         #expect(stored == expected)
@@ -216,6 +264,96 @@ struct StoreSQLiteTests {
         #expect(try reopened.runs().map(\.status) == [.cancelled])
         #expect(try reopened.ranges(series: stored.configuration.contract.series).reduce(0) { $0 + $1.edges.count } == 300)
         #expect(try StoredSearch(url: url, configuration: EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 100)).missing.count >= 1)
+    }
+
+    @Test("Gleichzeitige Läufe derselben Reihe rechnen getrennte Bereiche; Abbruch gibt frei")
+    func concurrentRunsReserveRanges() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let first = try StoredSearch(url: url, configuration: EulerCore.Configuration(from: 1, to: 600, rangeSize: 100))
+        var inner: [ClosedRange<Edge>] = []
+        var started = false
+        try await first.run(profileName: "erstes Fenster", addOns: .init()) { _ in
+            guard !started else { return }
+            started = true
+            // Während das erste Fenster rechnet, setzt ein zweites dieselbe Reihe bis 1.000 fort.
+            let second = try StoredSearch(url: url, configuration: EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 100))
+            #expect(second.missing == [601...1_000])
+            let run = try await second.run(profileName: "zweites Fenster", addOns: .init()) { inner.append($0.edges) }
+            #expect(run?.status == .finished)
+        }
+        #expect(inner.min { $0.lowerBound < $1.lowerBound }?.lowerBound == 601)
+        let full = try EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 100)
+        #expect(try StoredSearch(url: url, configuration: full).remaining == nil)
+
+        // Ein abgebrochener Lauf gibt seine nicht gesicherten Bereiche wieder frei.
+        let other = try EulerCore.Configuration(from: 1, to: 500, algorithm: .euclid, rangeSize: 100)
+        await #expect(throws: CancellationError.self) {
+            try await StoredSearch(url: url, configuration: other).run(profileName: "Abbruch", addOns: .init()) { _ in
+                throw CancellationError()
+            }
+        }
+        #expect(try StoredSearch(url: url, configuration: other).missing.reduce(0) { $0 + $1.count } >= 400)
+    }
+
+    @Test("Sicherung während eines offenen Laufs: eigenständige, gleiche Datei; Ziel wird nur auf Wunsch ersetzt")
+    func backup() async throws {
+        let url = temporaryStoreURL()
+        let copy = temporaryStoreURL()
+        defer { removeStore(url); removeStore(copy) }
+        let configuration = try EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 100)
+        try await StoredSearch(url: url, configuration: configuration).run(profileName: "Bestand", addOns: .init()) { _ in }
+        let store = try SQLiteStore(url: url)
+        let open = SearchRun(profileName: "offen", contract: configuration.contract,
+                             execution: .init(configuration: configuration, addOns: .init()))
+        try store.begin(open)
+
+        try store.backup(to: copy)
+        #expect(!FileManager.default.fileExists(atPath: copy.path + "-wal"))
+        #expect(try storedInt(copy, "SELECT COUNT(*) FROM pragma_integrity_check WHERE integrity_check = 'ok'") == 1)
+        #expect(try storedBricks(copy) == storedBricks(url))
+        let restored = try SQLiteStore(url: copy)
+        #expect(try restored.series().map(\.name) == store.series().map(\.name))
+        #expect(try restored.runs().map(\.id) == store.runs().map(\.id))
+
+        #expect(throws: SQLiteStore.BackupError.self) { try store.backup(to: copy) }
+        #expect(throws: SQLiteStore.BackupError.self) { try store.backup(to: url) }
+        try store.backup(to: copy, replacing: true)
+        #expect(try SQLiteStore(url: copy).runs().count == 2)
+    }
+
+    @Test("Zeitbudget beendet den Lauf wie Stop; die Fortsetzung rechnet den Rest")
+    func timeBudget() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let configuration = try EulerCore.Configuration(from: 1, to: 5_000, rangeSize: 100)
+        let stored = try StoredSearch(url: url, configuration: configuration)
+        let delivered = Mutex(0)
+        let search = Task {
+            try await stored.run(profileName: "Budget", addOns: .init()) { _ in
+                delivered.withLock { $0 += 1 }
+                try await Task.sleep(for: .milliseconds(200))
+            }
+        }
+        // Erst nach den ersten Batches messen, damit eine ausgelastete Testmaschine nichts verfälscht.
+        while delivered.withLock({ $0 }) < 2 { try await Task.sleep(for: .milliseconds(10)) }
+        // Verdrahtung wie in CLI und GUI: Nach Ablauf wird der Lauf abgebrochen.
+        #expect(await TimeBudget.wait(seconds: 1, control: nil))
+        search.cancel()
+        await #expect(throws: CancellationError.self) { try await search.value }
+
+        let reopened = try SQLiteStore(url: url)
+        #expect(try reopened.runs().map(\.status) == [.cancelled])
+        let rest = try StoredSearch(url: url, configuration: configuration)
+        #expect(!rest.missing.isEmpty && rest.missing != [1...5_000])
+        let run = try await rest.run(profileName: "Rest", addOns: .init()) { _ in }
+        #expect(run?.status == .finished)
+        #expect(try StoredSearch(url: url, configuration: configuration).remaining == nil)
+
+        // Ein abgebrochener Wächter meldet kein erreichtes Budget.
+        let watcher = Task { await TimeBudget.wait(seconds: 60, control: nil) }
+        watcher.cancel()
+        #expect(await watcher.value == false)
     }
 
     @Test("Widersprüchliche oder fremde Datenbanken werden abgelehnt", arguments: [

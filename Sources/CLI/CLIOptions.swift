@@ -14,6 +14,18 @@ struct CLIOptions {
     var checkSeries: String? = nil
     /// Nur die Reihen der Ablage auflisten (`--series`).
     var listSeries = false
+    /// Nur die Ablage in diese Datei sichern (`--backup <Datei>`).
+    var backupPath: String? = nil
+    /// Nur die Lücken dieser Reihe auflisten (`--gaps <id|Name>`).
+    var gapsSeries: String? = nil
+    /// Ziel von `--count`: eine Reihe oder ohne Wert alle Ziegel der Ablage.
+    enum CountTarget: Equatable {
+        case all
+        case series(String)
+    }
+
+    /// Nur eine Zählreihe ausgeben (`--count [<id|Name>]`).
+    var count: CountTarget? = nil
     /// Suchlauf auf einer bestehenden Reihe (`--continue <id|Name>`); Grundprofil aus der Datenbank.
     var continueSeries: String? = nil
     /// Mit `--check` auch bereits bestandene Bereiche erneut prüfen (`--recheck`), z. B. für Wiederholungsmessungen.
@@ -26,15 +38,17 @@ struct CLIOptions {
     /// Ob `--workers` bzw. `--range-size` ausdrücklich angegeben sind; sie haben Vorrang vor `--tune`.
     var workersGiven = false
     var rangeSizeGiven = false
+    /// Ob `--name` angegeben ist; dann behält `--continue` diesen Profilnamen.
+    var nameGiven = false
 
     /// Liest CLI-Argumente und lädt bei Bedarf das Profil.
     /// - Parameters:
     ///   - arguments: Argumente ohne Programmnamen.
-    ///   - processors: Aktive Prozessorkerne für `--tune`.
+    ///   - processors: Kerne für `--tune`; nil wählt sie nach der Priorität (`PackageTuning.processors(for:)`).
     /// - Returns: Validierte Such- und Ausgabeoptionen.
     /// - Throws: Ein Argument-, Datei- oder Profilfehler.
     static func parse(_ arguments: [String],
-                      processors: Int = ProcessInfo.processInfo.activeProcessorCount) throws -> CLIOptions {
+                      processors: Int? = nil) throws -> CLIOptions {
         var profile = RunProfile(ranges: [.init(start: 1, end: 100)])
         var profilePath: String?
         var hasSearchArguments = false
@@ -44,6 +58,9 @@ struct CLIOptions {
         var storePath: String?
         var checkSeries: String?
         var listSeries = false
+        var backupPath: String?
+        var gapsSeries: String?
+        var count: CountTarget?
         var recheck = false
         var hasExplicitRange = false
         var tune = false
@@ -55,6 +72,8 @@ struct CLIOptions {
         var pathGiven = false
         // Ausführungsparameter: gilt auch zusammen mit --profile.
         var priorityOverride: EulerCore.Priority?
+        var timeLimitOverride: Int?
+        var nameOverride: String?
         var modeGiven = false
         // Einzelne Add-ons aus dem Katalog; werden nach dem Laden eines Profils angewandt.
         var addOnOverrides: [(inout RunProfile.AddOns) -> Void] = []
@@ -86,11 +105,30 @@ struct CLIOptions {
                 }
                 continue
             }
+            // `--count` ohne Reihe (Ende oder folgendes `--…`) zählt alle Ziegel der Ablage.
+            if argument == "--count" {
+                guard count == nil else { throw ProfileError(message: "--count nur einmal angeben.") }
+                usesStore = true
+                if index + 1 < arguments.count, !arguments[index + 1].hasPrefix("--") {
+                    guard !arguments[index + 1].isEmpty else { throw ProfileError(message: "Reihe für --count ist leer.") }
+                    count = .series(arguments[index + 1])
+                    index += 2
+                } else {
+                    count = .all
+                    index += 1
+                }
+                continue
+            }
             guard index + 1 < arguments.count else {
                 throw ProfileError(message: "Wert für '\(argument)' fehlt.")
             }
             let value = arguments[index + 1]
             switch argument {
+            case "--name":
+                guard nameOverride == nil, !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                    throw ProfileError(message: "Genau einen nicht leeren Profilnamen für --name angeben.")
+                }
+                nameOverride = value
             case "--profile":
                 guard profilePath == nil, !value.isEmpty else {
                     throw ProfileError(
@@ -115,6 +153,20 @@ struct CLIOptions {
                     throw ProfileError(message: "Genau eine Reihe für --continue angeben (id oder Name).")
                 }
                 continueSeries = value
+                usesStore = true
+            case "--time-limit":
+                timeLimitOverride = try TimeBudget.Format().parseStrategy.parse(value)
+            case "--gaps":
+                guard gapsSeries == nil, !value.isEmpty else {
+                    throw ProfileError(message: "Genau eine Reihe für --gaps angeben (id oder Name).")
+                }
+                gapsSeries = value
+                usesStore = true
+            case "--backup":
+                guard backupPath == nil, !value.isEmpty else {
+                    throw ProfileError(message: "Genau eine Sicherungsdatei für --backup angeben.")
+                }
+                backupPath = value
                 usesStore = true
             case "--check":
                 guard checkSeries == nil, !value.isEmpty else {
@@ -204,7 +256,9 @@ struct CLIOptions {
             hasExplicitRange = true
         }
         if let addOnsOverride { profile.addOns.enabled = addOnsOverride }
+        if let nameOverride { profile.name = nameOverride }
         if let priorityOverride { profile.run.priority = priorityOverride }
+        if let timeLimitOverride { profile.run.timeLimit = timeLimitOverride }
         for override in addOnOverrides { override(&profile.addOns) }
         // Mit --continue steht der Suchweg erst nach dem Lesen der Reihe fest; Vorschlag dort.
         if tune, continueSeries == nil {
@@ -213,7 +267,7 @@ struct CLIOptions {
                 throw ProfileError(message: "--tune mit --check nur zusammen mit --ranges angeben.")
             }
             let given = profile.run
-            profile.suggestParallelism(processors: processors)
+            profile.suggestParallelism(processors: processors ?? PackageTuning.processors(for: profile.run.priority))
             // Ausdrücklich angegebene Werte haben Vorrang.
             if workersGiven { profile.run.workers = given.workers }
             if rangeSizeGiven { profile.run.rangeSize = given.rangeSize }
@@ -222,14 +276,29 @@ struct CLIOptions {
         guard checkSeries == nil || !listSeries else {
             throw ProfileError(message: "--check und --series nicht zusammen angeben.")
         }
+        guard backupPath == nil || (checkSeries == nil && !listSeries && continueSeries == nil && gapsSeries == nil) else {
+            throw ProfileError(message: "--backup nur zusammen mit --store angeben, nicht mit --check, --series, --continue oder --gaps.")
+        }
+        guard gapsSeries == nil || (checkSeries == nil && !listSeries && continueSeries == nil) else {
+            throw ProfileError(message: "--gaps nur zusammen mit --store angeben, nicht mit --check, --series oder --continue.")
+        }
+        guard count == nil || (checkSeries == nil && !listSeries && continueSeries == nil && gapsSeries == nil
+                                     && backupPath == nil) else {
+            throw ProfileError(message: "--count nur zusammen mit --store angeben, nicht mit --check, --series, --continue, --gaps oder --backup.")
+        }
+        guard timeLimitOverride == nil || (!listSeries && gapsSeries == nil && backupPath == nil && count == nil) else {
+            throw ProfileError(message: "--time-limit gilt nur für Such- und Prüfläufe, nicht mit --series, --gaps, --count oder --backup.")
+        }
         guard !recheck || checkSeries != nil else {
             throw ProfileError(message: "--recheck nur zusammen mit --check angeben.")
         }
         return CLIOptions(profile: profile, configuration: configuration, showAll: showAll, usesStore: usesStore,
-                          storePath: storePath, checkSeries: checkSeries, listSeries: listSeries,
+                          storePath: storePath, checkSeries: checkSeries, listSeries: listSeries, backupPath: backupPath,
+                          gapsSeries: gapsSeries, count: count,
                           continueSeries: continueSeries, recheck: recheck,
                           hasExplicitRange: hasExplicitRange, tuned: tune,
-                          workersGiven: workersGiven, rangeSizeGiven: rangeSizeGiven)
+                          workersGiven: workersGiven, rangeSizeGiven: rangeSizeGiven,
+                          nameGiven: nameOverride != nil)
     }
 }
 
@@ -238,41 +307,37 @@ extension CLIOptions {
     ///
     /// Suchweg, Optionen und kleinste Kante kommen aus der Datenbank. Ohne `--ranges` gilt die
     /// Reihe bis zu ihrer größten gesicherten Kante; die Datenbank rechnet nur die Lücken.
+    /// Ohne `--name` gilt der Profilname des jüngsten Suchlaufs der Reihe.
     /// - Parameters:
     ///   - series: Reihe aus der Datenbank.
-    ///   - processors: Aktive Prozessorkerne für `--tune`.
+    ///   - profileName: Profilname des jüngsten Suchlaufs der Reihe; nil behält den bisherigen.
+    ///   - processors: Kerne für `--tune`; nil wählt sie nach der Priorität (`PackageTuning.processors(for:)`).
     /// - Returns: Optionen mit dem Grundprofil der Reihe.
     /// - Throws: ProfileError bei unbekanntem Suchweg, ungültigen Bereichen oder einer Reihe,
     ///   deren Optionen der heutige Core anders vervollständigt.
-    func continuing(_ series: SQLiteStore.Series,
-                    processors: Int = ProcessInfo.processInfo.activeProcessorCount) throws -> CLIOptions {
-        guard let path = EulerCore.Path.all.first(where: { $0.id == series.path }) else {
-            throw ProfileError(message: "Suchweg \(series.path) der Reihe ist in dieser Version unbekannt.")
-        }
-        var profile = profile
-        profile.search = RunProfile.Search(algorithm: path.algorithm, mode: path.mode, options: series.options,
-                                           minEdge: series.lowerEdge)
+    func continuing(_ series: SQLiteStore.Series, profileName: String? = nil,
+                    processors: Int? = nil) throws -> CLIOptions {
+        var ranges: [RunProfile.EdgeRange]?
         if !hasExplicitRange {
             guard let upperEdge = series.upperEdge else {
                 throw ProfileError(message: "Reihe \(series.name) hat noch keine Bereiche; --ranges angeben.")
             }
-            profile.run.ranges = [.init(start: series.lowerEdge, end: upperEdge)]
+            ranges = [.init(start: series.lowerEdge, end: upperEdge)]
         }
+        var profile = profile
+        if !nameGiven, let profileName { profile.name = profileName }
+        try profile.continueSeries(path: series.path, options: series.options, minEdge: series.lowerEdge,
+                                   series: series.name, ranges: ranges)
         if tuned {
             let given = profile.run
-            profile.suggestParallelism(processors: processors)
+            profile.suggestParallelism(processors: processors ?? PackageTuning.processors(for: profile.run.priority))
             if workersGiven { profile.run.workers = given.workers }
             if rangeSizeGiven { profile.run.rangeSize = given.rangeSize }
         }
-        // Reihen aus früheren Core-Versionen können Optionsachsen fehlen; sonst entstünde still eine neue Reihe.
         let configuration = try profile.configuration()
-        guard configuration.contract.series == series.name else {
-            throw ProfileError(message: "Reihe \(series.name) ist mit diesem Core nicht fortsetzbar; "
-                               + "er rechnet \(configuration.contract.series).")
-        }
         return CLIOptions(profile: profile, configuration: configuration, showAll: showAll,
                           usesStore: true, storePath: storePath, continueSeries: continueSeries,
                           hasExplicitRange: hasExplicitRange, tuned: tuned,
-                          workersGiven: workersGiven, rangeSizeGiven: rangeSizeGiven)
+                          workersGiven: workersGiven, rangeSizeGiven: rangeSizeGiven, nameGiven: nameGiven)
     }
 }

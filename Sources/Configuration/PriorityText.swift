@@ -8,7 +8,7 @@ extension EulerCore.Priority {
         switch self {
         case .foreground: String(localized: "Vordergrund")
         case .alongside: String(localized: "Nebenher")
-        case .idle: String(localized: "Bildschirmschoner")
+        case .idle: String(localized: "Hintergrund")
         }
     }
 
@@ -17,7 +17,7 @@ extension EulerCore.Priority {
         switch self {
         case .foreground: String(localized: "Volle Rechenleistung; andere Programme warten eher.")
         case .alongside: String(localized: "Rechnet neben anderer Arbeit, etwa einem Xcode-Build, und lässt ihr Vorrang.")
-        case .idle: String(localized: "Rechnet nur, wenn der Rechner sonst nichts zu tun hat; deutlich langsamer.")
+        case .idle: String(localized: "Nur Effizienzkerne, wenn der Rechner sonst frei ist; deutlich langsamer.")
         }
     }
 }

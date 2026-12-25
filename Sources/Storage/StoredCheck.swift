@@ -36,11 +36,11 @@ struct StoredCheck {
     init(store: SQLiteStore, reference: String, checker: EulerCore.Configuration, recheck: Bool = false,
          within: [ClosedRange<Edge>]? = nil) throws {
         guard let series = try store.series(reference) else {
-            throw EulerCore.StoreError.inconsistent("unbekannte Reihe \(reference)")
+            throw EulerCore.StoreError.inconsistent(String(localized: "unbekannte Reihe \(reference)"))
         }
         guard checker.edges.lowerBound == series.lowerEdge else {
             throw EulerCore.StoreError.incompatibleContract(
-                stored: series.name, requested: "Prüfung ab \(checker.edges.lowerBound) (Untergrenze der Reihe: \(series.lowerEdge))")
+                stored: series.name, requested: String(localized: "Prüfung ab \(checker.edges.lowerBound) (Untergrenze der Reihe: \(series.lowerEdge))"))
         }
         self.store = store
         self.series = series

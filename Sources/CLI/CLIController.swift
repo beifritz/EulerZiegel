@@ -145,11 +145,12 @@ private func writeSettings(_ options: CLIOptions, effective: EulerCore.Configura
     let edges = profile.run.rangesText
     let minEdge = profile.search.minEdge == 1 ? "" : " | kleinste Kante ab \(profile.search.minEdge.formatted(.number))"
     let tuned = options.tuned ? " (--tune)" : ""
+    let budget = profile.run.timeLimit.map { " | Zeitbudget: \(TimeBudget.Format().format($0))" } ?? ""
     if let effective {
         writeOutput("Lauf: größte Kante \(rangeText(effective.edges)) | Worker: \(effective.workers.formatted(.number))"
-            + " | Paketgröße: \(effective.rangeSize.formatted(.number))\(tuned) | Priorität: \(effective.priority.title)\n")
+            + " | Paketgröße: \(effective.rangeSize.formatted(.number))\(tuned) | Priorität: \(effective.priority.title)\(budget)\n")
     } else {
-        writeOutput("Lauf: größte Kante \(edges)\(minEdge) | Worker: \(profile.run.workers.formatted(.number)) | Paketgröße: \(profile.run.rangeSize.formatted(.number))\(tuned) | Priorität: \(profile.run.priority.title)\n")
+        writeOutput("Lauf: größte Kante \(edges)\(minEdge) | Worker: \(profile.run.workers.formatted(.number)) | Paketgröße: \(profile.run.rangeSize.formatted(.number))\(tuned) | Priorität: \(profile.run.priority.title)\(budget)\n")
     }
     writeOutput("Add-ons: \(onOff(profile.addOns.enabled))\n"
         + "  allgemein: \(AddOnCatalog.summary(AddOnCatalog.general, in: profile.addOns))\n"
@@ -176,6 +177,8 @@ private func rangeTimesLine(_ run: SearchRun, store: SQLiteStore) -> String? {
 /// Gruppierte Kurzhilfe der Argumente.
 private let usage = """
     Verwendung: eulerziegel [Optionen] | --profile <Datei.json> [Ausgabe-, Add-on-Optionen, --priority]
+      Profil:               --name <Text> (Profilname, unter dem der Lauf abgelegt wird; Standard „Standard“
+                            bzw. der Name aus --profile)
       Suchweg:              --algo \(EulerCore.Algorithm.allCases.map(\.rawValue).joined(separator: "|"))  --mode \(EulerCore.Mode.allCases.map(\.rawValue).joined(separator: "|"))
                             (Standard \(EulerCore.Configuration.defaultAlgorithm.rawValue)/\(EulerCore.Configuration.defaultMode.rawValue); ohne --mode der bevorzugte Weg: \(EulerCore.Algorithm.allCases.map { "\($0.rawValue) \($0.preferredMode.rawValue)" }.joined(separator: ", ")))
                             --option <Achse>=<Wert> (mehrfach; Achsen je Suchweg: --capabilities)
@@ -185,7 +188,9 @@ private let usage = """
                             --tune (Worker und Paketgröße aus Bereichen und Prozessorkernen vorschlagen;
                             ausdrücklich angegebene Werte haben Vorrang)
                             --priority \(EulerCore.Priority.allCases.map(\.rawValue).joined(separator: "|")) (Vordergrund, Nebenher,
-                            Bildschirmschoner; Standard foreground; auch mit --profile)
+                            Hintergrund; Standard foreground; auch mit --profile)
+                            --time-limit <Dauer> (aktive Laufzeit, z. B. 90m, 8h, 1h30m; danach wie Ctrl-C,
+                            Gesichertes bleibt, Exit-Code 3; auch mit --profile und --check)
       Datenbank:            --store [<Datei.sqlite>] (primitive Ziegel ablegen, nur fehlende Bereiche rechnen;
                             ohne Pfad die zentrale Datenbank ~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite bzw. $\(StoreLocation.environmentKey))
                             --check <id|Name> (Reihe mit dem Suchweg der Suchargumente nachrechnen und vergleichen)
@@ -193,6 +198,10 @@ private let usage = """
                             --continue <id|Name> (Suchlauf auf bestehender Reihe: Suchweg, Optionen und kleinste
                             Kante aus der Datenbank; ohne --ranges bis zur größten gesicherten Kante)
                             --series (Reihen der Datenbank auflisten)
+                            --gaps <id|Name> (Lücken einer Reihe bis zur größten gesicherten Kante, Format wie --ranges)
+                            --count [<id|Name>] (Zählreihe: primitive Ziegel mit größter Kante ≤ X bis zur vollständigen
+                            Grenze; ohne Reihe alle Ziegel der Datenbank)
+                            --backup <Datei.sqlite> (Datenbank im laufenden Betrieb sichern; Ziel darf nicht existieren)
       Add-ons allgemein:    --add-ons on|off  \(AddOnCatalog.helpLine(AddOnCatalog.general))
       Add-ons des Suchwegs: \(AddOnCatalog.helpLine(AddOnCatalog.path))
       Ausgabe:              --all  --help  --version  --capabilities (Fähigkeiten je Suchweg)
@@ -452,6 +461,91 @@ private func listSeries(_ options: CLIOptions) -> Int {
     }
 }
 
+/// Listet die Lücken einer Reihe (`--gaps`): Kopfzeile mit Anzahl und offenen Kanten, dann die
+/// Bereiche im Format von `--ranges`, z. B. für `--continue <Reihe> --ranges …`.
+private func listGaps(_ options: CLIOptions, series reference: String) -> Int {
+    do {
+        let url = try StoreLocation.resolve(path: options.storePath)
+        let store = try SQLiteStore(url: url)
+        guard let series = try store.series(reference) else {
+            writeError("Fehler: Reihe \(reference) nicht gefunden (--series listet die Reihen).\n")
+            return 2
+        }
+        let gaps = try store.gaps(series: series)
+        let upper = series.upperEdge.map { $0.formatted(.number) } ?? "–"
+        writeOutput("Datenbank: \(url.path)\nReihe: \(series.id) | \(series.name) | bis \(upper)"
+            + " | Lücken: \(gaps.count.formatted(.number)) (\(series.openEdges.formatted(.number)) Kanten offen)\n")
+        if !gaps.isEmpty {
+            writeOutput(RunProfile.EdgeRangeListFormat().format(gaps.map { .init(start: $0.lowerBound, end: $0.upperBound) }) + "\n")
+        }
+        return 0
+    } catch {
+        writeError("Fehler: \(error.localizedDescription)\n")
+        return 2
+    }
+}
+
+/// Gibt eine Zählreihe aus (`--count`): Kopfzeile mit vollständiger Grenze, dann je Stützstelle X
+/// die Anzahl primitiver Ziegel mit größter Kante `a ≤ X`; ohne Reihe über alle Ziegel der Ablage.
+private func listCounts(_ options: CLIOptions, target: CLIOptions.CountTarget) -> Int {
+    do {
+        let url = try StoreLocation.resolve(path: options.storePath)
+        let store = try SQLiteStore(url: url)
+        let counts: SQLiteStore.CountSeries
+        switch target {
+        case .all:
+            counts = try store.countAll()
+            let limit = counts.complete.map { $0.formatted(.number) } ?? "–"
+            writeOutput("Datenbank: \(url.path)\nAlle Ziegel (bricks) | vollständig bis \(limit) (größte vollständige Reihe ab 1)\n")
+            guard !counts.points.isEmpty else {
+                writeOutput("Keine Zählreihe: Keine Reihe ab 1 ist ab ihrer Untergrenze abgedeckt.\n")
+                return 0
+            }
+        case .series(let reference):
+            guard let series = try store.series(reference) else {
+                writeError("Fehler: Reihe \(reference) nicht gefunden (--series listet die Reihen).\n")
+                return 2
+            }
+            counts = try store.countSeries(series: series)
+            let limit = counts.complete.map { $0.formatted(.number) } ?? "–"
+            writeOutput("Datenbank: \(url.path)\nReihe: \(series.id) | \(series.name) | vollständig bis \(limit)\n")
+            if series.lowerEdge > 1 {
+                writeOutput("Hinweis: Untergrenze \(series.lowerEdge.formatted(.number)); gezählt werden nur Ziegel mit c ≥ \(series.lowerEdge.formatted(.number)).\n")
+            }
+            guard !counts.points.isEmpty else {
+                writeOutput("Keine Zählreihe: Die Reihe ist ab ihrer Untergrenze nicht abgedeckt.\n")
+                return 0
+            }
+        }
+        let width = counts.points.map { $0.edge.formatted(.number).count }.max() ?? 0
+        writeOutput("größte Kante ≤ X | Ziegel\n")
+        for point in counts.points {
+            let edge = point.edge.formatted(.number)
+            writeOutput(String(repeating: " ", count: width - edge.count) + edge + " | " + point.count.formatted(.number) + "\n")
+        }
+        return 0
+    } catch {
+        writeError("Fehler: \(error.localizedDescription)\n")
+        return 2
+    }
+}
+
+/// Sichert die Ablage in eine neue Datei (`--backup`) und nennt den gesicherten Bestand.
+private func backup(_ options: CLIOptions, to path: String) -> Int {
+    do {
+        let url = try StoreLocation.resolve(path: options.storePath)
+        let destination = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
+        try SQLiteStore(url: url).backup(to: destination)
+        let copy = try SQLiteStore(url: destination)
+        writeOutput("Datenbank: \(url.path)\nGesichert nach: \(destination.path) | Reihen: \(try copy.series().count.formatted(.number))"
+            + " | Läufe: \(try copy.runs().count.formatted(.number)) | Ziegel: \(try copy.brickCount().formatted(.number))\n")
+        return 0
+    } catch {
+        writeError("Fehler: \(error.localizedDescription)\n")
+        return 2
+    }
+}
+
 /// Zählt Prüfergebnisse und meldet Abweichungen sofort.
 private actor CheckTally {
     private(set) var matched = 0
@@ -540,14 +634,27 @@ private func runCheck(_ options: CLIOptions) async -> Int {
     }
     let interrupt = InterruptSignals { task.cancel() }
     defer { interrupt.stop() }
+    // Das Zeitbudget endet wie Ctrl-C; Pausen zählen nicht.
+    let budget = Task { () -> Bool in
+        guard let limit = options.profile.run.timeLimit,
+              await TimeBudget.wait(seconds: limit, control: signals.control) else { return false }
+        task.cancel()
+        return true
+    }
+    let result = await task.result
+    budget.cancel()
+    let budgetReached = await budget.value
     do {
-        let run = try await task.value
+        let run = try result.get()
         writeOutput("\(await tally.summary())\n")
         if let seconds = run?.seconds {
             writeOutput("Dauer: \(Duration.seconds(seconds).formatted(RunDurationFormat.style))\n")
         }
         if let run, let line = rangeTimesLine(run, store: check.store) { writeOutput(line + "\n") }
         return await tally.mismatched == 0 ? 0 : 1
+    } catch is CancellationError where budgetReached {
+        writeOutput("\nZeitbudget erreicht, Prüfung unvollständig; \(await tally.summary())\n")
+        return 3
     } catch is CancellationError {
         writeOutput("\nPrüfung abgebrochen; \(await tally.summary())\n")
         return 130
@@ -591,6 +698,9 @@ struct CLIController {
             return 2
         }
 
+        if let reference = parsed.gapsSeries { return listGaps(parsed, series: reference) }
+        if let target = parsed.count { return listCounts(parsed, target: target) }
+        if let backupPath = parsed.backupPath { return backup(parsed, to: backupPath) }
         if parsed.listSeries { return listSeries(parsed) }
         if parsed.checkSeries != nil { return await runCheck(parsed) }
         if let reference = parsed.continueSeries {
@@ -600,7 +710,7 @@ struct CLIController {
                     writeError("Fehler: Reihe \(reference) nicht gefunden (--series listet die Reihen).\n")
                     return 2
                 }
-                parsed = try parsed.continuing(series)
+                parsed = try parsed.continuing(series, profileName: store.latestSearchProfileName(series: series))
             } catch {
                 writeError("Fehler: \(error.localizedDescription)\n")
                 return 2
@@ -664,6 +774,13 @@ struct CLIController {
             return []
         }
         let interrupt = InterruptSignals { search.cancel() }
+        // Das Zeitbudget endet wie Ctrl-C; Pausen zählen nicht.
+        let budget = Task { () -> Bool in
+            guard let limit = options.profile.run.timeLimit,
+                  await TimeBudget.wait(seconds: limit, control: signals.control) else { return false }
+            search.cancel()
+            return true
+        }
         let timer = Task {
             guard options.profile.collectsProgress else { return }
             while !Task.isCancelled {
@@ -676,6 +793,8 @@ struct CLIController {
         defer { interrupt.stop() }
 
         let result = await search.result
+        budget.cancel()
+        let budgetReached = await budget.value
         timer.cancel()
         await timer.value
         if options.profile.collectsProgress { await progress.status() }
@@ -683,6 +802,9 @@ struct CLIController {
         case .success(let footer):
             await progress.finish(incomplete: false, footer: footer)
             return 0
+        case .failure(is CancellationError) where budgetReached:
+            await progress.finish(incomplete: true, reason: "Zeitbudget erreicht")
+            return 3
         case .failure(is CancellationError):
             await progress.finish(incomplete: true)
             return 130

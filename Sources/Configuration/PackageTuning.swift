@@ -14,6 +14,21 @@ enum PackageTuning {
         }
     }
 
+    /// Kerne, auf denen ein Lauf mit dieser Priorität rechnet: bei Hintergrund (`.background`)
+    /// nur die Effizienzkerne, sonst alle aktiven Kerne.
+    static func processors(for priority: EulerCore.Priority) -> Int {
+        let all = ProcessInfo.processInfo.activeProcessorCount
+        guard priority == .idle, sysctl("hw.nperflevels") == 2, let efficiency = sysctl("hw.perflevel1.logicalcpu"),
+              efficiency > 0 else { return all }
+        return min(efficiency, all)
+    }
+
+    private static func sysctl(_ name: String) -> Int? {
+        var value: Int32 = 0
+        var size = MemoryLayout<Int32>.size
+        return sysctlbyname(name, &value, &size, nil, 0) == 0 ? Int(value) : nil
+    }
+
     /// Obergrenze der Paketgröße: Brute Force abhängig von der höchsten gewählten Kante, sonst keine.
     static func limit(for configuration: EulerCore.Configuration) -> Int? {
         guard configuration.algorithm == .bruteForce else { return nil }

@@ -36,7 +36,7 @@ struct PriorityTests {
         #expect(seen.withLock { $0 } == Array(repeating: priority.taskPriority, count: 4))
     }
 
-    @Test("Bildschirmschoner liefert dieselben Ziegel wie Vordergrund")
+    @Test("Hintergrund liefert dieselben Ziegel wie Vordergrund")
     func sameBricks() async throws {
         func bricks(_ priority: EulerCore.Priority) async throws -> [Brick] {
             var result: [Brick] = []
@@ -46,4 +46,15 @@ struct PriorityTests {
         }
         #expect(try await bricks(.idle) == bricks(.foreground))
     }
+
+    @Test("Abstimmung bei Hintergrund nutzt nur die Effizienzkerne")
+    func idleTuning() throws {
+        let all = ProcessInfo.processInfo.activeProcessorCount
+        let idle = PackageTuning.processors(for: .idle)
+        #expect(PackageTuning.processors(for: .foreground) == all && PackageTuning.processors(for: .alongside) == all)
+        #expect((1...all).contains(idle))
+        let tuned = try CLIOptions.parse(["--ranges", "1-5000000", "--tune", "--priority", "idle"])
+        #expect(tuned.configuration.workers == idle)
+    }
 }
+

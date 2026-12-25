@@ -1,5 +1,6 @@
 flowchart TD
-    App["EulerZiegelApp<br/>@State ScanViewModel und StoreViewModel, Menübefehle"]
+    App["EulerZiegelApp<br/>WindowGroup, Menübefehle, AppDelegate"]
+    Window["AppWindow (je Fenster)<br/>@State ScanViewModel und StoreViewModel"]
     Nav["AppNavigationView<br/>NavigationSplitView mit Seitenleiste"]
     Sidebar{"SidebarItem"}
 
@@ -24,7 +25,7 @@ flowchart TD
     StoreVM["StoreViewModel<br/>geöffnete Datenbank, Reihen, Läufe"]
     Activity["CoreActivityView<br/>Drehzahlmesser, Pakete, Balkenschalter"]
 
-    App --> Nav --> Sidebar
+    App --> Window --> Nav --> Sidebar
     Sidebar -->|".pane(mode, pane)"| ScanView
     Sidebar -->|".store(destination)"| Store
     ScanView --> ProfilePane & CorePane & BricksPane
@@ -33,11 +34,13 @@ flowchart TD
     ProfilePane -.->|Prüfung| CheckVM
     StoreVM -.->|startet Prüfung| CheckVM
     Store -.-> StoreVM
-    ScanVM -.->|Storage und Configuration| Core["EulerZiegelCore"]
+    Series -.->|"Fortsetzen…: Grundprofil der Reihe"| ScanVM
+    Runs -.->|"Fortsetzen…: Einstellungen des Laufs"| ScanVM
+    ScanVM -.->|"Storage (Reservierung je Datei und Reihe) und Configuration"| Core["EulerZiegelCore"]
     CheckVM -.-> Core
 
     %% Rollen (Stil in mermaid.css, Legende erzeugt rendern.sh)
-    class App,Nav,ScanView,ProfilePane,CorePane,BricksPane,Series,Runs,Bricks,Stats ui
+    class App,Window,Nav,ScanView,ProfilePane,CorePane,BricksPane,Series,Runs,Bricks,Stats ui
     class ScanVM,CheckVM,StoreVM control
     class Activity observation
     class Core api

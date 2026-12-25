@@ -102,6 +102,48 @@ func progressSetting() throws {
     #expect(throws: ProfileError.self) { try CLIOptions.parse(["--cancellation", "invalid"]) }
 }
 
+@Test("Zeitbudget: Textform, Profilfeld nur wenn gesetzt, CLI auch mit Profil")
+func timeLimitSetting() throws {
+    let format = TimeBudget.Format()
+    for (text, seconds) in [("90m", 5_400), ("1h30m", 5_400), ("8h", 28_800), ("45s", 45), ("120", 120), (" 2h 5s ", 7_205)] {
+        #expect(try format.parseStrategy.parse(text) == seconds)
+    }
+    #expect(format.format(5_400) == "1h30m" && format.format(28_800) == "8h" && format.format(61) == "1m1s")
+    for text in ["", "0", "0m", "abc", "5x", "1h1h", "m", "90m1"] {
+        #expect(throws: ProfileError.self) { try format.parseStrategy.parse(text) }
+    }
+
+    var profile = RunProfile()
+    #expect(!String(decoding: try RunProfileStore.encode(profile), as: UTF8.self).contains("timeLimit"))
+    profile.run.timeLimit = 5_400
+    #expect(try RunProfileStore.decode(RunProfileStore.encode(profile)).run.timeLimit == 5_400)
+    profile.run.timeLimit = 0
+    #expect(throws: ProfileError.self) { try profile.configuration() }
+
+    #expect(try CLIOptions.parse(["--time-limit", "90m"]).profile.run.timeLimit == 5_400)
+    #expect(try CLIOptions.parse([]).profile.run.timeLimit == nil)
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+    defer { try? FileManager.default.removeItem(at: url) }
+    try RunProfileStore.save(RunProfile(), to: url)
+    #expect(try CLIOptions.parse(["--profile", url.path, "--time-limit", "8h"]).profile.run.timeLimit == 28_800)
+    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--time-limit", "1x"]) }
+    #expect(try CLIOptions.parse(["--time-limit", "1h", "--check", "1"]).profile.run.timeLimit == 3_600)
+    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--time-limit", "1h", "--series"]) }
+}
+
+@Test("--name setzt den Profilnamen, auch mit --profile")
+func nameOverride() throws {
+    #expect(try CLIOptions.parse([]).profile.name == "Standard")
+    #expect(try CLIOptions.parse(["--name", "Nachtlauf"]).profile.name == "Nachtlauf")
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+    defer { try? FileManager.default.removeItem(at: url) }
+    try RunProfileStore.save(RunProfile(name: "Datei"), to: url)
+    #expect(try CLIOptions.parse(["--profile", url.path]).profile.name == "Datei")
+    #expect(try CLIOptions.parse(["--profile", url.path, "--name", "Nachtlauf"]).profile.name == "Nachtlauf")
+    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--name", " "]) }
+    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--name", "a", "--name", "b"]) }
+}
+
 @Test("Unbekannte Felder werden in jedem Block abgelehnt, auch aus früheren Formaten")
 func unknownFields() throws {
     let flat = #"{"name":"Alt","start":1,"end":100,"algorithm":"euclid","mode":"side-pairs"}"#
@@ -259,10 +301,31 @@ struct ProfileTests {
         ["--ranges", "abc"],
         ["--start", "1"],
         ["--end", "100"],
-        ["--unknown", "123"]
+        ["--unknown", "123"],
+        ["--backup"],
+        ["--backup", "a.sqlite", "--backup", "b.sqlite"],
+        ["--backup", "a.sqlite", "--series"],
+        ["--backup", "a.sqlite", "--check", "1"],
+        ["--gaps"],
+        ["--gaps", "1", "--series"],
+        ["--gaps", "1", "--continue", "1"],
+        ["--gaps", "1", "--backup", "a.sqlite"],
+        ["--count", "1", "--count", "2"],
+        ["--count", "1", "--gaps", "1"],
+        ["--count", "1", "--check", "1"],
+        ["--count", "1", "--time-limit", "1h"]
     ])
     func invalidArguments(arguments: [String]) {
         #expect(throws: ProfileError.self) { try CLIOptions.parse(arguments) }
+    }
+
+    @Test("--count wählt die Zählreihe einer Reihe und nutzt die Datenbank")
+    func countArgument() throws {
+        let options = try CLIOptions.parse(["--count", "3", "--store", "/tmp/x.sqlite"])
+        #expect(options.count == .series("3") && options.usesStore && options.storePath == "/tmp/x.sqlite")
+        #expect(try CLIOptions.parse(["--count"]).count == .all)
+        #expect(try CLIOptions.parse(["--count", "--store", "/tmp/x.sqlite"]).count == .all)
+        #expect(try CLIOptions.parse([]).count == nil)
     }
 
     @Test("Fehlende Datei wird als Fehler gemeldet")
@@ -556,6 +619,13 @@ func continueSeries() async throws {
     #expect(gaps.configuration.priority == .idle)
     #expect(try StoredSearch(url: url, configuration: gaps.configuration).remaining == nil)
 
+    // Profilname: ohne --name der des jüngsten Suchlaufs der Reihe, mit --name der angegebene.
+    let store = try SQLiteStore(url: url)
+    let latest = try store.latestSearchProfileName(series: series)
+    #expect(latest == "Reihe")
+    #expect(try CLIOptions.parse(["--continue", "1"]).continuing(series, profileName: latest).profile.name == "Reihe")
+    #expect(try CLIOptions.parse(["--continue", "1", "--name", "Neu"]).continuing(series, profileName: latest).profile.name == "Neu")
+
     // Mit --ranges und --tune: dieselbe Reihe, neue Bereiche; --workers hat Vorrang.
     let extended = try CLIOptions.parse(["--continue", "1", "--store", url.path, "--ranges", "400-2000", "--tune",
                                          "--workers", "3"], processors: 10).continuing(series, processors: 10)
@@ -579,4 +649,28 @@ func remainingEstimate() {
     #expect(RunDurationFormat.estimate(seconds: 65.4, locale: german) == "1min 5s")
     #expect(RunDurationFormat.estimate(seconds: 3 * 86_400 + 5 * 3_600 + 59, locale: german) == "3d 5h")
     #expect(RunDurationFormat.estimate(seconds: 5 * 3_600 + 12 * 60 + 40, locale: german) == "5h 13min")
+}
+
+@Test("Grundprofil einer Reihe übernehmen; unbekannte oder anders benannte Reihen lassen das Profil unverändert")
+func continueSeriesProfile() throws {
+    let base = try EulerCore.Configuration(from: 50, to: 2_000, algorithm: .bruteForce, mode: .direct,
+                                           options: ["parity": "on"])
+    let contract = base.contract
+    var profile = RunProfile()
+    try profile.continueSeries(path: contract.path, options: contract.options, minEdge: 50, series: contract.series,
+                               ranges: [.init(start: 50, end: 2_000)])
+    #expect(profile.search.algorithm == .bruteForce && profile.search.mode == .direct && profile.search.minEdge == 50)
+    #expect(try profile.configuration().contract.series == contract.series)
+
+    let before = profile
+    #expect(throws: ProfileError.self) {
+        try profile.continueSeries(path: "unbekannt/weg", options: [:], minEdge: 1, series: "unbekannt/weg ab 1")
+    }
+    // Reihe aus der Zeit vor der Achse `lowerBound`: der heutige Core nennt sie anders.
+    #expect(throws: ProfileError.self) {
+        try profile.continueSeries(path: "brute-force/direct", options: ["parity": "off", "residues": "off"], minEdge: 1,
+                                   series: "brute-force/direct parity=off,residues=off ab 1",
+                                   ranges: [.init(start: 1, end: 100)])
+    }
+    #expect(profile == before)
 }
