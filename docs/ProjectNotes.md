@@ -122,6 +122,10 @@ nicht ausgearbeitet und ändern keinen laufenden Meilenstein. Beim Abschluss
 eines Meilensteins entscheidet [VI] je Idee: Meilenstein, Backlog, Entwurf
 oder verwerfen.
 
+- 26.12.2026 [CA] Vollständigkeitskarte (Vorschlag A): in der Datenbank-Ansicht je Reihe ein Balken über der größten Kante `a`, eingefärbt nach fehlend, gesichert und bestätigt; zeigt Lücken bis X, sichtbare Vorstufe zum Qualitätssiegel, reine GUI ohne Schemaänderung.
+- 26.12.2026 [CA] Zählreihen maschinenlesbar (Vorschlag B): `--stats` wahlweise als CSV oder JSON, damit Zählkurven und Vermutungen auch außerhalb der App (Numbers, Python) prüfbar sind; zahlt auf „Zählreihen“ ein.
+- 26.12.2026 [CA] Laufzeitwächter (Vorschlag C): fester Benchmark je Suchweg in `EulerZiegelPerformanceTests` mit Toleranz gegen einen gespeicherten Richtwert, meldet Rückschritte bei Core-Änderungen; nur mitnehmen, wenn am Core gearbeitet wird.
+
 ## Zurückgestellt
 
 - Kalibrierung, Zielzeit je Paket, Paketgrößen-Vorschlag und Pakete gleicher Arbeit
