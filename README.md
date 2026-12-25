@@ -79,7 +79,7 @@ eulerziegel --help                # alle Optionen
 | `--ranges` | Bereichsauswahl der größten Kante `a`, Standard `1-100`. Aufsteigend, ohne Überlappung. `500` steht für `500-500`. |
 | `--min-edge` | Kleinste Kante `c`, Standard 1. Ein Wert `L` über 1 bildet eine eigene Reihe. Wegen `c ≥ √(2a+1)` betrifft er nur `a ≤ (L²−1)/2`. |
 | `--workers`, `--range-size` | Workerzahl und Paketgröße, positive ganze Zahlen. Standard 1 und 100.000. |
-| `--priority` | Task-Priorität `foreground` (Vordergrund, Standard), `alongside` (Nebenher, lässt etwa einem Xcode-Build Vorrang) oder `idle` (Bildschirmschoner, rechnet nur bei freiem Rechner, deutlich langsamer). Gilt auch zusammen mit `--profile`. |
+| `--priority` | Task-Priorität `foreground` (Vordergrund, Standard), `alongside` (Nebenher, lässt etwa einem Xcode-Build Vorrang) oder `idle` (Hintergrund, rechnet nur auf den Effizienzkernen und nur bei freiem Rechner, deutlich langsamer). Gilt auch zusammen mit `--profile`. |
 | `--time-limit` | Zeitbudget der aktiven Laufzeit eines Suchlaufs, z. B. `90m`, `8h`, `1h30m` oder Sekunden ohne Einheit. Danach endet der Lauf wie mit Ctrl-C, bestätigte Pausen zählen nicht. Gilt auch zusammen mit `--profile`. |
 | `--tune` | Schlägt Workerzahl und Paketgröße aus Bereichen und Prozessorkernen vor. Ausdrückliche Werte haben Vorrang. Mit `--check` nur zusammen mit `--ranges`. |
 | `--profile` | JSON-Profil laden ([Profilformat](docs/Profilformat.md)). Weitere Optionen überschreiben es für diesen Lauf. |
@@ -195,7 +195,7 @@ unterstützte Add-ons sind gesperrt oder als „wirkungslos“ markiert.
 Abschnitt „Grundprofil (Reihe)“. „Automatisch abstimmen“ setzt
 Workerzahl und Paketgröße selbst.
 „Priorität“ wählt „Vordergrund“ (volle Leistung), „Nebenher“ (lässt etwa einem Xcode-Build
-Vorrang) oder „Bildschirmschoner“ (rechnet nur bei freiem Rechner, deutlich langsamer); sie gilt
+Vorrang) oder „Hintergrund“ (rechnet nur auf den Effizienzkernen und nur bei freiem Rechner, deutlich langsamer); sie gilt
 für Scan und Prüfung. „Zeitbudget“ (nur Scan, z. B. `90m` oder `8h`, leer ohne Budget) beendet
 den Scan nach dieser aktiven Laufzeit wie „Stop“ und meldet „Zeitbudget erreicht“.
 Zahlenfelder lesen und zeigen das regionale Zahlenformat.

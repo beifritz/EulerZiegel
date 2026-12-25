@@ -116,7 +116,7 @@ struct RunProfile: Codable, Equatable, Sendable {
         var ranges: [EdgeRange] = [EdgeRange(start: 1, end: 1_000)]
         var workers = EulerCore.Configuration.defaultWorkers
         var rangeSize = EulerCore.Configuration.defaultRangeSize
-        /// Task-Priorität: Vordergrund (Standard), Nebenher oder Bildschirmschoner.
+        /// Task-Priorität: Vordergrund (Standard), Nebenher oder Hintergrund.
         var priority: EulerCore.Priority = .foreground
         /// Zeitbudget in Sekunden aktiver Laufzeit; nil ohne Budget. Ändert den Suchvertrag nicht.
         var timeLimit: Int?

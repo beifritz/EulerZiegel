@@ -28,7 +28,7 @@ Beide Angaben zugleich sind ein Fehler.
 Eine fehlende `note` ist leer; sie lässt sich in der GUI mehrzeilig bearbeiten.
 Fehlende `options` bzw. Achsen erhalten ihren Standard, fehlende `workers` und `rangeSize` 1 und 100.000.
 Das optionale `run.priority` wählt die Task-Priorität: `foreground` (Vordergrund, Standard),
-`alongside` (Nebenher) oder `idle` (Bildschirmschoner). Es wird nur geschrieben, wenn es vom
+`alongside` (Nebenher) oder `idle` (Hintergrund). Es wird nur geschrieben, wenn es vom
 Standard abweicht, und ändert den Suchvertrag nicht.
 Das optionale `run.timeLimit` (Sekunden, positiv) ist das Zeitbudget der aktiven Laufzeit eines
 Suchlaufs; danach endet er wie mit Stop und lässt sich fortsetzen. Es wird nur geschrieben, wenn

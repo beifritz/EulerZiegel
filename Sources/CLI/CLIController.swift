@@ -186,7 +186,7 @@ private let usage = """
                             --tune (Worker und Paketgröße aus Bereichen und Prozessorkernen vorschlagen;
                             ausdrücklich angegebene Werte haben Vorrang)
                             --priority \(EulerCore.Priority.allCases.map(\.rawValue).joined(separator: "|")) (Vordergrund, Nebenher,
-                            Bildschirmschoner; Standard foreground; auch mit --profile)
+                            Hintergrund; Standard foreground; auch mit --profile)
                             --time-limit <Dauer> (aktive Laufzeit, z. B. 90m, 8h, 1h30m; danach wie Ctrl-C,
                             Gesichertes bleibt, Exit-Code 3; auch mit --profile)
       Datenbank:            --store [<Datei.sqlite>] (primitive Ziegel ablegen, nur fehlende Bereiche rechnen;

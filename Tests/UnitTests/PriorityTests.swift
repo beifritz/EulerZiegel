@@ -36,7 +36,7 @@ struct PriorityTests {
         #expect(seen.withLock { $0 } == Array(repeating: priority.taskPriority, count: 4))
     }
 
-    @Test("Bildschirmschoner liefert dieselben Ziegel wie Vordergrund")
+    @Test("Hintergrund liefert dieselben Ziegel wie Vordergrund")
     func sameBricks() async throws {
         func bricks(_ priority: EulerCore.Priority) async throws -> [Brick] {
             var result: [Brick] = []
