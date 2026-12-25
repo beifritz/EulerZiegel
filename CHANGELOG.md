@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] CLI-Schemes: Die Aktion „Profile“ löst `$(PROJECT_DIR)` jetzt auf (`MacroExpansion` auf das CLI-Target); vorher fand Instruments das Profil nicht.
 - [VI] Neues Profil `Profiles/CLI-Release/Profiling.json` für Instruments (Euklid SidePairs bis 100 Mio., 4 Worker, 20 Pakete, Signposts an, etwa 17 s); Startargument der Aktion „Profile“ in beiden CLI-Schemes.
 - [VI] CLI-Schemes auf das Minimum bereinigt: `EulerZiegelCLI` (Debug) startet mit `Profiles/CLI-Debug/Golden.json`, `EulerZiegelCLI (Release)` ohne Argumente; beide behalten `EULERZIEGEL_STORE` für die Dev-Datenbank. Profiling-Argumente entfernt. Alle versionierten Profile bleiben, weil Doku oder Tests sie nennen.
 - [VI] Profile: lokale Spielprofile aus `Profiles/Misc/` liegen jetzt im ignorierten `misc/Profiles/`; die CLI-Schemes verweisen dorthin. `100mil-Release.json` liegt unter `Profiles/CLI-Release/`, weil das Experiment EuclidFortschritt es nutzt. Die bereinigte Historie entfernt auch `Profiles/Misc/`.
