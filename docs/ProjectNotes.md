@@ -16,7 +16,19 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 
 ## Meilensteine
 
-Derzeit ist kein Meilenstein eingeplant.
+### M12 Zählreihen primitiver Ziegel [VI] – App 0.36.0
+
+**Ziel:** Für jede Reihe die exakten Zählwerte N(X) primitiver Ziegel mit größter Kante
+`a ≤ X` ablesen, in CLI und GUI, nur so weit die Reihe lückenlos abgedeckt ist.
+
+**Vorgehen:**
+1. Storage: `SQLiteStore.countSeries(series:)` mit vollständiger Grenze und Stützstellen
+   1·, 2·, 5·10^k [CA] sowie der Grenze selbst.
+2. CLI: `--count <Reihe>` nach dem Muster von `--gaps`.
+3. GUI: Abschnitt „Zählreihe“ in „Statistik“ mit Reihenwahl.
+
+**Prüfung:** N(239) = 0 und N(240) = 1; der Wert an der Grenze gleicht der Ziegelzahl der
+Reihe; Reihen verschiedener Suchwege ab 1 liefern gleiche Werte; CLI und GUI zeigen dasselbe.
 
 ## Backlog
 
@@ -49,7 +61,6 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
 - Eine unabhängig geprüfte Testreferenz aufbauen.
 - Ablage primitiver Tripel und Ableitung skalierter Ziegel untersuchen.
   `bricks` bleibt primitiven Ziegeln vorbehalten.
-- Die Ablage sichern können, etwa über die Online-Sicherung von SQLite. [CA]
 
 ### GUI
 
@@ -87,8 +98,7 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
   Schemaänderung nur je Bereich ableitbar (`ranges.seconds`; der Bereich eines Funds folgt aus `a`).
   Darstellung über der Kante `a`, die Rechenzeit eines Pakets linear auf `a` verteilt;
   so stört der gesammelte Fundzeitpunkt von SidePairs nicht.
-- Zählreihen primitiver Ziegel bis zur größten Kante X aufbauen; daraus
-  Formvergleiche, Zählkurven und überprüfbare Vermutungen entwickeln.
+- Aus den Zählreihen (M12) Formvergleiche, Zählkurven und überprüfbare Vermutungen entwickeln.
 - [Entwurf „Blumenstrauß“](Entwuerfe/Blumenstrauss.md) zu Richtungen der
   drei Flächenpaare und ihrer Beziehung zur Ziegelform untersuchen. [VI]
 

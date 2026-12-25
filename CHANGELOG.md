@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Meilenstein M12 „Zählreihen primitiver Ziegel“ eingeplant; Glossar-Vorschlag „Zählreihe“ [CA]; erledigte Backlog-Zeile „Ablage sichern“ gestrichen (seit M8 umgesetzt).
 - [VI] Festlegungen zum Entwurf „Profil als Ausgangspunkt“ bestätigt: Laufart über die Seitenleiste, Herkunftszeile, Befehle füllen nur das Profil, „Wiederholen…“ mit Add-ons aus den Laufdaten, ohne Datenbank und Abstimmung, Notiz und Zeitbudget leer, beide neuen Laufaktionen nur für Suchläufe.
 - [VI] Backlog-Zeile „Benachbarte Bereiche in SQL verlängern“ gestrichen: `insertJoined` erfüllt sie, der Puffer vereinigt bewusst zusätzlich.
 - [VI] Festlegungen [CA] und Handprüfungen aus M7–M10 bestätigt, darunter Glossar (Lücke, Bereichsreservierung, Sicherung, Zeitbudget), Exitcode 3 beim Zeitbudget, Schließen eines Fensters ohne Nachfrage und 20 angezeigte Lücken; Liste „Offen für [VI]“ geleert. Die prozesslokale Bereichsreservierung steht als „Später andocken“ im Backlog unter Storage.
