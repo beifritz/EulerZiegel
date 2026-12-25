@@ -4,7 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
-- [VI] GUI: „Details“ und „Laufeinstellungen“ der Laufanzeige stehen nebeneinander, wenn die Breite reicht; die geringere Höhe soll das Zucken durch ein- und ausblendende Scrollleisten vermeiden.
+- [VI] GUI: „Details“ und „Laufeinstellungen“ der Laufanzeige sind aufklappbare Karten wie im Profil und stehen nebeneinander, wenn die Breite reicht; die geringere Höhe soll das Zucken durch ein- und ausblendende Scrollleisten vermeiden.
 - [VI] GUI: Die Prüfung hält während des Laufs die zuletzt gelesene Momentaufnahme; bei belegtem Arbeitsstand fielen Laufzeitanalyse und Phasen unter „Details“ sonst kurz weg (Zucken bei kleinen Paketen).
 - [VI] GUI: Die Datenbankansichten lesen den Bestand alle 5 s still neu (nur bei aktiver App, nicht während eines eigenen Laufs, ohne Ladeanzeige) und haben einen Knopf „Neu laden“ neben dem Titel; der bisherige Knopf in „Statistik“ entfällt. „Ziegel“ liest nur bei geändertem Bestand neu und behält die Sortierung.
 - [VI] Zeitbudget auch für Prüfläufe: Feld „Zeitbudget“ im Prüfformular (eigenes Budget je Laufart) und `--check … --time-limit` in der CLI, Exitcode 3 wie beim Suchlauf.

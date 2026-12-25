@@ -101,7 +101,7 @@ struct CoreActivityView: View {
             // Nebeneinander, wenn die Breite reicht: Das spart Höhe, sodass aufgeklappte Details
             // seltener eine Scrollleiste ein- und ausblenden.
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .top, spacing: 24) { disclosures(analysis) }
+                HStack(alignment: .top, spacing: 12) { disclosures(analysis) }
                 VStack(alignment: .leading, spacing: 8) { disclosures(analysis) }
             }
         }
@@ -113,16 +113,16 @@ struct CoreActivityView: View {
         }
     }
 
-    /// Aufklappbare Blöcke „Details“ und „Laufeinstellungen“.
+    /// Aufklappbare Karten „Details“ und „Laufeinstellungen“ im Stil der Profilkarten.
     @ViewBuilder
     private func disclosures(_ analysis: RunAnalysis?) -> some View {
-        DisclosureGroup("Details", isExpanded: $detailsExpanded) {
+        ActivityCard(title: "Details", isExpanded: $detailsExpanded) {
             details(analysis)
         }
         .fixedSize(horizontal: true, vertical: false)
         if let settings {
             // Lange Zeilen brechen um; die Wunschbreite entscheidet, ob beide nebeneinander passen.
-            DisclosureGroup("Laufeinstellungen", isExpanded: $settingsExpanded) {
+            ActivityCard(title: "Laufeinstellungen", isExpanded: $settingsExpanded) {
                 RunSettingsSummary(settings: settings)
             }
             .frame(minWidth: 240, idealWidth: 320, maxWidth: .infinity, alignment: .leading)
@@ -297,6 +297,38 @@ struct CoreActivityView: View {
             .symbolEffect(.rotate, isActive: running && !paused && !reduceMotion)
             .foregroundStyle(done || running ? Color.accentColor : .secondary)
             .accessibilityLabel(done ? Text("Fertig") : running ? (paused ? Text("Pausiert") : Text("Läuft")) : Text("Nicht abgeschlossen"))
+    }
+}
+
+/// Karte wie im Profil (`GroupBox`), deren Inhalt sich über die Überschrift auf- und zuklappen lässt.
+private struct ActivityCard<Content: View>: View {
+    let title: LocalizedStringKey
+    @Binding var isExpanded: Bool
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        GroupBox {
+            if isExpanded {
+                content()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(6)
+            }
+        } label: {
+            Button {
+                isExpanded.toggle()
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "chevron.right")
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Text(title)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(isExpanded ? Text("Aufgeklappt") : Text("Zugeklappt"))
+        }
     }
 }
 
