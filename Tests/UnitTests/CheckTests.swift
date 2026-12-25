@@ -222,6 +222,22 @@ struct StoredCheckTests {
         #expect(try storedChecks(url, series: series).count == 25)
     }
 
+    @Test("Vollständigkeitskarte zeigt Lücken und ungeprüfte Bereiche bis zur größten Kante")
+    func coverageMap() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        _ = try await storeEuclid(url, to: 300)
+        try manipulate(url, "INSERT INTO ranges (series_id, start_edge, end_edge, run_id, seconds) SELECT series_id, 401, 500, run_id, NULL FROM ranges LIMIT 1")
+        let store = try SQLiteStore(url: url)
+        let series = try #require(try store.series().first)
+        let map = try store.coverageMap(series: series)
+        #expect(map == [.init(edges: 1...300, state: .unchecked), .init(edges: 301...400, state: .gap),
+                        .init(edges: 401...500, state: .unchecked)])
+        // Die Karte deckt dieselben Kanten ab wie Tabelle und Lückenliste.
+        #expect(map.filter { $0.state == .gap }.map(\.edges) == (try store.gaps(series: series)))
+        #expect(map.filter { $0.state != .gap }.reduce(0) { $0 + $1.edges.count } == series.edges)
+    }
+
     @Test("Jüngste Prüfung je Prüfer entscheidet, Abweichungen bleiben sichtbar")
     func latestCheck() async throws {
         let url = temporaryStoreURL()
@@ -232,6 +248,7 @@ struct StoredCheckTests {
         let gauss = try EulerCore.Configuration(from: 1, to: 300, algorithm: .gaussian, rangeSize: 100)
         _ = try await check(url, name, euclid)
         #expect(try store.series().first?.selfCheckedEdges == 300)
+        #expect(try store.coverageMap(series: #require(store.series().first)) == [.init(edges: 1...300, state: .selfChecked)])
         _ = try await check(url, name, gauss)
         #expect(try store.series().first?.independentEdges == 300)
         try manipulate(url, "DELETE FROM findings WHERE a = 240")
@@ -239,6 +256,8 @@ struct StoredCheckTests {
         try await repeatPlan.run(profileName: "Wiederholung", addOns: .init()) { _ in }
         let row = try #require(try store.series().first)
         #expect(row.checkedEdges == 200 && row.mismatchedEdges == 100)
+        #expect(try store.coverageMap(series: row) == [.init(edges: 1...200, state: .independent),
+                                                       .init(edges: 201...300, state: .mismatched)])
         #expect(row.uncheckedEdges == 0 && row.checkCount == 9)
         #expect(row.checksPerEdge == 3...3)
         #expect(try store.uncheckedRanges(series: name, checker: gauss.contract) == [201...300])

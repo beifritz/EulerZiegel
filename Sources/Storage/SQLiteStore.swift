@@ -699,23 +699,20 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             let coverage = try ranges(seriesID: row.id).map(\.edges)
             let gaps = Self.gaps(in: coverage, from: row.lowerEdge).count
             let own = CheckGroup(path: row.path, options: row.options)
-            // Kanten je Rang: 1 nur selbst bestanden, 2 unabhängig bestanden, 3 abweichend.
-            var edges = [0, 0, 0, 0]
+            // Kanten je Prüfstand.
+            var edges = [CoverageState: Int]()
             var least = Int.max
             var most = 0
             try Self.sweep(coverage: coverage, checks: checkRows(seriesID: row.id)) { segment, active in
                 guard !active.isEmpty else { return }
                 least = min(least, active.count)
                 most = max(most, active.count)
-                var latest: [CheckGroup: Bool] = [:]
-                for check in active { latest[check.group] = check.matched }
-                let rank = latest.map { group, matched in !matched ? 3 : group == own ? 1 : 2 }.max() ?? 0
-                edges[rank] += segment.count
+                edges[Self.state(of: active, own: own), default: 0] += segment.count
             }
             return Series(id: row.id, name: row.name, path: row.path, options: Self.options(row.options),
                           lowerEdge: row.lowerEdge, ranges: coverage.count, edges: coverage.reduce(0) { $0 + $1.count }, gaps: gaps,
-                          upperEdge: row.upperEdge, bricks: row.bricks, selfCheckedEdges: edges[1],
-                          independentEdges: edges[2], mismatchedEdges: edges[3], checkCount: row.checkCount,
+                          upperEdge: row.upperEdge, bricks: row.bricks, selfCheckedEdges: edges[.selfChecked] ?? 0,
+                          independentEdges: edges[.independent] ?? 0, mismatchedEdges: edges[.mismatched] ?? 0, checkCount: row.checkCount,
                           leastChecks: most == 0 ? 0 : least, mostChecks: most)
         }
     }
@@ -823,6 +820,64 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             next = range.upperBound + 1
         }
         return gaps
+    }
+
+    /// Prüfstand eines Stücks der Vollständigkeitskarte, aufsteigend nach Gewicht.
+    enum CoverageState: Int, CaseIterable, Sendable {
+        /// Nicht abgedeckt zwischen Untergrenze und größter gesicherter Kante.
+        case gap
+        /// Abgedeckt, ohne Prüfung.
+        case unchecked
+        /// Nur vom eigenen Prüfverfahren bestanden.
+        case selfChecked
+        /// Von einem anderen Prüfverfahren bestanden.
+        case independent
+        /// Mindestens ein Prüfverfahren meldet zuletzt eine Abweichung.
+        case mismatched
+    }
+
+    /// Zusammenhängender Bereich größter Kanten mit gleichem Prüfstand.
+    struct CoverageSegment: Equatable, Sendable {
+        let edges: ClosedRange<Edge>
+        let state: CoverageState
+    }
+
+    /// Vollständigkeitskarte einer Reihe: Lücken, ungeprüfte und geprüfte Bereiche von der
+    /// Untergrenze bis zur größten gesicherten Kante, mit denselben Regeln wie der Prüfstand in
+    /// `series()` (jüngste Prüfung je Prüfverfahren; abweichend vor unabhängig vor nur selbst).
+    /// - Parameter series: Reihe aus `series()`.
+    /// - Returns: Lückenlose, aufsteigende Stücke; benachbarte Stücke gleichen Stands zusammengefasst.
+    /// - Throws: Lesefehler.
+    func coverageMap(series: Series) throws -> [CoverageSegment] {
+        let coverage = try ranges(seriesID: series.id).map(\.edges)
+        let own = CheckGroup(path: series.path, options: try text("SELECT options FROM series WHERE id = ?", [.int(series.id)]) ?? "")
+        var segments = Self.gaps(in: coverage, from: series.lowerEdge).map { CoverageSegment(edges: $0, state: .gap) }
+        try Self.sweep(coverage: coverage, checks: checkRows(seriesID: series.id)) { segment, active in
+            segments.append(CoverageSegment(edges: segment, state: active.isEmpty ? .unchecked : Self.state(of: active, own: own)))
+        }
+        segments.sort { $0.edges.lowerBound < $1.edges.lowerBound }
+        var merged: [CoverageSegment] = []
+        for segment in segments {
+            if let last = merged.last, last.state == segment.state, last.edges.upperBound + 1 == segment.edges.lowerBound {
+                merged[merged.count - 1] = CoverageSegment(edges: last.edges.lowerBound...segment.edges.upperBound, state: last.state)
+            } else {
+                merged.append(segment)
+            }
+        }
+        return merged
+    }
+
+    /// Prüfstand eines Stücks mit mindestens einer Prüfung: je Prüfverfahren zählt die jüngste.
+    /// - Parameters:
+    ///   - active: Prüfungen über dem Stück, älteste zuerst.
+    ///   - own: Prüfverfahren der Reihe selbst.
+    private static func state(of active: [CheckRow], own: CheckGroup) -> CoverageState {
+        var latest: [CheckGroup: Bool] = [:]
+        for check in active { latest[check.group] = check.matched }
+        let states = latest.map { group, matched -> CoverageState in
+            !matched ? .mismatched : group == own ? .selfChecked : .independent
+        }
+        return states.max { $0.rawValue < $1.rawValue } ?? .unchecked
     }
 
     /// Prüfverfahren eines Prüfergebnisses: Suchweg und Optionstext des Prüflaufs.

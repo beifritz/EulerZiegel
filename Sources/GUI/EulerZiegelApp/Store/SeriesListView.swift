@@ -5,8 +5,8 @@ import EulerZiegelCore
 /// Zeigt die Abdeckung und den Prüfstand der Reihen einer gewählten SQLite-Ablage.
 ///
 /// „Prüfen…“ wechselt zur gewählten Reihe im Prüfmodus, „Fortsetzen…“ übernimmt ihr
-/// Grundprofil in den Scan. Der Start erfolgt dort. Unter der Tabelle stehen die Lücken
-/// der gewählten Reihe.
+/// Grundprofil in den Scan. Der Start erfolgt dort. Unter der Tabelle stehen die
+/// Vollständigkeitskarte und die Lücken der gewählten Reihe.
 struct SeriesListView: View {
     let viewModel: StoreViewModel
     let scan: ScanViewModel
@@ -53,6 +53,9 @@ struct SeriesListView: View {
                     .contextMenu(forSelectionType: SQLiteStore.Series.ID.self) { ids in
                         continueButton(ids.count == 1 ? ids.first : nil)
                         checkButton(ids.count == 1 ? ids.first : nil)
+                    }
+                    if let series = viewModel.series.first(where: { $0.id == selection }) {
+                        CoverageMapView(viewModel: viewModel, series: series)
                     }
                     HStack(alignment: .top) {
                         if let series = viewModel.series.first(where: { $0.id == selection }) {

@@ -26,9 +26,7 @@ Für das Qualitätssiegel liegt ein entschiedener Entwurf vor. Core bleibt unver
 1. ~~GUI: Filterstatistik grafisch darstellen.~~ Erledigt, Karte „Filterstatistik“ im Cockpit. [VI]
 1b. ~~GUI: Zähler ins Verhältnis zu allen Würfeln a > b > c der gelieferten Bereiche setzen.~~
    Erledigt, Zeile „Würfel im Bereich“ und Spalte rechts. [VI]
-2. GUI: Vollständigkeitskarte [CA]: in der Datenbank-Ansicht je Reihe ein Balken über der
-   größten Kante `a`, eingefärbt nach fehlend, gesichert und bestätigt; zeigt Lücken bis X,
-   ohne Schemaänderung.
+2. ~~GUI: Vollständigkeitskarte [CA].~~ Erledigt unter „Reihen“ für die gewählte Reihe.
 3. GUI: Zählreihen (`--stats`, „Statistik“) als Zählkurve N(X) mit Formvergleichen;
    überprüfbare Vermutungen als Beobachtung kennzeichnen. [VI]
 4. GUI: Forschungskennzahl Ziegel/s je Suchweg. Vermutung [VI]: Die Rate fällt mit wachsender
