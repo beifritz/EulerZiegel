@@ -16,6 +16,25 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 
 ## Meilensteine
 
+### M16 Aufräumen und Dimensionen [VI] – App 0.39.0
+
+**Ziel:** Die Testsuite läuft ohne den gelegentlichen Sperrfehler, die Diagramme ordnen
+`step` einheitlich ein, und der Scan zeigt in „Dimensionen“, wie groß ein Fund und alle
+Funde des Laufs bei 1 mm je Kanteneinheit wären. Core bleibt unverändert.
+
+**Vorgehen:**
+1. Storage: Test „Migration 6 → 7“ (`StoreSQLiteTests.migratesVersion6`) scheiterte am
+   25.12.2026 einmal in der ganzen Suite mit „database is locked“; Ursache klären und im
+   Produktivcode oder Test beheben.
+2. Doku: Diagrammrolle von `step` (Abbruch und Fortschritt) vereinheitlichen; heute in
+   GaussDirekt `observation`, in Hooks `control`. Neu rendern.
+3. GUI: [Entwurf „Dimensionen“](Entwuerfe/Dimensionen.md), erster Schritt: Einzelziegel bei
+   1 mm, Gesamtvolumen, Würfelkante und ein kleiner Vergleichssatz; Werte je übernommenem
+   Paket im `ScanViewModel`. Maßstabswahl, Meilenstein-Leiste und 3D später.
+
+**Prüfung:** Testsuite mehrfach grün; `docs/diagramme/rendern.sh -c` ohne Befund; App in
+Debug und Release gebaut, Ziegel (240, 117, 44) zeigt 24 × 11,7 × 4,4 cm und etwa 1,24 l.
+
 ## Backlog
 
 Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
@@ -33,15 +52,11 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
 - Die [Prioritätsanhebung bei `worker.value`](Experimente/LangeLaeufe/README.md)
   mit einer lesbaren Instruments-Spur gegenprüfen. Die M5-Aufnahme lieferte
   keine Task-Zustände; der Log-Zugriff fehlte damals und ist inzwischen eingerichtet. [CA]
-- Diagrammrolle für `step` klären (Abbruch und Fortschritt): heute in GaussDirekt
-  `observation`, in Hooks `control`. [CA]
 - Prüfen, ob sich das schnellere [Laufzeitniveau von Euklid SidePairs](Experimente/EuclidSidePairsLaufzeitniveaus/README.md)
   über die Registerbelegung der Skalierschleife reproduzieren lässt.
 
 ### Storage
 
-- Test „Migration 6 → 7“ (`StoreSQLiteTests.migratesVersion6`) scheiterte am 25.12.2026 einmal in der
-  ganzen Suite mit „database is locked“, einzeln und danach grün; Ursache klären. [CA]
 - Später andocken: Die Bereichsreservierung gilt nur im Prozess; CLI und GUI zugleich können
   Bereiche doppelt rechnen (Sichern lehnt Überlappungen ab). Andockstelle: Reservierungstabelle
   im Schema, `SearchReservations` in `StoredSearch.swift`.
@@ -56,10 +71,6 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
 
 - Fortschritt auf Anforderung statt im festen Takt. Später andocken: nutzt
   dieselbe Generation wie der Liefertakt.
-- [Entwurf „Dimensionen“](Entwuerfe/Dimensionen.md) erproben. [VI]
-  Erster Schritt: Einzelziegel bei 1 mm, Gesamtvolumen, Würfelkante
-  und ein Vergleichssatz. Später andocken: als Auswertung je übernommenem
-  Paket im `ScanViewModel`, wo auch Filterstatistik und Zählreihen ansetzen.
 - Filterstatistik grafisch darstellen.
 - Für eine Klassifikation der Raumdiagonale eine exakte Prüfung ergänzen.
   Die angezeigte Näherung genügt dafür nicht.
