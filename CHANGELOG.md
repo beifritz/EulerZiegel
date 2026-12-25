@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Projekt: Xcode hat die in M15 von Hand angelegte Kopierphase für `Profiling.json` normalisiert (Gruppe „Recovered References“); übernommen, ⌘I in beiden CLI-Schemes zweimal geprüft.
+
 - [CA] M16 Schritt 3: GUI-Sektion „Dimensionen“ im Core-Bereich des Scans (erster Schritt des Entwurfs): gewählter oder zuletzt empfangener Ziegel bei 1 mm je Kanteneinheit mit Kantenlängen, Schrägbild, Volumen und Vergleich; Sammlung mit Anzahl, Gesamtvolumen, größtem Ziegel und Würfelkante. `ScanViewModel` schreibt `DimensionSummary` je übernommenem Paket fort; Vergleichsobjekte mit Quelle in `VolumeReference` (Zuckerwürfel bis Erde). Rechnung in `Scan/Dimensions.swift` (im Testtarget), Ansicht in `Scan/DimensionsPane.swift`; neue `DimensionsTests`. Glossar-Vorschlag „Würfelkante“. Maßstabswahl und Meilenstein-Leiste als „Später andocken“ im Backlog.
 
 - [CA] M16 Schritt 2: Diagramme ordnen `step` einheitlich als `control` ein (Abbruch und Fortschritt); GaussDirekt angepasst und neu gerendert, Regel in der Rollentabelle von `docs/diagramme/README.md`.

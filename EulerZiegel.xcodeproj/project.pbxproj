@@ -7,12 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		AA1500000000000000000001 /* Profiling.json in Copy Files */ = {isa = PBXBuildFile; fileRef = AA1500000000000000000002 /* Profiling.json */; };
 		9F0F11C4307D61800086ED38 /* EulerZiegelCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; };
 		9F0F11CE307D61800086ED38 /* EulerZiegelCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; };
 		9F0F11CF307D61800086ED38 /* EulerZiegelCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		9F0F1207307D71550086ED38 /* EulerZiegelCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; };
 		AA0700000000000000000001 /* eulerziegel in Embed CLI */ = {isa = PBXBuildFile; fileRef = 9FF7BCCE2E24129300648410 /* eulerziegel */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		AA1500000000000000000001 /* Profiles/CLI-Release/Profiling.json in CopyFiles */ = {isa = PBXBuildFile; fileRef = AA1500000000000000000002 /* Profiles/CLI-Release/Profiling.json */; };
 		AAA000000000000000000001 /* EulerZiegelCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; };
 /* End PBXBuildFile section */
 
@@ -55,16 +55,6 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
-		AA1500000000000000000003 /* Copy Files */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 16;
-			files = (
-				AA1500000000000000000001 /* Profiling.json in Copy Files */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		9F0F11D3307D61800086ED38 /* Embed Frameworks */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -87,10 +77,19 @@
 			name = "Embed CLI";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA1500000000000000000003 /* CopyFiles */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 16;
+			files = (
+				AA1500000000000000000001 /* Profiles/CLI-Release/Profiling.json in CopyFiles */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		AA1500000000000000000002 /* Profiling.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "Profiles/CLI-Release/Profiling.json"; sourceTree = SOURCE_ROOT; };
 		9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = EulerZiegelCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		9F0F11C3307D61800086ED38 /* EulerZiegelCoreTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EulerZiegelCoreTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9F1288F230C6386F00128311 /* EulerZiegelPerformanceTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EulerZiegelPerformanceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -99,6 +98,7 @@
 		9FBCD856307E600300C19B57 /* AGENTS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AGENTS.md; sourceTree = "<group>"; };
 		9FDF2FDF2E7DFBDE00FC69CB /* EulerZiegelApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EulerZiegelApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9FF7BCCE2E24129300648410 /* eulerziegel */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = eulerziegel; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA1500000000000000000002 /* Profiles/CLI-Release/Profiling.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "Profiles/CLI-Release/Profiling.json"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -227,6 +227,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		9F589AA830DF0CE1005BB508 /* Recovered References */ = {
+			isa = PBXGroup;
+			children = (
+				AA1500000000000000000002 /* Profiles/CLI-Release/Profiling.json */,
+			);
+			name = "Recovered References";
+			sourceTree = "<group>";
+		};
 		9F7B3D012E7EDBF700C40888 /* Sources */ = {
 			isa = PBXGroup;
 			children = (
@@ -251,6 +259,7 @@
 				9F31986A307DC5AC00F4A299 /* CHANGELOG.md */,
 				9F428FBD2E89873400095151 /* README.md */,
 				9FBCD856307E600300C19B57 /* AGENTS.md */,
+				9F589AA830DF0CE1005BB508 /* Recovered References */,
 			);
 			sourceTree = "<group>";
 		};
@@ -394,7 +403,7 @@
 			buildPhases = (
 				9FF7BCCA2E24129300648410 /* Sources */,
 				9FF7BCCB2E24129300648410 /* Frameworks */,
-				AA1500000000000000000003 /* Copy Files */,
+				AA1500000000000000000003 /* CopyFiles */,
 			);
 			buildRules = (
 			);
