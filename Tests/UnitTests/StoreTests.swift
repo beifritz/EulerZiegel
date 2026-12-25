@@ -429,6 +429,22 @@ struct StoreSQLiteTests {
         #expect(run.execution?.selection == [301...500])
     }
 
+    @Test("Ein beendeter Lauf hält die Verbindung nicht mehr; der nächste Zugriff findet keine Sperre")
+    func runReleasesStore() async throws {
+        let configuration = try EulerCore.Configuration(from: 1, to: 300, rangeSize: 100)
+        for _ in 0..<20 {
+            let url = temporaryStoreURL()
+            defer { removeStore(url) }
+            weak var released: SQLiteStore?
+            try await {
+                let store = try SQLiteStore(url: url)
+                released = store
+                try await StoredSearch(store: store, configuration: configuration).run(profileName: "lauf", addOns: .init()) { _ in }
+            }()
+            #expect(released == nil)
+        }
+    }
+
     @Test("Migration 6 → 7: Brute-Force-Reihen ohne lowerBound umbenennen oder zusammenführen")
     func migratesVersion6() async throws {
         /// Legt eine Reihe ohne Achse `lowerBound` an (wie vor deren Einführung) und daneben die heutige Reihe.

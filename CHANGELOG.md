@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [CA] M16 Schritt 1: Storage gab die Verbindung eines Laufs erst verspätet frei. Der Beobachter-Task in `WriteBuffer.drive` hielt Puffer und Ablage und wurde nur abgebrochen, nicht abgewartet; ein direkt folgender Zugriff auf dieselbe Datei scheiterte gelegentlich mit „database is locked“ (reproduziert in `migratesVersion6` und `executionData`). `drive` wartet den Beobachter jetzt ab. Neuer Test `runReleasesStore`; Store- und Puffertests 60-mal wiederholt ohne Befund.
+
 ## [0.38.0] - 2026-12-25
 
 - [VI] Anwendung 0.38.0 (Build 56), Core 0.20.0 (Build 26) unverändert.
