@@ -49,6 +49,9 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
 
 ### Core
 
+- Sichtbare Core-Texte mit der nächsten fachlichen Core-Änderung lokalisierbar machen: `Algorithm.title`,
+  `Mode.title`, Optionsbeschreibungen (`summary`), Filterzähler (`FilterGroup.label`), Phasennamen und
+  `StoreError`-Texte; Lookup mit `bundle: #bundle` und eigenem Katalog im Framework. [CA]
 - Doc-Kommentar von `EulerCore.Priority` (`Core/API/Configuration.swift`) nennt noch
   „Bildschirmschoner“; mit der nächsten fachlichen Core-Änderung auf „Hintergrund“ ziehen.
 - Die [Prioritätsanhebung bei `worker.value`](Experimente/LangeLaeufe/README.md)
@@ -65,6 +68,8 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
 
 ### Storage
 
+- Test „Migration 6 → 7“ (`StoreSQLiteTests.migratesVersion6`) scheiterte am 25.12.2026 einmal in der
+  ganzen Suite mit „database is locked“, einzeln und danach grün; Ursache klären. [CA]
 - Später andocken: Die Bereichsreservierung gilt nur im Prozess; CLI und GUI zugleich können
   Bereiche doppelt rechnen (Sichern lehnt Überlappungen ab). Andockstelle: Reservierungstabelle
   im Schema, `SearchReservations` in `StoredSearch.swift`.
