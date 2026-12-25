@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [CA] GUI: Entwicklungssprache Deutsch (`developmentRegion = de`, Regionen `de` und `Base`), damit die Systemmenüs („Ablage“, „Bearbeiten“, „Fenster“) zur deutschen Oberfläche passen; Englisch kommt erst mit der Übersetzung dazu. Das App-Target extrahiert lokalisierbare Texte (`SWIFT_EMIT_LOC_STRINGS`, String Catalogs bevorzugt).
 - [VI] Glossar: „Zählreihe“ bestätigt. README nennt die Spalte „Nr.“ der Ziegeltabellen.
 
 ## [0.36.0] - 2026-12-25
