@@ -51,36 +51,6 @@
             ReferencedContainer = "container:EulerZiegel.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
-      <CommandLineArguments>
-         <CommandLineArgument
-            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/CLI-Release/Benchmark.json&quot;"
-            isEnabled = "NO">
-         </CommandLineArgument>
-         <CommandLineArgument
-            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/CLI-Release/Compare.json&quot;"
-            isEnabled = "NO">
-         </CommandLineArgument>
-         <CommandLineArgument
-            argument = "--profile &quot;$(PROJECT_DIR)/misc/Profiles/Test-Release.json&quot;"
-            isEnabled = "NO">
-         </CommandLineArgument>
-         <CommandLineArgument
-            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/CLI-Release/100mil-Release.json&quot;"
-            isEnabled = "YES">
-         </CommandLineArgument>
-         <CommandLineArgument
-            argument = "--profile &quot;$(PROJECT_DIR)/misc/Profiles/maxA-Release-Gauss.json&quot;"
-            isEnabled = "NO">
-         </CommandLineArgument>
-         <CommandLineArgument
-            argument = "--progress on"
-            isEnabled = "YES">
-         </CommandLineArgument>
-         <CommandLineArgument
-            argument = "--all"
-            isEnabled = "NO">
-         </CommandLineArgument>
-      </CommandLineArguments>
       <EnvironmentVariables>
          <EnvironmentVariable
             key = "EULERZIEGEL_STORE"
@@ -105,12 +75,6 @@
             ReferencedContainer = "container:EulerZiegel.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
-      <CommandLineArguments>
-         <CommandLineArgument
-            argument = "--profile &quot;$(PROJECT_DIR)/misc/Profiles/Profiling-WorkerOne.json&quot;"
-            isEnabled = "YES">
-         </CommandLineArgument>
-      </CommandLineArguments>
    </ProfileAction>
    <AnalyzeAction
       buildConfiguration = "Debug">

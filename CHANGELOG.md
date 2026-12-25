@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] CLI-Schemes auf das Minimum bereinigt: `EulerZiegelCLI` (Debug) startet mit `Profiles/CLI-Debug/Golden.json`, `EulerZiegelCLI (Release)` ohne Argumente; beide behalten `EULERZIEGEL_STORE` für die Dev-Datenbank. Profiling-Argumente entfernt. Alle versionierten Profile bleiben, weil Doku oder Tests sie nennen.
 - [VI] Profile: lokale Spielprofile aus `Profiles/Misc/` liegen jetzt im ignorierten `misc/Profiles/`; die CLI-Schemes verweisen dorthin. `100mil-Release.json` liegt unter `Profiles/CLI-Release/`, weil das Experiment EuclidFortschritt es nutzt. Die bereinigte Historie entfernt auch `Profiles/Misc/`.
 - [VI] `LICENSE` mit BSD-3-Clause („Fritz (beifritz.de)“); README mit kurzem englischem Absatz oben und Abschnitt „Lizenz“ (M14 Schritt 1).
 - [CA] Doku: Der einmalige Architekturcheck liegt jetzt beim Experiment [WorkerzeitAblage](docs/Experimente/WorkerzeitAblage/Architekturcheck.md) statt zwischen der dauerhaften Doku; Verweise nachgezogen. GitHub-Entwurf: `Profiles/` werden veröffentlicht (Frage 5).
