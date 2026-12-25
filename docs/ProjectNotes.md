@@ -31,6 +31,9 @@ Funde des Laufs bei 1 mm je Kanteneinheit wären. Core bleibt unverändert.
 3. GUI: [Entwurf „Dimensionen“](Entwuerfe/Dimensionen.md), erster Schritt: Einzelziegel bei
    1 mm, Gesamtvolumen, Würfelkante und ein kleiner Vergleichssatz; Werte je übernommenem
    Paket im `ScanViewModel`. Maßstabswahl, Meilenstein-Leiste und 3D später.
+4. GUI: „Dimensionen“ beruhigen und einordnen [VI]: „Letzter Fund“ wechselt höchstens alle 2 s
+   (immer zum neuesten); Größenleiter als Diagramm (x: Vergleichsobjekte, y: Volumen logarithmisch)
+   mit Zeiger auf das Gesamtvolumen, „vorwärts immer, rückwärts nimmer“.
 
 **Prüfung:** Testsuite mehrfach grün; `docs/diagramme/rendern.sh -c` ohne Befund; App in
 Debug und Release gebaut, Ziegel (240, 117, 44) zeigt 24 × 11,7 × 4,4 cm und etwa 1,24 l.
@@ -72,7 +75,7 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
 - Fortschritt auf Anforderung statt im festen Takt. Später andocken: nutzt
   dieselbe Generation wie der Liefertakt.
 - Später andocken: „Dimensionen“ ausbauen ([Entwurf](Entwuerfe/Dimensionen.md)): Maßstabswahl
-  (nm bis m), Meilenstein-Leiste mit nächstem Vergleichsobjekt, größerer Vergleichssatz, 3D-Ansicht.
+  (nm bis m), Symbole in der Größenleiter, größerer Vergleichssatz, 3D-Ansicht.
   Andockstelle: `DimensionFormat.metersPerUnit` und `VolumeReference` in `Scan/Dimensions.swift`.
 - Filterstatistik grafisch darstellen.
 - Für eine Klassifikation der Raumdiagonale eine exakte Prüfung ergänzen.
