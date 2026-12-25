@@ -147,6 +147,7 @@ oder verwerfen.
 - 22.12.2026 [VI] Menüsprache gemischt („File“, „Edit“, „Help“ neben „Lauf“), weil die Entwicklungssprache `en` ist; mit der Mehrsprachigkeit klären.
 - 23.12.2026 [VI] Mathematische Suchraumanalyse: ausgehend von N(x) = C(x, 3) = x(x−1)(x−2)/6 vor einem Scan vorausberechnen, welchen Suchraum und Prüfaufwand eine Suchvariante hat; Filter (Parität, Residuen, `lowerBound`, `minEdge`) einzeln, kombiniert und in ihrer Reihenfolge, die implizite Reduktion durch Euklid und Gauß, Kandidatenerzeugung getrennt von der Prüfung; Abgleich mit Filterstatistik und Scans, unabhängig von der Laufzeitmessung. Verwandt: Idee „Suchraumbild“, [Unterkante Brute Force](Experimente/UnterkanteBruteForce/README.md), Zählreihen im Backlog. Erster Versuch ohne Filter: [Suchraumanalyse](Experimente/Suchraumanalyse/README.md); offen sind Filterdichten, Euklid direkt und der Anteil je Kante bei Gauß SidePairs.
 - 23.12.2026 [VI] Drehzahlmesser Bereich 3: Fortschritt innerhalb einer größten Kante a, wenn einzelne Kanten sehr lange dauern; der Core meldet heute nur den Fortschritt innerhalb eines Pakets.
+- 25.12.2026 [VI] Profilname und Laufname: Der Profilname (JSON `name`, GUI „Profilname“, Spalte „Profil“ in „Läufe“, DB `runs.profile_name`) dient zugleich als Name jedes Laufs; klären, ob ein Lauf einen eigenen Namen braucht. Zeitnah angehen, vorher mit [CA] besprechen.
 
 ## Zurückgestellt
 
