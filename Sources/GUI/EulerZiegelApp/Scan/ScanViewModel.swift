@@ -1,6 +1,7 @@
 import Foundation
 import EulerZiegelCore
 import Observation
+import Synchronization
 
 /// Tabellenzeile mit stabiler Identität aus den drei unveränderlichen Kanten.
 struct BrickRow: Identifiable, Equatable, Sendable {
@@ -40,6 +41,52 @@ struct ResultPage {
         index = min(max(0, requestedIndex), pageCount - 1)
         let start = index * Self.pageSize
         range = start..<(start + min(Self.pageSize, count - start))
+    }
+}
+
+/// Eingang der Lieferungen eines Scans: nimmt Batches ohne Wechsel auf den MainActor an.
+///
+/// Der Core zählt ein Teilstück erst nach der Lieferung als erledigt (`RunControl.outstandingChunks`).
+/// Lieferte jeder Batch direkt auf den MainActor, stauten sich bei vielen kurzen Teilstücken
+/// (etwa Gauß ab 10⁸) die Batches, während der Haupt-Thread zeichnet; Pause und Laufende
+/// warteten dann auf diesen Rückstau. Der Eingang nimmt sofort an, die Ansicht übernimmt
+/// den Inhalt gebündelt (`ScanViewModel.drainInbox`). Je Lauf ein eigener Eingang, damit
+/// späte Lieferungen eines gestoppten Laufs verfallen.
+final class ScanInbox: Sendable {
+    /// Gesammelte, noch nicht übernommene Lieferungen.
+    struct Contents {
+        var bricks: [Brick] = []
+        var statistics: EulerCore.FilterStatistics?
+        var triplets: Int?
+        var edges = 0
+        var batches = 0
+        var held: [EulerCore.Batch] = []
+    }
+
+    private let contents = Mutex(Contents())
+
+    /// Nimmt einen berechneten Bereich an.
+    func deliver(_ range: ClosedRange<Edge>, _ bricks: [Brick], _ statistics: EulerCore.FilterStatistics?, _ triplets: Int?) {
+        contents.withLock { contents in
+            contents.bricks += bricks
+            if let statistics { contents.statistics = (contents.statistics ?? .init()) + statistics }
+            if let triplets { contents.triplets = (contents.triplets ?? 0) + triplets }
+            contents.edges += range.count
+            contents.batches += 1
+        }
+    }
+
+    /// Nimmt einen Batch zum Halten an (Scan ohne Ablage).
+    func hold(_ batch: EulerCore.Batch) {
+        contents.withLock { $0.held.append(batch) }
+    }
+
+    /// Gibt alles Gesammelte ab und leert den Eingang.
+    func take() -> Contents {
+        contents.withLock { contents in
+            defer { contents = Contents() }
+            return contents
+        }
     }
 }
 
@@ -117,6 +164,34 @@ final class ScanViewModel {
     /// Je übernommenem Paket einmal fortgeschrieben, ohne die Ansicht zu erneuern. Sonst zeichnete
     /// jedes Paket Ansicht und Diagramm neu, und die Lieferungen stauten sich auf dem MainActor.
     @ObservationIgnored private var collectedDimensions = DimensionSummary()
+    /// Eingang des laufenden Scans; `drainInbox` übernimmt ihn in die Anzeige.
+    @ObservationIgnored private var inbox = ScanInbox()
+    /// Anzahl aller Bereiche dieses Laufs für den Fortschritt.
+    @ObservationIgnored private var totalEdges = 0
+
+    /// Übernimmt die gesammelten Lieferungen gebündelt, wie zuvor jede Lieferung einzeln.
+    private func drainInbox() {
+        let contents = inbox.take()
+        guard contents.batches > 0 || !contents.held.isEmpty else { return }
+        for batch in contents.held { held?.add(batch) }
+        guard contents.batches > 0 else { return }
+        pendingRows.append(contentsOf: contents.bricks.map { BrickRow(brick: $0) })
+        collectedDimensions.add(contents.bricks)
+        if let statistics = contents.statistics {
+            filterStatistics = (filterStatistics ?? EulerCore.FilterStatistics()) + statistics
+        }
+        if let triplets = contents.triplets {
+            tripletCount = (tripletCount ?? 0) + triplets
+        }
+        if !receivedFirstBatch {
+            receivedFirstBatch = true
+            lastRowsUpdate = ContinuousClock.now
+            flushPendingRowsInBackground()
+        }
+        completedEdges += contents.edges
+        saveStatus?.computed(contents.edges)
+        if totalEdges > 0 { progress = Double(completedEdges) / Double(totalEdges) }
+    }
 
     /// Übernimmt den Ist-Stand der Sammlung in die Anzeige, aber nur bei einer Änderung.
     private func publishDimensions() {
@@ -545,6 +620,9 @@ final class ScanViewModel {
         elapsed = .zero
         let runID = UUID()
         activeRunID = runID
+        let inbox = ScanInbox()
+        self.inbox = inbox
+        totalEdges = 0
         let control = EulerCore.RunControl { [weak self] in
             await self?.publishBeforePause(runID: runID)
         }
@@ -569,6 +647,7 @@ final class ScanViewModel {
                     lastDimensions = clock.now
                 }
                 self.elapsed = control.elapsed(since: start)
+                self.drainInbox()
                 if let lastUpdate = self.lastRowsUpdate,
                    lastUpdate.duration(to: clock.now) >= .milliseconds(300) {
                     self.flushPendingRowsInBackground()
@@ -595,26 +674,13 @@ final class ScanViewModel {
                 }
                 let requested = stored?.remaining ?? configuration
                 let totalEdges = requested.selection.reduce(0) { $0 + $1.count }
-                let deliver: BatchHandler = { [weak self] range, bricks, statistics, triplets in
-                    await MainActor.run {
-                        guard let self, self.activeRunID == runID else { return }
-                        self.pendingRows.append(contentsOf: bricks.map { BrickRow(brick: $0) })
-                        self.collectedDimensions.add(bricks)
-                        if let statistics {
-                            self.filterStatistics = (self.filterStatistics ?? EulerCore.FilterStatistics()) + statistics
-                        }
-                        if let triplets {
-                            self.tripletCount = (self.tripletCount ?? 0) + triplets
-                        }
-                        if !self.receivedFirstBatch {
-                            self.receivedFirstBatch = true
-                            self.lastRowsUpdate = ContinuousClock.now
-                            self.flushPendingRowsInBackground()
-                        }
-                        self.completedEdges += range.upperBound - range.lowerBound + 1
-                        self.saveStatus?.computed(range.count)
-                        self.progress = Double(self.completedEdges) / Double(totalEdges)
-                    }
+                await MainActor.run {
+                    guard let self, self.activeRunID == runID else { return }
+                    self.totalEdges = totalEdges
+                }
+                // Ohne Wechsel auf den MainActor: Der Core zählt das Teilstück sofort als geliefert.
+                let deliver: BatchHandler = { range, bricks, statistics, triplets in
+                    inbox.deliver(range, bricks, statistics, triplets)
                 }
                 if let stored {
                     let progress = profile.collectsProgress ? EulerCore.Progress(configuration: requested) : nil
@@ -635,12 +701,7 @@ final class ScanViewModel {
                         await deliver(batch.edges, batch.bricks, batch.filterStatistics, batch.tripletCount)
                     }
                 } else {
-                    let hold: HoldHandler = { [weak self] batch in
-                        await MainActor.run {
-                            guard let self, self.activeRunID == runID else { return }
-                            self.held?.add(batch)
-                        }
-                    }
+                    let hold: HoldHandler = { batch in inbox.hold(batch) }
                     try await search(profile, configuration, initialProgress, control, deliver, hold)
                 }
             }
@@ -676,6 +737,7 @@ final class ScanViewModel {
                 }
             }
             guard let self, self.activeRunID == runID else { return }
+            self.drainInbox()
             self.finishTiming(snapshot: self.searchProgress?.snapshot())
             await self.rowsUpdateTask?.value
             guard self.activeRunID == runID else { return }
@@ -700,6 +762,7 @@ final class ScanViewModel {
     /// Wartet auch auf eine Sortierung, die beim Eingang des letzten Pakets noch lief.
     private func publishBeforePause(runID: UUID) async {
         guard activeRunID == runID else { return }
+        drainInbox()
         await rowsUpdateTask?.value
         guard activeRunID == runID else { return }
         flushPendingRowsInBackground()
@@ -729,6 +792,7 @@ final class ScanViewModel {
             scanTask?.cancel()
             return
         }
+        drainInbox()
         activeRunID = nil
         if pendingRows.isEmpty { updateVisibleRows() } else { flushPendingRows() }
         finishTiming(snapshot: searchProgress?.snapshotIfAvailable())

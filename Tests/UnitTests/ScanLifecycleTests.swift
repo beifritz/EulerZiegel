@@ -575,3 +575,24 @@ func filterStatisticsText() throws {
     profile.search.algorithm = .euclid
     #expect(FilterStatisticsText.unavailableHint(for: profile) == nil)
 }
+
+@Suite("Lieferungseingang des Scans")
+struct ScanInboxTests {
+    @Test("Eingang bündelt Lieferungen ohne MainActor und gibt sie einmal ab")
+    func bundles() async throws {
+        let inbox = ScanInbox()
+        let bricks = try [(240, 117, 44), (275, 252, 240)].map { try #require(Brick(a: $0.0, b: $0.1, c: $0.2)) }
+        // Parallele Lieferungen wie aus dem Core, ohne Wechsel auf den MainActor.
+        await withTaskGroup(of: Void.self) { group in
+            for (index, brick) in bricks.enumerated() {
+                group.addTask { inbox.deliver(index * 100 + 1 ... index * 100 + 100, [brick], nil, 3) }
+            }
+        }
+        let contents = inbox.take()
+        #expect(contents.batches == 2)
+        #expect(contents.edges == 200)
+        #expect(contents.triplets == 6)
+        #expect(Set(contents.bricks) == Set(bricks))
+        #expect(inbox.take().batches == 0)
+    }
+}
