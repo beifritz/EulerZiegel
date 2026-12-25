@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Projektnotizen: Vorhaben „Projekt für GitHub bereitmachen“ und „Mehrsprachigkeit der App“ im Ideen-Eingang angekündigt; beide vor einer Einplanung zu besprechen.
 - [VI] Projektnotizen: Ideen „Qualitätssiegel“ (Stufen je Kante bis zur Referenz Brute Force ohne Filter, Prüfsumme je Bereich) und „Externer Abgleich“ im Ideen-Eingang; ein gespeicherter Vorgänger je Ziegel ist nicht nötig, er folgt aus der Ordnung a > b > c.
 - [VI] GUI: Die Ziegeltabellen in Scan, Prüfung und „Datenbank“ → „Ziegel“ zeigen die Spalte „Nr.“, die Zeilennummer in der aktuellen Sortierung über alle Seiten.
 - [VI] CLI: `--count` ohne Reihe gibt die Zählreihe aller verschiedenen Ziegel der Datenbank (`bricks`) aus, vollständig bis zur größten vollständigen Grenze einer Reihe ab 1 (`SQLiteStore.countAll()`).
