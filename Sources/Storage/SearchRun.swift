@@ -117,9 +117,9 @@ struct SearchRun: Sendable, Codable, Equatable, Identifiable {
             return active.isEmpty ? "-" : active.joined(separator: ",")
         }
 
-        /// Kurztext für CLI und GUI, z. B. `Worker 2 | Bereichsgröße 500 | Add-ons cancellation`.
+        /// Kurztext für CLI und GUI, z. B. `Worker 2 | Paketgröße 500 | Add-ons cancellation`.
         var summary: String {
-            "Worker \(workers.formatted(.number)) | Paketgröße \(rangeSize.formatted(.number)) | Add-ons \(addOns)"
+            String(localized: "Worker \(workers.formatted(.number)) | Paketgröße \(rangeSize.formatted(.number)) | Add-ons \(addOns)")
         }
 
         /// Auswahl als lesbarer Text, z. B. `1–500, 1.001–2.000`.
@@ -158,7 +158,7 @@ struct SearchRun: Sendable, Codable, Equatable, Identifiable {
         }()
 
         /// Kurztext für CLI und GUI, z. B. `release | Mac15,8 | 10 Kerne | macOS 26.2.0`.
-        var summary: String { "\(build) | \(model) | \(cores) Kerne | macOS \(osVersion)" }
+        var summary: String { String(localized: "\(build) | \(model) | \(cores) Kerne | macOS \(osVersion)") }
     }
 }
 

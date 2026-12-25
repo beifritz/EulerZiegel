@@ -33,6 +33,16 @@
         }
       }
     },
+    "%@ | %@ | %lld Kerne | macOS %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ | %2$@ | %3$lld Kerne | macOS %4$@"
+          }
+        }
+      }
+    },
     "%@ der Kantengrenze %@" : {
       "localizations" : {
         "de" : {
@@ -363,6 +373,9 @@
     "Bereiche" : {
 
     },
+    "Bereichsauswahl %@" : {
+
+    },
     "Bereichshöhe" : {
 
     },
@@ -415,6 +428,9 @@
 
     },
     "Datenbank gesichert" : {
+
+    },
+    "Datenbank nicht zu öffnen: %@" : {
 
     },
     "Datenbank öffnen…" : {
@@ -556,6 +572,9 @@
     "Geprüfte Reihe" : {
 
     },
+    "Geprüfter Bereich %@ liegt nicht in der Abdeckung" : {
+
+    },
     "Gerechnete Bereiche der größten Kante; gesicherte Kanten entfallen beim Start" : {
 
     },
@@ -637,6 +656,9 @@
     "Keine Abweichungen" : {
 
     },
+    "keine Antwort" : {
+
+    },
     "Keine Datenbank geöffnet" : {
 
     },
@@ -646,6 +668,9 @@
     "Keine Ergebnisse" : {
 
     },
+    "keine EulerZiegel-Datenbank (application_id %lld)" : {
+
+    },
     "Keine geöffnet" : {
 
     },
@@ -653,6 +678,9 @@
 
     },
     "Keine Lücken bis zur größten Kante" : {
+
+    },
+    "keine Migration von Schemaversion %lld" : {
 
     },
     "Keine Reihen vorhanden" : {
@@ -676,6 +704,9 @@
     "Lauf" : {
 
     },
+    "Lauf %@" : {
+
+    },
     "Lauf abgebrochen" : {
 
     },
@@ -689,6 +720,9 @@
 
     },
     "Laufeinstellungen" : {
+
+    },
+    "Laufkennung %@" : {
 
     },
     "Läuft" : {
@@ -907,10 +941,23 @@
     "Prüfung" : {
 
     },
+    "Prüfung ab %lld (Untergrenze der Reihe: %lld)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Prüfung ab %1$lld (Untergrenze der Reihe: %2$lld)"
+          }
+        }
+      }
+    },
     "Prüfung abgebrochen – unvollständig" : {
 
     },
     "Prüfung läuft" : {
+
+    },
+    "Prüfung liegt außerhalb der Abdeckung oder passt nicht zum Prüflauf" : {
 
     },
     "Prüfung starten" : {
@@ -962,6 +1009,16 @@
         }
       }
     },
+    "Reihe %@ ohne und mit lowerBound=off weicht in %lld...%lld ab" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Reihe %1$@ ohne und mit lowerBound=off weicht in %2$lld...%3$lld ab"
+          }
+        }
+      }
+    },
     "Reihe %lld prüfen" : {
 
     },
@@ -982,6 +1039,19 @@
     },
     "Schemaversion" : {
 
+    },
+    "Schemaversion %lld ist eine frühere Einzelablage je Reihe; bitte in eine neue Datenbank neu rechnen" : {
+
+    },
+    "Schemaversion %lld, unterstützt bis %d" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Schemaversion %1$lld, unterstützt bis %2$d"
+          }
+        }
+      }
     },
     "Schließen" : {
 
@@ -1008,6 +1078,30 @@
     "Sichern" : {
 
     },
+    "Sicherung abgebrochen" : {
+
+    },
+    "Sicherung fehlerhaft (%@)" : {
+
+    },
+    "Sicherung nicht abzuschließen" : {
+
+    },
+    "Sicherung nicht in die geöffnete Datenbank selbst schreiben." : {
+
+    },
+    "Sicherung nicht zu beginnen" : {
+
+    },
+    "Sicherung nicht zu prüfen" : {
+
+    },
+    "Sicherungsdatei %@ existiert bereits." : {
+
+    },
+    "Sicherungsdatei nicht anzulegen: %@" : {
+
+    },
     "Signposts" : {
 
     },
@@ -1030,6 +1124,9 @@
 
     },
     "Suche" : {
+
+    },
+    "Suchlauf gehört nicht zu seiner Reihe" : {
 
     },
     "Suchweg" : {
@@ -1065,6 +1162,9 @@
     "Übereinstimmende Kanten" : {
 
     },
+    "überlappende Bereiche" : {
+
+    },
     "Übernehmen…" : {
 
     },
@@ -1072,6 +1172,12 @@
 
     },
     "Unabhängig" : {
+
+    },
+    "unbekannt" : {
+
+    },
+    "unbekannte Reihe %@" : {
 
     },
     "Unbekanntes Feld in '%@': %@; erlaubt: %@." : {
@@ -1096,6 +1202,16 @@
     "Ungültiger Bereich '%@'; erwartet z. B. 201-300,801-1000." : {
 
     },
+    "Ungültiger Fund %@ im Bereich %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Ungültiger Fund %1$@ im Bereich %2$@"
+          }
+        }
+      }
+    },
     "Ungültiger Wert bei '%@'." : {
 
     },
@@ -1119,6 +1235,9 @@
 
     },
     "Verschiedene primitive Ziegel" : {
+
+    },
+    "Verweise auf unbekannte Reihen, Läufe, Bereiche oder Ziegel" : {
 
     },
     "Verwerfen" : {
@@ -1177,6 +1296,16 @@
         }
       }
     },
+    "Worker %@ | Paketgröße %@ | Add-ons %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Worker %1$@ | Paketgröße %2$@ | Add-ons %3$@"
+          }
+        }
+      }
+    },
     "Workerzahl" : {
 
     },
@@ -1193,6 +1322,29 @@
 
     },
     "Ziegel" : {
+
+    },
+    "Ziegel (%lld, %lld, %lld)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Ziegel (%1$lld, %2$lld, %3$lld)"
+          }
+        }
+      }
+    },
+    "Ziegel (%lld, %lld, %lld) ist kein primitiver Euler-Ziegel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Ziegel (%1$lld, %2$lld, %3$lld) ist kein primitiver Euler-Ziegel"
+          }
+        }
+      }
+    },
+    "Ziegel außerhalb ihres Bereichs" : {
 
     },
     "Ziegel werden geladen …" : {
