@@ -281,7 +281,8 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
   als JSON-Profil, z. B. für `--profile` der CLI.
 - „Ziegel“ zeigt die Ziegel einer Reihe seitenweise und sortierbar.
 - „Statistik“ nennt Pfad, Schemaversion, Reihen, Ziegel, Läufe, Prüfläufe und
-  übereinstimmende Kanten.
+  übereinstimmende Kanten. „Zählreihe“ zeigt für eine wählbare Reihe die Anzahl primitiver
+  Ziegel mit größter Kante a ≤ X bis zur vollständigen Grenze, wie `--count`.
 - Alle vier Ansichten lesen den Bestand alle 5 s still neu, solange die App aktiv ist, sodass
   etwa Läufe der CLI in derselben Datenbank erscheinen; während eines eigenen Laufs erst nach
   dessen Ende. Der Knopf ↻ neben dem Titel liest sofort neu.

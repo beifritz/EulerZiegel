@@ -181,6 +181,17 @@ final class StoreViewModel {
         }.value
     }
 
+    /// Liest die Zählreihe einer Reihe außerhalb des Hauptthreads.
+    /// - Parameter series: Reihe der geöffneten Ablage.
+    /// - Returns: Vollständige Grenze und Zählwerte; nil ohne Ablage.
+    /// - Throws: Lesefehler der geöffneten Ablage.
+    func countSeries(series: SQLiteStore.Series) async throws -> SQLiteStore.CountSeries? {
+        guard let store else { return nil }
+        return try await Task.detached(priority: .userInitiated) {
+            try store.countSeries(series: series)
+        }.value
+    }
+
     /// Liest die Rechenzeiten der Bereiche eines Laufs außerhalb des Hauptthreads.
     /// - Parameter run: Laufkennung.
     /// - Returns: Anzahl, Summe und längste Rechenzeit; nil ohne Ablage oder ohne erfasste Zeiten.

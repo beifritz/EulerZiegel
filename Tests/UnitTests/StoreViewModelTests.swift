@@ -47,6 +47,9 @@ struct StoreViewModelTests {
         #expect(model.revision == revision + 1 && !model.isLoading)
         #expect(model.runs.first?.profileName == "CLI" && model.series.count == 1 && model.brickCount == 5)
         #expect(model.errorMessage == "andere Meldung")
+        let first = try #require(model.series.first)
+        let counts = try #require(try await model.countSeries(series: first))
+        #expect(counts.complete == 1_000 && counts.points.last?.count == model.brickCount)
 
         // Während eines eigenen Laufs liest erst dessen Abschluss neu.
         model.isSaving = true
