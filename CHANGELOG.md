@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-25
+
+- [VI] Anwendung 0.37.0 (Build 54), Core 0.20.0 (Build 26) unverändert.
 - [VI] Meilenstein M13 „Mehrsprachigkeit vorbereiten“ abgeschlossen: Systemmenüs und Oberfläche durchgehend Deutsch, GUI und CLI von Hand geprüft. Nächster Meilenstein M14 „GitHub vorbereiten“ (Entwurf).
 - [CA] Glossar: englischer Fachbegriff bei allen deutschen Begriffen (Vorlage für die Übersetzung); reine Codenamen ohne Zusatz. Projektnotizen: Core-Texte für die nächste Core-Änderung und ein einmal flatternder Migrationstest im Backlog.
 - [CA] GUI: Restliche Texte als `String` (Scan-Ergebnis, Laufdetails in „Läufe“) über `String(localized:)` als ganze Sätze statt verketteter Teile; „Debug“/„Release“ als feste Texte. Katalog 374 Schlüssel, ohne veraltete Einträge und ohne Befund.
