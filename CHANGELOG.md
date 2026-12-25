@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-25
+
+- [VI] Anwendung 0.34.0 (Build 50), Core 0.20.0 (Build 26) unverändert.
+- [VI] Entscheidung: Die Priorität `idle` heißt sichtbar „Hintergrund“ statt „Bildschirmschoner“; macOS rechnet bei `.background` nur auf den Effizienzkernen, der Hilfetext nennt das. Profilwert `idle` und `--priority idle` bleiben.
+- [VI] Configuration/CLI/GUI: „Automatisch abstimmen“, die Prüfung und `--tune` stimmen bei „Hintergrund“ auf die Zahl der Effizienzkerne ab (`PackageTuning.processors(for:)`), sonst wie bisher auf alle aktiven Kerne; die GUI stimmt beim Wechsel der Priorität neu ab.
+
 ## [0.33.0] - 2026-12-24
 
 - [VI] Anwendung 0.33.0 (Build 49), Core 0.20.0 (Build 26) unverändert. Meilenstein M10 Zeitbudget abgeschlossen.
