@@ -50,31 +50,14 @@ Je Punkt: Frage, gewählte Variante, Andockstelle zum Umstellen.
 - Handprüfung M10: Scan mit Zeitbudget `1m` und Datenbank, dazwischen pausieren (die Pause
   verlängert das Budget); Meldung „Zeitbudget erreicht“, „Fortsetzen…“ in „Reihen“ rechnet den Rest.
 - [CA] Das Zeitbudget liegt in der Anwendung (`TimeBudget` in Configuration), nicht im Core;
-  der Wächter bricht den Lauf wie Stop ab. Es gilt nur für Suchläufe, nicht für Prüfläufe, und
-  steht nicht in den Laufdaten. Andockstelle: `TimeBudget.wait`, `ScanViewModel.start`,
-  `CLIController` (Task `budget`); für Prüfläufe `CheckViewModel` und `runCheck`.
+  der Wächter bricht den Lauf wie Stop ab. Es gilt seit M11 auch für Prüfläufe und steht nicht
+  in den Laufdaten. Andockstelle: `TimeBudget.wait`, `ScanViewModel.start`, `CheckViewModel.run`,
+  `CLIController` (Task `budget` in Such- und Prüflauf).
 - [CA] CLI-Exitcode 3 bei erreichtem Zeitbudget (130 bleibt Ctrl-C), damit Skripte
   „fertig“ (0) von „Budget erreicht, Rest offen“ unterscheiden. Andockstelle: `CLIController.run`.
 - [CA] Glossar ergänzt: Lücke, Bereichsreservierung, Sicherung, Zeitbudget (Vorschlag, bitte prüfen).
 - [CA] „Fortsetzen…“ in „Läufe“ übernimmt das Zeitbudget nicht, weil es nicht in den
   Laufdaten steht; es bleibt das im Editor eingestellte.
-
-### M11 Profil als Ausgangspunkt [VI] – App 0.35.0
-
-**Ziel:** Jede Aktion füllt zuerst das Profil; Profilname, Laufart und Herkunft sind vor
-jedem Start sichtbar, gestartet wird nur aus dem Profil
-([Entwurf](Entwuerfe/ProfilAlsAusgangspunkt.md)).
-
-**Vorgehen:**
-1. Spalte „Profilname“ in „Läufe“; CLI `--name <Text>` überschreibt den Profilnamen.
-2. „Fortsetzen…“ übernimmt den Profilnamen aus dem Lauf bzw. dem letzten Suchlauf der Reihe.
-3. Herkunftszeile im Profil für Neu, Laden, Fortsetzen und Erweitern.
-4. Laufart im Profil: Prüflauf im selben Formular mit Zielreihe, Nachprüfen und
-   Einschränkung; Profilname sichtbar; „Prüfen…“ füllt nur das Profil.
-5. Neue Aktionen: Lücken übernehmen, Lauf wiederholen, Lauf als Profil sichern.
-
-**Prüfung:** Jede Aktion der Entwurfstabelle füllt das Profil sichtbar ohne zu starten;
-CLI und GUI legen für dieselbe Aktion denselben Profilnamen ab; Tests und Handprüfung.
 
 ## Backlog
 

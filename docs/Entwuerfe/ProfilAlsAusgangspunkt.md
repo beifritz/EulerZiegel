@@ -1,6 +1,6 @@
 # Profil als Ausgangspunkt jeder Aktion [VI]
 
-Entwurf vom 25.12.2026. Die Einplanung steht in den [Projektnotizen](../ProjectNotes.md).
+Entwurf vom 25.12.2026, umgesetzt mit M11 in Version 0.35.0 (siehe [Changelog](../../CHANGELOG.md)).
 Entscheidungen von [VI] und Festlegungen von [CA] sind markiert.
 
 **Ziel**
@@ -78,7 +78,7 @@ Prüfformular (`CheckForm`) mit eigener Profilkopie im `CheckViewModel`. „Fort
 - „Lauf wiederholen“ übernimmt auch die Add-ons aus den Laufdaten, weil es um gleiche
   Bedingungen geht; „Fortsetzen…“ lässt sie wie eingestellt.
 
-**Vorgehen** – siehe Meilenstein M11 in den [Projektnotizen](../ProjectNotes.md).
+**Vorgehen** – umgesetzt in Meilenstein M11 (Schritte im [Changelog](../../CHANGELOG.md), 0.35.0).
 
 **Prüfung**
 

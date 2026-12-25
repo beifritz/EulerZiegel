@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Meilenstein M11 „Profil als Ausgangspunkt“ abgeschlossen; Entwurf als umgesetzt gekennzeichnet.
+- [VI] Projektnotizen: Idee „Search Game“ im Ideen-Eingang.
+- [VI] M11 Schritte 1–4: Spalte „Profilname“ in „Läufe“ und CLI `--name`; „Fortsetzen…“ übernimmt den Profilnamen aus dem Lauf bzw. dem letzten Suchlauf der Reihe (GUI und `--continue`); Herkunftszeile im Profil mit „bearbeitet“; Such- und Prüflauf teilen Profilname, Notiz, Suchweg, Priorität und Add-ons, Worker, Paketgröße und Zeitbudget führt jede Laufart selbst; Profildaten und Add-ons als gemeinsame Karten in Scan und Prüfung.
 - [VI] GUI: Neue Aktionen nach dem Entwurf „Profil als Ausgangspunkt“: „Übernehmen…“ bei den Lücken einer Reihe (Lücken als Auswahl), „Wiederholen…“ und „Als Profil sichern…“ für Suchläufe in „Läufe“. [CA] „Wiederholen…“ übernimmt auch die Add-ons aus den Laufdaten, schaltet automatische Abstimmung und Datenbank aus und rechnet die ganze Auswahl neu; Notiz und Zeitbudget fehlen in den Laufdaten und bleiben leer.
 - [VI] GUI: „Details“ und „Laufeinstellungen“ der Laufanzeige sind aufklappbare Karten wie im Profil und stehen nebeneinander, wenn die Breite reicht (Laufeinstellungen vorn, Details mit fester Wunschbreite 540 pt dahinter); die geringere Höhe soll das Zucken durch ein- und ausblendende Scrollleisten vermeiden.
 - [VI] GUI: Die Prüfung hält während des Laufs die zuletzt gelesene Momentaufnahme; bei belegtem Arbeitsstand fielen Laufzeitanalyse und Phasen unter „Details“ sonst kurz weg (Zucken bei kleinen Paketen).
