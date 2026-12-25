@@ -68,6 +68,10 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
 
 ### CLI
 
+- Aktion „Profile“ dauerhaft machen: Ohne `<MacroExpansion>` löst Instruments `$(PROJECT_DIR)`
+  nicht auf und findet `Profiling.json` nicht; Xcode entfernt den Block aber beim Start der App
+  wieder aus `EulerZiegelCLI (Release)`. Das Debug-Scheme hat ihn nicht. Klären, welche Aktion
+  ihn entfernt, und eine Lösung finden, die Xcode stehen lässt. [CA]
 - Für größere Ergebnismengen bereichsweise Ausgabe oder Export prüfen.
   GUI und CLI halten sämtliche Ziegel im Speicher, eine künstliche
   Obergrenze ist nicht vorgesehen.
