@@ -1,7 +1,7 @@
 # Profil als Ausgangspunkt jeder Aktion [VI]
 
 Entwurf vom 25.12.2026, umgesetzt mit M11 in Version 0.35.0 (siehe [Changelog](../../CHANGELOG.md)).
-Entscheidungen von [VI] und Festlegungen von [CA] sind markiert.
+Die Entscheidungen hat [VI] getroffen bzw. bestätigt.
 
 **Ziel**
 
@@ -65,9 +65,6 @@ Prüfformular (`CheckForm`) mit eigener Profilkopie im `CheckViewModel`. „Fort
 - Das JSON-Profil bleibt ein Suchprofil; die CLI prüft weiter mit `--check <Reihe>`.
 - „Fortsetzen…“ übernimmt den Profilnamen aus dem Lauf („Läufe“) bzw. aus dem letzten
   Suchlauf der Reihe („Reihen“). Die Herkunftszeile zeigt ihn, ändern geht im Profil.
-
-**Festlegungen [CA], noch zu bestätigen**
-
 - Die Laufart folgt dem Abschnitt der Seitenleiste („Scan“ bzw. „Prüfung“). Das Profil
   behält beim Wechsel beide Teile (Bereiche des Suchlaufs, Zielreihe des Prüflaufs), sodass
   ein kurzer Prüflauf den Suchlauf nicht überschreibt.
@@ -77,6 +74,11 @@ Prüfformular (`CheckForm`) mit eigener Profilkopie im `CheckViewModel`. „Fort
   öffnen den Bereich „Profil“. Gestartet wird dort.
 - „Lauf wiederholen“ übernimmt auch die Add-ons aus den Laufdaten, weil es um gleiche
   Bedingungen geht; „Fortsetzen…“ lässt sie wie eingestellt.
+- „Lauf wiederholen“ schaltet „In Datenbank speichern“ und „Automatisch abstimmen“ aus und
+  rechnet die ganze Auswahl neu; mit Datenbank würde nur Fehlendes gerechnet.
+- Notiz und Zeitbudget bleiben bei „Lauf wiederholen“ und „Lauf als Profil sichern“ leer,
+  weil die Laufdaten sie nicht enthalten.
+- Beide Aktionen gibt es nur für Suchläufe; das JSON-Profil ist ein Suchprofil.
 
 **Vorgehen** – umgesetzt in Meilenstein M11 (Schritte im [Changelog](../../CHANGELOG.md), 0.35.0).
 

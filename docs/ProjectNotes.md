@@ -43,8 +43,6 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
 - Später andocken: Die Bereichsreservierung gilt nur im Prozess; CLI und GUI zugleich können
   Bereiche doppelt rechnen (Sichern lehnt Überlappungen ab). Andockstelle: Reservierungstabelle
   im Schema, `SearchReservations` in `StoredSearch.swift`.
-- Benachbarte Bereiche desselben Laufs beim Einfügen in SQL verlängern, statt
-  sie im Puffer zu vereinigen. Die Frist bleibt im Puffer.
 - Regeln wie Überlappung, Funde im Bereich und Reihenname als Trigger, `CHECK`
   oder berechnete Spalte ins Schema legen. Erleichtert eine spätere
   MariaDB-Umsetzung. Die Ziegel-Validierung beim Öffnen dann nur auf Anforderung.
