@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] M16 Schritt 4: „Dimensionen“ beruhigt und eingeordnet. „Letzter Fund“ wechselt höchstens alle 2 s zum jeweils neuesten Fund (`DampedLatest`, vom 0,1-s-Takt des Scans weitergeschaltet, am Laufende sofort). Neue „Größenleiter“ (Swift Charts): Vergleichsobjekte als Kurve über dem Volumen (logarithmisch), Zeiger auf das Gesamtvolumen, „vorwärts immer, rückwärts nimmer“ (`DimensionSummary.pointer` als Maximum, Vorwärtsbewegung animiert). Tests für Dämpfung, Leiterposition und Zeiger.
+
 - [VI] Glossar: „Würfelkante“ bestätigt.
 
 - [VI] Projekt: Xcode hat die in M15 von Hand angelegte Kopierphase für `Profiling.json` normalisiert (Gruppe „Recovered References“); übernommen, ⌘I in beiden CLI-Schemes zweimal geprüft.

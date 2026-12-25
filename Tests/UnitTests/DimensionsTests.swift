@@ -57,4 +57,51 @@ struct DimensionsTests {
         await model.scanTask?.value
         #expect(model.dimensions.count == 2)
     }
+
+    @Test("Letzter Fund: erster sofort, Wechsel frühestens nach zwei Sekunden, immer zum neuesten")
+    func dampedLatest() throws {
+        let bricks = try [(240, 117, 44), (275, 252, 240), (693, 480, 140)].map { try #require(Brick(a: $0.0, b: $0.1, c: $0.2)) }
+        let start = ContinuousClock.now
+        var latest = DampedLatest()
+        latest.offer(bricks[0], at: start)
+        #expect(latest.shown == bricks[0])
+        latest.offer(bricks[1], at: start + .milliseconds(500))
+        latest.offer(bricks[2], at: start + .seconds(1))
+        latest.advance(at: start + .milliseconds(1_900))
+        #expect(latest.shown == bricks[0])
+        latest.advance(at: start + .seconds(2))
+        #expect(latest.shown == bricks[2])
+        latest.offer(bricks[0], at: start + .seconds(3))
+        #expect(latest.shown == bricks[2])
+        latest.flush()
+        #expect(latest.shown == bricks[0])
+    }
+
+    @Test("Größenleiter: Index auf den Objekten, dazwischen logarithmisch, an den Enden festgehalten")
+    func ladderPosition() {
+        let unitsPerCubicMeter = 1 / pow(DimensionFormat.metersPerUnit, 3)
+        for (index, reference) in VolumeReference.allCases.enumerated() {
+            #expect(abs(VolumeReference.ladderPosition(reference.cubicMeters * unitsPerCubicMeter) - Double(index)) < 1e-9)
+        }
+        // Geometrische Mitte zwischen Literkarton (1 l) und Badewannenfüllung (150 l).
+        #expect(abs(VolumeReference.ladderPosition(sqrt(1e-3 * 0.15) * unitsPerCubicMeter) - 1.5) < 1e-9)
+        #expect(VolumeReference.ladderPosition(0) == 0)
+        #expect(VolumeReference.ladderPosition(1e40) == Double(VolumeReference.allCases.count - 1))
+        let volumes = stride(from: -10.0, through: 32, by: 0.25).map { pow(10, $0) }
+        let positions = volumes.map(VolumeReference.ladderPosition)
+        #expect(zip(positions, positions.dropFirst()).allSatisfy { $0 <= $1 })
+    }
+
+    @Test("Zeiger läuft mit jedem Paket nur vorwärts")
+    func pointerForward() throws {
+        var summary = DimensionSummary()
+        var previous = summary.pointer
+        let edges = [(240, 117, 44), (275, 252, 240), (693, 480, 140), (99_988_560, 58_793_931, 2_868_580)]
+        for (a, b, c) in edges {
+            summary.add([try #require(Brick(a: a, b: b, c: c))])
+            #expect(summary.pointer >= previous)
+            previous = summary.pointer
+        }
+        #expect(summary.pointer == VolumeReference.ladderPosition(summary.totalVolume))
+    }
 }

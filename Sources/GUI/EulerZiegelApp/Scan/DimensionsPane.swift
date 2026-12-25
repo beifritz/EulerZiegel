@@ -1,11 +1,14 @@
+import Charts
 import SwiftUI
 import EulerZiegelCore
 
 /// Sektion „Dimensionen“: Größe eines Fundes und aller Funde des Scans bei 1 mm je Kanteneinheit.
 ///
-/// Der Einzelziegel folgt der Auswahl in der Tabelle, sonst dem zuletzt empfangenen Fund.
+/// Der Einzelziegel folgt der Auswahl in der Tabelle, sonst dem zuletzt angezeigten Fund
+/// (`DampedLatest`, höchstens ein Wechsel je zwei Sekunden).
 struct DimensionsPane: View {
     let summary: DimensionSummary
+    let latest: Brick?
     let selected: Brick?
 
     var body: some View {
@@ -18,7 +21,7 @@ struct DimensionsPane: View {
                     .foregroundStyle(.secondary)
             } else {
                 HStack(alignment: .top, spacing: 16) {
-                    if let brick = selected ?? summary.latest {
+                    if let brick = selected ?? latest {
                         GroupBox(selected == nil ? "Letzter Fund" : "Ausgewählter Ziegel") {
                             SingleBrick(brick: brick)
                         }
@@ -27,6 +30,13 @@ struct DimensionsPane: View {
                         GroupBox("Sammlung") {
                             CollectionSummary(summary: summary)
                         }
+                    }
+                }
+                // Erscheint mit dem ersten Fund neu; so läuft der Zeiger nie animiert zurück.
+                if summary.count > 0 {
+                    GroupBox("Größenleiter") {
+                        SizeLadder(summary: summary)
+                            .frame(height: 180)
                     }
                 }
             }
@@ -76,6 +86,74 @@ private struct CollectionSummary: View {
     }
 }
 
+/// Vergleichsobjekte als Kurve über ihrem Volumen (logarithmisch) mit einem Zeiger auf das
+/// Gesamtvolumen der Sammlung. Der Zeiger läuft nur vorwärts (`DimensionSummary.pointer`).
+private struct SizeLadder: View {
+    let summary: DimensionSummary
+
+    private static let references = VolumeReference.allCases
+    /// Achsenbereich von 1 cm³ bis 10²¹ m³, beschriftet alle drei Zehnerpotenzen.
+    private static let domain = 1e-6...1e21
+    private static let powers = stride(from: -6.0, through: 21, by: 3).map { pow(10, $0) }
+
+    var body: some View {
+        let first = Self.references.first?.cubicMeters ?? 1
+        let last = Self.references.last?.cubicMeters ?? 1
+        let total = summary.totalVolume * pow(DimensionFormat.metersPerUnit, 3)
+        Chart {
+            ForEach(Array(Self.references.enumerated()), id: \.offset) { index, reference in
+                LineMark(x: .value("Objekt", Double(index)), y: .value("Volumen", reference.cubicMeters))
+                    .foregroundStyle(.secondary)
+                PointMark(x: .value("Objekt", Double(index)), y: .value("Volumen", reference.cubicMeters))
+                    .foregroundStyle(.secondary)
+            }
+            RuleMark(x: .value("Sammlung", summary.pointer))
+                .foregroundStyle(.orange)
+                .lineStyle(StrokeStyle(lineWidth: 2))
+            PointMark(x: .value("Sammlung", summary.pointer),
+                      y: .value("Volumen", min(max(total, first), last)))
+                .foregroundStyle(.orange)
+                .symbolSize(80)
+                .annotation(position: .leading, alignment: .center, spacing: 6) {
+                    Text(DimensionFormat.volume(summary.totalVolume))
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
+        }
+        // Etwas Rand, damit die äußeren Namen ganz sichtbar bleiben.
+        .chartXScale(domain: -0.4...(Double(Self.references.count) - 0.6))
+        .chartYScale(domain: Self.domain, type: .log)
+        .chartXAxis {
+            AxisMarks(values: Array(Self.references.indices).map(Double.init)) { value in
+                AxisGridLine()
+                AxisValueLabel(anchor: .top) {
+                    if let index = value.as(Double.self).map(Int.init), Self.references.indices.contains(index) {
+                        // Abwechselnd zwei Zeilen, damit lange Namen sich nicht überdecken.
+                        Text(verbatim: index.isMultiple(of: 2) ? Self.references[index].title : "\n" + Self.references[index].title)
+                            .font(.caption2)
+                            .multilineTextAlignment(.center)
+                    }
+                }
+            }
+        }
+        .chartYAxis {
+            AxisMarks(position: .leading, values: Self.powers) { value in
+                AxisGridLine()
+                AxisValueLabel {
+                    if let cubicMeters = value.as(Double.self) {
+                        Text(DimensionFormat.volume(cubicMeters: cubicMeters))
+                            .font(.caption2)
+                    }
+                }
+            }
+        }
+        .animation(.easeOut(duration: 0.6), value: summary.pointer)
+        .accessibilityElement()
+        .accessibilityLabel("Größenleiter")
+        .accessibilityValue(VolumeReference.comparison(summary.totalVolume))
+    }
+}
+
 /// Schrägbild eines Quaders mit den Proportionen a : b : c (Vorderseite a × b, Tiefe c verkürzt).
 private struct BrickSketch: View {
     let brick: Brick
@@ -115,7 +193,7 @@ private struct BrickSketch: View {
     var summary = DimensionSummary()
     summary.add([Brick(a: 240, b: 117, c: 44), Brick(a: 275, b: 252, c: 240),
                  Brick(a: 99_988_560, b: 58_793_931, c: 2_868_580)].compactMap { $0 })
-    return DimensionsPane(summary: summary, selected: nil)
+    return DimensionsPane(summary: summary, latest: summary.latest, selected: nil)
         .padding()
         .frame(width: 760)
 }

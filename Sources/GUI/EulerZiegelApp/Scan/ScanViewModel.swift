@@ -112,6 +112,8 @@ final class ScanViewModel {
     var selectedBrick: Brick?
     /// Funde dieses Scans für „Dimensionen“; je übernommenem Paket einmal fortgeschrieben.
     private(set) var dimensions = DimensionSummary()
+    /// „Letzter Fund“ mit Mindestanzeigedauer; der Laufzeittakt schaltet weiter.
+    private(set) var latestShown = DampedLatest()
 
     /// Übernimmt das Gesamtergebnis sortiert in die Tabelle und bereinigt die Auswahl.
     private func updateVisibleRows() {
@@ -517,6 +519,7 @@ final class ScanViewModel {
             rows = []
             selectedBrick = nil
             dimensions = DimensionSummary()
+            latestShown = DampedLatest()
             filterStatistics = nil
             tripletCount = nil
             resultDescription = ""
@@ -553,6 +556,10 @@ final class ScanViewModel {
                     lastSnapshot = clock.now
                 }
                 self.elapsed = control.elapsed(since: start)
+                // Nur bei einem Wechsel zuweisen, damit der Takt die Ansicht nicht ständig erneuert.
+                var latest = self.latestShown
+                latest.advance(at: clock.now)
+                if latest != self.latestShown { self.latestShown = latest }
                 if let lastUpdate = self.lastRowsUpdate,
                    lastUpdate.duration(to: clock.now) >= .milliseconds(300) {
                     self.flushPendingRowsInBackground()
@@ -584,6 +591,7 @@ final class ScanViewModel {
                         guard let self, self.activeRunID == runID else { return }
                         self.pendingRows.append(contentsOf: bricks.map { BrickRow(brick: $0) })
                         self.dimensions.add(bricks)
+                        if let last = bricks.last { self.latestShown.offer(last, at: .now) }
                         if let statistics {
                             self.filterStatistics = (self.filterStatistics ?? EulerCore.FilterStatistics()) + statistics
                         }
@@ -692,6 +700,7 @@ final class ScanViewModel {
 
     /// Hält die aktive Zeit ohne bestätigte Pausen fest.
     private func finishTiming(snapshot: EulerCore.Progress.Snapshot?) {
+        latestShown.flush()
         if let snapshot {
             phaseProgress = snapshot
             elapsed = snapshot.elapsed

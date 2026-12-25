@@ -236,6 +236,9 @@ greifbar: der gewählte oder sonst der zuletzt empfangene Ziegel mit Kantenläng
 Volumen und einem Vergleich („entspricht etwa 1,2 × Literkarton“), dazu die Sammlung aller
 Funde dieses Scans mit Anzahl, Gesamtvolumen, größtem Ziegel und der Kante eines Würfels
 gleichen Volumens. Eine Erweiterung zählt weiter, ein neuer Scan beginnt von vorn.
+„Letzter Fund“ wechselt höchstens alle 2 s, dann zum jeweils neuesten Fund. Die
+„Größenleiter“ zeigt die Vergleichsobjekte über ihrem Volumen (logarithmisch) und einen
+Zeiger auf das Gesamtvolumen, der innerhalb eines Scans nur vorwärts läuft.
 
 **Datenbank.** Unten in der Seitenleiste zeigt „Datenbank“ die geöffnete Datei.
 „Öffnen…“, „Neu…“ und „Schließen“ wählen, erzeugen oder schließen eine

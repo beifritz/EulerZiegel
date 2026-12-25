@@ -22,7 +22,11 @@ struct DimensionSummary: Equatable {
             if largest.map({ volume > Self.volume(of: $0) }) ?? true { largest = brick }
         }
         if let last = bricks.last { latest = last }
+        pointer = max(pointer, VolumeReference.ladderPosition(totalVolume))
     }
+
+    /// Zeigerstand auf der Größenleiter (`VolumeReference.ladderPosition`); läuft nur vorwärts.
+    private(set) var pointer = 0.0
 
     /// Kante des Würfels mit demselben Gesamtvolumen.
     var cubeEdge: Double { cbrt(totalVolume) }
@@ -50,7 +54,11 @@ enum DimensionFormat {
 
     /// Formatiert ein Volumen in Kanteneinheiten hoch drei mit passender Einheit (cm³, l, m³, km³).
     static func volume(_ cubicUnits: Double) -> String {
-        let cubicMeters = cubicUnits * pow(metersPerUnit, 3)
+        volume(cubicMeters: cubicUnits * pow(metersPerUnit, 3))
+    }
+
+    /// Formatiert ein Volumen in Kubikmetern mit passender Einheit (cm³, l, m³, km³).
+    static func volume(cubicMeters: Double) -> String {
         let unit: UnitVolume = switch cubicMeters {
         case ..<0.001: .cubicCentimeters
         case ..<1: .liters
@@ -114,5 +122,52 @@ enum VolumeReference: CaseIterable {
         let reference = allCases.last { $0.cubicMeters <= cubicMeters } ?? .sugarCube
         let factor = (cubicMeters / reference.cubicMeters).formatted(.number.precision(.significantDigits(1...2)))
         return String(localized: "entspricht etwa \(factor) × \(reference.title)")
+    }
+
+    /// Lage eines Volumens auf der Größenleiter: der Index eines Objekts, wenn das Volumen genau
+    /// dessen Bezugsvolumen ist, dazwischen logarithmisch interpoliert, an den Enden festgehalten.
+    /// Steigt monoton mit dem Volumen.
+    /// - Parameter cubicUnits: Volumen in Kanteneinheiten hoch drei.
+    /// - Returns: Wert zwischen 0 und `allCases.count - 1`.
+    static func ladderPosition(_ cubicUnits: Double) -> Double {
+        let cubicMeters = cubicUnits * pow(DimensionFormat.metersPerUnit, 3)
+        let references = allCases.map(\.cubicMeters)
+        guard let first = references.first, let last = references.last, cubicMeters > first else { return 0 }
+        guard cubicMeters < last else { return Double(references.count - 1) }
+        let upper = references.firstIndex { $0 > cubicMeters } ?? references.count - 1
+        let lower = upper - 1
+        let fraction = log(cubicMeters / references[lower]) / log(references[upper] / references[lower])
+        return Double(lower) + fraction
+    }
+}
+
+/// „Letzter Fund“ mit Mindestanzeigedauer: Bei vielen Funden je Sekunde wechselt die Anzeige
+/// höchstens alle `holdTime` und springt dann zum jeweils neuesten Fund, ohne Warteschlange.
+/// Der erste Fund erscheint sofort; `flush` zeigt den neuesten ohne Wartezeit, z. B. am Laufende.
+struct DampedLatest: Equatable {
+    static let holdTime = Duration.seconds(2)
+
+    private(set) var shown: Brick?
+    private var newest: Brick?
+    private var shownAt: ContinuousClock.Instant?
+
+    /// Merkt einen neuen Fund; zeigt ihn sofort, wenn noch nichts oder lange genug nichts Neues zu sehen war.
+    mutating func offer(_ brick: Brick, at now: ContinuousClock.Instant) {
+        newest = brick
+        advance(at: now)
+    }
+
+    /// Wechselt zum neuesten Fund, sobald der angezeigte lange genug stand.
+    mutating func advance(at now: ContinuousClock.Instant) {
+        guard let newest, newest != shown else { return }
+        if let shownAt, shownAt.duration(to: now) < Self.holdTime { return }
+        shown = newest
+        shownAt = now
+    }
+
+    /// Zeigt den neuesten Fund ohne Wartezeit.
+    mutating func flush() {
+        guard let newest else { return }
+        shown = newest
     }
 }
