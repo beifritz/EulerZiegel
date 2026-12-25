@@ -83,8 +83,8 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
 - Offene Aufgaben in `docs/ProjectNotes.md` führen, Bedienanleitungen in `README.md`.
   Anweisungen an einer Stelle pflegen und andernorts darauf verweisen.
 - Offene Arbeit in Meilensteinen planen. Jeder Meilenstein hat Ziel, wenige Schritte
-  und Prüfung und endet mit einer Minor-Version. Den Backlog nach Bereichen der
-  Quellstruktur ordnen.
+  und Prüfung und endet mit einer Minor-Version. Den Backlog nach ABC ordnen
+  (A bald, B später, C nur mitnehmen, dazu „Geparkt“), je Eintrag den Bereich der Quellstruktur voran.
 - Neue Ideen als eine Zeile im Ideen-Eingang der Projektnotizen festhalten. Sie ändern
   keinen laufenden Meilenstein. Beim Abschluss eines Meilensteins entscheidet [VI]
   über Meilenstein, Backlog, Entwurf oder Verwerfen.
@@ -192,7 +192,7 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
 ## Kernregeln für Code
 -  Minimal‑invasive Änderungen; Kommentare mitziehen.
 - Sichtbare Texte im Core nur zusammen mit einer fachlichen Core-Änderung anpassen,
-  damit kein eigener Core-Versionssprung entsteht; bis dahin im Backlog unter `Core` führen.
+  damit kein eigener Core-Versionssprung entsteht; bis dahin im Backlog unter C mit Bereich `Core` führen.
 - Neue Oberflächentexte glossartreu und lokalisierbar anlegen (String Catalog).
 
 ## VI – Verfasser / Initiator
@@ -256,7 +256,7 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
   - `docs/Glossar.md`: Begriffe und verbindliche Benennungen
   - `docs/Projektkontext.md`: Gründe für Entwurfsentscheidungen und Kontext für neue Agenten
   - `docs/ProjectNotes.md`: offene Aufgaben und Prioritäten (oben Meilensteine, dann Backlog nach
-    Bereichen der Quellstruktur, Ideen-Eingang, Zurückgestellt, unten Zielbild; keine Rückblicke)
+    ABC mit Bereich je Eintrag, Ideen-Eingang, Zurückgestellt, unten Zielbild; keine Rückblicke)
   - `CHANGELOG.md`: abgeschlossene Arbeiten und Entscheidungen; je Version `## [x.y.z] - Datum`,
     darin flache deutsche Spiegelstriche, neueste oben (ältere Abschnitte bleiben unverändert)
   - `docs/Entwuerfe/`: ausführliche Ideen vor dem ersten Versuch. Die Priorität steht in den Projektnotizen.
