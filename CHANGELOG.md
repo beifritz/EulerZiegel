@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] GUI: Die Ziegeltabellen in Scan, Prüfung und „Datenbank“ → „Ziegel“ zeigen die Spalte „Nr.“, die Zeilennummer in der aktuellen Sortierung über alle Seiten.
 - [VI] CLI: `--count` ohne Reihe gibt die Zählreihe aller verschiedenen Ziegel der Datenbank (`bricks`) aus, vollständig bis zur größten vollständigen Grenze einer Reihe ab 1 (`SQLiteStore.countAll()`).
 - [VI] GUI: Abschnitt „Zählreihe“ in „Statistik“ mit Reihenwahl, vollständiger Grenze und den Zählwerten wie `--count`; liest bei geändertem Bestand neu.
 - [VI] CLI: `--count <id|Name>` gibt die Zählreihe einer Reihe aus (größte Kante ≤ X | Ziegel), mit vollständiger Grenze und Hinweis bei Untergrenze > 1; nicht kombinierbar mit `--check`, `--series`, `--continue`, `--gaps`, `--backup` und `--time-limit`.
