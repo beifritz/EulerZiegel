@@ -1,6 +1,6 @@
 # GitHub vorbereiten [VI]
 
-Entwurf vom 25.12.2026 für M14. Die Empfehlungen sind Vorschläge [CA]. [VI] stimmt je Frage
+Entwurf vom 25.12.2026 für M14; Teil A ist mit Version 0.37.1 umgesetzt. Die Empfehlungen sind Vorschläge [CA]. [VI] stimmt je Frage
 zu oder weicht ab. Vorbereitet wird zunächst alles ohne GitHub-Account (Teil A). Teil B ruht,
 bis [VI] sich für GitHub entscheidet.
 

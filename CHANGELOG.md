@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.37.1] - 2026-12-25
+
+- [VI] Anwendung 0.37.1 (Build 55), Core 0.20.0 (Build 26) unverändert.
+- [VI] Meilenstein M14 „GitHub vorbereiten – ohne Account“ abgeschlossen: Lizenz, englischer README-Absatz, Durchsicht auf private Angaben und bereinigte Historie liegen vor; Teil B (Account, Veröffentlichung) ruht im Backlog.
+- [VI] Umzug auf die bereinigte Historie: Das Arbeitsrepository und `origin` auf dem NAS enthalten jetzt die umgeschriebene Historie (neue Commit-Kennungen, Projektadresse als Autor). Das bisherige Repository liegt als `EulerZiegel-Archiv.git` auf dem NAS und lokal als `EulerZiegel-Archiv` ohne Push-Ziel. Die Zuordnung alter zu neuen Kennungen liegt unversioniert unter `misc/GitHub/commit-map.txt`, etwa für Git-Stände in der Dev-Datenbank.
 - [CA] M14: Bereinigte Kopie der Historie mit `git filter-repo` erzeugt und geprüft: ohne `docs/InternetSuche/`, `mixes/`, `misc/`, `Profiles/Misc/`, `docs/S58.pdf` und eine alte Dateiliste mit Kontopfaden; Vorname und Heimatpfad ersetzt; alle Autoren, Committer und Tagger auf die Projektadresse; nur `main`, `develop` und 17 Versionstags; 664 Commits. Prüfskript bestanden, App (Debug, Release) und CLI gebaut, Tests grün. Skripte und Listen liegen unversioniert unter `misc/GitHub/`. In der Dev-Datenbank gespeicherte Git-Stände verweisen weiter auf die alten Kennungen; sie bleiben im Archiv nachvollziehbar.
 - [VI] M14: Doku und Quellen auf private Angaben durchgesehen (alle versionierten Dateien, Commit- und Tag-Texte). `docs/Projektkontext.md` nennt [VI] statt des Vornamens; „Created by Fritz Chen“ bleibt, der Name ist fiktiv. Alte Stände mit Vorname oder Heimatpfad ersetzt die bereinigte Kopie per `--replace-text`. NAS-Erwähnungen ohne Adressen und Rechnermodelle in Messungen bleiben.
 - [VI] Signposts in Instruments bestätigt: `prepare` und `range` erscheinen mit `Profiling.json` unter Points of Interest. Ursache der leeren Spuren war der fehlende Lesezugriff des Standardkontos auf `/private/var/db/diagnostics`; eine Lese-ACL mit Vererbung behebt das. Hinweis in `docs/Profilformat.md`, offene Sichtprüfung aus den Projektnotizen entfernt.

@@ -16,20 +16,7 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 
 ## Meilensteine
 
-### M14 GitHub vorbereiten – ohne Account [VI] – App 0.37.1
-
-**Ziel:** Alles liegt lokal so vor, dass das Projekt jederzeit auf GitHub kann; ein Account
-und die Veröffentlichung folgen erst nach Entscheidung [VI].
-
-**Vorgehen:** Teil A im [Entwurf „GitHub vorbereiten“](Entwuerfe/GitHub.md) ist entschieden [VI].
-1. Umzug auf die bereinigte Kopie (erzeugt und geprüft mit den unversionierten Skripten
-   `misc/GitHub/erzeugen.sh` und `pruefen.sh`): auf dem NAS das bisherige Repository als
-   schreibgeschütztes Archiv umbenennen und die Kopie als neues `origin` anlegen; lokal Ordner
-   tauschen, ignorierte Ordner (`misc/`, `Daten/`, `build/`) übernehmen, `user.email` auf die
-   Projektadresse und `core.hooksPath` setzen.
-
-**Prüfung:** Kopie ohne Fremdmaterial und private Adresse, Build und Tests der Kopie grün;
-Original-Repository unverändert.
+Kein offener Meilenstein; [VI] wählt den nächsten aus Backlog oder Ideen-Eingang.
 
 ## Backlog
 
