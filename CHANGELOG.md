@@ -26,6 +26,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 - [VI] Die Kürzel [VI] und [CA] bleiben auch in der veröffentlichten Fassung unverändert.
 - [VI] Entscheidung GitHub-Entwurf Frage 1: Lizenz BSD-3-Clause (gleichwertig zu MIT, zusätzlich keine Werbung mit dem Namen; ein späteres Lockern bleibt möglich).
 - [CA] Entwurf [„GitHub vorbereiten“](docs/Entwuerfe/GitHub.md) mit 16 Fragen und je einer Empfehlung: Teil A ohne Account (u. a. MIT-Lizenz, bereinigte Historie ohne Fremdmaterial, `noreply`-Adresse), Teil B mit Account ruht. [VI]: zuerst alles ohne GitHub vorbereiten; M14 entsprechend neu gefasst.
+
 ## [0.37.0] - 2026-12-25
 
 - [VI] Anwendung 0.37.0 (Build 54), Core 0.20.0 (Build 26) unverändert.
