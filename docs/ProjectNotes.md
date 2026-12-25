@@ -46,11 +46,7 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
   „Bildschirmschoner“; mit der nächsten fachlichen Core-Änderung auf „Hintergrund“ ziehen.
 - Die [Prioritätsanhebung bei `worker.value`](Experimente/LangeLaeufe/README.md)
   mit einer lesbaren Instruments-Spur gegenprüfen. Die M5-Aufnahme lieferte
-  keine Task-Zustände. [CA]
-
-- In Instruments die Intervalle `prepare` und `range` unter Points of Interest
-  prüfen. Bei „log archive is corrupt or incomplete“ zuerst Leserechte
-  für `/var/db/diagnostics` und Vollständigkeit der Aufzeichnung klären.
+  keine Task-Zustände; der Log-Zugriff fehlte damals und ist inzwischen eingerichtet. [CA]
 - Diagrammrolle für `step` klären (Abbruch und Fortschritt): heute in GaussDirekt
   `observation`, in Hooks `control`. [CA]
 - Prüfen, ob sich das schnellere [Laufzeitniveau von Euklid SidePairs](Experimente/EuclidSidePairsLaufzeitniveaus/README.md)

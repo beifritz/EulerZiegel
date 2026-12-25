@@ -114,7 +114,9 @@ Paketgröße 100.000. `CLI-Release/Compare.json` nutzt Brute Force direkt bis
 1.000 und ist bei gleichem Bereich und gleicher Parallelisierung im Ergebnis mit
 Golden vergleichbar. `CLI-Release/Profiling.json` ist das Startargument der Aktion „Profile“
 beider CLI-Schemes: Euklid SidePairs bis 100.000.000 mit 4 Workern, 20 Paketen und Signposts
-(Points of Interest `prepare` und `range`), etwa 17 s. Laufzeiten nur mit Release-Builds vergleichen; die Profile unter
+(Points of Interest `prepare` und `range`), etwa 17 s. Bleiben die Points of Interest auf einem
+Standardkonto ohne Admin-Rechte leer („log archive is corrupt or incomplete“), braucht das Konto
+Leserechte (ACL mit Vererbung) auf `/private/var/db/diagnostics`. Laufzeiten nur mit Release-Builds vergleichen; die Profile unter
 `CLI-Debug` dienen der Prüfung, nicht der Messung.
 Optionale Felder dürfen fehlen; beim Speichern werden ihre Defaults ausgegeben.
 `Sources/Configuration` enthält Dateiformat und Dateiverwaltung, `Sources/Storage` die

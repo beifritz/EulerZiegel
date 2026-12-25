@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Signposts in Instruments bestätigt: `prepare` und `range` erscheinen mit `Profiling.json` unter Points of Interest. Ursache der leeren Spuren war der fehlende Lesezugriff des Standardkontos auf `/private/var/db/diagnostics`; eine Lese-ACL mit Vererbung behebt das. Hinweis in `docs/Profilformat.md`, offene Sichtprüfung aus den Projektnotizen entfernt.
 - [VI] CLI-Schemes: Die Aktion „Profile“ löst `$(PROJECT_DIR)` jetzt auf (`MacroExpansion` auf das CLI-Target); vorher fand Instruments das Profil nicht.
 - [VI] Neues Profil `Profiles/CLI-Release/Profiling.json` für Instruments (Euklid SidePairs bis 100 Mio., 4 Worker, 20 Pakete, Signposts an, etwa 17 s); Startargument der Aktion „Profile“ in beiden CLI-Schemes.
 - [VI] CLI-Schemes auf das Minimum bereinigt: `EulerZiegelCLI` (Debug) startet mit `Profiles/CLI-Debug/Golden.json`, `EulerZiegelCLI (Release)` ohne Argumente; beide behalten `EULERZIEGEL_STORE` für die Dev-Datenbank. Profiling-Argumente entfernt. Alle versionierten Profile bleiben, weil Doku oder Tests sie nennen.
