@@ -328,6 +328,7 @@ eulerziegel --algo gaussian --ranges 1-10000000 --store  # zweite Ergebnisreihe 
 eulerziegel --series                                # Reihen mit Abdeckung, Lücken und Prüfstand
 eulerziegel --gaps 3                                # Lücken der Reihe 3, Format wie --ranges
 eulerziegel --count 3                               # Zählreihe der Reihe 3: Ziegel mit größter Kante ≤ X
+eulerziegel --count                                 # Zählreihe aller Ziegel der Datenbank
 eulerziegel --continue 2 --ranges 1-20000000 --tune # Reihe 2 mit ihrem Grundprofil erweitern
 eulerziegel --check 1 --algo gaussian               # Reihe 1 mit Gauß nachrechnen und vergleichen
 eulerziegel --check 1 --algo euclid --workers 4 --recheck  # Selbstprüfung als Wiederholungsmessung
@@ -374,7 +375,8 @@ als `--ranges` übernehmen lässt, z. B. um nur einen Teil davon fortzusetzen.
 `--count <id|Name>` gibt die Zählreihe aus: die Anzahl primitiver Ziegel mit größter Kante
 `a ≤ X` für X = 10, 20, 50, 100, … und an der vollständigen Grenze, bis zu der die Reihe
 lückenlos ab ihrer Untergrenze abgedeckt ist. Dahinter wird nicht gezählt. Bei einer
-Untergrenze L > 1 zählen nur Ziegel mit `c ≥ L`.
+Untergrenze L > 1 zählen nur Ziegel mit `c ≥ L`. Ohne Reihe zählt `--count` alle verschiedenen
+Ziegel der Datenbank (`bricks`) bis zur größten vollständigen Grenze einer Reihe ab 1.
 Reihen, deren Optionen der heutige Core anders vervollständigt, lehnt `--continue` ab,
 statt still eine neue Reihe zu beginnen. Brute-Force-Reihen aus der Zeit vor der Option
 `lowerBound` erhalten beim Öffnen der Datenbank `lowerBound=off` (Schema 7) und werden mit

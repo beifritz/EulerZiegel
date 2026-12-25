@@ -18,8 +18,14 @@ struct CLIOptions {
     var backupPath: String? = nil
     /// Nur die Lücken dieser Reihe auflisten (`--gaps <id|Name>`).
     var gapsSeries: String? = nil
-    /// Nur die Zählreihe dieser Reihe ausgeben (`--count <id|Name>`).
-    var countSeries: String? = nil
+    /// Ziel von `--count`: eine Reihe oder ohne Wert alle Ziegel der Ablage.
+    enum CountTarget: Equatable {
+        case all
+        case series(String)
+    }
+
+    /// Nur eine Zählreihe ausgeben (`--count [<id|Name>]`).
+    var count: CountTarget? = nil
     /// Suchlauf auf einer bestehenden Reihe (`--continue <id|Name>`); Grundprofil aus der Datenbank.
     var continueSeries: String? = nil
     /// Mit `--check` auch bereits bestandene Bereiche erneut prüfen (`--recheck`), z. B. für Wiederholungsmessungen.
@@ -54,7 +60,7 @@ struct CLIOptions {
         var listSeries = false
         var backupPath: String?
         var gapsSeries: String?
-        var countSeries: String?
+        var count: CountTarget?
         var recheck = false
         var hasExplicitRange = false
         var tune = false
@@ -95,6 +101,20 @@ struct CLIOptions {
                     storePath = arguments[index + 1]
                     index += 2
                 } else {
+                    index += 1
+                }
+                continue
+            }
+            // `--count` ohne Reihe (Ende oder folgendes `--…`) zählt alle Ziegel der Ablage.
+            if argument == "--count" {
+                guard count == nil else { throw ProfileError(message: "--count nur einmal angeben.") }
+                usesStore = true
+                if index + 1 < arguments.count, !arguments[index + 1].hasPrefix("--") {
+                    guard !arguments[index + 1].isEmpty else { throw ProfileError(message: "Reihe für --count ist leer.") }
+                    count = .series(arguments[index + 1])
+                    index += 2
+                } else {
+                    count = .all
                     index += 1
                 }
                 continue
@@ -141,12 +161,6 @@ struct CLIOptions {
                     throw ProfileError(message: "Genau eine Reihe für --gaps angeben (id oder Name).")
                 }
                 gapsSeries = value
-                usesStore = true
-            case "--count":
-                guard countSeries == nil, !value.isEmpty else {
-                    throw ProfileError(message: "Genau eine Reihe für --count angeben (id oder Name).")
-                }
-                countSeries = value
                 usesStore = true
             case "--backup":
                 guard backupPath == nil, !value.isEmpty else {
@@ -268,11 +282,11 @@ struct CLIOptions {
         guard gapsSeries == nil || (checkSeries == nil && !listSeries && continueSeries == nil) else {
             throw ProfileError(message: "--gaps nur zusammen mit --store angeben, nicht mit --check, --series oder --continue.")
         }
-        guard countSeries == nil || (checkSeries == nil && !listSeries && continueSeries == nil && gapsSeries == nil
+        guard count == nil || (checkSeries == nil && !listSeries && continueSeries == nil && gapsSeries == nil
                                      && backupPath == nil) else {
             throw ProfileError(message: "--count nur zusammen mit --store angeben, nicht mit --check, --series, --continue, --gaps oder --backup.")
         }
-        guard timeLimitOverride == nil || (!listSeries && gapsSeries == nil && backupPath == nil && countSeries == nil) else {
+        guard timeLimitOverride == nil || (!listSeries && gapsSeries == nil && backupPath == nil && count == nil) else {
             throw ProfileError(message: "--time-limit gilt nur für Such- und Prüfläufe, nicht mit --series, --gaps, --count oder --backup.")
         }
         guard !recheck || checkSeries != nil else {
@@ -280,7 +294,7 @@ struct CLIOptions {
         }
         return CLIOptions(profile: profile, configuration: configuration, showAll: showAll, usesStore: usesStore,
                           storePath: storePath, checkSeries: checkSeries, listSeries: listSeries, backupPath: backupPath,
-                          gapsSeries: gapsSeries, countSeries: countSeries,
+                          gapsSeries: gapsSeries, count: count,
                           continueSeries: continueSeries, recheck: recheck,
                           hasExplicitRange: hasExplicitRange, tuned: tune,
                           workersGiven: workersGiven, rangeSizeGiven: rangeSizeGiven,

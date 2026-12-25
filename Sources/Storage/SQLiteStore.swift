@@ -765,16 +765,38 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     /// - Returns: Grenze und Zählwerte; ohne vollständigen Anfang keine Zählwerte.
     /// - Throws: Lesefehler.
     func countSeries(series: Series) throws -> CountSeries {
-        let coverage = try ranges(seriesID: series.id).map(\.edges)
+        guard let complete = try completeEdge(series) else { return CountSeries(complete: nil, points: []) }
+        let edges = try query("SELECT a FROM findings WHERE series_id = ? AND a <= ? ORDER BY a",
+                              [.int(series.id), .int(complete)]) { $0.int(0) }
+        return Self.counts(edges, upTo: complete)
+    }
+
+    /// Zählreihe über alle verschiedenen primitiven Ziegel der Ablage (Tabelle `bricks`).
+    ///
+    /// Vollständig bis zur größten vollständigen Grenze einer Reihe mit Untergrenze 1; diese
+    /// Reihe enthält allein schon alle Ziegel bis dorthin. Ziegel anderer Reihen zählen mit,
+    /// sodass ein Wert über dem der einzelnen Reihe auf eine Abweichung hinweist.
+    /// - Returns: Grenze und Zählwerte; ohne vollständige Reihe ab 1 keine Zählwerte.
+    /// - Throws: Lesefehler.
+    func countAll() throws -> CountSeries {
+        let complete = try series().filter { $0.lowerEdge == 1 }.compactMap { try completeEdge($0) }.max()
+        guard let complete else { return CountSeries(complete: nil, points: []) }
+        let edges = try query("SELECT a FROM bricks WHERE a <= ? ORDER BY a", [.int(complete)]) { $0.int(0) }
+        return Self.counts(edges, upTo: complete)
+    }
+
+    /// Größte Kante, bis zu der eine Reihe lückenlos ab ihrer Untergrenze abgedeckt ist.
+    private func completeEdge(_ series: Series) throws -> Edge? {
         var next = series.lowerEdge
-        for range in coverage {
+        for range in try ranges(seriesID: series.id).map(\.edges) {
             guard range.lowerBound <= next else { break }
             next = max(next, range.upperBound + 1)
         }
-        guard next > series.lowerEdge else { return CountSeries(complete: nil, points: []) }
-        let complete = next - 1
-        let edges = try query("SELECT a FROM findings WHERE series_id = ? AND a <= ? ORDER BY a",
-                              [.int(series.id), .int(complete)]) { $0.int(0) }
+        return next > series.lowerEdge ? next - 1 : nil
+    }
+
+    /// Zählwerte an den Stützstellen bis `complete` aus aufsteigend sortierten größten Kanten.
+    private static func counts(_ edges: [Edge], upTo complete: Edge) -> CountSeries {
         let points = CountSeries.supportEdges(upTo: complete).map { limit in
             // Erste Position mit a > limit, per Binärsuche in den sortierten Kanten.
             var low = 0

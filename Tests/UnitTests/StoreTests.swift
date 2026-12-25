@@ -146,6 +146,8 @@ struct StoreSQLiteTests {
         #expect(gappedCounts.points.last?.count == reference.count { $0.a <= 300 })
         let lateCounts = try store.countSeries(series: try #require(try store.series(late.contract.series)))
         #expect(lateCounts.complete == nil && lateCounts.points.isEmpty)
+        // Über alle Ziegel bis zur größten vollständigen Reihe ab 1; gleiche Funde ergeben gleiche Werte.
+        #expect(try store.countAll() == results[0])
     }
 
     /// Alle Suchwege mit Standardoptionen; die direkte Brute Force mit kleinerer Grenze.
