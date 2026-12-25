@@ -22,9 +22,8 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 und die Veröffentlichung folgen erst nach Entscheidung [VI].
 
 **Vorgehen:** Teil A im [Entwurf „GitHub vorbereiten“](Entwuerfe/GitHub.md) ist entschieden [VI].
-1. `LICENSE` (BSD-3-Clause, „Fritz (beifritz.de)“) und englischer README-Absatz.
-2. AGENTS.md und Doku einschließlich `Entwuerfe/` und `Experimente/` auf private Angaben durchsehen.
-3. Bereinigte Kopie der Historie mit `git filter-repo` und `.mailmap` (`eulerziegel@`) in einem
+1. AGENTS.md und Doku einschließlich `Entwuerfe/` und `Experimente/` auf private Angaben durchsehen.
+2. Bereinigte Kopie der Historie mit `git filter-repo` und `.mailmap` (`eulerziegel@`) in einem
    eigenen Ordner, mit Prüfskript; danach Umzug: Kopie wird Arbeitsrepository, das bisherige
    schreibgeschütztes Archiv.
 
