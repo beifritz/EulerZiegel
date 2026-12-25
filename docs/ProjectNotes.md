@@ -16,19 +16,32 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 
 ## Meilensteine
 
-### M12 Zählreihen primitiver Ziegel [VI] – App 0.36.0
+### M13 Mehrsprachigkeit vorbereiten [VI] – App 0.37.0
 
-**Ziel:** Für jede Reihe die exakten Zählwerte N(X) primitiver Ziegel mit größter Kante
-`a ≤ X` ablesen, in CLI und GUI, nur so weit die Reihe lückenlos abgedeckt ist.
+**Ziel:** Die App ist technisch übersetzbar, die Menüs sind einheitlich Deutsch; übersetzt
+wird noch nicht.
 
 **Vorgehen:**
-1. Storage: `SQLiteStore.countSeries(series:)` mit vollständiger Grenze und Stützstellen
-   1·, 2·, 5·10^k [CA] sowie der Grenze selbst.
-2. CLI: `--count <Reihe>` nach dem Muster von `--gaps`.
-3. GUI: Abschnitt „Zählreihe“ in „Statistik“ mit Reihenwahl.
+1. String Catalog für GUI und Configuration anlegen; Entwicklungssprache Deutsch [CA], damit
+   Systemmenüs („Ablage“, „Bearbeiten“, „Hilfe“) zur App passen.
+2. Texte, die nicht automatisch im Katalog landen (`String`-Variablen, `help`-Texte), auf
+   lokalisierbare Formen umstellen; Core-Texte bleiben bis zur nächsten Core-Änderung.
+3. Glossar um den englischen Fachbegriff je Eintrag ergänzen.
 
-**Prüfung:** N(239) = 0 und N(240) = 1; der Wert an der Grenze gleicht der Ziegelzahl der
-Reihe; Reihen verschiedener Suchwege ab 1 liefern gleiche Werte; CLI und GUI zeigen dasselbe.
+**Prüfung:** Menüs durchgehend Deutsch; Katalog ohne fehlende Schlüssel; Build und Tests grün.
+
+### M14 GitHub vorbereiten [VI] – nur Entwurf
+
+**Ziel:** Ein Entwurf mit allen Grundsatzfragen und je einer Empfehlung [CA], sodass [VI] nur
+zustimmt oder abweicht. Umgebaut und veröffentlicht wird noch nichts.
+
+**Vorgehen:**
+1. Entwurf `docs/Entwuerfe/GitHub.md`: Lizenz, Git-Historie und Autorendaten, Inhalt von
+   `misc/`, `Daten/` und `build/`, Sprache von README und Doku, Rolle von AGENTS.md, CI,
+   Branches und Tags, privates Repository vor der Veröffentlichung.
+2. [VI] entscheidet je Punkt; daraus folgt der Meilenstein für den Umbau.
+
+**Prüfung:** Jede Frage hat eine Empfehlung und eine Entscheidung [VI].
 
 ## Backlog
 
@@ -71,8 +84,6 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
   und ein Vergleichssatz. Später andocken: als Auswertung je übernommenem
   Paket im `ScanViewModel`, wo auch Filterstatistik und Zählreihen ansetzen.
 - Filterstatistik grafisch darstellen.
-- Mehrsprachigkeit vorbereiten: Glossareinträge um den englischen Fachbegriff ergänzen
-  (Regel im Kopf des [Glossars](Glossar.md)); neue und geänderte Einträge sofort. [VI]
 - Für eine Klassifikation der Raumdiagonale eine exakte Prüfung ergänzen.
   Die angezeigte Näherung genügt dafür nicht.
 
@@ -98,7 +109,7 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
   Schemaänderung nur je Bereich ableitbar (`ranges.seconds`; der Bereich eines Funds folgt aus `a`).
   Darstellung über der Kante `a`, die Rechenzeit eines Pakets linear auf `a` verteilt;
   so stört der gesammelte Fundzeitpunkt von SidePairs nicht.
-- Aus den Zählreihen (M12) Formvergleiche, Zählkurven und überprüfbare Vermutungen entwickeln.
+- Aus den Zählreihen (`--count`, „Statistik“) Formvergleiche, Zählkurven und überprüfbare Vermutungen entwickeln.
 - [Entwurf „Blumenstrauß“](Entwuerfe/Blumenstrauss.md) zu Richtungen der
   drei Flächenpaare und ihrer Beziehung zur Ziegelform untersuchen. [VI]
 
@@ -114,14 +125,11 @@ oder verwerfen.
 - 22.12.2026 [VI] Reihenfolge a < b < c bzw. kleinste Kante als äußere Achse; Nutzen noch offen.
 - 22.12.2026 [VI] Hilfe und Übersetzung aus README und Glossar speisen (String Catalog, Hilfe im Menü); kein eigener Schritt, nebenbei im Auge behalten: neue Oberflächentexte glossartreu und lokalisierbar halten.
 - 22.12.2026 [VI] CLI auf Linux bzw. Raspberry Pi als „Bildschirmschoner“ für gelangweilte Rechner; dort wirkt die Swift-Task-Priorität kaum, `nice` wäre das Mittel.
-- 22.12.2026 [VI] Menüsprache gemischt („File“, „Edit“, „Help“ neben „Lauf“), weil die Entwicklungssprache `en` ist; mit der Mehrsprachigkeit klären.
 - 23.12.2026 [VI] Mathematische Suchraumanalyse: ausgehend von N(x) = C(x, 3) = x(x−1)(x−2)/6 vor einem Scan vorausberechnen, welchen Suchraum und Prüfaufwand eine Suchvariante hat; Filter (Parität, Residuen, `lowerBound`, `minEdge`) einzeln, kombiniert und in ihrer Reihenfolge, die implizite Reduktion durch Euklid und Gauß, Kandidatenerzeugung getrennt von der Prüfung; Abgleich mit Filterstatistik und Scans, unabhängig von der Laufzeitmessung. Verwandt: Idee „Suchraumbild“, [Unterkante Brute Force](Experimente/UnterkanteBruteForce/README.md), Zählreihen im Backlog. Erster Versuch ohne Filter: [Suchraumanalyse](Experimente/Suchraumanalyse/README.md); offen sind Filterdichten, Euklid direkt und der Anteil je Kante bei Gauß SidePairs.
 - 23.12.2026 [VI] Drehzahlmesser Bereich 3: Fortschritt innerhalb einer größten Kante a, wenn einzelne Kanten sehr lange dauern; der Core meldet heute nur den Fortschritt innerhalb eines Pakets.
 - 24.12.2026 [VI] Search Game: Für einen vollständig untersuchten Bereich größter Kanten (z. B. bis 10⁹) erhält ein Suchverfahren nur die bekannte Anzahl primitiver Ziegel als Ziel und Vollständigkeitskontrolle und wählt seine Strategie selbst (grob zu fein, während der Suche anpassbar); gewonnen, sobald die Anzahl erreicht ist, bewertet nach Rechenaufwand. Denkbar: Verteilung und lokale Dichte der Ziegel, Sprungweiten mit Plusminus-Bereich, Primfaktorzerlegung, Restklassen, Filter, andere Zahlensysteme, Ausreißer und Kantenabstände, dynamische Schleifen, Tasks und Pakete, selbst bewertete Kombinationen. Heuristiken ohne Vollständigkeitsbeweis sind erlaubt; Bewährungsprobe ist die Übertragung auf unbekannte Bereiche ohne übersehene Ziegel. Ergebnisoffen, weder Algorithmus noch Modell oder ML festgelegt.
 - 25.12.2026 [VI] Qualitätssiegel je Kante `a` (wie der Prüfstand, sodass auch Bereiche ohne Fund ein Siegel tragen): Stufen gefunden → selbst bestätigt → unabhängig bestätigt → Referenz (Brute Force direkt ohne Filter: `parity`, `residues`, `lowerBound` aus); weitgehend aus `checks` ableitbar, der Prüfer „ohne Filter“ müsste als Referenz erkannt werden; dazu eine Prüfsumme je Bereich (Anzahl und Hash der Ziegel in `ranges`) gegen Verlust und für schnellen Abgleich, der Vorgänger eines Ziegels bleibt abgeleitet (`ORDER BY a, b, c`). Verwandt: Backlog „unabhängig geprüfte Testreferenz“.
 - 25.12.2026 [VI] Externer Abgleich mit veröffentlichten Listen primitiver Euler-Ziegel aus dem Internet (z. B. OEIS) als oberste Siegelstufe; Quelle und Stand je Abgleich festhalten.
-- 25.12.2026 [VI] Projekt für GitHub bereitmachen; vorher besprechen, da viel daran hängt: Lizenz (fehlt), Umgang mit Git-Historie und Autorendaten, `misc/`, `Daten/` und `build/`, Sprache von README und Doku, Rolle von AGENTS.md, CI auf macOS. Verwandt: Mehrsprachigkeit.
-- 25.12.2026 [VI] Mehrsprachigkeit der App; Zeitpunkt klären. Bündelt Backlog GUI „Mehrsprachigkeit vorbereiten“ sowie die Ideen „Hilfe und Übersetzung“ und „Menüsprache gemischt“; noch kein String Catalog im Projekt. Verwandt: GitHub.
 
 ## Zurückgestellt
 
