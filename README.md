@@ -86,7 +86,7 @@ eulerziegel --help                # alle Optionen
 | `--name` | Profilname, unter dem der Lauf in der Datenbank steht (Spalte „Profilname“ in „Läufe“); ohne Angabe „Standard“ bzw. der Name aus `--profile`. Gilt auch für `--check` und `--continue`. |
 | `--all` | Alle Ziegel ausgeben statt der ersten und letzten drei. |
 | `--add-ons on\|off` und Einzelschalter | `--cancellation`, `--progress`, `--triplet-count`, `--filter-stats`, `--signposts`, `--side-pair-capacity <zahl>`. `--add-ons off` schaltet alle ab, die Einzelwerte bleiben erhalten. |
-| `--store`, `--continue`, `--check`, `--series`, `--gaps`, `--recheck`, `--backup` | Datenbank, Suchlauf auf bestehender Reihe, Prüflauf und Nachprüfung, Lücken, Sicherung, siehe [Ergebnisablage](#ergebnisablage). |
+| `--store`, `--continue`, `--check`, `--series`, `--gaps`, `--count`, `--recheck`, `--backup` | Datenbank, Suchlauf auf bestehender Reihe, Prüflauf und Nachprüfung, Lücken, Zählreihe, Sicherung, siehe [Ergebnisablage](#ergebnisablage). |
 | `--completion zsh` | Gibt die zsh-Vervollständigung aus, siehe unten. |
 
 Die Suchwege sind im [Glossar](docs/Glossar.md) und in der
@@ -326,6 +326,7 @@ eulerziegel --ranges 1-10000000 --store                  # rechnet nur 5.000.001
 eulerziegel --algo gaussian --ranges 1-10000000 --store  # zweite Ergebnisreihe in derselben Datenbank
 eulerziegel --series                                # Reihen mit Abdeckung, Lücken und Prüfstand
 eulerziegel --gaps 3                                # Lücken der Reihe 3, Format wie --ranges
+eulerziegel --count 3                               # Zählreihe der Reihe 3: Ziegel mit größter Kante ≤ X
 eulerziegel --continue 2 --ranges 1-20000000 --tune # Reihe 2 mit ihrem Grundprofil erweitern
 eulerziegel --check 1 --algo gaussian               # Reihe 1 mit Gauß nachrechnen und vergleichen
 eulerziegel --check 1 --algo euclid --workers 4 --recheck  # Selbstprüfung als Wiederholungsmessung
@@ -369,6 +370,10 @@ Lücken. `--algo`, `--mode`, `--option`, `--min-edge` und `--profile` sind dabei
 Der Profilname kommt wie in der GUI aus dem jüngsten Suchlauf der Reihe, `--name` ersetzt ihn.
 `--gaps <id|Name>` nennt die Lücken bis zur größten gesicherten Kante in einer Zeile, die sich
 als `--ranges` übernehmen lässt, z. B. um nur einen Teil davon fortzusetzen.
+`--count <id|Name>` gibt die Zählreihe aus: die Anzahl primitiver Ziegel mit größter Kante
+`a ≤ X` für X = 10, 20, 50, 100, … und an der vollständigen Grenze, bis zu der die Reihe
+lückenlos ab ihrer Untergrenze abgedeckt ist. Dahinter wird nicht gezählt. Bei einer
+Untergrenze L > 1 zählen nur Ziegel mit `c ≥ L`.
 Reihen, deren Optionen der heutige Core anders vervollständigt, lehnt `--continue` ab,
 statt still eine neue Reihe zu beginnen. Brute-Force-Reihen aus der Zeit vor der Option
 `lowerBound` erhalten beim Öffnen der Datenbank `lowerBound=off` (Schema 7) und werden mit

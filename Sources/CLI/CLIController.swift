@@ -199,6 +199,7 @@ private let usage = """
                             Kante aus der Datenbank; ohne --ranges bis zur größten gesicherten Kante)
                             --series (Reihen der Datenbank auflisten)
                             --gaps <id|Name> (Lücken einer Reihe bis zur größten gesicherten Kante, Format wie --ranges)
+                            --count <id|Name> (Zählreihe: primitive Ziegel mit größter Kante ≤ X bis zur vollständigen Grenze)
                             --backup <Datei.sqlite> (Datenbank im laufenden Betrieb sichern; Ziel darf nicht existieren)
       Add-ons allgemein:    --add-ons on|off  \(AddOnCatalog.helpLine(AddOnCatalog.general))
       Add-ons des Suchwegs: \(AddOnCatalog.helpLine(AddOnCatalog.path))
@@ -483,6 +484,39 @@ private func listGaps(_ options: CLIOptions, series reference: String) -> Int {
     }
 }
 
+/// Gibt die Zählreihe einer Reihe aus (`--count`): Kopfzeile mit vollständiger Grenze, dann je
+/// Stützstelle X die Anzahl primitiver Ziegel mit größter Kante `a ≤ X`.
+private func listCounts(_ options: CLIOptions, series reference: String) -> Int {
+    do {
+        let url = try StoreLocation.resolve(path: options.storePath)
+        let store = try SQLiteStore(url: url)
+        guard let series = try store.series(reference) else {
+            writeError("Fehler: Reihe \(reference) nicht gefunden (--series listet die Reihen).\n")
+            return 2
+        }
+        let counts = try store.countSeries(series: series)
+        let limit = counts.complete.map { $0.formatted(.number) } ?? "–"
+        writeOutput("Datenbank: \(url.path)\nReihe: \(series.id) | \(series.name) | vollständig bis \(limit)\n")
+        if series.lowerEdge > 1 {
+            writeOutput("Hinweis: Untergrenze \(series.lowerEdge.formatted(.number)); gezählt werden nur Ziegel mit c ≥ \(series.lowerEdge.formatted(.number)).\n")
+        }
+        guard !counts.points.isEmpty else {
+            writeOutput("Keine Zählreihe: Die Reihe ist ab ihrer Untergrenze nicht abgedeckt.\n")
+            return 0
+        }
+        let width = counts.points.map { $0.edge.formatted(.number).count }.max() ?? 0
+        writeOutput("größte Kante ≤ X | Ziegel\n")
+        for point in counts.points {
+            let edge = point.edge.formatted(.number)
+            writeOutput(String(repeating: " ", count: width - edge.count) + edge + " | " + point.count.formatted(.number) + "\n")
+        }
+        return 0
+    } catch {
+        writeError("Fehler: \(error.localizedDescription)\n")
+        return 2
+    }
+}
+
 /// Sichert die Ablage in eine neue Datei (`--backup`) und nennt den gesicherten Bestand.
 private func backup(_ options: CLIOptions, to path: String) -> Int {
     do {
@@ -652,6 +686,7 @@ struct CLIController {
         }
 
         if let reference = parsed.gapsSeries { return listGaps(parsed, series: reference) }
+        if let reference = parsed.countSeries { return listCounts(parsed, series: reference) }
         if let backupPath = parsed.backupPath { return backup(parsed, to: backupPath) }
         if parsed.listSeries { return listSeries(parsed) }
         if parsed.checkSeries != nil { return await runCheck(parsed) }

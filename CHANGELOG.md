@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] CLI: `--count <id|Name>` gibt die Zählreihe einer Reihe aus (größte Kante ≤ X | Ziegel), mit vollständiger Grenze und Hinweis bei Untergrenze > 1; nicht kombinierbar mit `--check`, `--series`, `--continue`, `--gaps`, `--backup` und `--time-limit`.
 - [VI] Storage: `SQLiteStore.countSeries(series:)` liefert die Zählreihe einer Reihe, N(X) an den Stützstellen 1·, 2·, 5·10^k und an der vollständigen Grenze; hinter der ersten Lücke wird nicht gezählt.
 - [VI] Meilenstein M12 „Zählreihen primitiver Ziegel“ eingeplant; Glossar-Vorschlag „Zählreihe“ [CA]; erledigte Backlog-Zeile „Ablage sichern“ gestrichen (seit M8 umgesetzt).
 - [VI] Festlegungen zum Entwurf „Profil als Ausgangspunkt“ bestätigt: Laufart über die Seitenleiste, Herkunftszeile, Befehle füllen nur das Profil, „Wiederholen…“ mit Add-ons aus den Laufdaten, ohne Datenbank und Abstimmung, Notiz und Zeitbudget leer, beide neuen Laufaktionen nur für Suchläufe.

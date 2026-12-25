@@ -18,6 +18,8 @@ struct CLIOptions {
     var backupPath: String? = nil
     /// Nur die Lücken dieser Reihe auflisten (`--gaps <id|Name>`).
     var gapsSeries: String? = nil
+    /// Nur die Zählreihe dieser Reihe ausgeben (`--count <id|Name>`).
+    var countSeries: String? = nil
     /// Suchlauf auf einer bestehenden Reihe (`--continue <id|Name>`); Grundprofil aus der Datenbank.
     var continueSeries: String? = nil
     /// Mit `--check` auch bereits bestandene Bereiche erneut prüfen (`--recheck`), z. B. für Wiederholungsmessungen.
@@ -52,6 +54,7 @@ struct CLIOptions {
         var listSeries = false
         var backupPath: String?
         var gapsSeries: String?
+        var countSeries: String?
         var recheck = false
         var hasExplicitRange = false
         var tune = false
@@ -138,6 +141,12 @@ struct CLIOptions {
                     throw ProfileError(message: "Genau eine Reihe für --gaps angeben (id oder Name).")
                 }
                 gapsSeries = value
+                usesStore = true
+            case "--count":
+                guard countSeries == nil, !value.isEmpty else {
+                    throw ProfileError(message: "Genau eine Reihe für --count angeben (id oder Name).")
+                }
+                countSeries = value
                 usesStore = true
             case "--backup":
                 guard backupPath == nil, !value.isEmpty else {
@@ -259,15 +268,19 @@ struct CLIOptions {
         guard gapsSeries == nil || (checkSeries == nil && !listSeries && continueSeries == nil) else {
             throw ProfileError(message: "--gaps nur zusammen mit --store angeben, nicht mit --check, --series oder --continue.")
         }
-        guard timeLimitOverride == nil || (!listSeries && gapsSeries == nil && backupPath == nil) else {
-            throw ProfileError(message: "--time-limit gilt nur für Such- und Prüfläufe, nicht mit --series, --gaps oder --backup.")
+        guard countSeries == nil || (checkSeries == nil && !listSeries && continueSeries == nil && gapsSeries == nil
+                                     && backupPath == nil) else {
+            throw ProfileError(message: "--count nur zusammen mit --store angeben, nicht mit --check, --series, --continue, --gaps oder --backup.")
+        }
+        guard timeLimitOverride == nil || (!listSeries && gapsSeries == nil && backupPath == nil && countSeries == nil) else {
+            throw ProfileError(message: "--time-limit gilt nur für Such- und Prüfläufe, nicht mit --series, --gaps, --count oder --backup.")
         }
         guard !recheck || checkSeries != nil else {
             throw ProfileError(message: "--recheck nur zusammen mit --check angeben.")
         }
         return CLIOptions(profile: profile, configuration: configuration, showAll: showAll, usesStore: usesStore,
                           storePath: storePath, checkSeries: checkSeries, listSeries: listSeries, backupPath: backupPath,
-                          gapsSeries: gapsSeries,
+                          gapsSeries: gapsSeries, countSeries: countSeries,
                           continueSeries: continueSeries, recheck: recheck,
                           hasExplicitRange: hasExplicitRange, tuned: tune,
                           workersGiven: workersGiven, rangeSizeGiven: rangeSizeGiven,

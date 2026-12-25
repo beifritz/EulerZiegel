@@ -309,10 +309,22 @@ struct ProfileTests {
         ["--gaps"],
         ["--gaps", "1", "--series"],
         ["--gaps", "1", "--continue", "1"],
-        ["--gaps", "1", "--backup", "a.sqlite"]
+        ["--gaps", "1", "--backup", "a.sqlite"],
+        ["--count"],
+        ["--count", "1", "--count", "2"],
+        ["--count", "1", "--gaps", "1"],
+        ["--count", "1", "--check", "1"],
+        ["--count", "1", "--time-limit", "1h"]
     ])
     func invalidArguments(arguments: [String]) {
         #expect(throws: ProfileError.self) { try CLIOptions.parse(arguments) }
+    }
+
+    @Test("--count wählt die Zählreihe einer Reihe und nutzt die Datenbank")
+    func countArgument() throws {
+        let options = try CLIOptions.parse(["--count", "3", "--store", "/tmp/x.sqlite"])
+        #expect(options.countSeries == "3" && options.usesStore && options.storePath == "/tmp/x.sqlite")
+        #expect(try CLIOptions.parse([]).countSeries == nil)
     }
 
     @Test("Fehlende Datei wird als Fehler gemeldet")

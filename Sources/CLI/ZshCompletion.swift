@@ -60,6 +60,7 @@ enum ZshCompletion {
             "--recheck[Mit --check auch bestandene Bereiche prüfen]",
             "--series[Reihen der Datenbank auflisten]",
             "--gaps[Lücken einer Reihe auflisten]:Reihe (id oder Name):",
+            "--count[Zählreihe einer Reihe ausgeben]:Reihe (id oder Name):",
             "--backup[Datenbank sichern]:Sicherungsdatei:_files -g '*.sqlite'",
             "--all[Alle Ziegel ausgeben]",
             "--add-ons[Alle Add-ons an oder aus]:an/aus:(on off)",
