@@ -12,7 +12,7 @@ enum RunProfileStore {
             profile = try JSONDecoder().decode(RunProfile.self, from: data)
         } catch let error as DecodingError {
             throw ProfileError(
-                message: "Ungültiges JSON-Profil: \(description(for: error))"
+                message: String(localized: "Ungültiges JSON-Profil: \(description(for: error))")
             )
         }
         try profile.validate()
@@ -41,15 +41,15 @@ enum RunProfileStore {
     private static func description(for error: DecodingError) -> String {
         switch error {
         case .keyNotFound(let key, _):
-            "Das Feld '\(key.stringValue)' fehlt."
+            String(localized: "Das Feld '\(key.stringValue)' fehlt.")
         case .typeMismatch(_, let context), .valueNotFound(_, let context):
-            "Falscher oder fehlender Wert bei '\(context.codingPath.map(\.stringValue).joined(separator: "."))'."
+            String(localized: "Falscher oder fehlender Wert bei '\(context.codingPath.map(\.stringValue).joined(separator: "."))'.")
         case .dataCorrupted(let context):
             context.codingPath.isEmpty
-                ? "Die Datei enthält kein gültiges JSON."
-                : "Ungültiger Wert bei '\(context.codingPath.map(\.stringValue).joined(separator: "."))'."
+                ? String(localized: "Die Datei enthält kein gültiges JSON.")
+                : String(localized: "Ungültiger Wert bei '\(context.codingPath.map(\.stringValue).joined(separator: "."))'.")
         @unknown default:
-            "Die Datei kann nicht gelesen werden."
+            String(localized: "Die Datei kann nicht gelesen werden.")
         }
     }
 }

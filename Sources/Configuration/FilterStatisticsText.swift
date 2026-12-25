@@ -30,14 +30,14 @@ enum FilterStatisticsText {
             }
             return prefix + fields.joined(separator: " | ")
         }
-        return groups.isEmpty ? "keine Schritte" : groups.joined(separator: " | ")
+        return groups.isEmpty ? String(localized: "keine Schritte") : groups.joined(separator: " | ")
     }
 
     /// Hinweis, wenn die Statistik eingeschaltet ist, der Suchweg sie aber nicht liefert.
     /// - Parameter profile: Laufprofil.
     /// - Returns: Hinweistext oder nil, wenn keine Einschränkung besteht.
     static func unavailableHint(for profile: RunProfile) -> String? {
-        CapabilityText.ineffective(profile).contains(.filterStatistics) ? "nur bei \(CapabilityText.paths(supporting: .filterStatistics)) verfügbar" : nil
+        CapabilityText.ineffective(profile).contains(.filterStatistics) ? String(localized: "nur bei \(CapabilityText.paths(supporting: .filterStatistics)) verfügbar") : nil
     }
 }
 

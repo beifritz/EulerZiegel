@@ -186,6 +186,12 @@
     "Abbrechen" : {
 
     },
+    "Abbruch" : {
+
+    },
+    "Abbruchprüfung" : {
+
+    },
     "Abgebrochen" : {
 
     },
@@ -345,6 +351,9 @@
     "Bereich" : {
 
     },
+    "Bereich %@: Anfang liegt über dem Ende." : {
+
+    },
     "Bereich hinzufügen" : {
 
     },
@@ -378,6 +387,9 @@
     "Bestandene Bereiche erneut prüfen" : {
 
     },
+    "Bitte einen Profilnamen angeben." : {
+
+    },
     "c" : {
 
     },
@@ -388,6 +400,12 @@
 
     },
     "Core-Version" : {
+
+    },
+    "Das Feld '%@' fehlt." : {
+
+    },
+    "Das Zeitbudget muss positiv sein (run.timeLimit in Sekunden)." : {
 
     },
     "Datenbank" : {
@@ -438,6 +456,12 @@
     "Diagonalen (Näherungswerte)" : {
 
     },
+    "Die Datei enthält kein gültiges JSON." : {
+
+    },
+    "Die Datei kann nicht gelesen werden." : {
+
+    },
     "Die kleinste Kante muss mindestens 1 sein und darf den ersten Bereichsstart nicht überschreiten." : {
 
     },
@@ -465,6 +489,9 @@
     "Erweitert um " : {
 
     },
+    "Falscher oder fehlender Wert bei '%@'." : {
+
+    },
     "fehlend" : {
 
     },
@@ -477,6 +504,12 @@
     "Fertig" : {
 
     },
+    "Filterstatistik" : {
+
+    },
+    "Filterstatistik erfassen" : {
+
+    },
     "Form a:b:c ≈ 1 : %@ : %@" : {
       "localizations" : {
         "de" : {
@@ -486,6 +519,12 @@
           }
         }
       }
+    },
+    "Fortschritt" : {
+
+    },
+    "Fortschritt erfassen" : {
+
     },
     "Fortsetzen" : {
 
@@ -619,6 +658,9 @@
     "Keine Reihen vorhanden" : {
 
     },
+    "keine Schritte" : {
+
+    },
     "Keine Zählreihe: Die Reihe ist ab ihrer Untergrenze nicht abgedeckt." : {
 
     },
@@ -680,6 +722,9 @@
     "Lückenlos ab der Untergrenze abgedeckt; dahinter wird nicht gezählt" : {
 
     },
+    "minEdge nur im Block search angeben, nicht zusätzlich in run." : {
+
+    },
     "Name, unter dem der Lauf in der Datenbank steht; gilt für Such- und Prüflauf" : {
 
     },
@@ -732,6 +777,9 @@
 
     },
     "Nr." : {
+
+    },
+    "nur bei %@ verfügbar" : {
 
     },
     "Nur Effizienzkerne, wenn der Rechner sonst frei ist; deutlich langsamer." : {
@@ -904,6 +952,16 @@
     "Reihe %@ hat noch keine Bereiche." : {
 
     },
+    "Reihe %@ ist mit diesem Core nicht fortsetzbar; er rechnet %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Reihe %1$@ ist mit diesem Core nicht fortsetzbar; er rechnet %2$@."
+          }
+        }
+      }
+    },
     "Reihe %lld prüfen" : {
 
     },
@@ -941,10 +999,19 @@
         }
       }
     },
+    "Seitenpaar-Reservierung" : {
+
+    },
     "Selbstprüfung – gleiches Verfahren wie die Reihe" : {
 
     },
     "Sichern" : {
+
+    },
+    "Signposts" : {
+
+    },
+    "Signposts für Instruments" : {
 
     },
     "Skalierungen" : {
@@ -968,6 +1035,9 @@
     "Suchweg" : {
 
     },
+    "Suchweg %@ der Reihe ist in dieser Version unbekannt." : {
+
+    },
     "Suchweg, Optionen oder minEdge weichen ab – für diese Auswahl ist ein neuer Scan nötig." : {
 
     },
@@ -978,6 +1048,12 @@
 
     },
     "Tripel" : {
+
+    },
+    "Tripelzahl" : {
+
+    },
+    "Tripelzahl erfassen" : {
 
     },
     "Über EulerZiegelApp" : {
@@ -998,6 +1074,16 @@
     "Unabhängig" : {
 
     },
+    "Unbekanntes Feld in '%@': %@; erlaubt: %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Unbekanntes Feld in '%1$@': %2$@; erlaubt: %3$@."
+          }
+        }
+      }
+    },
     "Unerwartet beendet" : {
 
     },
@@ -1005,6 +1091,18 @@
 
     },
     "Ungesicherte Ergebnisse verwerfen?" : {
+
+    },
+    "Ungültiger Bereich '%@'; erwartet z. B. 201-300,801-1000." : {
+
+    },
+    "Ungültiger Wert bei '%@'." : {
+
+    },
+    "Ungültiges JSON-Profil: %@" : {
+
+    },
+    "Ungültiges Zeitbudget '%@'; erwartet z. B. 90m, 8h, 1h30m oder Sekunden." : {
 
     },
     "Untergrenze %@: gezählt werden nur Ziegel mit c ≥ %@." : {
@@ -1055,6 +1153,16 @@
     },
     "wirkungslos bei %@" : {
 
+    },
+    "wirkungslos bei %@: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "wirkungslos bei %1$@: %2$@"
+          }
+        }
+      }
     },
     "Worker" : {
 

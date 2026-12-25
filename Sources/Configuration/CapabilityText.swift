@@ -1,3 +1,4 @@
+import Foundation
 import EulerZiegelCore
 
 /// Textdarstellung der Fähigkeiten je Suchweg für CLI und GUI.
@@ -70,7 +71,7 @@ enum CapabilityText {
     static func ineffectiveHint(_ profile: RunProfile) -> String? {
         let addOns = ineffective(profile)
         guard !addOns.isEmpty else { return nil }
-        return "wirkungslos bei \(pathName(profile.search.algorithm, profile.search.mode)): "
-            + addOns.map(\.rawValue).joined(separator: ", ")
+        let names = addOns.map(\.rawValue).joined(separator: ", ")
+        return String(localized: "wirkungslos bei \(pathName(profile.search.algorithm, profile.search.mode)): \(names)")
     }
 }

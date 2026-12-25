@@ -40,7 +40,7 @@ enum TimeBudget {
             }
 
             private func invalid(_ value: String) -> ProfileError {
-                ProfileError(message: "Ungültiges Zeitbudget '\(value)'; erwartet z. B. 90m, 8h, 1h30m oder Sekunden.")
+                ProfileError(message: String(localized: "Ungültiges Zeitbudget '\(value)'; erwartet z. B. 90m, 8h, 1h30m oder Sekunden."))
             }
         }
     }

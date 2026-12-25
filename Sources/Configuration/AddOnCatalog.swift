@@ -1,3 +1,4 @@
+import Foundation
 import EulerZiegelCore
 
 /// Beschreibende Daten eines Add-ons für Profil, CLI und GUI.
@@ -44,7 +45,7 @@ struct AddOnDescriptor {
     /// - Returns: Formatierter Wert.
     func displayValue(in addOns: RunProfile.AddOns) -> String {
         switch kind {
-        case .toggle(let keyPath): addOns[keyPath: keyPath] ? "an" : "aus"
+        case .toggle(let keyPath): addOns[keyPath: keyPath] ? String(localized: "an") : String(localized: "aus")
         case .count(let keyPath): "\(addOns[keyPath: keyPath])"
         }
     }
@@ -64,18 +65,18 @@ enum AddOnCatalog {
     /// Alle Add-ons in der Reihenfolge von `EulerCore.AddOn.allCases`.
     static var all: [AddOnDescriptor] {
         [
-            AddOnDescriptor(addOn: .cancellation, cliOption: "--cancellation", guiLabel: "Abbruchprüfung", shortLabel: "Abbruch",
+            AddOnDescriptor(addOn: .cancellation, cliOption: "--cancellation", guiLabel: String(localized: "Abbruchprüfung"), shortLabel: String(localized: "Abbruch"),
                             showsInGUI: false, kind: .toggle(\.general.cancellation)),
-            AddOnDescriptor(addOn: .progress, cliOption: "--progress", guiLabel: "Fortschritt erfassen", shortLabel: "Fortschritt",
+            AddOnDescriptor(addOn: .progress, cliOption: "--progress", guiLabel: String(localized: "Fortschritt erfassen"), shortLabel: String(localized: "Fortschritt"),
                             showsInGUI: true, kind: .toggle(\.general.progress)),
-            AddOnDescriptor(addOn: .signposts, cliOption: "--signposts", guiLabel: "Signposts für Instruments", shortLabel: "Signposts",
+            AddOnDescriptor(addOn: .signposts, cliOption: "--signposts", guiLabel: String(localized: "Signposts für Instruments"), shortLabel: String(localized: "Signposts"),
                             showsInGUI: true, kind: .toggle(\.general.signposts)),
-            AddOnDescriptor(addOn: .tripletCount, cliOption: "--triplet-count", guiLabel: "Tripelzahl erfassen", shortLabel: "Tripelzahl",
+            AddOnDescriptor(addOn: .tripletCount, cliOption: "--triplet-count", guiLabel: String(localized: "Tripelzahl erfassen"), shortLabel: String(localized: "Tripelzahl"),
                             showsInGUI: true, kind: .toggle(\.path.tripletCount)),
-            AddOnDescriptor(addOn: .sidePairCapacity, cliOption: "--side-pair-capacity", guiLabel: "Seitenpaar-Reservierung",
-                            shortLabel: "Seitenpaar-Reservierung", showsInGUI: true, kind: .count(\.path.sidePairCapacity)),
-            AddOnDescriptor(addOn: .filterStatistics, cliOption: "--filter-stats", guiLabel: "Filterstatistik erfassen",
-                            shortLabel: "Filterstatistik", showsInGUI: true, kind: .toggle(\.path.filterStatistics))
+            AddOnDescriptor(addOn: .sidePairCapacity, cliOption: "--side-pair-capacity", guiLabel: String(localized: "Seitenpaar-Reservierung"),
+                            shortLabel: String(localized: "Seitenpaar-Reservierung"), showsInGUI: true, kind: .count(\.path.sidePairCapacity)),
+            AddOnDescriptor(addOn: .filterStatistics, cliOption: "--filter-stats", guiLabel: String(localized: "Filterstatistik erfassen"),
+                            shortLabel: String(localized: "Filterstatistik"), showsInGUI: true, kind: .toggle(\.path.filterStatistics))
         ]
     }
 
