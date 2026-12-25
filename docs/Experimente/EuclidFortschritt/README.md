@@ -13,7 +13,7 @@ python3 docs/Experimente/EuclidFortschritt/EuclidFortschritt.py /Pfad/zur/Releas
 python3 docs/Experimente/EuclidFortschritt/EuclidFortschritt.py /Pfad/zur/Release-CLI/eulerziegel /tmp/ez-vergleich nachher
 ```
 
-Der Hauptvergleich nutzt `Profiles/Misc/100mil-Release.json --tune`, Generator
+Der Hauptvergleich nutzt `Profiles/CLI-Release/100mil-Release.json --tune`, Generator
 mn, Reservierung 4, zehn Worker und 1.000 Pakete zu 100.000 Kanten. Gemessen
 wird die von der CLI ausgegebene Dauer in Sekunden. Reihenfolge aus, an,
 an, aus. Die Workerreihe verwendet aus Zeitgründen 10 Mio. Kanten und dieselbe

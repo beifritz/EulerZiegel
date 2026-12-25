@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Profile: lokale Spielprofile aus `Profiles/Misc/` liegen jetzt im ignorierten `misc/Profiles/`; die CLI-Schemes verweisen dorthin. `100mil-Release.json` liegt unter `Profiles/CLI-Release/`, weil das Experiment EuclidFortschritt es nutzt. Die bereinigte Historie entfernt auch `Profiles/Misc/`.
 - [VI] `LICENSE` mit BSD-3-Clause („Fritz (beifritz.de)“); README mit kurzem englischem Absatz oben und Abschnitt „Lizenz“ (M14 Schritt 1).
 - [CA] Doku: Der einmalige Architekturcheck liegt jetzt beim Experiment [WorkerzeitAblage](docs/Experimente/WorkerzeitAblage/Architekturcheck.md) statt zwischen der dauerhaften Doku; Verweise nachgezogen. GitHub-Entwurf: `Profiles/` werden veröffentlicht (Frage 5).
 - [VI] Entscheidung GitHub-Entwurf Frage 2a: `docs/Entwuerfe/` und `docs/Experimente/` werden veröffentlicht und vorher mit Frage 7 auf private Angaben durchgesehen.
