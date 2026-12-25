@@ -35,7 +35,7 @@ wird, entscheidet [VI] später.
 
 | # | Frage | Empfehlung [CA] | Begründung | Entscheidung [VI] |
 | --- | --- | --- | --- | --- |
-| 1 | Lizenz | MIT als `LICENSE` im Wurzelordner | kurz, verbreitet, erlaubt Lernen und Weiterverwenden; passt zu einem Lern- und Forschungsprojekt | |
+| 1 | Lizenz | MIT oder BSD-3-Clause als `LICENSE` im Wurzelordner | kurz, verbreitet, erlaubt Lernen und Weiterverwenden; BSD-3 verbietet zusätzlich Werbung mit dem Namen; Lockern später möglich, solange [VI] allein Rechte hat | BSD-3-Clause |
 | 2 | Historie | behalten, aber eine bereinigte Kopie mit `git filter-repo` erzeugen: ohne `docs/InternetSuche/`, `mixes/` und früheres `misc/`; das Original bleibt unverändert | der Lernweg bleibt sichtbar, Fremdmaterial und NAS-Angaben verschwinden; ein Neuanfang ohne Historie verlöre Tags und Changelog-Bezüge | |
 | 3 | Autorendaten | in der Kopie die Autoradresse durch die spätere GitHub-`noreply`-Adresse ersetzen (bis Teil B ein Platzhalter); Mitautoren-Trailer bleiben | keine private Adresse öffentlich; die Herkunft der Agentenarbeit bleibt nach AGENTS.md erkennbar | |
 | 4 | Bundle-IDs `de.beifritz.*` | behalten, wenn die Domain öffentlich sein darf; sonst vor der Veröffentlichung ein neutrales Präfix | eine Änderung kostet App-Einstellungen und zuletzt geöffnete Datenbanken | |
