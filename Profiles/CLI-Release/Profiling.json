@@ -1,0 +1,31 @@
+{
+  "addOns" : {
+    "enabled" : true,
+    "general" : {
+      "cancellation" : true,
+      "progress" : false,
+      "signposts" : true
+    },
+    "path" : {
+      "filterStatistics" : false,
+      "sidePairCapacity" : 4,
+      "tripletCount" : false
+    }
+  },
+  "name" : "Profiling",
+  "note" : "Instruments mit Signposts (Points of Interest: prepare, range); Euklid SidePairs bis 100 Mio. mit 4 Workern, 20 Pakete",
+  "run" : {
+    "rangeSize" : 5000000,
+    "ranges" : [
+      {
+        "end" : 100000000,
+        "start" : 1
+      }
+    ],
+    "workers" : 4
+  },
+  "search" : {
+    "algorithm" : "euclid",
+    "mode" : "side-pairs"
+  }
+}

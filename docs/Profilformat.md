@@ -112,7 +112,9 @@ Euklid direkt bis 1.000, `CLI-Debug/Parallel.json` den parallelen SidePairs-Lauf
 `CLI-Release/Benchmark.json` misst SidePairs bis 10.000.000 mit 100 Workern und
 Paketgröße 100.000. `CLI-Release/Compare.json` nutzt Brute Force direkt bis
 1.000 und ist bei gleichem Bereich und gleicher Parallelisierung im Ergebnis mit
-Golden vergleichbar. Laufzeiten nur mit Release-Builds vergleichen; die Profile unter
+Golden vergleichbar. `CLI-Release/Profiling.json` ist das Startargument der Aktion „Profile“
+beider CLI-Schemes: Euklid SidePairs bis 100.000.000 mit 4 Workern, 20 Paketen und Signposts
+(Points of Interest `prepare` und `range`), etwa 17 s. Laufzeiten nur mit Release-Builds vergleichen; die Profile unter
 `CLI-Debug` dienen der Prüfung, nicht der Messung.
 Optionale Felder dürfen fehlen; beim Speichern werden ihre Defaults ausgegeben.
 `Sources/Configuration` enthält Dateiformat und Dateiverwaltung, `Sources/Storage` die
