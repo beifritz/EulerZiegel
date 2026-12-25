@@ -150,7 +150,7 @@ private struct CheckStatus: View {
     }
 
     private var currentSnapshot: EulerCore.Progress.Snapshot? {
-        viewModel.isRunning ? viewModel.progress?.snapshotIfAvailable() ?? viewModel.phaseProgress : viewModel.phaseProgress
+        viewModel.displayedSnapshot()
     }
 
     /// Zähler erst nach einem Start; vorher „–“.

@@ -111,6 +111,16 @@ final class CheckViewModel {
     private(set) var progress: EulerCore.Progress?
     /// Letzte Momentaufnahme nach dem Lauf; während des Laufs liest die Ansicht `progress`.
     private(set) var phaseProgress: EulerCore.Progress.Snapshot?
+    /// Zuletzt gelesene Momentaufnahme des laufenden Prüflaufs.
+    @ObservationIgnored private var lastSnapshot: EulerCore.Progress.Snapshot?
+
+    /// Momentaufnahme für die Anzeige. Ist der Arbeitsstand gerade belegt, gilt die zuletzt
+    /// gelesene; sonst fielen Laufzeitanalyse und Phasen bei kleinen Paketen immer wieder weg.
+    func displayedSnapshot() -> EulerCore.Progress.Snapshot? {
+        guard isRunning else { return phaseProgress }
+        if let snapshot = progress?.snapshotIfAvailable() { lastSnapshot = snapshot }
+        return lastSnapshot
+    }
     /// Einstellungen, mit denen der laufende oder letzte Prüflauf gestartet wurde.
     private(set) var runSettings: RunSettings?
     /// Laufende Aufgabe; Tests warten darauf.
@@ -239,6 +249,7 @@ final class CheckViewModel {
         let progress = profile.collectsProgress ? EulerCore.Progress(configuration: configuration) : nil
         self.progress = progress
         phaseProgress = nil
+        lastSnapshot = nil
         runSettings = RunSettings(configuration: configuration, addOns: profile.addOns)
         let control = EulerCore.RunControl()
         self.control = control
