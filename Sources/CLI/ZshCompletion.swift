@@ -43,6 +43,7 @@ enum ZshCompletion {
             "(- *)--capabilities[Fähigkeiten je Suchweg]",
             "(- *)--completion[Vervollständigung ausgeben]:Shell:(zsh)",
             "--profile[JSON-Profil laden]:Profil:_files -g '*.json'",
+            "--name[Profilname des Laufs]:Profilname:",
             "--algo[Verfahren]:Verfahren:(\(algorithms))",
             "--mode[Ausführungsart]:Modus:(\(modes))",
             "*--option[Option des Suchwegs]:Achse=Wert:(\(axes.joined(separator: " ")))",

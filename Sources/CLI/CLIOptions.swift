@@ -62,6 +62,7 @@ struct CLIOptions {
         // Ausführungsparameter: gilt auch zusammen mit --profile.
         var priorityOverride: EulerCore.Priority?
         var timeLimitOverride: Int?
+        var nameOverride: String?
         var modeGiven = false
         // Einzelne Add-ons aus dem Katalog; werden nach dem Laden eines Profils angewandt.
         var addOnOverrides: [(inout RunProfile.AddOns) -> Void] = []
@@ -98,6 +99,11 @@ struct CLIOptions {
             }
             let value = arguments[index + 1]
             switch argument {
+            case "--name":
+                guard nameOverride == nil, !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                    throw ProfileError(message: "Genau einen nicht leeren Profilnamen für --name angeben.")
+                }
+                nameOverride = value
             case "--profile":
                 guard profilePath == nil, !value.isEmpty else {
                     throw ProfileError(
@@ -225,6 +231,7 @@ struct CLIOptions {
             hasExplicitRange = true
         }
         if let addOnsOverride { profile.addOns.enabled = addOnsOverride }
+        if let nameOverride { profile.name = nameOverride }
         if let priorityOverride { profile.run.priority = priorityOverride }
         if let timeLimitOverride { profile.run.timeLimit = timeLimitOverride }
         for override in addOnOverrides { override(&profile.addOns) }

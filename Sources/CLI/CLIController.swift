@@ -177,6 +177,8 @@ private func rangeTimesLine(_ run: SearchRun, store: SQLiteStore) -> String? {
 /// Gruppierte Kurzhilfe der Argumente.
 private let usage = """
     Verwendung: eulerziegel [Optionen] | --profile <Datei.json> [Ausgabe-, Add-on-Optionen, --priority]
+      Profil:               --name <Text> (Profilname, unter dem der Lauf abgelegt wird; Standard „Standard“
+                            bzw. der Name aus --profile)
       Suchweg:              --algo \(EulerCore.Algorithm.allCases.map(\.rawValue).joined(separator: "|"))  --mode \(EulerCore.Mode.allCases.map(\.rawValue).joined(separator: "|"))
                             (Standard \(EulerCore.Configuration.defaultAlgorithm.rawValue)/\(EulerCore.Configuration.defaultMode.rawValue); ohne --mode der bevorzugte Weg: \(EulerCore.Algorithm.allCases.map { "\($0.rawValue) \($0.preferredMode.rawValue)" }.joined(separator: ", ")))
                             --option <Achse>=<Wert> (mehrfach; Achsen je Suchweg: --capabilities)

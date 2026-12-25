@@ -83,6 +83,7 @@ eulerziegel --help                # alle Optionen
 | `--time-limit` | Zeitbudget der aktiven Laufzeit eines Suchlaufs, z. B. `90m`, `8h`, `1h30m` oder Sekunden ohne Einheit. Danach endet der Lauf wie mit Ctrl-C, bestätigte Pausen zählen nicht. Gilt auch zusammen mit `--profile`. |
 | `--tune` | Schlägt Workerzahl und Paketgröße aus Bereichen und Prozessorkernen vor. Ausdrückliche Werte haben Vorrang. Mit `--check` nur zusammen mit `--ranges`. |
 | `--profile` | JSON-Profil laden ([Profilformat](docs/Profilformat.md)). Weitere Optionen überschreiben es für diesen Lauf. |
+| `--name` | Profilname, unter dem der Lauf in der Datenbank steht (Spalte „Profilname“ in „Läufe“); ohne Angabe „Standard“ bzw. der Name aus `--profile`. Gilt auch für `--check` und `--continue`. |
 | `--all` | Alle Ziegel ausgeben statt der ersten und letzten drei. |
 | `--add-ons on\|off` und Einzelschalter | `--cancellation`, `--progress`, `--triplet-count`, `--filter-stats`, `--signposts`, `--side-pair-capacity <zahl>`. `--add-ons off` schaltet alle ab, die Einzelwerte bleiben erhalten. |
 | `--store`, `--continue`, `--check`, `--series`, `--gaps`, `--recheck`, `--backup` | Datenbank, Suchlauf auf bestehender Reihe, Prüflauf und Nachprüfung, Lücken, Sicherung, siehe [Ergebnisablage](#ergebnisablage). |

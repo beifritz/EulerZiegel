@@ -45,7 +45,7 @@ struct RunsListView: View {
                 Text(run.startedAt, format: .dateTime.day().month().year().hour().minute().second())
             }
             .width(min: 155, ideal: 175)
-            TableColumn("Profil", value: \.profileName)
+            TableColumn("Profilname", value: \.profileName)
                 .width(min: 100, ideal: 140)
             TableColumn("Reihe") { run in
                 Text(verbatim: run.contract.path + " " + run.optionsText)

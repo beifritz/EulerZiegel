@@ -130,6 +130,19 @@ func timeLimitSetting() throws {
     #expect(throws: ProfileError.self) { try CLIOptions.parse(["--time-limit", "1h", "--check", "1"]) }
 }
 
+@Test("--name setzt den Profilnamen, auch mit --profile")
+func nameOverride() throws {
+    #expect(try CLIOptions.parse([]).profile.name == "Standard")
+    #expect(try CLIOptions.parse(["--name", "Nachtlauf"]).profile.name == "Nachtlauf")
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+    defer { try? FileManager.default.removeItem(at: url) }
+    try RunProfileStore.save(RunProfile(name: "Datei"), to: url)
+    #expect(try CLIOptions.parse(["--profile", url.path]).profile.name == "Datei")
+    #expect(try CLIOptions.parse(["--profile", url.path, "--name", "Nachtlauf"]).profile.name == "Nachtlauf")
+    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--name", " "]) }
+    #expect(throws: ProfileError.self) { try CLIOptions.parse(["--name", "a", "--name", "b"]) }
+}
+
 @Test("Unbekannte Felder werden in jedem Block abgelehnt, auch aus früheren Formaten")
 func unknownFields() throws {
     let flat = #"{"name":"Alt","start":1,"end":100,"algorithm":"euclid","mode":"side-pairs"}"#
