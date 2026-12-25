@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [CA] GUI: Restliche Texte als `String` (Scan-Ergebnis, Laufdetails in „Läufe“) über `String(localized:)` als ganze Sätze statt verketteter Teile; „Debug“/„Release“ als feste Texte. Katalog 374 Schlüssel, ohne veraltete Einträge und ohne Befund.
 - [CA] Storage: Fehlermeldungen der Datenbank und der Sicherung sowie die Kurztexte zu Ausführung und Rechner über `String(localized:)` im Katalog; die Sicherungsfehler nennen jetzt ganze Sätze statt Satzteilen. Wortlaut und CLI-Ausgabe bleiben gleich.
 - [CA] Configuration: In der GUI sichtbare Texte (Add-on-Beschriftungen, an/aus, Hinweise, Profil- und Zeitbudgetfehler) über `String(localized:)` im Katalog; CLI-Formate (`--capabilities`, `on|off`), Profildaten wie „Standard“ und Core-Texte bleiben unverändert. Die CLI-Ausgabe ändert sich nicht.
 - [CA] GUI: String Catalog `Sources/GUI/Localizable.xcstrings` (Quellsprache Deutsch) im App-Target; Xcode übernimmt beim Bauen die Texte aus GUI, Configuration und Storage (309 Schlüssel, ohne Befund). Übersetzungen folgen später.

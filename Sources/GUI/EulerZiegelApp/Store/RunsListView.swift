@@ -148,14 +148,16 @@ struct RunsListView: View {
                     LabeledContent("Add-ons", value: execution.addOns)
                     LabeledContent("Priorität", value: execution.priority?.title ?? "–")
                 } else {
-                    LabeledContent("Ausführung", value: "unbekannt (vor Schemaversion 4)")
+                    LabeledContent("Ausführung", value: String(localized: "unbekannt (vor Schemaversion 4)"))
                 }
-                LabeledContent("Rechner", value: run.host?.summary ?? "unbekannt")
+                LabeledContent("Rechner", value: run.host?.summary ?? String(localized: "unbekannt"))
                 if let rangeTimes {
                     LabeledContent("Rechenzeit der Bereiche",
-                                   value: "\(rangeTimes.count.formatted(.number)) Bereiche, Summe "
-                                       + Duration.seconds(rangeTimes.total).formatted(RunDurationFormat.style)
-                                       + ", längster " + Duration.seconds(rangeTimes.longest).formatted(RunDurationFormat.style))
+                                   value: String(localized: """
+                                       \(rangeTimes.count.formatted(.number)) Bereiche, Summe \
+                                       \(Duration.seconds(rangeTimes.total).formatted(RunDurationFormat.style)), \
+                                       längster \(Duration.seconds(rangeTimes.longest).formatted(RunDurationFormat.style))
+                                       """))
                 }
             }
             .textSelection(.enabled)

@@ -43,6 +43,16 @@
         }
       }
     },
+    "%@ Bereiche, Summe %@, längster %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ Bereiche, Summe %2$@, längster %3$@"
+          }
+        }
+      }
+    },
     "%@ der Kantengrenze %@" : {
       "localizations" : {
         "de" : {
@@ -203,6 +213,9 @@
 
     },
     "Abgebrochen" : {
+
+    },
+    "Abgebrochen – Ergebnis unvollständig" : {
 
     },
     "Abgedeckt" : {
@@ -493,6 +506,9 @@
     "Entfernen" : {
 
     },
+    "Ergebnis unvollständig" : {
+
+    },
     "Ergebnisse verwerfen" : {
 
     },
@@ -502,7 +518,7 @@
     "Erweitern" : {
 
     },
-    "Erweitert um " : {
+    "Erweitert um %@" : {
 
     },
     "Falscher oder fehlender Wert bei '%@'." : {
@@ -1175,6 +1191,9 @@
 
     },
     "unbekannt" : {
+
+    },
+    "unbekannt (vor Schemaversion 4)" : {
 
     },
     "unbekannte Reihe %@" : {

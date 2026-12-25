@@ -506,9 +506,9 @@ final class ScanViewModel {
             // Bisherige Ergebnisse bleiben sichtbar; neue kommen hinzu.
             allRows.append(contentsOf: pendingRows)
             pendingRows = []
-            resultDescription = String(localized: "Erweitert um ")
-                + configuration.selection.map { "\($0.lowerBound.formatted())–\($0.upperBound.formatted())" }
-                    .joined(separator: ", ")
+            let added = configuration.selection.map { "\($0.lowerBound.formatted())–\($0.upperBound.formatted())" }
+                .joined(separator: ", ")
+            resultDescription = String(localized: "Erweitert um \(added)")
         } else {
             allRows = []
             pendingRows = []
@@ -649,10 +649,10 @@ final class ScanViewModel {
                 if error is CancellationError, await budget.value {
                     self.resultDescription = String(localized: "Zeitbudget erreicht – Ergebnis unvollständig")
                 } else if error is CancellationError {
-                    self.resultDescription = "Abgebrochen – Ergebnis unvollständig"
+                    self.resultDescription = String(localized: "Abgebrochen – Ergebnis unvollständig")
                 } else {
                     self.errorMessage = error.localizedDescription
-                    self.resultDescription = "Ergebnis unvollständig"
+                    self.resultDescription = String(localized: "Ergebnis unvollständig")
                 }
             }
             guard let self, self.activeRunID == runID else { return }
@@ -714,6 +714,6 @@ final class ScanViewModel {
         scanTask?.cancel()
         scanTask = nil
         isScanning = false
-        resultDescription = "Abgebrochen – Ergebnis unvollständig"
+        resultDescription = String(localized: "Abgebrochen – Ergebnis unvollständig")
     }
 }

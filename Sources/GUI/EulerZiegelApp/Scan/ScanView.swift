@@ -28,11 +28,11 @@ struct ScanView: View {
                 .font(.title)
                 .fixedSize()
                 #if Debug
-                Text("Debug")
+                Text(verbatim: "Debug")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 #elseif Release
-                Text("Release")
+                Text(verbatim: "Release")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 #else
