@@ -3,7 +3,7 @@ flowchart TD
     Block{"Weiterer Block?"}
     Factors["S.Factors für den Block vorbereiten"]
     Edge{"Weitere Kante a im Block?"}
-    Step["hooks.step"]
+    Step["hooks.step<br/>Abbruch und Fortschritt je Kante"]
     Skip{"a mit Rest 2 modulo 4?"}
     Parity{"a gerade?"}
     Partners["Partnerpuffer leeren<br/>forEachPartner sammelt Partner von a (alle gerade)<br/>Partnerzahl optional mitzählen<br/>countFilter: Skalierungen, Masken, Partner; Paarprüfungen n(n−1)/2"]
@@ -42,6 +42,6 @@ flowchart TD
     %% Rollen (Stil in mermaid.css, Legende erzeugt rendern.sh)
     class Strategy execution
     class Factors,Partners,Split math
-    class Checkpoint,CP control
-    class Step,Hits,Finish observation
+    class Step,Checkpoint,CP control
+    class Hits,Finish observation
     class Brick,Keep,Result result

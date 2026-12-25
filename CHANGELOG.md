@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [CA] M16 Schritt 2: Diagramme ordnen `step` einheitlich als `control` ein (Abbruch und Fortschritt); GaussDirekt angepasst und neu gerendert, Regel in der Rollentabelle von `docs/diagramme/README.md`.
+
 - [CA] M16 Schritt 1: Storage gab die Verbindung eines Laufs erst verspätet frei. Der Beobachter-Task in `WriteBuffer.drive` hielt Puffer und Ablage und wurde nur abgebrochen, nicht abgewartet; ein direkt folgender Zugriff auf dieselbe Datei scheiterte gelegentlich mit „database is locked“ (reproduziert in `migratesVersion6` und `executionData`). `drive` wartet den Beobachter jetzt ab. Neuer Test `runReleasesStore`; Store- und Puffertests 60-mal wiederholt ohne Befund.
 
 ## [0.38.0] - 2026-12-25

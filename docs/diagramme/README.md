@@ -72,6 +72,8 @@ Jedes Diagramm weist seinen Knoten am Dateiende Rollen zu, z. B.
 | `ui` | Bedienung in CLI und GUI |
 | `decision` | Entscheidung; Rauten ohne Rolle erhalten sie automatisch |
 
+Ein Hook mit Abbruch und Fortschritt, etwa `step`, erhält die Rolle `control`.
+
 `legend.mmd` enthält je Rolle einen Legendeneintrag. `rendern.sh` hängt jedem
 Diagramm nur die Einträge der genutzten Rollen an. Knoten ohne Rolle meldet
 das Skript, `-c` endet dann mit Exit 1.
