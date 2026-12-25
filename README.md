@@ -193,7 +193,8 @@ Wechsel von Algorithmus oder Modus gelten wieder die Standards. Nicht
 unterstützte Add-ons sind gesperrt oder als „wirkungslos“ markiert.
 „Kleinste Kante ab (c)“ entspricht `--min-edge` und steht mit Suchweg und Optionen im
 Abschnitt „Grundprofil (Reihe)“. „Automatisch abstimmen“ setzt
-Workerzahl und Paketgröße selbst.
+Workerzahl und Paketgröße selbst, bei Priorität „Hintergrund“ höchstens so viele Worker wie
+Effizienzkerne (ebenso `--tune`).
 „Priorität“ wählt „Vordergrund“ (volle Leistung), „Nebenher“ (lässt etwa einem Xcode-Build
 Vorrang) oder „Hintergrund“ (rechnet nur auf den Effizienzkernen und nur bei freiem Rechner, deutlich langsamer); sie gilt
 für Scan und Prüfung. „Zeitbudget“ (nur Scan, z. B. `90m` oder `8h`, leer ohne Budget) beendet

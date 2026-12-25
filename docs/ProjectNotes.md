@@ -65,6 +65,8 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
 
 ### Core
 
+- Doc-Kommentar von `EulerCore.Priority` (`Core/API/Configuration.swift`) nennt noch
+  „Bildschirmschoner“; mit der nächsten fachlichen Core-Änderung auf „Hintergrund“ ziehen.
 - Die [Prioritätsanhebung bei `worker.value`](Experimente/LangeLaeufe/README.md)
   mit einer lesbaren Instruments-Spur gegenprüfen. Die M5-Aufnahme lieferte
   keine Task-Zustände. [CA]
