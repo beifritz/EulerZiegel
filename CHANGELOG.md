@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Entscheidung zum [Entwurf „Profil als Ausgangspunkt“](docs/Entwuerfe/ProfilAlsAusgangspunkt.md): ein Profilformular mit Laufart „Suchlauf“/„Prüflauf“; das JSON-Profil bleibt ein Suchprofil (CLI prüft weiter mit `--check`); „Fortsetzen…“ übernimmt den Profilnamen aus dem Lauf bzw. dem letzten Suchlauf der Reihe. Als Meilenstein M11 eingeplant; Glossar um „Laufart“ ergänzt.
+
 ## [0.34.1] - 2026-12-25
 
 - [VI] Anwendung 0.34.1 (Build 51), Core 0.20.0 (Build 26) unverändert.

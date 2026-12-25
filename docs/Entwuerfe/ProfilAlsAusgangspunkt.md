@@ -1,7 +1,7 @@
 # Profil als Ausgangspunkt jeder Aktion [VI]
 
 Entwurf vom 25.12.2026. Die Einplanung steht in den [Projektnotizen](../ProjectNotes.md).
-Vorschläge von [CA] sind markiert und noch nicht entschieden.
+Entscheidungen von [VI] und Festlegungen von [CA] sind markiert.
 
 **Ziel**
 
@@ -56,39 +56,29 @@ Prüfformular (`CheckForm`) mit eigener Profilkopie im `CheckViewModel`. „Fort
 - Der Profilname bleibt der Name jedes Laufs, wie in DB, JSON, GUI und CLI heute.
 - Der Ablauf wird schrittweise umgestellt; jeder Schritt ist für sich nutzbar.
 
-**Vorschlag [CA]**
+**Entscheidungen [VI] (25.12.2026)**
 
-- Das Profil erhält einen **Zweck**: Scan oder Prüfung. Bei Prüfung kommen Zielreihe,
-  „Bestandene Bereiche erneut prüfen“ und „Auswahl einschränken“ hinzu. Der Suchweg ist
-  dann der Prüfweg; Grundprofil und Bereiche stammen aus der Zielreihe.
+- Ein Profilformular mit der **Laufart** „Suchlauf“ oder „Prüflauf“ (passend zu `runs.kind`).
+  Beim Prüflauf kommen Zielreihe, „Bestandene Bereiche erneut prüfen“ und „Auswahl
+  einschränken“ hinzu; der Suchweg ist dann der Prüfweg, Grundprofil und Bereiche stammen
+  aus der Zielreihe.
+- Das JSON-Profil bleibt ein Suchprofil; die CLI prüft weiter mit `--check <Reihe>`.
+- „Fortsetzen…“ übernimmt den Profilnamen aus dem Lauf („Läufe“) bzw. aus dem letzten
+  Suchlauf der Reihe („Reihen“). Die Herkunftszeile zeigt ihn, ändern geht im Profil.
+
+**Festlegungen [CA], noch zu bestätigen**
+
+- Die Laufart folgt dem Abschnitt der Seitenleiste („Scan“ bzw. „Prüfung“). Das Profil
+  behält beim Wechsel beide Teile (Bereiche des Suchlaufs, Zielreihe des Prüflaufs), sodass
+  ein kurzer Prüflauf den Suchlauf nicht überschreibt.
 - Eine **Herkunftszeile** oben im Profil nennt die Aktion, die es gefüllt hat, z. B.
   „Fortsetzen: Reihe 3“ oder „Prüfen: Reihe 1“, und zeigt „bearbeitet“, sobald man etwas ändert.
-- Alle Befehle in „Reihen“ und „Läufe“ füllen nur das Profil, wechseln in Scan bzw.
-  Prüfung und öffnen den Bereich „Profil“. Gestartet wird dort.
+- Alle Befehle in „Reihen“ und „Läufe“ füllen nur das Profil, wechseln die Laufart und
+  öffnen den Bereich „Profil“. Gestartet wird dort.
+- „Lauf wiederholen“ übernimmt auch die Add-ons aus den Laufdaten, weil es um gleiche
+  Bedingungen geht; „Fortsetzen…“ lässt sie wie eingestellt.
 
-**Vorgehen (Skizze für einen Meilenstein)**
-
-1. Kleine Bereinigungen vorab: Spalte „Profilname“ in „Läufe“; CLI `--name <Text>`
-   überschreibt den Profilnamen, auch zusammen mit `--profile`.
-2. Herkunftszeile im Profil für die bestehenden Aktionen (Neu, Laden, Fortsetzen Reihe,
-   Fortsetzen Lauf, Erweitern).
-3. Profilname im Prüfformular sichtbar und änderbar; vorbelegt mit dem Scanprofil.
-4. Neue Aktionen: Lücken übernehmen, Lauf wiederholen, Lauf als Profil sichern.
-5. Prüfung als Zweck im selben Profil: ein Formular mit Umschalter Scan/Prüfung statt
-   zwei getrennter Formulare.
-
-**Offene Fragen**
-
-1. Ein Profil mit Umschalter Scan/Prüfung oder je Zweck ein eigenes Profil? Behält das
-   Scanprofil seine Werte, wenn man kurz prüft?
-2. Gehört der Zweck ins JSON, z. B. `check: { "series": "…", "recheck": true }`, damit die
-   CLI ein Prüfprofil laden kann? Heute trennt die CLI das über `--check <Reihe>`.
-3. „Fortsetzen…“ einheitlich: Profilname aus dem Editor behalten oder aus dem Lauf bzw. dem
-   letzten Lauf der Reihe übernehmen?
-4. Name für den Zweck im Glossar: „Zweck“, „Auftrag“ (Suchauftrag/Prüfauftrag) oder
-   „Laufart“ (passend zu `runs.kind` mit `search`/`check`)?
-5. Soll „Lauf wiederholen“ auch die Add-ons des Laufs übernehmen (heute bleiben sie beim
-   „Fortsetzen…“ wie eingestellt)?
+**Vorgehen** – siehe Meilenstein M11 in den [Projektnotizen](../ProjectNotes.md).
 
 **Prüfung**
 

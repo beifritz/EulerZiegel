@@ -79,6 +79,7 @@ englischen. Die englische Angabe ist zugleich die Vorlage für spätere Überset
 - Sicherung (engl. *backup*): Geprüfte, eigenständige Kopie einer Datenbank im laufenden Betrieb (`SQLiteStore.backup(to:)`, `--backup`, „Datenbank sichern…“). Nicht verwechseln mit „Sichern“ der Scan-Ergebnisse in die Datenbank.
 - Zeitbudget (engl. *time limit*): Höchste aktive Laufzeit eines Suchlaufs (`run.timeLimit`, `--time-limit`); danach endet er wie mit Stop. Bestätigte Pausen zählen nicht.
 - Lauf: Einzelne Ausführung mit Kennung, Profilname, Suchvertrag, Git-Stand des Builds (`EulerCore.gitRevision`), Start, Dauer und Status (`SearchRun`); abgelegte Bereiche verweisen darauf.
+- Laufart (engl. *run kind*): „Suchlauf“ oder „Prüflauf“ (`runs.kind` = `search`/`check`); im Profil wählt sie, ob ein Lauf sucht oder eine Reihe prüft.
 - Dynamische Unterkante (`lowerBound`): Brute Force überspringt vor der Paritätsprüfung mathematisch unmögliche Partner. Die Statistik zählt diese Paare als Kandidaten und unter „Unterkante“. Das Profilminimum `minEdge` gilt unabhängig davon. Standard `off` (bis Core 0.18 `on`).
 - Paritätsfilter (`parity`): Vermeidet bei Brute Force zwei ungerade Kanten; der direkte Weg verwendet Paritätsschritte, die Filterstatistik zählt die dabei übersprungenen Paare als Kandidat und Paritätsablehnung.
 - Residuenfilter (`residues`): Optionaler Modulo-16-Vorfilter für Brute Force, unabhängig von `parity` kombinierbar; anschließend folgt die exakte Quadratprüfung.

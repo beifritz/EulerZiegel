@@ -59,6 +59,23 @@ Je Punkt: Frage, gewählte Variante, Andockstelle zum Umstellen.
 - [CA] „Fortsetzen…“ in „Läufe“ übernimmt das Zeitbudget nicht, weil es nicht in den
   Laufdaten steht; es bleibt das im Editor eingestellte.
 
+### M11 Profil als Ausgangspunkt [VI] – App 0.35.0
+
+**Ziel:** Jede Aktion füllt zuerst das Profil; Profilname, Laufart und Herkunft sind vor
+jedem Start sichtbar, gestartet wird nur aus dem Profil
+([Entwurf](Entwuerfe/ProfilAlsAusgangspunkt.md)).
+
+**Vorgehen:**
+1. Spalte „Profilname“ in „Läufe“; CLI `--name <Text>` überschreibt den Profilnamen.
+2. „Fortsetzen…“ übernimmt den Profilnamen aus dem Lauf bzw. dem letzten Suchlauf der Reihe.
+3. Herkunftszeile im Profil für Neu, Laden, Fortsetzen und Erweitern.
+4. Laufart im Profil: Prüflauf im selben Formular mit Zielreihe, Nachprüfen und
+   Einschränkung; Profilname sichtbar; „Prüfen…“ füllt nur das Profil.
+5. Neue Aktionen: Lücken übernehmen, Lauf wiederholen, Lauf als Profil sichern.
+
+**Prüfung:** Jede Aktion der Entwurfstabelle füllt das Profil sichtbar ohne zu starten;
+CLI und GUI legen für dieselbe Aktion denselben Profilnamen ab; Tests und Handprüfung.
+
 ## Backlog
 
 Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
@@ -93,8 +110,6 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
 
 ### GUI
 
-- [Entwurf „Profil als Ausgangspunkt“](Entwuerfe/ProfilAlsAusgangspunkt.md) gemeinsam durchgehen,
-  danach Umfang und Meilenstein festlegen. Ersetzt die Idee „Profilname und Laufname“. [VI]
 - Fortschritt auf Anforderung statt im festen Takt. Später andocken: nutzt
   dieselbe Generation wie der Liefertakt.
 - [Entwurf „Dimensionen“](Entwuerfe/Dimensionen.md) erproben. [VI]
