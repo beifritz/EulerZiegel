@@ -311,7 +311,7 @@
     "an" : {
 
     },
-    "Anzahl primitiver Ziegel mit größter Kante a ≤ X, wie eulerziegel --count." : {
+    "Anzahl primitiver Ziegel mit größter Kante a ≤ X, wie eulerziegel --stats." : {
 
     },
     "Anzahl: %lld" : {

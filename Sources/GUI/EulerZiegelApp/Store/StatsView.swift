@@ -29,7 +29,7 @@ struct StatsView: View {
 }
 
 /// Zählreihe einer wählbaren Reihe: primitive Ziegel mit größter Kante `a ≤ X` bis zur
-/// vollständigen Grenze, wie `eulerziegel --count`.
+/// vollständigen Grenze, wie `eulerziegel --stats`.
 private struct CountSeriesSection: View {
     let viewModel: StoreViewModel
     @State private var selectedSeries: SQLiteStore.Series.ID?
@@ -64,7 +64,7 @@ private struct CountSeriesSection: View {
         } header: {
             Text("Zählreihe")
         } footer: {
-            Text("Anzahl primitiver Ziegel mit größter Kante a ≤ X, wie eulerziegel --count.")
+            Text("Anzahl primitiver Ziegel mit größter Kante a ≤ X, wie eulerziegel --stats.")
                 .foregroundStyle(.secondary)
         }
         // Neu lesen bei anderer Reihe oder geändertem Bestand.

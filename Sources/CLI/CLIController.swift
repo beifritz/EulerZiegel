@@ -199,8 +199,8 @@ private let usage = """
                             Kante aus der Datenbank; ohne --ranges bis zur größten gesicherten Kante)
                             --series (Reihen der Datenbank auflisten)
                             --gaps <id|Name> (Lücken einer Reihe bis zur größten gesicherten Kante, Format wie --ranges)
-                            --count [<id|Name>] (Zählreihe: primitive Ziegel mit größter Kante ≤ X bis zur vollständigen
-                            Grenze; ohne Reihe alle Ziegel der Datenbank)
+                            --stats [<id|Name>] (Pfad, Schemaversion, Bestand und Zählreihe bis zur
+                            vollständigen Grenze, ohne Reihe alle Ziegel der Datenbank)
                             --backup <Datei.sqlite> (Datenbank im laufenden Betrieb sichern; Ziel darf nicht existieren)
       Add-ons allgemein:    --add-ons on|off  \(AddOnCatalog.helpLine(AddOnCatalog.general))
       Add-ons des Suchwegs: \(AddOnCatalog.helpLine(AddOnCatalog.path))
@@ -485,37 +485,58 @@ private func listGaps(_ options: CLIOptions, series reference: String) -> Int {
     }
 }
 
-/// Gibt eine Zählreihe aus (`--count`): Kopfzeile mit vollständiger Grenze, dann je Stützstelle X
-/// die Anzahl primitiver Ziegel mit größter Kante `a ≤ X`; ohne Reihe über alle Ziegel der Ablage.
-private func listCounts(_ options: CLIOptions, target: CLIOptions.CountTarget) -> Int {
+/// Zeigt den gesamten Bestand und beschränkt nur die Zählreihe auf die gewählte Reihe.
+private func listStats(_ options: CLIOptions, target: CLIOptions.StatsTarget) -> Int {
     do {
         let url = try StoreLocation.resolve(path: options.storePath)
         let store = try SQLiteStore(url: url)
         let counts: SQLiteStore.CountSeries
+        let title: String
+        let emptyMessage: String
+        let lowerEdge: Int
         switch target {
         case .all:
             counts = try store.countAll()
-            let limit = counts.complete.map { $0.formatted(.number) } ?? "–"
-            writeOutput("Datenbank: \(url.path)\nAlle Ziegel (bricks) | vollständig bis \(limit) (größte vollständige Reihe ab 1)\n")
-            guard !counts.points.isEmpty else {
-                writeOutput("Keine Zählreihe: Keine Reihe ab 1 ist ab ihrer Untergrenze abgedeckt.\n")
-                return 0
-            }
+            title = "Alle Ziegel (größte vollständige Reihe ab 1)"
+            emptyMessage = "Keine Reihe ab 1 ist ab ihrer Untergrenze abgedeckt."
+            lowerEdge = 1
         case .series(let reference):
             guard let series = try store.series(reference) else {
                 writeError("Fehler: Reihe \(reference) nicht gefunden (--series listet die Reihen).\n")
                 return 2
             }
             counts = try store.countSeries(series: series)
-            let limit = counts.complete.map { $0.formatted(.number) } ?? "–"
-            writeOutput("Datenbank: \(url.path)\nReihe: \(series.id) | \(series.name) | vollständig bis \(limit)\n")
-            if series.lowerEdge > 1 {
-                writeOutput("Hinweis: Untergrenze \(series.lowerEdge.formatted(.number)); gezählt werden nur Ziegel mit c ≥ \(series.lowerEdge.formatted(.number)).\n")
-            }
-            guard !counts.points.isEmpty else {
-                writeOutput("Keine Zählreihe: Die Reihe ist ab ihrer Untergrenze nicht abgedeckt.\n")
-                return 0
-            }
+            title = "Reihe: \(series.id) | \(series.name)"
+            emptyMessage = "Die Reihe ist ab ihrer Untergrenze nicht abgedeckt."
+            lowerEdge = series.lowerEdge
+        }
+
+        let series = try store.series()
+        let runs = try store.runs()
+        let checkRuns = runs.count { $0.checkedSeries != nil }
+        let checkedEdges = series.reduce(0) { $0 + $1.checkedEdges }
+        let limit = counts.complete.map { $0.formatted(.number) } ?? "–"
+        writeOutput("""
+            Datenbank: \(url.path)
+            Schemaversion: \(SQLiteStore.schemaVersion.formatted(.number))
+
+            Bestand
+            Reihen: \(series.count.formatted(.number))
+            Verschiedene primitive Ziegel: \(try store.brickCount().formatted(.number))
+            Läufe insgesamt: \(runs.count.formatted(.number))
+            Davon Prüfläufe: \(checkRuns.formatted(.number))
+            Übereinstimmende Kanten: \(checkedEdges.formatted(.number))
+
+            Zählreihe
+            \(title) | vollständig bis \(limit)
+
+            """)
+        if lowerEdge > 1 {
+            writeOutput("Hinweis: Untergrenze \(lowerEdge.formatted(.number)); gezählt werden nur Ziegel mit c ≥ \(lowerEdge.formatted(.number)).\n")
+        }
+        guard !counts.points.isEmpty else {
+            writeOutput("Keine Zählreihe: \(emptyMessage)\n")
+            return 0
         }
         let width = counts.points.map { $0.edge.formatted(.number).count }.max() ?? 0
         writeOutput("größte Kante ≤ X | Ziegel\n")
@@ -699,7 +720,7 @@ struct CLIController {
         }
 
         if let reference = parsed.gapsSeries { return listGaps(parsed, series: reference) }
-        if let target = parsed.count { return listCounts(parsed, target: target) }
+        if let target = parsed.stats { return listStats(parsed, target: target) }
         if let backupPath = parsed.backupPath { return backup(parsed, to: backupPath) }
         if parsed.listSeries { return listSeries(parsed) }
         if parsed.checkSeries != nil { return await runCheck(parsed) }

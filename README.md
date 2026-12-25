@@ -93,7 +93,7 @@ eulerziegel --help                # alle Optionen
 | `--name` | Profilname, unter dem der Lauf in der Datenbank steht (Spalte „Profilname“ in „Läufe“); ohne Angabe „Standard“ bzw. der Name aus `--profile`. Gilt auch für `--check` und `--continue`. |
 | `--all` | Alle Ziegel ausgeben statt der ersten und letzten drei. |
 | `--add-ons on\|off` und Einzelschalter | `--cancellation`, `--progress`, `--triplet-count`, `--filter-stats`, `--signposts`, `--side-pair-capacity <zahl>`. `--add-ons off` schaltet alle ab, die Einzelwerte bleiben erhalten. |
-| `--store`, `--continue`, `--check`, `--series`, `--gaps`, `--count`, `--recheck`, `--backup` | Datenbank, Suchlauf auf bestehender Reihe, Prüflauf und Nachprüfung, Lücken, Zählreihe, Sicherung, siehe [Ergebnisablage](#ergebnisablage). |
+| `--store`, `--continue`, `--check`, `--series`, `--gaps`, `--stats`, `--recheck`, `--backup` | Datenbank, Suchlauf auf bestehender Reihe, Prüflauf und Nachprüfung, Lücken, Statistik, Sicherung, siehe [Ergebnisablage](#ergebnisablage). |
 | `--completion zsh` | Gibt die zsh-Vervollständigung aus, siehe unten. |
 
 Die Suchwege sind im [Glossar](docs/Glossar.md) und in der
@@ -290,7 +290,7 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
   fortlaufend über alle Seiten, wie in der Ziegelliste des Scans.
 - „Statistik“ nennt Pfad, Schemaversion, Reihen, Ziegel, Läufe, Prüfläufe und
   übereinstimmende Kanten. „Zählreihe“ zeigt für eine wählbare Reihe die Anzahl primitiver
-  Ziegel mit größter Kante a ≤ X bis zur vollständigen Grenze, wie `--count`.
+  Ziegel mit größter Kante a ≤ X bis zur vollständigen Grenze, wie `--stats`.
 - Alle vier Ansichten lesen den Bestand alle 5 s still neu, solange die App aktiv ist, sodass
   etwa Läufe der CLI in derselben Datenbank erscheinen; während eines eigenen Laufs erst nach
   dessen Ende. Der Knopf ↻ neben dem Titel liest sofort neu.
@@ -325,7 +325,7 @@ separates CLI-Binary. Für Laufzeitvergleiche Coverage nicht verwenden.
 
 ### Ergebnisablage
 
-Ohne `--store`, `--check` oder `--series` arbeitet die CLI ohne Datenbank.
+Ein gewöhnlicher Suchlauf nutzt die Datenbank nur mit `--store`.
 `--store` legt die primitiven Ziegel jedes abgeschlossenen Bereichs in einer
 SQLite-Datenbank ab und rechnet beim nächsten Aufruf nur die fehlenden Bereiche:
 
@@ -335,8 +335,8 @@ eulerziegel --ranges 1-10000000 --store                  # rechnet nur 5.000.001
 eulerziegel --algo gaussian --ranges 1-10000000 --store  # zweite Ergebnisreihe in derselben Datenbank
 eulerziegel --series                                # Reihen mit Abdeckung, Lücken und Prüfstand
 eulerziegel --gaps 3                                # Lücken der Reihe 3, Format wie --ranges
-eulerziegel --count 3                               # Zählreihe der Reihe 3: Ziegel mit größter Kante ≤ X
-eulerziegel --count                                 # Zählreihe aller Ziegel der Datenbank
+eulerziegel --stats 3                               # Bestand und Zählreihe der Reihe 3
+eulerziegel --stats                                 # Bestand und Zählreihe aller Ziegel
 eulerziegel --continue 2 --ranges 1-20000000 --tune # Reihe 2 mit ihrem Grundprofil erweitern
 eulerziegel --check 1 --algo gaussian               # Reihe 1 mit Gauß nachrechnen und vergleichen
 eulerziegel --check 1 --algo euclid --workers 4 --recheck  # Selbstprüfung als Wiederholungsmessung
@@ -380,10 +380,13 @@ Lücken. `--algo`, `--mode`, `--option`, `--min-edge` und `--profile` sind dabei
 Der Profilname kommt wie in der GUI aus dem jüngsten Suchlauf der Reihe, `--name` ersetzt ihn.
 `--gaps <id|Name>` nennt die Lücken bis zur größten gesicherten Kante in einer Zeile, die sich
 als `--ranges` übernehmen lässt, z. B. um nur einen Teil davon fortzusetzen.
-`--count <id|Name>` gibt die Zählreihe aus: die Anzahl primitiver Ziegel mit größter Kante
+`--stats [<id|Name>]` zeigt Pfad, Schemaversion und den Bestand der gesamten Datenbank
+wie die GUI-Ansicht „Statistik“ (Reihen, verschiedene primitive Ziegel, Läufe insgesamt,
+davon Prüfläufe und übereinstimmende Kanten). Die Auswahl beschränkt nur die Zählreihe.
+Für eine gewählte Reihe zeigt sie die Anzahl primitiver Ziegel mit größter Kante
 `a ≤ X` für X = 10, 20, 50, 100, … und an der vollständigen Grenze, bis zu der die Reihe
 lückenlos ab ihrer Untergrenze abgedeckt ist. Dahinter wird nicht gezählt. Bei einer
-Untergrenze L > 1 zählen nur Ziegel mit `c ≥ L`. Ohne Reihe zählt `--count` alle verschiedenen
+Untergrenze L > 1 zählen nur Ziegel mit `c ≥ L`. Ohne Reihe zählt `--stats` alle verschiedenen
 Ziegel der Datenbank (`bricks`) bis zur größten vollständigen Grenze einer Reihe ab 1.
 Reihen, deren Optionen der heutige Core anders vervollständigt, lehnt `--continue` ab,
 statt still eine neue Reihe zu beginnen. Brute-Force-Reihen aus der Zeit vor der Option

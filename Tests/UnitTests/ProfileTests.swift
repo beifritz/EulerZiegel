@@ -310,22 +310,24 @@ struct ProfileTests {
         ["--gaps", "1", "--series"],
         ["--gaps", "1", "--continue", "1"],
         ["--gaps", "1", "--backup", "a.sqlite"],
-        ["--count", "1", "--count", "2"],
-        ["--count", "1", "--gaps", "1"],
-        ["--count", "1", "--check", "1"],
-        ["--count", "1", "--time-limit", "1h"]
+        ["--count"], ["--count", "1"], ["--stats", ""],
+        ["--stats", "1", "--stats", "2"],
+        ["--stats", "1", "--gaps", "1"],
+        ["--stats", "1", "--check", "1"],
+        ["--stats", "1", "--time-limit", "1h"]
     ])
     func invalidArguments(arguments: [String]) {
         #expect(throws: ProfileError.self) { try CLIOptions.parse(arguments) }
     }
 
-    @Test("--count wählt die Zählreihe einer Reihe und nutzt die Datenbank")
-    func countArgument() throws {
-        let options = try CLIOptions.parse(["--count", "3", "--store", "/tmp/x.sqlite"])
-        #expect(options.count == .series("3") && options.usesStore && options.storePath == "/tmp/x.sqlite")
-        #expect(try CLIOptions.parse(["--count"]).count == .all)
-        #expect(try CLIOptions.parse(["--count", "--store", "/tmp/x.sqlite"]).count == .all)
-        #expect(try CLIOptions.parse([]).count == nil)
+    @Test("--stats wählt die Zählreihe einer Reihe und nutzt die Datenbank")
+    func statsArgument() throws {
+        let options = try CLIOptions.parse(["--stats", "3", "--store", "/tmp/x.sqlite"])
+        #expect(options.stats == .series("3") && options.usesStore && options.storePath == "/tmp/x.sqlite")
+        #expect(try CLIOptions.parse(["--stats"]).stats == .all)
+        #expect(try CLIOptions.parse(["--stats", "--store", "/tmp/x.sqlite"]).stats == .all)
+        #expect(try CLIOptions.parse(["--stats", "Meine Reihe"]).stats == .series("Meine Reihe"))
+        #expect(try CLIOptions.parse([]).stats == nil)
     }
 
     @Test("Fehlende Datei wird als Fehler gemeldet")

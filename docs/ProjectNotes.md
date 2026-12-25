@@ -18,20 +18,12 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 
 ### M15 Profil-Aktion und CLI-Statistik [VI] – App 0.38.0
 
-**Ziel:** ⌘I startet die CLI wieder zuverlässig mit `Profiling.json`, und die CLI gibt mit
-`--stats` Zählreihe und Datenbankangaben aus, wie die GUI-Ansicht „Statistik“.
+**Ziel:** Beide CLI-Schemes starten mit ⌘I zuverlässig mit `Profiling.json`.
 
-**Vorgehen:**
-1. Aktion „Profile“ der CLI-Schemes: klären, wann Xcode `<MacroExpansion>` aus
-   `EulerZiegelCLI (Release)` entfernt (beim App-Start beobachtet), und eine Lösung finden, die
-   Xcode stehen lässt; beide CLI-Schemes gleich ausstatten.
-2. CLI: `--count` wird zu `--stats`, Parameter wie bisher (`--stats [<id|Name>]`, ohne Wert
-   alle Ziegel). Ausgabe zusätzlich mit den Datenbankangaben der Statistik-Ansicht (Pfad,
-   Schemaversion, Bestand). README, zsh-Vervollständigung, Tests und Glossar („Zählreihe“)
-   nachziehen; ob `--count` als Alias bleibt, entscheidet [VI] vor der Umsetzung.
-
-**Prüfung:** ⌘I nach Neustart von Xcode und App findet `Profiling.json`, das Scheme bleibt
-unverändert; `--stats` mit und ohne Reihe liefert Zählreihe und Datenbankangaben; Tests grün.
+**Prüfung:**
+1. Nach Xcode-Neustart und nach Start der GUI beide CLI-Schemes mit ⌘I prüfen.
+   Je Schritt den Git-Diff der Schemes kontrollieren und bei einer Änderung den Auslöser festhalten.
+2. Nach bestandener Prüfung M15 als Anwendung 0.38.0 (Build 56) abschließen.
 
 ## Backlog
 

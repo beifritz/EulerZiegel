@@ -75,18 +75,9 @@
             ReferencedContainer = "container:EulerZiegel.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
-      <MacroExpansion>
-         <BuildableReference
-            BuildableIdentifier = "primary"
-            BlueprintIdentifier = "9FF7BCCD2E24129300648410"
-            BuildableName = "eulerziegel"
-            BlueprintName = "EulerZiegelCLI"
-            ReferencedContainer = "container:EulerZiegel.xcodeproj">
-         </BuildableReference>
-      </MacroExpansion>
       <CommandLineArguments>
          <CommandLineArgument
-            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/CLI-Release/Profiling.json&quot;"
+            argument = "--profile @executable_path/Profiling.json"
             isEnabled = "YES">
          </CommandLineArgument>
       </CommandLineArguments>

@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] M15: `--stats [<id|Name>]` ersetzt `--count` ohne Alias. Pfad, Schemaversion und Bestand gelten wie in der GUI für die gesamte Datenbank. Die Auswahl beschränkt nur die Zählreihe. Hilfe, zsh-Vervollständigung und GUI-Verweis angepasst.
+- [CA] Beide CLI-Schemes starten die Profile-Aktion mit `--profile @executable_path/Profiling.json`. Der CLI-Build kopiert das Profil neben die ausführbare Datei. Damit entfällt die Abhängigkeit von `MacroExpansion`, das im Debug-Scheme bereits fehlte. Der genaue Auslöser der Entfernung ist ungeklärt.
+
 ## [0.37.1] - 2026-12-25
 
 - [VI] Anwendung 0.37.1 (Build 55), Core 0.20.0 (Build 26) unverändert.

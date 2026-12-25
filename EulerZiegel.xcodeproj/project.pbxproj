@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AA1500000000000000000001 /* Profiling.json in Copy Files */ = {isa = PBXBuildFile; fileRef = AA1500000000000000000002 /* Profiling.json */; };
 		9F0F11C4307D61800086ED38 /* EulerZiegelCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; };
 		9F0F11CE307D61800086ED38 /* EulerZiegelCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; };
 		9F0F11CF307D61800086ED38 /* EulerZiegelCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -54,6 +55,16 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		AA1500000000000000000003 /* Copy Files */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 16;
+			files = (
+				AA1500000000000000000001 /* Profiling.json in Copy Files */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		9F0F11D3307D61800086ED38 /* Embed Frameworks */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -79,6 +90,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		AA1500000000000000000002 /* Profiling.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "Profiles/CLI-Release/Profiling.json"; sourceTree = SOURCE_ROOT; };
 		9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = EulerZiegelCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		9F0F11C3307D61800086ED38 /* EulerZiegelCoreTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EulerZiegelCoreTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9F1288F230C6386F00128311 /* EulerZiegelPerformanceTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EulerZiegelPerformanceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -381,6 +393,7 @@
 			buildPhases = (
 				9FF7BCCA2E24129300648410 /* Sources */,
 				9FF7BCCB2E24129300648410 /* Frameworks */,
+				AA1500000000000000000003 /* Copy Files */,
 			);
 			buildRules = (
 			);

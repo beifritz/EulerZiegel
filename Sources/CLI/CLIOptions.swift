@@ -18,14 +18,14 @@ struct CLIOptions {
     var backupPath: String? = nil
     /// Nur die Lücken dieser Reihe auflisten (`--gaps <id|Name>`).
     var gapsSeries: String? = nil
-    /// Ziel von `--count`: eine Reihe oder ohne Wert alle Ziegel der Ablage.
-    enum CountTarget: Equatable {
+    /// Ziel von `--stats`: eine Reihe oder ohne Wert alle Ziegel der Ablage.
+    enum StatsTarget: Equatable {
         case all
         case series(String)
     }
 
-    /// Nur eine Zählreihe ausgeben (`--count [<id|Name>]`).
-    var count: CountTarget? = nil
+    /// Bestand und Zählreihe ausgeben (`--stats [<id|Name>]`).
+    var stats: StatsTarget? = nil
     /// Suchlauf auf einer bestehenden Reihe (`--continue <id|Name>`); Grundprofil aus der Datenbank.
     var continueSeries: String? = nil
     /// Mit `--check` auch bereits bestandene Bereiche erneut prüfen (`--recheck`), z. B. für Wiederholungsmessungen.
@@ -60,7 +60,7 @@ struct CLIOptions {
         var listSeries = false
         var backupPath: String?
         var gapsSeries: String?
-        var count: CountTarget?
+        var stats: StatsTarget?
         var recheck = false
         var hasExplicitRange = false
         var tune = false
@@ -105,16 +105,16 @@ struct CLIOptions {
                 }
                 continue
             }
-            // `--count` ohne Reihe (Ende oder folgendes `--…`) zählt alle Ziegel der Ablage.
-            if argument == "--count" {
-                guard count == nil else { throw ProfileError(message: "--count nur einmal angeben.") }
+            // `--stats` ohne Reihe (Ende oder folgendes `--…`) zählt alle Ziegel der Ablage.
+            if argument == "--stats" {
+                guard stats == nil else { throw ProfileError(message: "--stats nur einmal angeben.") }
                 usesStore = true
                 if index + 1 < arguments.count, !arguments[index + 1].hasPrefix("--") {
-                    guard !arguments[index + 1].isEmpty else { throw ProfileError(message: "Reihe für --count ist leer.") }
-                    count = .series(arguments[index + 1])
+                    guard !arguments[index + 1].isEmpty else { throw ProfileError(message: "Reihe für --stats ist leer.") }
+                    stats = .series(arguments[index + 1])
                     index += 2
                 } else {
-                    count = .all
+                    stats = .all
                     index += 1
                 }
                 continue
@@ -250,9 +250,14 @@ struct CLIOptions {
                         "--profile kann nicht mit Suchargumenten kombiniert werden (Ausgabe- und Add-on-Optionen sind erlaubt)."
                 )
             }
-            profile = try RunProfileStore.load(
-                from: URL(fileURLWithPath: profilePath)
-            )
+            // Instruments startet die CLI mit wechselndem Arbeitsverzeichnis.
+            let profileURL: URL
+            if profilePath == "@executable_path/Profiling.json", let executable = Bundle.main.executableURL {
+                profileURL = executable.deletingLastPathComponent().appendingPathComponent("Profiling.json")
+            } else {
+                profileURL = URL(fileURLWithPath: profilePath)
+            }
+            profile = try RunProfileStore.load(from: profileURL)
             hasExplicitRange = true
         }
         if let addOnsOverride { profile.addOns.enabled = addOnsOverride }
@@ -282,19 +287,19 @@ struct CLIOptions {
         guard gapsSeries == nil || (checkSeries == nil && !listSeries && continueSeries == nil) else {
             throw ProfileError(message: "--gaps nur zusammen mit --store angeben, nicht mit --check, --series oder --continue.")
         }
-        guard count == nil || (checkSeries == nil && !listSeries && continueSeries == nil && gapsSeries == nil
+        guard stats == nil || (checkSeries == nil && !listSeries && continueSeries == nil && gapsSeries == nil
                                      && backupPath == nil) else {
-            throw ProfileError(message: "--count nur zusammen mit --store angeben, nicht mit --check, --series, --continue, --gaps oder --backup.")
+            throw ProfileError(message: "--stats nur zusammen mit --store angeben, nicht mit --check, --series, --continue, --gaps oder --backup.")
         }
-        guard timeLimitOverride == nil || (!listSeries && gapsSeries == nil && backupPath == nil && count == nil) else {
-            throw ProfileError(message: "--time-limit gilt nur für Such- und Prüfläufe, nicht mit --series, --gaps, --count oder --backup.")
+        guard timeLimitOverride == nil || (!listSeries && gapsSeries == nil && backupPath == nil && stats == nil) else {
+            throw ProfileError(message: "--time-limit gilt nur für Such- und Prüfläufe, nicht mit --series, --gaps, --stats oder --backup.")
         }
         guard !recheck || checkSeries != nil else {
             throw ProfileError(message: "--recheck nur zusammen mit --check angeben.")
         }
         return CLIOptions(profile: profile, configuration: configuration, showAll: showAll, usesStore: usesStore,
                           storePath: storePath, checkSeries: checkSeries, listSeries: listSeries, backupPath: backupPath,
-                          gapsSeries: gapsSeries, count: count,
+                          gapsSeries: gapsSeries, stats: stats,
                           continueSeries: continueSeries, recheck: recheck,
                           hasExplicitRange: hasExplicitRange, tuned: tune,
                           workersGiven: workersGiven, rangeSizeGiven: rangeSizeGiven,
