@@ -229,6 +229,10 @@ Die Karten „Laufeinstellungen“ und „Details“ stehen nebeneinander, wenn 
 klappen über ihre Überschrift auf. „Details“ zeigt Phasen, Tripelzahl, Filterzähler und die Laufzeitanalyse.
 Bei eingeschalteter Filterstatistik zeigt die Karte „Filterstatistik“ darunter jeden Zähler des
 Suchwegs als Balken mit logarithmischer Länge, dazu Wert und Anteil an seiner Bezugsgröße.
+Oben steht „Würfel im Bereich“: alle Kombinationen a > b > c der bisher gelieferten Bereiche,
+der naive Suchraum (bis X genau C(X, 3)). Er ist der volle Balken, und die Spalte rechts zeigt
+jeden Zähler im Verhältnis dazu. Die Suchwege prüfen Paare statt Würfel; bei Brute Force direkt
+bis 2.000 sind 3,35 Mio. Kandidaten etwa 0,25 % der 1,33 Mrd. Würfel.
 „Laufeinstellungen“ zeigt, womit der laufende oder letzte Lauf gestartet wurde: Reihe,
 gerechnete Auswahl, Worker, Paketgröße, Pakete, Priorität und Add-ons. Die
 Ziegelliste ist über die Spaltenköpfe sortierbar und zeigt ab 1.000 Ziegeln Seiten.

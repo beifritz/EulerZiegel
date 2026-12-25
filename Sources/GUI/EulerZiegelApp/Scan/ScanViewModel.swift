@@ -61,15 +61,26 @@ final class ScanInbox: Sendable {
         var edges = 0
         var batches = 0
         var held: [EulerCore.Batch] = []
+        /// Würfel der Bereiche mit Filterstatistik (`FilterStatisticsText.cubes`).
+        var cubes = 0.0
     }
 
     private let contents = Mutex(Contents())
+    /// Globale Untergrenze aller Kanten des Laufs, Bezug der Würfelzahl.
+    private let minimumEdge: Edge
+
+    init(minimumEdge: Edge = 1) {
+        self.minimumEdge = minimumEdge
+    }
 
     /// Nimmt einen berechneten Bereich an.
     func deliver(_ range: ClosedRange<Edge>, _ bricks: [Brick], _ statistics: EulerCore.FilterStatistics?, _ triplets: Int?) {
         contents.withLock { contents in
             contents.bricks += bricks
-            if let statistics { contents.statistics = (contents.statistics ?? .init()) + statistics }
+            if let statistics {
+                contents.statistics = (contents.statistics ?? .init()) + statistics
+                contents.cubes += FilterStatisticsText.cubes(in: range, minimum: minimumEdge)
+            }
             if let triplets { contents.triplets = (contents.triplets ?? 0) + triplets }
             contents.edges += range.count
             contents.batches += 1
@@ -177,6 +188,7 @@ final class ScanViewModel {
         collectedDimensions.add(contents.bricks)
         if let statistics = contents.statistics {
             filterStatistics = (filterStatistics ?? EulerCore.FilterStatistics()) + statistics
+            searchedCubes = (searchedCubes ?? 0) + contents.cubes
         }
         if let triplets = contents.triplets {
             tripletCount = (tripletCount ?? 0) + triplets
@@ -262,6 +274,8 @@ final class ScanViewModel {
     private(set) var progress: Double?
     /// Aufsummierte Filterstatistik des laufenden oder letzten Suchlaufs.
     private(set) var filterStatistics: EulerCore.FilterStatistics?
+    /// Würfel der Bereiche, aus denen `filterStatistics` stammt; Bezug für deren Anteile.
+    private(set) var searchedCubes: Double?
     /// Aufsummierte Tripelzahl; nil, solange kein Bereich eine Zählung liefert.
     private(set) var tripletCount: Int?
     var activePackageCount: Int {
@@ -602,6 +616,7 @@ final class ScanViewModel {
             dimensions = DimensionSummary()
             collectedDimensions = DimensionSummary()
             filterStatistics = nil
+            searchedCubes = nil
             tripletCount = nil
             resultDescription = ""
         }
@@ -618,7 +633,7 @@ final class ScanViewModel {
         elapsed = .zero
         let runID = UUID()
         activeRunID = runID
-        let inbox = ScanInbox()
+        let inbox = ScanInbox(minimumEdge: configuration.edges.lowerBound)
         self.inbox = inbox
         totalEdges = 0
         let control = EulerCore.RunControl { [weak self] in

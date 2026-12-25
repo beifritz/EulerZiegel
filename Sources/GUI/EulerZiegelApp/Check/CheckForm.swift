@@ -133,7 +133,8 @@ private struct CheckStatus: View {
                     state: viewModel.control?.state,
                     outstandingChunks: viewModel.control?.outstandingChunks ?? 0,
                     brickCount: viewModel.brickCount, tripletCount: viewModel.tripletCount,
-                    filterStatistics: viewModel.filterStatistics, activeCount: viewModel.activeCount(snapshot),
+                    filterStatistics: viewModel.filterStatistics, searchedCubes: viewModel.searchedCubes,
+                    activeCount: viewModel.activeCount(snapshot),
                     checkProgress: viewModel.total > 0 ? (viewModel.checkedCount, viewModel.total) : nil,
                     saving: viewModel.saveStatus
                 )

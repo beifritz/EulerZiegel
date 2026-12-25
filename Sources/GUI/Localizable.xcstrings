@@ -299,6 +299,9 @@
     "Alle gespeicherten Prüfpakete einschließlich Wiederholungen und Abweichungen" : {
 
     },
+    "Alle Kombinationen a > b > c der gelieferten Bereiche: der naive Suchraum. Seitenpaar-Wege zählen Paare; ihr Verhältnis vergleicht die Arbeit mit diesem Suchraum." : {
+
+    },
     "Alle Lücken im Format von --ranges kopieren" : {
 
     },
@@ -319,9 +322,6 @@
 
     },
     "an" : {
-
-    },
-    "Anzahl" : {
 
     },
     "Anzahl primitiver Ziegel mit größter Kante a ≤ X, wie eulerziegel --stats." : {
@@ -669,9 +669,6 @@
 
     },
     "Grundprofil der Reihe mit den Lücken als Auswahl in den Scan übernehmen" : {
-
-    },
-    "Gruppe" : {
 
     },
     "Herkunft" : {
@@ -1411,7 +1408,7 @@
     "Würfel gleichen Volumens: Kante %@" : {
 
     },
-    "Zähler" : {
+    "Würfel im Bereich" : {
 
     },
     "Zählreihe" : {

@@ -8,22 +8,42 @@ import EulerZiegelCore
 /// des Suchwegs; die Ansicht unterscheidet nicht nach Verfahren. Zähler mit 0 behalten ihre
 /// Zeile, damit die Anordnung während des Laufs nicht springt. Gruppen mit Überschrift
 /// beginnen mit einer eigenen Zeile.
+///
+/// Mit Würfelzahl steht oben „Würfel im Bereich“: alle Kombinationen a > b > c der gelieferten
+/// Bereiche. Sie ist dann der volle Balken, und jede Zeile zeigt rechts ihr Verhältnis dazu.
 struct FilterStatisticsChart: View {
     let rows: [FilterStatisticsText.Row]
+    /// Würfel der gelieferten Bereiche; nil ohne Würfelbezug.
+    var cubes: Double? = nil
 
     var body: some View {
         if rows.isEmpty {
             Text("keine Schritte")
                 .foregroundStyle(.secondary)
         } else {
-            let maximum = rows.map(\.value).max() ?? 0
+            let maximum = max(Double(rows.map(\.value).max() ?? 0), cubes ?? 0)
             Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 4) {
+                if let cubes, cubes > 0 {
+                    GridRow {
+                        Text("Würfel im Bereich")
+                        LogBar(fraction: 1, group: -1)
+                            .frame(height: 10)
+                        Text(cubes, format: .number.precision(.significantDigits(1...4)).notation(.compactName))
+                            .monospacedDigit()
+                            .gridColumnAlignment(.trailing)
+                        Text(1, format: .percent)
+                            .monospacedDigit()
+                            .gridColumnAlignment(.trailing)
+                    }
+                    .help("Alle Kombinationen a > b > c der gelieferten Bereiche: der naive Suchraum. Seitenpaar-Wege zählen Paare; ihr Verhältnis vergleicht die Arbeit mit diesem Suchraum.")
+                    .accessibilityElement(children: .combine)
+                }
                 ForEach(rows) { row in
                     if let title = row.groupTitle, row.id == rows.first(where: { $0.group == row.group })?.id {
                         GridRow {
                             Text(title)
                                 .fontWeight(.medium)
-                                .gridCellColumns(3)
+                                .gridCellColumns(cubes == nil ? 3 : 4)
                         }
                     }
                     GridRow {
@@ -34,6 +54,11 @@ struct FilterStatisticsChart: View {
                         Text(Self.value(row))
                             .monospacedDigit()
                             .gridColumnAlignment(.trailing)
+                        if cubes != nil {
+                            Text(row.cubeShare.map(Self.cubeShare) ?? "–")
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                        }
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -47,9 +72,14 @@ struct FilterStatisticsChart: View {
     ///   - value: Zählerstand.
     ///   - maximum: Größter Zählerstand der Ansicht.
     /// - Returns: Anteil zwischen 0 und 1.
-    static func fraction(_ value: Int, of maximum: Int) -> Double {
+    static func fraction(_ value: Int, of maximum: Double) -> Double {
         guard value > 0, maximum > 0 else { return 0 }
-        return log1p(Double(value)) / log1p(Double(maximum))
+        return min(log1p(Double(value)) / log1p(maximum), 1)
+    }
+
+    /// Verhältnis zu allen Würfeln mit drei gültigen Stellen, z. B. „0,251 %“ oder „0,000012 %“.
+    private static func cubeShare(_ share: Double) -> String {
+        share.formatted(.percent.precision(.significantDigits(1...3)))
     }
 
     /// Wert mit Anteil, z. B. „40 (25 %)“.
@@ -60,7 +90,7 @@ struct FilterStatisticsChart: View {
     }
 }
 
-/// Balken in voller Spaltenbreite; die Farbe wechselt je Gruppe.
+/// Balken in voller Spaltenbreite; die Farbe wechselt je Gruppe, grau für die Würfelzeile (Gruppe −1).
 private struct LogBar: View {
     let fraction: Double
     let group: Int
@@ -70,7 +100,7 @@ private struct LogBar: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(.quaternary)
                 Capsule()
-                    .fill(group.isMultiple(of: 2) ? Color.accentColor : Color.teal)
+                    .fill(group < 0 ? Color.secondary : group.isMultiple(of: 2) ? Color.accentColor : Color.teal)
                     .frame(width: geometry.size.width * fraction)
             }
         }
@@ -79,6 +109,7 @@ private struct LogBar: View {
     }
 }
 
+#if DEBUG
 #Preview("Brute Force SidePairs") {
     var statistics = EulerCore.FilterStatistics()
     statistics.candidates = 4_800_000_000
@@ -91,7 +122,9 @@ private struct LogBar: View {
     statistics.primitiveSavedPairChecks = 2_100_000
     statistics.nonPrimitiveHits = 14
     let path = EulerCore.Path.find(algorithm: .bruteForce, mode: .sidePairs)
-    return FilterStatisticsChart(rows: path.map { FilterStatisticsText.rows(statistics, for: $0) } ?? [])
+    let cubes = FilterStatisticsText.cubes(in: 1...100_000, minimum: 1)
+    return FilterStatisticsChart(rows: path.map { FilterStatisticsText.rows(statistics, for: $0, cubes: cubes) } ?? [], cubes: cubes)
         .padding()
         .frame(width: 560)
 }
+#endif

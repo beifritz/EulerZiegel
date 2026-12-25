@@ -217,6 +217,7 @@ private struct BrickSketch: View {
     }
 }
 
+#if DEBUG
 #Preview("Dimensionen") {
     var summary = DimensionSummary()
     summary.add([Brick(a: 240, b: 117, c: 44), Brick(a: 275, b: 252, c: 240),
@@ -231,3 +232,4 @@ private struct BrickSketch: View {
         .padding()
         .frame(width: 760)
 }
+#endif

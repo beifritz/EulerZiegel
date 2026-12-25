@@ -28,6 +28,8 @@ struct CoreActivityView: View {
     let brickCount: Int
     let tripletCount: Int?
     let filterStatistics: EulerCore.FilterStatistics?
+    /// Würfel der Bereiche, aus denen die Filterstatistik stammt; nil ohne Würfelbezug.
+    var searchedCubes: Double? = nil
     let activeCount: Int
     /// Ein Prüfpaket zählt nach dem Vergleich mit dem Bestand.
     var checkProgress: (completed: Int, total: Int)? = nil
@@ -107,7 +109,8 @@ struct CoreActivityView: View {
             }
             if let filterStatistics, let path, !path.filterGroups.isEmpty {
                 ActivityCard(title: "Filterstatistik", isExpanded: $filterChartExpanded) {
-                    FilterStatisticsChart(rows: FilterStatisticsText.rows(filterStatistics, for: path))
+                    FilterStatisticsChart(rows: FilterStatisticsText.rows(filterStatistics, for: path, cubes: searchedCubes),
+                                          cubes: searchedCubes)
                 }
             }
         }
