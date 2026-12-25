@@ -246,8 +246,11 @@ das Beenden der App fragen nach, solange ungesicherte Ergebnisse vorliegen.
 **Prüfen.** Der Abschnitt „Prüfung“ der Seitenleiste wechselt zum Prüflauf, sobald
 die Datenbank eine Reihe mit Bereichen enthält; während eines Laufs ist der andere
 Abschnitt gesperrt. „Prüfen…“ unter „Reihen“ öffnet ihn
-für die gewählte Reihe. Suchweg, Optionen und Add-ons des Prüfers stammen aus einer
-Kopie des Scan-Profils, Untergrenze und Abdeckung sind fest. „Auswahl einschränken“
+für die gewählte Reihe. Such- und Prüflauf eines Fensters teilen ein Profil: Profilname,
+Notiz, Suchweg (hier der Prüfweg), Priorität und Add-ons gelten in beiden Abschnitten,
+Änderungen wirken sofort im anderen. Worker, Paketgröße und „Automatisch abstimmen“ führt
+jede Laufart selbst. Das Prüfformular zeigt dieselben Karten „Profildaten“ und Add-ons wie
+der Scan, „Herkunft“ nennt die geprüfte Reihe. Untergrenze und Abdeckung sind fest. „Auswahl einschränken“
 schneidet die Prüfung auf Bereiche größter Kanten zu, mit demselben Editor wie beim Scan.
 Ohne Nachprüfung bleiben bestandene Kanten darin ausgenommen; „Zu prüfende Pakete“ zählt die verbleibenden Pakete und zeigt die Kantenzahl im Tooltip.
 „Bestandene Bereiche erneut prüfen“ startet eine Nachprüfung (`--recheck`). Der

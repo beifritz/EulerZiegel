@@ -35,6 +35,8 @@ private struct CheckForm: View {
 
     var body: some View {
         SettingsGrid {
+            // Profildaten und Add-ons teilt der Prüflauf mit dem Scan desselben Fensters.
+            ProfileDataSection(profile: $viewModel.profile, origin: String(localized: "Prüfen: Reihe \(series.id)"))
             Section("Bestand") {
                 LabeledContent("Reihe", value: series.name)
                 LabeledContent("Kleinste Kante ab (c)", value: series.lowerEdge.formatted())
@@ -84,6 +86,7 @@ private struct CheckForm: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            AddOnSections(addOns: $viewModel.profile.addOns, search: viewModel.profile.search)
         }
         .onChange(of: viewModel.automaticTuning) { viewModel.prepare(series: series, storage: storage) }
         .onChange(of: viewModel.profile) { viewModel.prepare(series: series, storage: storage) }

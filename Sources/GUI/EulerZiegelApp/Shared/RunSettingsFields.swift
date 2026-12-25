@@ -65,6 +65,96 @@ struct SearchPathSection: View {
     }
 }
 
+/// Profildaten beider Laufarten: Herkunft, Profilname und Notiz.
+struct ProfileDataSection: View {
+    @Binding var profile: RunProfile
+    /// Aktion, die das Profil zuletzt gefüllt hat, z. B. „Prüfen: Reihe 1“.
+    let origin: String
+    /// Ob das Profil seit dieser Aktion geändert wurde.
+    var edited = false
+
+    var body: some View {
+        Section("Profildaten") {
+            LabeledContent("Herkunft") {
+                HStack(spacing: 4) {
+                    Text(origin)
+                    if edited {
+                        Text("· bearbeitet").foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .help("Aktion, die das Profil zuletzt gefüllt hat")
+            LabeledContent("Profilname") {
+                TextField("Profilname", text: $profile.name).labelsHidden()
+            }
+            .help("Name, unter dem der Lauf in der Datenbank steht; gilt für Such- und Prüflauf")
+            LabeledContent("Notiz") {
+                TextField("Notiz", text: $profile.note, axis: .vertical)
+                    .labelsHidden()
+                    .lineLimit(2...5)
+            }
+        }
+    }
+}
+
+/// Add-on-Karten beider Laufarten: allgemeine und wegabhängige Add-ons aus dem Katalog.
+struct AddOnSections: View {
+    @Binding var addOns: RunProfile.AddOns
+    /// Suchweg, nach dem sich die unterstützten wegabhängigen Add-ons richten.
+    let search: RunProfile.Search
+
+    /// Beschreibung des gewählten Suchwegs; nil bei nicht existierender Kombination.
+    private var path: EulerCore.Path? { search.path }
+
+    private var pathName: String { CapabilityText.pathName(search.algorithm, search.mode) }
+
+    var body: some View {
+        Section("Add-ons allgemein") {
+            Toggle("Add-ons", isOn: $addOns.enabled)
+            ForEach(AddOnCatalog.general.filter(\.showsInGUI), id: \.addOn) { descriptor in
+                addOnControl(descriptor)
+                    .disabled(!addOns.enabled)
+            }
+        }
+        Section("Add-ons des Suchwegs") {
+            ForEach(AddOnCatalog.path.filter(\.showsInGUI), id: \.addOn) { descriptor in
+                pathAddOn(descriptor.addOn, isOn: descriptor.isActive(in: addOns)) {
+                    addOnControl(descriptor)
+                }
+            }
+        }
+    }
+
+    /// Bedienelement eines Add-ons aus dem Katalog: Schalter oder Zahlenfeld.
+    @ViewBuilder
+    private func addOnControl(_ descriptor: AddOnDescriptor) -> some View {
+        switch descriptor.kind {
+        case .toggle(let keyPath):
+            Toggle(descriptor.guiLabel, isOn: $addOns[dynamicMember: keyPath])
+        case .count(let keyPath):
+            LabeledContent(descriptor.guiLabel) {
+                TextField(descriptor.guiLabel, value: $addOns[dynamicMember: keyPath], format: .number)
+                    .labelsHidden()
+            }
+        }
+    }
+
+    /// Wegabhängiges Add-on: nicht unterstützt und aus → deaktiviert; eingeschaltet → Wert bleibt mit Hinweis.
+    @ViewBuilder
+    private func pathAddOn<Content: View>(_ addOn: EulerCore.AddOn, isOn: Bool, @ViewBuilder control: () -> Content) -> some View {
+        let supported = path?.addOns.contains(addOn) ?? false
+        VStack(alignment: .leading, spacing: 2) {
+            control()
+                .disabled(!addOns.enabled || (!supported && !isOn))
+            if !supported && isOn && addOns.enabled {
+                Text("wirkungslos bei \(pathName)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
 /// Ausführungsparameter für freie Scans und Bestandsprüfungen.
 struct ParallelismFields: View {
     @Binding var run: RunProfile.Run
