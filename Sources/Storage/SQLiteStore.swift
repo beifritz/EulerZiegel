@@ -725,6 +725,69 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         try Self.gaps(in: ranges(seriesID: series.id).map(\.edges), from: series.lowerEdge)
     }
 
+    /// Zählreihe einer Reihe: Zählwerte N(X) primitiver Ziegel mit größter Kante `a ≤ X`.
+    struct CountSeries: Equatable, Sendable {
+        /// Zählwert an einer Stützstelle.
+        struct Point: Equatable, Sendable {
+            /// Stützstelle X der größten Kante.
+            let edge: Edge
+            /// Funde der Reihe mit `a ≤ edge`.
+            let count: Int
+        }
+
+        /// Größte Kante, bis zu der die Reihe lückenlos ab ihrer Untergrenze abgedeckt ist;
+        /// nil, wenn schon die Untergrenze offen ist.
+        let complete: Edge?
+        /// Zählwerte aufsteigend: 1·, 2·, 5·10^k ab 10 bis zur Grenze, dazu die Grenze selbst.
+        let points: [Point]
+
+        /// Stützstellen der Zählreihe.
+        /// - Parameter limit: Vollständige Grenze der Reihe.
+        /// - Returns: 10, 20, 50, 100, … bis `limit`, zuletzt `limit` selbst.
+        static func supportEdges(upTo limit: Edge) -> [Edge] {
+            var edges: [Edge] = []
+            var power: Edge = 10
+            while power <= limit {
+                for factor in [1, 2, 5] where factor * power <= limit { edges.append(factor * power) }
+                guard power <= limit / 10 else { break }
+                power *= 10
+            }
+            if edges.last != limit { edges.append(limit) }
+            return edges
+        }
+    }
+
+    /// Zählt die Funde einer Reihe an den Stützstellen bis zu ihrer vollständigen Grenze.
+    ///
+    /// Gezählt wird nur, soweit die Reihe lückenlos ab ihrer Untergrenze abgedeckt ist; dahinter
+    /// wären die Werte unvollständig. Eine Reihe mit Untergrenze L > 1 enthält nur Ziegel mit `c ≥ L`.
+    /// - Parameter series: Reihe aus `series()`.
+    /// - Returns: Grenze und Zählwerte; ohne vollständigen Anfang keine Zählwerte.
+    /// - Throws: Lesefehler.
+    func countSeries(series: Series) throws -> CountSeries {
+        let coverage = try ranges(seriesID: series.id).map(\.edges)
+        var next = series.lowerEdge
+        for range in coverage {
+            guard range.lowerBound <= next else { break }
+            next = max(next, range.upperBound + 1)
+        }
+        guard next > series.lowerEdge else { return CountSeries(complete: nil, points: []) }
+        let complete = next - 1
+        let edges = try query("SELECT a FROM findings WHERE series_id = ? AND a <= ? ORDER BY a",
+                              [.int(series.id), .int(complete)]) { $0.int(0) }
+        let points = CountSeries.supportEdges(upTo: complete).map { limit in
+            // Erste Position mit a > limit, per Binärsuche in den sortierten Kanten.
+            var low = 0
+            var high = edges.count
+            while low < high {
+                let middle = (low + high) / 2
+                if edges[middle] <= limit { low = middle + 1 } else { high = middle }
+            }
+            return CountSeries.Point(edge: limit, count: low)
+        }
+        return CountSeries(complete: complete, points: points)
+    }
+
     /// Lücken vor und zwischen aufsteigend sortierten, überlappungsfreien Bereichen;
     /// angrenzende Bereiche verschiedener Läufe sind keine Lücke.
     private static func gaps(in coverage: [ClosedRange<Edge>], from lower: Edge) -> [ClosedRange<Edge>] {

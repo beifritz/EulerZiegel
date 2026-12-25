@@ -105,6 +105,49 @@ struct CoverageTests {
 
 @Suite("Ergebnisablage in SQLite", .timeLimit(.minutes(1)))
 struct StoreSQLiteTests {
+    @Test("Zählreihe zählt nur bis zur vollständigen Grenze; Suchwege ab 1 liefern gleiche Werte")
+    func countSeries() async throws {
+        #expect(SQLiteStore.CountSeries.supportEdges(upTo: 1_000) == [10, 20, 50, 100, 200, 500, 1_000])
+        #expect(SQLiteStore.CountSeries.supportEdges(upTo: 240) == [10, 20, 50, 100, 200, 240])
+        #expect(SQLiteStore.CountSeries.supportEdges(upTo: 5) == [5])
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        var results: [SQLiteStore.CountSeries] = []
+        var reference: [Brick] = []
+        for (algorithm, mode) in [(EulerCore.Algorithm.gaussian, EulerCore.Mode.direct), (.bruteForce, .sidePairs)] {
+            let configuration = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: algorithm, mode: mode, rangeSize: 250)
+            _ = try await StoredSearch(url: url, configuration: configuration).run(profileName: "Zählung", addOns: .init()) { _ in }
+            let store = try SQLiteStore(url: url)
+            let series = try #require(try store.series(configuration.contract.series))
+            let counts = try store.countSeries(series: series)
+            let bricks = try store.bricks(series: series.name)
+            #expect(counts.complete == 1_000 && counts.points.last?.count == series.bricks)
+            for point in counts.points {
+                #expect(point.count == bricks.count { $0.a <= point.edge })
+            }
+            // Der kleinste primitive Euler-Ziegel hat die größte Kante 240.
+            #expect(counts.points.first { $0.edge == 200 }?.count == 0)
+            #expect(try #require(counts.points.first { $0.edge == 500 }).count >= 1)
+            results.append(counts)
+            reference = bricks
+        }
+        #expect(results[0] == results[1])
+
+        // Mit Lücke endet die Zählreihe davor; ohne abgedeckte Untergrenze gibt es keine.
+        let gapped = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .euclid, mode: .direct,
+                                                 rangeSize: 250, selection: [1...300, 500...1_000])
+        _ = try await StoredSearch(url: url, configuration: gapped).run(profileName: "Lücke", addOns: .init()) { _ in }
+        let late = try EulerCore.Configuration(from: 1, to: 400, algorithm: .euclid, mode: .sidePairs,
+                                               rangeSize: 250, selection: [100...400])
+        _ = try await StoredSearch(url: url, configuration: late).run(profileName: "Spät", addOns: .init()) { _ in }
+        let store = try SQLiteStore(url: url)
+        let gappedCounts = try store.countSeries(series: try #require(try store.series(gapped.contract.series)))
+        #expect(gappedCounts.complete == 300 && gappedCounts.points.map(\.edge) == [10, 20, 50, 100, 200, 300])
+        #expect(gappedCounts.points.last?.count == reference.count { $0.a <= 300 })
+        let lateCounts = try store.countSeries(series: try #require(try store.series(late.contract.series)))
+        #expect(lateCounts.complete == nil && lateCounts.points.isEmpty)
+    }
+
     /// Alle Suchwege mit Standardoptionen; die direkte Brute Force mit kleinerer Grenze.
     static let paths = EulerCore.Path.all
 
