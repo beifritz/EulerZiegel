@@ -21,7 +21,7 @@ Die GUI passt ihre Aktivitätsanzeige an den gewählten Modus an.
 Der [Schreibpuffer im Workerzeit-Versuch](../Experimente/WorkerzeitAblage/README.md#zeitgesteuerter-schreibpuffer)
 zeigt, dass eine frühe Anzeige keine sofortige Ablage erfordert. Mit einer
 Frist von 10 s sank die Zahl der Bestandsbereiche um den Faktor 10 bis 12.
-Fehlerfälle und das Pufferbeispiel stehen im [Architekturcheck](../Architekturcheck.md).
+Fehlerfälle und das Pufferbeispiel stehen im [Architekturcheck](../Experimente/WorkerzeitAblage/Architekturcheck.md).
 
 **Umfang**
 

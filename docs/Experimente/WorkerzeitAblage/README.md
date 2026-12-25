@@ -303,6 +303,6 @@ Alle zwölf Läufe lieferten dieselben 138 Ziegel.
   bis 12. Die Gesamtdauer ändert sich nicht messbar.
 - `deliver` meldet in dieser Fassung berechnete und nicht mehr abgelegte
   Teile. Vor einer Übernahme beide Meldungen trennen, wie im
-  [Architekturcheck](../../Architekturcheck.md) beschrieben.
+  [Architekturcheck](Architekturcheck.md) beschrieben.
 - Nicht geprüft: langsame Ablage mit echter Wartezeit, StoredCheck mit
   Puffer, das echte App-Fenster.

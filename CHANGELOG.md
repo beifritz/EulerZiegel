@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [CA] Doku: Der einmalige Architekturcheck liegt jetzt beim Experiment [WorkerzeitAblage](docs/Experimente/WorkerzeitAblage/Architekturcheck.md) statt zwischen der dauerhaften Doku; Verweise nachgezogen. GitHub-Entwurf: `Profiles/` werden veröffentlicht (Frage 5).
+- [VI] Entscheidung GitHub-Entwurf Frage 2a: `docs/Entwuerfe/` und `docs/Experimente/` werden veröffentlicht und vorher mit Frage 7 auf private Angaben durchgesehen.
+- [VI] Entscheidung GitHub-Entwurf Frage 2: Historie einmalig mit `git filter-repo` bereinigen; die Kopie wird das neue Arbeitsrepository (auch auf dem NAS), das bisherige bleibt schreibgeschütztes Archiv; danach nur noch normale Pushes.
+- [VI] Entscheidung GitHub-Entwurf Fragen 3 und 4: Autoradresse wird die Projektadresse `eulerziegel@` unter der eigenen Domain (statt GitHub-`noreply`), getrennt von der späteren Anmeldeadresse des GitHub-Accounts; die Bundle-IDs `de.beifritz.*` bleiben.
+- [VI] Entscheidung GitHub-Entwurf Fragen 5–9: `misc/`, `Daten/`, `build/` bleiben lokal, `Profiles/` wird veröffentlicht; Doku Deutsch mit englischem README-Absatz; AGENTS.md wird nach Durchsicht veröffentlicht; nur `main`, `develop` und Versionstags; zu jedem Versionstag das Universal-Archiv als Release-Anhang (ad hoc signiert, ohne Notarisierung).
+- [VI] Entscheidung GitHub-Entwurf Frage 10: Hinweise willkommen, Beiträge ohne Zusage, keine eigene Beitragsanleitung. Copyright-Zeile der Lizenz: „Fritz (beifritz.de)“, wie in den Commits. Teil A damit vollständig entschieden.
 - [VI] Entscheidung GitHub-Entwurf Frage 1: Lizenz BSD-3-Clause (gleichwertig zu MIT, zusätzlich keine Werbung mit dem Namen; ein späteres Lockern bleibt möglich).
 - [CA] Entwurf [„GitHub vorbereiten“](docs/Entwuerfe/GitHub.md) mit 16 Fragen und je einer Empfehlung: Teil A ohne Account (u. a. MIT-Lizenz, bereinigte Historie ohne Fremdmaterial, `noreply`-Adresse), Teil B mit Account ruht. [VI]: zuerst alles ohne GitHub vorbereiten; M14 entsprechend neu gefasst.
 ## [0.37.0] - 2026-12-25

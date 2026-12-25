@@ -35,16 +35,17 @@ wird, entscheidet [VI] später.
 
 | # | Frage | Empfehlung [CA] | Begründung | Entscheidung [VI] |
 | --- | --- | --- | --- | --- |
-| 1 | Lizenz | MIT oder BSD-3-Clause als `LICENSE` im Wurzelordner | kurz, verbreitet, erlaubt Lernen und Weiterverwenden; BSD-3 verbietet zusätzlich Werbung mit dem Namen; Lockern später möglich, solange [VI] allein Rechte hat | BSD-3-Clause |
-| 2 | Historie | behalten, aber eine bereinigte Kopie mit `git filter-repo` erzeugen: ohne `docs/InternetSuche/`, `mixes/` und früheres `misc/`; das Original bleibt unverändert | der Lernweg bleibt sichtbar, Fremdmaterial und NAS-Angaben verschwinden; ein Neuanfang ohne Historie verlöre Tags und Changelog-Bezüge | |
-| 3 | Autorendaten | in der Kopie die Autoradresse durch die spätere GitHub-`noreply`-Adresse ersetzen (bis Teil B ein Platzhalter); Mitautoren-Trailer bleiben | keine private Adresse öffentlich; die Herkunft der Agentenarbeit bleibt nach AGENTS.md erkennbar | |
-| 4 | Bundle-IDs `de.beifritz.*` | behalten, wenn die Domain öffentlich sein darf; sonst vor der Veröffentlichung ein neutrales Präfix | eine Änderung kostet App-Einstellungen und zuletzt geöffnete Datenbanken | |
-| 5 | `misc/`, `Daten/`, `build/` | bleiben lokal und ignoriert | Rohdaten, Archive und Notizen gehören nicht ins Repository; Referenzdaten später aus geprüften `main`-Ständen | |
-| 6 | Sprache | Doku bleibt Deutsch; README erhält oben einen kurzen englischen Absatz (Zweck, Bauen, Lizenz) | Übersetzen der ganzen Doku lohnt erst mit Lesern; der Absatz macht das Projekt auffindbar | |
-| 7 | AGENTS.md | veröffentlichen, vorher mit der übrigen Doku auf private Angaben durchsehen | zeigt die Arbeitsweise mit Agenten, ein Teil des Lernziels | |
-| 8 | Branches und Tags | nur `main`, `develop` und die Versionstags; `archive/…` und Experimente bleiben lokal | Archive sind Arbeitsstände, keine Ergebnisse | |
-| 9 | Releases | vorerst keine fertigen App-Dateien, nur Quellstand und Tags | ohne Notarisierung blockiert macOS heruntergeladene Apps | |
-| 10 | Mitwirkung | Fragen und Hinweise willkommen, Beiträge ohne Zusage; keine eigene Beitragsanleitung | Lernprojekt mit einer Person in der Leitung | |
+| 1 | Lizenz | MIT oder BSD-3-Clause als `LICENSE` im Wurzelordner | kurz, verbreitet, erlaubt Lernen und Weiterverwenden; BSD-3 verbietet zusätzlich Werbung mit dem Namen; Lockern später möglich, solange [VI] allein Rechte hat | BSD-3-Clause, `Copyright (c) 2025–2026 Fritz (beifritz.de)` |
+| 2 | Historie | behalten, aber eine bereinigte Kopie mit `git filter-repo` erzeugen: ohne `docs/InternetSuche/`, `mixes/` und früheres `misc/`; das Original bleibt unverändert | der Lernweg bleibt sichtbar, Fremdmaterial und NAS-Angaben verschwinden; ein Neuanfang ohne Historie verlöre Tags und Changelog-Bezüge. `filter-repo` vergibt allen Commits neue Kennungen; deshalb wird die bereinigte Kopie einmalig zum Arbeitsrepository (auch auf dem NAS), das bisherige bleibt als schreibgeschütztes Archiv. Danach gehen nur neue Commits normal nach GitHub | ja, mit einmaligem Umzug auf die bereinigte Kopie |
+| 2a | Doku-Ordner `docs/Entwuerfe/` und `docs/Experimente/` | veröffentlichen | Entwürfe, Messungen und Auswertungen sind der Kern eines Forschungsprojekts; Forschungslog und Changelog verweisen darauf; nur für uns Gedachtes liegt schon im ignorierten `misc/` | wie empfohlen |
+| 3 | Autorendaten | in der Kopie die Autoradresse durch die spätere GitHub-`noreply`-Adresse ersetzen (bis Teil B ein Platzhalter); Mitautoren-Trailer bleiben | keine private Adresse öffentlich; die Herkunft der Agentenarbeit bleibt nach AGENTS.md erkennbar | eigene Projektadresse `eulerziegel@` unter der eigenen Domain statt `noreply`, nur für dieses Projekt; gilt per `.mailmap` für Commits und Tags der Kopie und danach als `user.email` im neuen Arbeitsrepository |
+| 4 | Bundle-IDs `de.beifritz.*` | behalten, wenn die Domain öffentlich sein darf; sonst vor der Veröffentlichung ein neutrales Präfix | eine Änderung kostet App-Einstellungen und zuletzt geöffnete Datenbanken | behalten; die Domain wird mit Frage 3 ohnehin öffentlich |
+| 5 | `misc/`, `Daten/`, `build/`, `Profiles/` | `misc/`, `Daten/`, `build/` bleiben lokal und ignoriert; `Profiles/` wird veröffentlicht | Rohdaten, Archive und Notizen gehören nicht ins Repository; Referenzdaten später aus geprüften `main`-Ständen; die Profile enthalten keine Pfade, README und Tests brauchen sie | ja |
+| 6 | Sprache | Doku bleibt Deutsch; README erhält oben einen kurzen englischen Absatz (Zweck, Bauen, Lizenz) | Übersetzen der ganzen Doku lohnt erst mit Lesern; der Absatz macht das Projekt auffindbar | ja |
+| 7 | AGENTS.md | veröffentlichen, vorher mit der übrigen Doku einschließlich `docs/Entwuerfe/` und `docs/Experimente/` auf private Angaben durchsehen | zeigt die Arbeitsweise mit Agenten, ein Teil des Lernziels | ja |
+| 8 | Branches und Tags | nur `main`, `develop` und die Versionstags; `archive/…` und Experimente bleiben lokal | Archive sind Arbeitsstände, keine Ergebnisse | ja |
+| 9 | Releases | zu jedem Versionstag das vorhandene Archiv `EulerZiegel-x.y.z-n-Universal.zip` (App mit CLI) als Release-Anhang | lauffähig ohne Xcode auf Intel und Apple Silicon ab macOS 15; nur ad hoc signiert, nicht notarisiert: beim ersten Start „Trotzdem öffnen“ in den Systemeinstellungen oder `xattr -dr com.apple.quarantine` | ja, mit Archiv |
+| 10 | Mitwirkung | Fragen und Hinweise willkommen, Beiträge ohne Zusage; keine eigene Beitragsanleitung | Lernprojekt mit einer Person in der Leitung | ja |
 
 ## Teil B – erst mit Account (ruht)
 
@@ -54,7 +55,7 @@ wird, entscheidet [VI] später.
 | 12 | Sichtbarkeit | zuerst privat, nach Durchsicht öffentlich | in Ruhe ansehen, bevor andere es sehen | |
 | 13 | Remote | GitHub als zweites Remote `github`; `origin` bleibt | das Netzlaufwerk bleibt die Hauptablage | |
 | 14 | Account | persönlicher kostenloser Account; Name frei, auch ein Pseudonym | private Repositories sind kostenlos | |
-| 15 | Anmeldung | Zwei-Faktor-Anmeldung mit Authenticator-App; „Keep my email addresses private“ an | GitHub verlangt 2FA; die Einstellung liefert die `noreply`-Adresse für Frage 3 | |
+| 15 | Anmeldung | Zwei-Faktor-Anmeldung mit Authenticator-App; „Keep my email addresses private“ an | GitHub verlangt 2FA. Anmeldeadresse des Accounts getrennt von der Projektadresse (z. B. eigene Adresse für GitHub); `eulerziegel@` nur als zusätzliche, bestätigte Adresse hinterlegen, damit GitHub die Commits dem Account zuordnet | |
 | 16 | Zugang von diesem Mac | GitHub CLI `gh`, Anmeldung über den Browser | kein eigener SSH-Schlüssel nötig | |
 
 ## GitHub in fünf Begriffen
@@ -88,5 +89,5 @@ wird, entscheidet [VI] später.
 
 **Später andocken**
 
-- Notarisierung und Apple-Developer-Account für fertige App-Dateien (Frage 9).
+- Notarisierung und Apple-Developer-Account, damit der Release-Anhang ohne Gatekeeper-Hinweis startet (Frage 9).
 - Englische Doku und Übersetzung der App (siehe M13 und Ideen-Eingang).

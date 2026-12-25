@@ -21,11 +21,12 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 **Ziel:** Alles liegt lokal so vor, dass das Projekt jederzeit auf GitHub kann; ein Account
 und die Veröffentlichung folgen erst nach Entscheidung [VI].
 
-**Vorgehen:**
-1. [VI] entscheidet Teil A im [Entwurf „GitHub vorbereiten“](Entwuerfe/GitHub.md)
-   (Lizenz, Historie, Autorendaten, Bundle-IDs, Sprache, AGENTS.md, Branches, Releases).
-2. Lokal umsetzen: `LICENSE`, englischer README-Absatz, Durchsicht auf private Angaben,
-   bereinigte Kopie der Historie mit Prüfskript in einem eigenen Ordner.
+**Vorgehen:** Teil A im [Entwurf „GitHub vorbereiten“](Entwuerfe/GitHub.md) ist entschieden [VI].
+1. `LICENSE` (BSD-3-Clause, „Fritz (beifritz.de)“) und englischer README-Absatz.
+2. AGENTS.md und Doku einschließlich `Entwuerfe/` und `Experimente/` auf private Angaben durchsehen.
+3. Bereinigte Kopie der Historie mit `git filter-repo` und `.mailmap` (`eulerziegel@`) in einem
+   eigenen Ordner, mit Prüfskript; danach Umzug: Kopie wird Arbeitsrepository, das bisherige
+   schreibgeschütztes Archiv.
 
 **Prüfung:** Kopie ohne Fremdmaterial und private Adresse, Build und Tests der Kopie grün;
 Original-Repository unverändert.
