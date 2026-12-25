@@ -235,7 +235,7 @@ Ein gewählter Ziegel zeigt rechts Kantenverhältnisse, Volumen und genäherte D
 greifbar und zeigt den Ist-Stand im Takt des Reglers „Aktualisierung“ (0,5–2 s, Standard 1 s,
 bleibt gespeichert). „Größter Fund“ zeigt den gewählten Ziegel oder sonst den bisher größten
 Fund mit Kantenlängen, Schrägbild, Volumen und einem Vergleich („entspricht etwa
-0,63 × Mauerziegel“). Die Sammlung nennt Anzahl und Gesamtvolumen aller Funde dieses Scans
+0,86 × Mauerziegel“). Die Sammlung nennt Anzahl und Gesamtvolumen aller Funde dieses Scans
 und die Kante eines Würfels gleichen Volumens. Die „Größenleiter“ zeigt die Vergleichsobjekte
 vom Mauerziegel bis zur Erde über ihrem Volumen (logarithmisch), schon vor dem Scan mit einem
 grauen Streifen für die Reichweite eines Einzelziegels im Bereich (Untergrenze³ bis

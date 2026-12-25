@@ -4,7 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
-- [VI] M16 Schritt 4: „Dimensionen“ zeigt nur den Ist-Stand im Takt eines Reglers „Aktualisierung“ (0,5–2 s, Standard 1 s, in den Einstellungen der App gespeichert); die 2-s-Dämpfung `DampedLargest` entfällt, „Größter Fund“ ist der bisher größte Fund der Sammlung. Zeigeranimation 0,4 s, kürzer als der kleinste Takt. Vergleichsobjekte beginnen beim Mauerziegel (Normalformat 240 × 115 × 71 mm nach DIN 105, etwa 1,96 l); Zuckerwürfel und Literkarton entfallen, die Leiter beginnt bei 1 l.
+- [VI] M16 Schritt 4: „Dimensionen“ zeigt nur den Ist-Stand im Takt eines Reglers „Aktualisierung“ (0,5–2 s, Standard 1 s, in den Einstellungen der App gespeichert); die 2-s-Dämpfung `DampedLargest` entfällt, „Größter Fund“ ist der bisher größte Fund der Sammlung. Zeigeranimation 0,4 s, kürzer als der kleinste Takt. Vergleichsobjekte beginnen beim Mauerziegel (Dünnformat DF 240 × 115 × 52 mm nach DIN 105, etwa 1,44 l, nahe am ersten Euler-Ziegel); Zuckerwürfel und Literkarton entfallen, die Leiter beginnt bei 1 l.
 
 - [VI] M16 Schritt 4 nachgebessert: Die Anzeige hinkte bei vielen Paketen dem Lauf hinterher, weil jedes Paket Ansicht und Größenleiter neu zeichnete und sich die Lieferungen auf dem MainActor stauten. `ScanViewModel` sammelt jetzt ungesehen und übernimmt „Dimensionen“ im 0,5-s-Takt, am Laufende sofort. „Vorwärts immer, rückwärts nimmer“ auch für den Quader: „Größter Fund“ (`DampedLargest`) ersetzt „Letzter Fund“ und wechselt nur zu größerem Volumen; die doppelte Zeile „Größter Ziegel“ entfällt. Die Größenleiter ist immer sichtbar und zeigt die Reichweite des Profilbereichs (Untergrenze³ bis Obergrenze³), beim Bearbeiten erst nach 0,5 s Ruhe neu gezeichnet.
 

@@ -74,7 +74,8 @@ enum DimensionFormat {
 /// Vertraute Vergleichsobjekte, nach Volumen aufsteigend.
 ///
 /// Bezugsvolumen und Herkunft:
-/// - Mauerziegel: Normalformat 240 × 115 × 71 mm nach DIN 105 (etwa 1,96 l).
+/// - Mauerziegel: Dünnformat (DF) 240 × 115 × 52 mm nach DIN 105 (etwa 1,44 l), nahe am
+///   ersten Euler-Ziegel (240, 117, 44) bei 1 mm je Kanteneinheit.
 /// - Badewanne: übliche Füllmenge 150 l, Schätzung.
 /// - Schwimmbecken: olympisches Becken mit Mindestmaßen 50 × 25 × 2 m (World Aquatics).
 /// - Cheops-Pyramide: ursprüngliches Volumen etwa 2,6 Mio. m³, Schätzung.
@@ -86,7 +87,7 @@ enum VolumeReference: CaseIterable {
     /// Bezugsvolumen in Kubikmetern.
     var cubicMeters: Double {
         switch self {
-        case .brick: 0.240 * 0.115 * 0.071
+        case .brick: 0.240 * 0.115 * 0.052
         case .bathtub: 0.15
         case .swimmingPool: 2_500
         case .pyramid: 2.6e6
