@@ -172,6 +172,16 @@
         }
       }
     },
+    "%lld Ziegel, zusammen %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld Ziegel, zusammen %2$@"
+          }
+        }
+      }
+    },
     "%lld–%lld" : {
       "localizations" : {
         "de" : {
@@ -335,6 +345,9 @@
     "Ausgeklappt" : {
 
     },
+    "Ausgewählter Ziegel" : {
+
+    },
     "Auswahl" : {
 
     },
@@ -354,6 +367,9 @@
 
     },
     "b" : {
+
+    },
+    "Badewannenfüllung" : {
 
     },
     "Balken je Worker" : {
@@ -417,6 +433,9 @@
 
     },
     "c" : {
+
+    },
+    "Cheops-Pyramide" : {
 
     },
     "Core" : {
@@ -494,6 +513,9 @@
     "Die kleinste Kante muss mindestens 1 sein und darf den ersten Bereichsstart nicht überschreiten." : {
 
     },
+    "Dimensionen" : {
+
+    },
     "Eingeklappt" : {
 
     },
@@ -504,6 +526,19 @@
 
     },
     "Entfernen" : {
+
+    },
+    "entspricht etwa %@ × %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "entspricht etwa %1$@ × %2$@"
+          }
+        }
+      }
+    },
+    "Erde" : {
 
     },
     "Ergebnis unvollständig" : {
@@ -606,11 +641,24 @@
     "Git-Stand" : {
 
     },
+    "Gleiches Volumen bedeutet weder gleiche Form noch gleiche Länge." : {
+
+    },
     "Größte Kante" : {
 
     },
     "Größte Kante (a)" : {
 
+    },
+    "Größter Ziegel: %@ × %@ × %@, %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Größter Ziegel: %1$@ × %2$@ × %3$@, %4$@"
+          }
+        }
+      }
     },
     "Grundprofil (Reihe)" : {
 
@@ -717,6 +765,9 @@
     "Kopieren" : {
 
     },
+    "Kubikkilometer" : {
+
+    },
     "Lauf" : {
 
     },
@@ -750,7 +801,13 @@
     "Letzte" : {
 
     },
+    "Letzter Fund" : {
+
+    },
     "Liste löschen" : {
+
+    },
+    "Literkarton" : {
 
     },
     "Lücken" : {
@@ -772,7 +829,13 @@
     "Lückenlos ab der Untergrenze abgedeckt; dahinter wird nicht gezählt" : {
 
     },
+    "Maßstab: 1 mm je Kanteneinheit" : {
+
+    },
     "minEdge nur im Block search angeben, nicht zusätzlich in run." : {
+
+    },
+    "Mond" : {
 
     },
     "Name, unter dem der Lauf in der Datenbank steht; gilt für Such- und Prüflauf" : {
@@ -817,6 +880,9 @@
     "noch ca. %@" : {
 
     },
+    "Noch keine Funde in diesem Scan." : {
+
+    },
     "Noch keine Prüfung gestartet" : {
 
     },
@@ -854,6 +920,9 @@
 
     },
     "OK" : {
+
+    },
+    "olympisches Schwimmbecken" : {
 
     },
     "Optionen" : {
@@ -1039,6 +1108,9 @@
 
     },
     "Reihen" : {
+
+    },
+    "Sammlung" : {
 
     },
     "Scan" : {
@@ -1328,6 +1400,9 @@
     "Workerzahl" : {
 
     },
+    "Würfel gleichen Volumens: Kante %@" : {
+
+    },
     "Zählreihe" : {
 
     },
@@ -1379,6 +1454,9 @@
 
     },
     "Zu prüfende Pakete: %lld" : {
+
+    },
+    "Zuckerwürfel" : {
 
     },
     "Zugeklappt" : {

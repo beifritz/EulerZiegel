@@ -110,6 +110,8 @@ final class ScanViewModel {
     /// Alle empfangenen Ziegel einschließlich noch nicht in die Tabelle übernommener Ergebnisse.
     var receivedBrickCount: Int { allRows.count + pendingRows.count }
     var selectedBrick: Brick?
+    /// Funde dieses Scans für „Dimensionen“; je übernommenem Paket einmal fortgeschrieben.
+    private(set) var dimensions = DimensionSummary()
 
     /// Übernimmt das Gesamtergebnis sortiert in die Tabelle und bereinigt die Auswahl.
     private func updateVisibleRows() {
@@ -514,6 +516,7 @@ final class ScanViewModel {
             pendingRows = []
             rows = []
             selectedBrick = nil
+            dimensions = DimensionSummary()
             filterStatistics = nil
             tripletCount = nil
             resultDescription = ""
@@ -580,6 +583,7 @@ final class ScanViewModel {
                     await MainActor.run {
                         guard let self, self.activeRunID == runID else { return }
                         self.pendingRows.append(contentsOf: bricks.map { BrickRow(brick: $0) })
+                        self.dimensions.add(bricks)
                         if let statistics {
                             self.filterStatistics = (self.filterStatistics ?? EulerCore.FilterStatistics()) + statistics
                         }

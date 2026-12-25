@@ -71,6 +71,9 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
 
 - Fortschritt auf Anforderung statt im festen Takt. Später andocken: nutzt
   dieselbe Generation wie der Liefertakt.
+- Später andocken: „Dimensionen“ ausbauen ([Entwurf](Entwuerfe/Dimensionen.md)): Maßstabswahl
+  (nm bis m), Meilenstein-Leiste mit nächstem Vergleichsobjekt, größerer Vergleichssatz, 3D-Ansicht.
+  Andockstelle: `DimensionFormat.metersPerUnit` und `VolumeReference` in `Scan/Dimensions.swift`.
 - Filterstatistik grafisch darstellen.
 - Für eine Klassifikation der Raumdiagonale eine exakte Prüfung ergänzen.
   Die angezeigte Näherung genügt dafür nicht.

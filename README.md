@@ -231,6 +231,11 @@ klappen über ihre Überschrift auf. „Details“ zeigt Phasen, Tripelzahl, Fil
 gerechnete Auswahl, Worker, Paketgröße, Pakete, Priorität und Add-ons. Die
 Ziegelliste ist über die Spaltenköpfe sortierbar und zeigt ab 1.000 Ziegeln Seiten.
 Ein gewählter Ziegel zeigt rechts Kantenverhältnisse, Volumen und genäherte Diagonalen.
+„Dimensionen“ unter dem Cockpit macht die Funde des Scans bei 1 mm je Kanteneinheit
+greifbar: der gewählte oder sonst der zuletzt empfangene Ziegel mit Kantenlängen, Schrägbild,
+Volumen und einem Vergleich („entspricht etwa 1,2 × Literkarton“), dazu die Sammlung aller
+Funde dieses Scans mit Anzahl, Gesamtvolumen, größtem Ziegel und der Kante eines Würfels
+gleichen Volumens. Eine Erweiterung zählt weiter, ein neuer Scan beginnt von vorn.
 
 **Datenbank.** Unten in der Seitenleiste zeigt „Datenbank“ die geöffnete Datei.
 „Öffnen…“, „Neu…“ und „Schließen“ wählen, erzeugen oder schließen eine

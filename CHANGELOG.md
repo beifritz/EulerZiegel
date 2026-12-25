@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [CA] M16 Schritt 3: GUI-Sektion „Dimensionen“ im Core-Bereich des Scans (erster Schritt des Entwurfs): gewählter oder zuletzt empfangener Ziegel bei 1 mm je Kanteneinheit mit Kantenlängen, Schrägbild, Volumen und Vergleich; Sammlung mit Anzahl, Gesamtvolumen, größtem Ziegel und Würfelkante. `ScanViewModel` schreibt `DimensionSummary` je übernommenem Paket fort; Vergleichsobjekte mit Quelle in `VolumeReference` (Zuckerwürfel bis Erde). Rechnung in `Scan/Dimensions.swift` (im Testtarget), Ansicht in `Scan/DimensionsPane.swift`; neue `DimensionsTests`. Glossar-Vorschlag „Würfelkante“. Maßstabswahl und Meilenstein-Leiste als „Später andocken“ im Backlog.
+
 - [CA] M16 Schritt 2: Diagramme ordnen `step` einheitlich als `control` ein (Abbruch und Fortschritt); GaussDirekt angepasst und neu gerendert, Regel in der Rollentabelle von `docs/diagramme/README.md`.
 
 - [CA] M16 Schritt 1: Storage gab die Verbindung eines Laufs erst verspätet frei. Der Beobachter-Task in `WriteBuffer.drive` hielt Puffer und Ablage und wurde nur abgebrochen, nicht abgewartet; ein direkt folgender Zugriff auf dieselbe Datei scheiterte gelegentlich mit „database is locked“ (reproduziert in `migratesVersion6` und `executionData`). `drive` wartet den Beobachter jetzt ab. Neuer Test `runReleasesStore`; Store- und Puffertests 60-mal wiederholt ohne Befund.

@@ -7,6 +7,7 @@ struct CorePane: View {
     let storage: StoreViewModel
     let request: CheckRequest?
     let locked: Bool
+    @State private var showsDimensions = true
 
     var body: some View {
         if let request {
@@ -14,8 +15,14 @@ struct CorePane: View {
                 .id(request.series.id)
         } else {
             ScrollView {
-                ScanStatus(viewModel: viewModel, storage: storage)
-                    .padding(10)
+                VStack(alignment: .leading, spacing: 8) {
+                    ScanStatus(viewModel: viewModel, storage: storage)
+                    DisclosureGroup("Dimensionen", isExpanded: $showsDimensions) {
+                        DimensionsPane(summary: viewModel.dimensions, selected: viewModel.selectedBrick)
+                            .padding(.top, 4)
+                    }
+                }
+                .padding(10)
             }
         }
     }
