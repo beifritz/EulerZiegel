@@ -16,22 +16,26 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 
 ## Meilensteine
 
-### M14 GitHub vorbereiten [VI] – nur Entwurf
+### M14 GitHub vorbereiten – ohne Account [VI] – App 0.37.1
 
-**Ziel:** Ein Entwurf mit allen Grundsatzfragen und je einer Empfehlung [CA], sodass [VI] nur
-zustimmt oder abweicht. Umgebaut und veröffentlicht wird noch nichts.
+**Ziel:** Alles liegt lokal so vor, dass das Projekt jederzeit auf GitHub kann; ein Account
+und die Veröffentlichung folgen erst nach Entscheidung [VI].
 
 **Vorgehen:**
-1. Entwurf `docs/Entwuerfe/GitHub.md`: Lizenz, Git-Historie und Autorendaten, Inhalt von
-   `misc/`, `Daten/` und `build/`, Sprache von README und Doku, Rolle von AGENTS.md, CI,
-   Branches und Tags, privates Repository vor der Veröffentlichung.
-2. [VI] entscheidet je Punkt; daraus folgt der Meilenstein für den Umbau.
+1. [VI] entscheidet Teil A im [Entwurf „GitHub vorbereiten“](Entwuerfe/GitHub.md)
+   (Lizenz, Historie, Autorendaten, Bundle-IDs, Sprache, AGENTS.md, Branches, Releases).
+2. Lokal umsetzen: `LICENSE`, englischer README-Absatz, Durchsicht auf private Angaben,
+   bereinigte Kopie der Historie mit Prüfskript in einem eigenen Ordner.
 
-**Prüfung:** Jede Frage hat eine Empfehlung und eine Entscheidung [VI].
+**Prüfung:** Kopie ohne Fremdmaterial und private Adresse, Build und Tests der Kopie grün;
+Original-Repository unverändert.
 
 ## Backlog
 
 Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
+
+- Später andocken: GitHub-Account und Veröffentlichung (Teil B im [Entwurf](Entwuerfe/GitHub.md):
+  CI, Sichtbarkeit, Remote, Account, Anmeldung, `gh`), sobald [VI] sich dafür entscheidet.
 
 ### Core
 
