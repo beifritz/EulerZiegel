@@ -50,12 +50,13 @@ private struct StoredBrickTable: View {
                 }
             }
         }
-        .task {
+        // Liest nach jeder Änderung des Bestands neu; Sortierung und Auswahl bleiben erhalten.
+        .task(id: viewModel.revision) {
             defer { isLoading = false }
             do {
                 let result = try await viewModel.bricks(series: series)
                 guard !Task.isCancelled else { return }
-                rows = result
+                rows = result.sorted(using: sortOrder)
             } catch {
                 if !Task.isCancelled { viewModel.errorMessage = error.localizedDescription }
             }

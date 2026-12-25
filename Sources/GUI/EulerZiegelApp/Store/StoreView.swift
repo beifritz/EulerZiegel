@@ -3,14 +3,28 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Gemeinsamer Ladezustand der Ansichten einer Ergebnisablage.
+///
+/// Solange die Ansicht sichtbar und die App aktiv ist, liest sie den Bestand alle
+/// `refreshInterval` still neu, damit etwa Läufe der CLI erscheinen; „Neu laden“ tut das sofort.
 struct StoreView<Content: View>: View {
+    static var refreshInterval: Duration { .seconds(5) }
+
     let title: LocalizedStringKey
     @Bindable var viewModel: StoreViewModel
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         VStack(spacing: 16) {
-            Text(title).font(.title).frame(maxWidth: .infinity, alignment: .leading)
+            HStack {
+                Text(title).font(.title)
+                Spacer()
+                Button("Neu laden", systemImage: "arrow.clockwise") {
+                    Task { await viewModel.refresh() }
+                }
+                .labelStyle(.iconOnly)
+                .help("Bestand neu lesen (geschieht auch automatisch alle paar Sekunden)")
+                .disabled(viewModel.store == nil || viewModel.isLoading || viewModel.isSaving)
+            }
             if viewModel.isLoading {
                 ProgressView("Datenbank wird gelesen …")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -22,6 +36,12 @@ struct StoreView<Content: View>: View {
             }
         }
         .padding()
+        .task {
+            while !Task.isCancelled {
+                if NSApp.isActive { await viewModel.refresh() }
+                try? await Task.sleep(for: Self.refreshInterval)
+            }
+        }
     }
 }
 

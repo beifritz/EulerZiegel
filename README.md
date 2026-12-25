@@ -275,7 +275,10 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
   Scan; die Add-ons bleiben wie eingestellt. Mit automatischer Abstimmung gelten deren Werte.
 - „Ziegel“ zeigt die Ziegel einer Reihe seitenweise und sortierbar.
 - „Statistik“ nennt Pfad, Schemaversion, Reihen, Ziegel, Läufe, Prüfläufe und
-  übereinstimmende Kanten. „Neu laden“ liest die Datenbank erneut.
+  übereinstimmende Kanten.
+- Alle vier Ansichten lesen den Bestand alle 5 s still neu, solange die App aktiv ist, sodass
+  etwa Läufe der CLI in derselben Datenbank erscheinen; während eines eigenen Laufs erst nach
+  dessen Ende. Der Knopf ↻ neben dem Titel liest sofort neu.
 
 ### Performance-Messungen
 

@@ -19,10 +19,6 @@ struct StatsView: View {
                     LabeledContent("Davon Prüfläufe", value: viewModel.checkRunCount, format: .number)
                     LabeledContent("Übereinstimmende Kanten", value: viewModel.checkedEdgeCount, format: .number)
                 }
-                Button("Neu laden") {
-                    Task { try? await viewModel.reload() }
-                }
-                .disabled(viewModel.isSaving)
             }
             .formStyle(.grouped)
         }

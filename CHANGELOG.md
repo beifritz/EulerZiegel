@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] GUI: Die Datenbankansichten lesen den Bestand alle 5 s still neu (nur bei aktiver App, nicht während eines eigenen Laufs, ohne Ladeanzeige) und haben einen Knopf „Neu laden“ neben dem Titel; der bisherige Knopf in „Statistik“ entfällt. „Ziegel“ liest nur bei geändertem Bestand neu und behält die Sortierung.
 - [VI] Zeitbudget auch für Prüfläufe: Feld „Zeitbudget“ im Prüfformular (eigenes Budget je Laufart) und `--check … --time-limit` in der CLI, Exitcode 3 wie beim Suchlauf.
 - [VI] Entscheidung zum [Entwurf „Profil als Ausgangspunkt“](docs/Entwuerfe/ProfilAlsAusgangspunkt.md): ein Profilformular mit Laufart „Suchlauf“/„Prüflauf“; das JSON-Profil bleibt ein Suchprofil (CLI prüft weiter mit `--check`); „Fortsetzen…“ übernimmt den Profilnamen aus dem Lauf bzw. dem letzten Suchlauf der Reihe. Als Meilenstein M11 eingeplant; Glossar um „Laufart“ ergänzt.
 

@@ -28,6 +28,36 @@ struct StoreViewModelTests {
         #expect(check.profile.name == "Scan")
     }
 
+    @Test("Stilles Neuladen übernimmt fremde Schreibvorgänge, ohne isLoading und ohne leere Änderungen")
+    func quietRefresh() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let model = StoreViewModel()
+        try await model.create(url: url)
+        let revision = model.revision
+        await model.refresh()
+        #expect(model.revision == revision && model.runs.isEmpty)
+
+        // Ein zweiter Zugriff schreibt wie die CLI in dieselbe Datei.
+        let configuration = try EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 500)
+        _ = try await StoredSearch(url: url, configuration: configuration)
+            .run(profileName: "CLI", addOns: .init()) { _ in }
+        model.errorMessage = "andere Meldung"
+        await model.refresh()
+        #expect(model.revision == revision + 1 && !model.isLoading)
+        #expect(model.runs.first?.profileName == "CLI" && model.series.count == 1 && model.brickCount == 5)
+        #expect(model.errorMessage == "andere Meldung")
+
+        // Während eines eigenen Laufs liest erst dessen Abschluss neu.
+        model.isSaving = true
+        try SQLiteStore(url: url).begin(SearchRun(profileName: "Später", contract: configuration.contract))
+        await model.refresh()
+        #expect(model.runs.count == 1)
+        model.isSaving = false
+        await model.refresh()
+        #expect(model.runs.first?.profileName == "Später")
+    }
+
     @Test("Letzte Datei bleibt nach Schließen und Neustart nur als Angebot erhalten")
     func recentDatabase() async throws {
         let suite = UUID().uuidString
