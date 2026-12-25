@@ -1,15 +1,13 @@
 import Foundation
 import EulerZiegelCore
 
-/// Sammlung der Funde eines Scans für „Dimensionen“: Anzahl, Volumensumme, letzter und größter Ziegel.
+/// Sammlung der Funde eines Scans für „Dimensionen“: Anzahl, Volumensumme und größter Ziegel.
 ///
 /// Rechnet in Kanteneinheiten; der Maßstab wirkt erst in der Anzeige. Das Volumen ist ein
 /// `Double`, weil das Kantenprodukt `Int` überschreiten kann; für die Anzeige genügt die Näherung.
 struct DimensionSummary: Equatable {
     private(set) var count = 0
     private(set) var totalVolume = 0.0
-    /// Zuletzt empfangener Ziegel; bei parallelen Paketen gilt die Empfangsreihenfolge.
-    private(set) var latest: Brick?
     /// Ziegel mit dem größten Volumen.
     private(set) var largest: Brick?
 
@@ -21,7 +19,6 @@ struct DimensionSummary: Equatable {
             totalVolume += volume
             if largest.map({ volume > Self.volume(of: $0) }) ?? true { largest = brick }
         }
-        if let last = bricks.last { latest = last }
         pointer = max(pointer, VolumeReference.ladderPosition(totalVolume))
     }
 
@@ -141,33 +138,36 @@ enum VolumeReference: CaseIterable {
     }
 }
 
-/// „Letzter Fund“ mit Mindestanzeigedauer: Bei vielen Funden je Sekunde wechselt die Anzeige
-/// höchstens alle `holdTime` und springt dann zum jeweils neuesten Fund, ohne Warteschlange.
-/// Der erste Fund erscheint sofort; `flush` zeigt den neuesten ohne Wartezeit, z. B. am Laufende.
-struct DampedLatest: Equatable {
+/// „Größter Fund“ mit Mindestanzeigedauer: Nur ein Ziegel mit größerem Volumen ersetzt den
+/// angezeigten („vorwärts immer, rückwärts nimmer“), und das höchstens alle `holdTime`; dann
+/// erscheint der größte bis dahin, ohne Warteschlange. Der erste Fund erscheint sofort,
+/// `flush` zeigt den größten ohne Wartezeit, z. B. am Laufende.
+struct DampedLargest: Equatable {
     static let holdTime = Duration.seconds(2)
 
     private(set) var shown: Brick?
-    private var newest: Brick?
+    private var largest: Brick?
     private var shownAt: ContinuousClock.Instant?
 
-    /// Merkt einen neuen Fund; zeigt ihn sofort, wenn noch nichts oder lange genug nichts Neues zu sehen war.
+    /// Merkt einen Fund, wenn sein Volumen das des bisher größten übertrifft, und schaltet weiter.
     mutating func offer(_ brick: Brick, at now: ContinuousClock.Instant) {
-        newest = brick
+        if largest.map({ DimensionSummary.volume(of: brick) > DimensionSummary.volume(of: $0) }) ?? true {
+            largest = brick
+        }
         advance(at: now)
     }
 
-    /// Wechselt zum neuesten Fund, sobald der angezeigte lange genug stand.
+    /// Wechselt zum größten Fund, sobald der angezeigte lange genug stand.
     mutating func advance(at now: ContinuousClock.Instant) {
-        guard let newest, newest != shown else { return }
+        guard let largest, largest != shown else { return }
         if let shownAt, shownAt.duration(to: now) < Self.holdTime { return }
-        shown = newest
+        shown = largest
         shownAt = now
     }
 
-    /// Zeigt den neuesten Fund ohne Wartezeit.
+    /// Zeigt den größten Fund ohne Wartezeit.
     mutating func flush() {
-        guard let newest else { return }
-        shown = newest
+        guard let largest else { return }
+        shown = largest
     }
 }

@@ -4,16 +4,15 @@ import Testing
 
 @Suite("Dimensionen")
 struct DimensionsTests {
-    @Test("Sammlung zählt Ziegel, summiert Volumen und merkt letzten und größten Fund")
+    @Test("Sammlung zählt Ziegel, summiert Volumen und merkt den größten Fund")
     func summary() throws {
         let small = try #require(Brick(a: 240, b: 117, c: 44))
         let large = try #require(Brick(a: 275, b: 252, c: 240))
         var summary = DimensionSummary()
-        #expect(summary.count == 0 && summary.latest == nil && summary.largest == nil)
+        #expect(summary.count == 0 && summary.largest == nil)
         summary.add([large, small])
         summary.add([])
         #expect(summary.count == 2)
-        #expect(summary.latest == small)
         #expect(summary.largest == large)
         #expect(summary.totalVolume == 240.0 * 117 * 44 + 275.0 * 252 * 240)
         #expect(abs(pow(summary.cubeEdge, 3) - summary.totalVolume) < 1e-6 * summary.totalVolume)
@@ -52,29 +51,39 @@ struct DimensionsTests {
         model.scan()
         await model.scanTask?.value
         #expect(model.dimensions.count == 2)
-        #expect(model.dimensions.latest == bricks[1])
+        #expect(model.dimensions.largest == bricks[1])
+        #expect(model.largestShown.shown == bricks[1])
         model.scan()
         await model.scanTask?.value
         #expect(model.dimensions.count == 2)
     }
 
-    @Test("Letzter Fund: erster sofort, Wechsel frühestens nach zwei Sekunden, immer zum neuesten")
-    func dampedLatest() throws {
+    @Test("Größter Fund: nur größere Volumen, erster sofort, Wechsel frühestens nach zwei Sekunden")
+    func dampedLargest() throws {
+        // Volumen aufsteigend: 1.235.520 < 16.632.000 < 46.569.600.
         let bricks = try [(240, 117, 44), (275, 252, 240), (693, 480, 140)].map { try #require(Brick(a: $0.0, b: $0.1, c: $0.2)) }
         let start = ContinuousClock.now
-        var latest = DampedLatest()
-        latest.offer(bricks[0], at: start)
-        #expect(latest.shown == bricks[0])
-        latest.offer(bricks[1], at: start + .milliseconds(500))
-        latest.offer(bricks[2], at: start + .seconds(1))
-        latest.advance(at: start + .milliseconds(1_900))
-        #expect(latest.shown == bricks[0])
-        latest.advance(at: start + .seconds(2))
-        #expect(latest.shown == bricks[2])
-        latest.offer(bricks[0], at: start + .seconds(3))
-        #expect(latest.shown == bricks[2])
-        latest.flush()
-        #expect(latest.shown == bricks[0])
+        var largest = DampedLargest()
+        largest.offer(bricks[1], at: start)
+        #expect(largest.shown == bricks[1])
+        // Kleineres Volumen schafft es nie in die Anzeige, auch nicht nach Ablauf der Frist.
+        largest.offer(bricks[0], at: start + .seconds(3))
+        largest.flush()
+        #expect(largest.shown == bricks[1])
+        largest.offer(bricks[2], at: start + .milliseconds(3_500))
+        #expect(largest.shown == bricks[2])
+        var damped = DampedLargest()
+        damped.offer(bricks[0], at: start)
+        damped.offer(bricks[2], at: start + .seconds(1))
+        damped.advance(at: start + .milliseconds(1_900))
+        #expect(damped.shown == bricks[0])
+        damped.advance(at: start + .seconds(2))
+        #expect(damped.shown == bricks[2])
+        var final = DampedLargest()
+        final.offer(bricks[0], at: start)
+        final.offer(bricks[1], at: start + .milliseconds(100))
+        final.flush()
+        #expect(final.shown == bricks[1])
     }
 
     @Test("Größenleiter: Index auf den Objekten, dazwischen logarithmisch, an den Enden festgehalten")

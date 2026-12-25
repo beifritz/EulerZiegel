@@ -232,13 +232,15 @@ gerechnete Auswahl, Worker, Paketgröße, Pakete, Priorität und Add-ons. Die
 Ziegelliste ist über die Spaltenköpfe sortierbar und zeigt ab 1.000 Ziegeln Seiten.
 Ein gewählter Ziegel zeigt rechts Kantenverhältnisse, Volumen und genäherte Diagonalen.
 „Dimensionen“ unter dem Cockpit macht die Funde des Scans bei 1 mm je Kanteneinheit
-greifbar: der gewählte oder sonst der zuletzt empfangene Ziegel mit Kantenlängen, Schrägbild,
-Volumen und einem Vergleich („entspricht etwa 1,2 × Literkarton“), dazu die Sammlung aller
-Funde dieses Scans mit Anzahl, Gesamtvolumen, größtem Ziegel und der Kante eines Würfels
-gleichen Volumens. Eine Erweiterung zählt weiter, ein neuer Scan beginnt von vorn.
-„Letzter Fund“ wechselt höchstens alle 2 s, dann zum jeweils neuesten Fund. Die
-„Größenleiter“ zeigt die Vergleichsobjekte über ihrem Volumen (logarithmisch) und einen
-Zeiger auf das Gesamtvolumen, der innerhalb eines Scans nur vorwärts läuft.
+greifbar. „Größter Fund“ zeigt den gewählten Ziegel oder sonst den bisher größten Fund mit
+Kantenlängen, Schrägbild, Volumen und einem Vergleich („entspricht etwa 1,2 × Literkarton“).
+Er wechselt nur zu einem größeren Volumen und höchstens alle 2 s. Die Sammlung nennt Anzahl
+und Gesamtvolumen aller Funde dieses Scans und die Kante eines Würfels gleichen Volumens.
+Die „Größenleiter“ zeigt die Vergleichsobjekte über ihrem Volumen (logarithmisch), schon vor
+dem Scan mit einem grauen Streifen für die Reichweite eines Einzelziegels im Bereich
+(Untergrenze³ bis Obergrenze³; folgt dem Profil nach 0,5 s Ruhe), und einen Zeiger auf das
+Gesamtvolumen, der nur vorwärts läuft. Die Anzeige übernimmt den Stand alle 0,5 s; eine
+Erweiterung zählt weiter, ein neuer Scan beginnt von vorn.
 
 **Datenbank.** Unten in der Seitenleiste zeigt „Datenbank“ die geöffnete Datei.
 „Öffnen…“, „Neu…“ und „Schließen“ wählen, erzeugen oder schließen eine

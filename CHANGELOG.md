@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] M16 Schritt 4 nachgebessert: Die Anzeige hinkte bei vielen Paketen dem Lauf hinterher, weil jedes Paket Ansicht und Größenleiter neu zeichnete und sich die Lieferungen auf dem MainActor stauten. `ScanViewModel` sammelt jetzt ungesehen und übernimmt „Dimensionen“ im 0,5-s-Takt, am Laufende sofort. „Vorwärts immer, rückwärts nimmer“ auch für den Quader: „Größter Fund“ (`DampedLargest`) ersetzt „Letzter Fund“ und wechselt nur zu größerem Volumen; die doppelte Zeile „Größter Ziegel“ entfällt. Die Größenleiter ist immer sichtbar und zeigt die Reichweite des Profilbereichs (Untergrenze³ bis Obergrenze³), beim Bearbeiten erst nach 0,5 s Ruhe neu gezeichnet.
+
 - [VI] M16 Schritt 4: „Dimensionen“ beruhigt und eingeordnet. „Letzter Fund“ wechselt höchstens alle 2 s zum jeweils neuesten Fund (`DampedLatest`, vom 0,1-s-Takt des Scans weitergeschaltet, am Laufende sofort). Neue „Größenleiter“ (Swift Charts): Vergleichsobjekte als Kurve über dem Volumen (logarithmisch), Zeiger auf das Gesamtvolumen, „vorwärts immer, rückwärts nimmer“ (`DimensionSummary.pointer` als Maximum, Vorwärtsbewegung animiert). Tests für Dämpfung, Leiterposition und Zeiger.
 
 - [VI] Glossar: „Würfelkante“ bestätigt.

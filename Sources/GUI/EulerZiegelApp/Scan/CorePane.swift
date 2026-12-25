@@ -18,8 +18,8 @@ struct CorePane: View {
                 VStack(alignment: .leading, spacing: 8) {
                     ScanStatus(viewModel: viewModel, storage: storage)
                     DisclosureGroup("Dimensionen", isExpanded: $showsDimensions) {
-                        DimensionsPane(summary: viewModel.dimensions, latest: viewModel.latestShown.shown,
-                                       selected: viewModel.selectedBrick)
+                        DimensionsPane(summary: viewModel.dimensions, largest: viewModel.largestShown.shown,
+                                       selected: viewModel.selectedBrick, span: viewModel.profile.run.span)
                             .padding(.top, 4)
                     }
                 }

@@ -110,10 +110,25 @@ final class ScanViewModel {
     /// Alle empfangenen Ziegel einschließlich noch nicht in die Tabelle übernommener Ergebnisse.
     var receivedBrickCount: Int { allRows.count + pendingRows.count }
     var selectedBrick: Brick?
-    /// Funde dieses Scans für „Dimensionen“; je übernommenem Paket einmal fortgeschrieben.
+    /// Angezeigter Stand von „Dimensionen“; übernimmt die Sammlung im 0,5-s-Takt.
     private(set) var dimensions = DimensionSummary()
-    /// „Letzter Fund“ mit Mindestanzeigedauer; der Laufzeittakt schaltet weiter.
-    private(set) var latestShown = DampedLatest()
+    /// „Größter Fund“ mit Mindestanzeigedauer.
+    private(set) var largestShown = DampedLargest()
+    /// Je übernommenem Paket einmal fortgeschrieben, ohne die Ansicht zu erneuern. Sonst zeichnete
+    /// jedes Paket Ansicht und Diagramm neu, und die Lieferungen stauten sich auf dem MainActor.
+    @ObservationIgnored private var collectedDimensions = DimensionSummary()
+
+    /// Übernimmt Sammlung und größten Fund in die Anzeige, aber nur bei einer Änderung.
+    /// - Parameters:
+    ///   - now: Zeitpunkt für die Mindestanzeigedauer.
+    ///   - final: Zeigt den größten Fund ohne Wartezeit, z. B. am Laufende.
+    private func publishDimensions(at now: ContinuousClock.Instant, final: Bool = false) {
+        if collectedDimensions != dimensions { dimensions = collectedDimensions }
+        var largest = largestShown
+        if let brick = collectedDimensions.largest { largest.offer(brick, at: now) }
+        if final { largest.flush() }
+        if largest != largestShown { largestShown = largest }
+    }
 
     /// Übernimmt das Gesamtergebnis sortiert in die Tabelle und bereinigt die Auswahl.
     private func updateVisibleRows() {
@@ -519,7 +534,8 @@ final class ScanViewModel {
             rows = []
             selectedBrick = nil
             dimensions = DimensionSummary()
-            latestShown = DampedLatest()
+            collectedDimensions = DimensionSummary()
+            largestShown = DampedLargest()
             filterStatistics = nil
             tripletCount = nil
             resultDescription = ""
@@ -545,6 +561,7 @@ final class ScanViewModel {
         startedAt = clock.now
         timer?.invalidate()
         var lastSnapshot = clock.now - .seconds(1)
+        var lastDimensions = clock.now
         timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, let start = self.startedAt else { return }
@@ -555,11 +572,11 @@ final class ScanViewModel {
                     self.phaseProgress = snapshot
                     lastSnapshot = clock.now
                 }
+                if lastDimensions.duration(to: clock.now) >= .milliseconds(500) {
+                    self.publishDimensions(at: clock.now)
+                    lastDimensions = clock.now
+                }
                 self.elapsed = control.elapsed(since: start)
-                // Nur bei einem Wechsel zuweisen, damit der Takt die Ansicht nicht ständig erneuert.
-                var latest = self.latestShown
-                latest.advance(at: clock.now)
-                if latest != self.latestShown { self.latestShown = latest }
                 if let lastUpdate = self.lastRowsUpdate,
                    lastUpdate.duration(to: clock.now) >= .milliseconds(300) {
                     self.flushPendingRowsInBackground()
@@ -590,8 +607,7 @@ final class ScanViewModel {
                     await MainActor.run {
                         guard let self, self.activeRunID == runID else { return }
                         self.pendingRows.append(contentsOf: bricks.map { BrickRow(brick: $0) })
-                        self.dimensions.add(bricks)
-                        if let last = bricks.last { self.latestShown.offer(last, at: .now) }
+                        self.collectedDimensions.add(bricks)
                         if let statistics {
                             self.filterStatistics = (self.filterStatistics ?? EulerCore.FilterStatistics()) + statistics
                         }
@@ -700,7 +716,7 @@ final class ScanViewModel {
 
     /// Hält die aktive Zeit ohne bestätigte Pausen fest.
     private func finishTiming(snapshot: EulerCore.Progress.Snapshot?) {
-        latestShown.flush()
+        publishDimensions(at: .now, final: true)
         if let snapshot {
             phaseProgress = snapshot
             elapsed = snapshot.elapsed

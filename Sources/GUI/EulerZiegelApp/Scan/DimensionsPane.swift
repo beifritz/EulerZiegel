@@ -4,12 +4,18 @@ import EulerZiegelCore
 
 /// Sektion „Dimensionen“: Größe eines Fundes und aller Funde des Scans bei 1 mm je Kanteneinheit.
 ///
-/// Der Einzelziegel folgt der Auswahl in der Tabelle, sonst dem zuletzt angezeigten Fund
-/// (`DampedLatest`, höchstens ein Wechsel je zwei Sekunden).
+/// Der Einzelziegel folgt der Auswahl in der Tabelle, sonst dem größten angezeigten Fund
+/// (`DampedLargest`, höchstens ein Wechsel je zwei Sekunden). Die Größenleiter ist immer
+/// sichtbar und zeigt schon vor dem Scan die Reichweite des Bereichs im Profil.
 struct DimensionsPane: View {
     let summary: DimensionSummary
-    let latest: Brick?
+    let largest: Brick?
     let selected: Brick?
+    /// Bereich größter Kanten im Profil.
+    let span: ClosedRange<EulerZiegelCore.Edge>
+
+    /// Angezeigter Bereich; folgt dem Profil erst nach einer Ruhepause.
+    @State private var shownSpan: ClosedRange<EulerZiegelCore.Edge>?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -21,8 +27,8 @@ struct DimensionsPane: View {
                     .foregroundStyle(.secondary)
             } else {
                 HStack(alignment: .top, spacing: 16) {
-                    if let brick = selected ?? latest {
-                        GroupBox(selected == nil ? "Letzter Fund" : "Ausgewählter Ziegel") {
+                    if let brick = selected ?? largest {
+                        GroupBox(selected == nil ? "Größter Fund" : "Ausgewählter Ziegel") {
                             SingleBrick(brick: brick)
                         }
                     }
@@ -32,17 +38,21 @@ struct DimensionsPane: View {
                         }
                     }
                 }
-                // Erscheint mit dem ersten Fund neu; so läuft der Zeiger nie animiert zurück.
-                if summary.count > 0 {
-                    GroupBox("Größenleiter") {
-                        SizeLadder(summary: summary)
-                            .frame(height: 180)
-                    }
-                }
+            }
+            GroupBox("Größenleiter") {
+                SizeLadder(summary: summary, span: shownSpan ?? span)
+                    .frame(height: 180)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .textSelection(.enabled)
+        // Beim Tippen im Profil erst nach 0,5 s Ruhe neu zeichnen; `task(id:)` bricht die
+        // Wartezeit bei jeder weiteren Änderung ab.
+        .task(id: span) {
+            guard shownSpan != nil else { shownSpan = span; return }
+            do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
+            shownSpan = span
+        }
     }
 }
 
@@ -75,9 +85,6 @@ private struct CollectionSummary: View {
             Text(VolumeReference.comparison(summary.totalVolume))
                 .foregroundStyle(.secondary)
             Text("Würfel gleichen Volumens: Kante \(DimensionFormat.length(summary.cubeEdge))")
-            if let largest = summary.largest {
-                Text("Größter Ziegel: \(largest.a, format: .number) × \(largest.b, format: .number) × \(largest.c, format: .number), \(DimensionFormat.volume(DimensionSummary.volume(of: largest)))")
-            }
             Text("Gleiches Volumen bedeutet weder gleiche Form noch gleiche Länge.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -88,37 +95,57 @@ private struct CollectionSummary: View {
 
 /// Vergleichsobjekte als Kurve über ihrem Volumen (logarithmisch) mit einem Zeiger auf das
 /// Gesamtvolumen der Sammlung. Der Zeiger läuft nur vorwärts (`DimensionSummary.pointer`).
+/// Ein grauer Streifen zeigt die Reichweite eines Einzelziegels im Bereich, von
+/// Untergrenze³ bis Obergrenze³ der größten Kante.
 private struct SizeLadder: View {
     let summary: DimensionSummary
+    let span: ClosedRange<EulerZiegelCore.Edge>
 
     private static let references = VolumeReference.allCases
     /// Achsenbereich von 1 cm³ bis 10²¹ m³, beschriftet alle drei Zehnerpotenzen.
     private static let domain = 1e-6...1e21
     private static let powers = stride(from: -6.0, through: 21, by: 3).map { pow(10, $0) }
 
+    private static func clamped(_ cubicMeters: Double) -> Double {
+        min(max(cubicMeters, domain.lowerBound), domain.upperBound)
+    }
+
     var body: some View {
         let first = Self.references.first?.cubicMeters ?? 1
         let last = Self.references.last?.cubicMeters ?? 1
-        let total = summary.totalVolume * pow(DimensionFormat.metersPerUnit, 3)
+        let cubic = pow(DimensionFormat.metersPerUnit, 3)
+        let total = summary.totalVolume * cubic
+        let reach = Self.clamped(pow(Double(span.lowerBound), 3) * cubic)...Self.clamped(pow(Double(span.upperBound), 3) * cubic)
         Chart {
+            RectangleMark(xStart: .value("Objekt", -0.4), xEnd: .value("Objekt", Double(Self.references.count) - 0.6),
+                          yStart: .value("Volumen", reach.lowerBound), yEnd: .value("Volumen", reach.upperBound))
+                .foregroundStyle(.gray.opacity(0.18))
+                .annotation(position: .overlay, alignment: .topTrailing) {
+                    Text("Einzelziegel im Bereich")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .padding(4)
+                }
             ForEach(Array(Self.references.enumerated()), id: \.offset) { index, reference in
                 LineMark(x: .value("Objekt", Double(index)), y: .value("Volumen", reference.cubicMeters))
                     .foregroundStyle(.secondary)
                 PointMark(x: .value("Objekt", Double(index)), y: .value("Volumen", reference.cubicMeters))
                     .foregroundStyle(.secondary)
             }
-            RuleMark(x: .value("Sammlung", summary.pointer))
-                .foregroundStyle(.orange)
-                .lineStyle(StrokeStyle(lineWidth: 2))
-            PointMark(x: .value("Sammlung", summary.pointer),
-                      y: .value("Volumen", min(max(total, first), last)))
-                .foregroundStyle(.orange)
-                .symbolSize(80)
-                .annotation(position: .leading, alignment: .center, spacing: 6) {
-                    Text(DimensionFormat.volume(summary.totalVolume))
-                        .font(.caption)
-                        .foregroundStyle(.orange)
-                }
+            if summary.count > 0 {
+                RuleMark(x: .value("Sammlung", summary.pointer))
+                    .foregroundStyle(.orange)
+                    .lineStyle(StrokeStyle(lineWidth: 2))
+                PointMark(x: .value("Sammlung", summary.pointer),
+                          y: .value("Volumen", min(max(total, first), last)))
+                    .foregroundStyle(.orange)
+                    .symbolSize(80)
+                    .annotation(position: .leading, alignment: .center, spacing: 6) {
+                        Text(DimensionFormat.volume(summary.totalVolume))
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    }
+            }
         }
         // Etwas Rand, damit die äußeren Namen ganz sichtbar bleiben.
         .chartXScale(domain: -0.4...(Double(Self.references.count) - 0.6))
@@ -147,7 +174,8 @@ private struct SizeLadder: View {
                 }
             }
         }
-        .animation(.easeOut(duration: 0.6), value: summary.pointer)
+        // Nur vorwärts animieren; ein neuer Scan setzt den Zeiger ohne Bewegung zurück.
+        .animation(summary.count > 0 ? .easeOut(duration: 0.6) : nil, value: summary.pointer)
         .accessibilityElement()
         .accessibilityLabel("Größenleiter")
         .accessibilityValue(VolumeReference.comparison(summary.totalVolume))
@@ -193,7 +221,13 @@ private struct BrickSketch: View {
     var summary = DimensionSummary()
     summary.add([Brick(a: 240, b: 117, c: 44), Brick(a: 275, b: 252, c: 240),
                  Brick(a: 99_988_560, b: 58_793_931, c: 2_868_580)].compactMap { $0 })
-    return DimensionsPane(summary: summary, latest: summary.latest, selected: nil)
+    return DimensionsPane(summary: summary, largest: summary.largest, selected: nil, span: 1...100_000_000)
+        .padding()
+        .frame(width: 760)
+}
+
+#Preview("Vor dem Scan") {
+    DimensionsPane(summary: DimensionSummary(), largest: nil, selected: nil, span: 1_000...1_000_000)
         .padding()
         .frame(width: 760)
 }

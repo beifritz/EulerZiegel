@@ -522,6 +522,9 @@
     "Einstellungen des Laufs als JSON-Profil sichern, etwa für die CLI" : {
 
     },
+    "Einzelziegel im Bereich" : {
+
+    },
     "Ende" : {
 
     },
@@ -653,15 +656,8 @@
     "Größte Kante (a)" : {
 
     },
-    "Größter Ziegel: %@ × %@ × %@, %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Größter Ziegel: %1$@ × %2$@ × %3$@, %4$@"
-          }
-        }
-      }
+    "Größter Fund" : {
+
     },
     "Grundprofil (Reihe)" : {
 
@@ -802,9 +798,6 @@
 
     },
     "Letzte" : {
-
-    },
-    "Letzter Fund" : {
 
     },
     "Liste löschen" : {
