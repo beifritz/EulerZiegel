@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] GUI: „Dimensionen“ übernimmt den Ist-Stand fest alle 0,5 s, im selben Takt wie die Aktivitätsanzeige; der Regler „Aktualisierung“ und die gespeicherte Einstellung entfallen.
+
 - [VI] GUI: „Vorwärts immer, rückwärts nimmer“ für den Zeiger der Größenleiter verworfen; `DimensionSummary.pointer` folgt direkt dem Gesamtvolumen. Test `pointerForward` entfällt, `ladderPosition` bleibt geprüft.
 
 - [CA] GUI: Nachlauf bei Gauß ab 10⁸ behoben. Der Core zählt ein Teilstück erst nach der Lieferung als erledigt; die GUI lieferte jeden Batch einzeln per `MainActor.run`. Bei vielen kurzen Teilstücken stauten sich die Batches, während der Haupt-Thread zeichnete, und Pause wie Laufende zählten diesen Rückstau erst herunter. Jetzt nimmt ein Eingang je Lauf (`ScanInbox`, `Mutex`) die Lieferungen ohne MainActor an; `ScanViewModel.drainInbox` übernimmt sie gebündelt im 0,1-s-Takt, vor der Pausenbestätigung, bei Stop und am Laufende. Core unverändert.

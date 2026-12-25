@@ -4,7 +4,7 @@ import EulerZiegelCore
 
 /// Sektion „Dimensionen“: Größe eines Fundes und aller Funde des Scans bei 1 mm je Kanteneinheit.
 ///
-/// Zeigt den Ist-Stand im Takt `interval`. Der Einzelziegel folgt der Auswahl in der Tabelle,
+/// Zeigt den Ist-Stand, den `ScanViewModel` alle 0,5 s übernimmt. Der Einzelziegel folgt der Auswahl in der Tabelle,
 /// sonst dem bisher größten Fund. Die Größenleiter ist immer sichtbar und zeigt schon vor dem
 /// Scan die Reichweite des Bereichs im Profil.
 struct DimensionsPane: View {
@@ -12,28 +12,15 @@ struct DimensionsPane: View {
     let selected: Brick?
     /// Bereich größter Kanten im Profil.
     let span: ClosedRange<EulerZiegelCore.Edge>
-    /// Takt der Anzeige in Millisekunden (500–2.000).
-    @Binding var interval: Double
 
     /// Angezeigter Bereich; folgt dem Profil erst nach einer Ruhepause.
     @State private var shownSpan: ClosedRange<EulerZiegelCore.Edge>?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
-                Text("Maßstab: 1 mm je Kanteneinheit")
-                Spacer()
-                Text("Aktualisierung")
-                Slider(value: $interval, in: 500...2_000, step: 250)
-                    .frame(width: 140)
-                    .accessibilityLabel("Aktualisierung")
-                    .accessibilityValue(Text(Duration.milliseconds(Int(interval)).formatted(.units(allowed: [.seconds, .milliseconds]))))
-                Text(Duration.milliseconds(Int(interval)).formatted(.units(allowed: [.seconds, .milliseconds], width: .narrow)))
-                    .monospacedDigit()
-                    .frame(width: 56, alignment: .trailing)
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            Text("Maßstab: 1 mm je Kanteneinheit")
+                .font(.caption)
+                .foregroundStyle(.secondary)
             if summary.count == 0 && selected == nil {
                 Text("Noch keine Funde in diesem Scan.")
                     .foregroundStyle(.secondary)
@@ -234,13 +221,13 @@ private struct BrickSketch: View {
     var summary = DimensionSummary()
     summary.add([Brick(a: 240, b: 117, c: 44), Brick(a: 275, b: 252, c: 240),
                  Brick(a: 99_988_560, b: 58_793_931, c: 2_868_580)].compactMap { $0 })
-    return DimensionsPane(summary: summary, selected: nil, span: 1...100_000_000, interval: .constant(1_000))
+    return DimensionsPane(summary: summary, selected: nil, span: 1...100_000_000)
         .padding()
         .frame(width: 760)
 }
 
 #Preview("Vor dem Scan") {
-    DimensionsPane(summary: DimensionSummary(), selected: nil, span: 1_000...1_000_000, interval: .constant(1_000))
+    DimensionsPane(summary: DimensionSummary(), selected: nil, span: 1_000...1_000_000)
         .padding()
         .frame(width: 760)
 }

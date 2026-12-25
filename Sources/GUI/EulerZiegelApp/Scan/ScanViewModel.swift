@@ -157,10 +157,8 @@ final class ScanViewModel {
     /// Alle empfangenen Ziegel einschließlich noch nicht in die Tabelle übernommener Ergebnisse.
     var receivedBrickCount: Int { allRows.count + pendingRows.count }
     var selectedBrick: Brick?
-    /// Angezeigter Stand von „Dimensionen“; übernimmt die Sammlung im Takt `dimensionsInterval`.
+    /// Angezeigter Stand von „Dimensionen“; übernimmt die Sammlung alle 0,5 s.
     private(set) var dimensions = DimensionSummary()
-    /// Takt, in dem „Dimensionen“ den Ist-Stand übernimmt; die Ansicht stellt ihn ein (0,5–2 s).
-    @ObservationIgnored var dimensionsInterval = Duration.milliseconds(1_000)
     /// Je übernommenem Paket einmal fortgeschrieben, ohne die Ansicht zu erneuern. Sonst zeichnete
     /// jedes Paket Ansicht und Diagramm neu, und die Lieferungen stauten sich auf dem MainActor.
     @ObservationIgnored private var collectedDimensions = DimensionSummary()
@@ -635,14 +633,14 @@ final class ScanViewModel {
         timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, let start = self.startedAt else { return }
-                // Die Laufzeit folgt dem 0,1-s-Takt, die Aktivitätsanzeige alle 0,5 s, damit
-                // Paketbalken und Zähler bei kleinen Paketen ruhig bleiben.
+                // Die Laufzeit folgt dem 0,1-s-Takt, Aktivitätsanzeige und „Dimensionen“ alle
+                // 0,5 s, damit Paketbalken, Zähler und Diagramm bei kleinen Paketen ruhig bleiben.
                 if lastSnapshot.duration(to: clock.now) >= .milliseconds(500),
                    let snapshot = self.searchProgress?.snapshotIfAvailable() {
                     self.phaseProgress = snapshot
                     lastSnapshot = clock.now
                 }
-                if lastDimensions.duration(to: clock.now) >= self.dimensionsInterval {
+                if lastDimensions.duration(to: clock.now) >= .milliseconds(500) {
                     self.publishDimensions()
                     lastDimensions = clock.now
                 }

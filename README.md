@@ -232,8 +232,7 @@ gerechnete Auswahl, Worker, Paketgröße, Pakete, Priorität und Add-ons. Die
 Ziegelliste ist über die Spaltenköpfe sortierbar und zeigt ab 1.000 Ziegeln Seiten.
 Ein gewählter Ziegel zeigt rechts Kantenverhältnisse, Volumen und genäherte Diagonalen.
 „Dimensionen“ unter dem Cockpit macht die Funde des Scans bei 1 mm je Kanteneinheit
-greifbar und zeigt den Ist-Stand im Takt des Reglers „Aktualisierung“ (0,5–2 s, Standard 1 s,
-bleibt gespeichert). „Größter Fund“ zeigt den gewählten Ziegel oder sonst den bisher größten
+greifbar und zeigt den Ist-Stand alle 0,5 s. „Größter Fund“ zeigt den gewählten Ziegel oder sonst den bisher größten
 Fund mit Kantenlängen, Schrägbild, Volumen und einem Vergleich („entspricht etwa
 0,86 × Mauerziegel“). Die Sammlung nennt Anzahl und Gesamtvolumen aller Funde dieses Scans
 und die Kante eines Würfels gleichen Volumens. Die „Größenleiter“ zeigt die Vergleichsobjekte
