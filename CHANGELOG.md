@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-25
+
+- [VI] Anwendung 0.35.0 (Build 52), Core 0.20.0 (Build 26) unverändert.
 - [VI] Meilenstein M11 „Profil als Ausgangspunkt“ abgeschlossen; Entwurf als umgesetzt gekennzeichnet.
 - [VI] Projektnotizen: Idee „Search Game“ im Ideen-Eingang.
 - [VI] M11 Schritte 1–4: Spalte „Profilname“ in „Läufe“ und CLI `--name`; „Fortsetzen…“ übernimmt den Profilnamen aus dem Lauf bzw. dem letzten Suchlauf der Reihe (GUI und `--continue`); Herkunftszeile im Profil mit „bearbeitet“; Such- und Prüflauf teilen Profilname, Notiz, Suchweg, Priorität und Add-ons, Worker, Paketgröße und Zeitbudget führt jede Laufart selbst; Profildaten und Add-ons als gemeinsame Karten in Scan und Prüfung.
