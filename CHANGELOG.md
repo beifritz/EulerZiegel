@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-25
+
+- [VI] Anwendung 0.39.0 (Build 57), Core 0.20.0 (Build 26) unverändert.
+- [VI] M16 „Aufräumen und Dimensionen“ abgeschlossen. Sperrfehler im Storage-Test behoben, Diagrammrolle von `step` vereinheitlicht, „Dimensionen“ mit Größter Fund, Sammlung und Größenleiter im festen 0,5-s-Takt; Nachlauf bei Gauß ab 10⁸ von [VI] geprüft.
 - [VI] GUI: „Dimensionen“ übernimmt den Ist-Stand fest alle 0,5 s, im selben Takt wie die Aktivitätsanzeige; der Regler „Aktualisierung“ und die gespeicherte Einstellung entfallen.
 
 - [VI] GUI: „Vorwärts immer, rückwärts nimmer“ für den Zeiger der Größenleiter verworfen; `DimensionSummary.pointer` folgt direkt dem Gesamtvolumen. Test `pointerForward` entfällt, `ladderPosition` bleibt geprüft.

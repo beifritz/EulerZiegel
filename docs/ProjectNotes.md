@@ -16,27 +16,7 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 
 ## Meilensteine
 
-### M16 Aufräumen und Dimensionen [VI] – App 0.39.0
-
-**Ziel:** Die Testsuite läuft ohne den gelegentlichen Sperrfehler, die Diagramme ordnen
-`step` einheitlich ein, und der Scan zeigt in „Dimensionen“, wie groß ein Fund und alle
-Funde des Laufs bei 1 mm je Kanteneinheit wären. Core bleibt unverändert.
-
-**Vorgehen:**
-1. Storage: Test „Migration 6 → 7“ (`StoreSQLiteTests.migratesVersion6`) scheiterte am
-   25.12.2026 einmal in der ganzen Suite mit „database is locked“; Ursache klären und im
-   Produktivcode oder Test beheben.
-2. Doku: Diagrammrolle von `step` (Abbruch und Fortschritt) vereinheitlichen; heute in
-   GaussDirekt `observation`, in Hooks `control`. Neu rendern.
-3. GUI: [Entwurf „Dimensionen“](Entwuerfe/Dimensionen.md), erster Schritt: Einzelziegel bei
-   1 mm, Gesamtvolumen, Würfelkante und ein kleiner Vergleichssatz; Werte je übernommenem
-   Paket im `ScanViewModel`. Maßstabswahl, Meilenstein-Leiste und 3D später.
-4. GUI: „Dimensionen“ beruhigen und einordnen [VI]: „Letzter Fund“ wechselt höchstens alle 2 s
-   (immer zum neuesten); Größenleiter als Diagramm (x: Vergleichsobjekte, y: Volumen logarithmisch)
-   mit Zeiger auf das Gesamtvolumen.
-
-**Prüfung:** Testsuite mehrfach grün; `docs/diagramme/rendern.sh -c` ohne Befund; App in
-Debug und Release gebaut, Ziegel (240, 117, 44) zeigt 24 × 11,7 × 4,4 cm und etwa 1,24 l.
+Derzeit kein offener Meilenstein; [VI] wählt den nächsten aus Backlog und Ideen-Eingang.
 
 ## Backlog
 
