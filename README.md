@@ -279,7 +279,8 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
   automatische Abstimmung und „In Datenbank speichern“ aus und rechnet so die ganze Auswahl
   erneut, etwa für Laufzeitvergleiche. „Als Profil sichern…“ schreibt dieselben Einstellungen
   als JSON-Profil, z. B. für `--profile` der CLI.
-- „Ziegel“ zeigt die Ziegel einer Reihe seitenweise und sortierbar.
+- „Ziegel“ zeigt die Ziegel einer Reihe seitenweise und sortierbar. Die Spalte „Nr.“ zählt
+  fortlaufend über alle Seiten, wie in der Ziegelliste des Scans.
 - „Statistik“ nennt Pfad, Schemaversion, Reihen, Ziegel, Läufe, Prüfläufe und
   übereinstimmende Kanten. „Zählreihe“ zeigt für eine wählbare Reihe die Anzahl primitiver
   Ziegel mit größter Kante a ≤ X bis zur vollständigen Grenze, wie `--count`.

@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Glossar: „Zählreihe“ bestätigt. README nennt die Spalte „Nr.“ der Ziegeltabellen.
+
 ## [0.36.0] - 2026-12-25
 
 - [VI] Anwendung 0.36.0 (Build 53), Core 0.20.0 (Build 26) unverändert.
