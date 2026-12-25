@@ -290,6 +290,9 @@
         }
       }
     },
+    "Aktualisierung" : {
+
+    },
     "Algorithmus" : {
 
     },
@@ -803,9 +806,6 @@
     "Liste löschen" : {
 
     },
-    "Literkarton" : {
-
-    },
     "Lücken" : {
 
     },
@@ -826,6 +826,9 @@
 
     },
     "Maßstab: 1 mm je Kanteneinheit" : {
+
+    },
+    "Mauerziegel" : {
 
     },
     "minEdge nur im Block search angeben, nicht zusätzlich in run." : {
@@ -1456,9 +1459,6 @@
 
     },
     "Zu prüfende Pakete: %lld" : {
-
-    },
-    "Zuckerwürfel" : {
 
     },
     "Zugeklappt" : {

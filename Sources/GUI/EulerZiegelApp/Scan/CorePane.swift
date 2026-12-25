@@ -8,6 +8,8 @@ struct CorePane: View {
     let request: CheckRequest?
     let locked: Bool
     @State private var showsDimensions = true
+    /// Takt von „Dimensionen“ in Millisekunden; bleibt über Neustarts erhalten.
+    @AppStorage("dimensionsIntervalMilliseconds") private var dimensionsInterval = 1_000.0
 
     var body: some View {
         if let request {
@@ -18,12 +20,15 @@ struct CorePane: View {
                 VStack(alignment: .leading, spacing: 8) {
                     ScanStatus(viewModel: viewModel, storage: storage)
                     DisclosureGroup("Dimensionen", isExpanded: $showsDimensions) {
-                        DimensionsPane(summary: viewModel.dimensions, largest: viewModel.largestShown.shown,
-                                       selected: viewModel.selectedBrick, span: viewModel.profile.run.span)
+                        DimensionsPane(summary: viewModel.dimensions, selected: viewModel.selectedBrick,
+                                       span: viewModel.profile.run.span, interval: $dimensionsInterval)
                             .padding(.top, 4)
                     }
                 }
                 .padding(10)
+            }
+            .onChange(of: dimensionsInterval, initial: true) {
+                viewModel.dimensionsInterval = .milliseconds(Int(dimensionsInterval))
             }
         }
     }

@@ -74,21 +74,19 @@ enum DimensionFormat {
 /// Vertraute Vergleichsobjekte, nach Volumen aufsteigend.
 ///
 /// Bezugsvolumen und Herkunft:
-/// - Zuckerwürfel: angenommener Würfel mit 1,5 cm Kante (3,375 cm³), Schätzung.
-/// - Literkarton: Nennvolumen 1 l.
+/// - Mauerziegel: Normalformat 240 × 115 × 71 mm nach DIN 105 (etwa 1,96 l).
 /// - Badewanne: übliche Füllmenge 150 l, Schätzung.
 /// - Schwimmbecken: olympisches Becken mit Mindestmaßen 50 × 25 × 2 m (World Aquatics).
 /// - Cheops-Pyramide: ursprüngliches Volumen etwa 2,6 Mio. m³, Schätzung.
 /// - Kubikkilometer: definierter Vergleichswürfel mit 1 km Kante.
 /// - Mond und Erde: 2,1968 · 10¹⁹ m³ bzw. 1,08321 · 10²¹ m³ (NASA Planetary Fact Sheet).
 enum VolumeReference: CaseIterable {
-    case sugarCube, literCarton, bathtub, swimmingPool, pyramid, cubicKilometer, moon, earth
+    case brick, bathtub, swimmingPool, pyramid, cubicKilometer, moon, earth
 
     /// Bezugsvolumen in Kubikmetern.
     var cubicMeters: Double {
         switch self {
-        case .sugarCube: 3.375e-6
-        case .literCarton: 1e-3
+        case .brick: 0.240 * 0.115 * 0.071
         case .bathtub: 0.15
         case .swimmingPool: 2_500
         case .pyramid: 2.6e6
@@ -100,8 +98,7 @@ enum VolumeReference: CaseIterable {
 
     var title: String {
         switch self {
-        case .sugarCube: String(localized: "Zuckerwürfel")
-        case .literCarton: String(localized: "Literkarton")
+        case .brick: String(localized: "Mauerziegel")
         case .bathtub: String(localized: "Badewannenfüllung")
         case .swimmingPool: String(localized: "olympisches Schwimmbecken")
         case .pyramid: String(localized: "Cheops-Pyramide")
@@ -116,7 +113,7 @@ enum VolumeReference: CaseIterable {
     /// - Parameter cubicUnits: Volumen in Kanteneinheiten hoch drei.
     static func comparison(_ cubicUnits: Double) -> String {
         let cubicMeters = cubicUnits * pow(DimensionFormat.metersPerUnit, 3)
-        let reference = allCases.last { $0.cubicMeters <= cubicMeters } ?? .sugarCube
+        let reference = allCases.last { $0.cubicMeters <= cubicMeters } ?? .brick
         let factor = (cubicMeters / reference.cubicMeters).formatted(.number.precision(.significantDigits(1...2)))
         return String(localized: "entspricht etwa \(factor) × \(reference.title)")
     }
@@ -135,39 +132,5 @@ enum VolumeReference: CaseIterable {
         let lower = upper - 1
         let fraction = log(cubicMeters / references[lower]) / log(references[upper] / references[lower])
         return Double(lower) + fraction
-    }
-}
-
-/// „Größter Fund“ mit Mindestanzeigedauer: Nur ein Ziegel mit größerem Volumen ersetzt den
-/// angezeigten („vorwärts immer, rückwärts nimmer“), und das höchstens alle `holdTime`; dann
-/// erscheint der größte bis dahin, ohne Warteschlange. Der erste Fund erscheint sofort,
-/// `flush` zeigt den größten ohne Wartezeit, z. B. am Laufende.
-struct DampedLargest: Equatable {
-    static let holdTime = Duration.seconds(2)
-
-    private(set) var shown: Brick?
-    private var largest: Brick?
-    private var shownAt: ContinuousClock.Instant?
-
-    /// Merkt einen Fund, wenn sein Volumen das des bisher größten übertrifft, und schaltet weiter.
-    mutating func offer(_ brick: Brick, at now: ContinuousClock.Instant) {
-        if largest.map({ DimensionSummary.volume(of: brick) > DimensionSummary.volume(of: $0) }) ?? true {
-            largest = brick
-        }
-        advance(at: now)
-    }
-
-    /// Wechselt zum größten Fund, sobald der angezeigte lange genug stand.
-    mutating func advance(at now: ContinuousClock.Instant) {
-        guard let largest, largest != shown else { return }
-        if let shownAt, shownAt.duration(to: now) < Self.holdTime { return }
-        shown = largest
-        shownAt = now
-    }
-
-    /// Zeigt den größten Fund ohne Wartezeit.
-    mutating func flush() {
-        guard let largest else { return }
-        shown = largest
     }
 }

@@ -4,30 +4,42 @@ import EulerZiegelCore
 
 /// Sektion „Dimensionen“: Größe eines Fundes und aller Funde des Scans bei 1 mm je Kanteneinheit.
 ///
-/// Der Einzelziegel folgt der Auswahl in der Tabelle, sonst dem größten angezeigten Fund
-/// (`DampedLargest`, höchstens ein Wechsel je zwei Sekunden). Die Größenleiter ist immer
-/// sichtbar und zeigt schon vor dem Scan die Reichweite des Bereichs im Profil.
+/// Zeigt den Ist-Stand im Takt `interval`. Der Einzelziegel folgt der Auswahl in der Tabelle,
+/// sonst dem bisher größten Fund. Die Größenleiter ist immer sichtbar und zeigt schon vor dem
+/// Scan die Reichweite des Bereichs im Profil.
 struct DimensionsPane: View {
     let summary: DimensionSummary
-    let largest: Brick?
     let selected: Brick?
     /// Bereich größter Kanten im Profil.
     let span: ClosedRange<EulerZiegelCore.Edge>
+    /// Takt der Anzeige in Millisekunden (500–2.000).
+    @Binding var interval: Double
 
     /// Angezeigter Bereich; folgt dem Profil erst nach einer Ruhepause.
     @State private var shownSpan: ClosedRange<EulerZiegelCore.Edge>?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Maßstab: 1 mm je Kanteneinheit")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                Text("Maßstab: 1 mm je Kanteneinheit")
+                Spacer()
+                Text("Aktualisierung")
+                Slider(value: $interval, in: 500...2_000, step: 250)
+                    .frame(width: 140)
+                    .accessibilityLabel("Aktualisierung")
+                    .accessibilityValue(Text(Duration.milliseconds(Int(interval)).formatted(.units(allowed: [.seconds, .milliseconds]))))
+                Text(Duration.milliseconds(Int(interval)).formatted(.units(allowed: [.seconds, .milliseconds], width: .narrow)))
+                    .monospacedDigit()
+                    .frame(width: 56, alignment: .trailing)
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
             if summary.count == 0 && selected == nil {
                 Text("Noch keine Funde in diesem Scan.")
                     .foregroundStyle(.secondary)
             } else {
                 HStack(alignment: .top, spacing: 16) {
-                    if let brick = selected ?? largest {
+                    if let brick = selected ?? summary.largest {
                         GroupBox(selected == nil ? "Größter Fund" : "Ausgewählter Ziegel") {
                             SingleBrick(brick: brick)
                         }
@@ -102,9 +114,9 @@ private struct SizeLadder: View {
     let span: ClosedRange<EulerZiegelCore.Edge>
 
     private static let references = VolumeReference.allCases
-    /// Achsenbereich von 1 cm³ bis 10²¹ m³, beschriftet alle drei Zehnerpotenzen.
-    private static let domain = 1e-6...1e21
-    private static let powers = stride(from: -6.0, through: 21, by: 3).map { pow(10, $0) }
+    /// Achsenbereich von 1 l bis 10²¹ m³, beschriftet alle drei Zehnerpotenzen.
+    private static let domain = 1e-3...1e21
+    private static let powers = stride(from: -3.0, through: 21, by: 3).map { pow(10, $0) }
 
     private static func clamped(_ cubicMeters: Double) -> Double {
         min(max(cubicMeters, domain.lowerBound), domain.upperBound)
@@ -175,7 +187,8 @@ private struct SizeLadder: View {
             }
         }
         // Nur vorwärts animieren; ein neuer Scan setzt den Zeiger ohne Bewegung zurück.
-        .animation(summary.count > 0 ? .easeOut(duration: 0.6) : nil, value: summary.pointer)
+        // Kürzer als der kleinste Takt (0,5 s), damit die Bewegung nie nachläuft.
+        .animation(summary.count > 0 ? .easeOut(duration: 0.4) : nil, value: summary.pointer)
         .accessibilityElement()
         .accessibilityLabel("Größenleiter")
         .accessibilityValue(VolumeReference.comparison(summary.totalVolume))
@@ -221,13 +234,13 @@ private struct BrickSketch: View {
     var summary = DimensionSummary()
     summary.add([Brick(a: 240, b: 117, c: 44), Brick(a: 275, b: 252, c: 240),
                  Brick(a: 99_988_560, b: 58_793_931, c: 2_868_580)].compactMap { $0 })
-    return DimensionsPane(summary: summary, largest: summary.largest, selected: nil, span: 1...100_000_000)
+    return DimensionsPane(summary: summary, selected: nil, span: 1...100_000_000, interval: .constant(1_000))
         .padding()
         .frame(width: 760)
 }
 
 #Preview("Vor dem Scan") {
-    DimensionsPane(summary: DimensionSummary(), largest: nil, selected: nil, span: 1_000...1_000_000)
+    DimensionsPane(summary: DimensionSummary(), selected: nil, span: 1_000...1_000_000, interval: .constant(1_000))
         .padding()
         .frame(width: 760)
 }
