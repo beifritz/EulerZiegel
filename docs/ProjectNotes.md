@@ -16,48 +16,7 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 
 ## Meilensteine
 
-### Offen für [VI]
-
-Entscheidungen, die [CA] im unbeaufsichtigten Betrieb getroffen hat, und Handprüfungen.
-Je Punkt: Frage, gewählte Variante, Andockstelle zum Umstellen.
-
-- Handprüfung M7: zwei Fenster mit verschiedenen Datenbanken bzw. Reihen rechnen zugleich;
-  zwei Fenster setzen dieselbe Reihe fort, das zweite zeigt nur die Rest-Bereiche; Beenden
-  mit ungesicherten Ergebnissen in zwei Fenstern fragt einmal für beide.
-- [CA] Schließen eines Fensters stoppt seinen Lauf und verwirft ungesicherte Scan-Ergebnisse
-  ohne Nachfrage (nur beim Beenden der App wird gefragt). Andockstelle: `AppWindow` in
-  `EulerZiegelApp.swift`, Nachfrage über einen Fenster-Delegate (`windowShouldClose`).
-- [CA] Die Liste zuletzt geöffneter Datenbanken aktualisiert sich nur im Fenster, das sie
-  ändert; andere Fenster sehen sie nach dem nächsten Öffnen. Andockstelle: `StoreViewModel`.
-- [CA] Sind alle fehlenden Bereiche von einem anderen Fenster reserviert, endet der Scan sofort
-  ohne Lauf wie bei einer vollständigen Reihe. Andockstelle: `StoredSearch.run` (Rückgabe nil),
-  ggf. eigener Hinweis „in anderem Fenster in Arbeit“.
-- [CA] Die Reservierung gilt nur im Prozess; CLI und GUI zugleich können Bereiche doppelt
-  rechnen (Sichern lehnt Überlappungen ab). Später andocken: Reservierungstabelle im Schema,
-  `SearchReservations` in `StoredSearch.swift`.
-- Handprüfung M8: „Datenbank sichern…“ während eines Scans; Kopie öffnen, Reihen und Ziegel
-  vergleichen; Ersetzen einer vorhandenen Datei nach Rückfrage des Dialogs.
-- [CA] M8 Schritt 3 („Nachbarbereiche in SQL verlängern“) war schon erfüllt: `insertJoined`
-  verlängert angrenzende Bereiche desselben Laufs; der Puffer vereinigt zusätzlich, um
-  Transaktionen zu sparen. Keine Änderung. Andockstelle: `StoredSearch.joinedAdjacent`.
-- [CA] `--backup` überschreibt keine vorhandene Datei, die GUI ersetzt nach Rückfrage des
-  Sichern-Dialogs. Vorschlagsname `<Datenbank>-<Datum>.sqlite`. Andockstelle:
-  `SQLiteStore.backup(to:replacing:)`, `StorePanels.backup`.
-- Handprüfung M9: Reihe mit vielen Lücken wählen; Liste, Zählung und „Kopieren“ prüfen und
-  die kopierte Liste in das Bereichsfeld des Scans einsetzen.
-- [CA] Die GUI zeigt die ersten 20 Lücken unter der Tabelle (kein eigener Detailbereich),
-  „Kopieren“ übernimmt alle. Andockstelle: `SeriesGapsView` in `SeriesListView.swift`.
-- Handprüfung M10: Scan mit Zeitbudget `1m` und Datenbank, dazwischen pausieren (die Pause
-  verlängert das Budget); Meldung „Zeitbudget erreicht“, „Fortsetzen…“ in „Reihen“ rechnet den Rest.
-- [CA] Das Zeitbudget liegt in der Anwendung (`TimeBudget` in Configuration), nicht im Core;
-  der Wächter bricht den Lauf wie Stop ab. Es gilt seit M11 auch für Prüfläufe und steht nicht
-  in den Laufdaten. Andockstelle: `TimeBudget.wait`, `ScanViewModel.start`, `CheckViewModel.run`,
-  `CLIController` (Task `budget` in Such- und Prüflauf).
-- [CA] CLI-Exitcode 3 bei erreichtem Zeitbudget (130 bleibt Ctrl-C), damit Skripte
-  „fertig“ (0) von „Budget erreicht, Rest offen“ unterscheiden. Andockstelle: `CLIController.run`.
-- [CA] Glossar ergänzt: Lücke, Bereichsreservierung, Sicherung, Zeitbudget (Vorschlag, bitte prüfen).
-- [CA] „Fortsetzen…“ in „Läufe“ übernimmt das Zeitbudget nicht, weil es nicht in den
-  Laufdaten steht; es bleibt das im Editor eingestellte.
+Derzeit ist kein Meilenstein eingeplant.
 
 ## Backlog
 
@@ -81,6 +40,9 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
 
 ### Storage
 
+- Später andocken: Die Bereichsreservierung gilt nur im Prozess; CLI und GUI zugleich können
+  Bereiche doppelt rechnen (Sichern lehnt Überlappungen ab). Andockstelle: Reservierungstabelle
+  im Schema, `SearchReservations` in `StoredSearch.swift`.
 - Benachbarte Bereiche desselben Laufs beim Einfügen in SQL verlängern, statt
   sie im Puffer zu vereinigen. Die Frist bleibt im Puffer.
 - Regeln wie Überlappung, Funde im Bereich und Reihenname als Trigger, `CHECK`

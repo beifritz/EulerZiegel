@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Festlegungen [CA] und Handprüfungen aus M7–M10 bestätigt, darunter Glossar (Lücke, Bereichsreservierung, Sicherung, Zeitbudget), Exitcode 3 beim Zeitbudget, Schließen eines Fensters ohne Nachfrage und 20 angezeigte Lücken; Liste „Offen für [VI]“ geleert. Die prozesslokale Bereichsreservierung steht als „Später andocken“ im Backlog unter Storage.
+
 ## [0.35.0] - 2026-12-25
 
 - [VI] Anwendung 0.35.0 (Build 52), Core 0.20.0 (Build 26) unverändert.
