@@ -98,14 +98,6 @@
             argument = "--profile &quot;$(PROJECT_DIR)/Profiles/CLI-Debug/Golden.json&quot;"
             isEnabled = "YES">
          </CommandLineArgument>
-         <CommandLineArgument
-            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/CLI-Debug/Parallel.json&quot;"
-            isEnabled = "NO">
-         </CommandLineArgument>
-         <CommandLineArgument
-            argument = "--all"
-            isEnabled = "NO">
-         </CommandLineArgument>
       </CommandLineArguments>
       <EnvironmentVariables>
          <EnvironmentVariable
@@ -133,7 +125,7 @@
       </BuildableProductRunnable>
       <CommandLineArguments>
          <CommandLineArgument
-            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/Misc/Profiling-WorkerOne.json&quot;"
+            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/CLI-Release/Profiling.json&quot;"
             isEnabled = "YES">
          </CommandLineArgument>
       </CommandLineArguments>

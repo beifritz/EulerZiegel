@@ -8,7 +8,7 @@ import sys
 cli, folder, label = sys.argv[1:]
 root = pathlib.Path(folder)
 root.mkdir(exist_ok=True, parents=True)
-profile = "Profiles/Misc/100mil-Release.json"
+profile = "Profiles/CLI-Release/100mil-Release.json"
 version = subprocess.check_output([cli, "--version"], text=True).strip()
 print(version, flush=True)
 

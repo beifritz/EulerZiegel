@@ -51,36 +51,6 @@
             ReferencedContainer = "container:EulerZiegel.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
-      <CommandLineArguments>
-         <CommandLineArgument
-            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/CLI-Release/Benchmark.json&quot;"
-            isEnabled = "NO">
-         </CommandLineArgument>
-         <CommandLineArgument
-            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/CLI-Release/Compare.json&quot;"
-            isEnabled = "NO">
-         </CommandLineArgument>
-         <CommandLineArgument
-            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/Misc/Test-Release.json&quot;"
-            isEnabled = "NO">
-         </CommandLineArgument>
-         <CommandLineArgument
-            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/Misc/100mil-Release.json&quot;"
-            isEnabled = "YES">
-         </CommandLineArgument>
-         <CommandLineArgument
-            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/Misc/maxA-Release-Gauss.json&quot;"
-            isEnabled = "NO">
-         </CommandLineArgument>
-         <CommandLineArgument
-            argument = "--progress on"
-            isEnabled = "YES">
-         </CommandLineArgument>
-         <CommandLineArgument
-            argument = "--all"
-            isEnabled = "NO">
-         </CommandLineArgument>
-      </CommandLineArguments>
       <EnvironmentVariables>
          <EnvironmentVariable
             key = "EULERZIEGEL_STORE"
@@ -105,9 +75,18 @@
             ReferencedContainer = "container:EulerZiegel.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
+      <MacroExpansion>
+         <BuildableReference
+            BuildableIdentifier = "primary"
+            BlueprintIdentifier = "9FF7BCCD2E24129300648410"
+            BuildableName = "eulerziegel"
+            BlueprintName = "EulerZiegelCLI"
+            ReferencedContainer = "container:EulerZiegel.xcodeproj">
+         </BuildableReference>
+      </MacroExpansion>
       <CommandLineArguments>
          <CommandLineArgument
-            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/Misc/Profiling-WorkerOne.json&quot;"
+            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/CLI-Release/Profiling.json&quot;"
             isEnabled = "YES">
          </CommandLineArgument>
       </CommandLineArguments>

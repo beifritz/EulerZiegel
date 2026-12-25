@@ -2,6 +2,13 @@
 
 Ein freies Forschungs‑ und Hobbyprojekt rund um Mathematik und Swift. Im Mittelpunkt stehen Neugier, Experimente und das saubere Umsetzen von Ideen – ohne Produktdruck.
 
+> **In English:** EulerZiegel searches for primitive Euler bricks (cuboids whose edges and
+> face diagonals are all integers) with three independent methods – brute force, Euclid's
+> formula and Gaussian integers – and compares them for correctness and speed. It is a macOS
+> learning and research project in Swift with a command-line tool and a SwiftUI app sharing
+> one JSON profile format. Build it with Xcode (schemes `EulerZiegelApp`, `EulerZiegelCLI`);
+> documentation is in German. Licensed under the [BSD 3-Clause License](LICENSE).
+
 ## Warum dieses Projekt?
 
 Ich verbinde meine Freude an Mathematik und Programmierung mit dem Entdecken. Ziel ist eine kompakte Swift‑Implementierung, die das Rechnen und Visualisieren von Euler‑Ziegeln (auf Basis pythagoräischer Tripel) ermöglicht – als Spielwiese für Ansätze, Performance und Tooling (Xcode, Swift, KI).
@@ -483,3 +490,7 @@ Suchwege, Vertrag des Core und die asynchrone Schnittstelle beschreibt
 - Aktueller Arbeitsstand und nächste Schritte: siehe [ProjectNotes](docs/ProjectNotes.md)
 - Bisherige Änderungen und Entscheidungen: siehe [Changelog](CHANGELOG.md)
 - Experimente, Messungen und Beobachtungen: siehe [Forschungslog](docs/Forschungslog.md)
+
+## Lizenz
+
+BSD-3-Clause, siehe [LICENSE](LICENSE).

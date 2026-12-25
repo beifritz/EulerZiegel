@@ -1,0 +1,31 @@
+{
+  "addOns" : {
+    "enabled" : true,
+    "general" : {
+      "cancellation" : true,
+      "progress" : false,
+      "signposts" : false
+    },
+    "path" : {
+      "filterStatistics" : false,
+      "sidePairCapacity" : 4,
+      "tripletCount" : true
+    }
+  },
+  "name" : "100mil-Release-12s",
+  "note" : "",
+  "run" : {
+    "rangeSize" : 1000000,
+    "ranges" : [
+      {
+        "end" : 100000000,
+        "start" : 1
+      }
+    ],
+    "workers" : 100
+  },
+  "search" : {
+    "algorithm" : "euclid",
+    "mode" : "side-pairs"
+  }
+}

@@ -11,10 +11,10 @@ Lieferung von Teilergebnissen während eines laufenden Arbeitspakets.
 | Gespeicherter Scan | `ScanViewModel` zeigt die gelieferten Bereiche an. | `CLIController` zählt dieselben Lieferungen. | `StoredSearch.run` ruft erst `record`, dann `deliver` auf. |
 | Prüfung | `CheckViewModel` trennt laufende Berechnung und Prüfergebnis. | `CLIController.runCheck` zählt bestätigte Prüfungen. | `StoredCheck.run` meldet per `onBatch` den Fortschritt. Erst nach vollständigem Bestandsbereich, Vergleich und `record` folgt `deliver`. |
 
-[GUI](../Sources/GUI/EulerZiegelApp/) und [CLI](../Sources/CLI/CLIController.swift)
+[GUI](../../../Sources/GUI/EulerZiegelApp/) und [CLI](../../../Sources/CLI/CLIController.swift)
 haben unterschiedliche Aufgaben bei Anzeige und Abbruch. Die gemeinsame
-Fachlogik liegt bereits in [StoredSearch](../Sources/Storage/StoredSearch.swift)
-und [StoredCheck](../Sources/Storage/StoredCheck.swift).
+Fachlogik liegt bereits in [StoredSearch](../../../Sources/Storage/StoredSearch.swift)
+und [StoredCheck](../../../Sources/Storage/StoredCheck.swift).
 
 Die Fenster teilen sich Scan und `StoreViewModel` mit Datenbank und Prüfauftrag.
 Die Navigation bleibt pro Fenster lokal. `ScanMode.start` prüft auf dem MainActor
@@ -27,7 +27,7 @@ bestehen. Neue Einstiegspunkte müssen dieselbe Startprüfung verwenden.
 
 ## Absicherung der Ablage
 
-- [SQLiteStore](../Sources/Storage/SQLiteStore.swift) schützt die Verbindung
+- [SQLiteStore](../../../Sources/Storage/SQLiteStore.swift) schützt die Verbindung
   mit einer rekursiven Sperre. Sie umfasst die Transaktion von BEGIN bis
   COMMIT oder ROLLBACK sowie die Statusänderung samt `sqlite3_changes`.
   Leser derselben Verbindung warten auf den Abschluss. Andere Verbindungen
@@ -43,8 +43,8 @@ bestehen. Neue Einstiegspunkte müssen dieselbe Startprüfung verwenden.
 ## Vor der Integration der Workerzeit [CA]
 
 **Teillieferungen begrenzen und vollständig zuordnen.**
-[RangeExecutor](../Sources/Core/Search/RangeExecutor.swift) liefert über
-einen unbegrenzten Stream. [EulerCore](../Sources/Core/API/EulerCore.swift)
+[RangeExecutor](../../../Sources/Core/Search/RangeExecutor.swift) liefert über
+einen unbegrenzten Stream. [EulerCore](../../../Sources/Core/API/EulerCore.swift)
 verarbeitet Ergebnisse nacheinander. Häufigere Lieferungen könnten bei
 langsamer Ablage beliebig auflaufen. Vor der Umstellung den Produzenten
 bei vollem Puffer warten lassen. Keine Ergebnisse verwerfen.

@@ -4,6 +4,29 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.37.1] - 2026-12-25
+
+- [VI] Anwendung 0.37.1 (Build 55), Core 0.20.0 (Build 26) unverändert.
+- [VI] Meilenstein M14 „GitHub vorbereiten – ohne Account“ abgeschlossen: Lizenz, englischer README-Absatz, Durchsicht auf private Angaben und bereinigte Historie liegen vor; Teil B (Account, Veröffentlichung) ruht im Backlog.
+- [VI] Umzug auf die bereinigte Historie: Das Arbeitsrepository und `origin` auf dem NAS enthalten jetzt die umgeschriebene Historie (neue Commit-Kennungen, Projektadresse als Autor). Das bisherige Repository liegt als `EulerZiegel-Archiv.git` auf dem NAS und lokal als `EulerZiegel-Archiv` ohne Push-Ziel. Die Zuordnung alter zu neuen Kennungen liegt unversioniert unter `misc/GitHub/commit-map.txt`, etwa für Git-Stände in der Dev-Datenbank.
+- [CA] M14: Bereinigte Kopie der Historie mit `git filter-repo` erzeugt und geprüft: ohne `docs/InternetSuche/`, `mixes/`, `misc/`, `Profiles/Misc/`, `docs/S58.pdf` und eine alte Dateiliste mit Kontopfaden; Vorname und Heimatpfad ersetzt; alle Autoren, Committer und Tagger auf die Projektadresse; nur `main`, `develop` und 17 Versionstags; 664 Commits. Prüfskript bestanden, App (Debug, Release) und CLI gebaut, Tests grün. Skripte und Listen liegen unversioniert unter `misc/GitHub/`. In der Dev-Datenbank gespeicherte Git-Stände verweisen weiter auf die alten Kennungen; sie bleiben im Archiv nachvollziehbar.
+- [VI] M14: Doku und Quellen auf private Angaben durchgesehen (alle versionierten Dateien, Commit- und Tag-Texte). `docs/Projektkontext.md` nennt [VI] statt des Vornamens; „Created by Fritz Chen“ bleibt, der Name ist fiktiv. Alte Stände mit Vorname oder Heimatpfad ersetzt die bereinigte Kopie per `--replace-text`. NAS-Erwähnungen ohne Adressen und Rechnermodelle in Messungen bleiben.
+- [VI] Signposts in Instruments bestätigt: `prepare` und `range` erscheinen mit `Profiling.json` unter Points of Interest. Ursache der leeren Spuren war der fehlende Lesezugriff des Standardkontos auf `/private/var/db/diagnostics`; eine Lese-ACL mit Vererbung behebt das. Hinweis in `docs/Profilformat.md`, offene Sichtprüfung aus den Projektnotizen entfernt.
+- [VI] CLI-Schemes: Die Aktion „Profile“ löst `$(PROJECT_DIR)` jetzt auf (`MacroExpansion` auf das CLI-Target); vorher fand Instruments das Profil nicht.
+- [VI] Neues Profil `Profiles/CLI-Release/Profiling.json` für Instruments (Euklid SidePairs bis 100 Mio., 4 Worker, 20 Pakete, Signposts an, etwa 17 s); Startargument der Aktion „Profile“ in beiden CLI-Schemes.
+- [VI] CLI-Schemes auf das Minimum bereinigt: `EulerZiegelCLI` (Debug) startet mit `Profiles/CLI-Debug/Golden.json`, `EulerZiegelCLI (Release)` ohne Argumente; beide behalten `EULERZIEGEL_STORE` für die Dev-Datenbank. Profiling-Argumente entfernt. Alle versionierten Profile bleiben, weil Doku oder Tests sie nennen.
+- [VI] Profile: lokale Spielprofile aus `Profiles/Misc/` liegen jetzt im ignorierten `misc/Profiles/`; die CLI-Schemes verweisen dorthin. `100mil-Release.json` liegt unter `Profiles/CLI-Release/`, weil das Experiment EuclidFortschritt es nutzt. Die bereinigte Historie entfernt auch `Profiles/Misc/`.
+- [VI] `LICENSE` mit BSD-3-Clause („Fritz (beifritz.de)“); README mit kurzem englischem Absatz oben und Abschnitt „Lizenz“ (M14 Schritt 1).
+- [CA] Doku: Der einmalige Architekturcheck liegt jetzt beim Experiment [WorkerzeitAblage](docs/Experimente/WorkerzeitAblage/Architekturcheck.md) statt zwischen der dauerhaften Doku; Verweise nachgezogen. GitHub-Entwurf: `Profiles/` werden veröffentlicht (Frage 5).
+- [VI] Entscheidung GitHub-Entwurf Frage 2a: `docs/Entwuerfe/` und `docs/Experimente/` werden veröffentlicht und vorher mit Frage 7 auf private Angaben durchgesehen.
+- [VI] Entscheidung GitHub-Entwurf Frage 2: Historie einmalig mit `git filter-repo` bereinigen; die Kopie wird das neue Arbeitsrepository (auch auf dem NAS), das bisherige bleibt schreibgeschütztes Archiv; danach nur noch normale Pushes.
+- [VI] Entscheidung GitHub-Entwurf Fragen 3 und 4: Autoradresse wird die Projektadresse `eulerziegel@` unter der eigenen Domain (statt GitHub-`noreply`), getrennt von der späteren Anmeldeadresse des GitHub-Accounts; die Bundle-IDs `de.beifritz.*` bleiben.
+- [VI] Entscheidung GitHub-Entwurf Fragen 5–9: `misc/`, `Daten/`, `build/` bleiben lokal, `Profiles/` wird veröffentlicht; Doku Deutsch mit englischem README-Absatz; AGENTS.md wird nach Durchsicht veröffentlicht; nur `main`, `develop` und Versionstags; zu jedem Versionstag das Universal-Archiv als Release-Anhang (ad hoc signiert, ohne Notarisierung).
+- [VI] Entscheidung GitHub-Entwurf Frage 10: Hinweise willkommen, Beiträge ohne Zusage, keine eigene Beitragsanleitung. Copyright-Zeile der Lizenz: „Fritz (beifritz.de)“, wie in den Commits. Teil A damit vollständig entschieden.
+- [VI] Die Kürzel [VI] und [CA] bleiben auch in der veröffentlichten Fassung unverändert.
+- [VI] Entscheidung GitHub-Entwurf Frage 1: Lizenz BSD-3-Clause (gleichwertig zu MIT, zusätzlich keine Werbung mit dem Namen; ein späteres Lockern bleibt möglich).
+- [CA] Entwurf [„GitHub vorbereiten“](docs/Entwuerfe/GitHub.md) mit 16 Fragen und je einer Empfehlung: Teil A ohne Account (u. a. MIT-Lizenz, bereinigte Historie ohne Fremdmaterial, `noreply`-Adresse), Teil B mit Account ruht. [VI]: zuerst alles ohne GitHub vorbereiten; M14 entsprechend neu gefasst.
+
 ## [0.37.0] - 2026-12-25
 
 - [VI] Anwendung 0.37.0 (Build 54), Core 0.20.0 (Build 26) unverändert.

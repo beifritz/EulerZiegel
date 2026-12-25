@@ -167,6 +167,8 @@ kurzen Läufe zu stark schwankten [VI]; develop dafür lokal mit gleicher Grenze
   nicht sichtbar [VI]. Jetzt Kategorie „Points of Interest“, damit die Intervalle
   im Time-Profiler-Template direkt erscheinen. In dieser Umgebung nicht per
   xctrace verifizierbar (Log-Datenstrom-Fehler).
+  Am 25.12.2026 in Instruments bestätigt: Mit Leserechten auf das Log-Archiv zeigt
+  `Profiles/CLI-Release/Profiling.json` beide Intervalle unter Points of Interest.
 
 ## e) Profile
 

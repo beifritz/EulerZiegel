@@ -7,7 +7,7 @@ Arbeitsweise [AGENTS.md](../AGENTS.md). Den tatsächlich ausgelieferten Stand
 zeigen [Changelog](../CHANGELOG.md) und Git. Ein Versuch unter
 `docs/Experimente/` kann auf `develop` liegen, ohne Teil der App zu sein.
 
-## Wie [VI] [VI] das Projekt nutzt
+## Wie [VI] das Projekt nutzt
 
 EulerZiegel ist ein Lern- und Forschungsprojekt. [VI] möchte verstehen,
 warum etwas funktioniert. Ein konkretes Zahlenbeispiel oder ein kleiner
@@ -16,7 +16,7 @@ Er probiert die GUI selbst aus, auch in Debug und mit ungewöhnlichen
 Kombinationen wie einem Paket für zehn Worker oder 42 Workern auf zehn
 Kernen. Solche Fälle zeigen, wo Anzeige und tatsächliche Arbeit auseinanderfallen.
 
-Der [Architekturcheck](Architekturcheck.md) beschreibt die Zuständigkeiten
+Der [Architekturcheck](Experimente/WorkerzeitAblage/Architekturcheck.md) beschreibt die Zuständigkeiten
 für Laufsteuerung und Ablage vor der Integration der Workerzeit.
 Für strukturelle Änderungen gilt die Abstimmung aus
 AGENTS.md. Eine Nebenfrage oder eine Idee im Gespräch ist noch kein Bauauftrag.
@@ -92,7 +92,7 @@ Kerne tatsächlich rechnen.
 
 ## Workerzeit und die Analogie zur Blockverwaltung
 
-[VI]s Ausgangsfrage war, wann endlich Daten ankommen. „Workerzeit“ meint
+Die Ausgangsfrage von [VI] war, wann endlich Daten ankommen. „Workerzeit“ meint
 hier den gewünschten Liefertakt. Im [ersten Versuch](Experimente/Workerzeit/README.md)
 signalisiert ein externer Taktgeber den Lieferwunsch. Jeder Worker merkt sich
 die Generation selbst und beendet zuerst seine aktuelle a-Kante. Eine teure

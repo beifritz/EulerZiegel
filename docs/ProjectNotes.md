@@ -16,22 +16,14 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 
 ## Meilensteine
 
-### M14 GitHub vorbereiten [VI] – nur Entwurf
-
-**Ziel:** Ein Entwurf mit allen Grundsatzfragen und je einer Empfehlung [CA], sodass [VI] nur
-zustimmt oder abweicht. Umgebaut und veröffentlicht wird noch nichts.
-
-**Vorgehen:**
-1. Entwurf `docs/Entwuerfe/GitHub.md`: Lizenz, Git-Historie und Autorendaten, Inhalt von
-   `misc/`, `Daten/` und `build/`, Sprache von README und Doku, Rolle von AGENTS.md, CI,
-   Branches und Tags, privates Repository vor der Veröffentlichung.
-2. [VI] entscheidet je Punkt; daraus folgt der Meilenstein für den Umbau.
-
-**Prüfung:** Jede Frage hat eine Empfehlung und eine Entscheidung [VI].
+Kein offener Meilenstein; [VI] wählt den nächsten aus Backlog oder Ideen-Eingang.
 
 ## Backlog
 
 Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
+
+- Später andocken: GitHub-Account und Veröffentlichung (Teil B im [Entwurf](Entwuerfe/GitHub.md):
+  CI, Sichtbarkeit, Remote, Account, Anmeldung, `gh`), sobald [VI] sich dafür entscheidet.
 
 ### Core
 
@@ -42,11 +34,7 @@ Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
   „Bildschirmschoner“; mit der nächsten fachlichen Core-Änderung auf „Hintergrund“ ziehen.
 - Die [Prioritätsanhebung bei `worker.value`](Experimente/LangeLaeufe/README.md)
   mit einer lesbaren Instruments-Spur gegenprüfen. Die M5-Aufnahme lieferte
-  keine Task-Zustände. [CA]
-
-- In Instruments die Intervalle `prepare` und `range` unter Points of Interest
-  prüfen. Bei „log archive is corrupt or incomplete“ zuerst Leserechte
-  für `/var/db/diagnostics` und Vollständigkeit der Aufzeichnung klären.
+  keine Task-Zustände; der Log-Zugriff fehlte damals und ist inzwischen eingerichtet. [CA]
 - Diagrammrolle für `step` klären (Abbruch und Fortschritt): heute in GaussDirekt
   `observation`, in Hooks `control`. [CA]
 - Prüfen, ob sich das schnellere [Laufzeitniveau von Euklid SidePairs](Experimente/EuclidSidePairsLaufzeitniveaus/README.md)
