@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] GUI: Neue Aktionen nach dem Entwurf „Profil als Ausgangspunkt“: „Übernehmen…“ bei den Lücken einer Reihe (Lücken als Auswahl), „Wiederholen…“ und „Als Profil sichern…“ für Suchläufe in „Läufe“. [CA] „Wiederholen…“ übernimmt auch die Add-ons aus den Laufdaten, schaltet automatische Abstimmung und Datenbank aus und rechnet die ganze Auswahl neu; Notiz und Zeitbudget fehlen in den Laufdaten und bleiben leer.
 - [VI] GUI: „Details“ und „Laufeinstellungen“ der Laufanzeige sind aufklappbare Karten wie im Profil und stehen nebeneinander, wenn die Breite reicht (Laufeinstellungen vorn, Details mit fester Wunschbreite 540 pt dahinter); die geringere Höhe soll das Zucken durch ein- und ausblendende Scrollleisten vermeiden.
 - [VI] GUI: Die Prüfung hält während des Laufs die zuletzt gelesene Momentaufnahme; bei belegtem Arbeitsstand fielen Laufzeitanalyse und Phasen unter „Details“ sonst kurz weg (Zucken bei kleinen Paketen).
 - [VI] GUI: Die Datenbankansichten lesen den Bestand alle 5 s still neu (nur bei aktiver App, nicht während eines eigenen Laufs, ohne Ladeanzeige) und haben einen Knopf „Neu laden“ neben dem Titel; der bisherige Knopf in „Statistik“ entfällt. „Ziegel“ liest nur bei geändertem Bestand neu und behält die Sortierung.

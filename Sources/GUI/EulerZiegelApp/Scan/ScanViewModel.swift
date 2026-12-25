@@ -322,6 +322,96 @@ final class ScanViewModel {
         }
     }
 
+    /// Übernimmt die Lücken einer Reihe als Auswahl in das Profil; Grundprofil wie bei „Fortsetzen…“.
+    /// - Parameters:
+    ///   - series: Reihe der geöffneten Datenbank.
+    ///   - gaps: Lücken bis zur größten Kante, aufsteigend.
+    ///   - profileName: Profilname des letzten Suchlaufs der Reihe; nil behält den Namen im Editor.
+    /// - Returns: Ob die Übernahme gelang; sonst nennt `errorMessage` den Grund.
+    @discardableResult
+    func continueGaps(_ series: SQLiteStore.Series, gaps: [ClosedRange<Edge>], profileName: String? = nil) -> Bool {
+        guard !gaps.isEmpty else {
+            errorMessage = String(localized: "Reihe \(series.name) hat keine Lücken.")
+            return false
+        }
+        return adopt(String(localized: "Lücken: Reihe \(series.id)"),
+                     path: series.path, options: series.options, minEdge: series.lowerEdge, series: series.name,
+                     ranges: gaps.map { .init(start: $0.lowerBound, end: $0.upperBound) }) { profile in
+            if let profileName { profile.name = profileName }
+        }
+    }
+
+    /// Übernimmt einen Suchlauf unverändert, etwa für einen Laufzeitvergleich.
+    ///
+    /// Anders als „Fortsetzen…“ kommen auch die Add-ons aus den Laufdaten; die automatische
+    /// Abstimmung wird ausgeschaltet und nicht in die Datenbank gespeichert, damit der Scan die
+    /// ganze Auswahl erneut rechnet.
+    /// - Parameter run: Suchlauf der geöffneten Datenbank.
+    /// - Returns: Ob die Übernahme gelang; sonst nennt `errorMessage` den Grund.
+    @discardableResult
+    func repeatRun(_ run: SearchRun) -> Bool {
+        guard !isScanning else { return false }
+        do {
+            let profile = try Self.profile(repeating: run)
+            automaticTuning = false
+            self.profile = profile
+            storesResults = false
+            errorMessage = nil
+            let started = run.startedAt.formatted(date: .numeric, time: .shortened)
+            origin = ProfileOrigin(title: String(localized: "Wiederholen: Lauf vom \(started)"), profile: profile)
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
+    }
+
+    /// Profil mit den Einstellungen eines Suchlaufs: Profilname, Grundprofil, geplante Auswahl,
+    /// Worker, Paketgröße, Priorität und Add-ons. Notiz und Zeitbudget bleiben leer, weil die
+    /// Laufdaten sie nicht enthalten.
+    /// - Parameter run: Suchlauf aus der Datenbank.
+    /// - Returns: Geprüftes Profil, etwa für „Lauf wiederholen“ oder „Als Profil sichern…“.
+    /// - Throws: ProfileError, wenn der heutige Core die Reihe nicht mehr ergibt.
+    static func profile(repeating run: SearchRun) throws -> RunProfile {
+        let contract = run.contract
+        var profile = RunProfile()
+        profile.name = run.profileName
+        if let execution = run.execution {
+            profile.run.workers = execution.workers
+            profile.run.rangeSize = execution.rangeSize
+            if let priority = execution.priority { profile.run.priority = priority }
+            profile.addOns = addOns(from: execution.addOns)
+        }
+        let selection = run.execution?.selection ?? [contract.edges]
+        try profile.continueSeries(path: contract.path, options: contract.options, minEdge: contract.lowerEdge,
+                                   series: contract.series,
+                                   ranges: selection.map { .init(start: $0.lowerBound, end: $0.upperBound) })
+        return profile
+    }
+
+    /// Liest die Add-on-Textform der Laufdaten (`SearchRun.Execution.text`), z. B.
+    /// `cancellation,progress,sidePairCapacity=64`; `-` bedeutet alle aus.
+    static func addOns(from text: String) -> RunProfile.AddOns {
+        var addOns = RunProfile.AddOns()
+        guard text != "-" else {
+            addOns.enabled = false
+            return addOns
+        }
+        var values: [String: String] = [:]
+        for item in text.split(separator: ",") {
+            let parts = item.split(separator: "=", maxSplits: 1).map(String.init)
+            values[parts[0]] = parts.count > 1 ? parts[1] : ""
+        }
+        func has(_ addOn: EulerCore.AddOn) -> Bool { values[addOn.rawValue] != nil }
+        addOns.general.cancellation = has(.cancellation)
+        addOns.general.progress = has(.progress)
+        addOns.general.signposts = has(.signposts)
+        addOns.path.tripletCount = has(.tripletCount)
+        addOns.path.filterStatistics = has(.filterStatistics)
+        addOns.path.sidePairCapacity = values[EulerCore.AddOn.sidePairCapacity.rawValue].flatMap { Int($0) } ?? 0
+        return addOns
+    }
+
     /// Setzt das Grundprofil einer Reihe in den Editor und schaltet das Sichern in die Datenbank ein.
     private func adopt(_ title: String, path: String, options: EulerCore.Options, minEdge: Edge, series: String,
                        ranges: [RunProfile.EdgeRange], adjust: (inout RunProfile) -> Void = { _ in }) -> Bool {

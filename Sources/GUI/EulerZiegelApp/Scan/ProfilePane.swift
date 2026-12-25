@@ -62,7 +62,7 @@ struct ProfileActions: View {
 }
 
 /// Übergibt bereits validierte JSON-Daten an den systemeigenen Speicherdialog.
-private struct ProfileExport: Transferable {
+struct ProfileExport: Transferable {
     let data: Data
 
     static var transferRepresentation: some TransferRepresentation {

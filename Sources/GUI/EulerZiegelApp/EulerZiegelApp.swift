@@ -360,11 +360,16 @@ private struct AppNavigationView: View {
                     // Der Profilname kommt wie bei `--continue` aus dem jüngsten Suchlauf der Reihe.
                     let name = try? storeViewModel.store?.latestSearchProfileName(series: series)
                     continueInScan { viewModel.continueSeries(series, profileName: name ?? nil) }
+                } continueGaps: { series, gaps in
+                    let name = try? storeViewModel.store?.latestSearchProfileName(series: series)
+                    continueInScan { viewModel.continueGaps(series, gaps: gaps, profileName: name ?? nil) }
                 }
             case .runs:
                 RunsListView(viewModel: storeViewModel,
                              canContinue: !viewModel.isScanning && storeViewModel.check?.viewModel.isRunning != true) { run in
                     continueInScan { viewModel.continueRun(run) }
+                } repeatRun: { run in
+                    continueInScan { viewModel.repeatRun(run) }
                 }
             case .bricks:
                 BricksListView(viewModel: storeViewModel)

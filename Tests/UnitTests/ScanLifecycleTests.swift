@@ -85,6 +85,49 @@ struct ScanLifecycleTests {
         #expect(model.originTitle == "Fortsetzen: Reihe 1")
     }
 
+    @Test("Wiederholen übernimmt den Lauf samt Add-ons ohne Datenbank; Lücken werden zur Auswahl")
+    func repeatRunAndGaps() throws {
+        let model = ScanViewModel()
+        model.automaticTuning = true
+        model.storesResults = true
+        model.profile.note = "alt"
+        let configuration = try EulerCore.Configuration(from: 10, to: 900, algorithm: .bruteForce, mode: .sidePairs,
+                                                        workers: 3, rangeSize: 50, priority: .alongside,
+                                                        selection: [100...200, 400...900])
+        var addOns = RunProfile.AddOns()
+        addOns.general.progress = false
+        addOns.general.signposts = true
+        addOns.path.sidePairCapacity = 64
+        addOns.path.filterStatistics = true
+        var source = RunProfile()
+        source.addOns = addOns
+        let run = SearchRun(profileName: "Vergleich", contract: configuration.contract,
+                            execution: .init(configuration: configuration, addOns: source.coreAddOns()))
+        #expect(model.repeatRun(run))
+        #expect(model.profile.name == "Vergleich" && model.profile.note.isEmpty && model.profile.addOns == addOns)
+        #expect(model.profile.run.workers == 3 && model.profile.run.rangeSize == 50 && model.profile.run.priority == .alongside)
+        #expect(model.profile.run.ranges == [.init(start: 100, end: 200), .init(start: 400, end: 900)])
+        #expect(!model.storesResults && !model.automaticTuning)
+        #expect(model.originTitle.hasPrefix("Wiederholen: Lauf vom") && !model.isEditedSinceOrigin)
+        #expect(try model.profile.configuration().contract == configuration.contract)
+        #expect(try ScanViewModel.profile(repeating: run) == model.profile)
+
+        // Textform der Laufdaten: „-“ schaltet alle aus, Fortschritt zählt nur mit Objekt.
+        #expect(!ScanViewModel.addOns(from: "-").enabled)
+        let progress = EulerCore.Progress(configuration: configuration)
+        #expect(ScanViewModel.addOns(from: SearchRun.Execution.text(RunProfile().coreAddOns(progress: progress))) == RunProfile.AddOns())
+
+        let contract = configuration.contract
+        let series = SQLiteStore.Series(id: 4, name: contract.series, path: contract.path, options: contract.options,
+                                        lowerEdge: 10, ranges: 2, edges: 602, gaps: 2, upperEdge: 900, bricks: 0,
+                                        selfCheckedEdges: 0, independentEdges: 0, mismatchedEdges: 0,
+                                        checkCount: 0, leastChecks: 0, mostChecks: 0)
+        #expect(!model.continueGaps(series, gaps: []) && model.errorMessage != nil)
+        #expect(model.continueGaps(series, gaps: [10...99, 201...399], profileName: "Letzter Lauf"))
+        #expect(model.profile.run.ranges == [.init(start: 10, end: 99), .init(start: 201, end: 399)])
+        #expect(model.profile.name == "Letzter Lauf" && model.storesResults && model.originTitle == "Lücken: Reihe 4")
+    }
+
     @Test("Kleinste Kante bleibt im Profil erhalten und begrenzt den Scan")
     func minimumEdge() async throws {
         let model = ScanViewModel()

@@ -42,12 +42,12 @@ Prüfformular (`CheckForm`) mit eigener Profilkopie im `CheckViewModel`. „Fort
 | Profil laden | „Profil laden…“ | JSON-Datei |
 | Fortsetzen Reihe | „Reihen“ → Scan | Grundprofil der Reihe, Kanten bis zur größten gesicherten Kante |
 | Fortsetzen Lauf | „Läufe“ → Scan | zusätzlich Profilname, Auswahl, Worker, Paketgröße, Priorität |
-| Lücken übernehmen | nur „Kopieren“ unter „Reihen“ | Grundprofil der Reihe, die Lücken als Bereiche (neu) |
+| Lücken übernehmen | „Reihen“ → „Übernehmen…“ bei den Lücken | Grundprofil der Reihe, die Lücken als Bereiche |
 | Erweitern | „Nicht gesichert“ → „Erweitern“ | fehlende Bereiche des gehaltenen Scans |
 | Prüfen Reihe | „Reihen“ → Prüfformular | Zielreihe, Prüfweg, Auswahl, Ausführung |
 | Nachprüfen | Schalter im Prüfformular, CLI `--recheck` | wie Prüfen, dazu bestandene Bereiche |
-| Lauf wiederholen | fehlt | identische Einstellungen, z. B. für Laufzeitvergleiche (neu) |
-| Lauf als Profil sichern | fehlt | Einstellungen eines Laufs als JSON, etwa für die CLI (neu) |
+| Lauf wiederholen | „Läufe“ → „Wiederholen…“ | identische Einstellungen samt Add-ons, ohne Datenbank, z. B. für Laufzeitvergleiche |
+| Lauf als Profil sichern | „Läufe“ → „Als Profil sichern…“ | Einstellungen eines Suchlaufs als JSON, etwa für die CLI |
 
 **Umfang**
 

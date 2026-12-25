@@ -267,6 +267,7 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
   gesicherten Kante in den Scan und schaltet „In Datenbank speichern“ ein; der Scan
   rechnet nur die Lücken. Der Profilname kommt aus dem jüngsten Suchlauf der Reihe. Unter der Tabelle stehen die Lücken der gewählten Reihe im
   Format von `--ranges` (die ersten 20); „Kopieren“ übernimmt alle, wie `--gaps`.
+  „Übernehmen…“ füllt das Profil wie „Fortsetzen…“, aber mit den Lücken als Auswahl.
 - „Läufe“ listet Such- und Prüfläufe, die neuesten oben, mit Status
   ✓ abgeschlossen, ⚠ abgebrochen, ✗ fehlgeschlagen, … laufend und ↯ unerwartet
   beendet (etwa nach einem Absturz). Die Details
@@ -274,6 +275,10 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
   Bei einem abgebrochenen, fehlgeschlagenen oder unerwartet beendeten Suchlauf übernimmt
   „Fortsetzen…“ Profilname, Grundprofil, Auswahl, Worker, Paketgröße und Priorität in den
   Scan; die Add-ons bleiben wie eingestellt. Mit automatischer Abstimmung gelten deren Werte.
+  Für jeden Suchlauf übernimmt „Wiederholen…“ alle Einstellungen samt Add-ons, schaltet die
+  automatische Abstimmung und „In Datenbank speichern“ aus und rechnet so die ganze Auswahl
+  erneut, etwa für Laufzeitvergleiche. „Als Profil sichern…“ schreibt dieselben Einstellungen
+  als JSON-Profil, z. B. für `--profile` der CLI.
 - „Ziegel“ zeigt die Ziegel einer Reihe seitenweise und sortierbar.
 - „Statistik“ nennt Pfad, Schemaversion, Reihen, Ziegel, Läufe, Prüfläufe und
   übereinstimmende Kanten.
