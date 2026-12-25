@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] M17 „Daten sichtbar machen“ (App 0.40.0) aus der A-Gruppe gebildet: Filterstatistik grafisch, Vollständigkeitskarte, Zählkurve N(X), Ziegel/s je Suchweg, Entwurf Qualitätssiegel; die Umsetzung des Siegels bleibt in A. Ideen [CA] eingetragen: Vollständigkeitskarte in M17, Zählreihen als CSV/JSON in B (CLI), Laufzeitwächter in C (Core).
+
 - [VI] Backlog nach ABC-Analyse [CA] geordnet: A (Qualitätssiegel und Testreferenz, Zählreihen, Filterstatistik grafisch, Ziegel/s je Suchweg), B, C (nur mitnehmen) und „Geparkt“; je Eintrag steht der Bereich der Quellstruktur vorn. Regel in AGENTS.md angepasst.
 
 - [VI] Projektnotizen nach M16 bereinigt, kein neuer Meilenstein. Ideen-Eingang entschieden: Suchraumbild und „Hilfe im Menü“ in den GUI-Backlog, Suchraumanalyse und „andere äußere Ordnungsachse“ (IntBrick64, ij-Raster, a < b < c zusammengeführt) unter Mathematik und Forschung, Drehzahlmesser Bereich 3 unter Core, Qualitätssiegel und externer Abgleich mit der Testreferenz zu einem Storage-Eintrag zusammengeführt; CLI auf Linux/Raspberry Pi und Search Game zurückgestellt. Regel „neue Oberflächentexte glossartreu und lokalisierbar“ in AGENTS.md. Zählreihen verweisen auf `--stats`; Entwürfe Ergebnisablage und Paketraster als umgesetzt gekennzeichnet.

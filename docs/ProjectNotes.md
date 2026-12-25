@@ -16,7 +16,35 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../README.md#quellstruktur)
 
 ## Meilensteine
 
-Derzeit kein offener Meilenstein; [VI] wählt den nächsten aus Backlog und Ideen-Eingang.
+### M17 Daten sichtbar machen [VI] – App 0.40.0
+
+**Ziel:** Die A-Gruppe des Backlogs: Die GUI zeigt, wie vollständig die Daten sind, wie die
+Filter wirken, wie die Anzahl der Ziegel mit X wächst und wie schnell die Suchwege finden.
+Für das Qualitätssiegel liegt ein entschiedener Entwurf vor. Core bleibt unverändert.
+
+**Vorgehen:**
+1. GUI: Filterstatistik grafisch darstellen (Swift Charts). [VI]
+2. GUI: Vollständigkeitskarte [CA]: in der Datenbank-Ansicht je Reihe ein Balken über der
+   größten Kante `a`, eingefärbt nach fehlend, gesichert und bestätigt; zeigt Lücken bis X,
+   ohne Schemaänderung.
+3. GUI: Zählreihen (`--stats`, „Statistik“) als Zählkurve N(X) mit Formvergleichen;
+   überprüfbare Vermutungen als Beobachtung kennzeichnen. [VI]
+4. GUI: Forschungskennzahl Ziegel/s je Suchweg. Vermutung [VI]: Die Rate fällt mit wachsender
+   Kante, ungleichmäßig. Der Abstand in Kanten hängt nicht vom Suchweg ab, die Rechenzeit schon.
+   Ohne Schemaänderung nur je Bereich ableitbar (`ranges.seconds`; der Bereich eines Funds folgt
+   aus `a`); Darstellung über `a`, die Rechenzeit eines Pakets linear auf `a` verteilt. Vorab
+   prüfen, wie grob `ranges` nach dem Zusammenlegen benachbarter Bereiche noch ist.
+5. Doku: Entwurf „Qualitätssiegel und Testreferenz“ unter `docs/Entwuerfe/` mit Fragen und
+   Empfehlungen [CA]; [VI] entscheidet. Ausgangspunkt [VI]: Siegel je Kante `a` wie der
+   Prüfstand, auch für Bereiche ohne Fund, in Stufen gefunden → selbst bestätigt → unabhängig bestätigt → Referenz
+   (Brute Force direkt ohne `parity`, `residues`, `lowerBound`) → extern abgeglichen
+   (veröffentlichte Listen, z. B. OEIS; Quelle und Stand je Abgleich). Weitgehend aus `checks`
+   ableitbar; der Prüfer „ohne Filter“ müsste als Referenz erkennbar sein. Dazu eine Prüfsumme
+   je Bereich (Anzahl und Hash der Ziegel in `ranges`) gegen Verlust und für schnellen Abgleich.
+   Daraus entsteht die unabhängig geprüfte Testreferenz.
+
+**Prüfung:** Testsuite grün; App in Debug und Release gebaut; Vorschauen der neuen Diagramme
+gerendert; [VI] prüft die Ansichten an der Dev-Datenbank von Hand; Entwurf entschieden.
 
 ## Backlog
 
@@ -26,21 +54,7 @@ Reihenfolge. [VI] wählt Meilensteine bevorzugt aus A.
 
 ### A – hoher Nutzen, bald angehen
 
-- **Storage:** Qualitätssiegel und Testreferenz [VI]: Siegel je Kante `a` wie der Prüfstand, auch für
-  Bereiche ohne Fund, in Stufen gefunden → selbst bestätigt → unabhängig bestätigt → Referenz
-  (Brute Force direkt ohne `parity`, `residues`, `lowerBound`) → extern abgeglichen
-  (veröffentlichte Listen, z. B. OEIS; Quelle und Stand je Abgleich). Weitgehend aus `checks`
-  ableitbar; der Prüfer „ohne Filter“ müsste als Referenz erkennbar sein. Dazu eine Prüfsumme
-  je Bereich (Anzahl und Hash der Ziegel in `ranges`) gegen Verlust und für schnellen Abgleich.
-  Daraus entsteht die unabhängig geprüfte Testreferenz. Entwurf bei Einplanung.
-- **Mathematik:** Aus den Zählreihen (`--stats`, „Statistik“) Formvergleiche, Zählkurven und überprüfbare Vermutungen entwickeln.
-- **GUI:** Filterstatistik grafisch darstellen.
-- **Mathematik:** Forschungskennzahl Delta-Laufzeit zum vorherigen gefundenen Ziegel und Ziegel/s je
-  Suchweg. Vermutung [VI]: Die Rate fällt mit wachsender Kante, ungleichmäßig. Der
-  Abstand in Kanten hängt nicht vom Suchweg ab, die Rechenzeit schon. Ohne
-  Schemaänderung nur je Bereich ableitbar (`ranges.seconds`; der Bereich eines Funds folgt aus `a`).
-  Darstellung über der Kante `a`, die Rechenzeit eines Pakets linear auf `a` verteilt;
-  so stört der gesammelte Fundzeitpunkt von SidePairs nicht.
+- **Storage:** Qualitätssiegel und Testreferenz umsetzen, nach dem Entwurf aus M17.
 
 ### B – sinnvoll, später oder als Ergänzung
 
@@ -75,6 +89,9 @@ Reihenfolge. [VI] wählt Meilensteine bevorzugt aus A.
 - **Core:** Drehzahlmesser Bereich 3 [VI]: Fortschritt innerhalb einer größten Kante a, wenn einzelne
   Kanten sehr lange dauern; der Core meldet heute nur den Fortschritt innerhalb eines Pakets.
 
+- **CLI:** Zählreihen maschinenlesbar [CA]: `--stats` wahlweise als CSV oder JSON, damit Zählkurven
+  und Vermutungen auch außerhalb der App (Numbers, Python) prüfbar sind.
+
 ### C – nur mitnehmen
 
 Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
@@ -100,6 +117,9 @@ Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
 - **Mathematik:** [Entwurf „Blumenstrauß“](Entwuerfe/Blumenstrauss.md) zu Richtungen der
   drei Flächenpaare und ihrer Beziehung zur Ziegelform untersuchen. [VI]
 
+- **Core:** Laufzeitwächter [CA]: fester Benchmark je Suchweg in `EulerZiegelPerformanceTests`
+  mit Toleranz gegen einen gespeicherten Richtwert; meldet Rückschritte bei Core-Änderungen.
+
 ### Geparkt – später andocken
 
 Bewusst ruhend, bis [VI] sie freigibt.
@@ -121,10 +141,6 @@ Neue Ideen hier als eine Zeile mit Datum und Kürzel festhalten. Sie werden
 nicht ausgearbeitet und ändern keinen laufenden Meilenstein. Beim Abschluss
 eines Meilensteins entscheidet [VI] je Idee: Meilenstein, Backlog, Entwurf
 oder verwerfen.
-
-- 26.12.2026 [CA] Vollständigkeitskarte (Vorschlag A): in der Datenbank-Ansicht je Reihe ein Balken über der größten Kante `a`, eingefärbt nach fehlend, gesichert und bestätigt; zeigt Lücken bis X, sichtbare Vorstufe zum Qualitätssiegel, reine GUI ohne Schemaänderung.
-- 26.12.2026 [CA] Zählreihen maschinenlesbar (Vorschlag B): `--stats` wahlweise als CSV oder JSON, damit Zählkurven und Vermutungen auch außerhalb der App (Numbers, Python) prüfbar sind; zahlt auf „Zählreihen“ ein.
-- 26.12.2026 [CA] Laufzeitwächter (Vorschlag C): fester Benchmark je Suchweg in `EulerZiegelPerformanceTests` mit Toleranz gegen einen gespeicherten Richtwert, meldet Rückschritte bei Core-Änderungen; nur mitnehmen, wenn am Core gearbeitet wird.
 
 ## Zurückgestellt
 
