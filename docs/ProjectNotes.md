@@ -16,7 +16,24 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../README.md#quellstruktur)
 
 ## Meilensteine
 
-Derzeit kein offener Meilenstein; [VI] wählt den nächsten aus Backlog und Ideen-Eingang.
+### M18 Qualitätssiegel und Paketzeiten [VI] – App 0.41.0, Core 0.21.0
+
+**Ziel:** Die Backlog-Gruppe A wird umgesetzt. Jede Kante einer Reihe trägt ein Siegel von
+Lücke bis extern abgeglichen ([Entwurf](Entwuerfe/Qualitaetssiegel.md)), eine Testreferenz
+ersetzt verstreute Kontrollwerte, und das Experiment Paketzeiten zeigt Ziegel/s je Suchweg über
+`a`. Im Core kommt nur `isReference` hinzu; die Core-Texte bleiben in C.
+
+**Vorgehen:**
+1. Core: `EulerCore.Path.isReference(options:)`; Storage, GUI und CLI zeigen Stufe 4 Referenz.
+2. Mathematik: Reichweite der Referenz messen (Kante, bis zu der eine Prüfung über Nacht endet), Forschungslog.
+3. Storage: Prüfsumme je Bereich in `ranges` (Anzahl, addierbarer Hash), Schema 8 mit Migration.
+4. Storage/CLI: externer Abgleich in `external_checks` aus lokaler Datei, Stufe 5.
+5. Tests: Testreferenz als Datei im Testtarget, per CLI aus Bereichen ab Stufe 3 erzeugt.
+6. [Experiment Paketzeiten](Experimente/Paketzeiten/README.md) auf `experiment/paketzeiten`
+   mit eigener Datenbank; [VI] entscheidet über Übernahme.
+
+**Prüfung:** Testsuite grün; App in Debug und Release gebaut; Diagramme abgeglichen; Prüfungen
+aus Entwurf und Experiment erfüllt; [VI] prüft Siegel und Kurven von Hand.
 
 ## Backlog
 
@@ -26,10 +43,7 @@ Reihenfolge. [VI] wählt Meilensteine bevorzugt aus A.
 
 ### A – hoher Nutzen, bald angehen
 
-- **Mathematik:** [Experiment Paketzeiten](Experimente/Paketzeiten/README.md) [VI]: Ziegel/s und
-  Kanten/s je Suchweg über `a`; braucht eine Tabelle für Paketzeiten, eigene Datenbank. Geplant.
-- **Storage:** Qualitätssiegel und Testreferenz umsetzen, nach dem [Entwurf](Entwuerfe/Qualitaetssiegel.md) aus M17;
-  braucht die Core-Fähigkeit `isReference` (siehe C).
+Derzeit in M18.
 
 ### B – sinnvoll, später oder als Ergänzung
 
@@ -71,8 +85,6 @@ Reihenfolge. [VI] wählt Meilensteine bevorzugt aus A.
 
 Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
 
-- **Core:** `EulerCore.Path.isReference(options:)` als Fähigkeit am Suchweg-Typ (Brute Force direkt,
-  alle Filter aus) für das [Qualitätssiegel](Entwuerfe/Qualitaetssiegel.md), Stufe 4. [VI]
 - **Core:** Sichtbare Core-Texte mit der nächsten fachlichen Core-Änderung lokalisierbar machen: `Algorithm.title`,
   `Mode.title`, Optionsbeschreibungen (`summary`), Filterzähler (`FilterGroup.label`), Phasennamen und
   `StoreError`-Texte; Lookup mit `bundle: #bundle` und eigenem Katalog im Framework. [CA]

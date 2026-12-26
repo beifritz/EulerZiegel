@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] M18 „Qualitätssiegel und Paketzeiten“ (App 0.41.0, Core 0.21.0) aus Backlog A gebildet: zuerst das Siegel auf `develop` mit allen Teilen des Entwurfs, danach das Experiment Paketzeiten; Abschluss nach beiden. Im Core nur `isReference`, die Core-Texte bleiben in C.
+
 ## [0.40.0] - 2026-12-26
 
 - [VI] Anwendung 0.40.0 (Build 58), Core 0.20.0 (Build 26) unverändert.
