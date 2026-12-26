@@ -233,6 +233,10 @@ Oben steht „Kantenkombinationen im Bereich“: alle a > b > c der bisher gelie
 der naive Suchraum (bis X genau C(X, 3)). Er ist der volle Balken, und die Spalte rechts zeigt
 jeden Zähler im Verhältnis dazu. Die Suchwege prüfen Paare statt einzelner Kantenkombinationen; bei Brute
 Force direkt bis 2.000 sind 3,35 Mio. Kandidaten etwa 0,25 % der 1,33 Mrd. Kantenkombinationen.
+Ganz oben teilt ein gestapelter Balken wie die Speicheranzeige von macOS alle Kantenkombinationen
+nach ihrem Schicksal auf: Ein Filter verwirft mit einem gescheiterten Paar (a, b) alle c darunter,
+Paarprüfungen und Ziegel betreffen je eine Kombination. Der graue Rest „nicht angefasst“ sind
+Kombinationen, die Seitenpaar-Wege nie kombinieren; Brute Force direkt hat keinen Rest.
 „Laufeinstellungen“ zeigt, womit der laufende oder letzte Lauf gestartet wurde: Reihe,
 gerechnete Auswahl, Worker, Paketgröße, Pakete, Priorität und Add-ons. Die
 Ziegelliste ist über die Spaltenköpfe sortierbar und zeigt ab 1.000 Ziegeln Seiten.

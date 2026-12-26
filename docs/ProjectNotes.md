@@ -26,12 +26,9 @@ und wird an der Filterstatistik bestätigt.
    gegen die XCTest-Baselines vor und nach Schritt 2 laufen lassen.
 2. **Core:** Beobachtendes Add-on „Spur“ unter `Sources/Core/AddOns/`: meldet je `FilterEvent`
    die Koordinaten (a, b, c), nur für kleine Bereiche mit 1 Worker; `NoHooks` bleibt unverändert,
-   Laufzeit mit Schritt 1 prüfen. Dazu gewichtete Filterstatistik [VI]: Je Ereignis zählt
-   zusätzlich, wie viele Zuckerwürfel es eliminiert (scheitert ein Paar (a, b), alle c darunter);
-   die Balken ergeben zusammen „Kantenkombinationen im Bereich“, bei Euklid und Gauß bleibt ein
-   Rest „nicht angefasst“. Darstellung wie die Speicheranzeige von macOS [VI]: ein gestapelter
-   Balken über alle Kantenkombinationen mit einem Abschnitt je Filter und dem Rest in Grau,
-   darunter Legende und Liste mit den genauen Zahlen; ebenso als Übersicht des Suchraumbilds. Optional mitnehmen: sichtbare Core-Texte lokalisierbar machen
+   Laufzeit mit Schritt 1 prüfen. Die gewichtete Filterstatistik mit Speicherbalken steht
+   (Changelog); die Spur liefert dieselben Schicksale je Kantenkombination für das Suchraumbild.
+   Optional mitnehmen: sichtbare Core-Texte lokalisierbar machen
    (`Algorithm.title`, `Mode.title`, `summary`, `FilterGroup.label`, Phasennamen,
    `StoreError`-Texte; Lookup mit `bundle: #bundle` und eigenem Katalog im Framework).
 3. **GUI:** Suchraumbild mit Zuckerwürfeln für einen Suchweg mit 1 Worker; ein Filter
@@ -90,10 +87,6 @@ Derzeit leer; [VI] entscheidet beim nächsten Meilenstein über den Ideen-Eingan
 
 Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
 
-- **Core:** `BruteForce.Options.withFilter` schaltet die Unterkante bei fehlendem Schlüssel ein,
-  der Doc-Kommentar sagt „fehlende Achsen gelten als `off`“; `DirectSearch.scan` nennt noch
-  `lowerBound=on` als Standard. Über `EulerCore.Configuration` sind die Optionen stets gefüllt,
-  betroffen sind nur direkte Aufrufe in Tests. Mit M19 Schritt 2 angleichen. [CA]
 - **Core:** Sichtbare Core-Texte lokalisierbar machen; optional in M19 Schritt 2, sonst mit der
   nächsten fachlichen Core-Änderung. [CA]
 - **Core:** Die [Prioritätsanhebung bei `worker.value`](Experimente/LangeLaeufe/README.md)

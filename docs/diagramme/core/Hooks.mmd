@@ -4,7 +4,7 @@ flowchart TD
     FilterWorker["CountsFilterSteps.makeFilterCountingWorker<br/>Alle außer Euklid direkt"]
     NoHooks["NoHooks"]
     Runtime["AddOns.RuntimeHooks<br/>Abbruch, Fortschritt, Tripelzahl, Reservierung"]
-    Counting["AddOns.FilterCountingHooks<br/>Umhüllt AddOns.RuntimeHooks und liefert die Filterstatistik<br/>AddOns.FilterCounter: Zählerfeld je FilterEvent"]
+    Counting["AddOns.FilterCountingHooks<br/>Umhüllt AddOns.RuntimeHooks und liefert die Filterstatistik<br/>AddOns.FilterCounter: Zählerfeld je FilterEvent, Summen je CombinationCause"]
     Scan["scanRange&lt;H: SearchHooks&gt;<br/>Je Hook-Typ spezialisiert"]
     Executor["RangeExecutor<br/>Bereichsstart und Abschluss an Progress, Rechenzeit je Bereich, optionale Signposts prepare und range"]
     Result["RangeResult<br/>Filterstatistik bei aktivem AddOns.FilterCountingHooks"]
@@ -29,10 +29,11 @@ flowchart TD
     Scan -.-> Reserve["SidePairReservation.reserve<br/>Zeilenkapazität in SidePairTable.add"]
     Scan -.-> Finish["finish<br/>Fortschritt abschließen, optional Tripelzahl liefern"]
     Scan -.-> Filter["countFilter / countFilter(times:)<br/>Paarprüfungen, Treffer und Einsparungen<br/>Nachzählung nur bei countsFilterSteps"]
+    Scan -.-> Combinations["countCombinations<br/>Gewichtete Filterstatistik: verworfene Kantenkombinationen je Filterschritt<br/>Brute Force SidePairs summiert je Kante"]
 
     %% Rollen (Stil in mermaid.css, Legende erzeugt rendern.sh)
     class Prepare,Worker,NoHooks,Scan,Executor,Reserve execution
     class Runtime,Control,Step,Checkpoint,Partner control
-    class FilterWorker,Counting,Metadata,Filter,Finish observation
+    class FilterWorker,Counting,Metadata,Filter,Combinations,Finish observation
     class Result,Fallback result
     class Descriptor api
