@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Projekt: Gruppe „Recovered References“ in „Instruments-Profil“ umbenannt. Sie hält die Referenz der Kopierphase, die `Profiling.json` neben die CLI legt (`--profile @executable_path/Profiling.json` der Profile-Aktion), und muss bleiben.
 - [VI] Diagramme: Die SVGs folgen der Systemdarstellung mit eigenem Dunkelmodus (Invertieren mit zurückgedrehtem Farbton, angehängt von `rendern.sh`), statt dass Safaris adaptiver Modus nur einzelne Diagramme abdunkelt.
 - [VI] Diagramme `storage/Schema` und `anwendung/Uebersicht` auf Schemaversion 10 nachgezogen (Prüfsumme in `ranges`, `external_checks`, `package_times`); Doc-Kommentar von `checksTable` in `SQLiteStore` wieder an seiner Tabelle.
 - [VI] Merge nach `main`: Schritt 3 gleicht alle Diagramme unter `docs/diagramme/` ab, nicht nur `core/`; der Doku-Kanon nennt `storage/`, `anwendung/` und `gui/` mit ihrem Anlass zum Mitziehen.

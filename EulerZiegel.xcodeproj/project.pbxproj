@@ -227,12 +227,12 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		9F589AA830DF0CE1005BB508 /* Recovered References */ = {
+		9F589AA830DF0CE1005BB508 /* Instruments-Profil */ = {
 			isa = PBXGroup;
 			children = (
 				AA1500000000000000000002 /* Profiles/CLI-Release/Profiling.json */,
 			);
-			name = "Recovered References";
+			name = "Instruments-Profil";
 			sourceTree = "<group>";
 		};
 		9F7B3D012E7EDBF700C40888 /* Sources */ = {
@@ -259,7 +259,7 @@
 				9F31986A307DC5AC00F4A299 /* CHANGELOG.md */,
 				9F428FBD2E89873400095151 /* README.md */,
 				9FBCD856307E600300C19B57 /* AGENTS.md */,
-				9F589AA830DF0CE1005BB508 /* Recovered References */,
+				9F589AA830DF0CE1005BB508 /* Instruments-Profil */,
 			);
 			sourceTree = "<group>";
 		};
