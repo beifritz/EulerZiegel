@@ -9,10 +9,11 @@ import EulerZiegelCore
 /// Zeile, damit die Anordnung während des Laufs nicht springt. Gruppen mit Überschrift
 /// beginnen mit einer eigenen Zeile.
 ///
-/// Mit Kombinationszahl steht oben „Kantenkombinationen im Bereich“: alle a > b > c der gelieferten
-/// Bereiche. Sie ist dann der volle Balken, und jede Zeile zeigt rechts ihr Verhältnis dazu.
-/// Darüber teilt ein gestapelter Balken wie die Speicheranzeige von macOS alle
-/// Kantenkombinationen nach ihrem Schicksal auf (gewichtete Filterstatistik).
+/// Mit Kombinationszahl steht ganz oben ein gestapelter Balken wie die Speicheranzeige von macOS,
+/// der alle Kantenkombinationen nach ihrem Schicksal aufteilt (gewichtete Filterstatistik), darunter
+/// ein Abschnitt je Schicksal. Es folgt „Kantenkombinationen im Bereich“: alle a > b > c der
+/// gelieferten Bereiche, der volle logarithmische Balken; jede Zählerzeile zeigt ihr Verhältnis dazu.
+/// Abschnitte und Zähler teilen ein Raster, damit die Zahlen untereinander stehen.
 struct FilterStatisticsChart: View {
     let rows: [FilterStatisticsText.Row]
     /// Kantenkombinationen der gelieferten Bereiche; nil ohne Kombinationsbezug.
@@ -25,31 +26,52 @@ struct FilterStatisticsChart: View {
             Text("keine Schritte")
                 .foregroundStyle(.secondary)
         } else {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 6) {
                 if !segments.isEmpty {
                     CombinationBar(segments: segments)
                 }
-                counters
+                table
             }
         }
     }
 
-    /// Zähler des Suchwegs als logarithmische Balken.
-    private var counters: some View {
+    /// Abschnitte und Zähler in einem Raster: Bezeichnung, Wert, Anteil, logarithmischer Balken.
+    private var table: some View {
         Group {
             let maximum = max(Double(rows.map(\.value).max() ?? 0), combinations ?? 0)
+            let columns = combinations == nil ? 3 : 4
             Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 4) {
+                ForEach(segments) { segment in
+                    GridRow {
+                        Label {
+                            Text(segment.kind.label)
+                        } icon: {
+                            Circle()
+                                .fill(segment.kind.color)
+                                .frame(width: 8, height: 8)
+                        }
+                        Text(segment.value, format: .number.precision(.fractionLength(0)))
+                            .gridColumnAlignment(.trailing)
+                        Text(Self.combinationShare(segment.share))
+                            .foregroundStyle(.secondary)
+                            .gridColumnAlignment(.trailing)
+                    }
+                    .help("Kantenkombinationen a > b > c mit diesem Schicksal: Ein Filter verwirft mit einem gescheiterten Paar (a, b) alle c darunter. Seitenpaar-Wege kombinieren nur eingetragene Partner; der Rest bleibt unangefasst.")
+                    .accessibilityElement(children: .combine)
+                }
+                if !segments.isEmpty {
+                    Divider()
+                        .gridCellColumns(columns)
+                }
                 if let combinations, combinations > 0 {
                     GridRow {
                         Text("Kantenkombinationen im Bereich")
-                        LogBar(fraction: 1, group: -1)
-                            .frame(height: 10)
-                        Text(combinations, format: .number.precision(.significantDigits(1...4)).notation(.compactName))
-                            .monospacedDigit()
+                        Text(combinations, format: .number.precision(.fractionLength(0)))
                             .gridColumnAlignment(.trailing)
                         Text(1.0, format: .percent)
-                            .monospacedDigit()
                             .gridColumnAlignment(.trailing)
+                        LogBar(fraction: 1, group: -1)
+                            .frame(height: 10)
                     }
                     .help("Alle Kombinationen a > b > c der gelieferten Bereiche: der naive Suchraum. Seitenpaar-Wege zählen Paare; ihr Verhältnis vergleicht die Arbeit mit diesem Suchraum.")
                     .accessibilityElement(children: .combine)
@@ -59,27 +81,27 @@ struct FilterStatisticsChart: View {
                         GridRow {
                             Text(title)
                                 .fontWeight(.medium)
-                                .gridCellColumns(combinations == nil ? 3 : 4)
+                                .gridCellColumns(columns)
                         }
                     }
                     GridRow {
                         Text(row.label)
                             .foregroundStyle(.secondary)
-                        LogBar(fraction: Self.fraction(row.value, of: maximum), group: row.group)
-                            .frame(height: 10)
                         Text(Self.value(row))
-                            .monospacedDigit()
                             .gridColumnAlignment(.trailing)
                         if combinations != nil {
                             Text(row.combinationShare.map(Self.combinationShare) ?? "–")
-                                .monospacedDigit()
                                 .foregroundStyle(.secondary)
+                                .gridColumnAlignment(.trailing)
                         }
+                        LogBar(fraction: Self.fraction(row.value, of: maximum), group: row.group)
+                            .frame(height: 10)
                     }
                     .accessibilityElement(children: .combine)
                 }
             }
             .font(.caption)
+            .monospacedDigit()
         }
     }
 
@@ -108,47 +130,23 @@ struct FilterStatisticsChart: View {
 
 /// Gestapelter Balken über alle Kantenkombinationen wie die Speicheranzeige von macOS:
 /// ein Abschnitt je Schicksal in fester Reihenfolge, der Rest „nicht angefasst“ grau.
-/// Darunter Legende mit genauen Zahlen und Anteilen; sehr kleine Abschnitte wie die Ziegel
-/// sind im Balken unsichtbar und nur in der Liste lesbar.
+/// Sehr kleine Abschnitte wie die Ziegel sind im Balken unsichtbar und nur im Raster lesbar.
 private struct CombinationBar: View {
     let segments: [FilterStatisticsText.CombinationSegment]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            GeometryReader { geometry in
-                HStack(spacing: 1) {
-                    ForEach(segments) { segment in
-                        Rectangle()
-                            .fill(segment.kind.color)
-                            .frame(width: max(geometry.size.width * segment.share - 1, 0))
-                    }
-                }
-            }
-            .frame(height: 14)
-            .clipShape(RoundedRectangle(cornerRadius: 4))
-            .accessibilityHidden(true)
-            Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 2) {
+        GeometryReader { geometry in
+            HStack(spacing: 1) {
                 ForEach(segments) { segment in
-                    GridRow {
-                        Circle()
-                            .fill(segment.kind.color)
-                            .frame(width: 8, height: 8)
-                            .accessibilityHidden(true)
-                        Text(segment.kind.label)
-                        Text(segment.value, format: .number.precision(.fractionLength(0)))
-                            .monospacedDigit()
-                            .gridColumnAlignment(.trailing)
-                        Text(segment.share, format: .percent.precision(.significantDigits(1...3)))
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                            .gridColumnAlignment(.trailing)
-                    }
-                    .accessibilityElement(children: .combine)
+                    Rectangle()
+                        .fill(segment.kind.color)
+                        .frame(width: max(geometry.size.width * segment.share - 1, 0))
                 }
             }
-            .font(.caption)
         }
-        .help("Alle Kantenkombinationen a > b > c nach ihrem Schicksal: Ein Filter verwirft mit einem gescheiterten Paar (a, b) alle c darunter. Seitenpaar-Wege kombinieren nur eingetragene Partner; der Rest bleibt unangefasst.")
+        .frame(height: 14)
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .accessibilityHidden(true)
     }
 }
 

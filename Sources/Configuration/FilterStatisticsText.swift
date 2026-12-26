@@ -102,7 +102,10 @@ enum FilterStatisticsText {
             (.nonPrimitive, Double(statistics.nonPrimitiveHits)),
             (.brick, Double(statistics.pairHits))
         ]
-        values.append((.untouched, max(combinations - values.reduce(0) { $0 + $1.1 }, 0)))
+        // Kombinationen und Gewichte sind getrennt summierte `Double`-Werte; ab etwa 10¹⁶ weicht ihre
+        // Differenz um wenige Einheiten ab. Ein so kleiner Rest gilt als 0, sonst flackert die Zeile.
+        let rest = combinations - values.reduce(0) { $0 + $1.1 }
+        values.append((.untouched, rest > combinations * 1e-9 ? rest : 0))
         return values.filter { $0.1 > 0 }.map { CombinationSegment(kind: $0.0, value: $0.1, share: $0.1 / combinations) }
     }
 

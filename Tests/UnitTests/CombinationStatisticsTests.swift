@@ -76,4 +76,12 @@ struct CombinationStatisticsTests {
         #expect(segments.first?.share == 0.3)
         #expect(FilterStatisticsText.combinationSegments(statistics, combinations: 0).isEmpty)
     }
+
+    @Test("Rundungsreste großer Summen gelten nicht als unangefasst")
+    func roundingRest() {
+        var statistics = EulerCore.FilterStatistics()
+        statistics.squareCombinations = 1e17
+        #expect(FilterStatisticsText.combinationSegments(statistics, combinations: 1e17 + 16).map(\.kind) == [.square])
+        #expect(FilterStatisticsText.combinationSegments(statistics, combinations: 1.01e17).last?.kind == .untouched)
+    }
 }

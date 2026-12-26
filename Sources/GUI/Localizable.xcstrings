@@ -299,9 +299,6 @@
     "Alle gespeicherten Prüfpakete einschließlich Wiederholungen und Abweichungen" : {
 
     },
-    "Alle Kantenkombinationen a > b > c nach ihrem Schicksal: Ein Filter verwirft mit einem gescheiterten Paar (a, b) alle c darunter. Seitenpaar-Wege kombinieren nur eingetragene Partner; der Rest bleibt unangefasst." : {
-
-    },
     "Alle Kombinationen a > b > c der gelieferten Bereiche: der naive Suchraum. Seitenpaar-Wege zählen Paare; ihr Verhältnis vergleicht die Arbeit mit diesem Suchraum." : {
 
     },
@@ -764,6 +761,9 @@
       }
     },
     "Kanten/s" : {
+
+    },
+    "Kantenkombinationen a > b > c mit diesem Schicksal: Ein Filter verwirft mit einem gescheiterten Paar (a, b) alle c darunter. Seitenpaar-Wege kombinieren nur eingetragene Partner; der Rest bleibt unangefasst." : {
 
     },
     "Kantenkombinationen im Bereich" : {
