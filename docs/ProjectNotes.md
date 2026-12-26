@@ -29,11 +29,18 @@ und wird an der Filterstatistik bestätigt.
    Laufzeit mit Schritt 1 prüfen. Optional mitnehmen: sichtbare Core-Texte lokalisierbar machen
    (`Algorithm.title`, `Mode.title`, `summary`, `FilterGroup.label`, Phasennamen,
    `StoreError`-Texte; Lookup mit `bundle: #bundle` und eigenem Katalog im Framework).
-3. **GUI:** Suchraumbild, zuerst 2D als Millimeterpapier: Seitenpaare a × b, eingefärbt nach
-   Schicksal (`minEdge`, Unterkante, Parität, Residuen, Quadratprüfung, Fund) für einen Suchweg
-   mit 1 Worker; zeigt Weg und Sprünge und warum die Ablage nur a-Scheiben kennt. Zuckerwürfel
-   in 3D erst bei Bedarf (dockt an „Dimensionen“, geparkt). Verwandt:
-   [Entwurf „Dimensionen“](Entwuerfe/Dimensionen.md).
+3. **GUI:** Suchraumbild mit Zuckerwürfeln für einen Suchweg mit 1 Worker; ein Filter
+   eliminiert Zuckerwürfel, mal einzeln, mal ganze Säulen oder Streifen. In dieser Reihenfolge:
+   1. Millimeterpapier (a, b) bis etwa 250 (rund 28.700 Felder) wie Tetris: Jedes Feld ist eine
+      Säule aller c; scheitert die Quadratprüfung des Paars, verschwindet die Säule auf einmal.
+      Färbung nach Schicksal (`minEdge`, Unterkante, Parität, Residuen, Quadratprüfung, Fund);
+      der erste Fund (240, 117, 44) ist sichtbar.
+   2. Schicht für ein gewähltes a wie Minesweeper: Felder (b, c), bei a = 240 sind es 28.441;
+      Klick auf eine Spalte des Millimeterpapiers öffnet sie. Zeigt, warum die Ablage nur
+      a-Scheiben kennt.
+   3. Bei Bedarf: Schacht in 3D wie Blockout, Schichten je a, nur klein (bis etwa a = 40,
+      C(40, 3) = 9.880 Zuckerwürfel) als Anschauung des ganzen Suchraums. Verwandt:
+      [Entwurf „Dimensionen“](Entwuerfe/Dimensionen.md).
 4. **Mathematik:** [Suchraumanalyse](Experimente/Suchraumanalyse/README.md) um Filterdichten
    erweitern: Parität, Residuen, `lowerBound`, `minEdge` einzeln, kombiniert und in ihrer
    Reihenfolge, dazu Euklid direkt und der Anteil je Kante bei Gauß SidePairs; Abgleich mit
