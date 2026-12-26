@@ -18,7 +18,7 @@ im Detail.
 
 ## Storage
 
-- [Schema](storage/Schema.mmd) – Tabellen der SQLite-Ablage (Schemaversion 7) mit Schlüsseln und Beziehungen.
+- [Schema](storage/Schema.mmd) – Tabellen der SQLite-Ablage (Schemaversion 10) mit Schlüsseln und Beziehungen.
 
 ## GUI
 

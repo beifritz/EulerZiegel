@@ -455,7 +455,6 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         )
         """
 
-    /// Prüfergebnisse mit eigenen Grenzen; sie müssen in der Abdeckung liegen (ab Schemaversion 5).
     /// Rechenzeit, Kanten und Funde je geliefertem Paket eines Suchlaufs (ab Schemaversion 10,
     /// Experiment Paketzeiten). `ranges` vereinigt die Pakete; hier bleiben sie einzeln.
     private static let packageTimesTable = """
@@ -487,6 +486,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         )
         """
 
+    /// Prüfergebnisse mit eigenen Grenzen; sie müssen in der Abdeckung liegen (ab Schemaversion 5).
     private static let checksTable = """
         CREATE TABLE checks (
             id INTEGER PRIMARY KEY,

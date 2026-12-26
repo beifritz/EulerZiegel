@@ -5,6 +5,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 ## [Unreleased]
 
 - [VI] Diagramme: Die SVGs folgen der Systemdarstellung mit eigenem Dunkelmodus (Invertieren mit zurückgedrehtem Farbton, angehängt von `rendern.sh`), statt dass Safaris adaptiver Modus nur einzelne Diagramme abdunkelt.
+- [VI] Diagramme `storage/Schema` und `anwendung/Uebersicht` auf Schemaversion 10 nachgezogen (Prüfsumme in `ranges`, `external_checks`, `package_times`); Doc-Kommentar von `checksTable` in `SQLiteStore` wieder an seiner Tabelle.
 
 ## [0.42.0] - 2026-12-26
 
