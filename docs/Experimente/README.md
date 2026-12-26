@@ -1,6 +1,6 @@
 # Experimente
 
-Die folgenden 23 Experimente sind nach Fragestellung gruppiert. Jeder Link
+Die folgenden 24 Experimente sind nach Fragestellung gruppiert. Jeder Link
 führt zur Auswertung oder zur Anleitung mit den zugehörigen Dateien.
 Das [Forschungslog](../Forschungslog.md) ordnet die Ergebnisse zeitlich ein.
 Messwerte beziehen sich auf die jeweils beschriebenen Builds und Rechner.
@@ -26,6 +26,7 @@ Messwerte beziehen sich auf die jeweils beschriebenen Builds und Rechner.
 - [Paketzeit und Kantenlage](PaketzeitKantenlage/README.md) schätzt die Rechenzeit von Brute-Force-Paketen.
 - [Workerzeit](Workerzeit/README.md) untersucht die Lieferung vollständiger Teilbereiche in einem festen Takt.
 - [Workerzeit und Ablage](WorkerzeitAblage/README.md) vergleicht sofortige und gepufferte Speicherung mit GUI-Modell und SQLite.
+- [Paketzeiten](Paketzeiten/README.md) soll Ziegel/s und Kanten/s je Suchweg über der größten Kante zeigen (geplant).
 
 ## Architektur, Ablage und Tests
 

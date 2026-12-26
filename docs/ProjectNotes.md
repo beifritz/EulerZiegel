@@ -29,11 +29,8 @@ Für das Qualitätssiegel liegt ein entschiedener Entwurf vor. Core bleibt unver
 2. ~~GUI: Vollständigkeitskarte [CA].~~ Erledigt unter „Reihen“ für die gewählte Reihe.
 3. ~~GUI: Zählkurve N(X) mit Formvergleichen.~~ Erledigt: Zählkurve, lokaler Exponent α und
    Referenzkurven c · X^α und c · √X unter „Statistik“. [VI]
-4. GUI: Forschungskennzahl Ziegel/s je Suchweg. Vermutung [VI]: Die Rate fällt mit wachsender
-   Kante, ungleichmäßig. Der Abstand in Kanten hängt nicht vom Suchweg ab, die Rechenzeit schon.
-   Ohne Schemaänderung nur je Bereich ableitbar (`ranges.seconds`; der Bereich eines Funds folgt
-   aus `a`); Darstellung über `a`, die Rechenzeit eines Pakets linear auf `a` verteilt. Vorab
-   prüfen, wie grob `ranges` nach dem Zusammenlegen benachbarter Bereiche noch ist.
+4. ~~GUI: Ziegel/s je Suchweg.~~ Herausgelöst als [Experiment Paketzeiten](Experimente/Paketzeiten/README.md),
+   weil `ranges` nur einen Bereich je Lauf hält; Paketzeiten brauchen eine eigene Tabelle. [VI]
 5. Doku: Entwurf „Qualitätssiegel und Testreferenz“ unter `docs/Entwuerfe/` mit Fragen und
    Empfehlungen [CA]; [VI] entscheidet. Ausgangspunkt [VI]: Siegel je Kante `a` wie der
    Prüfstand, auch für Bereiche ohne Fund, in Stufen gefunden → selbst bestätigt → unabhängig bestätigt → Referenz
@@ -54,6 +51,8 @@ Reihenfolge. [VI] wählt Meilensteine bevorzugt aus A.
 
 ### A – hoher Nutzen, bald angehen
 
+- **Mathematik:** [Experiment Paketzeiten](Experimente/Paketzeiten/README.md) [VI]: Ziegel/s und
+  Kanten/s je Suchweg über `a`; braucht eine Tabelle für Paketzeiten, eigene Datenbank. Geplant.
 - **Storage:** Qualitätssiegel und Testreferenz umsetzen, nach dem Entwurf aus M17.
 
 ### B – sinnvoll, später oder als Ergänzung
