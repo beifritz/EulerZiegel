@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import EulerZiegelCore
 
@@ -83,5 +84,12 @@ struct CombinationStatisticsTests {
         statistics.squareCombinations = 1e17
         #expect(FilterStatisticsText.combinationSegments(statistics, combinations: 1e17 + 16).map(\.kind) == [.square])
         #expect(FilterStatisticsText.combinationSegments(statistics, combinations: 1.01e17).last?.kind == .untouched)
+    }
+
+    @Test("Anteile behalten drei gültige Stellen und eine feste Breite")
+    func shareText() {
+        // Prozentformat und Zehnerpotenz trennen „%“ mit einem geschützten Leerzeichen.
+        let texts = [0.25, 0.000251, 0.0000124, 2.41e-15, 9.999e-10, 0].map { FilterStatisticsText.combinationShareText($0).replacingOccurrences(of: "\u{00A0}", with: " ") }
+        #expect(texts == ["25,0 %", "0,0251 %", "1,24 · 10⁻³ %", "2,41 · 10⁻¹³ %", "1,00 · 10⁻⁷ %", "0 %"])
     }
 }

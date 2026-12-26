@@ -52,7 +52,7 @@ struct FilterStatisticsChart: View {
                         }
                         Text(segment.value, format: .number.precision(.fractionLength(0)))
                             .gridColumnAlignment(.trailing)
-                        Text(Self.combinationShare(segment.share))
+                        Text(FilterStatisticsText.combinationShareText(segment.share))
                             .foregroundStyle(.secondary)
                             .gridColumnAlignment(.trailing)
                     }
@@ -90,7 +90,7 @@ struct FilterStatisticsChart: View {
                         Text(Self.value(row))
                             .gridColumnAlignment(.trailing)
                         if combinations != nil {
-                            Text(row.combinationShare.map(Self.combinationShare) ?? "–")
+                            Text(row.combinationShare.map(FilterStatisticsText.combinationShareText) ?? "–")
                                 .foregroundStyle(.secondary)
                                 .gridColumnAlignment(.trailing)
                         }
@@ -113,11 +113,6 @@ struct FilterStatisticsChart: View {
     static func fraction(_ value: Int, of maximum: Double) -> Double {
         guard value > 0, maximum > 0 else { return 0 }
         return min(log1p(Double(value)) / log1p(maximum), 1)
-    }
-
-    /// Verhältnis zu allen Kantenkombinationen mit drei gültigen Stellen, z. B. „0,251 %“ oder „0,000012 %“.
-    private static func combinationShare(_ share: Double) -> String {
-        share.formatted(.percent.precision(.significantDigits(1...3)))
     }
 
     /// Wert mit Anteil, z. B. „40 (25 %)“.

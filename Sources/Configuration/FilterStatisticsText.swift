@@ -109,6 +109,39 @@ enum FilterStatisticsText {
         return values.filter { $0.1 > 0 }.map { CombinationSegment(kind: $0.0, value: $0.1, share: $0.1 / combinations) }
     }
 
+    /// Verhältnis zu allen Kantenkombinationen mit genau drei gültigen Stellen, damit die Breite
+    /// während des Laufs nicht springt: „25,0 %“, „0,0251 %“, darunter als Zehnerpotenz „2,41 · 10⁻¹³ %“.
+    /// - Parameter share: Anteil zwischen 0 und 1.
+    /// - Returns: Prozenttext.
+    static func combinationShareText(_ share: Double) -> String {
+        guard share > 0 else { return 0.0.formatted(.percent) }
+        guard share < 1e-4 else { return share.formatted(.percent.precision(.significantDigits(3))) }
+        let percent = share * 100
+        var exponent = Int(floor(log10(percent)))
+        var mantissa = ((percent / pow(10, Double(exponent))) * 100).rounded() / 100
+        if mantissa >= 10 {
+            mantissa /= 10
+            exponent += 1
+        }
+        let superscript = String(String(exponent).map { character in
+            switch character {
+            case "-": "⁻"
+            case "0": "⁰"
+            case "1": "¹"
+            case "2": "²"
+            case "3": "³"
+            case "4": "⁴"
+            case "5": "⁵"
+            case "6": "⁶"
+            case "7": "⁷"
+            case "8": "⁸"
+            default: "⁹"
+            }
+        })
+        // Geschütztes Leerzeichen vor „%“ wie beim Prozentformat.
+        return "\(mantissa.formatted(.number.precision(.fractionLength(2)))) · 10\(superscript)\u{00A0}%"
+    }
+
     /// Zähler der belegten Gruppen in der Reihenfolge des Suchwegs; Grundlage für Text und Diagramm.
     /// - Parameters:
     ///   - statistics: Aufsummierte Statistik.
