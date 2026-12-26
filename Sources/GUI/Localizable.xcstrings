@@ -740,6 +740,9 @@
     "Keine geöffnet" : {
 
     },
+    "Keine gesicherten Bereiche" : {
+
+    },
     "Keine Läufe vorhanden" : {
 
     },
@@ -804,6 +807,9 @@
 
     },
     "Liste löschen" : {
+
+    },
+    "Lücke" : {
 
     },
     "Lücken" : {
@@ -1286,6 +1292,9 @@
     "Unerwartet beendet" : {
 
     },
+    "Ungeprüft" : {
+
+    },
     "Ungesicherte Ergebnisse sichern?" : {
 
     },
@@ -1343,6 +1352,9 @@
 
     },
     "Vollständig bis" : {
+
+    },
+    "Vollständigkeitskarte" : {
 
     },
     "Volumen" : {

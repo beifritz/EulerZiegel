@@ -31,7 +31,7 @@ struct FilterStatisticsChart: View {
                         Text(cubes, format: .number.precision(.significantDigits(1...4)).notation(.compactName))
                             .monospacedDigit()
                             .gridColumnAlignment(.trailing)
-                        Text(1, format: .percent)
+                        Text(1.0, format: .percent)
                             .monospacedDigit()
                             .gridColumnAlignment(.trailing)
                     }
