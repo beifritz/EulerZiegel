@@ -9,11 +9,11 @@ import Foundation
 /// je einer Kante pro Datei lassen sich z. B. mit `paste` zu diesem Format verbinden.
 enum BrickList {
     /// Fehler beim Lesen einer Liste.
-    struct ParseError: Error, Equatable, CustomStringConvertible {
+    struct ParseError: LocalizedError, Equatable {
         let line: Int
         let text: String
 
-        var description: String { String(localized: "Zeile \(line): „\(text)“ ist kein Euler-Ziegel") }
+        var errorDescription: String? { String(localized: "Zeile \(line): „\(text)“ ist kein Euler-Ziegel") }
     }
 
     /// Liest eine Liste.
@@ -34,6 +34,36 @@ enum BrickList {
             if brick.isPrimitive { bricks.insert(brick) } else { nonPrimitive += 1 }
         }
         return (bricks.sorted(), nonPrimitive)
+    }
+
+    /// Kopfangaben einer Liste aus Kommentarzeilen der Form `# Schlüssel: Wert`.
+    /// - Parameter text: Inhalt der Datei.
+    /// - Returns: Wert je Schlüssel; bei Wiederholung gilt der letzte.
+    static func header(_ text: String) -> [String: String] {
+        var values: [String: String] = [:]
+        for line in text.split(separator: "\n") where line.hasPrefix("#") {
+            let parts = line.dropFirst().split(separator: ":", maxSplits: 1)
+            guard parts.count == 2 else { continue }
+            values[parts[0].trimmingCharacters(in: .whitespaces)] = parts[1].trimmingCharacters(in: .whitespaces)
+        }
+        return values
+    }
+
+    /// Testreferenz im Listenformat mit Kopf: Bereich, Reihe, Stufe, Prüfsumme (Anzahl und Hash
+    /// hexadezimal) und Herkunft.
+    /// - Parameters:
+    ///   - reference: Ausschnitt aus `SQLiteStore.testReference`.
+    ///   - origin: Herkunft, z. B. Datum und Programmversion.
+    /// - Returns: Dateiinhalt.
+    static func format(_ reference: SQLiteStore.TestReference, origin: String) -> String {
+        format(reference.bricks, header: [
+            "EulerZiegel-Testreferenz",
+            "Bereich: \(reference.edges.lowerBound)-\(reference.edges.upperBound)",
+            "Reihe: \(reference.series)",
+            "Stufe: \(reference.state)",
+            "Prüfsumme: \(reference.checksum.count) \(String(reference.checksum.hash, radix: 16))",
+            "Erzeugt: \(origin)",
+        ])
     }
 
     /// Schreibt Ziegel im Listenformat, eine Zeile `a b c` je Ziegel.

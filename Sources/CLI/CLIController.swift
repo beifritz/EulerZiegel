@@ -205,6 +205,8 @@ private let usage = """
                             --external <id|Name> --list <Datei> --source <Text> [--as-of <Text>] (Reihe mit einer
                             veröffentlichten Ziegelliste abgleichen, eine Zeile „a b c“ je Ziegel; ohne --ranges bis zur
                             größten Kante der Liste; Stand ohne --as-of: Änderungsdatum der Datei)
+                            --export <id|Name> --list <Datei> (Testreferenz schreiben: Ziegel eines mindestens unabhängig
+                            bestätigten Bereichs mit Prüfsumme; ohne --ranges die ganze Reihe)
       Add-ons allgemein:    --add-ons on|off  \(AddOnCatalog.helpLine(AddOnCatalog.general))
       Add-ons des Suchwegs: \(AddOnCatalog.helpLine(AddOnCatalog.path))
       Ausgabe:              --all  --help  --version  --capabilities (Fähigkeiten je Suchweg)
@@ -520,6 +522,43 @@ private func compareExternal(_ options: CLIOptions, _ external: CLIOptions.Exter
     }
 }
 
+/// Schreibt eine Testreferenz (`--export`): die Ziegel einer Reihe in einem Bereich, in dem jede
+/// Kante mindestens unabhängig bestätigt ist, mit Kopf und Prüfsumme. Ohne `--ranges` gilt die
+/// Reihe von ihrer Untergrenze bis zur größten gesicherten Kante. Eine vorhandene Datei bleibt.
+private func exportTestReference(_ options: CLIOptions, series reference: String, to path: String) -> Int {
+    do {
+        let url = try StoreLocation.resolve(path: options.storePath)
+        let store = try SQLiteStore(url: url)
+        guard let series = try store.series(reference), let upper = series.upperEdge else {
+            writeError("Fehler: Reihe \(reference) nicht gefunden oder leer (--series listet die Reihen).\n")
+            return 2
+        }
+        var edges = series.lowerEdge...upper
+        if options.hasExplicitRange {
+            let ranges = options.profile.run.ranges
+            guard ranges.count == 1, let range = ranges.first else {
+                writeError("Fehler: --export erwartet genau einen Bereich in --ranges.\n")
+                return 2
+            }
+            edges = range.start...range.end
+        }
+        let destination = URL(fileURLWithPath: path)
+        guard !FileManager.default.fileExists(atPath: destination.path) else {
+            writeError("Fehler: \(path) existiert bereits.\n")
+            return 2
+        }
+        let testReference = try store.testReference(series: series, edges: edges)
+        let origin = "\(Date.now.formatted(.iso8601.year().month().day())) mit \(versionLine)"
+        try BrickList.format(testReference, origin: origin).write(to: destination, atomically: true, encoding: .utf8)
+        writeOutput("Testreferenz: \(path) | \(series.name) | \(edges.lowerBound)-\(edges.upperBound)"
+            + " | \(testReference.bricks.count.formatted(.number)) Ziegel | Stufe: \(testReference.state)\n")
+        return 0
+    } catch {
+        writeError("Fehler: \(error.localizedDescription)\n")
+        return 2
+    }
+}
+
 /// Listet die Lücken einer Reihe (`--gaps`): Kopfzeile mit Anzahl und offenen Kanten, dann die
 /// Bereiche im Format von `--ranges`, z. B. für `--continue <Reihe> --ranges …`.
 private func listGaps(_ options: CLIOptions, series reference: String) -> Int {
@@ -780,6 +819,7 @@ struct CLIController {
 
         if let reference = parsed.gapsSeries { return listGaps(parsed, series: reference) }
         if let external = parsed.external { return compareExternal(parsed, external) }
+        if let export = parsed.export { return exportTestReference(parsed, series: export.series, to: export.listPath) }
         if let target = parsed.stats { return listStats(parsed, target: target) }
         if let backupPath = parsed.backupPath { return backup(parsed, to: backupPath) }
         if parsed.listSeries { return listSeries(parsed) }

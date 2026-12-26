@@ -93,7 +93,7 @@ eulerziegel --help                # alle Optionen
 | `--name` | Profilname, unter dem der Lauf in der Datenbank steht (Spalte „Profilname“ in „Läufe“); ohne Angabe „Standard“ bzw. der Name aus `--profile`. Gilt auch für `--check` und `--continue`. |
 | `--all` | Alle Ziegel ausgeben statt der ersten und letzten drei. |
 | `--add-ons on\|off` und Einzelschalter | `--cancellation`, `--progress`, `--triplet-count`, `--filter-stats`, `--signposts`, `--side-pair-capacity <zahl>`. `--add-ons off` schaltet alle ab, die Einzelwerte bleiben erhalten. |
-| `--store`, `--continue`, `--check`, `--series`, `--gaps`, `--stats`, `--recheck`, `--backup`, `--external` | Datenbank, Suchlauf auf bestehender Reihe, Prüflauf und Nachprüfung, Lücken, Statistik, Sicherung, externer Abgleich, siehe [Ergebnisablage](#ergebnisablage). |
+| `--store`, `--continue`, `--check`, `--series`, `--gaps`, `--stats`, `--recheck`, `--backup`, `--external`, `--export` | Datenbank, Suchlauf auf bestehender Reihe, Prüflauf und Nachprüfung, Lücken, Statistik, Sicherung, externer Abgleich, Testreferenz, siehe [Ergebnisablage](#ergebnisablage). |
 | `--completion zsh` | Gibt die zsh-Vervollständigung aus, siehe unten. |
 
 Die Suchwege sind im [Glossar](docs/Glossar.md) und in der
@@ -450,6 +450,12 @@ abgedeckte Kanten und Ziegel mit `c` ab der Untergrenze der Reihe; das Ergebnis 
 `external_checks` mit Quelle und Stand (ohne `--as-of` das Änderungsdatum der Datei). Je Quelle
 zählt der jüngste Abgleich; übereinstimmende Kanten tragen das Siegel „extern“. Ausgabe je Stück
 mit fehlenden und überzähligen Ziegeln, Exit-Code 1 bei Abweichung.
+
+**Testreferenz** (`--export <id|Name> --list <Datei> [--ranges <von>-<bis>]`): Schreibt die Ziegel
+eines Bereichs im Listenformat mit Kopf (Bereich, Reihe, schwächste Stufe, Prüfsumme, Herkunft),
+wenn jede Kante darin mindestens unabhängig bestätigt ist; sonst nennt die CLI das erste zu
+schwach gesicherte Stück. Ohne `--ranges` gilt die ganze Reihe, eine vorhandene Datei bleibt
+unverändert. Die Testsuite liest `Tests/UnitTests/Testreferenz/Euklid-bis-10-Mio.txt`.
 
 Schema (Version 9 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
 Spaltennamen und Typen auch für MariaDB gewählt, Fremdschlüssel aktiv). Dateien der

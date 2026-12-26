@@ -729,6 +729,54 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         return (checks, uncovered)
     }
 
+    // MARK: Testreferenz
+
+    /// Gesicherter Ausschnitt einer Reihe für die Testreferenz.
+    struct TestReference: Equatable, Sendable {
+        /// Name der Reihe (Suchvertrag).
+        let series: String
+        let edges: ClosedRange<Edge>
+        /// Schwächste Siegelstufe im Ausschnitt; mindestens `.independent`.
+        let state: CoverageState
+        let bricks: [Brick]
+        let checksum: BrickChecksum
+    }
+
+    /// Liest einen Ausschnitt einer Reihe als Testreferenz, wenn jede Kante darin mindestens
+    /// unabhängig bestätigt ist (Siegelstufe 3) und keine Abweichung trägt.
+    /// - Parameters:
+    ///   - series: Reihe aus `series()`.
+    ///   - edges: Bereich größter Kanten.
+    /// - Returns: Ziegel, Prüfsumme und schwächste Stufe des Ausschnitts.
+    /// - Throws: `TestReferenceError` mit dem ersten zu schwach gesicherten Stück.
+    func testReference(series: Series, edges: ClosedRange<Edge>) throws -> TestReference {
+        let accepted: Set<CoverageState> = [.independent, .reference, .external]
+        var weakest = CoverageState.external
+        var next = edges.lowerBound
+        for segment in try coverageMap(series: series) where segment.edges.overlaps(edges) {
+            let piece = max(segment.edges.lowerBound, edges.lowerBound)...min(segment.edges.upperBound, edges.upperBound)
+            guard piece.lowerBound == next, accepted.contains(segment.state) else {
+                let weak = piece.lowerBound == next ? piece : next...(piece.lowerBound - 1)
+                throw TestReferenceError(message: String(localized:
+                    "Kanten \(weak.lowerBound)–\(weak.upperBound) sind nicht unabhängig bestätigt (\(String(describing: piece.lowerBound == next ? segment.state : .gap)))"))
+            }
+            if segment.state.rawValue < weakest.rawValue { weakest = segment.state }
+            next = piece.upperBound + 1
+        }
+        guard next > edges.upperBound else {
+            throw TestReferenceError(message: String(localized: "Kanten \(next)–\(edges.upperBound) sind nicht abgedeckt"))
+        }
+        let bricks = try brickRows("SELECT a, b, c FROM findings WHERE series_id = ? AND a BETWEEN ? AND ? ORDER BY a, b, c",
+                                   [.int(series.id), .int(edges.lowerBound), .int(edges.upperBound)])
+        return TestReference(series: series.name, edges: edges, state: weakest, bricks: bricks, checksum: BrickChecksum(bricks))
+    }
+
+    /// Ausschnitt nicht als Testreferenz geeignet, mit dem ersten zu schwach gesicherten Stück.
+    struct TestReferenceError: LocalizedError {
+        let message: String
+        var errorDescription: String? { message }
+    }
+
     // MARK: Prüfsummen
 
     /// Prüfsumme aus den Spalten `brick_count` und `brick_hash` ab `column`.
