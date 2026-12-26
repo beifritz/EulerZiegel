@@ -71,10 +71,14 @@ struct CoreActivityView: View {
                     } else {
                         Text("noch nicht gesichert")
                     }
-                    if saving.openEdges > 0 {
-                        Text(verbatim: "·").foregroundStyle(.secondary)
-                        Text("offen \(saving.openEdges.formatted(.number)) Kanten")
-                    }
+                    // Immer sichtbar und mit fester Breite: Der Wert pendelt zwischen
+                    // Übernahme und Sicherung oft zwischen 0 und N; Ausblenden bei 0
+                    // ließe die Zeile flackern.
+                    Text(verbatim: "·").foregroundStyle(.secondary)
+                    Text("offen \(saving.openEdges.formatted(.number)) Kanten")
+                        .monospacedDigit()
+                        .reserving(Text("offen \(888_888_888.formatted(.number)) Kanten").monospacedDigit(),
+                                   alignment: .leading)
                 }
                 Spacer()
                 if let analysis { tachometer(analysis) }
