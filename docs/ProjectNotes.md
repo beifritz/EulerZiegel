@@ -100,7 +100,9 @@ Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
   mit einer lesbaren Instruments-Spur gegenprüfen. Die M5-Aufnahme lieferte
   keine Task-Zustände; der Log-Zugriff fehlte damals und ist inzwischen eingerichtet. [CA]
 - **Core:** Prüfen, ob sich das schnellere [Laufzeitniveau von Euklid SidePairs](Experimente/EuclidSidePairsLaufzeitniveaus/README.md)
-  über die Registerbelegung der Skalierschleife reproduzieren lässt.
+  über die Registerbelegung der Skalierschleife reproduzieren lässt. Neu (26.12.2026): Im
+  Xcode-Build springen die vier XCTest-Messungen von Euklid SidePairs je Iteration zwischen
+  0,09 und 0,15 s (Streuung 15–18 %), im Build von `xcodebuild` liegen sie bei 0,153 s mit 1,6 %.
 - **Storage:** Ablage primitiver Tripel und Ableitung skalierter Ziegel untersuchen.
   `bricks` bleibt primitiven Ziegeln vorbehalten.
 - **Mathematik:** Andere äußere Ordnungsachse [VI]: Suchweg nach `misc/Archiv/docs/InternetSuche/IntBrick64.c`
