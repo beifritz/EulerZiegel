@@ -1,11 +1,70 @@
 import Foundation
 import Observation
+import Synchronization
 import EulerZiegelCore
 
 /// Abweichender Prüfbereich für die Ergebnistabelle.
 struct CheckRow: Identifiable, Equatable, Sendable {
     let check: EulerCore.Check
     var id: Edge { check.edges.lowerBound }
+}
+
+/// Threadsicherer Eingang eines Prüflaufs, wie `ScanInbox` beim Scan.
+///
+/// Der Core zählt ein Teilstück erst nach der Lieferung als erledigt. Lieferte jeder Batch und
+/// jedes Prüfergebnis direkt auf den MainActor, stauten sich bei vielen kurzen Teilstücken die
+/// Lieferungen, während der Haupt-Thread zeichnet; eine Pause wartete dann auf diesen Rückstau.
+/// Der Eingang nimmt sofort an, `CheckViewModel.drainInbox` übernimmt gebündelt.
+final class CheckInbox: Sendable {
+    /// Gesammelte, noch nicht übernommene Lieferungen.
+    struct Contents {
+        /// Untergrenzen der Prüfpakete, aus denen Batches eingetroffen sind.
+        var started: [Edge] = []
+        var bricks = 0
+        var triplets: Int?
+        var statistics: EulerCore.FilterStatistics?
+        /// Kantenkombinationen der Bereiche mit Filterstatistik.
+        var combinations = 0.0
+        /// Prüfergebnisse in Eingangsreihenfolge.
+        var checks: [EulerCore.Check] = []
+    }
+
+    private let contents = Mutex(Contents())
+    private let configuration: EulerCore.Configuration
+
+    /// - Parameter configuration: Konfiguration des Prüfers; bestimmt Pakete und Untergrenze.
+    init(configuration: EulerCore.Configuration) {
+        self.configuration = configuration
+    }
+
+    /// Nimmt einen berechneten Batch an.
+    func deliver(_ batch: EulerCore.Batch) {
+        let package = configuration.package(containing: batch.edges.lowerBound)
+        let combinations = batch.filterStatistics == nil ? 0
+            : FilterStatisticsText.combinations(in: batch.edges, minimum: configuration.edges.lowerBound)
+        contents.withLock { contents in
+            if let package { contents.started.append(package.lowerBound) }
+            contents.bricks += batch.bricks.count
+            if let count = batch.tripletCount { contents.triplets = (contents.triplets ?? 0) + count }
+            if let statistics = batch.filterStatistics {
+                contents.statistics = (contents.statistics ?? .init()) + statistics
+                contents.combinations += combinations
+            }
+        }
+    }
+
+    /// Nimmt ein Prüfergebnis an.
+    func deliver(_ check: EulerCore.Check) {
+        contents.withLock { $0.checks.append(check) }
+    }
+
+    /// Gibt alles Gesammelte ab und leert den Eingang.
+    func take() -> Contents {
+        contents.withLock { contents in
+            defer { contents = Contents() }
+            return contents
+        }
+    }
 }
 
 /// Zustand und Ablauf eines Prüflaufs aus der Ansicht „Reihen“ (wie `--check`).
@@ -102,6 +161,11 @@ final class CheckViewModel {
         prepare(series: series, storage: storage)
         return true
     }
+
+    /// Eingang des laufenden Prüflaufs; `drainInbox` übernimmt ihn in die Anzeige.
+    @ObservationIgnored private var inbox: CheckInbox?
+    /// Takt der gebündelten Übernahme während des Laufs.
+    @ObservationIgnored private var timer: Timer?
 
     /// Angefangene Prüfpakete zählen auch zwischen zwei Teillieferungen als aktiv.
     private var pending: Set<Edge> = []
@@ -288,20 +352,29 @@ final class CheckViewModel {
         phaseProgress = nil
         lastSnapshot = nil
         runSettings = RunSettings(configuration: configuration, addOns: profile.addOns)
-        let control = EulerCore.RunControl()
+        let inbox = CheckInbox(configuration: configuration)
+        self.inbox = inbox
+        let control = EulerCore.RunControl { [weak self] in
+            await self?.drainInbox()
+        }
         self.control = control
         let started = ContinuousClock.now
         startedAt = started
+        timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.drainInbox() }
+        }
         task = Task { [weak self] in
             // Der Core rechnet mit der gewählten Priorität; dieser Task bereitet nur vor und legt ab.
             let worker = Task.detached(priority: configuration.priority.taskPriority) { [weak self] in
                 let addOns = profile.coreAddOns(progress: progress, forceCancellation: true)
-                try await plan.run(profileName: profile.name, addOns: addOns, control: control, onBatch: { [weak self] batch in
-                    await self?.accept(batch)
+                // Ohne Wechsel auf den MainActor: Der Core zählt das Teilstück sofort als geliefert.
+                try await plan.run(profileName: profile.name, addOns: addOns, control: control, onBatch: { batch in
+                    inbox.deliver(batch)
                 }, saved: { [weak self] ranges in
                     Task { @MainActor [weak self] in self?.saveStatus?.saved(ranges) }
                 }) { check in
-                    await self?.accept(check)
+                    inbox.deliver(check)
                 }
             }
             // Das Zeitbudget endet wie Stop; bestätigte Pausen zählen nicht.
@@ -333,32 +406,39 @@ final class CheckViewModel {
         task?.cancel()
     }
 
-    private func accept(_ batch: EulerCore.Batch) {
-        if let package = plan?.configuration?.package(containing: batch.edges.lowerBound) {
-            pending.insert(package.lowerBound)
-        }
-        brickCount += batch.bricks.count
-        if let count = batch.tripletCount { tripletCount = (tripletCount ?? 0) + count }
-        if let statistics = batch.filterStatistics {
+    /// Übernimmt die gesammelten Lieferungen gebündelt: zuerst die Batches, dann die Prüfergebnisse,
+    /// damit ein im selben Zug fertiges Paket nicht als aktiv stehen bleibt.
+    private func drainInbox() {
+        guard let inbox else { return }
+        let contents = inbox.take()
+        pending.formUnion(contents.started)
+        brickCount += contents.bricks
+        if let count = contents.triplets { tripletCount = (tripletCount ?? 0) + count }
+        if let statistics = contents.statistics {
             filterStatistics = (filterStatistics ?? EulerCore.FilterStatistics()) + statistics
-            let minimum = plan?.configuration?.edges.lowerBound ?? 1
-            searchedCombinations = (searchedCombinations ?? 0) + FilterStatisticsText.combinations(in: batch.edges, minimum: minimum)
+            searchedCombinations = (searchedCombinations ?? 0) + contents.combinations
         }
-    }
-
-    private func accept(_ check: EulerCore.Check) {
-        pending.remove(check.edges.lowerBound)
-        checkedCount += 1
-        saveStatus?.computed(check.edges.count)
-        if check.isMatch {
-            matchedCount += 1
-        } else {
-            mismatches.append(CheckRow(check: check))
+        guard !contents.checks.isEmpty else { return }
+        var computed = 0
+        for check in contents.checks {
+            pending.remove(check.edges.lowerBound)
+            computed += check.edges.count
+            if check.isMatch {
+                matchedCount += 1
+            } else {
+                mismatches.append(CheckRow(check: check))
+            }
         }
+        checkedCount += contents.checks.count
+        saveStatus?.computed(computed)
     }
 
     private func finish(failure: (any Error)?, budgetReached: Bool, elapsed: Duration,
                         series: SQLiteStore.Series, storage: StoreViewModel) async {
+        timer?.invalidate()
+        timer = nil
+        drainInbox()
+        inbox = nil
         self.elapsed = elapsed
         control = nil
         phaseProgress = progress?.snapshot()

@@ -641,3 +641,30 @@ struct ScanInboxTests {
         #expect(inbox.take().batches == 0)
     }
 }
+
+@Suite("Lieferungseingang der Prüfung")
+struct CheckInboxTests {
+    @Test("Eingang sammelt Batches und Prüfergebnisse ohne MainActor und gibt sie einmal ab")
+    func bundles() async throws {
+        let configuration = try EulerCore.Configuration(from: 1, to: 400, algorithm: .gaussian, workers: 2, rangeSize: 100)
+        let inbox = CheckInbox(configuration: configuration)
+        let brick = try #require(Brick(a: 240, b: 117, c: 44))
+        let statistics = { var counts = EulerCore.FilterStatistics(); counts.hits = 1; return counts }()
+        // Teilstücke zweier Pakete, parallel wie aus dem Core.
+        await withTaskGroup(of: Void.self) { group in
+            for range in [201...250, 251...300, 301...400] {
+                group.addTask {
+                    inbox.deliver(EulerCore.Batch(edges: range, bricks: range.contains(240) ? [brick] : [], tripletCount: 2,
+                                                  filterStatistics: statistics, contract: configuration.contract, elapsed: .zero))
+                }
+            }
+            group.addTask { inbox.deliver(EulerCore.Check(edges: 201...300, stored: [], found: [brick])) }
+        }
+        let contents = inbox.take()
+        #expect(Set(contents.started) == [201, 301] && contents.started.count == 3)
+        #expect(contents.bricks == 1 && contents.triplets == 6 && contents.statistics?.hits == 3)
+        #expect(contents.combinations == FilterStatisticsText.combinations(in: 201...400, minimum: 1))
+        #expect(contents.checks.count == 1 && contents.checks.first?.isMatch == false)
+        #expect(inbox.take().checks.isEmpty && inbox.take().started.isEmpty)
+    }
+}
