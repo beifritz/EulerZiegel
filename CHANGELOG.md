@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] GUI: „Dimensionen“ ist ein eigener Bereich der Scan-Ansicht zwischen Core und Ziegelliste (`ScanPane.dimensions`, Symbol Lineal), statt einer aufklappbaren Gruppe im Core-Bereich; „Dimensionen“ beschreibt die Funde, nicht den Lauf. Nur im Scan: `ScanPane.panes(checking:)` liefert die Bereiche je Modus für Ansicht, Seitenleiste und Höhenaufteilung (`ScanPaneLayout` rechnet mit der Zahl der angezeigten Bereiche). Entscheidung [VI]: Lage näher am Laufgeschehen, Umbau vor M17 Schritt 4 eingeschoben.
+
 - [VI] M17 Schritt 3 abgeschlossen: Formvergleich der Zählkurve. Gestrichelt liegen c · X^α mit angepasstem c und α und c · √X über den gezählten Punkten, angepasst nach kleinsten Quadraten von ln N gegen ln X (`SQLiteStore.CountSeries.powerFit(exponent:)`); die Legende nennt die Werte, z. B. 0,037 · X^0,68 für die Beispieldaten bis 20.000. Entscheidung [VI]: Formvergleich heißt Kurvenform gegen Referenzkurven.
 
 - [VI] M17 Schritt 3 (Teil): „Statistik“ zeigt die Zählreihe zusätzlich als Zählkurve N(X), doppelt logarithmisch (Swift Charts, Stützstellen ohne Fund entfallen), und je Stützstelle den lokalen Exponenten α = ln(N₂/N₁) / ln(X₂/X₁) (`SQLiteStore.CountSeries.localExponents`), ausdrücklich als Beobachtung gekennzeichnet. Formvergleiche noch offen. Glossar: „Lokaler Exponent“ [CA].

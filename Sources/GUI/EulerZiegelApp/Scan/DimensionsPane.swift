@@ -2,7 +2,20 @@ import Charts
 import SwiftUI
 import EulerZiegelCore
 
-/// Sektion „Dimensionen“: Größe eines Fundes und aller Funde des Scans bei 1 mm je Kanteneinheit.
+/// Bereich „Dimensionen“ der Scan-Ansicht: scrollbar, mit dem Stand des Scans.
+struct DimensionsScanPane: View {
+    let viewModel: ScanViewModel
+
+    var body: some View {
+        ScrollView {
+            DimensionsPane(summary: viewModel.dimensions, selected: viewModel.selectedBrick,
+                           span: viewModel.profile.run.span)
+                .padding(10)
+        }
+    }
+}
+
+/// Inhalt von „Dimensionen“: Größe eines Fundes und aller Funde des Scans bei 1 mm je Kanteneinheit.
 ///
 /// Zeigt den Ist-Stand, den `ScanViewModel` alle 0,5 s übernimmt. Der Einzelziegel folgt der Auswahl in der Tabelle,
 /// sonst dem bisher größten Fund. Die Größenleiter ist immer sichtbar und zeigt schon vor dem

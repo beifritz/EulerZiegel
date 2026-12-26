@@ -324,7 +324,7 @@
     "an" : {
 
     },
-    "Anzahl primitiver Ziegel mit größter Kante a ≤ X, wie eulerziegel --stats." : {
+    "Anzahl primitiver Ziegel mit größter Kante a ≤ X, wie eulerziegel --stats. α ist die Steigung der Kurve im doppelt logarithmischen Maßstab zur vorigen Stützstelle: Wüchse N(X) wie c · X^α, bliebe α gleich. Beobachtung an den Daten, kein Beweis." : {
 
     },
     "Anzahl: %lld" : {
@@ -659,6 +659,9 @@
     "Größte Kante (a)" : {
 
     },
+    "Größte Kante X" : {
+
+    },
     "Größter Fund" : {
 
     },
@@ -773,6 +776,9 @@
     "Kubikkilometer" : {
 
     },
+    "Kurve" : {
+
+    },
     "Lauf" : {
 
     },
@@ -841,6 +847,9 @@
 
     },
     "Mond" : {
+
+    },
+    "N(X) gezählt" : {
 
     },
     "Name, unter dem der Lauf in der Datenbank steht; gilt für Such- und Prüflauf" : {
@@ -1423,6 +1432,9 @@
     "Würfel im Bereich" : {
 
     },
+    "Zählkurve" : {
+
+    },
     "Zählreihe" : {
 
     },
@@ -1459,6 +1471,9 @@
       }
     },
     "Ziegel außerhalb ihres Bereichs" : {
+
+    },
+    "Ziegel N(X)" : {
 
     },
     "Ziegel werden geladen …" : {

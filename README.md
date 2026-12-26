@@ -172,7 +172,7 @@ optimiert. Sie beginnt mit Gauß direkt, dem Bereich `1...1000` und ohne geöffn
 Datenbank. Wie Fortschritt, Abstimmung und Laufzeitanalyse rechnen, steht in
 [Fortschritt](docs/Fortschritt.md).
 
-**Fenster.** Die Seitenleiste hat drei Abschnitte: „Scan“ (Profil, Core, Ziegelliste),
+**Fenster.** Die Seitenleiste hat drei Abschnitte: „Scan“ (Profil, Core, Dimensionen, Ziegelliste),
 „Prüfung“ (Bestand und Prüfung, Core, Abweichungen) und „Datenbank“ (Reihen, Läufe,
 Ziegel, Statistik). Ein Klick auf einen Bereich von Scan oder Prüfung zeigt nur diesen,
 ⌘-Klick nimmt weitere hinzu; die gewählten Bereiche teilen sich die Höhe. Die Kopfzeilen
@@ -237,7 +237,7 @@ bis 2.000 sind 3,35 Mio. Kandidaten etwa 0,25 % der 1,33 Mrd. Würfel.
 gerechnete Auswahl, Worker, Paketgröße, Pakete, Priorität und Add-ons. Die
 Ziegelliste ist über die Spaltenköpfe sortierbar und zeigt ab 1.000 Ziegeln Seiten.
 Ein gewählter Ziegel zeigt rechts Kantenverhältnisse, Volumen und genäherte Diagonalen.
-„Dimensionen“ unter dem Cockpit macht die Funde des Scans bei 1 mm je Kanteneinheit
+Der Bereich „Dimensionen“ zwischen Core und Ziegelliste (nur im Scan) macht die Funde des Scans bei 1 mm je Kanteneinheit
 greifbar und zeigt den Ist-Stand alle 0,5 s. „Größter Fund“ zeigt den gewählten Ziegel oder sonst den bisher größten
 Fund mit Kantenlängen, Schrägbild, Volumen und einem Vergleich („entspricht etwa
 0,86 × Mauerziegel“). Die Sammlung nennt Anzahl und Gesamtvolumen aller Funde dieses Scans
@@ -495,7 +495,7 @@ Sources/
 │   └── Math/    Gemeinsame Zahlentheorie: LegPair, Side, MathHelpers, SegmentedFactorSieve
 ├── CLI/        Kommandozeilenbedienung
 ├── GUI/EulerZiegelApp/  SwiftUI-Oberfläche und Ansichtsmodelle
-│   ├── Scan/    Suchlauf: ScanView, je Bereich eine Ansicht (Profil, Core, Ziegelliste), Laufsteuerung, Profileditor und ScanViewModel
+│   ├── Scan/    Suchlauf: ScanView, je Bereich eine Ansicht (Profil, Core, Dimensionen, Ziegelliste), Laufsteuerung, Profileditor und ScanViewModel
 │   ├── Check/   Bestandsprüfung: Formular, Ergebnistabelle und CheckViewModel
 │   ├── Store/   Ablage: Reihen, Läufe, Ziegel, Statistik und Vorschau-Ablage
 │   └── Shared/  Gemeinsame Ansichten, Laufeinstellungen und Kantenbereich
