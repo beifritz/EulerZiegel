@@ -369,7 +369,7 @@ final class CheckViewModel {
         self.inbox = inbox
         let control = EulerCore.RunControl { [weak self] in
             await self?.drainInbox()
-            await self?.publishStatistics()
+            await self?.publishCollected()
         }
         self.control = control
         let started = ContinuousClock.now
@@ -382,7 +382,7 @@ final class CheckViewModel {
                 self.drainInbox()
                 // Die Filterstatistik folgt dem ruhigeren Takt der Laufanzeige (`DisplayCadence`).
                 if lastPublished.duration(to: .now) >= DisplayCadence.activity {
-                    self.publishStatistics()
+                    self.publishCollected()
                     lastPublished = .now
                 }
             }
@@ -434,7 +434,7 @@ final class CheckViewModel {
     }
 
     /// Veröffentlicht Filterstatistik und Sicherungsstand im Takt der Laufanzeige, aber nur bei einer Änderung.
-    private func publishStatistics() {
+    private func publishCollected() {
         if collectedSaveStatus != saveStatus { saveStatus = collectedSaveStatus }
         if collectedStatistics != filterStatistics { filterStatistics = collectedStatistics }
         if collectedCombinations != searchedCombinations { searchedCombinations = collectedCombinations }
@@ -472,7 +472,7 @@ final class CheckViewModel {
         timer?.invalidate()
         timer = nil
         drainInbox()
-        publishStatistics()
+        publishCollected()
         inbox = nil
         self.elapsed = elapsed
         control = nil
