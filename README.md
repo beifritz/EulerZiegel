@@ -385,7 +385,10 @@ fort; ein anderer Suchweg, andere Optionen oder eine andere Untergrenze bilden e
 neue Reihe. Je Lauf stehen Kennung, Art (`search`/`check`), Profilname, Suchvertrag
 (mit Core-Version), Git-Stand des Builds, Start, Dauer und Status (`running`,
 `finished`, `cancelled`, `failed`) sowie Ausführungsparameter und Rechner in der
-Datenbank; jeder Bereich verweist auf seinen Lauf und trägt seine Rechenzeit. Nach einem
+Datenbank; jeder Bereich verweist auf seinen Lauf und trägt seine Rechenzeit und eine
+Prüfsumme seiner Funde (Anzahl und ein von der Reihenfolge unabhängiger Hash, ab Schemaversion 8).
+Passt die Prüfsumme nicht mehr zu den Funden, etwa nach Bearbeitung in einem
+Datenbankbetrachter, melden `--series` und „Reihen“ die betroffenen Bereiche. Nach einem
 gespeicherten Lauf gibt die CLI Rechner und Rechenzeit der Bereiche (Anzahl, Summe,
 längster) aus. Nach einem Abbruch (Ctrl-C) bleiben gelieferte Bereiche gültig, der nächste
 Aufruf ergänzt die Lücken. Ein laufender Lauf hält eine Sperrdatei im Ordner

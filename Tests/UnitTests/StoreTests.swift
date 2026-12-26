@@ -433,7 +433,8 @@ struct StoreSQLiteTests {
         let columns = ["workers", "range_size", "selection", "add_ons", "build", "host_model", "host_cores", "os_version",
                        "priority"]
         try manipulate(url, (columns.map { "ALTER TABLE runs DROP COLUMN \($0);" }
-                             + ["ALTER TABLE ranges DROP COLUMN seconds;", "ALTER TABLE checks DROP COLUMN seconds;",
+                             + ["ALTER TABLE ranges DROP COLUMN seconds;", "ALTER TABLE ranges DROP COLUMN brick_count;",
+                                "ALTER TABLE ranges DROP COLUMN brick_hash;", "ALTER TABLE checks DROP COLUMN seconds;",
                                 "PRAGMA user_version = 3;"]).joined(separator: "\n"))
         let store = try SQLiteStore(url: url)
         #expect(try storedInt(url, "PRAGMA user_version") == Int(SQLiteStore.schemaVersion))
@@ -478,7 +479,7 @@ struct StoreSQLiteTests {
             let new = try EulerCore.Configuration(from: 1, to: 600, algorithm: .bruteForce, mode: .direct, rangeSize: 100,
                                                   selection: [201...600])
             try await StoredSearch(url: url, configuration: new).run(profileName: "neu", addOns: .init()) { _ in }
-            try manipulate(url, "PRAGMA user_version = 6")
+            try manipulate(url, "ALTER TABLE ranges DROP COLUMN brick_count;\nALTER TABLE ranges DROP COLUMN brick_hash;\nPRAGMA user_version = 6")
             return full
         }
 
@@ -512,13 +513,57 @@ struct StoreSQLiteTests {
         #expect(try storedInt(broken, "PRAGMA user_version") == 6)
     }
 
+    @Test("Prüfsumme je Bereich: addierbar, beim Vereinigen fortgeschrieben, Verlust erkannt")
+    func rangeChecksum() async throws {
+        let bricks = try [Brick(a: 240, b: 117, c: 44), Brick(a: 275, b: 252, c: 240), Brick(a: 693, b: 480, c: 140)]
+            .map { try #require($0) }
+        #expect(BrickChecksum(bricks) == BrickChecksum(bricks.reversed()))
+        #expect(BrickChecksum(bricks.prefix(1)) + BrickChecksum(bricks.dropFirst()) == BrickChecksum(bricks))
+        #expect(BrickChecksum(bricks).count == 3 && BrickChecksum(bricks.prefix(2)) != BrickChecksum(bricks.suffix(2)))
+
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let configuration = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 100)
+        try await StoredSearch(url: url, configuration: configuration).run(profileName: "Bestand", addOns: .init()) { _ in }
+        let store = try SQLiteStore(url: url)
+        let series = try #require(try store.series().first)
+        let stored = try store.bricks(series: configuration.contract.series)
+        // Zehn Pakete zu einem Bereich vereinigt; Anzahl und Hash der Pakete aufsummiert.
+        #expect(try storedInt(url, "SELECT COUNT(*) FROM ranges") == 1)
+        #expect(try storedInt(url, "SELECT brick_count FROM ranges") == stored.count)
+        #expect(try store.checksum(seriesID: series.id, edges: 1...1_000) == BrickChecksum(stored))
+        #expect(series.damagedRanges == 0)
+        try manipulate(url, "DELETE FROM findings WHERE a = 240")
+        #expect(try store.checksumMismatches(seriesID: series.id) == [1...1_000])
+        #expect(try store.series().first?.damagedRanges == 1)
+        try manipulate(url, "INSERT INTO findings SELECT id, 240, 117, 44 FROM series")
+        #expect(try store.series().first?.damagedRanges == 0)
+    }
+
+    @Test("Migration 7 → 8: Prüfsummen der Bereiche aus den Funden nachgerechnet")
+    func migratesVersion7() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let configuration = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 100,
+                                                        selection: [1...400, 601...1_000])
+        try await StoredSearch(url: url, configuration: configuration).run(profileName: "alt", addOns: .init()) { _ in }
+        try manipulate(url, "ALTER TABLE ranges DROP COLUMN brick_count;\nALTER TABLE ranges DROP COLUMN brick_hash;\nPRAGMA user_version = 7;")
+        let store = try SQLiteStore(url: url)
+        #expect(try storedInt(url, "PRAGMA user_version") == 8)
+        let series = try #require(try store.series().first)
+        #expect(series.damagedRanges == 0)
+        let bricks = try store.bricks(series: configuration.contract.series)
+        #expect(try storedInt(url, "SELECT SUM(brick_count) FROM ranges") == bricks.count)
+        #expect(try store.checksum(seriesID: series.id, edges: 1...1_000) == BrickChecksum(bricks))
+    }
+
     @Test("Migration 5 → 6: ältere Läufe ohne Priorität, neue Läufe mit Priorität")
     func migratesVersion5() async throws {
         let url = temporaryStoreURL()
         defer { removeStore(url) }
         let configuration = try EulerCore.Configuration(from: 1, to: 300, rangeSize: 100)
         try await StoredSearch(url: url, configuration: configuration).run(profileName: "alt", addOns: .init()) { _ in }
-        try manipulate(url, "ALTER TABLE runs DROP COLUMN priority;\nPRAGMA user_version = 5;")
+        try manipulate(url, "ALTER TABLE runs DROP COLUMN priority;\nALTER TABLE ranges DROP COLUMN brick_count;\nALTER TABLE ranges DROP COLUMN brick_hash;\nPRAGMA user_version = 5;")
         let store = try SQLiteStore(url: url)
         #expect(try storedInt(url, "PRAGMA user_version") == Int(SQLiteStore.schemaVersion))
         let old = try #require(try store.runs().first)

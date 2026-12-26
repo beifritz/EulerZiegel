@@ -453,7 +453,8 @@ private func listSeries(_ options: CLIOptions) -> Int {
                 + " | Ziegel: \(item.bricks.formatted(.number)) | Kanten nur selbst: \(item.selfCheckedEdges.formatted(.number))"
                 + " | unabhängig: \(item.independentEdges.formatted(.number))"
                 + " | Referenz: \(item.referenceEdges.formatted(.number))"
-                + " | abweichend: \(item.mismatchedEdges.formatted(.number))\n")
+                + " | abweichend: \(item.mismatchedEdges.formatted(.number))"
+                + (item.damagedRanges > 0 ? " | Prüfsumme falsch: \(item.damagedRanges.formatted(.number)) Bereiche" : "") + "\n")
         }
         return 0
     } catch {

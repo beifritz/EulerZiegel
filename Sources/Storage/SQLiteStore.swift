@@ -29,7 +29,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     /// Kennung im Dateikopf (`PRAGMA application_id`), ASCII „EZbr“.
     static let applicationID: Int32 = 0x455A_6272
     /// Aktuelle Schemaversion (`PRAGMA user_version`).
-    static let schemaVersion: Int32 = 7
+    static let schemaVersion: Int32 = 8
 
     /// Migrationen je Ausgangsversion; Eintrag `n` hebt Version `n` auf `n + 1`.
     /// Versionen 1 und 2 (eine Datei je Reihe) werden nicht migriert, sondern neu gerechnet.
@@ -83,6 +83,11 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         5: ["ALTER TABLE runs ADD COLUMN priority VARCHAR(16)"],
         // Reihen ohne Achse `lowerBound`: Datenschritt `mergeSeriesWithoutLowerBound()`.
         6: [],
+        // Prüfsumme je Bereich; Datenschritt `computeChecksums()` rechnet sie aus den Funden nach.
+        7: [
+            "ALTER TABLE ranges ADD COLUMN brick_count INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE ranges ADD COLUMN brick_hash INTEGER NOT NULL DEFAULT 0",
+        ],
     ]
     /// Spalten der Ausführungsparameter und des Rechners in `runs` (ab Schemaversion 4).
     private static let runColumns = [
@@ -120,6 +125,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         /// Kleinste und größte Zahl der Prüfungen über einer geprüften Kante.
         let leastChecks: Int
         let mostChecks: Int
+        /// Bereiche, deren gespeicherte Prüfsumme nicht zu ihren Funden passt (`checksumMismatches`).
+        let damagedRanges: Int
         var checkedEdges: Int { selfCheckedEdges + independentEdges + referenceEdges }
         /// Kanten in den Lücken bis zur größten Kante.
         var openEdges: Int { upperEdge.map { $0 - lowerEdge + 1 - edges } ?? 0 }
@@ -273,6 +280,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             try transaction {
                 for statement in statements { try execute(statement) }
                 if from == 6 { try mergeSeriesWithoutLowerBound() }
+                if from == 7 { try computeChecksums() }
                 try execute("PRAGMA user_version = \(from + 1)")
             }
         }
@@ -384,6 +392,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             end_edge BIGINT NOT NULL CHECK (end_edge >= start_edge),
             run_id CHAR(36) NOT NULL REFERENCES runs(id),
             seconds DOUBLE,
+            brick_count INTEGER NOT NULL DEFAULT 0,
+            brick_hash INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY (series_id, start_edge)
         )
         """,
@@ -573,7 +583,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                 SELECT COUNT(*) FROM ranges WHERE series_id = ? AND start_edge <= ? AND end_edge >= ?
                 """, [.int(series), .int(edges.upperBound), .int(edges.lowerBound)]) ?? 0
             guard overlapping == 0 else { throw EulerCore.StoreError.overlappingRange(edges) }
-            try insertJoined(edges, seconds: seconds, series: series, run: run)
+            try insertJoined(edges, seconds: seconds, checksum: BrickChecksum(bricks), series: series, run: run)
             for brick in bricks {
                 guard let valid = Brick(a: brick.a, b: brick.b, c: brick.c), valid.isPrimitive,
                       edges.contains(brick.a) else {
@@ -588,33 +598,107 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
 
     /// Legt einen Bereich ab und vereinigt ihn mit direkt angrenzenden Bereichen desselben Laufs.
     ///
-    /// Die Grenzen hängen so nicht von der Paketgröße ab; die Rechenzeiten werden addiert.
+    /// Die Grenzen hängen so nicht von der Paketgröße ab; Rechenzeiten und Prüfsummen werden addiert.
     /// Muss innerhalb einer Transaktion laufen.
     /// - Parameters:
     ///   - edges: Neuer, überlappungsfreier Bereich.
     ///   - seconds: Rechenzeit des neuen Bereichs.
+    ///   - checksum: Prüfsumme der Funde des neuen Bereichs.
     ///   - series: Kennung der Reihe.
     ///   - run: Laufkennung.
-    private func insertJoined(_ edges: ClosedRange<Edge>, seconds: Double, series: Int, run: UUID) throws {
+    private func insertJoined(_ edges: ClosedRange<Edge>, seconds: Double, checksum: BrickChecksum, series: Int, run: UUID) throws {
         let id = Value.text(run.uuidString)
         var end = edges.upperBound
         var total = seconds
+        var sum = checksum
         if let next = try query("""
-            SELECT end_edge, COALESCE(seconds, 0) FROM ranges WHERE series_id = ? AND run_id = ? AND start_edge = ?
-            """, [.int(series), id, .int(edges.upperBound + 1)], { ($0.int(0), $0.double(1)) }).first {
+            SELECT end_edge, COALESCE(seconds, 0), brick_count, brick_hash FROM ranges
+            WHERE series_id = ? AND run_id = ? AND start_edge = ?
+            """, [.int(series), id, .int(edges.upperBound + 1)], { ($0.int(0), $0.double(1), Self.checksum($0, 2)) }).first {
             try execute("DELETE FROM ranges WHERE series_id = ? AND start_edge = ?", [.int(series), .int(edges.upperBound + 1)])
             end = next.0
             total += next.1
+            sum = sum + next.2
         }
-        if let previous = try scalar("""
-            SELECT start_edge FROM ranges WHERE series_id = ? AND run_id = ? AND end_edge = ?
-            """, [.int(series), id, .int(edges.lowerBound - 1)]) {
+        if let previous = try query("""
+            SELECT start_edge, brick_count, brick_hash FROM ranges WHERE series_id = ? AND run_id = ? AND end_edge = ?
+            """, [.int(series), id, .int(edges.lowerBound - 1)], { ($0.int(0), Self.checksum($0, 1)) }).first {
+            sum = sum + previous.1
             try execute("""
-                UPDATE ranges SET end_edge = ?, seconds = COALESCE(seconds, 0) + ? WHERE series_id = ? AND start_edge = ?
-                """, [.int(end), .real(total), .int(series), .int(previous)])
+                UPDATE ranges SET end_edge = ?, seconds = COALESCE(seconds, 0) + ?, brick_count = ?, brick_hash = ?
+                WHERE series_id = ? AND start_edge = ?
+                """, [.int(end), .real(total)] + Self.values(sum) + [.int(series), .int(previous.0)])
         } else {
-            try execute("INSERT INTO ranges (series_id, start_edge, end_edge, run_id, seconds) VALUES (?, ?, ?, ?, ?)",
-                        [.int(series), .int(edges.lowerBound), .int(end), id, .real(total)])
+            try execute("""
+                INSERT INTO ranges (series_id, start_edge, end_edge, run_id, seconds, brick_count, brick_hash)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """, [.int(series), .int(edges.lowerBound), .int(end), id, .real(total)] + Self.values(sum))
+        }
+    }
+
+    // MARK: Prüfsummen
+
+    /// Prüfsumme aus den Spalten `brick_count` und `brick_hash` ab `column`.
+    private static func checksum(_ row: Row, _ column: Int32) -> BrickChecksum {
+        BrickChecksum(count: row.int(column), hash: UInt64(bitPattern: Int64(row.int(column + 1))))
+    }
+
+    /// Spaltenwerte einer Prüfsumme; der Hash als vorzeichenbehaftetes Bitmuster.
+    private static func values(_ checksum: BrickChecksum) -> [Value] {
+        [.int(checksum.count), .int(Int(Int64(bitPattern: checksum.hash)))]
+    }
+
+    /// Prüfsummen der Funde je Bereich einer Reihe, aus `findings` berechnet.
+    /// - Parameter seriesID: Kennung der Reihe.
+    /// - Returns: Bereich, gespeicherte und aus den Funden berechnete Prüfsumme, aufsteigend.
+    private func rangeChecksums(seriesID: Int) throws
+        -> [(edges: ClosedRange<Edge>, stored: BrickChecksum, computed: BrickChecksum)] {
+        var result = try query("""
+            SELECT start_edge, end_edge, brick_count, brick_hash FROM ranges WHERE series_id = ? ORDER BY start_edge
+            """, [.int(seriesID)]) { (edges: $0.int(0)...$0.int(1), stored: Self.checksum($0, 2), computed: BrickChecksum()) }
+        var index = 0
+        // Funde aufsteigend nach a; jeder liegt in genau einem Bereich (`check()`).
+        _ = try query("SELECT a, b, c FROM findings WHERE series_id = ? ORDER BY a", [.int(seriesID)]) { row -> Void in
+            let a = row.int(0)
+            while index < result.count, result[index].edges.upperBound < a { index += 1 }
+            guard index < result.count, result[index].edges.contains(a) else { return }
+            result[index].computed.add(a: a, b: row.int(1), c: row.int(2))
+        }
+        return result
+    }
+
+    /// Bereiche einer Reihe, deren gespeicherte Prüfsumme nicht zu ihren Funden passt,
+    /// etwa nach Verlust oder Bearbeitung von Funden außerhalb der Anwendung.
+    /// - Parameter seriesID: Kennung der Reihe.
+    /// - Returns: Betroffene Bereiche, aufsteigend; leer bei intaktem Bestand.
+    /// - Throws: Lesefehler.
+    func checksumMismatches(seriesID: Int) throws -> [ClosedRange<Edge>] {
+        try rangeChecksums(seriesID: seriesID).filter { $0.stored != $0.computed }.map(\.edges)
+    }
+
+    /// Prüfsumme der Funde einer Reihe in einem Kantenbereich, z. B. für die Testreferenz.
+    /// - Parameters:
+    ///   - seriesID: Kennung der Reihe.
+    ///   - edges: Bereich größter Kanten.
+    /// - Returns: Prüfsumme aller Funde mit `a` in `edges`.
+    /// - Throws: Lesefehler.
+    func checksum(seriesID: Int, edges: ClosedRange<Edge>) throws -> BrickChecksum {
+        var sum = BrickChecksum()
+        _ = try query("SELECT a, b, c FROM findings WHERE series_id = ? AND a BETWEEN ? AND ?",
+                      [.int(seriesID), .int(edges.lowerBound), .int(edges.upperBound)]) { row -> Void in
+            sum.add(a: row.int(0), b: row.int(1), c: row.int(2))
+        }
+        return sum
+    }
+
+    /// Schemaversion 7 → 8: Prüfsummen aller Bereiche aus den vorhandenen Funden.
+    private func computeChecksums() throws {
+        let series = try query("SELECT id FROM series", []) { $0.int(0) }
+        for id in series {
+            for range in try rangeChecksums(seriesID: id) {
+                try execute("UPDATE ranges SET brick_count = ?, brick_hash = ? WHERE series_id = ? AND start_edge = ?",
+                            Self.values(range.computed) + [.int(id), .int(range.edges.lowerBound)])
+            }
         }
     }
 
@@ -715,7 +799,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                           lowerEdge: row.lowerEdge, ranges: coverage.count, edges: coverage.reduce(0) { $0 + $1.count }, gaps: gaps,
                           upperEdge: row.upperEdge, bricks: row.bricks, selfCheckedEdges: edges[.selfChecked] ?? 0,
                           independentEdges: edges[.independent] ?? 0, referenceEdges: edges[.reference] ?? 0, mismatchedEdges: edges[.mismatched] ?? 0, checkCount: row.checkCount,
-                          leastChecks: most == 0 ? 0 : least, mostChecks: most)
+                          leastChecks: most == 0 ? 0 : least, mostChecks: most,
+                          damagedRanges: try checksumMismatches(seriesID: row.id).count)
         }
     }
 

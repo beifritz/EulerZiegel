@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] M18 Schritt 3: Prüfsumme je Bereich, Schemaversion 8. `ranges` trägt `brick_count` und `brick_hash` (`BrickChecksum`: Summe von SplitMix64-Mischwerten je Ziegel mod 2⁶⁴); `insertJoined` addiert sie beim Vereinigen. Die Migration 7 → 8 rechnet sie aus `findings` nach (Kopie der Dev-Datenbank: 13.942 Funde in 30 Bereichen, alle passend). `Series.damagedRanges` und `checksumMismatches(seriesID:)` melden Bereiche mit abweichender Prüfsumme in `--series` und unter „Reihen“; die Datenbank öffnet trotzdem, damit eine Prüfung den Verlust benennen kann. Glossar: „Prüfsumme“ [CA].
+
 - [VI] M18 Schritt 2: Reichweite der Referenz gemessen (Forschungslog 26.12.2026). Brute Force direkt ohne Vorfilter braucht bis 1 Mio. 152 s und wächst etwa mit X², nicht mit X³ wie im Entwurf vermutet; eine Nacht reicht bis etwa 15 Mio. Entwurf korrigiert.
 
 - [VI] M18 Schritt 1: Siegelstufe „Referenz“. Core: Fähigkeit `ReferenceSearchPath` mit `referenceOptions`, öffentlich `EulerCore.Path.referenceOptions` und `isReference(options:)`; Referenz ist nur Brute Force direkt mit `lowerBound`, `parity` und `residues` aus. Storage: `CoverageState.reference` zwischen unabhängig und abweichend, `Series.referenceEdges`; eine Reihe, die selbst mit dem Referenzweg gesucht wurde, bleibt bei Selbstprüfung „nur selbst“. GUI: Spalte „Referenz“ und kräftiges Grün in der Vollständigkeitskarte (unabhängig jetzt heller). CLI `--series` nennt die Referenzkanten. Alte Prüfungen von Brute Force direkt ohne Optionen (vor Schema 5) zählen als Referenz.
