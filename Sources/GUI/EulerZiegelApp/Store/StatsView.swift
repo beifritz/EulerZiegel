@@ -22,6 +22,7 @@ struct StatsView: View {
                 }
                 if !viewModel.series.isEmpty {
                     CountSeriesSection(viewModel: viewModel)
+                    PackageRateSection(viewModel: viewModel)
                 }
             }
             .formStyle(.grouped)
@@ -97,6 +98,76 @@ private struct CountSeriesSection: View {
     }
 }
 
+/// Ziegel/s bzw. Kanten/s je Suchweg über der größten Kante aus `package_times`
+/// (Experiment Paketzeiten).
+private struct PackageRateSection: View {
+    let viewModel: StoreViewModel
+    @State private var rates: [SQLiteStore.PackageRate] = []
+    @AppStorage("statsPackageRateEdges") private var showsEdges = false
+
+    var body: some View {
+        // Der Abschnitt bleibt auch ohne Paketzeiten stehen, damit `task` läuft.
+        Section {
+            if rates.isEmpty {
+                Text("Keine Paketzeiten: Erst Suchläufe ab Schemaversion 10 legen sie ab.")
+                    .foregroundStyle(.secondary)
+            } else {
+                Picker("Rate", selection: $showsEdges) {
+                    Text("Ziegel/s").tag(false)
+                    Text("Kanten/s").tag(true)
+                }
+                .pickerStyle(.segmented)
+                PackageRateChart(rates: rates, showsEdges: showsEdges)
+                    .frame(height: 240)
+            }
+        } header: {
+            Text("Ziegel/s je Suchweg")
+        } footer: {
+            Text("Je Worker: Rechenzeit der Pakete ohne Wartezeiten, je halbe Zehnerpotenz der größten Kante a; die erste Klasse reicht bis 10.000. Die Paketgröße beeinflusst die Rate.")
+                .foregroundStyle(.secondary)
+        }
+        .task(id: viewModel.revision) {
+            do {
+                let result = try await viewModel.packageRates()
+                guard !Task.isCancelled else { return }
+                rates = result
+            } catch {
+                if !Task.isCancelled { viewModel.errorMessage = error.localizedDescription }
+            }
+        }
+    }
+}
+
+/// Raten je Suchweg doppelt logarithmisch; Klassen ohne Fund entfallen bei Ziegel/s.
+private struct PackageRateChart: View {
+    let rates: [SQLiteStore.PackageRate]
+    let showsEdges: Bool
+
+    var body: some View {
+        let shown = rates.map { (path: $0.path, edge: Double($0.upperEdge), value: showsEdges ? $0.edgesPerSecond : $0.bricksPerSecond) }
+            .filter { $0.value > 0 }
+        let label = showsEdges ? String(localized: "Kanten/s") : String(localized: "Ziegel/s")
+        let xDomain = CountCurve.decades(shown.map(\.edge))
+        let yDomain = CountCurve.decades(shown.map(\.value))
+        Chart(Array(shown.enumerated()), id: \.offset) { _, point in
+            LineMark(x: .value("Größte Kante a", point.edge), y: .value(label, point.value),
+                     series: .value("Suchweg", point.path))
+                .foregroundStyle(by: .value("Suchweg", point.path))
+            PointMark(x: .value("Größte Kante a", point.edge), y: .value(label, point.value))
+                .foregroundStyle(by: .value("Suchweg", point.path))
+                .symbolSize(20)
+        }
+        .chartLegend(position: .bottom, alignment: .leading)
+        .chartXScale(domain: xDomain, type: .log)
+        .chartYScale(domain: yDomain, type: .log)
+        .chartXAxis { CountCurve.axis(CountCurve.powers(xDomain)) }
+        .chartYAxis { CountCurve.axis(CountCurve.powers(yDomain)) }
+        .chartXAxisLabel("Größte Kante a")
+        .chartYAxisLabel(label)
+        .accessibilityLabel("Ziegel/s je Suchweg")
+    }
+}
+
 /// Zählkurve N(X) doppelt logarithmisch mit zwei Referenzkurven: c · X^α mit angepasstem α
 /// und c · √X. Im doppelt logarithmischen Maßstab ist jede Potenz eine Gerade; liegen die
 /// Punkte auf einer Referenz, passt diese Wachstumsform zu den Daten. Stützstellen ohne Fund
@@ -149,17 +220,17 @@ private struct CountCurve: View {
     }
 
     /// Achsenbereich auf volle Zehnerpotenzen gerundet.
-    private static func decades(_ values: [Double]) -> ClosedRange<Double> {
+    static func decades(_ values: [Double]) -> ClosedRange<Double> {
         let low = pow(10, floor(log10(values.min() ?? 1)))
         let high = pow(10, ceil(log10(values.max() ?? 10)))
         return low...max(high, low * 10)
     }
 
-    private static func powers(_ range: ClosedRange<Double>) -> [Double] {
+    static func powers(_ range: ClosedRange<Double>) -> [Double] {
         stride(from: log10(range.lowerBound), through: log10(range.upperBound), by: 1).map { pow(10, $0) }
     }
 
-    private static func axis(_ values: [Double]) -> some AxisContent {
+    static func axis(_ values: [Double]) -> some AxisContent {
         AxisMarks(values: values) { value in
             AxisGridLine()
             AxisTick()
@@ -172,12 +243,12 @@ private struct CountCurve: View {
     }
 }
 
+#if DEBUG
 #Preview("Statistik ohne Ablage") {
     StatsView(viewModel: StoreViewModel())
         .frame(width: 800, height: 500)
 }
 
-#if DEBUG
 #Preview("Statistik mit Beispieldaten") {
     @Previewable @State var model = StoreViewModel()
     StatsView(viewModel: model)

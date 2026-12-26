@@ -526,6 +526,17 @@ struct StoreSQLiteTests {
         // Rechenzeit in Mikrosekunden, damit die Summen ganzzahlig vergleichbar sind.
         #expect(try storedInt(url, "SELECT CAST(ROUND(SUM(seconds) * 1e6) AS INTEGER) FROM package_times")
                 == storedInt(url, "SELECT CAST(ROUND(SUM(seconds) * 1e6) AS INTEGER) FROM ranges"))
+
+        // Raten je Klasse: alles bis 10.000 in der ersten, danach je halbe Dekade; Pakete anteilig.
+        let more = try EulerCore.Configuration(from: 1, to: 40_000, algorithm: .euclid, rangeSize: 10_000,
+                                               selection: [20_001...40_000])
+        try await StoredSearch(url: url, configuration: more).run(profileName: "Mehr", addOns: .init()) { _ in }
+        let rates = try SQLiteStore(url: url).packageRates()
+        #expect(rates.map(\.upperEdge) == [10_000, 31_622, 100_000] && Set(rates.map(\.path)) == ["euclid/side-pairs"])
+        #expect(rates.map(\.edges) == [1_000, 11_622, 8_378])
+        let findings = try storedInt(url, "SELECT COUNT(*) FROM findings")
+        #expect(abs(rates.reduce(0) { $0 + $1.bricks } - Double(findings)) < 1e-9)
+        #expect(rates.allSatisfy { $0.edgesPerSecond > 0 })
     }
 
     @Test("Prüfsumme je Bereich: addierbar, beim Vereinigen fortgeschrieben, Verlust erkannt")

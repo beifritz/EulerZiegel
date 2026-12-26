@@ -72,6 +72,12 @@ struct HeldSearchTests {
         let ranges = try store.ranges(series: series)
         #expect(ranges.map(\.edges) == [1...200, 201...300, 301...400, 401...600])
         #expect(ranges.filter { $0.run != run.id }.map(\.edges) == before.map(\.edges))
+        // Paketzeiten je zugeschnittenem Stück: 1…100, 101…200, 301…400.
+        let id = run.id.uuidString
+        #expect(try storedInt(url, "SELECT COUNT(*) FROM package_times WHERE run_id = '\(id)'") == 3)
+        #expect(try storedInt(url, "SELECT SUM(end_edge - start_edge + 1) FROM package_times WHERE run_id = '\(id)'") == 300)
+        #expect(try storedInt(url, "SELECT SUM(bricks) FROM package_times WHERE run_id = '\(id)'")
+                == storedInt(url, "SELECT COUNT(*) FROM findings WHERE a <= 200 OR a BETWEEN 301 AND 400"))
         try await StoredSearch(url: reference, configuration: EulerCore.Configuration(from: 1, to: 600))
             .run(profileName: "Referenz", addOns: .init()) { _ in }
         #expect(try store.bricks(series: series) == SQLiteStore(url: reference).bricks(series: series))

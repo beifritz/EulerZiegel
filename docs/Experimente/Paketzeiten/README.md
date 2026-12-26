@@ -52,8 +52,7 @@ schon.
 - `StoredSearch` puffert `Delivery` (Batch plus Paketzeiten); `joinedAdjacent` vereinigt die Batches
   für `ranges` und behält die Paketzeiten einzeln. `SQLiteStore.record(_:packages:run:)` schreibt
   beides in derselben Transaktion.
-- Nur Suchläufe über `StoredSearch` (CLI und GUI ohne gehaltene Aussage) schreiben Paketzeiten;
-  die zugeschnittenen Stücke von `HeldSearch` nicht.
+- Im Experiment schrieben nur Suchläufe über `StoredSearch` Paketzeiten (siehe Nachfolge).
 - Test `StoreSQLiteTests.packageTimes`; Auswertung mit [`auswerten.py`](auswerten.py).
 
 ## Durchführung
@@ -104,7 +103,7 @@ Beobachtungen:
 - Ungleichmäßig sind die Raten nur in den unteren Klassen mit wenigen Funden; ab 10⁶ verlaufen
   die Ziegel/s der schnellen Wege glatt und parallel.
 
-## Später andocken
+## Nachfolge
 
-- GUI-Diagramm „Ziegel/s je Suchweg“ unter „Statistik“ aus `package_times`.
-- `HeldSearch` müsste die Zeiten seiner zugeschnittenen Stücke ebenfalls ablegen.
+- Seit App 0.42.0 zeigt „Statistik“ das Diagramm „Ziegel/s je Suchweg“ (`SQLiteStore.packageRates`),
+  und `HeldSearch` legt die Zeiten seiner zugeschnittenen Stücke ebenfalls ab.

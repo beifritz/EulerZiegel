@@ -203,6 +203,16 @@ final class StoreViewModel {
         }.value
     }
 
+    /// Liest die Paketraten je Suchweg außerhalb des Hauptthreads.
+    /// - Returns: Kanten/s und Ziegel/s je Suchweg und Kantenklasse; leer ohne Ablage oder Paketzeiten.
+    /// - Throws: Lesefehler der geöffneten Ablage.
+    func packageRates() async throws -> [SQLiteStore.PackageRate] {
+        guard let store else { return [] }
+        return try await Task.detached(priority: .userInitiated) {
+            try store.packageRates()
+        }.value
+    }
+
     /// Liest die Rechenzeiten der Bereiche eines Laufs außerhalb des Hauptthreads.
     /// - Parameter run: Laufkennung.
     /// - Returns: Anzahl, Summe und längste Rechenzeit; nil ohne Ablage oder ohne erfasste Zeiten.

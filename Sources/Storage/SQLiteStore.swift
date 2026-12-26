@@ -816,6 +816,65 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         var errorDescription: String? { message }
     }
 
+    // MARK: Paketraten
+
+    /// Rechenrate eines Suchwegs in einer Klasse größter Kanten, aus `package_times`.
+    struct PackageRate: Equatable, Sendable {
+        /// Suchweg, z. B. `gaussian/direct`.
+        let path: String
+        /// Obere Kante der Klasse; die Klasse beginnt hinter der vorigen.
+        let upperEdge: Edge
+        let edges: Int
+        /// Workerzeit in Sekunden.
+        let seconds: Double
+        /// Funde, nach Kanten anteilig auf die Klassen verteilt.
+        let bricks: Double
+        var edgesPerSecond: Double { Double(edges) / seconds }
+        var bricksPerSecond: Double { bricks / seconds }
+    }
+
+    /// Kanten/s und Ziegel/s je Suchweg in logarithmischen Klassen der größten Kante, wie
+    /// `docs/Experimente/Paketzeiten/auswerten.py`.
+    ///
+    /// Ein Paket wird linear über seine Kanten auf die Klassen verteilt. Die Zeiten sind
+    /// Workerzeit, die Raten gelten also je Worker. Alle Kanten bis `first` bilden die erste Klasse.
+    /// - Parameters:
+    ///   - perDecade: Klassen je Zehnerpotenz.
+    ///   - first: Obere Kante der ersten Klasse.
+    /// - Returns: Raten je Suchweg und Klasse, nach Suchweg und Kante geordnet; leer ohne Paketzeiten.
+    /// - Throws: Lesefehler.
+    func packageRates(perDecade: Int = 2, first: Edge = 10_000) throws -> [PackageRate] {
+        func upper(_ klass: Int) -> Edge { max(Edge(pow(10, Double(klass) / Double(perDecade)) + 1e-9), first) }
+        func klass(of edge: Edge) -> Int {
+            var klass = Int(ceil(log10(Double(max(edge, first))) * Double(perDecade) - 1e-12))
+            while upper(klass) < edge { klass += 1 }
+            return klass
+        }
+        struct Key: Hashable { let path: String; let klass: Int }
+        var totals: [Key: (edges: Int, seconds: Double, bricks: Double)] = [:]
+        _ = try query("""
+            SELECT r.path, p.start_edge, p.end_edge, p.seconds, p.bricks FROM package_times p JOIN runs r ON r.id = p.run_id
+            """) { row -> Void in
+            let (start, end) = (row.int(1), row.int(2))
+            let count = Double(end - start + 1)
+            var lower = start
+            while lower <= end {
+                let key = Key(path: row.text(0), klass: klass(of: lower))
+                let top = min(end, upper(key.klass))
+                let share = Double(top - lower + 1) / count
+                let old = totals[key] ?? (0, 0, 0)
+                totals[key] = (old.edges + top - lower + 1, old.seconds + row.double(3) * share,
+                               old.bricks + Double(row.int(4)) * share)
+                lower = top + 1
+            }
+        }
+        return totals.compactMap { key, value in
+            value.seconds > 0 ? PackageRate(path: key.path, upperEdge: upper(key.klass), edges: value.edges,
+                                            seconds: value.seconds, bricks: value.bricks) : nil
+        }
+        .sorted { ($0.path, $0.upperEdge) < ($1.path, $1.upperEdge) }
+    }
+
     // MARK: Prüfsummen
 
     /// Prüfsumme aus den Spalten `brick_count` und `brick_hash` ab `column`.

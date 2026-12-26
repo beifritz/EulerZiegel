@@ -562,6 +562,12 @@
     "Erweitert um %@" : {
 
     },
+    "Extern" : {
+
+    },
+    "Externer Abgleich liegt außerhalb der Abdeckung" : {
+
+    },
     "Falscher oder fehlender Wert bei '%@'." : {
 
     },
@@ -698,6 +704,26 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Kanten %1$lld – %2$lld"
+          }
+        }
+      }
+    },
+    "Kanten %lld–%lld sind nicht abgedeckt" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Kanten %1$lld–%2$lld sind nicht abgedeckt"
+          }
+        }
+      }
+    },
+    "Kanten %lld–%lld sind nicht unabhängig bestätigt (%@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Kanten %1$lld–%2$lld sind nicht unabhängig bestätigt (%3$@)"
           }
         }
       }
@@ -1040,6 +1066,9 @@
     "Prüfstand" : {
 
     },
+    "Prüfsumme falsch in %lld Bereichen: Funde fehlen oder wurden außerhalb der Anwendung geändert" : {
+
+    },
     "Prüfung" : {
 
     },
@@ -1090,6 +1119,9 @@
 
     },
     "Rechnet neben anderer Arbeit, etwa einem Xcode-Build, und lässt ihr Vorrang." : {
+
+    },
+    "Referenz" : {
 
     },
     "Reihe" : {
@@ -1437,6 +1469,16 @@
     },
     "Zählreihe" : {
 
+    },
+    "Zeile %lld: „%@“ ist kein Euler-Ziegel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Zeile %1$lld: „%2$@“ ist kein Euler-Ziegel"
+          }
+        }
+      }
     },
     "Zeitbudget" : {
 

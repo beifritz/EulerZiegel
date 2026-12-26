@@ -315,7 +315,9 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
   Steigung zur vorigen Stützstelle: Wüchse N(X) wie c · X^α, bliebe α gleich. Gestrichelt
   liegen zwei Referenzkurven darüber, c · X^α mit angepasstem c und α und c · √X; liegen die
   Punkte auf einer Geraden, passt diese Wachstumsform. Beides ist eine Beobachtung an den
-  Daten, kein Beweis.
+  Daten, kein Beweis. „Ziegel/s je Suchweg“ zeigt aus `package_times` Ziegel/s oder Kanten/s je
+  Suchweg über der größten Kante, doppelt logarithmisch, je Worker und je halbe Zehnerpotenz
+  (wie `docs/Experimente/Paketzeiten/auswerten.py`); Läufe vor Schemaversion 10 fehlen.
 - Alle vier Ansichten lesen den Bestand alle 5 s still neu, solange die App aktiv ist, sodass
   etwa Läufe der CLI in derselben Datenbank erscheinen; während eines eigenen Laufs erst nach
   dessen Ende. Der Knopf ↻ neben dem Titel liest sofort neu.

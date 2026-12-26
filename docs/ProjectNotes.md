@@ -112,8 +112,6 @@ nicht ausgearbeitet und ändern keinen laufenden Meilenstein. Beim Abschluss
 eines Meilensteins entscheidet [VI] je Idee: Meilenstein, Backlog, Entwurf
 oder verwerfen.
 
-- 26.12.2026 [CA] GUI: Diagramm „Ziegel/s je Suchweg“ unter „Statistik“ aus `package_times` ([Experiment Paketzeiten](Experimente/Paketzeiten/README.md)).
-- 26.12.2026 [CA] Storage: `HeldSearch` legt die Paketzeiten seiner zugeschnittenen Stücke ab, damit auch GUI-Läufe zählen.
 
 ## Zurückgestellt
 
