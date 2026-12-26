@@ -177,6 +177,10 @@ final class ScanViewModel {
     /// im Takt der Laufanzeige veröffentlicht.
     @ObservationIgnored private var collectedStatistics: EulerCore.FilterStatistics?
     @ObservationIgnored private var collectedCombinations: Double?
+    /// Sicherungsstand wie `collectedStatistics`: je Übernahme und Sicherung fortgeschrieben, im Takt
+    /// der Laufanzeige als `saveStatus` veröffentlicht. Sonst pendelte „offene Kanten“ alle 0,1 s
+    /// zwischen 0 und N; nach dem Lauf erscheint jede Sicherung sofort.
+    @ObservationIgnored private var collectedSaveStatus: SaveStatus?
     /// Eingang des laufenden Scans; `drainInbox` übernimmt ihn in die Anzeige.
     @ObservationIgnored private var inbox = ScanInbox()
     /// Anzahl aller Bereiche dieses Laufs für den Fortschritt.
@@ -203,12 +207,13 @@ final class ScanViewModel {
             flushPendingRowsInBackground()
         }
         completedEdges += contents.edges
-        saveStatus?.computed(contents.edges)
+        collectedSaveStatus?.computed(contents.edges)
         if totalEdges > 0 { progress = Double(completedEdges) / Double(totalEdges) }
     }
 
-    /// Übernimmt Sammlung und Filterstatistik in die Anzeige, aber nur bei einer Änderung.
+    /// Übernimmt Sammlung, Filterstatistik und Sicherungsstand in die Anzeige, aber nur bei einer Änderung.
     private func publishCollected() {
+        if collectedSaveStatus != saveStatus { saveStatus = collectedSaveStatus }
         if collectedDimensions != dimensions { dimensions = collectedDimensions }
         if collectedStatistics != filterStatistics { filterStatistics = collectedStatistics }
         if collectedCombinations != searchedCombinations { searchedCombinations = collectedCombinations }
@@ -269,7 +274,10 @@ final class ScanViewModel {
         rows.sort(using: sortOrder + tieBreakers)
     }
     private(set) var isScanning = false {
-        didSet { activity.hold(isScanning) }
+        didSet {
+            activity.hold(isScanning)
+            if !isScanning, collectedSaveStatus != saveStatus { saveStatus = collectedSaveStatus }
+        }
     }
     @ObservationIgnored private let activity = RunActivity()
     /// Sicherungsstand des laufenden oder letzten Scans mit Ablage; nil ohne Ablage.
@@ -602,7 +610,8 @@ final class ScanViewModel {
         heldComplete = false
         storage?.isSaving = true
         isStoredScan = database != nil
-        saveStatus = database == nil ? nil : SaveStatus()
+        collectedSaveStatus = database == nil ? nil : SaveStatus()
+        saveStatus = collectedSaveStatus
         isScanning = true
         rowsUpdateRevision += 1
         rowsUpdateTask?.cancel()
@@ -714,7 +723,8 @@ final class ScanViewModel {
                     let saved: @Sendable ([ClosedRange<Edge>]) -> Void = { [weak self] ranges in
                         Task { @MainActor [weak self] in
                             guard let self, self.activeRunID == runID else { return }
-                            self.saveStatus?.saved(ranges)
+                            self.collectedSaveStatus?.saved(ranges)
+                            if !self.isScanning { self.saveStatus = self.collectedSaveStatus }
                         }
                     }
                     try await stored.run(profileName: profile.name, addOns: addOns, control: control,

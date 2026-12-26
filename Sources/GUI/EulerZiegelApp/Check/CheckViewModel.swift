@@ -169,6 +169,10 @@ final class CheckViewModel {
     /// Je Übernahme fortgeschrieben, im Takt der Laufanzeige als `filterStatistics` veröffentlicht.
     @ObservationIgnored private var collectedStatistics: EulerCore.FilterStatistics?
     @ObservationIgnored private var collectedCombinations: Double?
+    /// Sicherungsstand wie `collectedStatistics`: je Übernahme und Sicherung fortgeschrieben, im Takt
+    /// der Laufanzeige als `saveStatus` veröffentlicht. Sonst pendelte „offene Kanten“ alle 0,1 s
+    /// zwischen 0 und N; nach dem Lauf erscheint jede Sicherung sofort.
+    @ObservationIgnored private var collectedSaveStatus: SaveStatus?
 
     /// Angefangene Prüfpakete zählen auch zwischen zwei Teillieferungen als aktiv.
     private var pending: Set<Edge> = []
@@ -185,7 +189,10 @@ final class CheckViewModel {
     private var runError: String?
     private var planningError: String?
     private(set) var isRunning = false {
-        didSet { activity.hold(isRunning) }
+        didSet {
+            activity.hold(isRunning)
+            if !isRunning, collectedSaveStatus != saveStatus { saveStatus = collectedSaveStatus }
+        }
     }
     @ObservationIgnored private let activity = RunActivity()
     /// Sicherungsstand der laufenden oder letzten Prüfung.
@@ -342,7 +349,8 @@ final class CheckViewModel {
         collectedStatistics = nil
         collectedCombinations = nil
         checkedCount = 0
-        saveStatus = SaveStatus()
+        collectedSaveStatus = SaveStatus()
+        saveStatus = collectedSaveStatus
         matchedCount = 0
         mismatches = []
         selection = nil
@@ -387,7 +395,11 @@ final class CheckViewModel {
                 try await plan.run(profileName: profile.name, addOns: addOns, control: control, onBatch: { batch in
                     inbox.deliver(batch)
                 }, saved: { [weak self] ranges in
-                    Task { @MainActor [weak self] in self?.saveStatus?.saved(ranges) }
+                    Task { @MainActor [weak self] in
+                        guard let self else { return }
+                        self.collectedSaveStatus?.saved(ranges)
+                        if !self.isRunning { self.saveStatus = self.collectedSaveStatus }
+                    }
                 }) { check in
                     inbox.deliver(check)
                 }
@@ -421,8 +433,9 @@ final class CheckViewModel {
         task?.cancel()
     }
 
-    /// Veröffentlicht die Filterstatistik im Takt der Laufanzeige, aber nur bei einer Änderung.
+    /// Veröffentlicht Filterstatistik und Sicherungsstand im Takt der Laufanzeige, aber nur bei einer Änderung.
     private func publishStatistics() {
+        if collectedSaveStatus != saveStatus { saveStatus = collectedSaveStatus }
         if collectedStatistics != filterStatistics { filterStatistics = collectedStatistics }
         if collectedCombinations != searchedCombinations { searchedCombinations = collectedCombinations }
     }
@@ -451,7 +464,7 @@ final class CheckViewModel {
             }
         }
         checkedCount += contents.checks.count
-        saveStatus?.computed(computed)
+        collectedSaveStatus?.computed(computed)
     }
 
     private func finish(failure: (any Error)?, budgetReached: Bool, elapsed: Duration,
