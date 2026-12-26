@@ -72,13 +72,11 @@ struct CoreActivityView: View {
                         Text("noch nicht gesichert")
                     }
                     // Immer sichtbar und mit fester Breite: Der Wert pendelt zwischen
-                    // Übernahme und Sicherung oft zwischen 0 und N; Ausblenden bei 0
-                    // ließe die Zeile flackern.
+                    // Übernahme und Sicherung oft zwischen 0 und N; Ausblenden bei 0 oder
+                    // eine wechselnde Stellenzahl ließen die Zeile flackern.
                     Text(verbatim: "·").foregroundStyle(.secondary)
-                    Text("offen \(saving.openEdges.formatted(.number)) Kanten")
+                    Text("offen \(Self.paddedCount(saving.openEdges)) Kanten")
                         .monospacedDigit()
-                        .reserving(Text("offen \(888_888_888.formatted(.number)) Kanten").monospacedDigit(),
-                                   alignment: .leading)
                 }
                 Spacer()
                 if let analysis { tachometer(analysis) }
@@ -219,6 +217,18 @@ struct CoreActivityView: View {
     }
 
     /// Drehzahlmesser: Kanten je Sekunde, unabhängig von der Workerzahl; bei schnellen Paketen ein Hase.
+    /// Formatiert eine Anzahl rechtsbündig in fester Länge, z. B. „      157“.
+    ///
+    /// Vorn aufgefüllt wird mit Ziffernleerzeichen (U+2007), die so breit sind wie eine Ziffer
+    /// mit `monospacedDigit()`. So bleibt der Text unabhängig von der Stellenzahl gleich lang,
+    /// bis die Zahl die 9 Zeichen von „8.888.888“ übersteigt.
+    /// - Parameter count: Anzuzeigende Anzahl.
+    /// - Returns: Die lokal formatierte Zahl, vorn auf mindestens 9 Zeichen aufgefüllt.
+    static func paddedCount(_ count: Int) -> String {
+        let digits = count.formatted(.number)
+        return String(repeating: "\u{2007}", count: max(0, 9 - digits.count)) + digits
+    }
+
     private func tachometer(_ analysis: RunAnalysis) -> some View {
         HStack(spacing: 4) {
             Image(systemName: "gauge.with.needle").foregroundStyle(.secondary)
