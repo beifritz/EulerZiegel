@@ -46,7 +46,7 @@ extension EulerCore {
 extension EulerCore {
     /// Task-Priorität eines Laufs; Ausführungsparameter, nicht Teil des Suchvertrags.
     ///
-    /// Sichtbar „Vordergrund“, „Nebenher“ und „Bildschirmschoner“ (Experiment `lange-laeufe`).
+    /// Sichtbar „Vordergrund“, „Nebenher“ und „Hintergrund“ (Experiment `lange-laeufe`).
     public enum Priority: String, CaseIterable, Sendable, Codable {
         /// Volle Rechenleistung (`.userInitiated`), Standard.
         case foreground
