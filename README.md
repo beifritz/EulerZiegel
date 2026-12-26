@@ -93,7 +93,7 @@ eulerziegel --help                # alle Optionen
 | `--name` | Profilname, unter dem der Lauf in der Datenbank steht (Spalte „Profilname“ in „Läufe“); ohne Angabe „Standard“ bzw. der Name aus `--profile`. Gilt auch für `--check` und `--continue`. |
 | `--all` | Alle Ziegel ausgeben statt der ersten und letzten drei. |
 | `--add-ons on\|off` und Einzelschalter | `--cancellation`, `--progress`, `--triplet-count`, `--filter-stats`, `--signposts`, `--side-pair-capacity <zahl>`. `--add-ons off` schaltet alle ab, die Einzelwerte bleiben erhalten. |
-| `--store`, `--continue`, `--check`, `--series`, `--gaps`, `--count`, `--recheck`, `--backup` | Datenbank, Suchlauf auf bestehender Reihe, Prüflauf und Nachprüfung, Lücken, Zählreihe, Sicherung, siehe [Ergebnisablage](#ergebnisablage). |
+| `--store`, `--continue`, `--check`, `--series`, `--gaps`, `--stats`, `--recheck`, `--backup`, `--external`, `--export` | Datenbank, Suchlauf auf bestehender Reihe, Prüflauf und Nachprüfung, Lücken, Statistik, Sicherung, externer Abgleich, Testreferenz, siehe [Ergebnisablage](#ergebnisablage). |
 | `--completion zsh` | Gibt die zsh-Vervollständigung aus, siehe unten. |
 
 Die Suchwege sind im [Glossar](docs/Glossar.md) und in der
@@ -172,7 +172,7 @@ optimiert. Sie beginnt mit Gauß direkt, dem Bereich `1...1000` und ohne geöffn
 Datenbank. Wie Fortschritt, Abstimmung und Laufzeitanalyse rechnen, steht in
 [Fortschritt](docs/Fortschritt.md).
 
-**Fenster.** Die Seitenleiste hat drei Abschnitte: „Scan“ (Profil, Core, Ziegelliste),
+**Fenster.** Die Seitenleiste hat drei Abschnitte: „Scan“ (Profil, Core, Dimensionen, Ziegelliste),
 „Prüfung“ (Bestand und Prüfung, Core, Abweichungen) und „Datenbank“ (Reihen, Läufe,
 Ziegel, Statistik). Ein Klick auf einen Bereich von Scan oder Prüfung zeigt nur diesen,
 ⌘-Klick nimmt weitere hinzu; die gewählten Bereiche teilen sich die Höhe. Die Kopfzeilen
@@ -227,10 +227,24 @@ ein Paket 1 s überschreitet, jedes aktive Paket als Balken; schnellere Pakete z
 Der Balkenschalter am Ende der Zeile „Pakete“ wechselt zwischen „auto“, „an“ und „aus“.
 Die Karten „Laufeinstellungen“ und „Details“ stehen nebeneinander, wenn die Breite reicht, und
 klappen über ihre Überschrift auf. „Details“ zeigt Phasen, Tripelzahl, Filterzähler und die Laufzeitanalyse.
+Bei eingeschalteter Filterstatistik zeigt die Karte „Filterstatistik“ darunter jeden Zähler des
+Suchwegs als Balken mit logarithmischer Länge, dazu Wert und Anteil an seiner Bezugsgröße.
+Oben steht „Würfel im Bereich“: alle Kombinationen a > b > c der bisher gelieferten Bereiche,
+der naive Suchraum (bis X genau C(X, 3)). Er ist der volle Balken, und die Spalte rechts zeigt
+jeden Zähler im Verhältnis dazu. Die Suchwege prüfen Paare statt Würfel; bei Brute Force direkt
+bis 2.000 sind 3,35 Mio. Kandidaten etwa 0,25 % der 1,33 Mrd. Würfel.
 „Laufeinstellungen“ zeigt, womit der laufende oder letzte Lauf gestartet wurde: Reihe,
 gerechnete Auswahl, Worker, Paketgröße, Pakete, Priorität und Add-ons. Die
 Ziegelliste ist über die Spaltenköpfe sortierbar und zeigt ab 1.000 Ziegeln Seiten.
 Ein gewählter Ziegel zeigt rechts Kantenverhältnisse, Volumen und genäherte Diagonalen.
+Der Bereich „Dimensionen“ zwischen Core und Ziegelliste (nur im Scan) macht die Funde des Scans bei 1 mm je Kanteneinheit
+greifbar und zeigt den Ist-Stand alle 0,5 s. „Größter Fund“ zeigt den gewählten Ziegel oder sonst den bisher größten
+Fund mit Kantenlängen, Schrägbild, Volumen und einem Vergleich („entspricht etwa
+0,86 × Mauerziegel“). Die Sammlung nennt Anzahl und Gesamtvolumen aller Funde dieses Scans
+und die Kante eines Würfels gleichen Volumens. Die „Größenleiter“ zeigt die Vergleichsobjekte
+vom Mauerziegel bis zur Erde über ihrem Volumen (logarithmisch), schon vor dem Scan mit einem
+grauen Streifen für die Reichweite eines Einzelziegels im Bereich (Untergrenze³ bis
+Obergrenze³; folgt dem Profil nach 0,5 s Ruhe), und einen Zeiger auf das Gesamtvolumen. Eine Erweiterung zählt weiter, ein neuer Scan beginnt von vorn.
 
 **Datenbank.** Unten in der Seitenleiste zeigt „Datenbank“ die geöffnete Datei.
 „Öffnen…“, „Neu…“ und „Schließen“ wählen, erzeugen oder schließen eine
@@ -268,11 +282,17 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
 **Bestand ansehen.**
 - „Reihen“ zeigt je Reihe Bereiche, kleinste Kante („ab“), größte abgedeckte Kante, abgedeckte
   Kanten, Lücken, offene Kanten, Ziegel und die Zahl
-  selbst geprüfter, unabhängig geprüfter und abweichender Kanten. Je Kante und
+  selbst geprüfter, unabhängig geprüfter, von der Referenz geprüfter, extern abgeglichener und
+  abweichender Kanten.
+  Referenz ist Brute Force direkt ohne Vorfilter (`parity`, `residues`, `lowerBound` aus),
+  sofern die Reihe nicht selbst so gesucht wurde. Je Kante und
   Prüfer gilt die jüngste Prüfung, eine Abweichung hat Vorrang. „Fortsetzen…“ übernimmt
   wie `--continue` das Grundprofil der Reihe und als Auswahl ihre Kanten bis zur größten
   gesicherten Kante in den Scan und schaltet „In Datenbank speichern“ ein; der Scan
-  rechnet nur die Lücken. Der Profilname kommt aus dem jüngsten Suchlauf der Reihe. Unter der Tabelle stehen die Lücken der gewählten Reihe im
+  rechnet nur die Lücken. Der Profilname kommt aus dem jüngsten Suchlauf der Reihe. Unter der Tabelle zeigt die
+  Vollständigkeitskarte die gewählte Reihe als Balken über der größten Kante von der
+  Untergrenze bis zur größten gesicherten Kante, eingefärbt nach Lücke, ungeprüft, nur selbst,
+  unabhängig, Referenz, extern und abweichend (wie die Spalten), mit den Kanten je Stand. Darunter stehen die Lücken im
   Format von `--ranges` (die ersten 20); „Kopieren“ übernimmt alle, wie `--gaps`.
   „Übernehmen…“ füllt das Profil wie „Fortsetzen…“, aber mit den Lücken als Auswahl.
 - „Läufe“ listet Such- und Prüfläufe, die neuesten oben, mit Status
@@ -290,7 +310,14 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
   fortlaufend über alle Seiten, wie in der Ziegelliste des Scans.
 - „Statistik“ nennt Pfad, Schemaversion, Reihen, Ziegel, Läufe, Prüfläufe und
   übereinstimmende Kanten. „Zählreihe“ zeigt für eine wählbare Reihe die Anzahl primitiver
-  Ziegel mit größter Kante a ≤ X bis zur vollständigen Grenze, wie `--count`.
+  Ziegel mit größter Kante a ≤ X bis zur vollständigen Grenze, wie `--stats`, dazu die
+  Zählkurve N(X) doppelt logarithmisch und je Stützstelle den lokalen Exponenten α, die
+  Steigung zur vorigen Stützstelle: Wüchse N(X) wie c · X^α, bliebe α gleich. Gestrichelt
+  liegen zwei Referenzkurven darüber, c · X^α mit angepasstem c und α und c · √X; liegen die
+  Punkte auf einer Geraden, passt diese Wachstumsform. Beides ist eine Beobachtung an den
+  Daten, kein Beweis. „Ziegel/s je Suchweg“ zeigt aus `package_times` Ziegel/s oder Kanten/s je
+  Suchweg über der größten Kante, doppelt logarithmisch, je Worker und je halbe Zehnerpotenz
+  (wie `docs/Experimente/Paketzeiten/auswerten.py`); Läufe vor Schemaversion 10 fehlen.
 - Alle vier Ansichten lesen den Bestand alle 5 s still neu, solange die App aktiv ist, sodass
   etwa Läufe der CLI in derselben Datenbank erscheinen; während eines eigenen Laufs erst nach
   dessen Ende. Der Knopf ↻ neben dem Titel liest sofort neu.
@@ -325,7 +352,7 @@ separates CLI-Binary. Für Laufzeitvergleiche Coverage nicht verwenden.
 
 ### Ergebnisablage
 
-Ohne `--store`, `--check` oder `--series` arbeitet die CLI ohne Datenbank.
+Ein gewöhnlicher Suchlauf nutzt die Datenbank nur mit `--store`.
 `--store` legt die primitiven Ziegel jedes abgeschlossenen Bereichs in einer
 SQLite-Datenbank ab und rechnet beim nächsten Aufruf nur die fehlenden Bereiche:
 
@@ -335,8 +362,8 @@ eulerziegel --ranges 1-10000000 --store                  # rechnet nur 5.000.001
 eulerziegel --algo gaussian --ranges 1-10000000 --store  # zweite Ergebnisreihe in derselben Datenbank
 eulerziegel --series                                # Reihen mit Abdeckung, Lücken und Prüfstand
 eulerziegel --gaps 3                                # Lücken der Reihe 3, Format wie --ranges
-eulerziegel --count 3                               # Zählreihe der Reihe 3: Ziegel mit größter Kante ≤ X
-eulerziegel --count                                 # Zählreihe aller Ziegel der Datenbank
+eulerziegel --stats 3                               # Bestand und Zählreihe der Reihe 3
+eulerziegel --stats                                 # Bestand und Zählreihe aller Ziegel
 eulerziegel --continue 2 --ranges 1-20000000 --tune # Reihe 2 mit ihrem Grundprofil erweitern
 eulerziegel --check 1 --algo gaussian               # Reihe 1 mit Gauß nachrechnen und vergleichen
 eulerziegel --check 1 --algo euclid --workers 4 --recheck  # Selbstprüfung als Wiederholungsmessung
@@ -361,7 +388,10 @@ fort; ein anderer Suchweg, andere Optionen oder eine andere Untergrenze bilden e
 neue Reihe. Je Lauf stehen Kennung, Art (`search`/`check`), Profilname, Suchvertrag
 (mit Core-Version), Git-Stand des Builds, Start, Dauer und Status (`running`,
 `finished`, `cancelled`, `failed`) sowie Ausführungsparameter und Rechner in der
-Datenbank; jeder Bereich verweist auf seinen Lauf und trägt seine Rechenzeit. Nach einem
+Datenbank; jeder Bereich verweist auf seinen Lauf und trägt seine Rechenzeit und eine
+Prüfsumme seiner Funde (Anzahl und ein von der Reihenfolge unabhängiger Hash, ab Schemaversion 8).
+Passt die Prüfsumme nicht mehr zu den Funden, etwa nach Bearbeitung in einem
+Datenbankbetrachter, melden `--series` und „Reihen“ die betroffenen Bereiche. Nach einem
 gespeicherten Lauf gibt die CLI Rechner und Rechenzeit der Bereiche (Anzahl, Summe,
 längster) aus. Nach einem Abbruch (Ctrl-C) bleiben gelieferte Bereiche gültig, der nächste
 Aufruf ergänzt die Lücken. Ein laufender Lauf hält eine Sperrdatei im Ordner
@@ -380,10 +410,13 @@ Lücken. `--algo`, `--mode`, `--option`, `--min-edge` und `--profile` sind dabei
 Der Profilname kommt wie in der GUI aus dem jüngsten Suchlauf der Reihe, `--name` ersetzt ihn.
 `--gaps <id|Name>` nennt die Lücken bis zur größten gesicherten Kante in einer Zeile, die sich
 als `--ranges` übernehmen lässt, z. B. um nur einen Teil davon fortzusetzen.
-`--count <id|Name>` gibt die Zählreihe aus: die Anzahl primitiver Ziegel mit größter Kante
+`--stats [<id|Name>]` zeigt Pfad, Schemaversion und den Bestand der gesamten Datenbank
+wie die GUI-Ansicht „Statistik“ (Reihen, verschiedene primitive Ziegel, Läufe insgesamt,
+davon Prüfläufe und übereinstimmende Kanten). Die Auswahl beschränkt nur die Zählreihe.
+Für eine gewählte Reihe zeigt sie die Anzahl primitiver Ziegel mit größter Kante
 `a ≤ X` für X = 10, 20, 50, 100, … und an der vollständigen Grenze, bis zu der die Reihe
 lückenlos ab ihrer Untergrenze abgedeckt ist. Dahinter wird nicht gezählt. Bei einer
-Untergrenze L > 1 zählen nur Ziegel mit `c ≥ L`. Ohne Reihe zählt `--count` alle verschiedenen
+Untergrenze L > 1 zählen nur Ziegel mit `c ≥ L`. Ohne Reihe zählt `--stats` alle verschiedenen
 Ziegel der Datenbank (`bricks`) bis zur größten vollständigen Grenze einer Reihe ab 1.
 Reihen, deren Optionen der heutige Core anders vervollständigt, lehnt `--continue` ab,
 statt still eine neue Reihe zu beginnen. Brute-Force-Reihen aus der Zeit vor der Option
@@ -408,7 +441,25 @@ Paket mit den Ziegeln, Zusammenfassung `Prüfung: X Pakete, Y übereinstimmend,
 Z abweichend`; Exit-Code 1 bei Abweichung. Abgebrochene Prüfläufe lassen sich
 fortsetzen.
 
-Schema (Version 7 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
+**Externer Abgleich** (`--external <id|Name> --list <Datei> --source <Text> [--as-of <Text>]`):
+Vergleicht die Funde einer Reihe mit einer veröffentlichten Ziegelliste aus einer lokalen
+Datei, ohne Netzabruf. Die Liste enthält eine Zeile je Ziegel mit drei Kanten in beliebiger
+Reihenfolge, getrennt durch Leerzeichen, Tabulator, Komma oder Semikolon; `#` leitet einen
+Kommentar ein, Vielfache werden übersprungen. Listen mit einer Kante je Datei lassen sich z. B.
+mit `paste -d ' ' a.txt b.txt c.txt` verbinden. Die Liste gilt bis zu ihrer größten Kante als
+vollständig, mit `--ranges <von>-<bis>` für genau diesen Bereich. Verglichen werden nur
+abgedeckte Kanten und Ziegel mit `c` ab der Untergrenze der Reihe; das Ergebnis steht je Stück in
+`external_checks` mit Quelle und Stand (ohne `--as-of` das Änderungsdatum der Datei). Je Quelle
+zählt der jüngste Abgleich; übereinstimmende Kanten tragen das Siegel „extern“. Ausgabe je Stück
+mit fehlenden und überzähligen Ziegeln, Exit-Code 1 bei Abweichung.
+
+**Testreferenz** (`--export <id|Name> --list <Datei> [--ranges <von>-<bis>]`): Schreibt die Ziegel
+eines Bereichs im Listenformat mit Kopf (Bereich, Reihe, schwächste Stufe, Prüfsumme, Herkunft),
+wenn jede Kante darin mindestens unabhängig bestätigt ist; sonst nennt die CLI das erste zu
+schwach gesicherte Stück. Ohne `--ranges` gilt die ganze Reihe, eine vorhandene Datei bleibt
+unverändert. Die Testsuite liest `Tests/UnitTests/Testreferenz/Euklid-bis-10-Mio.txt`.
+
+Schema (Version 10 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
 Spaltennamen und Typen auch für MariaDB gewählt, Fremdschlüssel aktiv). Dateien der
 früheren Einzelablage (Schema 1 und 2) werden abgelehnt und neu gerechnet:
 
@@ -417,17 +468,20 @@ früheren Einzelablage (Schema 1 und 2) werden abgelehnt und neu gerechnet:
 | `meta(key, value)` | Angaben zur Datenbank |
 | `series(id, path, options, lower_edge)` | Ergebnisreihen, eindeutig über Suchweg, Optionen und Untergrenze; der Name (z. B. `euclid/side-pairs generator=mn ab 1`) wird daraus abgeleitet |
 | `runs(id, kind, series_id, path, options, lower_edge, upper_edge, profile_name, core_version, git_revision, started_at, seconds, status, workers, range_size, selection, add_ons, build, host_model, host_cores, os_version, priority)` | Such- und Prüfläufe; bei `check` ist `series_id` die geprüfte Reihe, der Vertrag der des Prüfers. Ausführungsparameter (geplante Auswahl, z. B. `1...500,1001...2000`; Add-ons, z. B. `cancellation,sidePairCapacity=8`) sowie Build, Rechner und Priorität; NULL bei Läufen vor Schemaversion 4 bzw. 6 |
-| `ranges(series_id, start_edge, end_edge, run_id, seconds)` | abgeschlossene Bereiche größter Kanten je Reihe; angrenzende Bereiche desselben Laufs werden vereinigt, `seconds` ist die Summe ihrer Rechenzeiten im Worker (`EulerCore.Batch.elapsed`) |
+| `ranges(series_id, start_edge, end_edge, run_id, seconds, brick_count, brick_hash)` | abgeschlossene Bereiche größter Kanten je Reihe; angrenzende Bereiche desselben Laufs werden vereinigt, `seconds` ist die Summe ihrer Rechenzeiten im Worker (`EulerCore.Batch.elapsed`), `brick_count` und `brick_hash` die Prüfsumme der Funde |
 | `bricks(a, b, c)` | primitive Ziegel, `a > b > c`, jeder einmal |
 | `findings(series_id, a, b, c)` | Funde: welche Reihe welchen Ziegel gefunden hat; der Bereich folgt aus `a` |
 | `checks(id, run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds)` | Prüfergebnis je Prüfpaket (`matched`/`mismatch`) mit Rechenzeit des Prüfverfahrens; die Grenzen wählt der Prüflauf, sie liegen in der Abdeckung |
 | `check_differences(check_id, a, b, c, kind)` | vom Prüfer zusätzlich gefunden (`missing`) bzw. nur im Bestand (`extra`) |
+| `external_checks(id, series_id, start_edge, end_edge, source, as_of, checked_at, result, listed, stored, missing, extra)` | Abgleich mit einer veröffentlichten Liste je abgedecktem Stück |
+| `package_times(run_id, start_edge, end_edge, seconds, bricks)` | Rechenzeit und Funde je geliefertem Paket eines Suchlaufs; `ranges` vereinigt die Pakete, hier bleiben sie einzeln ([Experiment Paketzeiten](docs/Experimente/Paketzeiten/README.md)) |
 
-Schemaversion 3 bis 6 werden beim Öffnen schrittweise auf 7 migriert; neu hinzugekommene
+Schemaversion 3 bis 9 werden beim Öffnen schrittweise auf 10 migriert; neu hinzugekommene
 Spalten bleiben bei älteren Läufen NULL (unbekannt). Schema 5 legt `series`, `findings` und
 `checks` neu an: Funde und Prüfungen verweisen nicht mehr auf einen Bereichsanfang, angrenzende
 Bereiche desselben Laufs werden vereinigt. Schema 6 ergänzt `runs.priority`, Schema 7 führt
-Brute-Force-Reihen ohne `lowerBound` zusammen (siehe oben). Jeder Bereich und jedes Prüfergebnis wird in einer Transaktion geschrieben. Im WAL-Modus
+Brute-Force-Reihen ohne `lowerBound` zusammen (siehe oben), Schema 8 rechnet die Prüfsummen der
+Bereiche aus den Funden nach, Schema 9 legt `external_checks` an, Schema 10 `package_times` (ältere Läufe ohne Paketzeiten). Jeder Bereich und jedes Prüfergebnis wird in einer Transaktion geschrieben. Im WAL-Modus
 können Datenbankbetrachter während eines Laufs lesen. Beim Öffnen prüft die Ablage
 Kennung und Schemaversion, Läufe passend zu ihrer Reihe, überlappende
 Bereiche je Reihe, Funde außerhalb ihres Bereichs, Prüfungen innerhalb der Abdeckung und passend zum
@@ -470,7 +524,7 @@ Sources/
 │   └── Math/    Gemeinsame Zahlentheorie: LegPair, Side, MathHelpers, SegmentedFactorSieve
 ├── CLI/        Kommandozeilenbedienung
 ├── GUI/EulerZiegelApp/  SwiftUI-Oberfläche und Ansichtsmodelle
-│   ├── Scan/    Suchlauf: ScanView, je Bereich eine Ansicht (Profil, Core, Ziegelliste), Laufsteuerung, Profileditor und ScanViewModel
+│   ├── Scan/    Suchlauf: ScanView, je Bereich eine Ansicht (Profil, Core, Dimensionen, Ziegelliste), Laufsteuerung, Profileditor und ScanViewModel
 │   ├── Check/   Bestandsprüfung: Formular, Ergebnistabelle und CheckViewModel
 │   ├── Store/   Ablage: Reihen, Läufe, Ziegel, Statistik und Vorschau-Ablage
 │   └── Shared/  Gemeinsame Ansichten, Laufeinstellungen und Kantenbereich

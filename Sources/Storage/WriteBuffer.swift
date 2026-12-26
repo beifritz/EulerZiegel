@@ -101,15 +101,18 @@ final class WriteBuffer<Item: Sendable>: @unchecked Sendable {
                 if pausing { pauseSaved() }
             }
         }
-        defer { watcher.cancel() }
+        // Der Beobachter hält den Puffer und damit dessen Ablage. Erst abwarten, dann zurückkehren:
+        // So ist die Verbindung nach dem Lauf freigegeben, bevor ein Aufrufer die Datei erneut öffnet.
         do {
             try await produce()
         } catch {
             watcher.cancel()
+            await watcher.value
             try? flush()
             throw error
         }
         watcher.cancel()
+        await watcher.value
         try flush()
     }
 

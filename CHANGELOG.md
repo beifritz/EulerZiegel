@@ -4,6 +4,93 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-26
+
+- [VI] Anwendung 0.42.0 (Build 60), Core 0.21.0 (Build 27) unverändert.
+- [VI] Ideen aus dem Experiment Paketzeiten umgesetzt: „Statistik“ zeigt „Ziegel/s je Suchweg“ als doppelt logarithmisches Diagramm mit Umschalter Ziegel/s / Kanten/s (`SQLiteStore.packageRates`, gleiche Klassen wie `auswerten.py`); der Abschnitt bleibt ohne Paketzeiten mit Hinweis stehen. `HeldSearch` legt beim Sichern je zugeschnittenem Stück eine Paketzeit ab, sodass auch GUI-Läufe mit gehaltener Aussage zählen. Diagramme `Uebersicht` und `Suchwege` nennen die Referenzfähigkeit. Vorschau „Statistik ohne Ablage“ mit `#if DEBUG` abgesichert.
+
+## [0.41.0] - 2026-12-26
+
+- [VI] Anwendung 0.41.0 (Build 59), Core 0.21.0 (Build 27).
+- [VI] M18 „Qualitätssiegel und Paketzeiten“ abgeschlossen: Siegelstufen Referenz und extern, Prüfsumme je Bereich (Schema 8), externer Abgleich (Schema 9), Testreferenz bis 10 Mio. mit `--export`, Reichweite der Referenz gemessen, Experiment Paketzeiten übernommen (Schema 10). Core: nur `isReference` und der Priority-Kommentar.
+- [VI] Experiment Paketzeiten nach `develop` übernommen: `package_times` (Schemaversion 10) hält Rechenzeit und Funde je Paket eines Suchlaufs, `StoredSearch` behält sie beim Vereinigen der Bereiche, `docs/Experimente/Paketzeiten/auswerten.py` wertet Ziegel/s und Kanten/s über `a` aus. Ergebnis: Ziegel/s fällt mit `a`, bei Euklid und Gauß nur durch die Funddichte, bei Brute Force zusätzlich durch Kanten/s ∝ 1/a. GUI-Diagramm und Paketzeiten in `HeldSearch` als Ideen [CA] im Ideen-Eingang.
+
+- [VI] Core: Doc-Kommentar von `EulerCore.Priority` nennt „Hintergrund“ statt „Bildschirmschoner“; der C-Eintrag ist damit erledigt, gebündelt mit `isReference` im Core-Minor von M18. Die Lokalisierung der Core-Texte bleibt nach Entscheidung [VI] in C.
+
+- [VI] M18 Schritt 5: Testreferenz. CLI `--export <Reihe> --list <Datei> [--ranges]` schreibt einen mindestens unabhängig bestätigten Ausschnitt mit Kopf und Prüfsumme (`SQLiteStore.testReference`, `BrickList.format`); zu schwach gesicherte oder nicht abgedeckte Kanten lehnt sie ab (`TestReferenceError`). `Tests/UnitTests/Testreferenz/Euklid-bis-10-Mio.txt` stammt aus Reihe 1 der Dev-Datenbank (Euklid SidePairs, unabhängig bestätigt), 704 Ziegel. `TestReferenceTests` prüfen Kopf und Prüfsumme, die Kontrollwerte des Glossars (704 bis 10 Mio., 29 bis 20.000) und die Suchergebnisse von Euklid und Gauß bis 100.000 sowie Brute Force direkt bis 5.000; die Grenzen halten Debug-Läufe unter wenigen Sekunden. `BrickList.ParseError` ist jetzt ein `LocalizedError`.
+
+- [VI] M18 Schritt 4: externer Abgleich, Schemaversion 9. CLI `--external <Reihe> --list <Datei> --source <Text> [--as-of <Text>] [--ranges]` liest eine Ziegelliste (`BrickList`: eine Zeile „a b c“ je Ziegel, Kommentare mit `#`, Vielfache übersprungen) und legt je abgedecktem Stück das Ergebnis in `external_checks` ab (`SQLiteStore.compareExternal`). Siegelstufe `CoverageState.external` über Referenz, je Quelle zählt der jüngste Abgleich; Spalte „Extern“ und Türkis in der Vollständigkeitskarte, `--series` nennt die Kanten. Externe Abgleiche zählen nicht zu den Prüfungen je Kante. Probe an einer Kopie der Dev-Datenbank: Reihe 1 (Euklid) gegen die Funde von Brute Force direkt, 224 Ziegel bis 859.815, übereinstimmend. Nebenbei: Tippfehler in einem Doc-Kommentar von `rangeTimes` behoben.
+
+- [VI] M18 Schritt 3: Prüfsumme je Bereich, Schemaversion 8. `ranges` trägt `brick_count` und `brick_hash` (`BrickChecksum`: Summe von SplitMix64-Mischwerten je Ziegel mod 2⁶⁴); `insertJoined` addiert sie beim Vereinigen. Die Migration 7 → 8 rechnet sie aus `findings` nach (Kopie der Dev-Datenbank: 13.942 Funde in 30 Bereichen, alle passend). `Series.damagedRanges` und `checksumMismatches(seriesID:)` melden Bereiche mit abweichender Prüfsumme in `--series` und unter „Reihen“; die Datenbank öffnet trotzdem, damit eine Prüfung den Verlust benennen kann. Glossar: „Prüfsumme“ [CA].
+
+- [VI] M18 Schritt 2: Reichweite der Referenz gemessen (Forschungslog 26.12.2026). Brute Force direkt ohne Vorfilter braucht bis 1 Mio. 152 s und wächst etwa mit X², nicht mit X³ wie im Entwurf vermutet; eine Nacht reicht bis etwa 15 Mio. Entwurf korrigiert.
+
+- [VI] M18 Schritt 1: Siegelstufe „Referenz“. Core: Fähigkeit `ReferenceSearchPath` mit `referenceOptions`, öffentlich `EulerCore.Path.referenceOptions` und `isReference(options:)`; Referenz ist nur Brute Force direkt mit `lowerBound`, `parity` und `residues` aus. Storage: `CoverageState.reference` zwischen unabhängig und abweichend, `Series.referenceEdges`; eine Reihe, die selbst mit dem Referenzweg gesucht wurde, bleibt bei Selbstprüfung „nur selbst“. GUI: Spalte „Referenz“ und kräftiges Grün in der Vollständigkeitskarte (unabhängig jetzt heller). CLI `--series` nennt die Referenzkanten. Alte Prüfungen von Brute Force direkt ohne Optionen (vor Schema 5) zählen als Referenz.
+
+- [VI] M18 „Qualitätssiegel und Paketzeiten“ (App 0.41.0, Core 0.21.0) aus Backlog A gebildet: zuerst das Siegel auf `develop` mit allen Teilen des Entwurfs, danach das Experiment Paketzeiten; Abschluss nach beiden. Im Core nur `isReference`, die Core-Texte bleiben in C.
+
+## [0.40.0] - 2026-12-26
+
+- [VI] Anwendung 0.40.0 (Build 58), Core 0.20.0 (Build 26) unverändert.
+- [VI] M17 „Daten sichtbar machen“ abgeschlossen: Filterstatistik als Balken mit Bezug „Würfel im Bereich“, Vollständigkeitskarte der Reihe, Zählkurve N(X) mit lokalem Exponenten und Referenzkurven, „Dimensionen“ als eigener Bereich des Scans, Entwurf „Qualitätssiegel und Testreferenz“ entschieden; Ziegel/s je Suchweg als Experiment „Paketzeiten“ ausgelagert. Ansichten von [VI] an der Dev-Datenbank geprüft.
+
+- [VI] Entwurf „Qualitätssiegel und Testreferenz“ entschieden (M17 Schritt 5, nach den Empfehlungen [CA]): Referenz über die Core-Fähigkeit `isReference(options:)`, gebündelt mit der nächsten Core-Änderung; Selbstprüfung mit dem Referenzweg bleibt Stufe 2; Reichweite der Referenz erst messen; externer Abgleich in `external_checks` per CLI aus lokaler Datei; Anzahl und addierbarer 64-Bit-Hash je Bereich in `ranges`; Testreferenz als Datei im Testtarget ab Stufe 3; Stufen werden aus `checks` abgeleitet, nicht gespeichert.
+
+- [CA] Entwurf „Qualitätssiegel und Testreferenz“ (`docs/Entwuerfe/Qualitaetssiegel.md`): Siegelstufen je Kante von Lücke bis extern abgeglichen, Stufen 0–4 aus `checks` ableitbar, sieben Fragen mit Empfehlung (Referenz als Core-Fähigkeit, ordnungsunabhängige Prüfsumme je Bereich, Testreferenz als Datei im Testtarget); Entscheidung durch [VI] offen.
+
+- [VI] M17 Schritt 4 (Ziegel/s je Suchweg) herausgelöst und als Experiment „Paketzeiten“ geplant (`docs/Experimente/Paketzeiten/README.md`). Befund: `ranges` hält nach `insertJoined` nur einen Bereich je Lauf mit summierter Rechenzeit (Dev-Datenbank: 1–8 Zeilen je Reihe, ältere ohne `seconds`), eine Rate über `a` ist daraus nicht ableitbar. Entscheidung [VI]: Paketzeiten dauerhaft in einer eigenen Tabelle ablegen, als Experiment mit eigener Datenbank.
+
+- [VI] GUI: „Dimensionen“ ist ein eigener Bereich der Scan-Ansicht zwischen Core und Ziegelliste (`ScanPane.dimensions`, Symbol Lineal), statt einer aufklappbaren Gruppe im Core-Bereich; „Dimensionen“ beschreibt die Funde, nicht den Lauf. Nur im Scan: `ScanPane.panes(checking:)` liefert die Bereiche je Modus für Ansicht, Seitenleiste und Höhenaufteilung (`ScanPaneLayout` rechnet mit der Zahl der angezeigten Bereiche). Entscheidung [VI]: Lage näher am Laufgeschehen, Umbau vor M17 Schritt 4 eingeschoben.
+
+- [VI] M17 Schritt 3 abgeschlossen: Formvergleich der Zählkurve. Gestrichelt liegen c · X^α mit angepasstem c und α und c · √X über den gezählten Punkten, angepasst nach kleinsten Quadraten von ln N gegen ln X (`SQLiteStore.CountSeries.powerFit(exponent:)`); die Legende nennt die Werte, z. B. 0,037 · X^0,68 für die Beispieldaten bis 20.000. Entscheidung [VI]: Formvergleich heißt Kurvenform gegen Referenzkurven.
+
+- [VI] M17 Schritt 3 (Teil): „Statistik“ zeigt die Zählreihe zusätzlich als Zählkurve N(X), doppelt logarithmisch (Swift Charts, Stützstellen ohne Fund entfallen), und je Stützstelle den lokalen Exponenten α = ln(N₂/N₁) / ln(X₂/X₁) (`SQLiteStore.CountSeries.localExponents`), ausdrücklich als Beobachtung gekennzeichnet. Formvergleiche noch offen. Glossar: „Lokaler Exponent“ [CA].
+
+- [VI] M17 Schritt 2: Vollständigkeitskarte unter „Reihen“. Die gewählte Reihe erscheint als Balken über der größten Kante von der Untergrenze bis zur größten gesicherten Kante, eingefärbt nach Lücke, ungeprüft, nur selbst, unabhängig und abweichend, mit Kanten je Stand. `SQLiteStore.coverageMap(series:)` nutzt dieselbe Zerlegung (`sweep`) und dieselbe Rangregel wie der Prüfstand in `series()`; die Rangregel liegt jetzt in `SQLiteStore.state(of:own:)` mit `CoverageState`. Ohne Schemaänderung. Glossar: „Vollständigkeitskarte“ [CA].
+
+- [VI] M17 Schritt 1b: Karte „Filterstatistik“ mit Bezug „Würfel im Bereich“, alle a > b > c ≥ Untergrenze der gelieferten Bereiche (`FilterStatisticsText.cubes`, C(e − m + 1, 3) − C(s − m, 3)); sie bilden den vollen Balken, jede Zeile zeigt rechts ihr Verhältnis. Scan und Prüfung summieren die Würfel je Lieferung mit Statistik (`ScanInbox`, `CheckViewModel`), sodass der Bezug auch im laufenden Lauf stimmt. Befund: Auch Brute Force direkt prüft Paare, nicht Würfel (1–2.000: 3,35 Mio. Kandidaten gegen 1,33 Mrd. Würfel, etwa 0,25 %). Vorschauen von Filterstatistik und Dimensionen mit `#if DEBUG` abgesichert. Korrektur: Die Bezugszeile zeigte „1 %“ statt „100 %“ (`Int` mit `.percent` wird nicht mit 100 multipliziert). Glossar: „Würfel im Bereich“ [CA].
+
+- [VI] M17 Schritt 1: Filterstatistik grafisch. Neue Cockpit-Karte „Filterstatistik“ (Scan und Prüfung) mit einem Balken je Zähler in der Reihenfolge des Suchwegs, logarithmische Länge, Wert und Anteil; Gruppen mit Überschrift (z. B. „Primitiv“) beginnen mit eigener Zeile. Grundlage ist `FilterStatisticsText.rows`, aus dem auch die einzeilige CLI-Zusammenfassung entsteht (Ausgabe unverändert). Swift Charts verworfen: Die Achsenbeschriftung lag in den Balken; ein Grid mit eigenen Balken bleibt ausgerichtet. Core unverändert.
+
+- [VI] M17 „Daten sichtbar machen“ (App 0.40.0) aus der A-Gruppe gebildet: Filterstatistik grafisch, Vollständigkeitskarte, Zählkurve N(X), Ziegel/s je Suchweg, Entwurf Qualitätssiegel; die Umsetzung des Siegels bleibt in A. Ideen [CA] eingetragen: Vollständigkeitskarte in M17, Zählreihen als CSV/JSON in B (CLI), Laufzeitwächter in C (Core).
+
+- [VI] Backlog nach ABC-Analyse [CA] geordnet: A (Qualitätssiegel und Testreferenz, Zählreihen, Filterstatistik grafisch, Ziegel/s je Suchweg), B, C (nur mitnehmen) und „Geparkt“; je Eintrag steht der Bereich der Quellstruktur vorn. Regel in AGENTS.md angepasst.
+
+- [VI] Projektnotizen nach M16 bereinigt, kein neuer Meilenstein. Ideen-Eingang entschieden: Suchraumbild und „Hilfe im Menü“ in den GUI-Backlog, Suchraumanalyse und „andere äußere Ordnungsachse“ (IntBrick64, ij-Raster, a < b < c zusammengeführt) unter Mathematik und Forschung, Drehzahlmesser Bereich 3 unter Core, Qualitätssiegel und externer Abgleich mit der Testreferenz zu einem Storage-Eintrag zusammengeführt; CLI auf Linux/Raspberry Pi und Search Game zurückgestellt. Regel „neue Oberflächentexte glossartreu und lokalisierbar“ in AGENTS.md. Zählreihen verweisen auf `--stats`; Entwürfe Ergebnisablage und Paketraster als umgesetzt gekennzeichnet.
+
+## [0.39.0] - 2026-12-25
+
+- [VI] Anwendung 0.39.0 (Build 57), Core 0.20.0 (Build 26) unverändert.
+- [VI] M16 „Aufräumen und Dimensionen“ abgeschlossen. Sperrfehler im Storage-Test behoben, Diagrammrolle von `step` vereinheitlicht, „Dimensionen“ mit Größter Fund, Sammlung und Größenleiter im festen 0,5-s-Takt; Nachlauf bei Gauß ab 10⁸ von [VI] geprüft.
+- [VI] GUI: „Dimensionen“ übernimmt den Ist-Stand fest alle 0,5 s, im selben Takt wie die Aktivitätsanzeige; der Regler „Aktualisierung“ und die gespeicherte Einstellung entfallen.
+
+- [VI] GUI: „Vorwärts immer, rückwärts nimmer“ für den Zeiger der Größenleiter verworfen; `DimensionSummary.pointer` folgt direkt dem Gesamtvolumen. Test `pointerForward` entfällt, `ladderPosition` bleibt geprüft.
+
+- [CA] GUI: Nachlauf bei Gauß ab 10⁸ behoben. Der Core zählt ein Teilstück erst nach der Lieferung als erledigt; die GUI lieferte jeden Batch einzeln per `MainActor.run`. Bei vielen kurzen Teilstücken stauten sich die Batches, während der Haupt-Thread zeichnete, und Pause wie Laufende zählten diesen Rückstau erst herunter. Jetzt nimmt ein Eingang je Lauf (`ScanInbox`, `Mutex`) die Lieferungen ohne MainActor an; `ScanViewModel.drainInbox` übernimmt sie gebündelt im 0,1-s-Takt, vor der Pausenbestätigung, bei Stop und am Laufende. Core unverändert.
+
+- [VI] M16 Schritt 4: „Dimensionen“ zeigt nur den Ist-Stand im Takt eines Reglers „Aktualisierung“ (0,5–2 s, Standard 1 s, in den Einstellungen der App gespeichert); die 2-s-Dämpfung `DampedLargest` entfällt, „Größter Fund“ ist der bisher größte Fund der Sammlung. Zeigeranimation 0,4 s, kürzer als der kleinste Takt. Vergleichsobjekte beginnen beim Mauerziegel (Dünnformat DF 240 × 115 × 52 mm nach DIN 105, etwa 1,44 l, nahe am ersten Euler-Ziegel); Zuckerwürfel und Literkarton entfallen, die Leiter beginnt bei 1 l.
+
+- [VI] M16 Schritt 4 nachgebessert: Die Anzeige hinkte bei vielen Paketen dem Lauf hinterher, weil jedes Paket Ansicht und Größenleiter neu zeichnete und sich die Lieferungen auf dem MainActor stauten. `ScanViewModel` sammelt jetzt ungesehen und übernimmt „Dimensionen“ im 0,5-s-Takt, am Laufende sofort. „Vorwärts immer, rückwärts nimmer“ auch für den Quader: „Größter Fund“ (`DampedLargest`) ersetzt „Letzter Fund“ und wechselt nur zu größerem Volumen; die doppelte Zeile „Größter Ziegel“ entfällt. Die Größenleiter ist immer sichtbar und zeigt die Reichweite des Profilbereichs (Untergrenze³ bis Obergrenze³), beim Bearbeiten erst nach 0,5 s Ruhe neu gezeichnet.
+
+- [VI] M16 Schritt 4: „Dimensionen“ beruhigt und eingeordnet. „Letzter Fund“ wechselt höchstens alle 2 s zum jeweils neuesten Fund (`DampedLatest`, vom 0,1-s-Takt des Scans weitergeschaltet, am Laufende sofort). Neue „Größenleiter“ (Swift Charts): Vergleichsobjekte als Kurve über dem Volumen (logarithmisch), Zeiger auf das Gesamtvolumen, „vorwärts immer, rückwärts nimmer“ (`DimensionSummary.pointer` als Maximum, Vorwärtsbewegung animiert). Tests für Dämpfung, Leiterposition und Zeiger.
+
+- [VI] Glossar: „Würfelkante“ bestätigt.
+
+- [VI] Projekt: Xcode hat die in M15 von Hand angelegte Kopierphase für `Profiling.json` normalisiert (Gruppe „Recovered References“); übernommen, ⌘I in beiden CLI-Schemes zweimal geprüft.
+
+- [CA] M16 Schritt 3: GUI-Sektion „Dimensionen“ im Core-Bereich des Scans (erster Schritt des Entwurfs): gewählter oder zuletzt empfangener Ziegel bei 1 mm je Kanteneinheit mit Kantenlängen, Schrägbild, Volumen und Vergleich; Sammlung mit Anzahl, Gesamtvolumen, größtem Ziegel und Würfelkante. `ScanViewModel` schreibt `DimensionSummary` je übernommenem Paket fort; Vergleichsobjekte mit Quelle in `VolumeReference` (Zuckerwürfel bis Erde). Rechnung in `Scan/Dimensions.swift` (im Testtarget), Ansicht in `Scan/DimensionsPane.swift`; neue `DimensionsTests`. Glossar-Vorschlag „Würfelkante“. Maßstabswahl und Meilenstein-Leiste als „Später andocken“ im Backlog.
+
+- [CA] M16 Schritt 2: Diagramme ordnen `step` einheitlich als `control` ein (Abbruch und Fortschritt); GaussDirekt angepasst und neu gerendert, Regel in der Rollentabelle von `docs/diagramme/README.md`.
+
+- [CA] M16 Schritt 1: Storage gab die Verbindung eines Laufs erst verspätet frei. Der Beobachter-Task in `WriteBuffer.drive` hielt Puffer und Ablage und wurde nur abgebrochen, nicht abgewartet; ein direkt folgender Zugriff auf dieselbe Datei scheiterte gelegentlich mit „database is locked“ (reproduziert in `migratesVersion6` und `executionData`). `drive` wartet den Beobachter jetzt ab. Neuer Test `runReleasesStore`; Store- und Puffertests 60-mal wiederholt ohne Befund.
+
+## [0.38.0] - 2026-12-25
+
+- [VI] Anwendung 0.38.0 (Build 56), Core 0.20.0 (Build 26) unverändert.
+- [VI] M15 „Profil-Aktion und CLI-Statistik“ abgeschlossen. `--stats` bestätigt. Nach Xcode-Neustart liefen alle vier Schemes und beide CLI-Profile-Aktionen mit ⌘I erfolgreich. Die Scheme-Dateien blieben unverändert.
+- [VI] M15: `--stats [<id|Name>]` ersetzt `--count` ohne Alias. Pfad, Schemaversion und Bestand gelten wie in der GUI für die gesamte Datenbank. Die Auswahl beschränkt nur die Zählreihe. Hilfe, zsh-Vervollständigung und GUI-Verweis angepasst.
+- [CA] Beide CLI-Schemes starten die Profile-Aktion mit `--profile @executable_path/Profiling.json`. Der CLI-Build kopiert das Profil neben die ausführbare Datei. Damit entfällt die Abhängigkeit von `MacroExpansion`, das im Debug-Scheme bereits fehlte. Der genaue Auslöser der Entfernung ist ungeklärt.
+
 ## [0.37.1] - 2026-12-25
 
 - [VI] Anwendung 0.37.1 (Build 55), Core 0.20.0 (Build 26) unverändert.

@@ -1,8 +1,8 @@
 # ProjectNotes
 
 Offene Arbeit in Meilensteinen. Jeder Meilenstein hat ein Ziel, wenige Schritte
-und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
-[Quellstruktur](../README.md#quellstruktur). Neue Ideen kommen zuerst in den
+und eine Prüfung und endet mit einer Minor-Version. Der Backlog ist nach ABC
+geordnet, je Eintrag mit Bereich der [Quellstruktur](../README.md#quellstruktur). Neue Ideen kommen zuerst in den
 [Eingang](#ideen-eingang).
 
 - Erledigtes und Entscheidungen: [Changelog](../CHANGELOG.md)
@@ -16,81 +16,94 @@ und eine Prüfung und endet mit einer Minor-Version. Der Backlog folgt der
 
 ## Meilensteine
 
-Kein offener Meilenstein; [VI] wählt den nächsten aus Backlog oder Ideen-Eingang.
+Derzeit kein offener Meilenstein; [VI] wählt den nächsten aus Backlog und Ideen-Eingang.
 
 ## Backlog
 
-Nach Bereichen der Quellstruktur, ohne feste Reihenfolge.
+ABC-Einordnung nach Nutzen für das [Zielbild](#zielbild-vi) und Aufwand; vorn steht der
+Bereich der [Quellstruktur](../README.md#quellstruktur). Innerhalb einer Klasse ohne feste
+Reihenfolge. [VI] wählt Meilensteine bevorzugt aus A.
 
-- Später andocken: GitHub-Account und Veröffentlichung (Teil B im [Entwurf](Entwuerfe/GitHub.md):
-  CI, Sichtbarkeit, Remote, Account, Anmeldung, `gh`), sobald [VI] sich dafür entscheidet.
+### A – hoher Nutzen, bald angehen
 
-### Core
+Derzeit leer; [VI] entscheidet beim nächsten Meilenstein über den Ideen-Eingang.
 
-- Sichtbare Core-Texte mit der nächsten fachlichen Core-Änderung lokalisierbar machen: `Algorithm.title`,
-  `Mode.title`, Optionsbeschreibungen (`summary`), Filterzähler (`FilterGroup.label`), Phasennamen und
-  `StoreError`-Texte; Lookup mit `bundle: #bundle` und eigenem Katalog im Framework. [CA]
-- Doc-Kommentar von `EulerCore.Priority` (`Core/API/Configuration.swift`) nennt noch
-  „Bildschirmschoner“; mit der nächsten fachlichen Core-Änderung auf „Hintergrund“ ziehen.
-- Die [Prioritätsanhebung bei `worker.value`](Experimente/LangeLaeufe/README.md)
-  mit einer lesbaren Instruments-Spur gegenprüfen. Die M5-Aufnahme lieferte
-  keine Task-Zustände; der Log-Zugriff fehlte damals und ist inzwischen eingerichtet. [CA]
-- Diagrammrolle für `step` klären (Abbruch und Fortschritt): heute in GaussDirekt
-  `observation`, in Hooks `control`. [CA]
-- Prüfen, ob sich das schnellere [Laufzeitniveau von Euklid SidePairs](Experimente/EuclidSidePairsLaufzeitniveaus/README.md)
-  über die Registerbelegung der Skalierschleife reproduzieren lässt.
+### B – sinnvoll, später oder als Ergänzung
 
-### Storage
-
-- Test „Migration 6 → 7“ (`StoreSQLiteTests.migratesVersion6`) scheiterte am 25.12.2026 einmal in der
-  ganzen Suite mit „database is locked“, einzeln und danach grün; Ursache klären. [CA]
-- Später andocken: Die Bereichsreservierung gilt nur im Prozess; CLI und GUI zugleich können
-  Bereiche doppelt rechnen (Sichern lehnt Überlappungen ab). Andockstelle: Reservierungstabelle
-  im Schema, `SearchReservations` in `StoredSearch.swift`.
-- Regeln wie Überlappung, Funde im Bereich und Reihenname als Trigger, `CHECK`
+- **Mathematik:** Mathematische Suchraumanalyse [VI]: ausgehend von N(x) = C(x, 3) = x(x−1)(x−2)/6 vor einem
+  Scan Suchraum und Prüfaufwand einer Suchvariante vorausberechnen; Filter (Parität, Residuen,
+  `lowerBound`, `minEdge`) einzeln, kombiniert und in ihrer Reihenfolge, die implizite Reduktion
+  durch Euklid und Gauß, Kandidatenerzeugung getrennt von der Prüfung; Abgleich mit
+  Filterstatistik und Scans. Erster Versuch ohne Filter: [Suchraumanalyse](Experimente/Suchraumanalyse/README.md);
+  offen sind Filterdichten, Euklid direkt und der Anteil je Kante bei Gauß SidePairs.
+  Verwandt: [Unterkante Brute Force](Experimente/UnterkanteBruteForce/README.md), Zählreihen.
+- **GUI:** Suchraumbild [VI]: Kandidaten (a, b, c) als Würfelzucker, Seitenpaare als Millimeterpapier,
+  eingefärbt nach Schicksal (`minEdge`, Unterkante, Parität, Residuen, Quadratprüfung, Fund);
+  zeigt Weg und Sprünge eines Suchwegs mit 1 Worker und warum die Ablage nur a-Scheiben kennt.
+  Verwandt: [Entwurf „Dimensionen“](Entwuerfe/Dimensionen.md), Suchraumanalyse.
+- **Storage:** Regeln wie Überlappung, Funde im Bereich und Reihenname als Trigger, `CHECK`
   oder berechnete Spalte ins Schema legen. Erleichtert eine spätere
   MariaDB-Umsetzung. Die Ziegel-Validierung beim Öffnen dann nur auf Anforderung.
-- Eine unabhängig geprüfte Testreferenz aufbauen.
-- Ablage primitiver Tripel und Ableitung skalierter Ziegel untersuchen.
-  `bricks` bleibt primitiven Ziegeln vorbehalten.
-
-### GUI
-
-- Fortschritt auf Anforderung statt im festen Takt. Später andocken: nutzt
-  dieselbe Generation wie der Liefertakt.
-- [Entwurf „Dimensionen“](Entwuerfe/Dimensionen.md) erproben. [VI]
-  Erster Schritt: Einzelziegel bei 1 mm, Gesamtvolumen, Würfelkante
-  und ein Vergleichssatz. Später andocken: als Auswertung je übernommenem
-  Paket im `ScanViewModel`, wo auch Filterstatistik und Zählreihen ansetzen.
-- Filterstatistik grafisch darstellen.
-- Für eine Klassifikation der Raumdiagonale eine exakte Prüfung ergänzen.
-  Die angezeigte Näherung genügt dafür nicht.
-
-### CLI
-
-- Für größere Ergebnismengen bereichsweise Ausgabe oder Export prüfen.
+- **CLI:** Für größere Ergebnismengen bereichsweise Ausgabe oder Export prüfen.
   GUI und CLI halten sämtliche Ziegel im Speicher, eine künstliche
   Obergrenze ist nicht vorgesehen.
-
-### Mathematik und Forschung
-
-- [Kleine Diagonalabstände](Experimente/Diagonalabstaende/README.md) ohne obere
+- **GUI:** Für eine Klassifikation der Raumdiagonale eine exakte Prüfung ergänzen.
+  Die angezeigte Näherung genügt dafür nicht.
+- **GUI:** Hilfe im Menü aus README und Glossar speisen; Übersetzung über den String Catalog. [VI]
+- **Mathematik:** [Kleine Diagonalabstände](Experimente/Diagonalabstaende/README.md) ohne obere
   Suchgrenze untersuchen. Für gerades `a` und ungeraden Partner bleibt Abstand 1
   offen, für ungerades `a` bleiben 2, 6, 8 und 10. Allgemeine Beweise oder
   Gegenbeispiele für beide Partnerrollen suchen. [CA]
-- Gauß-Erzeuger (`Brick.gaussianFaceGenerators` im Test-Target, erste Beobachtungen in
+- **Mathematik:** Gauß-Erzeuger (`Brick.gaussianFaceGenerators` im Test-Target, erste Beobachtungen in
   `docs/Experimente/Gauss/README.md`): faire, nach Erzeugernorm gewichtete
   Grundlinie; gehäufte Erzeuger wie `22+17i` mit bekannten Ziegelfamilien
   abgleichen; Nutzung für GUI und Speicherung.
-- Forschungskennzahl Delta-Laufzeit zum vorherigen gefundenen Ziegel und Ziegel/s je
-  Suchweg. Vermutung [VI]: Die Rate fällt mit wachsender Kante, ungleichmäßig. Der
-  Abstand in Kanten hängt nicht vom Suchweg ab, die Rechenzeit schon. Ohne
-  Schemaänderung nur je Bereich ableitbar (`ranges.seconds`; der Bereich eines Funds folgt aus `a`).
-  Darstellung über der Kante `a`, die Rechenzeit eines Pakets linear auf `a` verteilt;
-  so stört der gesammelte Fundzeitpunkt von SidePairs nicht.
-- Aus den Zählreihen (`--count`, „Statistik“) Formvergleiche, Zählkurven und überprüfbare Vermutungen entwickeln.
-- [Entwurf „Blumenstrauß“](Entwuerfe/Blumenstrauss.md) zu Richtungen der
+- **Core:** Drehzahlmesser Bereich 3 [VI]: Fortschritt innerhalb einer größten Kante a, wenn einzelne
+  Kanten sehr lange dauern; der Core meldet heute nur den Fortschritt innerhalb eines Pakets.
+
+- **CLI:** Zählreihen maschinenlesbar [CA]: `--stats` wahlweise als CSV oder JSON, damit Zählkurven
+  und Vermutungen auch außerhalb der App (Numbers, Python) prüfbar sind.
+
+### C – nur mitnehmen
+
+Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
+
+- **Core:** Sichtbare Core-Texte mit der nächsten fachlichen Core-Änderung lokalisierbar machen: `Algorithm.title`,
+  `Mode.title`, Optionsbeschreibungen (`summary`), Filterzähler (`FilterGroup.label`), Phasennamen und
+  `StoreError`-Texte; Lookup mit `bundle: #bundle` und eigenem Katalog im Framework. [CA]
+- **Core:** Die [Prioritätsanhebung bei `worker.value`](Experimente/LangeLaeufe/README.md)
+  mit einer lesbaren Instruments-Spur gegenprüfen. Die M5-Aufnahme lieferte
+  keine Task-Zustände; der Log-Zugriff fehlte damals und ist inzwischen eingerichtet. [CA]
+- **Core:** Prüfen, ob sich das schnellere [Laufzeitniveau von Euklid SidePairs](Experimente/EuclidSidePairsLaufzeitniveaus/README.md)
+  über die Registerbelegung der Skalierschleife reproduzieren lässt.
+- **Storage:** Ablage primitiver Tripel und Ableitung skalierter Ziegel untersuchen.
+  `bricks` bleibt primitiven Ziegeln vorbehalten.
+- **Mathematik:** Andere äußere Ordnungsachse [VI]: Suchweg nach `misc/Archiv/docs/InternetSuche/IntBrick64.c`
+  mit der ungeraden Kante außen statt der größten, dazu das ij-Raster (Wikipedia, „Höhe
+  primitiver pythagoreischer Tripel“, m = 1 + i + j, n = i − j; zerlegt die ungerade Kathete
+  in 1 + 2i und 1 + 2j, vollständig, Lücken nur bei ggT(m, n) > 1); ebenso a < b < c bzw. die
+  kleinste Kante als äußere Achse. Abdeckung und Ablage bräuchten eine andere Ordnungsachse;
+  Nutzen noch offen.
+- **Mathematik:** [Entwurf „Blumenstrauß“](Entwuerfe/Blumenstrauss.md) zu Richtungen der
   drei Flächenpaare und ihrer Beziehung zur Ziegelform untersuchen. [VI]
+
+- **Core:** Laufzeitwächter [CA]: fester Benchmark je Suchweg in `EulerZiegelPerformanceTests`
+  mit Toleranz gegen einen gespeicherten Richtwert; meldet Rückschritte bei Core-Änderungen.
+
+### Geparkt – später andocken
+
+Bewusst ruhend, bis [VI] sie freigibt.
+
+- **Projekt:** GitHub-Account und Veröffentlichung (Teil B im [Entwurf](Entwuerfe/GitHub.md):
+  CI, Sichtbarkeit, Remote, Account, Anmeldung, `gh`), sobald [VI] sich dafür entscheidet.
+- **Storage:** Die Bereichsreservierung gilt nur im Prozess; CLI und GUI zugleich können
+  Bereiche doppelt rechnen (Sichern lehnt Überlappungen ab). Andockstelle: Reservierungstabelle
+  im Schema, `SearchReservations` in `StoredSearch.swift`.
+- **GUI:** Fortschritt auf Anforderung statt im festen Takt; nutzt
+  dieselbe Generation wie der Liefertakt.
+- **GUI:** „Dimensionen“ ausbauen ([Entwurf](Entwuerfe/Dimensionen.md)): Maßstabswahl
+  (nm bis m), Symbole in der Größenleiter, größerer Vergleichssatz, 3D-Ansicht.
+  Andockstelle: `DimensionFormat.metersPerUnit` und `VolumeReference` in `Scan/Dimensions.swift`.
 
 ## Ideen-Eingang
 
@@ -99,16 +112,6 @@ nicht ausgearbeitet und ändern keinen laufenden Meilenstein. Beim Abschluss
 eines Meilensteins entscheidet [VI] je Idee: Meilenstein, Backlog, Entwurf
 oder verwerfen.
 
-- 22.12.2026 [VI] Suchraumbild: Kandidaten (a, b, c) als Würfelzucker, Seitenpaare als Millimeterpapier, eingefärbt nach Schicksal (`minEdge`, Unterkante, Parität, Residuen, Quadratprüfung, Fund); zeigt Weg und Sprünge eines Suchwegs mit 1 Worker und warum die Ablage nur a-Scheiben kennt.
-- 22.12.2026 [VI] Suchweg nach `misc/Archiv/docs/InternetSuche/IntBrick64.c`: äußere Schleife über die ungerade Kante statt über die größte; Abdeckung und Ablage bräuchten dann eine andere Ordnungsachse. Dazu passt das ij-Raster (Wikipedia, „Höhe primitiver pythagoreischer Tripel“, m = 1 + i + j, n = i − j): Es zerlegt die ungerade Kathete in die Faktoren 1 + 2i und 1 + 2j und ist vollständig; Lücken nur bei ggT(m, n) > 1.
-- 22.12.2026 [VI] Reihenfolge a < b < c bzw. kleinste Kante als äußere Achse; Nutzen noch offen.
-- 22.12.2026 [VI] Hilfe und Übersetzung aus README und Glossar speisen (String Catalog, Hilfe im Menü); kein eigener Schritt, nebenbei im Auge behalten: neue Oberflächentexte glossartreu und lokalisierbar halten.
-- 22.12.2026 [VI] CLI auf Linux bzw. Raspberry Pi als „Bildschirmschoner“ für gelangweilte Rechner; dort wirkt die Swift-Task-Priorität kaum, `nice` wäre das Mittel.
-- 23.12.2026 [VI] Mathematische Suchraumanalyse: ausgehend von N(x) = C(x, 3) = x(x−1)(x−2)/6 vor einem Scan vorausberechnen, welchen Suchraum und Prüfaufwand eine Suchvariante hat; Filter (Parität, Residuen, `lowerBound`, `minEdge`) einzeln, kombiniert und in ihrer Reihenfolge, die implizite Reduktion durch Euklid und Gauß, Kandidatenerzeugung getrennt von der Prüfung; Abgleich mit Filterstatistik und Scans, unabhängig von der Laufzeitmessung. Verwandt: Idee „Suchraumbild“, [Unterkante Brute Force](Experimente/UnterkanteBruteForce/README.md), Zählreihen im Backlog. Erster Versuch ohne Filter: [Suchraumanalyse](Experimente/Suchraumanalyse/README.md); offen sind Filterdichten, Euklid direkt und der Anteil je Kante bei Gauß SidePairs.
-- 23.12.2026 [VI] Drehzahlmesser Bereich 3: Fortschritt innerhalb einer größten Kante a, wenn einzelne Kanten sehr lange dauern; der Core meldet heute nur den Fortschritt innerhalb eines Pakets.
-- 24.12.2026 [VI] Search Game: Für einen vollständig untersuchten Bereich größter Kanten (z. B. bis 10⁹) erhält ein Suchverfahren nur die bekannte Anzahl primitiver Ziegel als Ziel und Vollständigkeitskontrolle und wählt seine Strategie selbst (grob zu fein, während der Suche anpassbar); gewonnen, sobald die Anzahl erreicht ist, bewertet nach Rechenaufwand. Denkbar: Verteilung und lokale Dichte der Ziegel, Sprungweiten mit Plusminus-Bereich, Primfaktorzerlegung, Restklassen, Filter, andere Zahlensysteme, Ausreißer und Kantenabstände, dynamische Schleifen, Tasks und Pakete, selbst bewertete Kombinationen. Heuristiken ohne Vollständigkeitsbeweis sind erlaubt; Bewährungsprobe ist die Übertragung auf unbekannte Bereiche ohne übersehene Ziegel. Ergebnisoffen, weder Algorithmus noch Modell oder ML festgelegt.
-- 25.12.2026 [VI] Qualitätssiegel je Kante `a` (wie der Prüfstand, sodass auch Bereiche ohne Fund ein Siegel tragen): Stufen gefunden → selbst bestätigt → unabhängig bestätigt → Referenz (Brute Force direkt ohne Filter: `parity`, `residues`, `lowerBound` aus); weitgehend aus `checks` ableitbar, der Prüfer „ohne Filter“ müsste als Referenz erkannt werden; dazu eine Prüfsumme je Bereich (Anzahl und Hash der Ziegel in `ranges`) gegen Verlust und für schnellen Abgleich, der Vorgänger eines Ziegels bleibt abgeleitet (`ORDER BY a, b, c`). Verwandt: Backlog „unabhängig geprüfte Testreferenz“.
-- 25.12.2026 [VI] Externer Abgleich mit veröffentlichten Listen primitiver Euler-Ziegel aus dem Internet (z. B. OEIS) als oberste Siegelstufe; Quelle und Stand je Abgleich festhalten.
 
 ## Zurückgestellt
 
@@ -117,6 +120,15 @@ oder verwerfen.
   `PackageTuning.limit(for:)` (Grenze je Suchweg), `EulerCore.Progress.PackageTimes`
   (Paketzeiten), Bereiche aus Configuration mit `rangeSize` = `Int.max`.
 - GPU-Ansätze und Rechenzentrumsbetrieb.
+- CLI auf Linux bzw. Raspberry Pi als „Bildschirmschoner“ für gelangweilte Rechner; dort wirkt
+  die Swift-Task-Priorität kaum, `nice` wäre das Mittel. [VI]
+- Search Game [VI], ergebnisoffen, später als Entwurf: Für einen vollständig untersuchten
+  Bereich (z. B. bis 10⁹) erhält ein Suchverfahren nur die bekannte Anzahl primitiver Ziegel
+  als Ziel und Vollständigkeitskontrolle, wählt seine Strategie selbst (grob zu fein, während
+  der Suche anpassbar) und gewinnt nach Rechenaufwand. Denkbar: Verteilung und lokale Dichte,
+  Sprungweiten, Primfaktorzerlegung, Restklassen, Filter, andere Zahlensysteme, dynamische
+  Schleifen, Tasks und Pakete. Heuristiken ohne Vollständigkeitsbeweis erlaubt; Bewährungsprobe
+  ist die Übertragung auf unbekannte Bereiche ohne übersehene Ziegel.
 - MariaDB (läuft auf dem NAS) als zweite Umsetzung von `SearchStore`, sobald das Schema
   zur Ruhe gekommen ist; bis dahin nur SQLite [VI].
 

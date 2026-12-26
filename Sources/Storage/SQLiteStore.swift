@@ -29,7 +29,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     /// Kennung im Dateikopf (`PRAGMA application_id`), ASCII „EZbr“.
     static let applicationID: Int32 = 0x455A_6272
     /// Aktuelle Schemaversion (`PRAGMA user_version`).
-    static let schemaVersion: Int32 = 7
+    static let schemaVersion: Int32 = 10
 
     /// Migrationen je Ausgangsversion; Eintrag `n` hebt Version `n` auf `n + 1`.
     /// Versionen 1 und 2 (eine Datei je Reihe) werden nicht migriert, sondern neu gerechnet.
@@ -83,6 +83,15 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         5: ["ALTER TABLE runs ADD COLUMN priority VARCHAR(16)"],
         // Reihen ohne Achse `lowerBound`: Datenschritt `mergeSeriesWithoutLowerBound()`.
         6: [],
+        // Prüfsumme je Bereich; Datenschritt `computeChecksums()` rechnet sie aus den Funden nach.
+        7: [
+            "ALTER TABLE ranges ADD COLUMN brick_count INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE ranges ADD COLUMN brick_hash INTEGER NOT NULL DEFAULT 0",
+        ],
+        // Abgleich mit veröffentlichten Listen.
+        8: [externalChecksTable, "CREATE INDEX external_checks_series ON external_checks(series_id, start_edge)"],
+        // Experiment Paketzeiten: Rechenzeit je geliefertem Paket.
+        9: [packageTimesTable],
     ]
     /// Spalten der Ausführungsparameter und des Rechners in `runs` (ab Schemaversion 4).
     private static let runColumns = [
@@ -112,13 +121,19 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         let bricks: Int
         let selfCheckedEdges: Int
         let independentEdges: Int
+        /// Von der unabhängigen Referenz bestandene Kanten (`EulerCore.Path.isReference`).
+        let referenceEdges: Int
+        /// Mit einer veröffentlichten Liste übereinstimmende Kanten (`external_checks`).
+        let externalEdges: Int
         let mismatchedEdges: Int
         /// Gespeicherte Prüfpakete einschließlich Wiederholungen und abweichender Ergebnisse.
         let checkCount: Int
         /// Kleinste und größte Zahl der Prüfungen über einer geprüften Kante.
         let leastChecks: Int
         let mostChecks: Int
-        var checkedEdges: Int { selfCheckedEdges + independentEdges }
+        /// Bereiche, deren gespeicherte Prüfsumme nicht zu ihren Funden passt (`checksumMismatches`).
+        let damagedRanges: Int
+        var checkedEdges: Int { selfCheckedEdges + independentEdges + referenceEdges + externalEdges }
         /// Kanten in den Lücken bis zur größten Kante.
         var openEdges: Int { upperEdge.map { $0 - lowerEdge + 1 - edges } ?? 0 }
         /// Anteil der abgedeckten Kanten an allen Kanten von der Untergrenze bis `EulerCore.maximumEdge`.
@@ -271,6 +286,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             try transaction {
                 for statement in statements { try execute(statement) }
                 if from == 6 { try mergeSeriesWithoutLowerBound() }
+                if from == 7 { try computeChecksums() }
                 try execute("PRAGMA user_version = \(from + 1)")
             }
         }
@@ -382,6 +398,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             end_edge BIGINT NOT NULL CHECK (end_edge >= start_edge),
             run_id CHAR(36) NOT NULL REFERENCES runs(id),
             seconds DOUBLE,
+            brick_count INTEGER NOT NULL DEFAULT 0,
+            brick_hash INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY (series_id, start_edge)
         )
         """,
@@ -408,7 +426,10 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         """,
         "CREATE INDEX findings_brick ON findings(a, b, c)",
         "CREATE INDEX ranges_run ON ranges(run_id)",
-        "CREATE INDEX checks_series ON checks(series_id, start_edge)"
+        "CREATE INDEX checks_series ON checks(series_id, start_edge)",
+        externalChecksTable,
+        "CREATE INDEX external_checks_series ON external_checks(series_id, start_edge)",
+        packageTimesTable,
     ]
 
     /// Ergebnisreihen; eindeutig über Suchweg, Optionen und Untergrenze (ab Schemaversion 5).
@@ -435,6 +456,37 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         """
 
     /// Prüfergebnisse mit eigenen Grenzen; sie müssen in der Abdeckung liegen (ab Schemaversion 5).
+    /// Rechenzeit, Kanten und Funde je geliefertem Paket eines Suchlaufs (ab Schemaversion 10,
+    /// Experiment Paketzeiten). `ranges` vereinigt die Pakete; hier bleiben sie einzeln.
+    private static let packageTimesTable = """
+        CREATE TABLE package_times (
+            run_id CHAR(36) NOT NULL REFERENCES runs(id),
+            start_edge BIGINT NOT NULL,
+            end_edge BIGINT NOT NULL CHECK (end_edge >= start_edge),
+            seconds DOUBLE NOT NULL,
+            bricks INTEGER NOT NULL,
+            PRIMARY KEY (run_id, start_edge)
+        )
+        """
+
+    /// Abgleiche mit veröffentlichten Listen je abgedecktem Bereich (ab Schemaversion 9).
+    private static let externalChecksTable = """
+        CREATE TABLE external_checks (
+            id INTEGER PRIMARY KEY,
+            series_id INTEGER NOT NULL REFERENCES series(id),
+            start_edge BIGINT NOT NULL,
+            end_edge BIGINT NOT NULL CHECK (end_edge >= start_edge),
+            source TEXT NOT NULL,
+            as_of TEXT NOT NULL,
+            checked_at VARCHAR(32) NOT NULL,
+            result VARCHAR(8) NOT NULL CHECK (result IN ('matched', 'mismatch')),
+            listed INTEGER NOT NULL,
+            stored INTEGER NOT NULL,
+            missing INTEGER NOT NULL,
+            extra INTEGER NOT NULL
+        )
+        """
+
     private static let checksTable = """
         CREATE TABLE checks (
             id INTEGER PRIMARY KEY,
@@ -487,6 +539,11 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             WHERE u.kind IS NOT 'check' OR u.series_id IS NOT c.series_id
                OR \(Self.coveredSQL("c.series_id", "c.start_edge", "c.end_edge")) <> c.end_edge - c.start_edge + 1
             """) ?? 0
+        let outsideExternal = try scalar("""
+            SELECT COUNT(*) FROM external_checks e
+            WHERE \(Self.coveredSQL("e.series_id", "e.start_edge", "e.end_edge")) <> e.end_edge - e.start_edge + 1
+            """) ?? 0
+        guard outsideExternal == 0 else { throw EulerCore.StoreError.inconsistent(String(localized: "Externer Abgleich liegt außerhalb der Abdeckung")) }
         guard foreignChecks == 0 else { throw EulerCore.StoreError.inconsistent(String(localized: "Prüfung liegt außerhalb der Abdeckung oder passt nicht zum Prüflauf")) }
         let dangling = try scalar("SELECT COUNT(*) FROM pragma_foreign_key_check") ?? 0
         guard dangling == 0 else { throw EulerCore.StoreError.inconsistent(String(localized: "Verweise auf unbekannte Reihen, Läufe, Bereiche oder Ziegel")) }
@@ -550,8 +607,24 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         }
     }
 
+    /// Rechenzeit eines gelieferten Pakets für `package_times`.
+    struct PackageTime: Equatable, Sendable {
+        let edges: ClosedRange<Edge>
+        let seconds: Double
+        let bricks: Int
+    }
+
     func record(_ batch: EulerCore.Batch, run: UUID) throws {
         try record(edges: batch.edges, bricks: batch.bricks, seconds: batch.elapsed.inSeconds, run: run)
+    }
+
+    /// Legt einen vereinigten Batch ab und dazu die Zeiten seiner Pakete.
+    /// - Parameters:
+    ///   - batch: Vereinigter Batch.
+    ///   - packages: Pakete, aus denen er besteht; zusammen genau `batch.edges`.
+    ///   - run: Laufkennung.
+    func record(_ batch: EulerCore.Batch, packages: [PackageTime], run: UUID) throws {
+        try record(edges: batch.edges, bricks: batch.bricks, seconds: batch.elapsed.inSeconds, run: run, packages: packages)
     }
 
     /// Legt einen Bereich mit seinen Funden in einer Transaktion ab, z. B. das auf eine Lücke
@@ -561,8 +634,10 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     ///   - bricks: Alle primitiven Ziegel mit `a` in `edges`.
     ///   - seconds: Rechenzeit des Bereichs.
     ///   - run: Laufkennung eines begonnenen Suchlaufs.
+    ///   - packages: Gelieferte Pakete des Bereichs für `package_times`; leer ohne Paketzeiten.
     /// - Throws: `StoreError.overlappingRange`, `unknownRun` oder `inconsistent` bei ungültigen Funden.
-    func record(edges: ClosedRange<Edge>, bricks: [Brick], seconds: Double, run: UUID) throws {
+    func record(edges: ClosedRange<Edge>, bricks: [Brick], seconds: Double, run: UUID,
+                packages: [PackageTime] = []) throws {
         try transaction {
             guard let series = try scalar("SELECT series_id FROM runs WHERE id = ? AND kind = 'search'", [.text(run.uuidString)]) else {
                 throw EulerCore.StoreError.unknownRun(run)
@@ -571,7 +646,12 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                 SELECT COUNT(*) FROM ranges WHERE series_id = ? AND start_edge <= ? AND end_edge >= ?
                 """, [.int(series), .int(edges.upperBound), .int(edges.lowerBound)]) ?? 0
             guard overlapping == 0 else { throw EulerCore.StoreError.overlappingRange(edges) }
-            try insertJoined(edges, seconds: seconds, series: series, run: run)
+            try insertJoined(edges, seconds: seconds, checksum: BrickChecksum(bricks), series: series, run: run)
+            for package in packages {
+                try execute("INSERT INTO package_times (run_id, start_edge, end_edge, seconds, bricks) VALUES (?, ?, ?, ?, ?)",
+                            [.text(run.uuidString), .int(package.edges.lowerBound), .int(package.edges.upperBound),
+                             .real(package.seconds), .int(package.bricks)])
+            }
             for brick in bricks {
                 guard let valid = Brick(a: brick.a, b: brick.b, c: brick.c), valid.isPrimitive,
                       edges.contains(brick.a) else {
@@ -586,33 +666,278 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
 
     /// Legt einen Bereich ab und vereinigt ihn mit direkt angrenzenden Bereichen desselben Laufs.
     ///
-    /// Die Grenzen hängen so nicht von der Paketgröße ab; die Rechenzeiten werden addiert.
+    /// Die Grenzen hängen so nicht von der Paketgröße ab; Rechenzeiten und Prüfsummen werden addiert.
     /// Muss innerhalb einer Transaktion laufen.
     /// - Parameters:
     ///   - edges: Neuer, überlappungsfreier Bereich.
     ///   - seconds: Rechenzeit des neuen Bereichs.
+    ///   - checksum: Prüfsumme der Funde des neuen Bereichs.
     ///   - series: Kennung der Reihe.
     ///   - run: Laufkennung.
-    private func insertJoined(_ edges: ClosedRange<Edge>, seconds: Double, series: Int, run: UUID) throws {
+    private func insertJoined(_ edges: ClosedRange<Edge>, seconds: Double, checksum: BrickChecksum, series: Int, run: UUID) throws {
         let id = Value.text(run.uuidString)
         var end = edges.upperBound
         var total = seconds
+        var sum = checksum
         if let next = try query("""
-            SELECT end_edge, COALESCE(seconds, 0) FROM ranges WHERE series_id = ? AND run_id = ? AND start_edge = ?
-            """, [.int(series), id, .int(edges.upperBound + 1)], { ($0.int(0), $0.double(1)) }).first {
+            SELECT end_edge, COALESCE(seconds, 0), brick_count, brick_hash FROM ranges
+            WHERE series_id = ? AND run_id = ? AND start_edge = ?
+            """, [.int(series), id, .int(edges.upperBound + 1)], { ($0.int(0), $0.double(1), Self.checksum($0, 2)) }).first {
             try execute("DELETE FROM ranges WHERE series_id = ? AND start_edge = ?", [.int(series), .int(edges.upperBound + 1)])
             end = next.0
             total += next.1
+            sum = sum + next.2
         }
-        if let previous = try scalar("""
-            SELECT start_edge FROM ranges WHERE series_id = ? AND run_id = ? AND end_edge = ?
-            """, [.int(series), id, .int(edges.lowerBound - 1)]) {
+        if let previous = try query("""
+            SELECT start_edge, brick_count, brick_hash FROM ranges WHERE series_id = ? AND run_id = ? AND end_edge = ?
+            """, [.int(series), id, .int(edges.lowerBound - 1)], { ($0.int(0), Self.checksum($0, 1)) }).first {
+            sum = sum + previous.1
             try execute("""
-                UPDATE ranges SET end_edge = ?, seconds = COALESCE(seconds, 0) + ? WHERE series_id = ? AND start_edge = ?
-                """, [.int(end), .real(total), .int(series), .int(previous)])
+                UPDATE ranges SET end_edge = ?, seconds = COALESCE(seconds, 0) + ?, brick_count = ?, brick_hash = ?
+                WHERE series_id = ? AND start_edge = ?
+                """, [.int(end), .real(total)] + Self.values(sum) + [.int(series), .int(previous.0)])
         } else {
-            try execute("INSERT INTO ranges (series_id, start_edge, end_edge, run_id, seconds) VALUES (?, ?, ?, ?, ?)",
-                        [.int(series), .int(edges.lowerBound), .int(end), id, .real(total)])
+            try execute("""
+                INSERT INTO ranges (series_id, start_edge, end_edge, run_id, seconds, brick_count, brick_hash)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """, [.int(series), .int(edges.lowerBound), .int(end), id, .real(total)] + Self.values(sum))
+        }
+    }
+
+    // MARK: Externer Abgleich
+
+    /// Ergebnis eines Abgleichs mit einer veröffentlichten Liste über einem abgedeckten Stück.
+    struct ExternalCheck: Equatable, Sendable {
+        let edges: ClosedRange<Edge>
+        /// Ziegel der Liste mit `a` im Stück und `c` ab der Untergrenze der Reihe.
+        let listed: Int
+        /// Gespeicherte Funde im Stück.
+        let stored: Int
+        /// In der Liste, aber nicht gespeichert.
+        let missing: [Brick]
+        /// Gespeichert, aber nicht in der Liste.
+        let extra: [Brick]
+        var isMatch: Bool { missing.isEmpty && extra.isEmpty }
+    }
+
+    /// Gleicht die Funde einer Reihe mit einer veröffentlichten Liste ab und legt das Ergebnis je
+    /// abgedecktem Stück in `external_checks` ab (Siegelstufe „extern“).
+    ///
+    /// Die Liste gilt als vollständig in `edges`; verglichen wird nur, was die Reihe abdeckt.
+    /// Ziegel mit `c` unter der Untergrenze der Reihe zählen nicht.
+    /// - Parameters:
+    ///   - series: Reihe aus `series()`.
+    ///   - list: Primitive Ziegel der Liste.
+    ///   - edges: Kanten, für die die Liste vollständig ist.
+    ///   - source: Quelle, z. B. Name und Folge; je Quelle zählt der jüngste Abgleich.
+    ///   - asOf: Stand der Liste, z. B. ein Datum.
+    /// - Returns: Ergebnisse je abgeglichenem Stück und die nicht abgedeckten Teile von `edges`.
+    /// - Throws: Lese- oder Schreibfehler.
+    func compareExternal(series: Series, list: [Brick], edges: ClosedRange<Edge>, source: String, asOf: String) throws
+        -> (checks: [ExternalCheck], uncovered: [ClosedRange<Edge>]) {
+        let segments = try ranges(seriesID: series.id).map(\.edges).compactMap { range -> ClosedRange<Edge>? in
+            range.overlaps(edges) ? max(range.lowerBound, edges.lowerBound)...min(range.upperBound, edges.upperBound) : nil
+        }
+        var uncovered: [ClosedRange<Edge>] = []
+        var next = edges.lowerBound
+        for segment in segments {
+            if segment.lowerBound > next { uncovered.append(next...(segment.lowerBound - 1)) }
+            next = segment.upperBound + 1
+        }
+        if next <= edges.upperBound { uncovered.append(next...edges.upperBound) }
+
+        let checkedAt = Date.now.formatted(.iso8601)
+        var checks: [ExternalCheck] = []
+        try transaction {
+            for segment in segments {
+                let listed = Set(list.filter { segment.contains($0.a) && $0.c >= series.lowerEdge })
+                let stored = Set(try brickRows("SELECT a, b, c FROM findings WHERE series_id = ? AND a BETWEEN ? AND ?",
+                                               [.int(series.id), .int(segment.lowerBound), .int(segment.upperBound)]))
+                let check = ExternalCheck(edges: segment, listed: listed.count, stored: stored.count,
+                                          missing: listed.subtracting(stored).sorted(), extra: stored.subtracting(listed).sorted())
+                try execute("""
+                    INSERT INTO external_checks (series_id, start_edge, end_edge, source, as_of, checked_at, result,
+                                                 listed, stored, missing, extra)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, [.int(series.id), .int(segment.lowerBound), .int(segment.upperBound), .text(source), .text(asOf),
+                          .text(checkedAt), .text(check.isMatch ? "matched" : "mismatch"), .int(check.listed),
+                          .int(check.stored), .int(check.missing.count), .int(check.extra.count)])
+                checks.append(check)
+            }
+        }
+        return (checks, uncovered)
+    }
+
+    // MARK: Testreferenz
+
+    /// Gesicherter Ausschnitt einer Reihe für die Testreferenz.
+    struct TestReference: Equatable, Sendable {
+        /// Name der Reihe (Suchvertrag).
+        let series: String
+        let edges: ClosedRange<Edge>
+        /// Schwächste Siegelstufe im Ausschnitt; mindestens `.independent`.
+        let state: CoverageState
+        let bricks: [Brick]
+        let checksum: BrickChecksum
+    }
+
+    /// Liest einen Ausschnitt einer Reihe als Testreferenz, wenn jede Kante darin mindestens
+    /// unabhängig bestätigt ist (Siegelstufe 3) und keine Abweichung trägt.
+    /// - Parameters:
+    ///   - series: Reihe aus `series()`.
+    ///   - edges: Bereich größter Kanten.
+    /// - Returns: Ziegel, Prüfsumme und schwächste Stufe des Ausschnitts.
+    /// - Throws: `TestReferenceError` mit dem ersten zu schwach gesicherten Stück.
+    func testReference(series: Series, edges: ClosedRange<Edge>) throws -> TestReference {
+        let accepted: Set<CoverageState> = [.independent, .reference, .external]
+        var weakest = CoverageState.external
+        var next = edges.lowerBound
+        for segment in try coverageMap(series: series) where segment.edges.overlaps(edges) {
+            let piece = max(segment.edges.lowerBound, edges.lowerBound)...min(segment.edges.upperBound, edges.upperBound)
+            guard piece.lowerBound == next, accepted.contains(segment.state) else {
+                let weak = piece.lowerBound == next ? piece : next...(piece.lowerBound - 1)
+                throw TestReferenceError(message: String(localized:
+                    "Kanten \(weak.lowerBound)–\(weak.upperBound) sind nicht unabhängig bestätigt (\(String(describing: piece.lowerBound == next ? segment.state : .gap)))"))
+            }
+            if segment.state.rawValue < weakest.rawValue { weakest = segment.state }
+            next = piece.upperBound + 1
+        }
+        guard next > edges.upperBound else {
+            throw TestReferenceError(message: String(localized: "Kanten \(next)–\(edges.upperBound) sind nicht abgedeckt"))
+        }
+        let bricks = try brickRows("SELECT a, b, c FROM findings WHERE series_id = ? AND a BETWEEN ? AND ? ORDER BY a, b, c",
+                                   [.int(series.id), .int(edges.lowerBound), .int(edges.upperBound)])
+        return TestReference(series: series.name, edges: edges, state: weakest, bricks: bricks, checksum: BrickChecksum(bricks))
+    }
+
+    /// Ausschnitt nicht als Testreferenz geeignet, mit dem ersten zu schwach gesicherten Stück.
+    struct TestReferenceError: LocalizedError {
+        let message: String
+        var errorDescription: String? { message }
+    }
+
+    // MARK: Paketraten
+
+    /// Rechenrate eines Suchwegs in einer Klasse größter Kanten, aus `package_times`.
+    struct PackageRate: Equatable, Sendable {
+        /// Suchweg, z. B. `gaussian/direct`.
+        let path: String
+        /// Obere Kante der Klasse; die Klasse beginnt hinter der vorigen.
+        let upperEdge: Edge
+        let edges: Int
+        /// Workerzeit in Sekunden.
+        let seconds: Double
+        /// Funde, nach Kanten anteilig auf die Klassen verteilt.
+        let bricks: Double
+        var edgesPerSecond: Double { Double(edges) / seconds }
+        var bricksPerSecond: Double { bricks / seconds }
+    }
+
+    /// Kanten/s und Ziegel/s je Suchweg in logarithmischen Klassen der größten Kante, wie
+    /// `docs/Experimente/Paketzeiten/auswerten.py`.
+    ///
+    /// Ein Paket wird linear über seine Kanten auf die Klassen verteilt. Die Zeiten sind
+    /// Workerzeit, die Raten gelten also je Worker. Alle Kanten bis `first` bilden die erste Klasse.
+    /// - Parameters:
+    ///   - perDecade: Klassen je Zehnerpotenz.
+    ///   - first: Obere Kante der ersten Klasse.
+    /// - Returns: Raten je Suchweg und Klasse, nach Suchweg und Kante geordnet; leer ohne Paketzeiten.
+    /// - Throws: Lesefehler.
+    func packageRates(perDecade: Int = 2, first: Edge = 10_000) throws -> [PackageRate] {
+        func upper(_ klass: Int) -> Edge { max(Edge(pow(10, Double(klass) / Double(perDecade)) + 1e-9), first) }
+        func klass(of edge: Edge) -> Int {
+            var klass = Int(ceil(log10(Double(max(edge, first))) * Double(perDecade) - 1e-12))
+            while upper(klass) < edge { klass += 1 }
+            return klass
+        }
+        struct Key: Hashable { let path: String; let klass: Int }
+        var totals: [Key: (edges: Int, seconds: Double, bricks: Double)] = [:]
+        _ = try query("""
+            SELECT r.path, p.start_edge, p.end_edge, p.seconds, p.bricks FROM package_times p JOIN runs r ON r.id = p.run_id
+            """) { row -> Void in
+            let (start, end) = (row.int(1), row.int(2))
+            let count = Double(end - start + 1)
+            var lower = start
+            while lower <= end {
+                let key = Key(path: row.text(0), klass: klass(of: lower))
+                let top = min(end, upper(key.klass))
+                let share = Double(top - lower + 1) / count
+                let old = totals[key] ?? (0, 0, 0)
+                totals[key] = (old.edges + top - lower + 1, old.seconds + row.double(3) * share,
+                               old.bricks + Double(row.int(4)) * share)
+                lower = top + 1
+            }
+        }
+        return totals.compactMap { key, value in
+            value.seconds > 0 ? PackageRate(path: key.path, upperEdge: upper(key.klass), edges: value.edges,
+                                            seconds: value.seconds, bricks: value.bricks) : nil
+        }
+        .sorted { ($0.path, $0.upperEdge) < ($1.path, $1.upperEdge) }
+    }
+
+    // MARK: Prüfsummen
+
+    /// Prüfsumme aus den Spalten `brick_count` und `brick_hash` ab `column`.
+    private static func checksum(_ row: Row, _ column: Int32) -> BrickChecksum {
+        BrickChecksum(count: row.int(column), hash: UInt64(bitPattern: Int64(row.int(column + 1))))
+    }
+
+    /// Spaltenwerte einer Prüfsumme; der Hash als vorzeichenbehaftetes Bitmuster.
+    private static func values(_ checksum: BrickChecksum) -> [Value] {
+        [.int(checksum.count), .int(Int(Int64(bitPattern: checksum.hash)))]
+    }
+
+    /// Prüfsummen der Funde je Bereich einer Reihe, aus `findings` berechnet.
+    /// - Parameter seriesID: Kennung der Reihe.
+    /// - Returns: Bereich, gespeicherte und aus den Funden berechnete Prüfsumme, aufsteigend.
+    private func rangeChecksums(seriesID: Int) throws
+        -> [(edges: ClosedRange<Edge>, stored: BrickChecksum, computed: BrickChecksum)] {
+        var result = try query("""
+            SELECT start_edge, end_edge, brick_count, brick_hash FROM ranges WHERE series_id = ? ORDER BY start_edge
+            """, [.int(seriesID)]) { (edges: $0.int(0)...$0.int(1), stored: Self.checksum($0, 2), computed: BrickChecksum()) }
+        var index = 0
+        // Funde aufsteigend nach a; jeder liegt in genau einem Bereich (`check()`).
+        _ = try query("SELECT a, b, c FROM findings WHERE series_id = ? ORDER BY a", [.int(seriesID)]) { row -> Void in
+            let a = row.int(0)
+            while index < result.count, result[index].edges.upperBound < a { index += 1 }
+            guard index < result.count, result[index].edges.contains(a) else { return }
+            result[index].computed.add(a: a, b: row.int(1), c: row.int(2))
+        }
+        return result
+    }
+
+    /// Bereiche einer Reihe, deren gespeicherte Prüfsumme nicht zu ihren Funden passt,
+    /// etwa nach Verlust oder Bearbeitung von Funden außerhalb der Anwendung.
+    /// - Parameter seriesID: Kennung der Reihe.
+    /// - Returns: Betroffene Bereiche, aufsteigend; leer bei intaktem Bestand.
+    /// - Throws: Lesefehler.
+    func checksumMismatches(seriesID: Int) throws -> [ClosedRange<Edge>] {
+        try rangeChecksums(seriesID: seriesID).filter { $0.stored != $0.computed }.map(\.edges)
+    }
+
+    /// Prüfsumme der Funde einer Reihe in einem Kantenbereich, z. B. für die Testreferenz.
+    /// - Parameters:
+    ///   - seriesID: Kennung der Reihe.
+    ///   - edges: Bereich größter Kanten.
+    /// - Returns: Prüfsumme aller Funde mit `a` in `edges`.
+    /// - Throws: Lesefehler.
+    func checksum(seriesID: Int, edges: ClosedRange<Edge>) throws -> BrickChecksum {
+        var sum = BrickChecksum()
+        _ = try query("SELECT a, b, c FROM findings WHERE series_id = ? AND a BETWEEN ? AND ?",
+                      [.int(seriesID), .int(edges.lowerBound), .int(edges.upperBound)]) { row -> Void in
+            sum.add(a: row.int(0), b: row.int(1), c: row.int(2))
+        }
+        return sum
+    }
+
+    /// Schemaversion 7 → 8: Prüfsummen aller Bereiche aus den vorhandenen Funden.
+    private func computeChecksums() throws {
+        let series = try query("SELECT id FROM series", []) { $0.int(0) }
+        for id in series {
+            for range in try rangeChecksums(seriesID: id) {
+                try execute("UPDATE ranges SET brick_count = ?, brick_hash = ? WHERE series_id = ? AND start_edge = ?",
+                            Self.values(range.computed) + [.int(id), .int(range.edges.lowerBound)])
+            }
         }
     }
 
@@ -699,24 +1024,25 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             let coverage = try ranges(seriesID: row.id).map(\.edges)
             let gaps = Self.gaps(in: coverage, from: row.lowerEdge).count
             let own = CheckGroup(path: row.path, options: row.options)
-            // Kanten je Rang: 1 nur selbst bestanden, 2 unabhängig bestanden, 3 abweichend.
-            var edges = [0, 0, 0, 0]
+            // Kanten je Prüfstand.
+            var edges = [CoverageState: Int]()
             var least = Int.max
             var most = 0
             try Self.sweep(coverage: coverage, checks: checkRows(seriesID: row.id)) { segment, active in
                 guard !active.isEmpty else { return }
-                least = min(least, active.count)
-                most = max(most, active.count)
-                var latest: [CheckGroup: Bool] = [:]
-                for check in active { latest[check.group] = check.matched }
-                let rank = latest.map { group, matched in !matched ? 3 : group == own ? 1 : 2 }.max() ?? 0
-                edges[rank] += segment.count
+                // Prüfungen je Kante ohne externe Abgleiche.
+                let checks = active.count(where: { !$0.group.isExternal })
+                least = min(least, checks)
+                most = max(most, checks)
+                edges[Self.state(of: active, own: own), default: 0] += segment.count
             }
             return Series(id: row.id, name: row.name, path: row.path, options: Self.options(row.options),
                           lowerEdge: row.lowerEdge, ranges: coverage.count, edges: coverage.reduce(0) { $0 + $1.count }, gaps: gaps,
-                          upperEdge: row.upperEdge, bricks: row.bricks, selfCheckedEdges: edges[1],
-                          independentEdges: edges[2], mismatchedEdges: edges[3], checkCount: row.checkCount,
-                          leastChecks: most == 0 ? 0 : least, mostChecks: most)
+                          upperEdge: row.upperEdge, bricks: row.bricks, selfCheckedEdges: edges[.selfChecked] ?? 0,
+                          independentEdges: edges[.independent] ?? 0, referenceEdges: edges[.reference] ?? 0,
+                          externalEdges: edges[.external] ?? 0, mismatchedEdges: edges[.mismatched] ?? 0, checkCount: row.checkCount,
+                          leastChecks: most == 0 ? 0 : least, mostChecks: most,
+                          damagedRanges: try checksumMismatches(seriesID: row.id).count)
         }
     }
 
@@ -757,6 +1083,50 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             }
             if edges.last != limit { edges.append(limit) }
             return edges
+        }
+
+        /// Lokaler Wachstumsexponent je Stützstelle: Steigung der Zählkurve im doppelt
+        /// logarithmischen Maßstab zur vorigen Stützstelle mit Zählwert > 0,
+        /// α = ln(N₂ / N₁) / ln(X₂ / X₁). Wüchse N(X) wie c · X^α, wäre α überall gleich.
+        /// Eine Beobachtung an den Daten, keine Aussage über das Wachstum jenseits der Grenze.
+        /// - Returns: Je Punkt ein Exponent; nil am ersten Punkt mit Zählwert > 0 und davor.
+        var localExponents: [Double?] {
+            var previous: Point?
+            return points.map { point in
+                defer { if point.count > 0 { previous = point } }
+                guard let previous, point.count > 0, point.edge > previous.edge else { return nil }
+                return log(Double(point.count) / Double(previous.count)) / log(Double(point.edge) / Double(previous.edge))
+            }
+        }
+
+        /// Potenzgesetz N(X) ≈ c · X^α als Referenzkurve.
+        struct PowerFit: Equatable, Sendable {
+            let factor: Double
+            let exponent: Double
+
+            /// Wert der Referenzkurve an der Stelle X.
+            func callAsFunction(_ edge: Double) -> Double { factor * pow(edge, exponent) }
+        }
+
+        /// Passt c · X^α an die Stützstellen mit Zählwert > 0 an, nach kleinsten Quadraten von
+        /// ln N gegen ln X. Eine Beschreibung der vorliegenden Daten, keine Wachstumsaussage.
+        /// - Parameter exponent: Fester Exponent, etwa ½ für c · √X; nil passt auch α an.
+        /// - Returns: Faktor und Exponent; nil mit weniger als zwei Punkten (ein Punkt bei festem
+        ///   Exponenten) oder ohne verschiedene Kanten.
+        func powerFit(exponent: Double? = nil) -> PowerFit? {
+            let samples = points.filter { $0.count > 0 }.map { (x: log(Double($0.edge)), y: log(Double($0.count))) }
+            guard samples.count >= (exponent == nil ? 2 : 1) else { return nil }
+            let meanX = samples.reduce(0) { $0 + $1.x } / Double(samples.count)
+            let meanY = samples.reduce(0) { $0 + $1.y } / Double(samples.count)
+            let alpha: Double
+            if let exponent {
+                alpha = exponent
+            } else {
+                let spread = samples.reduce(0) { $0 + ($1.x - meanX) * ($1.x - meanX) }
+                guard spread > 0 else { return nil }
+                alpha = samples.reduce(0) { $0 + ($1.x - meanX) * ($1.y - meanY) } / spread
+            }
+            return PowerFit(factor: exp(meanY - alpha * meanX), exponent: alpha)
         }
     }
 
@@ -825,10 +1195,84 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         return gaps
     }
 
+    /// Prüfstand eines Stücks der Vollständigkeitskarte, aufsteigend nach Gewicht.
+    enum CoverageState: Int, CaseIterable, Sendable {
+        /// Nicht abgedeckt zwischen Untergrenze und größter gesicherter Kante.
+        case gap
+        /// Abgedeckt, ohne Prüfung.
+        case unchecked
+        /// Nur vom eigenen Prüfverfahren bestanden.
+        case selfChecked
+        /// Von einem anderen Prüfverfahren bestanden.
+        case independent
+        /// Von der unabhängigen Referenz bestanden, die nicht das Verfahren der Reihe ist.
+        case reference
+        /// Mit einer veröffentlichten Liste abgeglichen.
+        case external
+        /// Mindestens ein Prüfverfahren meldet zuletzt eine Abweichung.
+        case mismatched
+    }
+
+    /// Zusammenhängender Bereich größter Kanten mit gleichem Prüfstand.
+    struct CoverageSegment: Equatable, Sendable {
+        let edges: ClosedRange<Edge>
+        let state: CoverageState
+    }
+
+    /// Vollständigkeitskarte einer Reihe: Lücken, ungeprüfte und geprüfte Bereiche von der
+    /// Untergrenze bis zur größten gesicherten Kante, mit denselben Regeln wie der Prüfstand in
+    /// `series()` (jüngste Prüfung je Prüfverfahren bzw. Quelle; abweichend vor extern vor Referenz vor unabhängig
+    /// vor nur selbst).
+    /// - Parameter series: Reihe aus `series()`.
+    /// - Returns: Lückenlose, aufsteigende Stücke; benachbarte Stücke gleichen Stands zusammengefasst.
+    /// - Throws: Lesefehler.
+    func coverageMap(series: Series) throws -> [CoverageSegment] {
+        let coverage = try ranges(seriesID: series.id).map(\.edges)
+        let own = CheckGroup(path: series.path, options: try text("SELECT options FROM series WHERE id = ?", [.int(series.id)]) ?? "")
+        var segments = Self.gaps(in: coverage, from: series.lowerEdge).map { CoverageSegment(edges: $0, state: .gap) }
+        try Self.sweep(coverage: coverage, checks: checkRows(seriesID: series.id)) { segment, active in
+            segments.append(CoverageSegment(edges: segment, state: active.isEmpty ? .unchecked : Self.state(of: active, own: own)))
+        }
+        segments.sort { $0.edges.lowerBound < $1.edges.lowerBound }
+        var merged: [CoverageSegment] = []
+        for segment in segments {
+            if let last = merged.last, last.state == segment.state, last.edges.upperBound + 1 == segment.edges.lowerBound {
+                merged[merged.count - 1] = CoverageSegment(edges: last.edges.lowerBound...segment.edges.upperBound, state: last.state)
+            } else {
+                merged.append(segment)
+            }
+        }
+        return merged
+    }
+
+    /// Prüfstand eines Stücks mit mindestens einer Prüfung: je Prüfverfahren zählt die jüngste.
+    /// - Parameters:
+    ///   - active: Prüfungen über dem Stück, älteste zuerst.
+    ///   - own: Prüfverfahren der Reihe selbst.
+    private static func state(of active: [CheckRow], own: CheckGroup) -> CoverageState {
+        var latest: [CheckGroup: Bool] = [:]
+        for check in active { latest[check.group] = check.matched }
+        let states = latest.map { group, matched -> CoverageState in
+            !matched ? .mismatched : group.isExternal ? .external : group == own ? .selfChecked
+                : group.isReference ? .reference : .independent
+        }
+        return states.max { $0.rawValue < $1.rawValue } ?? .unchecked
+    }
+
     /// Prüfverfahren eines Prüfergebnisses: Suchweg und Optionstext des Prüflaufs.
     private struct CheckGroup: Hashable {
         let path: String
         let options: String
+        /// Abgleich mit einer veröffentlichten Liste; `path` trägt dann die Quelle.
+        var isExternal = false
+
+        /// Suchwege, die unter bestimmten Optionen als Referenz gelten; einmal ermittelt.
+        private static let referencePaths = EulerCore.Path.all.filter { $0.referenceOptions != nil }
+
+        /// Ob das Prüfverfahren die unabhängige Referenz ist; die Regel liegt im Suchweg-Typ.
+        var isReference: Bool {
+            Self.referencePaths.first { $0.id == path }?.isReference(options: SQLiteStore.options(options)) ?? false
+        }
     }
 
     /// Prüfergebnis für die Auswertung in Kanten.
@@ -838,7 +1282,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         let matched: Bool
     }
 
-    /// Prüfergebnisse einer Reihe in Ablagereihenfolge (älteste zuerst).
+    /// Prüfergebnisse einer Reihe in Ablagereihenfolge (älteste zuerst), danach die externen
+    /// Abgleiche je Quelle; je Prüfgruppe zählt in `state(of:own:)` die jüngste.
     private func checkRows(seriesID: Int) throws -> [CheckRow] {
         try query("""
             SELECT c.start_edge, c.end_edge, u.path, u.options, c.result FROM checks c JOIN runs u ON u.id = c.run_id
@@ -846,6 +1291,11 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             """, [.int(seriesID)]) { row in
             CheckRow(edges: row.int(0)...row.int(1), group: CheckGroup(path: row.text(2), options: row.text(3)),
                      matched: row.text(4) == "matched")
+        } + query("""
+            SELECT start_edge, end_edge, source, result FROM external_checks WHERE series_id = ? ORDER BY id
+            """, [.int(seriesID)]) { row in
+            CheckRow(edges: row.int(0)...row.int(1), group: CheckGroup(path: row.text(2), options: "", isExternal: true),
+                     matched: row.text(3) == "matched")
         }
     }
 
@@ -951,7 +1401,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     /// - Parameter run: Laufkennung.
     /// - Returns: Anzahl, Summe und längste Rechenzeit in Sekunden; nil ohne erfasste Zeiten
     ///   (z. B. Läufe vor Schemaversion 4).
-    /// - Throws: S"""Lite-Lesefehler.
+    /// - Throws: SQLite-Lesefehler.
     func rangeTimes(run: UUID) throws -> (count: Int, total: Double, longest: Double)? {
         let rows = try query("""
             SELECT COUNT(seconds), COALESCE(SUM(seconds), 0), COALESCE(MAX(seconds), 0) FROM (

@@ -18,14 +18,30 @@ struct CLIOptions {
     var backupPath: String? = nil
     /// Nur die Lücken dieser Reihe auflisten (`--gaps <id|Name>`).
     var gapsSeries: String? = nil
-    /// Ziel von `--count`: eine Reihe oder ohne Wert alle Ziegel der Ablage.
-    enum CountTarget: Equatable {
+    /// Abgleich einer Reihe mit einer veröffentlichten Liste (`--external`).
+    struct ExternalComparison: Equatable {
+        /// Reihe (id oder Name).
+        let series: String
+        /// Ziegelliste (`--list <Datei>`, Format `BrickList`).
+        let listPath: String
+        /// Quelle (`--source <Text>`).
+        let source: String
+        /// Stand der Liste (`--as-of <Text>`); nil nimmt das Änderungsdatum der Datei.
+        let asOf: String?
+    }
+
+    /// Nur eine Reihe mit einer Liste abgleichen (`--external <id|Name> --list … --source …`).
+    var external: ExternalComparison? = nil
+    /// Nur eine Testreferenz schreiben (`--export <id|Name> --list <Datei>`): Reihe und Zieldatei.
+    var export: (series: String, listPath: String)? = nil
+    /// Ziel von `--stats`: eine Reihe oder ohne Wert alle Ziegel der Ablage.
+    enum StatsTarget: Equatable {
         case all
         case series(String)
     }
 
-    /// Nur eine Zählreihe ausgeben (`--count [<id|Name>]`).
-    var count: CountTarget? = nil
+    /// Bestand und Zählreihe ausgeben (`--stats [<id|Name>]`).
+    var stats: StatsTarget? = nil
     /// Suchlauf auf einer bestehenden Reihe (`--continue <id|Name>`); Grundprofil aus der Datenbank.
     var continueSeries: String? = nil
     /// Mit `--check` auch bereits bestandene Bereiche erneut prüfen (`--recheck`), z. B. für Wiederholungsmessungen.
@@ -60,7 +76,12 @@ struct CLIOptions {
         var listSeries = false
         var backupPath: String?
         var gapsSeries: String?
-        var count: CountTarget?
+        var externalSeries: String?
+        var externalList: String?
+        var externalSource: String?
+        var externalAsOf: String?
+        var exportSeries: String?
+        var stats: StatsTarget?
         var recheck = false
         var hasExplicitRange = false
         var tune = false
@@ -105,16 +126,16 @@ struct CLIOptions {
                 }
                 continue
             }
-            // `--count` ohne Reihe (Ende oder folgendes `--…`) zählt alle Ziegel der Ablage.
-            if argument == "--count" {
-                guard count == nil else { throw ProfileError(message: "--count nur einmal angeben.") }
+            // `--stats` ohne Reihe (Ende oder folgendes `--…`) zählt alle Ziegel der Ablage.
+            if argument == "--stats" {
+                guard stats == nil else { throw ProfileError(message: "--stats nur einmal angeben.") }
                 usesStore = true
                 if index + 1 < arguments.count, !arguments[index + 1].hasPrefix("--") {
-                    guard !arguments[index + 1].isEmpty else { throw ProfileError(message: "Reihe für --count ist leer.") }
-                    count = .series(arguments[index + 1])
+                    guard !arguments[index + 1].isEmpty else { throw ProfileError(message: "Reihe für --stats ist leer.") }
+                    stats = .series(arguments[index + 1])
                     index += 2
                 } else {
-                    count = .all
+                    stats = .all
                     index += 1
                 }
                 continue
@@ -162,6 +183,17 @@ struct CLIOptions {
                 }
                 gapsSeries = value
                 usesStore = true
+            case "--external", "--list", "--source", "--as-of", "--export":
+                guard !value.trimmingCharacters(in: .whitespaces).isEmpty else {
+                    throw ProfileError(message: "Wert für \(argument) ist leer.")
+                }
+                switch argument {
+                case "--external": externalSeries = value; usesStore = true
+                case "--export": exportSeries = value; usesStore = true
+                case "--list": externalList = value
+                case "--source": externalSource = value
+                default: externalAsOf = value
+                }
             case "--backup":
                 guard backupPath == nil, !value.isEmpty else {
                     throw ProfileError(message: "Genau eine Sicherungsdatei für --backup angeben.")
@@ -250,9 +282,14 @@ struct CLIOptions {
                         "--profile kann nicht mit Suchargumenten kombiniert werden (Ausgabe- und Add-on-Optionen sind erlaubt)."
                 )
             }
-            profile = try RunProfileStore.load(
-                from: URL(fileURLWithPath: profilePath)
-            )
+            // Instruments startet die CLI mit wechselndem Arbeitsverzeichnis.
+            let profileURL: URL
+            if profilePath == "@executable_path/Profiling.json", let executable = Bundle.main.executableURL {
+                profileURL = executable.deletingLastPathComponent().appendingPathComponent("Profiling.json")
+            } else {
+                profileURL = URL(fileURLWithPath: profilePath)
+            }
+            profile = try RunProfileStore.load(from: profileURL)
             hasExplicitRange = true
         }
         if let addOnsOverride { profile.addOns.enabled = addOnsOverride }
@@ -282,19 +319,39 @@ struct CLIOptions {
         guard gapsSeries == nil || (checkSeries == nil && !listSeries && continueSeries == nil) else {
             throw ProfileError(message: "--gaps nur zusammen mit --store angeben, nicht mit --check, --series oder --continue.")
         }
-        guard count == nil || (checkSeries == nil && !listSeries && continueSeries == nil && gapsSeries == nil
+        guard stats == nil || (checkSeries == nil && !listSeries && continueSeries == nil && gapsSeries == nil
                                      && backupPath == nil) else {
-            throw ProfileError(message: "--count nur zusammen mit --store angeben, nicht mit --check, --series, --continue, --gaps oder --backup.")
+            throw ProfileError(message: "--stats nur zusammen mit --store angeben, nicht mit --check, --series, --continue, --gaps oder --backup.")
         }
-        guard timeLimitOverride == nil || (!listSeries && gapsSeries == nil && backupPath == nil && count == nil) else {
-            throw ProfileError(message: "--time-limit gilt nur für Such- und Prüfläufe, nicht mit --series, --gaps, --count oder --backup.")
+        guard timeLimitOverride == nil || (!listSeries && gapsSeries == nil && backupPath == nil && stats == nil) else {
+            throw ProfileError(message: "--time-limit gilt nur für Such- und Prüfläufe, nicht mit --series, --gaps, --stats oder --backup.")
+        }
+        var external: ExternalComparison?
+        var export: (series: String, listPath: String)?
+        let otherCommand = checkSeries != nil || listSeries || continueSeries != nil || gapsSeries != nil || backupPath != nil
+            || stats != nil || timeLimitOverride != nil
+        if let series = exportSeries {
+            guard let list = externalList, externalSeries == nil, externalSource == nil, externalAsOf == nil, !otherCommand else {
+                throw ProfileError(message: "--export braucht --list <Datei> und gilt nur zusammen mit --store und --ranges.")
+            }
+            export = (series, list)
+        } else if let series = externalSeries {
+            guard let list = externalList, let source = externalSource else {
+                throw ProfileError(message: "--external braucht --list <Datei> und --source <Text>.")
+            }
+            guard !otherCommand else {
+                throw ProfileError(message: "--external nur zusammen mit --store, --list, --source, --as-of und --ranges angeben.")
+            }
+            external = ExternalComparison(series: series, listPath: list, source: source, asOf: externalAsOf)
+        } else if externalList != nil || externalSource != nil || externalAsOf != nil {
+            throw ProfileError(message: "--list nur zusammen mit --external oder --export, --source und --as-of nur mit --external angeben.")
         }
         guard !recheck || checkSeries != nil else {
             throw ProfileError(message: "--recheck nur zusammen mit --check angeben.")
         }
         return CLIOptions(profile: profile, configuration: configuration, showAll: showAll, usesStore: usesStore,
                           storePath: storePath, checkSeries: checkSeries, listSeries: listSeries, backupPath: backupPath,
-                          gapsSeries: gapsSeries, count: count,
+                          gapsSeries: gapsSeries, external: external, export: export, stats: stats,
                           continueSeries: continueSeries, recheck: recheck,
                           hasExplicitRange: hasExplicitRange, tuned: tune,
                           workersGiven: workersGiven, rangeSizeGiven: rangeSizeGiven,

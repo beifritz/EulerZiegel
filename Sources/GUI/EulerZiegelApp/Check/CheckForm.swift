@@ -1,7 +1,7 @@
 import SwiftUI
 import EulerZiegelCore
 
-/// Verbindet die drei Bereiche des Scanners mit dem gemeinsamen Prüfauftrag.
+/// Verbindet die Bereiche des Scanners mit dem gemeinsamen Prüfauftrag.
 struct CheckPane: View {
     let pane: ScanPane
     let request: CheckRequest
@@ -16,6 +16,9 @@ struct CheckPane: View {
                 .disabled(locked || storage.isLoading)
         case .core:
             ScrollView { CheckStatus(viewModel: model).padding(10) }
+        case .dimensions:
+            // Im Prüfmodus nicht angezeigt (`ScanPane.panes(checking:)`).
+            EmptyView()
         case .bricks:
             if model.elapsed == nil && !model.isRunning {
                 Text("Noch keine Prüfung gestartet").foregroundStyle(.secondary)
@@ -133,7 +136,8 @@ private struct CheckStatus: View {
                     state: viewModel.control?.state,
                     outstandingChunks: viewModel.control?.outstandingChunks ?? 0,
                     brickCount: viewModel.brickCount, tripletCount: viewModel.tripletCount,
-                    filterStatistics: viewModel.filterStatistics, activeCount: viewModel.activeCount(snapshot),
+                    filterStatistics: viewModel.filterStatistics, searchedCubes: viewModel.searchedCubes,
+                    activeCount: viewModel.activeCount(snapshot),
                     checkProgress: viewModel.total > 0 ? (viewModel.checkedCount, viewModel.total) : nil,
                     saving: viewModel.saveStatus
                 )

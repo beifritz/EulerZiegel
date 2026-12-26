@@ -1,6 +1,6 @@
 # Ergebnisablage – nach Abschluss oder während des Laufs [VI]
 
-Entwurf. Die Einplanung steht in den [Meilensteinen](../ProjectNotes.md#meilensteine). M2 ist mit Version 0.20.0, M3 mit Version 0.21.0 abgeschlossen.
+Entwurf, umgesetzt mit M2 in Version 0.20.0 und M3 in Version 0.21.0 (siehe [Changelog](../../CHANGELOG.md)).
 
 **Ziel**
 

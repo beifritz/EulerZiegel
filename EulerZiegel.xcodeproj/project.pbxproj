@@ -12,6 +12,7 @@
 		9F0F11CF307D61800086ED38 /* EulerZiegelCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		9F0F1207307D71550086ED38 /* EulerZiegelCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; };
 		AA0700000000000000000001 /* eulerziegel in Embed CLI */ = {isa = PBXBuildFile; fileRef = 9FF7BCCE2E24129300648410 /* eulerziegel */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		AA1500000000000000000001 /* Profiles/CLI-Release/Profiling.json in CopyFiles */ = {isa = PBXBuildFile; fileRef = AA1500000000000000000002 /* Profiles/CLI-Release/Profiling.json */; };
 		AAA000000000000000000001 /* EulerZiegelCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; };
 /* End PBXBuildFile section */
 
@@ -76,6 +77,16 @@
 			name = "Embed CLI";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA1500000000000000000003 /* CopyFiles */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 16;
+			files = (
+				AA1500000000000000000001 /* Profiles/CLI-Release/Profiling.json in CopyFiles */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -87,6 +98,7 @@
 		9FBCD856307E600300C19B57 /* AGENTS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AGENTS.md; sourceTree = "<group>"; };
 		9FDF2FDF2E7DFBDE00FC69CB /* EulerZiegelApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EulerZiegelApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9FF7BCCE2E24129300648410 /* eulerziegel */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = eulerziegel; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA1500000000000000000002 /* Profiles/CLI-Release/Profiling.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "Profiles/CLI-Release/Profiling.json"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -101,6 +113,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				EulerZiegelApp/Check/CheckViewModel.swift,
+				EulerZiegelApp/Scan/Dimensions.swift,
 				EulerZiegelApp/Scan/ScanViewModel.swift,
 				EulerZiegelApp/Shared/EdgeRangeEditor.swift,
 				EulerZiegelApp/Shared/RunActivity.swift,
@@ -214,6 +227,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		9F589AA830DF0CE1005BB508 /* Recovered References */ = {
+			isa = PBXGroup;
+			children = (
+				AA1500000000000000000002 /* Profiles/CLI-Release/Profiling.json */,
+			);
+			name = "Recovered References";
+			sourceTree = "<group>";
+		};
 		9F7B3D012E7EDBF700C40888 /* Sources */ = {
 			isa = PBXGroup;
 			children = (
@@ -238,6 +259,7 @@
 				9F31986A307DC5AC00F4A299 /* CHANGELOG.md */,
 				9F428FBD2E89873400095151 /* README.md */,
 				9FBCD856307E600300C19B57 /* AGENTS.md */,
+				9F589AA830DF0CE1005BB508 /* Recovered References */,
 			);
 			sourceTree = "<group>";
 		};
@@ -381,6 +403,7 @@
 			buildPhases = (
 				9FF7BCCA2E24129300648410 /* Sources */,
 				9FF7BCCB2E24129300648410 /* Frameworks */,
+				AA1500000000000000000003 /* CopyFiles */,
 			);
 			buildRules = (
 			);
@@ -590,7 +613,7 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 26;
+				CURRENT_PROJECT_VERSION = 27;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
@@ -618,7 +641,7 @@
 					"@loader_path/Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 0.20.0;
+				MARKETING_VERSION = 0.21.0;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegelCore;
 				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
@@ -653,7 +676,7 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 26;
+				CURRENT_PROJECT_VERSION = 27;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
@@ -676,7 +699,7 @@
 					"@loader_path/Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 0.20.0;
+				MARKETING_VERSION = 0.21.0;
 				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegelCore;
 				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
 				SDKROOT = macosx;
@@ -917,7 +940,7 @@
 				CLANG_WARN_SUSPICIOUS_MOVE = YES;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				CURRENT_PROJECT_VERSION = 55;
+				CURRENT_PROJECT_VERSION = 60;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -930,7 +953,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.37.1;
+				MARKETING_VERSION = 0.42.0;
 				ONLY_ACTIVE_ARCH = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
@@ -962,7 +985,7 @@
 				CLANG_WARN_SUSPICIOUS_MOVE = YES;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				CURRENT_PROJECT_VERSION = 55;
+				CURRENT_PROJECT_VERSION = 60;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -974,7 +997,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.37.1;
+				MARKETING_VERSION = 0.42.0;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";

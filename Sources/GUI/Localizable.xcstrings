@@ -172,6 +172,16 @@
         }
       }
     },
+    "%lld Ziegel, zusammen %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld Ziegel, zusammen %2$@"
+          }
+        }
+      }
+    },
     "%lld–%lld" : {
       "localizations" : {
         "de" : {
@@ -289,6 +299,9 @@
     "Alle gespeicherten Prüfpakete einschließlich Wiederholungen und Abweichungen" : {
 
     },
+    "Alle Kombinationen a > b > c der gelieferten Bereiche: der naive Suchraum. Seitenpaar-Wege zählen Paare; ihr Verhältnis vergleicht die Arbeit mit diesem Suchraum." : {
+
+    },
     "Alle Lücken im Format von --ranges kopieren" : {
 
     },
@@ -311,7 +324,7 @@
     "an" : {
 
     },
-    "Anzahl primitiver Ziegel mit größter Kante a ≤ X, wie eulerziegel --count." : {
+    "Anzahl primitiver Ziegel mit größter Kante a ≤ X, wie eulerziegel --stats. α ist die Steigung der Kurve im doppelt logarithmischen Maßstab zur vorigen Stützstelle: Wüchse N(X) wie c · X^α, bliebe α gleich. Beobachtung an den Daten, kein Beweis." : {
 
     },
     "Anzahl: %lld" : {
@@ -335,6 +348,9 @@
     "Ausgeklappt" : {
 
     },
+    "Ausgewählter Ziegel" : {
+
+    },
     "Auswahl" : {
 
     },
@@ -354,6 +370,9 @@
 
     },
     "b" : {
+
+    },
+    "Badewannenfüllung" : {
 
     },
     "Balken je Worker" : {
@@ -417,6 +436,9 @@
 
     },
     "c" : {
+
+    },
+    "Cheops-Pyramide" : {
 
     },
     "Core" : {
@@ -494,16 +516,35 @@
     "Die kleinste Kante muss mindestens 1 sein und darf den ersten Bereichsstart nicht überschreiten." : {
 
     },
+    "Dimensionen" : {
+
+    },
     "Eingeklappt" : {
 
     },
     "Einstellungen des Laufs als JSON-Profil sichern, etwa für die CLI" : {
 
     },
+    "Einzelziegel im Bereich" : {
+
+    },
     "Ende" : {
 
     },
     "Entfernen" : {
+
+    },
+    "entspricht etwa %@ × %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "entspricht etwa %1$@ × %2$@"
+          }
+        }
+      }
+    },
+    "Erde" : {
 
     },
     "Ergebnis unvollständig" : {
@@ -519,6 +560,12 @@
 
     },
     "Erweitert um %@" : {
+
+    },
+    "Extern" : {
+
+    },
+    "Externer Abgleich liegt außerhalb der Abdeckung" : {
 
     },
     "Falscher oder fehlender Wert bei '%@'." : {
@@ -606,10 +653,22 @@
     "Git-Stand" : {
 
     },
+    "Gleiches Volumen bedeutet weder gleiche Form noch gleiche Länge." : {
+
+    },
+    "Größenleiter" : {
+
+    },
     "Größte Kante" : {
 
     },
     "Größte Kante (a)" : {
+
+    },
+    "Größte Kante X" : {
+
+    },
+    "Größter Fund" : {
 
     },
     "Grundprofil (Reihe)" : {
@@ -645,6 +704,26 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Kanten %1$lld – %2$lld"
+          }
+        }
+      }
+    },
+    "Kanten %lld–%lld sind nicht abgedeckt" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Kanten %1$lld–%2$lld sind nicht abgedeckt"
+          }
+        }
+      }
+    },
+    "Kanten %lld–%lld sind nicht unabhängig bestätigt (%@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Kanten %1$lld–%2$lld sind nicht unabhängig bestätigt (%3$@)"
           }
         }
       }
@@ -690,6 +769,9 @@
     "Keine geöffnet" : {
 
     },
+    "Keine gesicherten Bereiche" : {
+
+    },
     "Keine Läufe vorhanden" : {
 
     },
@@ -715,6 +797,12 @@
 
     },
     "Kopieren" : {
+
+    },
+    "Kubikkilometer" : {
+
+    },
+    "Kurve" : {
 
     },
     "Lauf" : {
@@ -753,6 +841,9 @@
     "Liste löschen" : {
 
     },
+    "Lücke" : {
+
+    },
     "Lücken" : {
 
     },
@@ -772,7 +863,19 @@
     "Lückenlos ab der Untergrenze abgedeckt; dahinter wird nicht gezählt" : {
 
     },
+    "Maßstab: 1 mm je Kanteneinheit" : {
+
+    },
+    "Mauerziegel" : {
+
+    },
     "minEdge nur im Block search angeben, nicht zusätzlich in run." : {
+
+    },
+    "Mond" : {
+
+    },
+    "N(X) gezählt" : {
 
     },
     "Name, unter dem der Lauf in der Datenbank steht; gilt für Such- und Prüflauf" : {
@@ -817,6 +920,9 @@
     "noch ca. %@" : {
 
     },
+    "Noch keine Funde in diesem Scan." : {
+
+    },
     "Noch keine Prüfung gestartet" : {
 
     },
@@ -838,6 +944,9 @@
     "Nur selbst" : {
 
     },
+    "Objekt" : {
+
+    },
     "Offen" : {
 
     },
@@ -854,6 +963,9 @@
 
     },
     "OK" : {
+
+    },
+    "olympisches Schwimmbecken" : {
 
     },
     "Optionen" : {
@@ -954,6 +1066,9 @@
     "Prüfstand" : {
 
     },
+    "Prüfsumme falsch in %lld Bereichen: Funde fehlen oder wurden außerhalb der Anwendung geändert" : {
+
+    },
     "Prüfung" : {
 
     },
@@ -1006,6 +1121,9 @@
     "Rechnet neben anderer Arbeit, etwa einem Xcode-Build, und lässt ihr Vorrang." : {
 
     },
+    "Referenz" : {
+
+    },
     "Reihe" : {
 
     },
@@ -1039,6 +1157,9 @@
 
     },
     "Reihen" : {
+
+    },
+    "Sammlung" : {
 
     },
     "Scan" : {
@@ -1212,6 +1333,9 @@
     "Unerwartet beendet" : {
 
     },
+    "Ungeprüft" : {
+
+    },
     "Ungesicherte Ergebnisse sichern?" : {
 
     },
@@ -1271,6 +1395,12 @@
     "Vollständig bis" : {
 
     },
+    "Vollständigkeitskarte" : {
+
+    },
+    "Volumen" : {
+
+    },
     "Volumen: %@" : {
 
     },
@@ -1328,8 +1458,27 @@
     "Workerzahl" : {
 
     },
+    "Würfel gleichen Volumens: Kante %@" : {
+
+    },
+    "Würfel im Bereich" : {
+
+    },
+    "Zählkurve" : {
+
+    },
     "Zählreihe" : {
 
+    },
+    "Zeile %lld: „%@“ ist kein Euler-Ziegel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Zeile %1$lld: „%2$@“ ist kein Euler-Ziegel"
+          }
+        }
+      }
     },
     "Zeitbudget" : {
 
@@ -1364,6 +1513,9 @@
       }
     },
     "Ziegel außerhalb ihres Bereichs" : {
+
+    },
+    "Ziegel N(X)" : {
 
     },
     "Ziegel werden geladen …" : {

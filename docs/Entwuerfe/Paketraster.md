@@ -1,6 +1,6 @@
 # Paketraster – Aussagen des Core und ihre Gültigkeit in der Ablage [VI]
 
-Entwurf zu M3 Schritt 1. Die Einplanung steht in den [Meilensteinen](../ProjectNotes.md#meilensteine).
+Entwurf zu M3 Schritt 1, umgesetzt mit M3 in Version 0.21.0 (siehe [Changelog](../../CHANGELOG.md)).
 Entscheidungen von [VI] am 22.12.2026: F1 bis F5 wie empfohlen, dazu F6
 (Reihe als Spalten mit Eindeutigkeit).
 

@@ -199,9 +199,14 @@ private let usage = """
                             Kante aus der Datenbank; ohne --ranges bis zur größten gesicherten Kante)
                             --series (Reihen der Datenbank auflisten)
                             --gaps <id|Name> (Lücken einer Reihe bis zur größten gesicherten Kante, Format wie --ranges)
-                            --count [<id|Name>] (Zählreihe: primitive Ziegel mit größter Kante ≤ X bis zur vollständigen
-                            Grenze; ohne Reihe alle Ziegel der Datenbank)
+                            --stats [<id|Name>] (Pfad, Schemaversion, Bestand und Zählreihe bis zur
+                            vollständigen Grenze, ohne Reihe alle Ziegel der Datenbank)
                             --backup <Datei.sqlite> (Datenbank im laufenden Betrieb sichern; Ziel darf nicht existieren)
+                            --external <id|Name> --list <Datei> --source <Text> [--as-of <Text>] (Reihe mit einer
+                            veröffentlichten Ziegelliste abgleichen, eine Zeile „a b c“ je Ziegel; ohne --ranges bis zur
+                            größten Kante der Liste; Stand ohne --as-of: Änderungsdatum der Datei)
+                            --export <id|Name> --list <Datei> (Testreferenz schreiben: Ziegel eines mindestens unabhängig
+                            bestätigten Bereichs mit Prüfsumme; ohne --ranges die ganze Reihe)
       Add-ons allgemein:    --add-ons on|off  \(AddOnCatalog.helpLine(AddOnCatalog.general))
       Add-ons des Suchwegs: \(AddOnCatalog.helpLine(AddOnCatalog.path))
       Ausgabe:              --all  --help  --version  --capabilities (Fähigkeiten je Suchweg)
@@ -452,8 +457,101 @@ private func listSeries(_ options: CLIOptions) -> Int {
                 + " | Lücken: \(item.gaps.formatted(.number)) (\(item.openEdges.formatted(.number)) Kanten offen)"
                 + " | Ziegel: \(item.bricks.formatted(.number)) | Kanten nur selbst: \(item.selfCheckedEdges.formatted(.number))"
                 + " | unabhängig: \(item.independentEdges.formatted(.number))"
-                + " | abweichend: \(item.mismatchedEdges.formatted(.number))\n")
+                + " | Referenz: \(item.referenceEdges.formatted(.number)) | extern: \(item.externalEdges.formatted(.number))"
+                + " | abweichend: \(item.mismatchedEdges.formatted(.number))"
+                + (item.damagedRanges > 0 ? " | Prüfsumme falsch: \(item.damagedRanges.formatted(.number)) Bereiche" : "") + "\n")
         }
+        return 0
+    } catch {
+        writeError("Fehler: \(error.localizedDescription)\n")
+        return 2
+    }
+}
+
+/// Gleicht eine Reihe mit einer veröffentlichten Ziegelliste ab (`--external`) und legt das
+/// Ergebnis je abgedecktem Stück ab. Ohne `--ranges` gilt die Liste von der Untergrenze der
+/// Reihe bis zu ihrer größten Kante als vollständig.
+/// - Returns: 0 bei Übereinstimmung, 1 bei Abweichung, 2 bei Fehlern.
+private func compareExternal(_ options: CLIOptions, _ external: CLIOptions.ExternalComparison) -> Int {
+    do {
+        let url = try StoreLocation.resolve(path: options.storePath)
+        let store = try SQLiteStore(url: url)
+        guard let series = try store.series(external.series) else {
+            writeError("Fehler: Reihe \(external.series) nicht gefunden (--series listet die Reihen).\n")
+            return 2
+        }
+        let file = URL(fileURLWithPath: external.listPath)
+        let (list, nonPrimitive) = try BrickList.parse(String(contentsOf: file, encoding: .utf8))
+        guard let last = list.last else {
+            writeError("Fehler: Die Liste \(external.listPath) enthält keine primitiven Ziegel.\n")
+            return 2
+        }
+        let edges: ClosedRange<Edge>
+        if options.hasExplicitRange {
+            let ranges = options.profile.run.ranges
+            guard ranges.count == 1, let range = ranges.first else {
+                writeError("Fehler: --external erwartet genau einen Bereich in --ranges.\n")
+                return 2
+            }
+            edges = range.start...range.end
+        } else {
+            edges = series.lowerEdge...max(series.lowerEdge, last.a)
+        }
+        let modified = try file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+        let asOf = external.asOf ?? modified.map { $0.formatted(.iso8601.year().month().day()) } ?? "unbekannt"
+        let result = try store.compareExternal(series: series, list: list, edges: edges, source: external.source, asOf: asOf)
+        writeOutput("Datenbank: \(url.path)\nReihe: \(series.id) | \(series.name)\n"
+            + "Liste: \(external.listPath) | \(list.count.formatted(.number)) primitive Ziegel"
+            + (nonPrimitive > 0 ? ", \(nonPrimitive.formatted(.number)) Vielfache übersprungen" : "")
+            + " | Quelle: \(external.source) | Stand: \(asOf)\n")
+        for check in result.checks {
+            writeOutput("\(check.isMatch ? "✓" : "✗") \(check.edges.lowerBound)-\(check.edges.upperBound)"
+                + " | Liste: \(check.listed.formatted(.number)) | gespeichert: \(check.stored.formatted(.number))"
+                + " | fehlend: \(check.missing.count.formatted(.number)) | überzählig: \(check.extra.count.formatted(.number))\n")
+            for brick in check.missing.prefix(10) { writeOutput("  fehlt: \(brick)\n") }
+            for brick in check.extra.prefix(10) { writeOutput("  überzählig: \(brick)\n") }
+        }
+        if !result.uncovered.isEmpty {
+            writeOutput("Nicht abgedeckt, nicht verglichen: "
+                + RunProfile.EdgeRangeListFormat().format(result.uncovered.map { .init(start: $0.lowerBound, end: $0.upperBound) }) + "\n")
+        }
+        return result.checks.allSatisfy(\.isMatch) ? 0 : 1
+    } catch {
+        writeError("Fehler: \(error.localizedDescription)\n")
+        return 2
+    }
+}
+
+/// Schreibt eine Testreferenz (`--export`): die Ziegel einer Reihe in einem Bereich, in dem jede
+/// Kante mindestens unabhängig bestätigt ist, mit Kopf und Prüfsumme. Ohne `--ranges` gilt die
+/// Reihe von ihrer Untergrenze bis zur größten gesicherten Kante. Eine vorhandene Datei bleibt.
+private func exportTestReference(_ options: CLIOptions, series reference: String, to path: String) -> Int {
+    do {
+        let url = try StoreLocation.resolve(path: options.storePath)
+        let store = try SQLiteStore(url: url)
+        guard let series = try store.series(reference), let upper = series.upperEdge else {
+            writeError("Fehler: Reihe \(reference) nicht gefunden oder leer (--series listet die Reihen).\n")
+            return 2
+        }
+        var edges = series.lowerEdge...upper
+        if options.hasExplicitRange {
+            let ranges = options.profile.run.ranges
+            guard ranges.count == 1, let range = ranges.first else {
+                writeError("Fehler: --export erwartet genau einen Bereich in --ranges.\n")
+                return 2
+            }
+            edges = range.start...range.end
+        }
+        let destination = URL(fileURLWithPath: path)
+        guard !FileManager.default.fileExists(atPath: destination.path) else {
+            writeError("Fehler: \(path) existiert bereits.\n")
+            return 2
+        }
+        let testReference = try store.testReference(series: series, edges: edges)
+        let origin = "\(Date.now.formatted(.iso8601.year().month().day())) mit \(versionLine)"
+        try BrickList.format(testReference, origin: origin).write(to: destination, atomically: true, encoding: .utf8)
+        writeOutput("Testreferenz: \(path) | \(series.name) | \(edges.lowerBound)-\(edges.upperBound)"
+            + " | \(testReference.bricks.count.formatted(.number)) Ziegel | Stufe: \(testReference.state)\n")
         return 0
     } catch {
         writeError("Fehler: \(error.localizedDescription)\n")
@@ -485,37 +583,58 @@ private func listGaps(_ options: CLIOptions, series reference: String) -> Int {
     }
 }
 
-/// Gibt eine Zählreihe aus (`--count`): Kopfzeile mit vollständiger Grenze, dann je Stützstelle X
-/// die Anzahl primitiver Ziegel mit größter Kante `a ≤ X`; ohne Reihe über alle Ziegel der Ablage.
-private func listCounts(_ options: CLIOptions, target: CLIOptions.CountTarget) -> Int {
+/// Zeigt den gesamten Bestand und beschränkt nur die Zählreihe auf die gewählte Reihe.
+private func listStats(_ options: CLIOptions, target: CLIOptions.StatsTarget) -> Int {
     do {
         let url = try StoreLocation.resolve(path: options.storePath)
         let store = try SQLiteStore(url: url)
         let counts: SQLiteStore.CountSeries
+        let title: String
+        let emptyMessage: String
+        let lowerEdge: Int
         switch target {
         case .all:
             counts = try store.countAll()
-            let limit = counts.complete.map { $0.formatted(.number) } ?? "–"
-            writeOutput("Datenbank: \(url.path)\nAlle Ziegel (bricks) | vollständig bis \(limit) (größte vollständige Reihe ab 1)\n")
-            guard !counts.points.isEmpty else {
-                writeOutput("Keine Zählreihe: Keine Reihe ab 1 ist ab ihrer Untergrenze abgedeckt.\n")
-                return 0
-            }
+            title = "Alle Ziegel (größte vollständige Reihe ab 1)"
+            emptyMessage = "Keine Reihe ab 1 ist ab ihrer Untergrenze abgedeckt."
+            lowerEdge = 1
         case .series(let reference):
             guard let series = try store.series(reference) else {
                 writeError("Fehler: Reihe \(reference) nicht gefunden (--series listet die Reihen).\n")
                 return 2
             }
             counts = try store.countSeries(series: series)
-            let limit = counts.complete.map { $0.formatted(.number) } ?? "–"
-            writeOutput("Datenbank: \(url.path)\nReihe: \(series.id) | \(series.name) | vollständig bis \(limit)\n")
-            if series.lowerEdge > 1 {
-                writeOutput("Hinweis: Untergrenze \(series.lowerEdge.formatted(.number)); gezählt werden nur Ziegel mit c ≥ \(series.lowerEdge.formatted(.number)).\n")
-            }
-            guard !counts.points.isEmpty else {
-                writeOutput("Keine Zählreihe: Die Reihe ist ab ihrer Untergrenze nicht abgedeckt.\n")
-                return 0
-            }
+            title = "Reihe: \(series.id) | \(series.name)"
+            emptyMessage = "Die Reihe ist ab ihrer Untergrenze nicht abgedeckt."
+            lowerEdge = series.lowerEdge
+        }
+
+        let series = try store.series()
+        let runs = try store.runs()
+        let checkRuns = runs.count { $0.checkedSeries != nil }
+        let checkedEdges = series.reduce(0) { $0 + $1.checkedEdges }
+        let limit = counts.complete.map { $0.formatted(.number) } ?? "–"
+        writeOutput("""
+            Datenbank: \(url.path)
+            Schemaversion: \(SQLiteStore.schemaVersion.formatted(.number))
+
+            Bestand
+            Reihen: \(series.count.formatted(.number))
+            Verschiedene primitive Ziegel: \(try store.brickCount().formatted(.number))
+            Läufe insgesamt: \(runs.count.formatted(.number))
+            Davon Prüfläufe: \(checkRuns.formatted(.number))
+            Übereinstimmende Kanten: \(checkedEdges.formatted(.number))
+
+            Zählreihe
+            \(title) | vollständig bis \(limit)
+
+            """)
+        if lowerEdge > 1 {
+            writeOutput("Hinweis: Untergrenze \(lowerEdge.formatted(.number)); gezählt werden nur Ziegel mit c ≥ \(lowerEdge.formatted(.number)).\n")
+        }
+        guard !counts.points.isEmpty else {
+            writeOutput("Keine Zählreihe: \(emptyMessage)\n")
+            return 0
         }
         let width = counts.points.map { $0.edge.formatted(.number).count }.max() ?? 0
         writeOutput("größte Kante ≤ X | Ziegel\n")
@@ -699,7 +818,9 @@ struct CLIController {
         }
 
         if let reference = parsed.gapsSeries { return listGaps(parsed, series: reference) }
-        if let target = parsed.count { return listCounts(parsed, target: target) }
+        if let external = parsed.external { return compareExternal(parsed, external) }
+        if let export = parsed.export { return exportTestReference(parsed, series: export.series, to: export.listPath) }
+        if let target = parsed.stats { return listStats(parsed, target: target) }
         if let backupPath = parsed.backupPath { return backup(parsed, to: backupPath) }
         if parsed.listSeries { return listSeries(parsed) }
         if parsed.checkSeries != nil { return await runCheck(parsed) }

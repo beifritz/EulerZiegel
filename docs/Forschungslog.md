@@ -8,6 +8,27 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-26 – Paketzeiten: Ziegel/s je Suchweg über a
+
+[Experiment Paketzeiten](Experimente/Paketzeiten/README.md): Rechenzeit je Paket in
+`package_times`, alle sechs Suchwege bis 10⁶, Euklid SidePairs und Gauß bis 10⁸ (M1 Pro, 8 Worker).
+Ziegel/s fällt überall mit a. Bei Euklid und Gauß nur durch die sinkende Funddichte (Kanten/s
+konstant 0,6–1,7 Mio. je Worker), bei Brute Force zusätzlich durch Kanten/s ∝ 1/a. Bei 10⁸ je
+Worker: Gauß direkt 14 Z/s, Gauß SidePairs 12 Z/s, Euklid SidePairs 9 Z/s. Die Paketgröße wirkt
+auf Kanten/s (10⁴ statt 10⁶ kostet bei Euklid SidePairs fast die Hälfte).
+
+## 2026-12-26 – Reichweite der Referenzprüfung
+
+Brute Force direkt ohne Vorfilter (Release-CLI 0.40.0, MacBookPro18,1 mit M1 Pro, `--tune`,
+ohne Ablage) von 1 bis X: 0,06 s bei 16.000, 2,4 s bei 128.000, 9,6 s bei 256.000 und
+152 s bei 1 Mio. (242 Ziegel). Die Dauer wächst etwa mit X² (Exponent ≈ 2,0 zwischen
+256.000 und 1 Mio.), nicht mit X³: Je größter Kante prüft der Weg die Paare (b, c) nur bis
+zum Quadrattest. Näherung t(X) ≈ 152 s · (X / 10⁶)²; ein Bereich [X₁, X₂] kostet
+t(X₂) − t(X₁). Eine Nacht von 10 h reicht damit für die Referenz von 1 bis etwa 15 Mio.;
+ab dort verdoppelt eine weitere Nacht nur noch X² (15 → 22 Mio.). Für das
+[Qualitätssiegel](Entwuerfe/Qualitaetssiegel.md) heißt das: Stufe 4 ist bis etwa 10⁷
+erreichbar, darüber bleibt Stufe 3 die höchste eigene Stufe.
+
 ## 2026-12-23 – Suchraum und Prüfschritte je Suchweg
 
 Bis x = 10⁷ umfasst der Suchraum C(x,3) ≈ 1,7·10²⁰ Tripel. Brute Force direct prüft

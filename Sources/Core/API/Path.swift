@@ -110,6 +110,8 @@ extension EulerCore {
         public let searchesPrimitiveBricks: Bool
         /// Ob dies der bevorzugte (schnellste) Weg seines Verfahrens ist; genau einer je Verfahren.
         public let isPreferred: Bool
+        /// Optionen, unter denen der Weg als unabhängige Referenz gilt; nil, wenn er nie Referenz ist.
+        public let referenceOptions: EulerCore.Options?
         /// Name der Vorbereitungsphase für Fortschrittsanzeigen, z. B. „Tripelgraph erzeugen“.
         public let preparationPhase: String
         /// Name der Suchphase für Fortschrittsanzeigen, z. B. „Skalieren und Suchen“.
@@ -149,6 +151,16 @@ extension EulerCore {
             var resolved = EulerCore.Options()
             for axis in options { resolved[axis.key] = selection[axis.key] ?? axis.defaultValue }
             return resolved
+        }
+
+        /// Ob eine Prüfung mit diesen Optionen als unabhängige Referenz gilt.
+        ///
+        /// Beide Auswahlen werden vor dem Vergleich um ihre Standards ergänzt.
+        /// - Parameter options: Gewählte Optionen, z. B. aus einem gespeicherten Lauf.
+        /// - Returns: true nur für einen Referenzweg mit seinen Referenzoptionen; ungültige Optionen ergeben false.
+        public func isReference(options: EulerCore.Options) -> Bool {
+            guard let referenceOptions, let resolved = try? resolve(options) else { return false }
+            return resolved == (try? resolve(referenceOptions))
         }
     }
 }

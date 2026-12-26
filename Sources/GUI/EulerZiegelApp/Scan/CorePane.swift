@@ -75,6 +75,7 @@ private struct ScanStatus: View {
                     outstandingChunks: viewModel.control?.outstandingChunks ?? 0,
                     brickCount: viewModel.isScanning ? viewModel.receivedBrickCount : viewModel.brickCount,
                     tripletCount: viewModel.tripletCount, filterStatistics: viewModel.filterStatistics,
+                    searchedCubes: viewModel.searchedCubes,
                     activeCount: viewModel.activePackageCount, saving: viewModel.saveStatus
                 )
             }

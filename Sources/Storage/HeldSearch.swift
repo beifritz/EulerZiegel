@@ -97,14 +97,19 @@ struct HeldSearch: Sendable {
         let coverage = try store.coverage(for: configuration.contract)
         // Erst zuschneiden, dann vereinigen: Batches einer Erweiterung tragen eine andere
         // Obergrenze im Vertrag und lassen sich nicht mit `Batch.joined` verbinden.
+        // Je vereinigtem Stück auch die zugeschnittenen Teile als Paketzeiten (`package_times`).
         var pieces: [Piece] = []
+        var packages: [[SQLiteStore.PackageTime]] = []
         for piece in batches.sorted(by: { $0.edges.lowerBound < $1.edges.lowerBound })
             .flatMap({ Self.pieces(of: $0, missingIn: coverage) }) {
+            let package = SQLiteStore.PackageTime(edges: piece.edges, seconds: piece.seconds, bricks: piece.bricks.count)
             if let last = pieces.last, last.edges.upperBound + 1 == piece.edges.lowerBound {
                 pieces[pieces.count - 1] = (last.edges.lowerBound...piece.edges.upperBound,
                                             last.bricks + piece.bricks, last.seconds + piece.seconds)
+                packages[packages.count - 1].append(package)
             } else {
                 pieces.append(piece)
+                packages.append([package])
             }
         }
         guard !pieces.isEmpty else { return nil }
@@ -112,8 +117,9 @@ struct HeldSearch: Sendable {
                             execution: execution)
         try store.begin(run)
         do {
-            for piece in pieces {
-                try store.record(edges: piece.edges, bricks: piece.bricks, seconds: piece.seconds, run: run.id)
+            for (piece, packages) in zip(pieces, packages) {
+                try store.record(edges: piece.edges, bricks: piece.bricks, seconds: piece.seconds, run: run.id,
+                                 packages: packages)
             }
         } catch {
             return try store.complete(run, seconds: seconds, failure: error)

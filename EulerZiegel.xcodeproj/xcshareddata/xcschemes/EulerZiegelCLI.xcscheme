@@ -125,7 +125,7 @@
       </BuildableProductRunnable>
       <CommandLineArguments>
          <CommandLineArgument
-            argument = "--profile &quot;$(PROJECT_DIR)/Profiles/CLI-Release/Profiling.json&quot;"
+            argument = "--profile @executable_path/Profiling.json"
             isEnabled = "YES">
          </CommandLineArgument>
       </CommandLineArguments>

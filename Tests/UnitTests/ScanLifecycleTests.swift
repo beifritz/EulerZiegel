@@ -65,8 +65,8 @@ struct ScanLifecycleTests {
         model.storesResults = false
         let series = SQLiteStore.Series(id: 1, name: contract.series, path: contract.path, options: contract.options,
                                         lowerEdge: 10, ranges: 2, edges: 602, gaps: 2, upperEdge: 900, bricks: 0,
-                                        selfCheckedEdges: 0, independentEdges: 0, mismatchedEdges: 0,
-                                        checkCount: 0, leastChecks: 0, mostChecks: 0)
+                                        selfCheckedEdges: 0, independentEdges: 0, referenceEdges: 0, externalEdges: 0, mismatchedEdges: 0,
+                                        checkCount: 0, leastChecks: 0, mostChecks: 0, damagedRanges: 0)
         #expect(model.continueSeries(series, profileName: "Letzter Lauf"))
         #expect(model.profile.name == "Letzter Lauf")
         #expect(model.originTitle == "Fortsetzen: Reihe 1" && !model.isEditedSinceOrigin)
@@ -78,8 +78,8 @@ struct ScanLifecycleTests {
         let legacy = SQLiteStore.Series(id: 2, name: "brute-force/direct parity=off,residues=off ab 1",
                                         path: "brute-force/direct", options: ["parity": "off", "residues": "off"],
                                         lowerEdge: 1, ranges: 1, edges: 100, gaps: 0, upperEdge: 100, bricks: 0,
-                                        selfCheckedEdges: 0, independentEdges: 0, mismatchedEdges: 0,
-                                        checkCount: 0, leastChecks: 0, mostChecks: 0)
+                                        selfCheckedEdges: 0, independentEdges: 0, referenceEdges: 0, externalEdges: 0, mismatchedEdges: 0,
+                                        checkCount: 0, leastChecks: 0, mostChecks: 0, damagedRanges: 0)
         #expect(!model.continueSeries(legacy))
         #expect(model.profile == before && model.errorMessage != nil)
         #expect(model.originTitle == "Fortsetzen: Reihe 1")
@@ -120,8 +120,8 @@ struct ScanLifecycleTests {
         let contract = configuration.contract
         let series = SQLiteStore.Series(id: 4, name: contract.series, path: contract.path, options: contract.options,
                                         lowerEdge: 10, ranges: 2, edges: 602, gaps: 2, upperEdge: 900, bricks: 0,
-                                        selfCheckedEdges: 0, independentEdges: 0, mismatchedEdges: 0,
-                                        checkCount: 0, leastChecks: 0, mostChecks: 0)
+                                        selfCheckedEdges: 0, independentEdges: 0, referenceEdges: 0, externalEdges: 0, mismatchedEdges: 0,
+                                        checkCount: 0, leastChecks: 0, mostChecks: 0, damagedRanges: 0)
         #expect(!model.continueGaps(series, gaps: []) && model.errorMessage != nil)
         #expect(model.continueGaps(series, gaps: [10...99, 201...399], profileName: "Letzter Lauf"))
         #expect(model.profile.run.ranges == [.init(start: 10, end: 99), .init(start: 201, end: 399)])
@@ -492,6 +492,7 @@ func guiFilterStatistics() async throws {
     await model.scanTask?.value
     let total = try #require(model.filterStatistics)
     #expect(total == first + second)
+    #expect(model.searchedCubes == FilterStatisticsText.cubes(in: 1...200, minimum: 1))
     model.profile.search.algorithm = .gaussian
     let path = try #require(model.runSettings?.configuration.path)
     // Die Laufeinstellungen zeigen den gestarteten Lauf, nicht den geänderten Editor.
@@ -539,6 +540,50 @@ func filterGroupsSelectCounters() throws {
     #expect(pairs.contains("Skalierungen ≡ 2 (mod 4) 5"))
 }
 
+@Test("Zeilen der Filterstatistik folgen dem Suchweg und tragen Text und Diagramm")
+func filterStatisticsRows() throws {
+    let brute = try #require(EulerCore.Path.find(algorithm: .bruteForce, mode: .sidePairs))
+    var values = EulerCore.FilterStatistics()
+    values.candidates = 100
+    values.parityRejected = 25
+    values.nonPrimitiveHits = 3
+    let rows = FilterStatisticsText.rows(values, for: brute)
+    // Die Gruppe nur mit Paarprüfungen und Ziegeln bleibt ohne Schritte weg, Nullen in belegten Gruppen bleiben.
+    #expect(rows.map(\.label).contains("Residuen"))
+    #expect(!rows.map(\.label).contains("Ziegel"))
+    #expect(rows.map(\.id) == Array(rows.indices))
+    #expect(rows.first { $0.label == "Parität" }?.share == 0.25)
+    #expect(rows.first { $0.label == "Kandidaten" }?.share == nil)
+    #expect(rows.last?.groupTitle == "Primitiv")
+    #expect(FilterStatisticsText.text(rows[0]) == "Kandidaten 100")
+    #expect(FilterStatisticsText.rows(.init(), for: brute).isEmpty)
+}
+
+@Test("Würfel im Bereich zählen alle a > b > c ≥ Untergrenze und tragen den Würfelanteil")
+func filterStatisticsCubes() throws {
+    func counted(_ range: ClosedRange<Int>, minimum: Int) -> Double {
+        var count = 0
+        for a in range where a - minimum >= 2 {
+            for b in minimum..<a { count += b - minimum }
+        }
+        return Double(count)
+    }
+    for (range, minimum) in [(1...60, 1), (20...45, 1), (30...70, 12), (1...2, 1), (5...5, 5)] {
+        #expect(FilterStatisticsText.cubes(in: range, minimum: minimum) == counted(range, minimum: minimum))
+    }
+    // N(X) = C(X, 3): bis 2000 sind es 1.331.334.000 Würfel.
+    #expect(FilterStatisticsText.cubes(in: 1...2_000, minimum: 1) == 1_331_334_000)
+    // Angrenzende Bereiche summieren sich zum Gesamtbereich.
+    #expect(FilterStatisticsText.cubes(in: 1...100, minimum: 1) + FilterStatisticsText.cubes(in: 101...200, minimum: 1)
+            == FilterStatisticsText.cubes(in: 1...200, minimum: 1))
+    let path = try #require(EulerCore.Path.find(algorithm: .bruteForce, mode: .direct))
+    var values = EulerCore.FilterStatistics()
+    values.candidates = 500
+    let rows = FilterStatisticsText.rows(values, for: path, cubes: 1_000)
+    #expect(rows.first?.cubeShare == 0.5)
+    #expect(FilterStatisticsText.rows(values, for: path).first?.cubeShare == nil)
+}
+
 @Test("Text der Filterstatistik mit Anteilen und Hinweis für andere Suchwege")
 func filterStatisticsText() throws {
     let brute = try #require(EulerCore.Path.find(algorithm: .bruteForce, mode: .direct))
@@ -574,4 +619,25 @@ func filterStatisticsText() throws {
     profile.addOns.path.filterStatistics = false
     profile.search.algorithm = .euclid
     #expect(FilterStatisticsText.unavailableHint(for: profile) == nil)
+}
+
+@Suite("Lieferungseingang des Scans")
+struct ScanInboxTests {
+    @Test("Eingang bündelt Lieferungen ohne MainActor und gibt sie einmal ab")
+    func bundles() async throws {
+        let inbox = ScanInbox()
+        let bricks = try [(240, 117, 44), (275, 252, 240)].map { try #require(Brick(a: $0.0, b: $0.1, c: $0.2)) }
+        // Parallele Lieferungen wie aus dem Core, ohne Wechsel auf den MainActor.
+        await withTaskGroup(of: Void.self) { group in
+            for (index, brick) in bricks.enumerated() {
+                group.addTask { inbox.deliver(index * 100 + 1 ... index * 100 + 100, [brick], nil, 3) }
+            }
+        }
+        let contents = inbox.take()
+        #expect(contents.batches == 2)
+        #expect(contents.edges == 200)
+        #expect(contents.triplets == 6)
+        #expect(Set(contents.bricks) == Set(bricks))
+        #expect(inbox.take().batches == 0)
+    }
 }

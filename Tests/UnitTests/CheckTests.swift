@@ -222,6 +222,22 @@ struct StoredCheckTests {
         #expect(try storedChecks(url, series: series).count == 25)
     }
 
+    @Test("Vollständigkeitskarte zeigt Lücken und ungeprüfte Bereiche bis zur größten Kante")
+    func coverageMap() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        _ = try await storeEuclid(url, to: 300)
+        try manipulate(url, "INSERT INTO ranges (series_id, start_edge, end_edge, run_id, seconds) SELECT series_id, 401, 500, run_id, NULL FROM ranges LIMIT 1")
+        let store = try SQLiteStore(url: url)
+        let series = try #require(try store.series().first)
+        let map = try store.coverageMap(series: series)
+        #expect(map == [.init(edges: 1...300, state: .unchecked), .init(edges: 301...400, state: .gap),
+                        .init(edges: 401...500, state: .unchecked)])
+        // Die Karte deckt dieselben Kanten ab wie Tabelle und Lückenliste.
+        #expect(map.filter { $0.state == .gap }.map(\.edges) == (try store.gaps(series: series)))
+        #expect(map.filter { $0.state != .gap }.reduce(0) { $0 + $1.edges.count } == series.edges)
+    }
+
     @Test("Jüngste Prüfung je Prüfer entscheidet, Abweichungen bleiben sichtbar")
     func latestCheck() async throws {
         let url = temporaryStoreURL()
@@ -232,6 +248,7 @@ struct StoredCheckTests {
         let gauss = try EulerCore.Configuration(from: 1, to: 300, algorithm: .gaussian, rangeSize: 100)
         _ = try await check(url, name, euclid)
         #expect(try store.series().first?.selfCheckedEdges == 300)
+        #expect(try store.coverageMap(series: #require(store.series().first)) == [.init(edges: 1...300, state: .selfChecked)])
         _ = try await check(url, name, gauss)
         #expect(try store.series().first?.independentEdges == 300)
         try manipulate(url, "DELETE FROM findings WHERE a = 240")
@@ -239,6 +256,8 @@ struct StoredCheckTests {
         try await repeatPlan.run(profileName: "Wiederholung", addOns: .init()) { _ in }
         let row = try #require(try store.series().first)
         #expect(row.checkedEdges == 200 && row.mismatchedEdges == 100)
+        #expect(try store.coverageMap(series: row) == [.init(edges: 1...200, state: .independent),
+                                                       .init(edges: 201...300, state: .mismatched)])
         #expect(row.uncheckedEdges == 0 && row.checkCount == 9)
         #expect(row.checksPerEdge == 3...3)
         #expect(try store.uncheckedRanges(series: name, checker: gauss.contract) == [201...300])
@@ -250,6 +269,31 @@ struct StoredCheckTests {
         let corrected = try #require(try store.series().first)
         #expect(corrected.checkCount == 10 && corrected.checksPerEdge == 3...4)
         #expect(corrected.uncheckedEdges == 0 && corrected.mismatchedEdges == 0)
+    }
+
+    @Test("Brute Force direkt ohne Vorfilter siegelt als Referenz, mit Filter oder als eigener Weg nicht")
+    func referenceCheck() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let name = try await storeEuclid(url, to: 300)
+        let store = try SQLiteStore(url: url)
+        let filtered = try EulerCore.Configuration(from: 1, to: 300, algorithm: .bruteForce, mode: .direct,
+                                                   options: ["parity": "on"], rangeSize: 100)
+        _ = try await check(url, name, filtered)
+        #expect(try store.series().first?.independentEdges == 300)
+        let reference = try EulerCore.Configuration(from: 1, to: 300, algorithm: .bruteForce, mode: .direct, rangeSize: 100)
+        _ = try await check(url, name, reference, within: [1...200])
+        let row = try #require(try store.series().first)
+        #expect(row.referenceEdges == 200 && row.independentEdges == 100 && row.checkedEdges == 300)
+        #expect(try store.coverageMap(series: row) == [.init(edges: 1...200, state: .reference),
+                                                       .init(edges: 201...300, state: .independent)])
+
+        // Eine Reihe des Referenzwegs prüft sich mit ihm nur selbst.
+        let own = try EulerCore.Configuration(from: 1, to: 100, algorithm: .bruteForce, mode: .direct, rangeSize: 100)
+        try await StoredSearch(url: url, configuration: own).run(profileName: "Referenzreihe", addOns: .init()) { _ in }
+        _ = try await check(url, own.contract.series, own)
+        let referenceSeries = try #require(try store.series().first { $0.name == own.contract.series })
+        #expect(referenceSeries.selfCheckedEdges == 100 && referenceSeries.referenceEdges == 0)
     }
 
     @Test("Fehlender Fund im Bestand wird als Abweichung mit dem Ziegel abgelegt")
@@ -392,5 +436,61 @@ struct StoredCheckTests {
         #expect(throws: ProfileError.self) { try CLIOptions.parse(["--check"]) }
         #expect(try CLIOptions.parse(["--check", "1", "--recheck"]).recheck)
         #expect(throws: ProfileError.self) { try CLIOptions.parse(["--recheck"]) }
+    }
+
+    @Test("CLI: --external braucht --list und --source, --as-of ist optional")
+    func cliExternal() throws {
+        let external = try CLIOptions.parse(["--external", "1", "--list", "liste.txt", "--source", "OEIS", "--store", "/tmp/x.sqlite"])
+        #expect(external.external == .init(series: "1", listPath: "liste.txt", source: "OEIS", asOf: nil) && external.usesStore)
+        #expect(try CLIOptions.parse(["--external", "1", "--list", "l", "--source", "s", "--as-of", "2026-12-01"]).external?.asOf == "2026-12-01")
+        #expect(throws: ProfileError.self) { try CLIOptions.parse(["--external", "1", "--list", "l"]) }
+        #expect(throws: ProfileError.self) { try CLIOptions.parse(["--list", "l", "--source", "s"]) }
+        #expect(throws: ProfileError.self) { try CLIOptions.parse(["--external", "1", "--list", "l", "--source", "s", "--series"]) }
+    }
+
+    @Test("Externer Abgleich: Siegel „extern“, jüngster Abgleich je Quelle, nicht abgedeckte Teile benannt")
+    func externalCheck() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let name = try await storeEuclid(url, to: 1_000)
+        let store = try SQLiteStore(url: url)
+        let series = try #require(try store.series().first)
+        let list = try store.bricks(series: name)
+        let result = try store.compareExternal(series: series, list: list, edges: 1...1_200, source: "Liste A", asOf: "2026-12-26")
+        #expect(result.checks.map(\.edges) == [1...1_000] && result.checks.allSatisfy(\.isMatch))
+        #expect(result.checks.first?.listed == list.count && result.uncovered == [1_001...1_200])
+        let matched = try #require(try store.series().first)
+        #expect(matched.externalEdges == 1_000 && matched.checkedEdges == 1_000 && matched.checksPerEdge == 0...0)
+        #expect(try store.coverageMap(series: matched) == [.init(edges: 1...1_000, state: .external)])
+
+        // Ein fehlender Ziegel in der Liste: Der jüngste Abgleich dieser Quelle weicht ab.
+        let shortened = list.filter { $0.a != 240 }
+        let missing = try store.compareExternal(series: series, list: shortened, edges: 1...1_000, source: "Liste A", asOf: "2026-12-27")
+        #expect(missing.checks.first?.extra.map(\.a) == [240] && missing.checks.first?.isMatch == false)
+        #expect(try store.series().first?.mismatchedEdges == 1_000)
+        // Eine zweite, vollständige Quelle ändert nichts an der Abweichung der ersten.
+        _ = try store.compareExternal(series: series, list: list, edges: 1...1_000, source: "Liste B", asOf: "2026-12-27")
+        #expect(try store.series().first?.mismatchedEdges == 1_000)
+        _ = try store.compareExternal(series: series, list: list, edges: 1...1_000, source: "Liste A", asOf: "2026-12-28")
+        #expect(try store.series().first?.externalEdges == 1_000)
+        #expect(try storedInt(url, "SELECT COUNT(*) FROM external_checks") == 4)
+    }
+
+    @Test("Ziegelliste: Trennzeichen, Kommentare, Reihenfolge, Vielfache und Fehlerzeile")
+    func brickList() throws {
+        let text = """
+            # Quelle: Beispiel
+            240 117 44
+            44,117,240   # doppelt, andere Reihenfolge
+            275\t252\t240
+
+            480; 234; 88
+            """
+        let parsed = try BrickList.parse(text)
+        #expect(parsed.bricks.map(\.a) == [240, 275] && parsed.nonPrimitive == 1)
+        #expect(throws: BrickList.ParseError(line: 2, text: "240 117 45")) { try BrickList.parse("# x\n240 117 45") }
+        let formatted = BrickList.format(parsed.bricks, header: ["Bereich 1-300"])
+        #expect(formatted == "# Bereich 1-300\n240 117 44\n275 252 240\n")
+        #expect(try BrickList.parse(formatted).bricks == parsed.bricks)
     }
 }

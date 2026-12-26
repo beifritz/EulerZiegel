@@ -5,8 +5,8 @@ import EulerZiegelCore
 /// Zeigt die Abdeckung und den Prüfstand der Reihen einer gewählten SQLite-Ablage.
 ///
 /// „Prüfen…“ wechselt zur gewählten Reihe im Prüfmodus, „Fortsetzen…“ übernimmt ihr
-/// Grundprofil in den Scan. Der Start erfolgt dort. Unter der Tabelle stehen die Lücken
-/// der gewählten Reihe.
+/// Grundprofil in den Scan. Der Start erfolgt dort. Unter der Tabelle stehen die
+/// Vollständigkeitskarte und die Lücken der gewählten Reihe.
 struct SeriesListView: View {
     let viewModel: StoreViewModel
     let scan: ScanViewModel
@@ -47,12 +47,22 @@ struct SeriesListView: View {
                         Group {
                             TableColumn("Nur selbst") { (row: SQLiteStore.Series) in Text(row.selfCheckedEdges, format: .number) }
                             TableColumn("Unabhängig") { (row: SQLiteStore.Series) in Text(row.independentEdges, format: .number) }
+                            TableColumn("Referenz") { (row: SQLiteStore.Series) in Text(row.referenceEdges, format: .number) }
+                            TableColumn("Extern") { (row: SQLiteStore.Series) in Text(row.externalEdges, format: .number) }
                             TableColumn("Abweichend") { (row: SQLiteStore.Series) in Text(row.mismatchedEdges, format: .number) }
                         }
                     }
                     .contextMenu(forSelectionType: SQLiteStore.Series.ID.self) { ids in
                         continueButton(ids.count == 1 ? ids.first : nil)
                         checkButton(ids.count == 1 ? ids.first : nil)
+                    }
+                    if let series = viewModel.series.first(where: { $0.id == selection }) {
+                        CoverageMapView(viewModel: viewModel, series: series)
+                        if series.damagedRanges > 0 {
+                            Label("Prüfsumme falsch in \(series.damagedRanges) Bereichen: Funde fehlen oder wurden außerhalb der Anwendung geändert",
+                                  systemImage: "exclamationmark.triangle")
+                                .foregroundStyle(.red)
+                        }
                     }
                     HStack(alignment: .top) {
                         if let series = viewModel.series.first(where: { $0.id == selection }) {
