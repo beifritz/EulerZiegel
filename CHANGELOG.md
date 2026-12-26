@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] M18 Schritt 1: Siegelstufe „Referenz“. Core: Fähigkeit `ReferenceSearchPath` mit `referenceOptions`, öffentlich `EulerCore.Path.referenceOptions` und `isReference(options:)`; Referenz ist nur Brute Force direkt mit `lowerBound`, `parity` und `residues` aus. Storage: `CoverageState.reference` zwischen unabhängig und abweichend, `Series.referenceEdges`; eine Reihe, die selbst mit dem Referenzweg gesucht wurde, bleibt bei Selbstprüfung „nur selbst“. GUI: Spalte „Referenz“ und kräftiges Grün in der Vollständigkeitskarte (unabhängig jetzt heller). CLI `--series` nennt die Referenzkanten. Alte Prüfungen von Brute Force direkt ohne Optionen (vor Schema 5) zählen als Referenz.
+
 - [VI] M18 „Qualitätssiegel und Paketzeiten“ (App 0.41.0, Core 0.21.0) aus Backlog A gebildet: zuerst das Siegel auf `develop` mit allen Teilen des Entwurfs, danach das Experiment Paketzeiten; Abschluss nach beiden. Im Core nur `isReference`, die Core-Texte bleiben in C.
 
 ## [0.40.0] - 2026-12-26

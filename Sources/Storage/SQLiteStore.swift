@@ -112,13 +112,15 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         let bricks: Int
         let selfCheckedEdges: Int
         let independentEdges: Int
+        /// Von der unabhängigen Referenz bestandene Kanten (`EulerCore.Path.isReference`).
+        let referenceEdges: Int
         let mismatchedEdges: Int
         /// Gespeicherte Prüfpakete einschließlich Wiederholungen und abweichender Ergebnisse.
         let checkCount: Int
         /// Kleinste und größte Zahl der Prüfungen über einer geprüften Kante.
         let leastChecks: Int
         let mostChecks: Int
-        var checkedEdges: Int { selfCheckedEdges + independentEdges }
+        var checkedEdges: Int { selfCheckedEdges + independentEdges + referenceEdges }
         /// Kanten in den Lücken bis zur größten Kante.
         var openEdges: Int { upperEdge.map { $0 - lowerEdge + 1 - edges } ?? 0 }
         /// Anteil der abgedeckten Kanten an allen Kanten von der Untergrenze bis `EulerCore.maximumEdge`.
@@ -712,7 +714,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             return Series(id: row.id, name: row.name, path: row.path, options: Self.options(row.options),
                           lowerEdge: row.lowerEdge, ranges: coverage.count, edges: coverage.reduce(0) { $0 + $1.count }, gaps: gaps,
                           upperEdge: row.upperEdge, bricks: row.bricks, selfCheckedEdges: edges[.selfChecked] ?? 0,
-                          independentEdges: edges[.independent] ?? 0, mismatchedEdges: edges[.mismatched] ?? 0, checkCount: row.checkCount,
+                          independentEdges: edges[.independent] ?? 0, referenceEdges: edges[.reference] ?? 0, mismatchedEdges: edges[.mismatched] ?? 0, checkCount: row.checkCount,
                           leastChecks: most == 0 ? 0 : least, mostChecks: most)
         }
     }
@@ -876,6 +878,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         case selfChecked
         /// Von einem anderen Prüfverfahren bestanden.
         case independent
+        /// Von der unabhängigen Referenz bestanden, die nicht das Verfahren der Reihe ist.
+        case reference
         /// Mindestens ein Prüfverfahren meldet zuletzt eine Abweichung.
         case mismatched
     }
@@ -888,7 +892,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
 
     /// Vollständigkeitskarte einer Reihe: Lücken, ungeprüfte und geprüfte Bereiche von der
     /// Untergrenze bis zur größten gesicherten Kante, mit denselben Regeln wie der Prüfstand in
-    /// `series()` (jüngste Prüfung je Prüfverfahren; abweichend vor unabhängig vor nur selbst).
+    /// `series()` (jüngste Prüfung je Prüfverfahren; abweichend vor Referenz vor unabhängig vor nur selbst).
     /// - Parameter series: Reihe aus `series()`.
     /// - Returns: Lückenlose, aufsteigende Stücke; benachbarte Stücke gleichen Stands zusammengefasst.
     /// - Throws: Lesefehler.
@@ -919,7 +923,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         var latest: [CheckGroup: Bool] = [:]
         for check in active { latest[check.group] = check.matched }
         let states = latest.map { group, matched -> CoverageState in
-            !matched ? .mismatched : group == own ? .selfChecked : .independent
+            !matched ? .mismatched : group == own ? .selfChecked : group.isReference ? .reference : .independent
         }
         return states.max { $0.rawValue < $1.rawValue } ?? .unchecked
     }
@@ -928,6 +932,14 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     private struct CheckGroup: Hashable {
         let path: String
         let options: String
+
+        /// Suchwege, die unter bestimmten Optionen als Referenz gelten; einmal ermittelt.
+        private static let referencePaths = EulerCore.Path.all.filter { $0.referenceOptions != nil }
+
+        /// Ob das Prüfverfahren die unabhängige Referenz ist; die Regel liegt im Suchweg-Typ.
+        var isReference: Bool {
+            Self.referencePaths.first { $0.id == path }?.isReference(options: SQLiteStore.options(options)) ?? false
+        }
     }
 
     /// Prüfergebnis für die Auswertung in Kanten.

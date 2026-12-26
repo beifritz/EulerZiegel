@@ -73,6 +73,12 @@ protocol SearchesPrimitiveBricks: SearchPath {}
 /// Fähigkeit: bevorzugter Weg seines Verfahrens (Standard bei fehlender Ausführungsart);
 /// gemessen der schnellste, genau ein Suchweg je Verfahren.
 protocol PreferredSearchPath: SearchPath {}
+/// Fähigkeit: unabhängige Referenz. Mit `referenceOptions` prüft der Weg jede Kombination
+/// ohne Vorfilter; Prüfungen mit diesen Optionen tragen das Siegel „Referenz“.
+protocol ReferenceSearchPath: SearchPath {
+    /// Optionen, unter denen der Weg als Referenz gilt.
+    static var referenceOptions: EulerCore.Options { get }
+}
 
 extension SearchPath {
     static var optionAxes: [EulerCore.OptionAxis] { [] }
@@ -109,6 +115,7 @@ extension SearchPath {
                                filterGroups: counting?.filterGroups ?? [], addOns: addOns,
                                searchesPrimitiveBricks: Self.self is any SearchesPrimitiveBricks.Type,
                                isPreferred: Self.self is any PreferredSearchPath.Type,
+                               referenceOptions: (Self.self as? any ReferenceSearchPath.Type)?.referenceOptions,
                                preparationPhase: preparationPhase, searchPhase: searchPhase)
     }
 }

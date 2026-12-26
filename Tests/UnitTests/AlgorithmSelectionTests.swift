@@ -147,6 +147,18 @@ struct AlgorithmSelectionTests {
         #expect(try EulerCore.Configuration(from: 1, to: 240, algorithm: .bruteForce).mode == .sidePairs)
     }
 
+    @Test("Referenz ist nur Brute Force direkt ohne Vorfilter")
+    func referencePath() throws {
+        #expect(EulerCore.Path.all.filter { $0.referenceOptions != nil }.map(\.id) == ["brute-force/direct"])
+        let direct = try #require(EulerCore.Path.find(algorithm: .bruteForce, mode: .direct))
+        #expect(direct.isReference(options: [:]))
+        #expect(direct.isReference(options: ["parity": "off", "residues": "off", "lowerBound": "off"]))
+        #expect(!direct.isReference(options: ["parity": "on"]))
+        #expect(!direct.isReference(options: ["unknown": "off"]))
+        let sidePairs = try #require(EulerCore.Path.find(algorithm: .bruteForce, mode: .sidePairs))
+        #expect(!sidePairs.isReference(options: [:]))
+    }
+
     @Test(arguments: [1, 3]) func explicitAlgorithmCancellation(workers: Int) async throws {
         for algorithm in [EulerCore.Algorithm.euclid, .bruteForce, .gaussian] {
             for mode in [EulerCore.Mode.direct, .sidePairs] {

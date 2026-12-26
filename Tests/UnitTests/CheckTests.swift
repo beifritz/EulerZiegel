@@ -271,6 +271,31 @@ struct StoredCheckTests {
         #expect(corrected.uncheckedEdges == 0 && corrected.mismatchedEdges == 0)
     }
 
+    @Test("Brute Force direkt ohne Vorfilter siegelt als Referenz, mit Filter oder als eigener Weg nicht")
+    func referenceCheck() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let name = try await storeEuclid(url, to: 300)
+        let store = try SQLiteStore(url: url)
+        let filtered = try EulerCore.Configuration(from: 1, to: 300, algorithm: .bruteForce, mode: .direct,
+                                                   options: ["parity": "on"], rangeSize: 100)
+        _ = try await check(url, name, filtered)
+        #expect(try store.series().first?.independentEdges == 300)
+        let reference = try EulerCore.Configuration(from: 1, to: 300, algorithm: .bruteForce, mode: .direct, rangeSize: 100)
+        _ = try await check(url, name, reference, within: [1...200])
+        let row = try #require(try store.series().first)
+        #expect(row.referenceEdges == 200 && row.independentEdges == 100 && row.checkedEdges == 300)
+        #expect(try store.coverageMap(series: row) == [.init(edges: 1...200, state: .reference),
+                                                       .init(edges: 201...300, state: .independent)])
+
+        // Eine Reihe des Referenzwegs prüft sich mit ihm nur selbst.
+        let own = try EulerCore.Configuration(from: 1, to: 100, algorithm: .bruteForce, mode: .direct, rangeSize: 100)
+        try await StoredSearch(url: url, configuration: own).run(profileName: "Referenzreihe", addOns: .init()) { _ in }
+        _ = try await check(url, own.contract.series, own)
+        let referenceSeries = try #require(try store.series().first { $0.name == own.contract.series })
+        #expect(referenceSeries.selfCheckedEdges == 100 && referenceSeries.referenceEdges == 0)
+    }
+
     @Test("Fehlender Fund im Bestand wird als Abweichung mit dem Ziegel abgelegt")
     func mismatch() async throws {
         let url = temporaryStoreURL()

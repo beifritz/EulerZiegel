@@ -452,6 +452,7 @@ private func listSeries(_ options: CLIOptions) -> Int {
                 + " | Lücken: \(item.gaps.formatted(.number)) (\(item.openEdges.formatted(.number)) Kanten offen)"
                 + " | Ziegel: \(item.bricks.formatted(.number)) | Kanten nur selbst: \(item.selfCheckedEdges.formatted(.number))"
                 + " | unabhängig: \(item.independentEdges.formatted(.number))"
+                + " | Referenz: \(item.referenceEdges.formatted(.number))"
                 + " | abweichend: \(item.mismatchedEdges.formatted(.number))\n")
         }
         return 0

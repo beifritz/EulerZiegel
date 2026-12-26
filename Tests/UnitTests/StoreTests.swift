@@ -583,7 +583,8 @@ struct StoreSQLiteTests {
         #expect(try storedInt(url, "PRAGMA user_version") == Int(SQLiteStore.schemaVersion))
         let series = try #require(try store.series().first)
         #expect(series.name == contract.series)
-        #expect(series.bricks == 1 && series.independentEdges == 300)
+        // Alte Prüfungen von Brute Force direkt ohne Optionen gelten als Referenz.
+        #expect(series.bricks == 1 && series.referenceEdges == 300)
         #expect(try store.ranges(series: series.name).map(\.edges) == [1...300])
         #expect(try store.rangeTimes(run: #require(UUID(uuidString: run)))?.total == 0.5)
         #expect(try store.storedBricks(series: series.name, in: 1...300) == [Brick(a: 240, b: 117, c: 44)].compactMap { $0 })

@@ -47,6 +47,7 @@ struct SeriesListView: View {
                         Group {
                             TableColumn("Nur selbst") { (row: SQLiteStore.Series) in Text(row.selfCheckedEdges, format: .number) }
                             TableColumn("Unabhängig") { (row: SQLiteStore.Series) in Text(row.independentEdges, format: .number) }
+                            TableColumn("Referenz") { (row: SQLiteStore.Series) in Text(row.referenceEdges, format: .number) }
                             TableColumn("Abweichend") { (row: SQLiteStore.Series) in Text(row.mismatchedEdges, format: .number) }
                         }
                     }

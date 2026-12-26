@@ -10,7 +10,7 @@ extension BruteForce {
     ///
     /// Die Schleifen erzeugen ausschließlich kanonische Kombinationen
     /// `a > b > c`. Dadurch entstehen keine Duplikate.
-    enum DirectSearch: CountsFilterSteps {
+    enum DirectSearch: CountsFilterSteps, ReferenceSearchPath {
         static let filterGroups: [EulerCore.FilterGroup] = [
             .bruteForce, .init(title: "Primitiv", counters: [.init("ggT > 1 verworfen", \.nonPrimitiveHits)])
         ]
@@ -18,6 +18,10 @@ extension BruteForce {
         static let mode = EulerCore.Mode.direct
         static let summary = "Direkte Kantenkombinationen"
         static var optionAxes: [EulerCore.OptionAxis] { BruteForce.Options.axes }
+        /// Referenz nur ohne Vorfilter: Unterkante, Parität und Quadratreste aus.
+        static var referenceOptions: EulerCore.Options {
+            EulerCore.Options(Dictionary(uniqueKeysWithValues: BruteForce.Options.axes.map { ($0.key, "off") }))
+        }
 
         /// Prüft Kantenkombinationen direkt und ruft die Abbruchprüfung auf.
         /// - Parameters:

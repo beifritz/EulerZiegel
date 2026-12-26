@@ -282,14 +282,16 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
 **Bestand ansehen.**
 - „Reihen“ zeigt je Reihe Bereiche, kleinste Kante („ab“), größte abgedeckte Kante, abgedeckte
   Kanten, Lücken, offene Kanten, Ziegel und die Zahl
-  selbst geprüfter, unabhängig geprüfter und abweichender Kanten. Je Kante und
+  selbst geprüfter, unabhängig geprüfter, von der Referenz geprüfter und abweichender Kanten.
+  Referenz ist Brute Force direkt ohne Vorfilter (`parity`, `residues`, `lowerBound` aus),
+  sofern die Reihe nicht selbst so gesucht wurde. Je Kante und
   Prüfer gilt die jüngste Prüfung, eine Abweichung hat Vorrang. „Fortsetzen…“ übernimmt
   wie `--continue` das Grundprofil der Reihe und als Auswahl ihre Kanten bis zur größten
   gesicherten Kante in den Scan und schaltet „In Datenbank speichern“ ein; der Scan
   rechnet nur die Lücken. Der Profilname kommt aus dem jüngsten Suchlauf der Reihe. Unter der Tabelle zeigt die
   Vollständigkeitskarte die gewählte Reihe als Balken über der größten Kante von der
   Untergrenze bis zur größten gesicherten Kante, eingefärbt nach Lücke, ungeprüft, nur selbst,
-  unabhängig und abweichend (wie die Spalten), mit den Kanten je Stand. Darunter stehen die Lücken im
+  unabhängig, Referenz und abweichend (wie die Spalten), mit den Kanten je Stand. Darunter stehen die Lücken im
   Format von `--ranges` (die ersten 20); „Kopieren“ übernimmt alle, wie `--gaps`.
   „Übernehmen…“ füllt das Profil wie „Fortsetzen…“, aber mit den Lücken als Auswahl.
 - „Läufe“ listet Such- und Prüfläufe, die neuesten oben, mit Status
