@@ -66,7 +66,7 @@ struct RunHeaderControls: View {
     var body: some View {
         let scan = target.scan
         let check = target.request?.viewModel
-        TimelineView(.animation(minimumInterval: 0.1, paused: !target.running)) { _ in
+        TimelineView(.animation(minimumInterval: DisplayCadence.intake.inSeconds, paused: !target.running)) { _ in
             RunControls(
                 checking: check != nil, state: target.state, outstandingChunks: target.outstandingChunks,
                 elapsed: check == nil ? (target.running || scan.runSettings != nil ? scan.elapsed : nil)

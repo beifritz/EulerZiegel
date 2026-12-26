@@ -228,7 +228,8 @@ Der Balkenschalter am Ende der Zeile „Pakete“ wechselt zwischen „auto“, 
 Die Karten „Laufeinstellungen“ und „Details“ stehen nebeneinander, wenn die Breite reicht, und
 klappen über ihre Überschrift auf. „Details“ zeigt Phasen, Tripelzahl, Filterzähler und die Laufzeitanalyse.
 Bei eingeschalteter Filterstatistik erscheint der Bereich „Filterstatistik“ unter dem Core, im Scan
-wie in der Prüfung; ohne Filterstatistik bleibt er ausgeblendet. Er zeigt jeden Zähler des
+wie in der Prüfung; ohne Filterstatistik bleibt er ausgeblendet. Er erneuert sich wie die
+Aktivitätsanzeige alle 0,5 s und zeigt jeden Zähler des
 Suchwegs als Balken mit logarithmischer Länge, dazu Wert und Anteil an seiner Bezugsgröße.
 Oben steht „Kantenkombinationen im Bereich“: alle a > b > c der bisher gelieferten Bereiche,
 der naive Suchraum (bis X genau C(X, 3)). Er ist der volle Balken, und die Spalte rechts zeigt

@@ -166,6 +166,9 @@ final class CheckViewModel {
     @ObservationIgnored private var inbox: CheckInbox?
     /// Takt der gebündelten Übernahme während des Laufs.
     @ObservationIgnored private var timer: Timer?
+    /// Je Übernahme fortgeschrieben, im Takt der Laufanzeige als `filterStatistics` veröffentlicht.
+    @ObservationIgnored private var collectedStatistics: EulerCore.FilterStatistics?
+    @ObservationIgnored private var collectedCombinations: Double?
 
     /// Angefangene Prüfpakete zählen auch zwischen zwei Teillieferungen als aktiv.
     private var pending: Set<Edge> = []
@@ -336,6 +339,8 @@ final class CheckViewModel {
         tripletCount = nil
         filterStatistics = nil
         searchedCombinations = nil
+        collectedStatistics = nil
+        collectedCombinations = nil
         checkedCount = 0
         saveStatus = SaveStatus()
         matchedCount = 0
@@ -356,13 +361,23 @@ final class CheckViewModel {
         self.inbox = inbox
         let control = EulerCore.RunControl { [weak self] in
             await self?.drainInbox()
+            await self?.publishStatistics()
         }
         self.control = control
         let started = ContinuousClock.now
         startedAt = started
         timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.drainInbox() }
+        var lastPublished = started
+        timer = Timer.scheduledTimer(withTimeInterval: DisplayCadence.intake.inSeconds, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.drainInbox()
+                // Die Filterstatistik folgt dem ruhigeren Takt der Laufanzeige (`DisplayCadence`).
+                if lastPublished.duration(to: .now) >= DisplayCadence.activity {
+                    self.publishStatistics()
+                    lastPublished = .now
+                }
+            }
         }
         task = Task { [weak self] in
             // Der Core rechnet mit der gewählten Priorität; dieser Task bereitet nur vor und legt ab.
@@ -406,6 +421,12 @@ final class CheckViewModel {
         task?.cancel()
     }
 
+    /// Veröffentlicht die Filterstatistik im Takt der Laufanzeige, aber nur bei einer Änderung.
+    private func publishStatistics() {
+        if collectedStatistics != filterStatistics { filterStatistics = collectedStatistics }
+        if collectedCombinations != searchedCombinations { searchedCombinations = collectedCombinations }
+    }
+
     /// Übernimmt die gesammelten Lieferungen gebündelt: zuerst die Batches, dann die Prüfergebnisse,
     /// damit ein im selben Zug fertiges Paket nicht als aktiv stehen bleibt.
     private func drainInbox() {
@@ -415,8 +436,8 @@ final class CheckViewModel {
         brickCount += contents.bricks
         if let count = contents.triplets { tripletCount = (tripletCount ?? 0) + count }
         if let statistics = contents.statistics {
-            filterStatistics = (filterStatistics ?? EulerCore.FilterStatistics()) + statistics
-            searchedCombinations = (searchedCombinations ?? 0) + contents.combinations
+            collectedStatistics = (collectedStatistics ?? EulerCore.FilterStatistics()) + statistics
+            collectedCombinations = (collectedCombinations ?? 0) + contents.combinations
         }
         guard !contents.checks.isEmpty else { return }
         var computed = 0
@@ -438,6 +459,7 @@ final class CheckViewModel {
         timer?.invalidate()
         timer = nil
         drainInbox()
+        publishStatistics()
         inbox = nil
         self.elapsed = elapsed
         control = nil

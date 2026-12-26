@@ -115,6 +115,7 @@
 				EulerZiegelApp/Check/CheckViewModel.swift,
 				EulerZiegelApp/Scan/Dimensions.swift,
 				EulerZiegelApp/Scan/ScanViewModel.swift,
+				EulerZiegelApp/Shared/DisplayCadence.swift,
 				EulerZiegelApp/Shared/EdgeRangeEditor.swift,
 				EulerZiegelApp/Shared/RunActivity.swift,
 				EulerZiegelApp/Shared/RunSettings.swift,
