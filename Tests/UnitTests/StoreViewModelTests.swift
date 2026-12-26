@@ -662,6 +662,41 @@ struct StoredScanTests {
         #expect(storage.checkRunCount == 2)
     }
 
+    @Test("Fortsetzen eines abgebrochenen Prüflaufs übernimmt Prüfer und Auswahl und plant nur den Rest")
+    func continueCheckRun() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let euclid = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 500)
+        _ = try await StoredSearch(url: url, configuration: euclid).run(profileName: "Suche", addOns: .init()) { _ in }
+        let seriesName = euclid.contract.series
+        let gauss = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .gaussian, workers: 1, rangeSize: 100)
+        let stored = try StoredCheck(store: SQLiteStore(url: url), reference: seriesName, checker: gauss, within: [1...600])
+        var count = 0
+        await #expect(throws: CancellationError.self) {
+            try await stored.run(profileName: "Abbruch", addOns: .init()) { _ in
+                count += 1
+                if count == 3 { throw CancellationError() }
+            }
+        }
+        let storage = StoreViewModel()
+        try await storage.open(url: url)
+        let series = try #require(storage.series.first)
+        let run = try #require(storage.runs.first { $0.checkedSeries != nil })
+        #expect(run.status == .cancelled)
+
+        let scan = ScanViewModel()
+        scan.profile.search = .init(algorithm: .euclid, mode: .direct)
+        let model = CheckViewModel(scan: scan)
+        model.recheck = true
+        #expect(model.continueRun(run, series: series, storage: storage))
+        await model.preparation?.value
+        #expect(model.errorMessage == nil && !model.recheck && !model.automaticTuning)
+        #expect(scan.profile.name == "Abbruch" && scan.profile.search.algorithm == .gaussian)
+        #expect(model.within == [.init(start: 1, end: 600)])
+        #expect(model.plan?.ranges == [301...600] && model.plan?.configuration?.rangeSize == 100)
+        #expect(model.plan?.configuration?.workers == 1)
+    }
+
     @Test("Die Ablageoption bleibt außerhalb des Profils")
     func profileSwitch() throws {
         let model = ScanViewModel()

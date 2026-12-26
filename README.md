@@ -307,6 +307,10 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
   Bei einem abgebrochenen, fehlgeschlagenen oder unerwartet beendeten Suchlauf übernimmt
   „Fortsetzen…“ Profilname, Grundprofil, Auswahl, Worker, Paketgröße und Priorität in den
   Scan; die Add-ons bleiben wie eingestellt. Mit automatischer Abstimmung gelten deren Werte.
+  Bei einem solchen Prüflauf wechselt „Fortsetzen…“ zur Prüfung seiner Reihe und übernimmt
+  Profilname, Prüfverfahren, Worker, Paketgröße, Priorität und seine Bereiche als Einschränkung,
+  ohne Nachprüfung und ohne automatische Abstimmung; bestandene Pakete fallen heraus. Eine
+  unterbrochene Nachprüfung setzt sich so nicht fort, dafür „Bestandene Bereiche erneut prüfen“ einschalten.
   Für jeden Suchlauf übernimmt „Wiederholen…“ alle Einstellungen samt Add-ons, schaltet die
   automatische Abstimmung und „In Datenbank speichern“ aus und rechnet so die ganze Auswahl
   erneut, etwa für Laufzeitvergleiche. „Als Profil sichern…“ schreibt dieselben Einstellungen

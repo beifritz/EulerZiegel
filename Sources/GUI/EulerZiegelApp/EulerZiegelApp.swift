@@ -267,6 +267,20 @@ private struct AppNavigationView: View {
         storeDestination = nil
     }
 
+    /// Wechselt zur Prüfung der vom Lauf geprüften Reihe und übernimmt seine Einstellungen.
+    private func continueCheck(_ run: SearchRun) {
+        guard let series = storeViewModel.series.first(where: { $0.name == run.checkedSeries }) else {
+            storeViewModel.errorMessage = String(localized: "Reihe \(run.checkedSeries ?? "–") ist nicht mehr vorhanden.")
+            return
+        }
+        mode.select(.check, scan: viewModel, storage: storeViewModel, series: series)
+        guard mode == .check, let check = storeViewModel.check, check.series.id == series.id else { return }
+        if check.viewModel.continueRun(run, series: series, storage: storeViewModel), !layout.isOpen(.profile) {
+            layout.toggle(.profile)
+        }
+        storeDestination = nil
+    }
+
     private func select(_ items: Set<SidebarItem>) {
         let added = items.subtracting(sidebarSelection.wrappedValue)
         var addedModes: [ScanMode] = []
@@ -376,6 +390,8 @@ private struct AppNavigationView: View {
                     continueInScan { viewModel.continueRun(run) }
                 } repeatRun: { run in
                     continueInScan { viewModel.repeatRun(run) }
+                } continueCheck: { run in
+                    continueCheck(run)
                 }
             case .bricks:
                 BricksListView(viewModel: storeViewModel)

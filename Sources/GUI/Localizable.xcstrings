@@ -1142,6 +1142,9 @@
     "Prüfungen" : {
 
     },
+    "Prüfverfahren, Auswahl und Ausführung des Laufs in die Prüfung übernehmen; sie prüft nur, was noch nicht bestanden ist" : {
+
+    },
     "Quadratprüfung" : {
 
     },
@@ -1190,6 +1193,9 @@
           }
         }
       }
+    },
+    "Reihe %@ ist nicht mehr vorhanden." : {
+
     },
     "Reihe %@ ohne und mit lowerBound=off weicht in %lld...%lld ab" : {
       "localizations" : {

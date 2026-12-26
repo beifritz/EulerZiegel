@@ -69,6 +69,40 @@ final class CheckViewModel {
         within = [.init(start: first.lowerBound, end: last.upperBound)]
     }
 
+    /// Übernimmt einen unterbrochenen Prüflauf: Profilname, Prüfverfahren, Worker, Paketgröße,
+    /// Priorität und als Einschränkung seine geplanten Bereiche. Ohne Nachprüfung fallen die
+    /// schon bestandenen Pakete heraus, die Prüfung rechnet nur den Rest. Eine unterbrochene
+    /// Nachprüfung setzt sich so nicht fort; dafür „Bestandene Bereiche erneut prüfen“ einschalten.
+    /// - Parameters:
+    ///   - run: Prüflauf der geöffneten Datenbank.
+    ///   - series: Vom Lauf geprüfte Reihe.
+    ///   - storage: Geöffnete Ablage für die Vorbereitung.
+    /// - Returns: Ob die Übernahme gelang; sonst nennt `errorMessage` den Grund.
+    @discardableResult
+    func continueRun(_ run: SearchRun, series: SQLiteStore.Series, storage: StoreViewModel) -> Bool {
+        guard !isRunning else { return false }
+        guard let known = EulerCore.Path.all.first(where: { $0.id == run.contract.path }) else {
+            planningError = String(localized: "Suchweg \(run.contract.path) der Reihe ist in dieser Version unbekannt.")
+            return false
+        }
+        var profile = profile
+        profile.name = run.profileName
+        profile.search = .init(algorithm: known.algorithm, mode: known.mode, options: run.contract.options,
+                               minEdge: series.lowerEdge)
+        if let execution = run.execution {
+            profile.run.workers = execution.workers
+            profile.run.rangeSize = execution.rangeSize
+            if let priority = execution.priority { profile.run.priority = priority }
+            automaticTuning = false
+        }
+        self.profile = profile
+        recheck = false
+        within = (run.execution?.selection ?? []).map { .init(start: $0.lowerBound, end: $0.upperBound) }
+        runError = nil
+        prepare(series: series, storage: storage)
+        return true
+    }
+
     /// Angefangene Prüfpakete zählen auch zwischen zwei Teillieferungen als aktiv.
     private var pending: Set<Edge> = []
 
