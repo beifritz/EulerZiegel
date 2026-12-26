@@ -41,26 +41,44 @@ extension BruteForce {
                     try hooks.step(a - largestEdges.lowerBound, of: largestEdges.count)
                     if a & 3 == 2 { hooks.countFilter(.primitiveSkippedEdge); continue }
                     guard minimum < a else { continue }
-                    let high = Side(a)
-                    let square = high.square
                     let start = F.Bound.start(of: a, minimum: minimum)
                     countLowerBoundSkips(start - minimum, hooks: hooks)
-                    for b in start..<a {
-                        try hooks.partner(b - start, of: a - start)
-                        hooks.countFilter(.candidate)
-                        guard F.Parity.allows(a, b) else { hooks.countFilter(.parityRejected); continue }
-                        let low = Side(b)
-                        let sum = square + low.square
-                        guard F.Residue.allows(sum) else { hooks.countFilter(.residueRejected); continue }
-                        hooks.countFilter(.squareCheck)
-                        if perfectSquareRoot(sum) != nil {
-                            hooks.countFilter(.hit)
-                            if b & 3 == 2 { hooks.countFilter(.primitiveSkippedPair) } else { table.add(LegPair(high: a, low: b), reservation: hooks) }
-                        }
+                    // Kurze Partnerschleifen ohne Prüfungen innerhalb der Kante (`WithoutInnerChecks`).
+                    if a - start > WithoutInnerChecks<H>.span {
+                        try addPartners(of: a, from: start, hooks: hooks, filter: F.self, into: &table)
+                    } else {
+                        try addPartners(of: a, from: start, hooks: WithoutInnerChecks(base: hooks), filter: F.self, into: &table)
                     }
                 }
                 table.countFilterSteps(hooks)
                 return (hooks.finish(count: table.count), table.bricks)
+            }
+        }
+
+        /// Trägt alle primitiven Partner b einer größten Kante a mit ganzzahliger Flächendiagonale ein.
+        /// - Parameters:
+        ///   - a: Größte Kante, nicht `≡ 2 (mod 4)`.
+        ///   - start: Erster Partner nach der Unterkante.
+        ///   - hooks: Add-ons; bei kurzen Schleifen ohne Prüfungen innerhalb der Kante.
+        ///   - table: Seitenpaartabelle des Bereichs, wird ergänzt.
+        /// - Throws: `CancellationError` bei Task-Abbruch, sofern die Hooks ihn prüfen.
+        @inline(__always)
+        private static func addPartners<H: SearchHooks, F: BruteForce.Filter>(
+            of a: Edge, from start: Edge, hooks: H, filter: F.Type, into table: inout SidePairTable
+        ) throws {
+            let square = Side(a).square
+            for b in start..<a {
+                try hooks.partner(b - start, of: a - start)
+                hooks.countFilter(.candidate)
+                guard F.Parity.allows(a, b) else { hooks.countFilter(.parityRejected); continue }
+                let low = Side(b)
+                let sum = square + low.square
+                guard F.Residue.allows(sum) else { hooks.countFilter(.residueRejected); continue }
+                hooks.countFilter(.squareCheck)
+                if perfectSquareRoot(sum) != nil {
+                    hooks.countFilter(.hit)
+                    if b & 3 == 2 { hooks.countFilter(.primitiveSkippedPair) } else { table.add(LegPair(high: a, low: b), reservation: hooks) }
+                }
             }
         }
 

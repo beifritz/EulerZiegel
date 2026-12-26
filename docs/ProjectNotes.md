@@ -22,11 +22,14 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../README.md#quellstruktur)
 Suchweg prüft, überspringt oder findet; die Suchraumanalyse sagt die Filterdichten voraus
 und wird an der Filterstatistik bestätigt.
 
-1. **Core/Tests:** Laufzeitwächter: fester Benchmark je Suchweg in `EulerZiegelPerformanceTests`
-   mit Toleranz gegen einen gespeicherten Richtwert (Release); sichert den Stand vor Schritt 2.
+1. **Core/Tests:** Laufzeitwächter steht (Changelog); Schema `EulerZiegelPerformance`
+   gegen die XCTest-Baselines vor und nach Schritt 2 laufen lassen.
 2. **Core:** Beobachtendes Add-on „Spur“ unter `Sources/Core/AddOns/`: meldet je `FilterEvent`
    die Koordinaten (a, b, c), nur für kleine Bereiche mit 1 Worker; `NoHooks` bleibt unverändert,
-   Laufzeit mit Schritt 1 prüfen. Optional mitnehmen: sichtbare Core-Texte lokalisierbar machen
+   Laufzeit mit Schritt 1 prüfen. Dazu gewichtete Filterstatistik [VI]: Je Ereignis zählt
+   zusätzlich, wie viele Zuckerwürfel es eliminiert (scheitert ein Paar (a, b), alle c darunter);
+   die Balken ergeben zusammen „Kantenkombinationen im Bereich“, bei Euklid und Gauß bleibt ein
+   Rest „nicht angefasst“. Optional mitnehmen: sichtbare Core-Texte lokalisierbar machen
    (`Algorithm.title`, `Mode.title`, `summary`, `FilterGroup.label`, Phasennamen,
    `StoreError`-Texte; Lookup mit `bundle: #bundle` und eigenem Katalog im Framework).
 3. **GUI:** Suchraumbild mit Zuckerwürfeln für einen Suchweg mit 1 Worker; ein Filter
