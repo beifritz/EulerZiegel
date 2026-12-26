@@ -309,8 +309,10 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
   übereinstimmende Kanten. „Zählreihe“ zeigt für eine wählbare Reihe die Anzahl primitiver
   Ziegel mit größter Kante a ≤ X bis zur vollständigen Grenze, wie `--stats`, dazu die
   Zählkurve N(X) doppelt logarithmisch und je Stützstelle den lokalen Exponenten α, die
-  Steigung zur vorigen Stützstelle: Wüchse N(X) wie c · X^α, bliebe α gleich. α ist eine
-  Beobachtung an den Daten, kein Beweis.
+  Steigung zur vorigen Stützstelle: Wüchse N(X) wie c · X^α, bliebe α gleich. Gestrichelt
+  liegen zwei Referenzkurven darüber, c · X^α mit angepasstem c und α und c · √X; liegen die
+  Punkte auf einer Geraden, passt diese Wachstumsform. Beides ist eine Beobachtung an den
+  Daten, kein Beweis.
 - Alle vier Ansichten lesen den Bestand alle 5 s still neu, solange die App aktiv ist, sodass
   etwa Läufe der CLI in derselben Datenbank erscheinen; während eines eigenen Laufs erst nach
   dessen Ende. Der Knopf ↻ neben dem Titel liest sofort neu.

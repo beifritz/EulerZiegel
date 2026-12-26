@@ -117,6 +117,15 @@ struct StoreSQLiteTests {
         #expect(grid.localExponents.count == 3)
         #expect(grid.localExponents[0] == nil && grid.localExponents[1] == nil)
         #expect(abs((grid.localExponents[2] ?? 0) - log(3) / log(10)) < 1e-12)
+        // Exakt c · X^α: die Anpassung findet c und α wieder; mit festem ½ nur c.
+        let power = SQLiteStore.CountSeries(complete: 10_000, points: [10, 100, 1_000, 10_000].map {
+            .init(edge: $0, count: Int((3_000 * pow(Double($0), 0.5)).rounded()))
+        })
+        let free = try #require(power.powerFit())
+        #expect(abs(free.exponent - 0.5) < 1e-3 && abs(free.factor / 3_000 - 1) < 1e-2)
+        #expect(abs(try #require(power.powerFit(exponent: 0.5)).factor / 3_000 - 1) < 1e-3)
+        #expect(abs((grid.powerFit()?.exponent ?? 0) - log(3) / log(10)) < 1e-12)
+        #expect(SQLiteStore.CountSeries(complete: 10, points: [.init(edge: 10, count: 0)]).powerFit() == nil)
         let url = temporaryStoreURL()
         defer { removeStore(url) }
         var results: [SQLiteStore.CountSeries] = []

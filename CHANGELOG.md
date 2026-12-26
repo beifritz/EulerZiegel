@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] M17 Schritt 3 abgeschlossen: Formvergleich der Zählkurve. Gestrichelt liegen c · X^α mit angepasstem c und α und c · √X über den gezählten Punkten, angepasst nach kleinsten Quadraten von ln N gegen ln X (`SQLiteStore.CountSeries.powerFit(exponent:)`); die Legende nennt die Werte, z. B. 0,037 · X^0,68 für die Beispieldaten bis 20.000. Entscheidung [VI]: Formvergleich heißt Kurvenform gegen Referenzkurven.
+
 - [VI] M17 Schritt 3 (Teil): „Statistik“ zeigt die Zählreihe zusätzlich als Zählkurve N(X), doppelt logarithmisch (Swift Charts, Stützstellen ohne Fund entfallen), und je Stützstelle den lokalen Exponenten α = ln(N₂/N₁) / ln(X₂/X₁) (`SQLiteStore.CountSeries.localExponents`), ausdrücklich als Beobachtung gekennzeichnet. Formvergleiche noch offen. Glossar: „Lokaler Exponent“ [CA].
 
 - [VI] M17 Schritt 2: Vollständigkeitskarte unter „Reihen“. Die gewählte Reihe erscheint als Balken über der größten Kante von der Untergrenze bis zur größten gesicherten Kante, eingefärbt nach Lücke, ungeprüft, nur selbst, unabhängig und abweichend, mit Kanten je Stand. `SQLiteStore.coverageMap(series:)` nutzt dieselbe Zerlegung (`sweep`) und dieselbe Rangregel wie der Prüfstand in `series()`; die Rangregel liegt jetzt in `SQLiteStore.state(of:own:)` mit `CoverageState`. Ohne Schemaänderung. Glossar: „Vollständigkeitskarte“ [CA].

@@ -769,6 +769,36 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                 return log(Double(point.count) / Double(previous.count)) / log(Double(point.edge) / Double(previous.edge))
             }
         }
+
+        /// Potenzgesetz N(X) ≈ c · X^α als Referenzkurve.
+        struct PowerFit: Equatable, Sendable {
+            let factor: Double
+            let exponent: Double
+
+            /// Wert der Referenzkurve an der Stelle X.
+            func callAsFunction(_ edge: Double) -> Double { factor * pow(edge, exponent) }
+        }
+
+        /// Passt c · X^α an die Stützstellen mit Zählwert > 0 an, nach kleinsten Quadraten von
+        /// ln N gegen ln X. Eine Beschreibung der vorliegenden Daten, keine Wachstumsaussage.
+        /// - Parameter exponent: Fester Exponent, etwa ½ für c · √X; nil passt auch α an.
+        /// - Returns: Faktor und Exponent; nil mit weniger als zwei Punkten (ein Punkt bei festem
+        ///   Exponenten) oder ohne verschiedene Kanten.
+        func powerFit(exponent: Double? = nil) -> PowerFit? {
+            let samples = points.filter { $0.count > 0 }.map { (x: log(Double($0.edge)), y: log(Double($0.count))) }
+            guard samples.count >= (exponent == nil ? 2 : 1) else { return nil }
+            let meanX = samples.reduce(0) { $0 + $1.x } / Double(samples.count)
+            let meanY = samples.reduce(0) { $0 + $1.y } / Double(samples.count)
+            let alpha: Double
+            if let exponent {
+                alpha = exponent
+            } else {
+                let spread = samples.reduce(0) { $0 + ($1.x - meanX) * ($1.x - meanX) }
+                guard spread > 0 else { return nil }
+                alpha = samples.reduce(0) { $0 + ($1.x - meanX) * ($1.y - meanY) } / spread
+            }
+            return PowerFit(factor: exp(meanY - alpha * meanX), exponent: alpha)
+        }
     }
 
     /// Zählt die Funde einer Reihe an den Stützstellen bis zu ihrer vollständigen Grenze.

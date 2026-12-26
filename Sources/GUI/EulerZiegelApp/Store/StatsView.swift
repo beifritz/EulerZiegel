@@ -56,7 +56,7 @@ private struct CountSeriesSection: View {
                         .foregroundStyle(.secondary)
                 }
                 if counts.points.contains(where: { $0.count > 0 }) {
-                    CountCurve(points: counts.points)
+                    CountCurve(counts: counts)
                         .frame(height: 220)
                 }
                 let exponents = counts.localExponents
@@ -97,28 +97,55 @@ private struct CountSeriesSection: View {
     }
 }
 
-/// Zählkurve N(X) doppelt logarithmisch; Stützstellen ohne Fund entfallen, weil 0 keinen
-/// Logarithmus hat.
+/// Zählkurve N(X) doppelt logarithmisch mit zwei Referenzkurven: c · X^α mit angepasstem α
+/// und c · √X. Im doppelt logarithmischen Maßstab ist jede Potenz eine Gerade; liegen die
+/// Punkte auf einer Referenz, passt diese Wachstumsform zu den Daten. Stützstellen ohne Fund
+/// entfallen, weil 0 keinen Logarithmus hat.
 private struct CountCurve: View {
-    let points: [SQLiteStore.CountSeries.Point]
+    let counts: SQLiteStore.CountSeries
 
     var body: some View {
-        let shown = points.filter { $0.count > 0 }
+        let shown = counts.points.filter { $0.count > 0 }
         let edges = shown.map { Double($0.edge) }
-        let counts = shown.map { Double($0.count) }
-        Chart(shown, id: \.edge) { point in
-            LineMark(x: .value("Größte Kante X", Double(point.edge)), y: .value("Ziegel N(X)", Double(point.count)))
-                .interpolationMethod(.linear)
-            PointMark(x: .value("Größte Kante X", Double(point.edge)), y: .value("Ziegel N(X)", Double(point.count)))
-                .symbolSize(30)
+        let values = shown.map { Double($0.count) }
+        let fits = [counts.powerFit(), counts.powerFit(exponent: 0.5)]
+        let ends = [edges.first, edges.last].compactMap { $0 }
+        let references = zip(Self.referenceNames(fits), fits).flatMap { name, fit in
+            fit.map { fit in ends.map { (name: name, edge: $0, count: fit($0)) } } ?? []
         }
+        Chart {
+            ForEach(Array(references.enumerated()), id: \.offset) { _, point in
+                LineMark(x: .value("Größte Kante X", point.edge), y: .value("Ziegel N(X)", point.count),
+                         series: .value("Kurve", point.name))
+                    .foregroundStyle(by: .value("Kurve", point.name))
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            }
+            ForEach(shown, id: \.edge) { point in
+                LineMark(x: .value("Größte Kante X", Double(point.edge)), y: .value("Ziegel N(X)", Double(point.count)),
+                         series: .value("Kurve", Self.dataName))
+                    .foregroundStyle(by: .value("Kurve", Self.dataName))
+                PointMark(x: .value("Größte Kante X", Double(point.edge)), y: .value("Ziegel N(X)", Double(point.count)))
+                    .foregroundStyle(by: .value("Kurve", Self.dataName))
+                    .symbolSize(30)
+            }
+        }
+        .chartLegend(position: .bottom, alignment: .leading)
         .chartXScale(domain: Self.decades(edges), type: .log)
-        .chartYScale(domain: Self.decades(counts), type: .log)
+        .chartYScale(domain: Self.decades(values + references.map(\.count)), type: .log)
         .chartXAxis { Self.axis(Self.powers(Self.decades(edges))) }
-        .chartYAxis { Self.axis(Self.powers(Self.decades(counts))) }
+        .chartYAxis { Self.axis(Self.powers(Self.decades(values + references.map(\.count)))) }
         .chartXAxisLabel("Größte Kante X")
         .chartYAxisLabel("Ziegel N(X)")
         .accessibilityLabel("Zählkurve")
+    }
+
+    private static let dataName = String(localized: "N(X) gezählt")
+
+    /// Legendennamen mit den angepassten Werten, z. B. „0,42 · X^0,61“ und „0,31 · √X“.
+    private static func referenceNames(_ fits: [SQLiteStore.CountSeries.PowerFit?]) -> [String] {
+        func number(_ value: Double) -> String { value.formatted(.number.precision(.significantDigits(2))) }
+        return [fits[0].map { "\(number($0.factor)) · X^\(number($0.exponent))" } ?? "",
+                fits[1].map { "\(number($0.factor)) · √X" } ?? ""]
     }
 
     /// Achsenbereich auf volle Zehnerpotenzen gerundet.
