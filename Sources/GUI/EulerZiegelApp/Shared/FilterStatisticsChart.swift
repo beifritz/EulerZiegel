@@ -11,16 +11,32 @@ import EulerZiegelCore
 ///
 /// Mit Kombinationszahl steht oben „Kantenkombinationen im Bereich“: alle a > b > c der gelieferten
 /// Bereiche. Sie ist dann der volle Balken, und jede Zeile zeigt rechts ihr Verhältnis dazu.
+/// Darüber teilt ein gestapelter Balken wie die Speicheranzeige von macOS alle
+/// Kantenkombinationen nach ihrem Schicksal auf (gewichtete Filterstatistik).
 struct FilterStatisticsChart: View {
     let rows: [FilterStatisticsText.Row]
     /// Kantenkombinationen der gelieferten Bereiche; nil ohne Kombinationsbezug.
     var combinations: Double? = nil
+    /// Abschnitte aus `FilterStatisticsText.combinationSegments`; leer ohne Kombinationsbezug.
+    var segments: [FilterStatisticsText.CombinationSegment] = []
 
     var body: some View {
         if rows.isEmpty {
             Text("keine Schritte")
                 .foregroundStyle(.secondary)
         } else {
+            VStack(alignment: .leading, spacing: 12) {
+                if !segments.isEmpty {
+                    CombinationBar(segments: segments)
+                }
+                counters
+            }
+        }
+    }
+
+    /// Zähler des Suchwegs als logarithmische Balken.
+    private var counters: some View {
+        Group {
             let maximum = max(Double(rows.map(\.value).max() ?? 0), combinations ?? 0)
             Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 4) {
                 if let combinations, combinations > 0 {
@@ -90,6 +106,70 @@ struct FilterStatisticsChart: View {
     }
 }
 
+/// Gestapelter Balken über alle Kantenkombinationen wie die Speicheranzeige von macOS:
+/// ein Abschnitt je Schicksal in fester Reihenfolge, der Rest „nicht angefasst“ grau.
+/// Darunter Legende mit genauen Zahlen und Anteilen; sehr kleine Abschnitte wie die Ziegel
+/// sind im Balken unsichtbar und nur in der Liste lesbar.
+private struct CombinationBar: View {
+    let segments: [FilterStatisticsText.CombinationSegment]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            GeometryReader { geometry in
+                HStack(spacing: 1) {
+                    ForEach(segments) { segment in
+                        Rectangle()
+                            .fill(segment.kind.color)
+                            .frame(width: max(geometry.size.width * segment.share - 1, 0))
+                    }
+                }
+            }
+            .frame(height: 14)
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .accessibilityHidden(true)
+            Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 2) {
+                ForEach(segments) { segment in
+                    GridRow {
+                        Circle()
+                            .fill(segment.kind.color)
+                            .frame(width: 8, height: 8)
+                            .accessibilityHidden(true)
+                        Text(segment.kind.label)
+                        Text(segment.value, format: .number.precision(.fractionLength(0)))
+                            .monospacedDigit()
+                            .gridColumnAlignment(.trailing)
+                        Text(segment.share, format: .percent.precision(.significantDigits(1...3)))
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .gridColumnAlignment(.trailing)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .font(.caption)
+        }
+        .help("Alle Kantenkombinationen a > b > c nach ihrem Schicksal: Ein Filter verwirft mit einem gescheiterten Paar (a, b) alle c darunter. Seitenpaar-Wege kombinieren nur eingetragene Partner; der Rest bleibt unangefasst.")
+    }
+}
+
+private extension FilterStatisticsText.CombinationSegment.Kind {
+    /// Farbe des Abschnitts; grau für den unangefassten Rest.
+    var color: Color {
+        switch self {
+        case .lowerBound: .indigo
+        case .parity: .blue
+        case .residue: .teal
+        case .square: .orange
+        case .primitive: .purple
+        case .pairCheck: .yellow
+        case .savedPairCheck: .mint
+        case .nonPrimitive: .pink
+        case .brick: .green
+        case .untouched: Color.secondary.opacity(0.3)
+        }
+    }
+}
+
 /// Balken in voller Spaltenbreite; die Farbe wechselt je Gruppe, grau für die Kombinationszeile (Gruppe −1).
 private struct LogBar: View {
     let fraction: Double
@@ -121,9 +201,15 @@ private struct LogBar: View {
     statistics.pairHits = 120
     statistics.primitiveSavedPairChecks = 2_100_000
     statistics.nonPrimitiveHits = 14
+    statistics.lowerBoundCombinations = 2.1e13
+    statistics.parityCombinations = 4.0e13
+    statistics.residueCombinations = 3.5e13
+    statistics.squareCombinations = 4.5e13
+    statistics.primitiveCombinations = 2.0e13
     let path = EulerCore.Path.find(algorithm: .bruteForce, mode: .sidePairs)
     let combinations = FilterStatisticsText.combinations(in: 1...100_000, minimum: 1)
-    return FilterStatisticsChart(rows: path.map { FilterStatisticsText.rows(statistics, for: $0, combinations: combinations) } ?? [], combinations: combinations)
+    return FilterStatisticsChart(rows: path.map { FilterStatisticsText.rows(statistics, for: $0, combinations: combinations) } ?? [], combinations: combinations,
+                                 segments: FilterStatisticsText.combinationSegments(statistics, combinations: combinations))
         .padding()
         .frame(width: 560)
 }

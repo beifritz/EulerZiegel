@@ -110,7 +110,8 @@ struct CoreActivityView: View {
             if let filterStatistics, let path, !path.filterGroups.isEmpty {
                 ActivityCard(title: "Filterstatistik", isExpanded: $filterChartExpanded) {
                     FilterStatisticsChart(rows: FilterStatisticsText.rows(filterStatistics, for: path, combinations: searchedCombinations),
-                                          combinations: searchedCombinations)
+                                          combinations: searchedCombinations,
+                                          segments: FilterStatisticsText.combinationSegments(filterStatistics, combinations: searchedCombinations ?? 0))
                 }
             }
         }

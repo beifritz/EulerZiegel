@@ -299,6 +299,9 @@
     "Alle gespeicherten Prüfpakete einschließlich Wiederholungen und Abweichungen" : {
 
     },
+    "Alle Kantenkombinationen a > b > c nach ihrem Schicksal: Ein Filter verwirft mit einem gescheiterten Paar (a, b) alle c darunter. Seitenpaar-Wege kombinieren nur eingetragene Partner; der Rest bleibt unangefasst." : {
+
+    },
     "Alle Kombinationen a > b > c der gelieferten Bereiche: der naive Suchraum. Seitenpaar-Wege zählen Paare; ihr Verhältnis vergleicht die Arbeit mit diesem Suchraum." : {
 
     },
@@ -647,6 +650,12 @@
     "gesichert %@" : {
 
     },
+    "Gesparte Paarprüfungen" : {
+
+    },
+    "ggT > 1 verworfen" : {
+
+    },
     "Gilt für alle Bereiche. Eine andere Untergrenze bildet eine eigene Ergebnisreihe." : {
 
     },
@@ -663,6 +672,9 @@
 
     },
     "Größte Kante (a)" : {
+
+    },
+    "Größte Kante a" : {
 
     },
     "Größte Kante X" : {
@@ -693,6 +705,9 @@
 
     },
     "In Datenbank speichern" : {
+
+    },
+    "Je Worker: Rechenzeit der Pakete ohne Wartezeiten, je halbe Zehnerpotenz der größten Kante a; die erste Klasse reicht bis 10.000. Die Paketgröße beeinflusst die Rate." : {
 
     },
     "Kandidaten" : {
@@ -748,6 +763,15 @@
         }
       }
     },
+    "Kanten/s" : {
+
+    },
+    "Kantenkombinationen im Bereich" : {
+
+    },
+    "Kathete ≡ 2 (mod 4)" : {
+
+    },
     "Keine Abweichungen" : {
 
     },
@@ -779,6 +803,9 @@
 
     },
     "keine Migration von Schemaversion %lld" : {
+
+    },
+    "Keine Paketzeiten: Erst Suchläufe ab Schemaversion 10 legen sie ab." : {
 
     },
     "Keine Reihen vorhanden" : {
@@ -902,6 +929,9 @@
     "Nicht abgeschlossen" : {
 
     },
+    "Nicht angefasst" : {
+
+    },
     "Nicht gesichert" : {
 
     },
@@ -974,6 +1004,9 @@
     "Paar-Hits" : {
 
     },
+    "Paarprüfung ohne Ziegel" : {
+
+    },
     "Paarprüfungen" : {
 
     },
@@ -1004,6 +1037,9 @@
       }
     },
     "Paketgröße" : {
+
+    },
+    "Parität" : {
 
     },
     "Paritätsfilter" : {
@@ -1100,10 +1136,16 @@
     "Prüfungen" : {
 
     },
+    "Quadratprüfung" : {
+
+    },
     "Quadratprüfungen" : {
 
     },
     "Raster" : {
+
+    },
+    "Rate" : {
 
     },
     "Raumdiagonale ≈ %@" : {
@@ -1157,6 +1199,9 @@
 
     },
     "Reihen" : {
+
+    },
+    "Residuen" : {
 
     },
     "Sammlung" : {
@@ -1374,6 +1419,9 @@
         }
       }
     },
+    "Unterkante" : {
+
+    },
     "UUID" : {
 
     },
@@ -1461,9 +1509,6 @@
     "Würfel gleichen Volumens: Kante %@" : {
 
     },
-    "Kantenkombinationen im Bereich" : {
-
-    },
     "Zählkurve" : {
 
     },
@@ -1519,6 +1564,12 @@
 
     },
     "Ziegel werden geladen …" : {
+
+    },
+    "Ziegel/s" : {
+
+    },
+    "Ziegel/s je Suchweg" : {
 
     },
     "Ziegeldetails" : {
