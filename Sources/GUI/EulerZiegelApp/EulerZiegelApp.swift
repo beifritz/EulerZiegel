@@ -252,7 +252,7 @@ private struct AppNavigationView: View {
         Binding(get: {
             if let storeDestination { return [.store(storeDestination)] }
             let shown = shownMode
-            return Set(ScanPane.panes(checking: shown == .check).filter(layout.isOpen).map { .pane(shown, $0) })
+            return Set(panes(shown).filter(layout.isOpen).map { .pane(shown, $0) })
         }, set: select)
     }
 
@@ -292,6 +292,12 @@ private struct AppNavigationView: View {
         }))
     }
 
+    /// Bereiche eines Abschnitts der Seitenleiste; „Suchraum“ nur mit Filterstatistik.
+    private func panes(_ section: ScanMode) -> [ScanPane] {
+        let check = section == .check ? storeViewModel.check?.viewModel : nil
+        return ScanPane.panes(checking: section == .check, searchSpace: SearchSpacePane.isShown(scan: viewModel, check: check))
+    }
+
     /// Bereiche, deren Moduswechsel gerade nicht möglich wäre, bleiben unwählbar.
     private func blocked(_ section: ScanMode) -> Bool {
         guard section != shownMode else { return false }
@@ -302,7 +308,7 @@ private struct AppNavigationView: View {
     }
 
     private func paneRows(_ section: ScanMode) -> some View {
-        ForEach(ScanPane.panes(checking: section == .check), id: \.self) { pane in
+        ForEach(panes(section), id: \.self) { pane in
             Label(pane.title(checking: section == .check), systemImage: pane.systemImage(checking: section == .check))
                 .tag(SidebarItem.pane(section, pane))
                 .selectionDisabled(blocked(section))

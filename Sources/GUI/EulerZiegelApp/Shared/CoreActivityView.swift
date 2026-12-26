@@ -6,12 +6,12 @@ import EulerZiegelCore
 /// Oben stehen Zustand, Fortschritt, Restzeit, Funde, Sicherungsstand und Pakete;
 /// Kanten/s steht als Drehzahlmesser in der Ziegelzeile; Balken je Worker erscheinen automatisch
 /// erst, wenn ein Paket 1 s überschreitet (Balkenschalter „auto“, „an“, „aus“). Phasen, Fachzähler und Laufzeitanalyse liegen unter „Details“, die Startwerte des
-/// Laufs unter „Laufeinstellungen“, die Zähler als Balken unter „Filterstatistik“.
+/// Laufs unter „Laufeinstellungen“. Speicherbalken und Zählerliste der Filterstatistik zeigt der
+/// Bereich „Suchraum“ (`SearchSpacePane`).
 struct CoreActivityView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("activityDetailsExpanded") private var detailsExpanded = false
     @AppStorage("activitySettingsExpanded") private var settingsExpanded = false
-    @AppStorage("activityFilterChartExpanded") private var filterChartExpanded = true
     /// Sichtbarkeit der Balken je Worker: automatisch, immer an oder immer aus; bleibt über Läufe erhalten.
     @AppStorage("activityBarsMode") private var barsMode = BarsMode.automatic
     /// Die Automatik hat im laufenden Lauf langsame Pakete erkannt; danach bleiben die Balken an,
@@ -28,8 +28,6 @@ struct CoreActivityView: View {
     let brickCount: Int
     let tripletCount: Int?
     let filterStatistics: EulerCore.FilterStatistics?
-    /// Kantenkombinationen der Bereiche, aus denen die Filterstatistik stammt; nil ohne Kombinationsbezug.
-    var searchedCombinations: Double? = nil
     let activeCount: Int
     /// Ein Prüfpaket zählt nach dem Vergleich mit dem Bestand.
     var checkProgress: (completed: Int, total: Int)? = nil
@@ -106,13 +104,6 @@ struct CoreActivityView: View {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .top, spacing: 12) { disclosures(analysis) }
                 VStack(alignment: .leading, spacing: 8) { disclosures(analysis) }
-            }
-            if let filterStatistics, let path, !path.filterGroups.isEmpty {
-                ActivityCard(title: "Filterstatistik", isExpanded: $filterChartExpanded) {
-                    FilterStatisticsChart(rows: FilterStatisticsText.rows(filterStatistics, for: path, combinations: searchedCombinations),
-                                          combinations: searchedCombinations,
-                                          segments: FilterStatisticsText.combinationSegments(filterStatistics, combinations: searchedCombinations ?? 0))
-                }
             }
         }
         .monospacedDigit()

@@ -17,7 +17,10 @@ struct CheckPane: View {
         case .core:
             ScrollView { CheckStatus(viewModel: model).padding(10) }
         case .dimensions:
-            // Im Prüfmodus nicht angezeigt (`ScanPane.panes(checking:)`).
+            // Im Prüfmodus nicht angezeigt (`ScanPane.panes(checking:searchSpace:)`).
+            EmptyView()
+        case .searchSpace:
+            // `ScanView` zeigt `SearchSpacePane` in beiden Modi selbst.
             EmptyView()
         case .bricks:
             if model.elapsed == nil && !model.isRunning {
@@ -136,7 +139,7 @@ private struct CheckStatus: View {
                     state: viewModel.control?.state,
                     outstandingChunks: viewModel.control?.outstandingChunks ?? 0,
                     brickCount: viewModel.brickCount, tripletCount: viewModel.tripletCount,
-                    filterStatistics: viewModel.filterStatistics, searchedCombinations: viewModel.searchedCombinations,
+                    filterStatistics: viewModel.filterStatistics,
                     activeCount: viewModel.activeCount(snapshot),
                     checkProgress: viewModel.total > 0 ? (viewModel.checkedCount, viewModel.total) : nil,
                     saving: viewModel.saveStatus

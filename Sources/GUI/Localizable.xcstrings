@@ -586,6 +586,9 @@
     "Filterstatistik" : {
 
     },
+    "Filterstatistik %@" : {
+
+    },
     "Filterstatistik erfassen" : {
 
     },
@@ -950,6 +953,9 @@
     "noch ca. %@" : {
 
     },
+    "Noch keine Filterstatistik" : {
+
+    },
     "Noch keine Funde in diesem Scan." : {
 
     },
@@ -1309,6 +1315,9 @@
 
     },
     "Suchlauf gehört nicht zu seiner Reihe" : {
+
+    },
+    "Suchraum" : {
 
     },
     "Suchweg" : {
