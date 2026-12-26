@@ -1,12 +1,12 @@
 import SwiftUI
 import EulerZiegelCore
 
-/// Bereich „Suchraum“ von Scan und Prüfung: was mit den Kantenkombinationen im Bereich geschieht.
+/// Bereich „Filterstatistik“ von Scan und Prüfung: was mit den Kantenkombinationen im Bereich geschieht.
 ///
 /// Zeigt die Filterstatistik als Speicherbalken und Zählerliste (`FilterStatisticsChart`), im Scan
 /// aus `ScanViewModel`, in der Prüfung aus deren `CheckViewModel`. Sichtbar nur mit eingeschalteter
 /// Filterstatistik oder einer gelieferten Statistik (`isShown(scan:check:)`).
-struct SearchSpacePane: View {
+struct FilterStatisticsPane: View {
     let viewModel: ScanViewModel
     /// Angezeigte Prüfung; nil im Scanmodus.
     let request: CheckRequest?
@@ -38,7 +38,7 @@ struct SearchSpacePane: View {
     /// - Parameters:
     ///   - scan: Ansichtsmodell des Scans.
     ///   - check: Ansichtsmodell der angezeigten Prüfung; nil im Scanmodus.
-    /// - Returns: true, wenn „Suchraum“ angezeigt wird.
+    /// - Returns: true, wenn „Filterstatistik“ angezeigt wird.
     static func isShown(scan: ScanViewModel, check: CheckViewModel?) -> Bool {
         let addOns = scan.profile.addOns
         return (addOns.enabled && addOns.path.filterStatistics) || Source(scan: scan, check: check).statistics != nil

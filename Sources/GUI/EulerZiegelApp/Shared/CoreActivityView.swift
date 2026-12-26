@@ -7,7 +7,7 @@ import EulerZiegelCore
 /// Kanten/s steht als Drehzahlmesser in der Ziegelzeile; Balken je Worker erscheinen automatisch
 /// erst, wenn ein Paket 1 s überschreitet (Balkenschalter „auto“, „an“, „aus“). Phasen, Fachzähler und Laufzeitanalyse liegen unter „Details“, die Startwerte des
 /// Laufs unter „Laufeinstellungen“. Speicherbalken und Zählerliste der Filterstatistik zeigt der
-/// Bereich „Suchraum“ (`SearchSpacePane`).
+/// Bereich „Filterstatistik“ (`FilterStatisticsPane`).
 struct CoreActivityView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("activityDetailsExpanded") private var detailsExpanded = false

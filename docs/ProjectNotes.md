@@ -31,7 +31,7 @@ und wird an der Filterstatistik bestätigt.
    Optional mitnehmen: sichtbare Core-Texte lokalisierbar machen
    (`Algorithm.title`, `Mode.title`, `summary`, `FilterGroup.label`, Phasennamen,
    `StoreError`-Texte; Lookup mit `bundle: #bundle` und eigenem Katalog im Framework).
-3. **GUI:** Suchraumbild mit Zuckerwürfeln im Bereich „Suchraum“ (`SearchSpacePane`) für einen Suchweg mit 1 Worker; ein Filter
+3. **GUI:** Suchraumbild mit Zuckerwürfeln im Bereich „Filterstatistik“ (`FilterStatisticsPane`) für einen Suchweg mit 1 Worker; ein Filter
    eliminiert Zuckerwürfel, mal einzeln, mal ganze Säulen oder Streifen. In dieser Reihenfolge:
    1. Millimeterpapier (a, b) bis etwa 250 (rund 28.700 Felder) wie Tetris: Jedes Feld ist eine
       Säule aller c; scheitert die Quadratprüfung des Paars, verschwindet die Säule auf einmal.

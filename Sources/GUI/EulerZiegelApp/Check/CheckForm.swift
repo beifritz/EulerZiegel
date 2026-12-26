@@ -17,10 +17,10 @@ struct CheckPane: View {
         case .core:
             ScrollView { CheckStatus(viewModel: model).padding(10) }
         case .dimensions:
-            // Im Prüfmodus nicht angezeigt (`ScanPane.panes(checking:searchSpace:)`).
+            // Im Prüfmodus nicht angezeigt (`ScanPane.panes(checking:filterStatistics:)`).
             EmptyView()
-        case .searchSpace:
-            // `ScanView` zeigt `SearchSpacePane` in beiden Modi selbst.
+        case .filterStatistics:
+            // `ScanView` zeigt `FilterStatisticsPane` in beiden Modi selbst.
             EmptyView()
         case .bricks:
             if model.elapsed == nil && !model.isRunning {

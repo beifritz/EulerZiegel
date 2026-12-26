@@ -306,10 +306,10 @@ private struct AppNavigationView: View {
         }))
     }
 
-    /// Bereiche eines Abschnitts der Seitenleiste; „Suchraum“ nur mit Filterstatistik.
+    /// Bereiche eines Abschnitts der Seitenleiste; „Filterstatistik“ nur mit eingeschalteter Filterstatistik.
     private func panes(_ section: ScanMode) -> [ScanPane] {
         let check = section == .check ? storeViewModel.check?.viewModel : nil
-        return ScanPane.panes(checking: section == .check, searchSpace: SearchSpacePane.isShown(scan: viewModel, check: check))
+        return ScanPane.panes(checking: section == .check, filterStatistics: FilterStatisticsPane.isShown(scan: viewModel, check: check))
     }
 
     /// Bereiche, deren Moduswechsel gerade nicht möglich wäre, bleiben unwählbar.
