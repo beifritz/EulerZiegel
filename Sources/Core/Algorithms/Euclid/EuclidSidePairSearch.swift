@@ -73,8 +73,17 @@ extension Euclid {
                 if hooks.countsFilterSteps {
                     let lowest = max(first, (minimum - 1) / pair.low.value + 1)
                     if lowest <= last {
-                        // Anzahl der k ≡ 2 (mod 4) im geschlossenen Intervall.
-                        hooks.countFilter(.primitiveSkippedPair, times: (last + 2) / 4 - (lowest + 1) / 4)
+                        // k = 4j + 2 mit j von (lowest + 1) / 4 bis (last + 2) / 4 − 1.
+                        let firstJ = (lowest + 1) / 4
+                        let skipped = (last + 2) / 4 - firstJ
+                        hooks.countFilter(.primitiveSkippedPair, times: skipped)
+                        if skipped > 0 {
+                            // Jedes Paar (k · high, k · low) verwirft k · low − minimum Kantenkombinationen;
+                            // die k summieren sich zu 2 · skipped · (firstJ + lastJ + 1).
+                            let lastJ = firstJ + skipped - 1
+                            let scaleSum = 2 * skipped * (firstJ + lastJ + 1)
+                            hooks.countCombinations(.primitive, pair.low.value * scaleSum - skipped * minimum)
+                        }
                     }
                 }
             }

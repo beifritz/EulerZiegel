@@ -45,6 +45,67 @@ enum FilterStatisticsText {
         return choose3(range.upperBound - minimum + 1) - choose3(max(range.lowerBound - minimum, 0))
     }
 
+    /// Ein Abschnitt des Kombinationsbalkens: Kantenkombinationen mit demselben Schicksal.
+    struct CombinationSegment: Identifiable, Equatable {
+        /// Schicksal der Kantenkombinationen in der Reihenfolge des Balkens.
+        enum Kind: Int, CaseIterable {
+            case lowerBound, parity, residue, square, primitive, pairCheck, savedPairCheck, nonPrimitive, brick, untouched
+
+            /// Bezeichnung in Legende und Liste.
+            var label: String {
+                switch self {
+                case .lowerBound: String(localized: "Unterkante")
+                case .parity: String(localized: "Parität")
+                case .residue: String(localized: "Residuen")
+                case .square: String(localized: "Quadratprüfung")
+                case .primitive: String(localized: "Kathete ≡ 2 (mod 4)")
+                case .pairCheck: String(localized: "Paarprüfung ohne Ziegel")
+                case .savedPairCheck: String(localized: "Gesparte Paarprüfungen")
+                case .nonPrimitive: String(localized: "ggT > 1 verworfen")
+                case .brick: String(localized: "Ziegel")
+                case .untouched: String(localized: "Nicht angefasst")
+                }
+            }
+        }
+
+        var id: Kind { kind }
+        let kind: Kind
+        /// Anzahl der Kantenkombinationen.
+        let value: Double
+        /// Anteil an allen Kantenkombinationen im Bereich.
+        let share: Double
+    }
+
+    /// Teilt alle Kantenkombinationen nach ihrem Schicksal auf (gewichtete Filterstatistik).
+    ///
+    /// Die Filter verwerfen je Schritt viele Kombinationen auf einmal, z. B. ein gescheitertes
+    /// Paar (a, b) alle c darunter. Paarprüfungen der Seitenpaartabelle betreffen je eine
+    /// Kombination. Was kein Zähler erfasst, bleibt „nicht angefasst“: Seitenpaar-Wege
+    /// kombinieren nur eingetragene Partner. Die Aufteilung hängt nur von den Feldern ab,
+    /// nicht vom Suchweg.
+    /// - Parameters:
+    ///   - statistics: Aufsummierte Statistik.
+    ///   - combinations: Kantenkombinationen der Bereiche, aus denen die Statistik stammt.
+    /// - Returns: Abschnitte mit Kombinationen in fester Reihenfolge; leer ohne Kombinationen.
+    static func combinationSegments(_ statistics: EulerCore.FilterStatistics, combinations: Double) -> [CombinationSegment] {
+        guard combinations > 0 else { return [] }
+        let hits = statistics.pairHits + statistics.nonPrimitiveHits
+        var values: [(CombinationSegment.Kind, Double)] = [
+            (.lowerBound, statistics.lowerBoundCombinations),
+            (.parity, statistics.parityCombinations),
+            (.residue, statistics.residueCombinations),
+            (.square, statistics.squareCombinations),
+            (.primitive, statistics.primitiveCombinations),
+            // Treffer sind Teil der Paarprüfungen; Brute Force direkt meldet nur Treffer.
+            (.pairCheck, Double(max(statistics.pairChecks - hits, 0))),
+            (.savedPairCheck, Double(statistics.primitiveSavedPairChecks)),
+            (.nonPrimitive, Double(statistics.nonPrimitiveHits)),
+            (.brick, Double(statistics.pairHits))
+        ]
+        values.append((.untouched, max(combinations - values.reduce(0) { $0 + $1.1 }, 0)))
+        return values.filter { $0.1 > 0 }.map { CombinationSegment(kind: $0.0, value: $0.1, share: $0.1 / combinations) }
+    }
+
     /// Zähler der belegten Gruppen in der Reihenfolge des Suchwegs; Grundlage für Text und Diagramm.
     /// - Parameters:
     ///   - statistics: Aufsummierte Statistik.

@@ -628,9 +628,9 @@ struct FilterStatisticsTests {
             _ = try BruteForce.DirectSearch.scan(from: 1, to: 2_000, options: options, largestEdges: 1...2_000, hooks: counting)
             return counting.filterStatistics
         }
-        // Zahlen wie mit der CLI: `--ranges 1-2000 --option residues=on [--option parity=on]`.
-        let plain = try statistics(["residues": "on"])
-        let parity = try statistics(["parity": "on", "residues": "on"])
+        // Zahlen wie mit der CLI: `--ranges 1-2000 --option lowerBound=on --option residues=on [--option parity=on]`.
+        let plain = try statistics(["lowerBound": "on", "residues": "on"])
+        let parity = try statistics(["lowerBound": "on", "parity": "on", "residues": "on"])
         #expect(parity.parityRejected == 816_511)
         #expect(parity.candidates == 3_346_862 && plain.candidates == 3_347_642)
         #expect(parity.lowerBoundRejected == 185_013 && plain.lowerBoundRejected == 185_013)

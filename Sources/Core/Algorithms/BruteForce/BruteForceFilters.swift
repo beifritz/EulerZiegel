@@ -98,11 +98,16 @@ extension BruteForce {
 }
 
 /// Zählt die übersprungenen Partner vor der Parität, ohne sie einzeln zu besuchen.
+/// - Parameters:
+///   - skipped: Übersprungene Partner.
+///   - combinations: Damit verworfene Kantenkombinationen.
+///   - hooks: Add-ons des Bereichs.
 @inline(__always)
-func countLowerBoundSkips<H: SearchHooks>(_ skipped: Int, hooks: H) {
+func countLowerBoundSkips<H: SearchHooks>(_ skipped: Int, combinations: Int, hooks: H) {
     guard skipped > 0 else { return }
     hooks.countFilter(.candidate, times: skipped)
     hooks.countFilter(.lowerBoundRejected, times: skipped)
+    hooks.countCombinations(.lowerBound, combinations)
 }
 
 extension BruteForce {
@@ -142,10 +147,10 @@ extension BruteForce.Options {
     /// - Returns: Ergebnis der Arbeit.
     /// - Throws: Fehler der Arbeit.
     @inline(__always) static func withFilter<W: BruteForce.FilterWork>(_ options: EulerCore.Options, _ work: W) throws -> W.Result {
-        if options[lowerBound.key] == "off" {
-            return try withBound(BruteForce.ProfileMinimum.self, options, work)
+        if options[lowerBound.key] == "on" {
+            return try withBound(BruteForce.DynamicLowerBound.self, options, work)
         }
-        return try withBound(BruteForce.DynamicLowerBound.self, options, work)
+        return try withBound(BruteForce.ProfileMinimum.self, options, work)
     }
 
     private static func withBound<B: BruteForce.LowerBoundRule, W: BruteForce.FilterWork>(

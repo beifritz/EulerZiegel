@@ -179,9 +179,18 @@ extension Gaussian {
                 let source = S.Factors(block: blockStart...blockEnd, primes: primes)
                 for a in blockStart...blockEnd {
                     try hooks.step(a - largestEdges.lowerBound, of: largestEdges.count)
-                    if a & 3 == 2 { hooks.countFilter(.primitiveSkippedEdge); continue }
+                    if a & 3 == 2 {
+                        hooks.countFilter(.primitiveSkippedEdge)
+                        hooks.countCombinations(.primitive, combinations(below: a, minimum: minimum))
+                        continue
+                    }
                     forEachPartner(of: a, factors: source.factors(of: a), minimum: minimum, workspace: &workspace, masks: S.Masks.self, hooks: hooks) { partner in
-                        if partner.value & 3 != 2 { table.add(LegPair(high: a, low: partner.value), reservation: hooks) } else { hooks.countFilter(.primitiveSkippedPair) }
+                        if partner.value & 3 != 2 {
+                            table.add(LegPair(high: a, low: partner.value), reservation: hooks)
+                        } else {
+                            hooks.countFilter(.primitiveSkippedPair)
+                            hooks.countCombinations(.primitive, partner.value - minimum)
+                        }
                     }
                 }
                 blockStart = blockEnd + 1

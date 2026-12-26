@@ -43,6 +43,13 @@ protocol SearchHooks: SidePairReservation {
     ///   - times: Anzahl, nicht negativ.
     func countFilter(_ event: FilterEvent, times: Int)
 
+    /// Zählt Kantenkombinationen a > b > c, die ein Filterschritt auf einmal verwirft (gewichtete
+    /// Filterstatistik); nur beobachtend.
+    /// - Parameters:
+    ///   - cause: Filterschritt, der die Kombinationen verwirft.
+    ///   - count: Anzahl der Kombinationen, nicht negativ.
+    func countCombinations(_ cause: CombinationCause, _ count: Int)
+
     /// Ob die Filterstatistik zählt. Nachträgliche Zählungen über ganze Tabellen fragen dies
     /// vorher ab, weil der Compiler solche Schleifen trotz leerem `countFilter` nicht streicht.
     var countsFilterSteps: Bool { get }
@@ -55,6 +62,25 @@ enum FilterEvent: Int, CaseIterable {
     case primitiveSkippedEdge, primitiveSkippedPair, primitiveSavedPairCheck, nonPrimitiveHit
 }
 
+/// Filterschritte der gewichteten Filterstatistik, die Kantenkombinationen verwerfen.
+///
+/// Jede Kombination a > b > c zählt bei genau einem Schritt: dem ersten, der sie im Ablauf des
+/// Suchwegs ausschließt. Scheitert ein Paar (a, b), verwirft es alle c darunter.
+enum CombinationCause: Int, CaseIterable {
+    case lowerBound, parity, residue, square, primitive
+}
+
+/// Anzahl der Kantenkombinationen a > b > c ≥ `minimum` einer festen Kante a mit b < `bound`.
+/// - Parameters:
+///   - bound: Obere Grenze für b, ausschließlich.
+///   - minimum: Untergrenze aller Kanten.
+/// - Returns: C(bound − minimum, 2), 0 unterhalb von `minimum + 2`.
+@inline(__always)
+func combinations(below bound: Edge, minimum: Edge) -> Int {
+    let count = bound - minimum
+    return count > 1 ? count * (count - 1) / 2 : 0
+}
+
 /// Grundfunktion ohne Add-ons; alle Einhängepunkte entfallen nach dem Einbetten.
 struct NoHooks: SearchHooks {
     @inline(__always) func partner(_ offset: Int, of span: Int) throws {}
@@ -65,6 +91,7 @@ struct NoHooks: SearchHooks {
     @inline(__always) func finish(count: Int) -> Int? { nil }
     @inline(__always) func countFilter(_ event: FilterEvent) {}
     @inline(__always) func countFilter(_ event: FilterEvent, times: Int) {}
+    @inline(__always) func countCombinations(_ cause: CombinationCause, _ count: Int) {}
     @inline(__always) var countsFilterSteps: Bool { false }
 }
 
@@ -88,5 +115,6 @@ struct WithoutInnerChecks<Base: SearchHooks>: SearchHooks {
     @inline(__always) func finish(count: Int) -> Int? { base.finish(count: count) }
     @inline(__always) func countFilter(_ event: FilterEvent) { base.countFilter(event) }
     @inline(__always) func countFilter(_ event: FilterEvent, times: Int) { base.countFilter(event, times: times) }
+    @inline(__always) func countCombinations(_ cause: CombinationCause, _ count: Int) { base.countCombinations(cause, count) }
     @inline(__always) var countsFilterSteps: Bool { base.countsFilterSteps }
 }
