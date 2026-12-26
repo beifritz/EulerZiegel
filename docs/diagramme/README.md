@@ -39,6 +39,11 @@ Konfiguration, Stil und Skript. Daran erkennt das Skript veraltete SVGs auch nac
 `git checkout`. mmdc rendert reproduzierbar, unveränderte Diagramme ergeben
 keinen Diff.
 
+Die SVGs folgen der Systemdarstellung: Im Dunkelmodus invertiert ein Stil, den
+`rendern.sh` an jede SVG anhängt, die Farben und dreht den Farbton zurück, sodass die
+Rollenfarben erkennbar bleiben. Weil die SVGs `color-scheme` angeben, dunkeln Browser wie
+Safari sie nicht zusätzlich nach eigener Heuristik ab; alle Diagramme erscheinen gleich.
+
 ### SVGs in git
 
 - Die SVGs sind erzeugt. Sie werden nie von Hand bearbeitet.

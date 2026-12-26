@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Diagramme: Die SVGs folgen der Systemdarstellung mit eigenem Dunkelmodus (Invertieren mit zurückgedrehtem Farbton, angehängt von `rendern.sh`), statt dass Safaris adaptiver Modus nur einzelne Diagramme abdunkelt.
+
 ## [0.42.0] - 2026-12-26
 
 - [VI] Anwendung 0.42.0 (Build 60), Core 0.21.0 (Build 27) unverändert.
