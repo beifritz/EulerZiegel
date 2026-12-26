@@ -16,26 +16,7 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../README.md#quellstruktur)
 
 ## Meilensteine
 
-### M17 Daten sichtbar machen [VI] – App 0.40.0
-
-**Ziel:** Die A-Gruppe des Backlogs: Die GUI zeigt, wie vollständig die Daten sind, wie die
-Filter wirken, wie die Anzahl der Ziegel mit X wächst und wie schnell die Suchwege finden.
-Für das Qualitätssiegel liegt ein entschiedener Entwurf vor. Core bleibt unverändert.
-
-**Vorgehen:**
-1. ~~GUI: Filterstatistik grafisch darstellen.~~ Erledigt, Karte „Filterstatistik“ im Cockpit. [VI]
-1b. ~~GUI: Zähler ins Verhältnis zu allen Würfeln a > b > c der gelieferten Bereiche setzen.~~
-   Erledigt, Zeile „Würfel im Bereich“ und Spalte rechts. [VI]
-2. ~~GUI: Vollständigkeitskarte [CA].~~ Erledigt unter „Reihen“ für die gewählte Reihe.
-3. ~~GUI: Zählkurve N(X) mit Formvergleichen.~~ Erledigt: Zählkurve, lokaler Exponent α und
-   Referenzkurven c · X^α und c · √X unter „Statistik“. [VI]
-4. ~~GUI: Ziegel/s je Suchweg.~~ Herausgelöst als [Experiment Paketzeiten](Experimente/Paketzeiten/README.md),
-   weil `ranges` nur einen Bereich je Lauf hält; Paketzeiten brauchen eine eigene Tabelle. [VI]
-5. ~~Doku: Entwurf „Qualitätssiegel und Testreferenz“.~~ Entschieden, siehe
-   [Entwurf](Entwuerfe/Qualitaetssiegel.md). [VI]
-
-**Prüfung:** Testsuite grün; App in Debug und Release gebaut; Vorschauen der neuen Diagramme
-gerendert; [VI] prüft die Ansichten an der Dev-Datenbank von Hand; Entwurf entschieden.
+Derzeit kein offener Meilenstein; [VI] wählt den nächsten aus Backlog und Ideen-Eingang.
 
 ## Backlog
 

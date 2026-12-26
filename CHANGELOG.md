@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-26
+
+- [VI] Anwendung 0.40.0 (Build 58), Core 0.20.0 (Build 26) unverändert.
+- [VI] M17 „Daten sichtbar machen“ abgeschlossen: Filterstatistik als Balken mit Bezug „Würfel im Bereich“, Vollständigkeitskarte der Reihe, Zählkurve N(X) mit lokalem Exponenten und Referenzkurven, „Dimensionen“ als eigener Bereich des Scans, Entwurf „Qualitätssiegel und Testreferenz“ entschieden; Ziegel/s je Suchweg als Experiment „Paketzeiten“ ausgelagert. Ansichten von [VI] an der Dev-Datenbank geprüft.
+
 - [VI] Entwurf „Qualitätssiegel und Testreferenz“ entschieden (M17 Schritt 5, nach den Empfehlungen [CA]): Referenz über die Core-Fähigkeit `isReference(options:)`, gebündelt mit der nächsten Core-Änderung; Selbstprüfung mit dem Referenzweg bleibt Stufe 2; Reichweite der Referenz erst messen; externer Abgleich in `external_checks` per CLI aus lokaler Datei; Anzahl und addierbarer 64-Bit-Hash je Bereich in `ranges`; Testreferenz als Datei im Testtarget ab Stufe 3; Stufen werden aus `checks` abgeleitet, nicht gespeichert.
 
 - [CA] Entwurf „Qualitätssiegel und Testreferenz“ (`docs/Entwuerfe/Qualitaetssiegel.md`): Siegelstufen je Kante von Lücke bis extern abgeglichen, Stufen 0–4 aus `checks` ableitbar, sieben Fragen mit Empfehlung (Referenz als Core-Fähigkeit, ordnungsunabhängige Prüfsumme je Bereich, Testreferenz als Datei im Testtarget); Entscheidung durch [VI] offen.
