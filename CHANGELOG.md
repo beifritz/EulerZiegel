@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] M19 „Suchraum verstehen“ (App 0.43.0, Core 0.22.0) aus B und C gebildet, nach Durchsicht [CA]: Laufzeitwächter vor dem Core-Add-on „Spur“ (Koordinaten je Filterschritt), Suchraumbild zuerst in 2D, Filterdichten der Suchraumanalyse, `--stats` als CSV/JSON mit dem Export-Eintrag zusammengelegt; Lokalisierung der Core-Texte optional mitnehmen. Storage-Regeln im Schema nach „Geparkt“, weil ihr Anlass MariaDB zurückgestellt ist.
 - [VI] Projekt: Gruppe „Recovered References“ in „Instruments-Profil“ umbenannt. Sie hält die Referenz der Kopierphase, die `Profiling.json` neben die CLI legt (`--profile @executable_path/Profiling.json` der Profile-Aktion), und muss bleiben.
 - [VI] Diagramme: Die SVGs folgen der Systemdarstellung mit eigenem Dunkelmodus (Invertieren mit zurückgedrehtem Farbton, angehängt von `rendern.sh`), statt dass Safaris adaptiver Modus nur einzelne Diagramme abdunkelt.
 - [VI] Diagramme `storage/Schema` und `anwendung/Uebersicht` auf Schemaversion 10 nachgezogen (Prüfsumme in `ranges`, `external_checks`, `package_times`); Doc-Kommentar von `checksTable` in `SQLiteStore` wieder an seiner Tabelle.

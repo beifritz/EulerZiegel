@@ -16,7 +16,37 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../README.md#quellstruktur)
 
 ## Meilensteine
 
-Derzeit kein offener Meilenstein; [VI] wählt den nächsten aus Backlog und Ideen-Eingang.
+### M19 „Suchraum verstehen“ (App 0.43.0, Core 0.22.0)
+
+**Ziel:** Für einen kleinen Bereich sehen und nachrechnen, welche Kantenkombinationen ein
+Suchweg prüft, überspringt oder findet; die Suchraumanalyse sagt die Filterdichten voraus
+und wird an der Filterstatistik bestätigt.
+
+1. **Core/Tests:** Laufzeitwächter: fester Benchmark je Suchweg in `EulerZiegelPerformanceTests`
+   mit Toleranz gegen einen gespeicherten Richtwert (Release); sichert den Stand vor Schritt 2.
+2. **Core:** Beobachtendes Add-on „Spur“ unter `Sources/Core/AddOns/`: meldet je `FilterEvent`
+   die Koordinaten (a, b, c), nur für kleine Bereiche mit 1 Worker; `NoHooks` bleibt unverändert,
+   Laufzeit mit Schritt 1 prüfen. Optional mitnehmen: sichtbare Core-Texte lokalisierbar machen
+   (`Algorithm.title`, `Mode.title`, `summary`, `FilterGroup.label`, Phasennamen,
+   `StoreError`-Texte; Lookup mit `bundle: #bundle` und eigenem Katalog im Framework).
+3. **GUI:** Suchraumbild, zuerst 2D als Millimeterpapier: Seitenpaare a × b, eingefärbt nach
+   Schicksal (`minEdge`, Unterkante, Parität, Residuen, Quadratprüfung, Fund) für einen Suchweg
+   mit 1 Worker; zeigt Weg und Sprünge und warum die Ablage nur a-Scheiben kennt. Zuckerwürfel
+   in 3D erst bei Bedarf (dockt an „Dimensionen“, geparkt). Verwandt:
+   [Entwurf „Dimensionen“](Entwuerfe/Dimensionen.md).
+4. **Mathematik:** [Suchraumanalyse](Experimente/Suchraumanalyse/README.md) um Filterdichten
+   erweitern: Parität, Residuen, `lowerBound`, `minEdge` einzeln, kombiniert und in ihrer
+   Reihenfolge, dazu Euklid direkt und der Anteil je Kante bei Gauß SidePairs; Abgleich mit
+   `--stats`. Verwandt: [Unterkante Brute Force](Experimente/UnterkanteBruteForce/README.md).
+5. **CLI:** `--stats` wahlweise als CSV oder JSON, damit Zählkurven und Vermutungen außerhalb
+   der App (Numbers, Python) prüfbar sind; dabei bereichsweise Ausgabe größerer Ergebnismengen
+   neben `--export` klären (GUI und CLI halten sämtliche Ziegel im Speicher, keine künstliche
+   Obergrenze).
+
+**Prüfung:** Laufzeitwächter vor und nach Schritt 2 grün; für einen kleinen Bereich (z. B. bis
+100) stimmen die Farbanteile des Suchraumbilds mit der Filterstatistik und das Modell mit den
+gemessenen Zählern überein; CSV/JSON lässt sich in Python einlesen. Glossar: „Suchraumbild“
+und „Spur“ [CA] vorschlagen, „Spur“ gegen „Laufdaten“ abgrenzen.
 
 ## Backlog
 
@@ -30,23 +60,6 @@ Derzeit leer; [VI] entscheidet beim nächsten Meilenstein über den Ideen-Eingan
 
 ### B – sinnvoll, später oder als Ergänzung
 
-- **Mathematik:** Mathematische Suchraumanalyse [VI]: ausgehend von N(x) = C(x, 3) = x(x−1)(x−2)/6 vor einem
-  Scan Suchraum und Prüfaufwand einer Suchvariante vorausberechnen; Filter (Parität, Residuen,
-  `lowerBound`, `minEdge`) einzeln, kombiniert und in ihrer Reihenfolge, die implizite Reduktion
-  durch Euklid und Gauß, Kandidatenerzeugung getrennt von der Prüfung; Abgleich mit
-  Filterstatistik und Scans. Erster Versuch ohne Filter: [Suchraumanalyse](Experimente/Suchraumanalyse/README.md);
-  offen sind Filterdichten, Euklid direkt und der Anteil je Kante bei Gauß SidePairs.
-  Verwandt: [Unterkante Brute Force](Experimente/UnterkanteBruteForce/README.md), Zählreihen.
-- **GUI:** Suchraumbild [VI]: Kandidaten (a, b, c) als Würfelzucker, Seitenpaare als Millimeterpapier,
-  eingefärbt nach Schicksal (`minEdge`, Unterkante, Parität, Residuen, Quadratprüfung, Fund);
-  zeigt Weg und Sprünge eines Suchwegs mit 1 Worker und warum die Ablage nur a-Scheiben kennt.
-  Verwandt: [Entwurf „Dimensionen“](Entwuerfe/Dimensionen.md), Suchraumanalyse.
-- **Storage:** Regeln wie Überlappung, Funde im Bereich und Reihenname als Trigger, `CHECK`
-  oder berechnete Spalte ins Schema legen. Erleichtert eine spätere
-  MariaDB-Umsetzung. Die Ziegel-Validierung beim Öffnen dann nur auf Anforderung.
-- **CLI:** Für größere Ergebnismengen bereichsweise Ausgabe oder Export prüfen.
-  GUI und CLI halten sämtliche Ziegel im Speicher, eine künstliche
-  Obergrenze ist nicht vorgesehen.
 - **GUI:** Für eine Klassifikation der Raumdiagonale eine exakte Prüfung ergänzen.
   Die angezeigte Näherung genügt dafür nicht.
 - **GUI:** Hilfe im Menü aus README und Glossar speisen; Übersetzung über den String Catalog. [VI]
@@ -61,16 +74,12 @@ Derzeit leer; [VI] entscheidet beim nächsten Meilenstein über den Ideen-Eingan
 - **Core:** Drehzahlmesser Bereich 3 [VI]: Fortschritt innerhalb einer größten Kante a, wenn einzelne
   Kanten sehr lange dauern; der Core meldet heute nur den Fortschritt innerhalb eines Pakets.
 
-- **CLI:** Zählreihen maschinenlesbar [CA]: `--stats` wahlweise als CSV oder JSON, damit Zählkurven
-  und Vermutungen auch außerhalb der App (Numbers, Python) prüfbar sind.
-
 ### C – nur mitnehmen
 
 Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
 
-- **Core:** Sichtbare Core-Texte mit der nächsten fachlichen Core-Änderung lokalisierbar machen: `Algorithm.title`,
-  `Mode.title`, Optionsbeschreibungen (`summary`), Filterzähler (`FilterGroup.label`), Phasennamen und
-  `StoreError`-Texte; Lookup mit `bundle: #bundle` und eigenem Katalog im Framework. [CA]
+- **Core:** Sichtbare Core-Texte lokalisierbar machen; optional in M19 Schritt 2, sonst mit der
+  nächsten fachlichen Core-Änderung. [CA]
 - **Core:** Die [Prioritätsanhebung bei `worker.value`](Experimente/LangeLaeufe/README.md)
   mit einer lesbaren Instruments-Spur gegenprüfen. Die M5-Aufnahme lieferte
   keine Task-Zustände; der Log-Zugriff fehlte damals und ist inzwischen eingerichtet. [CA]
@@ -87,9 +96,6 @@ Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
 - **Mathematik:** [Entwurf „Blumenstrauß“](Entwuerfe/Blumenstrauss.md) zu Richtungen der
   drei Flächenpaare und ihrer Beziehung zur Ziegelform untersuchen. [VI]
 
-- **Core:** Laufzeitwächter [CA]: fester Benchmark je Suchweg in `EulerZiegelPerformanceTests`
-  mit Toleranz gegen einen gespeicherten Richtwert; meldet Rückschritte bei Core-Änderungen.
-
 ### Geparkt – später andocken
 
 Bewusst ruhend, bis [VI] sie freigibt.
@@ -99,6 +105,9 @@ Bewusst ruhend, bis [VI] sie freigibt.
 - **Storage:** Die Bereichsreservierung gilt nur im Prozess; CLI und GUI zugleich können
   Bereiche doppelt rechnen (Sichern lehnt Überlappungen ab). Andockstelle: Reservierungstabelle
   im Schema, `SearchReservations` in `StoredSearch.swift`.
+- **Storage:** Regeln wie Überlappung, Funde im Bereich und Reihenname als Trigger, `CHECK`
+  oder berechnete Spalte ins Schema legen; erst mit MariaDB (zurückgestellt). Die
+  Ziegel-Validierung beim Öffnen dann nur auf Anforderung. Andockstelle: Schema in `SQLiteStore`.
 - **GUI:** Fortschritt auf Anforderung statt im festen Takt; nutzt
   dieselbe Generation wie der Liefertakt.
 - **GUI:** „Dimensionen“ ausbauen ([Entwurf](Entwuerfe/Dimensionen.md)): Maßstabswahl
