@@ -110,6 +110,13 @@ struct StoreSQLiteTests {
         #expect(SQLiteStore.CountSeries.supportEdges(upTo: 1_000) == [10, 20, 50, 100, 200, 500, 1_000])
         #expect(SQLiteStore.CountSeries.supportEdges(upTo: 240) == [10, 20, 50, 100, 200, 240])
         #expect(SQLiteStore.CountSeries.supportEdges(upTo: 5) == [5])
+        // Lokaler Exponent: N verdreifacht sich bei zehnfacher Kante, α = ln 3 / ln 10; vor dem
+        // ersten Fund und am ersten Fund kein Wert.
+        let grid = SQLiteStore.CountSeries(complete: 10_000, points: [.init(edge: 100, count: 0), .init(edge: 1_000, count: 4),
+                                                                        .init(edge: 10_000, count: 12)])
+        #expect(grid.localExponents.count == 3)
+        #expect(grid.localExponents[0] == nil && grid.localExponents[1] == nil)
+        #expect(abs((grid.localExponents[2] ?? 0) - log(3) / log(10)) < 1e-12)
         let url = temporaryStoreURL()
         defer { removeStore(url) }
         var results: [SQLiteStore.CountSeries] = []

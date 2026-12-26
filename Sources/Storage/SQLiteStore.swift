@@ -755,6 +755,20 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             if edges.last != limit { edges.append(limit) }
             return edges
         }
+
+        /// Lokaler Wachstumsexponent je Stützstelle: Steigung der Zählkurve im doppelt
+        /// logarithmischen Maßstab zur vorigen Stützstelle mit Zählwert > 0,
+        /// α = ln(N₂ / N₁) / ln(X₂ / X₁). Wüchse N(X) wie c · X^α, wäre α überall gleich.
+        /// Eine Beobachtung an den Daten, keine Aussage über das Wachstum jenseits der Grenze.
+        /// - Returns: Je Punkt ein Exponent; nil am ersten Punkt mit Zählwert > 0 und davor.
+        var localExponents: [Double?] {
+            var previous: Point?
+            return points.map { point in
+                defer { if point.count > 0 { previous = point } }
+                guard let previous, point.count > 0, point.edge > previous.edge else { return nil }
+                return log(Double(point.count) / Double(previous.count)) / log(Double(point.edge) / Double(previous.edge))
+            }
+        }
     }
 
     /// Zählt die Funde einer Reihe an den Stützstellen bis zu ihrer vollständigen Grenze.

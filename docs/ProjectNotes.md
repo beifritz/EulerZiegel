@@ -28,7 +28,9 @@ Für das Qualitätssiegel liegt ein entschiedener Entwurf vor. Core bleibt unver
    Erledigt, Zeile „Würfel im Bereich“ und Spalte rechts. [VI]
 2. ~~GUI: Vollständigkeitskarte [CA].~~ Erledigt unter „Reihen“ für die gewählte Reihe.
 3. GUI: Zählreihen (`--stats`, „Statistik“) als Zählkurve N(X) mit Formvergleichen;
-   überprüfbare Vermutungen als Beobachtung kennzeichnen. [VI]
+   überprüfbare Vermutungen als Beobachtung kennzeichnen. [VI] Zählkurve und lokaler
+   Exponent α erledigt; offen: was „Formvergleiche“ zeigen sollen (Kurvenform gegen
+   Referenzfunktionen, Ziegelformen oder Reihen untereinander).
 4. GUI: Forschungskennzahl Ziegel/s je Suchweg. Vermutung [VI]: Die Rate fällt mit wachsender
    Kante, ungleichmäßig. Der Abstand in Kanten hängt nicht vom Suchweg ab, die Rechenzeit schon.
    Ohne Schemaänderung nur je Bereich ableitbar (`ranges.seconds`; der Bereich eines Funds folgt

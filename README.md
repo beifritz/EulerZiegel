@@ -307,7 +307,10 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
   fortlaufend über alle Seiten, wie in der Ziegelliste des Scans.
 - „Statistik“ nennt Pfad, Schemaversion, Reihen, Ziegel, Läufe, Prüfläufe und
   übereinstimmende Kanten. „Zählreihe“ zeigt für eine wählbare Reihe die Anzahl primitiver
-  Ziegel mit größter Kante a ≤ X bis zur vollständigen Grenze, wie `--stats`.
+  Ziegel mit größter Kante a ≤ X bis zur vollständigen Grenze, wie `--stats`, dazu die
+  Zählkurve N(X) doppelt logarithmisch und je Stützstelle den lokalen Exponenten α, die
+  Steigung zur vorigen Stützstelle: Wüchse N(X) wie c · X^α, bliebe α gleich. α ist eine
+  Beobachtung an den Daten, kein Beweis.
 - Alle vier Ansichten lesen den Bestand alle 5 s still neu, solange die App aktiv ist, sodass
   etwa Läufe der CLI in derselben Datenbank erscheinen; während eines eigenen Laufs erst nach
   dessen Ende. Der Knopf ↻ neben dem Titel liest sofort neu.

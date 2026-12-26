@@ -1,3 +1,4 @@
+import Charts
 import SwiftUI
 
 /// Kennzahlen der geöffneten Ablage über alle Ergebnisreihen hinweg.
@@ -54,9 +55,24 @@ private struct CountSeriesSection: View {
                     Text("Keine Zählreihe: Die Reihe ist ab ihrer Untergrenze nicht abgedeckt.")
                         .foregroundStyle(.secondary)
                 }
-                ForEach(counts.points, id: \.edge) { point in
-                    LabeledContent("a ≤ \(point.edge.formatted())", value: point.count, format: .number)
+                if counts.points.contains(where: { $0.count > 0 }) {
+                    CountCurve(points: counts.points)
+                        .frame(height: 220)
+                }
+                let exponents = counts.localExponents
+                ForEach(Array(counts.points.enumerated()), id: \.element.edge) { index, point in
+                    LabeledContent("a ≤ \(point.edge.formatted())") {
+                        HStack(spacing: 16) {
+                            Text(point.count, format: .number)
+                            // Ohne Exponent ein unsichtbarer Platzhalter, damit alle Zeilen einzeilig bleiben.
+                            let exponent = exponents[index]
+                            Text(verbatim: "α \((exponent ?? 0).formatted(.number.precision(.fractionLength(2))))")
+                                .foregroundStyle(.secondary)
+                                .opacity(exponent == nil ? 0 : 1)
+                                .frame(width: 60, alignment: .trailing)
+                        }
                         .monospacedDigit()
+                    }
                 }
             } else {
                 ProgressView().controlSize(.small)
@@ -64,7 +80,7 @@ private struct CountSeriesSection: View {
         } header: {
             Text("Zählreihe")
         } footer: {
-            Text("Anzahl primitiver Ziegel mit größter Kante a ≤ X, wie eulerziegel --stats.")
+            Text("Anzahl primitiver Ziegel mit größter Kante a ≤ X, wie eulerziegel --stats. α ist die Steigung der Kurve im doppelt logarithmischen Maßstab zur vorigen Stützstelle: Wüchse N(X) wie c · X^α, bliebe α gleich. Beobachtung an den Daten, kein Beweis.")
                 .foregroundStyle(.secondary)
         }
         // Neu lesen bei anderer Reihe oder geändertem Bestand.
@@ -78,6 +94,54 @@ private struct CountSeriesSection: View {
             }
         }
         .onChange(of: series.id) { counts = nil }
+    }
+}
+
+/// Zählkurve N(X) doppelt logarithmisch; Stützstellen ohne Fund entfallen, weil 0 keinen
+/// Logarithmus hat.
+private struct CountCurve: View {
+    let points: [SQLiteStore.CountSeries.Point]
+
+    var body: some View {
+        let shown = points.filter { $0.count > 0 }
+        let edges = shown.map { Double($0.edge) }
+        let counts = shown.map { Double($0.count) }
+        Chart(shown, id: \.edge) { point in
+            LineMark(x: .value("Größte Kante X", Double(point.edge)), y: .value("Ziegel N(X)", Double(point.count)))
+                .interpolationMethod(.linear)
+            PointMark(x: .value("Größte Kante X", Double(point.edge)), y: .value("Ziegel N(X)", Double(point.count)))
+                .symbolSize(30)
+        }
+        .chartXScale(domain: Self.decades(edges), type: .log)
+        .chartYScale(domain: Self.decades(counts), type: .log)
+        .chartXAxis { Self.axis(Self.powers(Self.decades(edges))) }
+        .chartYAxis { Self.axis(Self.powers(Self.decades(counts))) }
+        .chartXAxisLabel("Größte Kante X")
+        .chartYAxisLabel("Ziegel N(X)")
+        .accessibilityLabel("Zählkurve")
+    }
+
+    /// Achsenbereich auf volle Zehnerpotenzen gerundet.
+    private static func decades(_ values: [Double]) -> ClosedRange<Double> {
+        let low = pow(10, floor(log10(values.min() ?? 1)))
+        let high = pow(10, ceil(log10(values.max() ?? 10)))
+        return low...max(high, low * 10)
+    }
+
+    private static func powers(_ range: ClosedRange<Double>) -> [Double] {
+        stride(from: log10(range.lowerBound), through: log10(range.upperBound), by: 1).map { pow(10, $0) }
+    }
+
+    private static func axis(_ values: [Double]) -> some AxisContent {
+        AxisMarks(values: values) { value in
+            AxisGridLine()
+            AxisTick()
+            AxisValueLabel {
+                if let number = value.as(Double.self) {
+                    Text(number, format: .number.notation(.compactName))
+                }
+            }
+        }
     }
 }
 
