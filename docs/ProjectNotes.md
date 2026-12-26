@@ -31,14 +31,8 @@ Für das Qualitätssiegel liegt ein entschiedener Entwurf vor. Core bleibt unver
    Referenzkurven c · X^α und c · √X unter „Statistik“. [VI]
 4. ~~GUI: Ziegel/s je Suchweg.~~ Herausgelöst als [Experiment Paketzeiten](Experimente/Paketzeiten/README.md),
    weil `ranges` nur einen Bereich je Lauf hält; Paketzeiten brauchen eine eigene Tabelle. [VI]
-5. Doku: Entwurf „Qualitätssiegel und Testreferenz“ unter `docs/Entwuerfe/` mit Fragen und
-   Empfehlungen [CA]; [VI] entscheidet. Ausgangspunkt [VI]: Siegel je Kante `a` wie der
-   Prüfstand, auch für Bereiche ohne Fund, in Stufen gefunden → selbst bestätigt → unabhängig bestätigt → Referenz
-   (Brute Force direkt ohne `parity`, `residues`, `lowerBound`) → extern abgeglichen
-   (veröffentlichte Listen, z. B. OEIS; Quelle und Stand je Abgleich). Weitgehend aus `checks`
-   ableitbar; der Prüfer „ohne Filter“ müsste als Referenz erkennbar sein. Dazu eine Prüfsumme
-   je Bereich (Anzahl und Hash der Ziegel in `ranges`) gegen Verlust und für schnellen Abgleich.
-   Daraus entsteht die unabhängig geprüfte Testreferenz.
+5. Doku: Entwurf [„Qualitätssiegel und Testreferenz“](Entwuerfe/Qualitaetssiegel.md) liegt vor [CA];
+   [VI] entscheidet die sieben Fragen.
 
 **Prüfung:** Testsuite grün; App in Debug und Release gebaut; Vorschauen der neuen Diagramme
 gerendert; [VI] prüft die Ansichten an der Dev-Datenbank von Hand; Entwurf entschieden.
@@ -53,7 +47,7 @@ Reihenfolge. [VI] wählt Meilensteine bevorzugt aus A.
 
 - **Mathematik:** [Experiment Paketzeiten](Experimente/Paketzeiten/README.md) [VI]: Ziegel/s und
   Kanten/s je Suchweg über `a`; braucht eine Tabelle für Paketzeiten, eigene Datenbank. Geplant.
-- **Storage:** Qualitätssiegel und Testreferenz umsetzen, nach dem Entwurf aus M17.
+- **Storage:** Qualitätssiegel und Testreferenz umsetzen, nach dem [Entwurf](Entwuerfe/Qualitaetssiegel.md) aus M17.
 
 ### B – sinnvoll, später oder als Ergänzung
 

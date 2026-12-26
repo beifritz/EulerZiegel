@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [CA] Entwurf „Qualitätssiegel und Testreferenz“ (`docs/Entwuerfe/Qualitaetssiegel.md`): Siegelstufen je Kante von Lücke bis extern abgeglichen, Stufen 0–4 aus `checks` ableitbar, sieben Fragen mit Empfehlung (Referenz als Core-Fähigkeit, ordnungsunabhängige Prüfsumme je Bereich, Testreferenz als Datei im Testtarget); Entscheidung durch [VI] offen.
+
 - [VI] M17 Schritt 4 (Ziegel/s je Suchweg) herausgelöst und als Experiment „Paketzeiten“ geplant (`docs/Experimente/Paketzeiten/README.md`). Befund: `ranges` hält nach `insertJoined` nur einen Bereich je Lauf mit summierter Rechenzeit (Dev-Datenbank: 1–8 Zeilen je Reihe, ältere ohne `seconds`), eine Rate über `a` ist daraus nicht ableitbar. Entscheidung [VI]: Paketzeiten dauerhaft in einer eigenen Tabelle ablegen, als Experiment mit eigener Datenbank.
 
 - [VI] GUI: „Dimensionen“ ist ein eigener Bereich der Scan-Ansicht zwischen Core und Ziegelliste (`ScanPane.dimensions`, Symbol Lineal), statt einer aufklappbaren Gruppe im Core-Bereich; „Dimensionen“ beschreibt die Funde, nicht den Lauf. Nur im Scan: `ScanPane.panes(checking:)` liefert die Bereiche je Modus für Ansicht, Seitenleiste und Höhenaufteilung (`ScanPaneLayout` rechnet mit der Zahl der angezeigten Bereiche). Entscheidung [VI]: Lage näher am Laufgeschehen, Umbau vor M17 Schritt 4 eingeschoben.
