@@ -172,7 +172,7 @@ struct RunProfile: Codable, Equatable, Sendable {
             get throws {
                 try ranges.map { range in
                     guard range.start <= range.end else {
-                        throw ProfileError(message: String(localized: "Bereich \(range): Anfang liegt über dem Ende."))
+                        throw ProfileError(message: String(localized: "Bereich \(range.start)–\(range.end): Anfang liegt über dem Ende."))
                     }
                     return range.start...range.end
                 }

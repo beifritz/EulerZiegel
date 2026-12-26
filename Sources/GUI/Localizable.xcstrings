@@ -393,8 +393,15 @@
     "Bereich" : {
 
     },
-    "Bereich %@: Anfang liegt über dem Ende." : {
-
+    "Bereich %lld–%lld: Anfang liegt über dem Ende." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Bereich %1$lld–%2$lld: Anfang liegt über dem Ende."
+          }
+        }
+      }
     },
     "Bereich hinzufügen" : {
 
@@ -638,8 +645,15 @@
     "Geprüfte Reihe" : {
 
     },
-    "Geprüfter Bereich %@ liegt nicht in der Abdeckung" : {
-
+    "Geprüfter Bereich %lld–%lld liegt nicht in der Abdeckung" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Geprüfter Bereich %1$lld–%2$lld liegt nicht in der Abdeckung"
+          }
+        }
+      }
     },
     "Gerechnete Bereiche der größten Kante; gesicherte Kanten entfallen beim Start" : {
 
@@ -1402,12 +1416,12 @@
     "Ungültiger Bereich '%@'; erwartet z. B. 201-300,801-1000." : {
 
     },
-    "Ungültiger Fund %@ im Bereich %@" : {
+    "Ungültiger Fund (%lld, %lld, %lld) im Bereich %lld–%lld" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Ungültiger Fund %1$@ im Bereich %2$@"
+            "value" : "Ungültiger Fund (%1$lld, %2$lld, %3$lld) im Bereich %4$lld–%5$lld"
           }
         }
       }

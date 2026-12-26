@@ -106,7 +106,7 @@ enum AboutPanel {
         String(localized: "Core \(EulerCore.version)") + (EulerCore.gitRevision.map { "\n\($0)" } ?? "")
     }
 
-    static func show() {
+    @MainActor static func show() {
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = .center
         let text = NSAttributedString(string: credits, attributes: [
