@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Entwurf „Qualitätssiegel und Testreferenz“ entschieden (M17 Schritt 5, nach den Empfehlungen [CA]): Referenz über die Core-Fähigkeit `isReference(options:)`, gebündelt mit der nächsten Core-Änderung; Selbstprüfung mit dem Referenzweg bleibt Stufe 2; Reichweite der Referenz erst messen; externer Abgleich in `external_checks` per CLI aus lokaler Datei; Anzahl und addierbarer 64-Bit-Hash je Bereich in `ranges`; Testreferenz als Datei im Testtarget ab Stufe 3; Stufen werden aus `checks` abgeleitet, nicht gespeichert.
+
 - [CA] Entwurf „Qualitätssiegel und Testreferenz“ (`docs/Entwuerfe/Qualitaetssiegel.md`): Siegelstufen je Kante von Lücke bis extern abgeglichen, Stufen 0–4 aus `checks` ableitbar, sieben Fragen mit Empfehlung (Referenz als Core-Fähigkeit, ordnungsunabhängige Prüfsumme je Bereich, Testreferenz als Datei im Testtarget); Entscheidung durch [VI] offen.
 
 - [VI] M17 Schritt 4 (Ziegel/s je Suchweg) herausgelöst und als Experiment „Paketzeiten“ geplant (`docs/Experimente/Paketzeiten/README.md`). Befund: `ranges` hält nach `insertJoined` nur einen Bereich je Lauf mit summierter Rechenzeit (Dev-Datenbank: 1–8 Zeilen je Reihe, ältere ohne `seconds`), eine Rate über `a` ist daraus nicht ableitbar. Entscheidung [VI]: Paketzeiten dauerhaft in einer eigenen Tabelle ablegen, als Experiment mit eigener Datenbank.

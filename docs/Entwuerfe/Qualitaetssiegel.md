@@ -1,6 +1,6 @@
 # Storage: Qualitätssiegel und Testreferenz [VI]
 
-Entwurf aus M17, Schritt 5. Die Fragen mit Empfehlung sind Vorschläge [CA]; [VI] entscheidet.
+Entwurf aus M17, Schritt 5. Entschieden [VI] am 26.12.2026 nach den Empfehlungen [CA].
 Die Einplanung steht im [Backlog](../ProjectNotes.md#backlog).
 
 **Ziel**
@@ -39,44 +39,38 @@ Siegelstufen je Kante, aufsteigend; eine Abweichung überdeckt alle Stufen:
   Prüfsumme brauchen neue Spalten oder Tabellen.
 - Die Vollständigkeitskarte und die Spalten der Reihentabelle zeigen die Stufen; CLI
   `--series` nennt sie in Kanten.
-- Core bleibt unverändert, außer Frage 1 wird anders entschieden.
+- Core: nur die Fähigkeit `isReference` (Entscheidung 1), sonst unverändert.
 
-**Fragen und Empfehlungen [CA]**
+**Entscheidungen [VI]**
 
-1. *Woran erkennt Storage die Referenz?* Der Suchweg-Name darf laut AGENTS.md nicht in
-   Storage stehen. Möglichkeiten: (a) Core-Fähigkeit `ReferencePath` an Brute Force direkt mit
-   „alle Filter aus“ als Bedingung, öffentlich als `EulerCore.Path.isReference(options:)`;
-   (b) Tabelle in Configuration. Empfehlung: (a), weil Suchweg-Wissen in den Suchweg-Typ gehört.
-   Folge: Core-Minor, sichtbar mit der nächsten fachlichen Core-Änderung bündeln.
-2. *Ist eine Referenzprüfung einer Brute-Force-direkt-Reihe Stufe 4?* Die Reihe prüft sich
-   dann selbst. Empfehlung: nein, Stufe 2. Referenz verlangt einen anderen Weg als die Reihe,
-   sonst teilen sich Fehler.
-3. *Ab welcher Kante lohnt die Referenz?* Brute Force direkt prüft je `a` alle Paare (b, c);
-   die Laufzeit wächst etwa mit a³. Empfehlung: vor der Umsetzung die Grenze messen, bei der
-   eine Prüfung eine Nacht dauert, und die Referenz nur bis dahin anstreben. Darüber bleibt
-   Stufe 3 die höchste erreichbare eigene Stufe.
-4. *Welche externen Listen?* Veröffentlichte Euler-Ziegel-Listen, etwa OEIS-Folgen mit
-   b-Dateien; Folge, Umfang (primitiv oder alle) und Ordnung bei der Umsetzung prüfen.
-   Empfehlung: eigene Tabelle `external_checks` (Reihe, Grenzen, Quelle, Stand, Anzahl,
-   Ergebnis) und Abgleich per CLI aus einer lokalen Datei, kein Netzabruf im Programm.
-5. *Prüfsumme je Bereich?* Anzahl und Hash der Ziegel eines Bereichs in `ranges` erkennen
-   Verlust und erlauben einen schnellen Abgleich zweier Reihen ohne Ziegelvergleich.
-   Empfehlung: ordnungsunabhängiger Hash (Summe eines 64-Bit-Mischwerts je Ziegel mod 2⁶⁴),
-   damit `insertJoined` Anzahl und Hash beim Vereinigen einfach addiert. Schemaänderung mit
-   Migration, die die Werte aus `findings` nachrechnet.
-6. *Form der Testreferenz?* Empfehlung: Datei im Testtarget mit Bereich, Suchvertrag, Stufe
-   und den primitiven Ziegeln, erzeugt per CLI aus Bereichen ab Stufe 3; Tests vergleichen
-   Anzahl und Prüfsumme. Die Kontrollwerte im Glossar verweisen dann auf diese Datei.
-7. *Wie Stufen speichern?* Empfehlung: nicht speichern, sondern wie heute aus `checks`
-   ableiten, damit kein zweiter Stand entsteht.
+1. *Referenz erkennen:* Core-Fähigkeit `ReferencePath` am Suchweg-Typ, öffentlich als
+   `EulerCore.Path.isReference(options:)`; für Brute Force direkt mit allen Filtern aus.
+   Storage nennt keinen Suchweg. Core-Minor, mit der nächsten fachlichen Core-Änderung bündeln.
+2. *Selbstreferenz:* Prüft eine Reihe mit ihrem eigenen Weg, bleibt es Stufe 2, auch wenn der
+   Weg die Referenz ist. Referenz verlangt einen anderen Weg als die Reihe.
+3. *Reichweite:* Brute Force direkt wächst etwa mit a³. Zuerst die Kante messen, bis zu der
+   eine Prüfung in einer Nacht endet; die Referenz nur bis dahin. Darüber ist Stufe 3 die
+   höchste eigene Stufe.
+4. *Externer Abgleich:* eigene Tabelle `external_checks` (Reihe, Grenzen, Quelle, Stand,
+   Anzahl, Ergebnis), befüllt per CLI aus einer lokalen Datei; kein Netzabruf im Programm.
+   Passende Listen (etwa OEIS-Folgen mit b-Dateien; primitiv oder alle, Ordnung) bei der
+   Umsetzung prüfen.
+5. *Prüfsumme:* Anzahl und ordnungsunabhängiger Hash der Ziegel je Bereich in `ranges`
+   (Summe eines 64-Bit-Mischwerts je Ziegel mod 2⁶⁴); `insertJoined` addiert beide beim
+   Vereinigen. Schemaänderung; die Migration rechnet die Werte aus `findings` nach.
+6. *Testreferenz:* Datei im Testtarget mit Bereich, Suchvertrag, Stufe und primitiven Ziegeln,
+   per CLI aus Bereichen ab Stufe 3 erzeugt. Tests vergleichen Anzahl und Prüfsumme; die
+   Kontrollwerte im Glossar verweisen auf die Datei.
+7. *Speicherung:* Stufen nicht speichern, sondern wie heute aus `checks` ableiten.
 
 **Vorgehen**
 
-1. [VI] entscheidet die Fragen.
-2. Stufe 4 in `state(of:own:)` und der Vollständigkeitskarte ergänzen, mit Test.
-3. Prüfsumme in `ranges` mit Migration und Test (Frage 5).
-4. Externer Abgleich per CLI (Frage 4).
-5. Testreferenz erzeugen und in die Tests einbinden (Frage 6).
+1. Core: `isReference(options:)` mit Test, gebündelt mit der nächsten fachlichen Core-Änderung.
+2. Reichweite der Referenz messen (Entscheidung 3), Ergebnis ins Forschungslog.
+3. Stufe 4 in `state(of:own:)` und der Vollständigkeitskarte ergänzen, mit Test.
+4. Prüfsumme in `ranges` mit Migration und Test (Entscheidung 5).
+5. Externer Abgleich per CLI (Entscheidung 4).
+6. Testreferenz erzeugen und in die Tests einbinden (Entscheidung 6).
 
 **Prüfung**
 

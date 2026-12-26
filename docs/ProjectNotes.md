@@ -31,8 +31,8 @@ Für das Qualitätssiegel liegt ein entschiedener Entwurf vor. Core bleibt unver
    Referenzkurven c · X^α und c · √X unter „Statistik“. [VI]
 4. ~~GUI: Ziegel/s je Suchweg.~~ Herausgelöst als [Experiment Paketzeiten](Experimente/Paketzeiten/README.md),
    weil `ranges` nur einen Bereich je Lauf hält; Paketzeiten brauchen eine eigene Tabelle. [VI]
-5. Doku: Entwurf [„Qualitätssiegel und Testreferenz“](Entwuerfe/Qualitaetssiegel.md) liegt vor [CA];
-   [VI] entscheidet die sieben Fragen.
+5. ~~Doku: Entwurf „Qualitätssiegel und Testreferenz“.~~ Entschieden, siehe
+   [Entwurf](Entwuerfe/Qualitaetssiegel.md). [VI]
 
 **Prüfung:** Testsuite grün; App in Debug und Release gebaut; Vorschauen der neuen Diagramme
 gerendert; [VI] prüft die Ansichten an der Dev-Datenbank von Hand; Entwurf entschieden.
@@ -47,7 +47,8 @@ Reihenfolge. [VI] wählt Meilensteine bevorzugt aus A.
 
 - **Mathematik:** [Experiment Paketzeiten](Experimente/Paketzeiten/README.md) [VI]: Ziegel/s und
   Kanten/s je Suchweg über `a`; braucht eine Tabelle für Paketzeiten, eigene Datenbank. Geplant.
-- **Storage:** Qualitätssiegel und Testreferenz umsetzen, nach dem [Entwurf](Entwuerfe/Qualitaetssiegel.md) aus M17.
+- **Storage:** Qualitätssiegel und Testreferenz umsetzen, nach dem [Entwurf](Entwuerfe/Qualitaetssiegel.md) aus M17;
+  braucht die Core-Fähigkeit `isReference` (siehe C).
 
 ### B – sinnvoll, später oder als Ergänzung
 
@@ -89,6 +90,8 @@ Reihenfolge. [VI] wählt Meilensteine bevorzugt aus A.
 
 Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
 
+- **Core:** `EulerCore.Path.isReference(options:)` als Fähigkeit am Suchweg-Typ (Brute Force direkt,
+  alle Filter aus) für das [Qualitätssiegel](Entwuerfe/Qualitaetssiegel.md), Stufe 4. [VI]
 - **Core:** Sichtbare Core-Texte mit der nächsten fachlichen Core-Änderung lokalisierbar machen: `Algorithm.title`,
   `Mode.title`, Optionsbeschreibungen (`summary`), Filterzähler (`FilterGroup.label`), Phasennamen und
   `StoreError`-Texte; Lookup mit `bundle: #bundle` und eigenem Katalog im Framework. [CA]
