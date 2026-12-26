@@ -8,6 +8,18 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-26 – Laufzeitwächter: Brute Force mit Add-ons langsamer
+
+- M19 Schritt 1: Schema `EulerZiegelPerformance` auf MacBookPro18,1 gegen die XCTest-Baselines,
+  28 von 30 im Rahmen. `testBruteForceDirectAddOns` 0,214 s statt 0,169 s (+27 %),
+  `testBruteForceSidePairsAddOns` 0,225 s statt 0,170 s (+33 %), Streuung unter 0,5 %.
+  Ohne Add-ons und mit Filterstatistik unverändert.
+- Bisect über `Sources/Core` von `afa07d9` (0.7.0, alle grün) bis `develop`, Maß
+  „mit Add-ons / ohne“ bei Brute Force direkt: 1,00 bis `2cf8fb3`, 1,49 ab `ff277b6`.
+  Ursache: `hooks.checkpoint` je Schritt der b-Schleife (direkt auch der c-Schleife), damit
+  ein Stop innerhalb großer Kanten greift. Mit Abbruch-Add-on bleibt dort ein werfender
+  Aufruf in der innersten Schleife, auch wenn nur jeder 256. Schritt prüft.
+
 ## 2026-12-26 – Paketzeiten: Ziegel/s je Suchweg über a
 
 [Experiment Paketzeiten](Experimente/Paketzeiten/README.md): Rechenzeit je Paket in
