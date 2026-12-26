@@ -8,6 +8,15 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-26 – Paketzeiten: Ziegel/s je Suchweg über a
+
+[Experiment Paketzeiten](Experimente/Paketzeiten/README.md): Rechenzeit je Paket in
+`package_times`, alle sechs Suchwege bis 10⁶, Euklid SidePairs und Gauß bis 10⁸ (M1 Pro, 8 Worker).
+Ziegel/s fällt überall mit a. Bei Euklid und Gauß nur durch die sinkende Funddichte (Kanten/s
+konstant 0,6–1,7 Mio. je Worker), bei Brute Force zusätzlich durch Kanten/s ∝ 1/a. Bei 10⁸ je
+Worker: Gauß direkt 14 Z/s, Gauß SidePairs 12 Z/s, Euklid SidePairs 9 Z/s. Die Paketgröße wirkt
+auf Kanten/s (10⁴ statt 10⁶ kostet bei Euklid SidePairs fast die Hälfte).
+
 ## 2026-12-26 – Reichweite der Referenzprüfung
 
 Brute Force direkt ohne Vorfilter (Release-CLI 0.40.0, MacBookPro18,1 mit M1 Pro, `--tune`,

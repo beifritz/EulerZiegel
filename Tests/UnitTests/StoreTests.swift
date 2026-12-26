@@ -434,7 +434,7 @@ struct StoreSQLiteTests {
                        "priority"]
         try manipulate(url, (columns.map { "ALTER TABLE runs DROP COLUMN \($0);" }
                              + ["ALTER TABLE ranges DROP COLUMN seconds;", "ALTER TABLE ranges DROP COLUMN brick_count;",
-                                "ALTER TABLE ranges DROP COLUMN brick_hash;", "DROP TABLE external_checks;", "ALTER TABLE checks DROP COLUMN seconds;",
+                                "ALTER TABLE ranges DROP COLUMN brick_hash;", "DROP TABLE external_checks;", "DROP TABLE package_times;", "ALTER TABLE checks DROP COLUMN seconds;",
                                 "PRAGMA user_version = 3;"]).joined(separator: "\n"))
         let store = try SQLiteStore(url: url)
         #expect(try storedInt(url, "PRAGMA user_version") == Int(SQLiteStore.schemaVersion))
@@ -479,7 +479,7 @@ struct StoreSQLiteTests {
             let new = try EulerCore.Configuration(from: 1, to: 600, algorithm: .bruteForce, mode: .direct, rangeSize: 100,
                                                   selection: [201...600])
             try await StoredSearch(url: url, configuration: new).run(profileName: "neu", addOns: .init()) { _ in }
-            try manipulate(url, "DROP TABLE external_checks;\nALTER TABLE ranges DROP COLUMN brick_count;\nALTER TABLE ranges DROP COLUMN brick_hash;\nPRAGMA user_version = 6")
+            try manipulate(url, "DROP TABLE package_times;\nDROP TABLE external_checks;\nALTER TABLE ranges DROP COLUMN brick_count;\nALTER TABLE ranges DROP COLUMN brick_hash;\nPRAGMA user_version = 6")
             return full
         }
 
@@ -511,6 +511,21 @@ struct StoreSQLiteTests {
             """)
         #expect(throws: EulerCore.StoreError.self) { try SQLiteStore(url: broken) }
         #expect(try storedInt(broken, "PRAGMA user_version") == 6)
+    }
+
+    @Test("Paketzeiten: ein Eintrag je Paket, Summen wie Bereiche und Funde (Experiment Paketzeiten)")
+    func packageTimes() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let configuration = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 100)
+        try await StoredSearch(url: url, configuration: configuration).run(profileName: "Pakete", addOns: .init()) { _ in }
+        #expect(try storedInt(url, "SELECT COUNT(*) FROM package_times") == 10)
+        #expect(try storedInt(url, "SELECT COUNT(*) FROM ranges") == 1)
+        #expect(try storedInt(url, "SELECT SUM(bricks) FROM package_times") == storedInt(url, "SELECT COUNT(*) FROM findings"))
+        #expect(try storedInt(url, "SELECT SUM(end_edge - start_edge + 1) FROM package_times") == 1_000)
+        // Rechenzeit in Mikrosekunden, damit die Summen ganzzahlig vergleichbar sind.
+        #expect(try storedInt(url, "SELECT CAST(ROUND(SUM(seconds) * 1e6) AS INTEGER) FROM package_times")
+                == storedInt(url, "SELECT CAST(ROUND(SUM(seconds) * 1e6) AS INTEGER) FROM ranges"))
     }
 
     @Test("Prüfsumme je Bereich: addierbar, beim Vereinigen fortgeschrieben, Verlust erkannt")
@@ -547,7 +562,7 @@ struct StoreSQLiteTests {
         let configuration = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 100,
                                                         selection: [1...400, 601...1_000])
         try await StoredSearch(url: url, configuration: configuration).run(profileName: "alt", addOns: .init()) { _ in }
-        try manipulate(url, "DROP TABLE external_checks;\nALTER TABLE ranges DROP COLUMN brick_count;\nALTER TABLE ranges DROP COLUMN brick_hash;\nPRAGMA user_version = 7;")
+        try manipulate(url, "DROP TABLE package_times;\nDROP TABLE external_checks;\nALTER TABLE ranges DROP COLUMN brick_count;\nALTER TABLE ranges DROP COLUMN brick_hash;\nPRAGMA user_version = 7;")
         let store = try SQLiteStore(url: url)
         #expect(try storedInt(url, "PRAGMA user_version") == Int(SQLiteStore.schemaVersion))
         let series = try #require(try store.series().first)
@@ -563,7 +578,7 @@ struct StoreSQLiteTests {
         defer { removeStore(url) }
         let configuration = try EulerCore.Configuration(from: 1, to: 300, rangeSize: 100)
         try await StoredSearch(url: url, configuration: configuration).run(profileName: "alt", addOns: .init()) { _ in }
-        try manipulate(url, "ALTER TABLE runs DROP COLUMN priority;\nDROP TABLE external_checks;\nALTER TABLE ranges DROP COLUMN brick_count;\nALTER TABLE ranges DROP COLUMN brick_hash;\nPRAGMA user_version = 5;")
+        try manipulate(url, "ALTER TABLE runs DROP COLUMN priority;\nDROP TABLE package_times;\nDROP TABLE external_checks;\nALTER TABLE ranges DROP COLUMN brick_count;\nALTER TABLE ranges DROP COLUMN brick_hash;\nPRAGMA user_version = 5;")
         let store = try SQLiteStore(url: url)
         #expect(try storedInt(url, "PRAGMA user_version") == Int(SQLiteStore.schemaVersion))
         let old = try #require(try store.runs().first)
