@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-26
+
+- [VI] Anwendung 0.42.0 (Build 60), Core 0.21.0 (Build 27) unverändert.
+- [VI] Ideen aus dem Experiment Paketzeiten umgesetzt: „Statistik“ zeigt „Ziegel/s je Suchweg“ als doppelt logarithmisches Diagramm mit Umschalter Ziegel/s / Kanten/s (`SQLiteStore.packageRates`, gleiche Klassen wie `auswerten.py`); der Abschnitt bleibt ohne Paketzeiten mit Hinweis stehen. `HeldSearch` legt beim Sichern je zugeschnittenem Stück eine Paketzeit ab, sodass auch GUI-Läufe mit gehaltener Aussage zählen. Diagramme `Uebersicht` und `Suchwege` nennen die Referenzfähigkeit. Vorschau „Statistik ohne Ablage“ mit `#if DEBUG` abgesichert.
+
 ## [0.41.0] - 2026-12-26
 
 - [VI] Anwendung 0.41.0 (Build 59), Core 0.21.0 (Build 27).
