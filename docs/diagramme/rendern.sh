@@ -101,10 +101,11 @@ render() {
         legend "$1"
     } | mmdc -q -c mermaid.json -C mermaid.css -i - -o "$tmp"
     # Eigener Dunkelmodus nach Systemdarstellung: Mermaid stellt Regeln aus mermaid.css
-    # die Diagramm-ID voran und erreicht das Wurzelelement nicht. Die Farben werden
-    # invertiert und im Farbton zurückgedreht, damit die Rollenfarben erkennbar bleiben.
+    # die Diagramm-ID voran und erreicht das Wurzelelement nicht. Die ganze SVG samt
+    # weißem Hintergrund wird invertiert und im Farbton zurückgedreht, damit die
+    # Rollenfarben erkennbar bleiben; Safari filtert nur das Wurzelelement, keine <g>.
     # Mit color-scheme dunkeln Browser wie Safari nicht zusätzlich nach eigener Heuristik ab.
-    sed -i '' 's|</svg>$|<style>:root{color-scheme:light dark}@media (prefers-color-scheme:dark){:root{background-color:#1E1E1E!important}:root>g{filter:invert(.9) hue-rotate(180deg)}}</style></svg>|' "$tmp"
+    sed -i '' 's|</svg>$|<style>:root{color-scheme:light dark}@media (prefers-color-scheme:dark){:root{filter:invert(.9) hue-rotate(180deg)}}</style></svg>|' "$tmp"
     grep -q 'prefers-color-scheme:dark' "$tmp" || { echo "Dunkelmodus fehlt: $tmp" >&2; exit 1; }
     printf '\n<!-- eingaben: %s -->\n' "$(stamp "$1")" >> "$tmp"
     mv "$tmp" "${1%.mmd}.svg"
