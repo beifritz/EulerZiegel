@@ -48,9 +48,10 @@ Siegelstufen je Kante, aufsteigend; eine Abweichung überdeckt alle Stufen:
    Storage nennt keinen Suchweg. Core-Minor, mit der nächsten fachlichen Core-Änderung bündeln.
 2. *Selbstreferenz:* Prüft eine Reihe mit ihrem eigenen Weg, bleibt es Stufe 2, auch wenn der
    Weg die Referenz ist. Referenz verlangt einen anderen Weg als die Reihe.
-3. *Reichweite:* Brute Force direkt wächst etwa mit a³. Zuerst die Kante messen, bis zu der
-   eine Prüfung in einer Nacht endet; die Referenz nur bis dahin. Darüber ist Stufe 3 die
-   höchste eigene Stufe.
+3. *Reichweite:* Zuerst die Kante messen, bis zu der eine Prüfung in einer Nacht endet; die
+   Referenz nur bis dahin. Darüber ist Stufe 3 die höchste eigene Stufe. Messung vom
+   26.12.2026 ([Forschungslog](../Forschungslog.md)): Die Dauer wächst etwa mit a², eine
+   Nacht reicht von 1 bis etwa 15 Mio.
 4. *Externer Abgleich:* eigene Tabelle `external_checks` (Reihe, Grenzen, Quelle, Stand,
    Anzahl, Ergebnis), befüllt per CLI aus einer lokalen Datei; kein Netzabruf im Programm.
    Passende Listen (etwa OEIS-Folgen mit b-Dateien; primitiv oder alle, Ordnung) bei der
