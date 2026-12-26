@@ -437,4 +437,60 @@ struct StoredCheckTests {
         #expect(try CLIOptions.parse(["--check", "1", "--recheck"]).recheck)
         #expect(throws: ProfileError.self) { try CLIOptions.parse(["--recheck"]) }
     }
+
+    @Test("CLI: --external braucht --list und --source, --as-of ist optional")
+    func cliExternal() throws {
+        let external = try CLIOptions.parse(["--external", "1", "--list", "liste.txt", "--source", "OEIS", "--store", "/tmp/x.sqlite"])
+        #expect(external.external == .init(series: "1", listPath: "liste.txt", source: "OEIS", asOf: nil) && external.usesStore)
+        #expect(try CLIOptions.parse(["--external", "1", "--list", "l", "--source", "s", "--as-of", "2026-12-01"]).external?.asOf == "2026-12-01")
+        #expect(throws: ProfileError.self) { try CLIOptions.parse(["--external", "1", "--list", "l"]) }
+        #expect(throws: ProfileError.self) { try CLIOptions.parse(["--list", "l", "--source", "s"]) }
+        #expect(throws: ProfileError.self) { try CLIOptions.parse(["--external", "1", "--list", "l", "--source", "s", "--series"]) }
+    }
+
+    @Test("Externer Abgleich: Siegel „extern“, jüngster Abgleich je Quelle, nicht abgedeckte Teile benannt")
+    func externalCheck() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let name = try await storeEuclid(url, to: 1_000)
+        let store = try SQLiteStore(url: url)
+        let series = try #require(try store.series().first)
+        let list = try store.bricks(series: name)
+        let result = try store.compareExternal(series: series, list: list, edges: 1...1_200, source: "Liste A", asOf: "2026-12-26")
+        #expect(result.checks.map(\.edges) == [1...1_000] && result.checks.allSatisfy(\.isMatch))
+        #expect(result.checks.first?.listed == list.count && result.uncovered == [1_001...1_200])
+        let matched = try #require(try store.series().first)
+        #expect(matched.externalEdges == 1_000 && matched.checkedEdges == 1_000 && matched.checksPerEdge == 0...0)
+        #expect(try store.coverageMap(series: matched) == [.init(edges: 1...1_000, state: .external)])
+
+        // Ein fehlender Ziegel in der Liste: Der jüngste Abgleich dieser Quelle weicht ab.
+        let shortened = list.filter { $0.a != 240 }
+        let missing = try store.compareExternal(series: series, list: shortened, edges: 1...1_000, source: "Liste A", asOf: "2026-12-27")
+        #expect(missing.checks.first?.extra.map(\.a) == [240] && missing.checks.first?.isMatch == false)
+        #expect(try store.series().first?.mismatchedEdges == 1_000)
+        // Eine zweite, vollständige Quelle ändert nichts an der Abweichung der ersten.
+        _ = try store.compareExternal(series: series, list: list, edges: 1...1_000, source: "Liste B", asOf: "2026-12-27")
+        #expect(try store.series().first?.mismatchedEdges == 1_000)
+        _ = try store.compareExternal(series: series, list: list, edges: 1...1_000, source: "Liste A", asOf: "2026-12-28")
+        #expect(try store.series().first?.externalEdges == 1_000)
+        #expect(try storedInt(url, "SELECT COUNT(*) FROM external_checks") == 4)
+    }
+
+    @Test("Ziegelliste: Trennzeichen, Kommentare, Reihenfolge, Vielfache und Fehlerzeile")
+    func brickList() throws {
+        let text = """
+            # Quelle: Beispiel
+            240 117 44
+            44,117,240   # doppelt, andere Reihenfolge
+            275\t252\t240
+
+            480; 234; 88
+            """
+        let parsed = try BrickList.parse(text)
+        #expect(parsed.bricks.map(\.a) == [240, 275] && parsed.nonPrimitive == 1)
+        #expect(throws: BrickList.ParseError(line: 2, text: "240 117 45")) { try BrickList.parse("# x\n240 117 45") }
+        let formatted = BrickList.format(parsed.bricks, header: ["Bereich 1-300"])
+        #expect(formatted == "# Bereich 1-300\n240 117 44\n275 252 240\n")
+        #expect(try BrickList.parse(formatted).bricks == parsed.bricks)
+    }
 }

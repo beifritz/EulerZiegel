@@ -1,0 +1,47 @@
+import EulerZiegelCore
+import Foundation
+
+/// Textformat für Ziegellisten: eine Zeile je Ziegel mit drei Kanten, getrennt durch Leerzeichen,
+/// Tabulator, Komma oder Semikolon, in beliebiger Reihenfolge. Leere Zeilen und Zeilen ab `#`
+/// zählen nicht.
+///
+/// Dient dem externen Abgleich (`--external`) und der Testreferenz. Veröffentlichte Listen mit
+/// je einer Kante pro Datei lassen sich z. B. mit `paste` zu diesem Format verbinden.
+enum BrickList {
+    /// Fehler beim Lesen einer Liste.
+    struct ParseError: Error, Equatable, CustomStringConvertible {
+        let line: Int
+        let text: String
+
+        var description: String { String(localized: "Zeile \(line): „\(text)“ ist kein Euler-Ziegel") }
+    }
+
+    /// Liest eine Liste.
+    /// - Parameter text: Inhalt der Datei.
+    /// - Returns: Primitive Ziegel ohne Wiederholung, aufsteigend, und die Zahl übersprungener
+    ///   nicht primitiver Ziegel (Vielfache).
+    /// - Throws: `ParseError` für Zeilen ohne drei Kanten eines Euler-Ziegels.
+    static func parse(_ text: String) throws -> (bricks: [Brick], nonPrimitive: Int) {
+        var bricks = Set<Brick>()
+        var nonPrimitive = 0
+        for (index, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
+            let content = line.prefix { $0 != "#" }.trimmingCharacters(in: .whitespaces)
+            guard !content.isEmpty else { continue }
+            let edges = content.split { " \t,;".contains($0) }.compactMap { Int($0) }.sorted(by: >)
+            guard edges.count == 3, let brick = Brick(a: edges[0], b: edges[1], c: edges[2]) else {
+                throw ParseError(line: index + 1, text: String(line))
+            }
+            if brick.isPrimitive { bricks.insert(brick) } else { nonPrimitive += 1 }
+        }
+        return (bricks.sorted(), nonPrimitive)
+    }
+
+    /// Schreibt Ziegel im Listenformat, eine Zeile `a b c` je Ziegel.
+    /// - Parameters:
+    ///   - bricks: Ziegel.
+    ///   - header: Kommentarzeilen ohne `#`, z. B. Herkunft und Bereich.
+    /// - Returns: Text mit abschließendem Zeilenumbruch.
+    static func format(_ bricks: [Brick], header: [String] = []) -> String {
+        (header.map { "# \($0)" } + bricks.map { "\($0.a) \($0.b) \($0.c)" }).joined(separator: "\n") + "\n"
+    }
+}

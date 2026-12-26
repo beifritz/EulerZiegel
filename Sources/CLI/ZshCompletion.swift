@@ -62,6 +62,10 @@ enum ZshCompletion {
             "--gaps[Lücken einer Reihe auflisten]:Reihe (id oder Name):",
             "--stats[Datenbankbestand und Zählreihe ausgeben]::Reihe (id oder Name, leer für alle):",
             "--backup[Datenbank sichern]:Sicherungsdatei:_files -g '*.sqlite'",
+            "--external[Reihe mit veröffentlichter Liste abgleichen]:Reihe (id oder Name):",
+            "--list[Ziegelliste für --external]:Liste:_files",
+            "--source[Quelle der Liste]:Quelle:",
+            "--as-of[Stand der Liste]:Stand:",
             "--all[Alle Ziegel ausgeben]",
             "--add-ons[Alle Add-ons an oder aus]:an/aus:(on off)",
         ]

@@ -29,7 +29,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     /// Kennung im Dateikopf (`PRAGMA application_id`), ASCII „EZbr“.
     static let applicationID: Int32 = 0x455A_6272
     /// Aktuelle Schemaversion (`PRAGMA user_version`).
-    static let schemaVersion: Int32 = 8
+    static let schemaVersion: Int32 = 9
 
     /// Migrationen je Ausgangsversion; Eintrag `n` hebt Version `n` auf `n + 1`.
     /// Versionen 1 und 2 (eine Datei je Reihe) werden nicht migriert, sondern neu gerechnet.
@@ -88,6 +88,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             "ALTER TABLE ranges ADD COLUMN brick_count INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE ranges ADD COLUMN brick_hash INTEGER NOT NULL DEFAULT 0",
         ],
+        // Abgleich mit veröffentlichten Listen.
+        8: [externalChecksTable, "CREATE INDEX external_checks_series ON external_checks(series_id, start_edge)"],
     ]
     /// Spalten der Ausführungsparameter und des Rechners in `runs` (ab Schemaversion 4).
     private static let runColumns = [
@@ -119,6 +121,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         let independentEdges: Int
         /// Von der unabhängigen Referenz bestandene Kanten (`EulerCore.Path.isReference`).
         let referenceEdges: Int
+        /// Mit einer veröffentlichten Liste übereinstimmende Kanten (`external_checks`).
+        let externalEdges: Int
         let mismatchedEdges: Int
         /// Gespeicherte Prüfpakete einschließlich Wiederholungen und abweichender Ergebnisse.
         let checkCount: Int
@@ -127,7 +131,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         let mostChecks: Int
         /// Bereiche, deren gespeicherte Prüfsumme nicht zu ihren Funden passt (`checksumMismatches`).
         let damagedRanges: Int
-        var checkedEdges: Int { selfCheckedEdges + independentEdges + referenceEdges }
+        var checkedEdges: Int { selfCheckedEdges + independentEdges + referenceEdges + externalEdges }
         /// Kanten in den Lücken bis zur größten Kante.
         var openEdges: Int { upperEdge.map { $0 - lowerEdge + 1 - edges } ?? 0 }
         /// Anteil der abgedeckten Kanten an allen Kanten von der Untergrenze bis `EulerCore.maximumEdge`.
@@ -420,7 +424,9 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         """,
         "CREATE INDEX findings_brick ON findings(a, b, c)",
         "CREATE INDEX ranges_run ON ranges(run_id)",
-        "CREATE INDEX checks_series ON checks(series_id, start_edge)"
+        "CREATE INDEX checks_series ON checks(series_id, start_edge)",
+        externalChecksTable,
+        "CREATE INDEX external_checks_series ON external_checks(series_id, start_edge)",
     ]
 
     /// Ergebnisreihen; eindeutig über Suchweg, Optionen und Untergrenze (ab Schemaversion 5).
@@ -447,6 +453,24 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         """
 
     /// Prüfergebnisse mit eigenen Grenzen; sie müssen in der Abdeckung liegen (ab Schemaversion 5).
+    /// Abgleiche mit veröffentlichten Listen je abgedecktem Bereich (ab Schemaversion 9).
+    private static let externalChecksTable = """
+        CREATE TABLE external_checks (
+            id INTEGER PRIMARY KEY,
+            series_id INTEGER NOT NULL REFERENCES series(id),
+            start_edge BIGINT NOT NULL,
+            end_edge BIGINT NOT NULL CHECK (end_edge >= start_edge),
+            source TEXT NOT NULL,
+            as_of TEXT NOT NULL,
+            checked_at VARCHAR(32) NOT NULL,
+            result VARCHAR(8) NOT NULL CHECK (result IN ('matched', 'mismatch')),
+            listed INTEGER NOT NULL,
+            stored INTEGER NOT NULL,
+            missing INTEGER NOT NULL,
+            extra INTEGER NOT NULL
+        )
+        """
+
     private static let checksTable = """
         CREATE TABLE checks (
             id INTEGER PRIMARY KEY,
@@ -499,6 +523,11 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             WHERE u.kind IS NOT 'check' OR u.series_id IS NOT c.series_id
                OR \(Self.coveredSQL("c.series_id", "c.start_edge", "c.end_edge")) <> c.end_edge - c.start_edge + 1
             """) ?? 0
+        let outsideExternal = try scalar("""
+            SELECT COUNT(*) FROM external_checks e
+            WHERE \(Self.coveredSQL("e.series_id", "e.start_edge", "e.end_edge")) <> e.end_edge - e.start_edge + 1
+            """) ?? 0
+        guard outsideExternal == 0 else { throw EulerCore.StoreError.inconsistent(String(localized: "Externer Abgleich liegt außerhalb der Abdeckung")) }
         guard foreignChecks == 0 else { throw EulerCore.StoreError.inconsistent(String(localized: "Prüfung liegt außerhalb der Abdeckung oder passt nicht zum Prüflauf")) }
         let dangling = try scalar("SELECT COUNT(*) FROM pragma_foreign_key_check") ?? 0
         guard dangling == 0 else { throw EulerCore.StoreError.inconsistent(String(localized: "Verweise auf unbekannte Reihen, Läufe, Bereiche oder Ziegel")) }
@@ -634,6 +663,70 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 """, [.int(series), .int(edges.lowerBound), .int(end), id, .real(total)] + Self.values(sum))
         }
+    }
+
+    // MARK: Externer Abgleich
+
+    /// Ergebnis eines Abgleichs mit einer veröffentlichten Liste über einem abgedeckten Stück.
+    struct ExternalCheck: Equatable, Sendable {
+        let edges: ClosedRange<Edge>
+        /// Ziegel der Liste mit `a` im Stück und `c` ab der Untergrenze der Reihe.
+        let listed: Int
+        /// Gespeicherte Funde im Stück.
+        let stored: Int
+        /// In der Liste, aber nicht gespeichert.
+        let missing: [Brick]
+        /// Gespeichert, aber nicht in der Liste.
+        let extra: [Brick]
+        var isMatch: Bool { missing.isEmpty && extra.isEmpty }
+    }
+
+    /// Gleicht die Funde einer Reihe mit einer veröffentlichten Liste ab und legt das Ergebnis je
+    /// abgedecktem Stück in `external_checks` ab (Siegelstufe „extern“).
+    ///
+    /// Die Liste gilt als vollständig in `edges`; verglichen wird nur, was die Reihe abdeckt.
+    /// Ziegel mit `c` unter der Untergrenze der Reihe zählen nicht.
+    /// - Parameters:
+    ///   - series: Reihe aus `series()`.
+    ///   - list: Primitive Ziegel der Liste.
+    ///   - edges: Kanten, für die die Liste vollständig ist.
+    ///   - source: Quelle, z. B. Name und Folge; je Quelle zählt der jüngste Abgleich.
+    ///   - asOf: Stand der Liste, z. B. ein Datum.
+    /// - Returns: Ergebnisse je abgeglichenem Stück und die nicht abgedeckten Teile von `edges`.
+    /// - Throws: Lese- oder Schreibfehler.
+    func compareExternal(series: Series, list: [Brick], edges: ClosedRange<Edge>, source: String, asOf: String) throws
+        -> (checks: [ExternalCheck], uncovered: [ClosedRange<Edge>]) {
+        let segments = try ranges(seriesID: series.id).map(\.edges).compactMap { range -> ClosedRange<Edge>? in
+            range.overlaps(edges) ? max(range.lowerBound, edges.lowerBound)...min(range.upperBound, edges.upperBound) : nil
+        }
+        var uncovered: [ClosedRange<Edge>] = []
+        var next = edges.lowerBound
+        for segment in segments {
+            if segment.lowerBound > next { uncovered.append(next...(segment.lowerBound - 1)) }
+            next = segment.upperBound + 1
+        }
+        if next <= edges.upperBound { uncovered.append(next...edges.upperBound) }
+
+        let checkedAt = Date.now.formatted(.iso8601)
+        var checks: [ExternalCheck] = []
+        try transaction {
+            for segment in segments {
+                let listed = Set(list.filter { segment.contains($0.a) && $0.c >= series.lowerEdge })
+                let stored = Set(try brickRows("SELECT a, b, c FROM findings WHERE series_id = ? AND a BETWEEN ? AND ?",
+                                               [.int(series.id), .int(segment.lowerBound), .int(segment.upperBound)]))
+                let check = ExternalCheck(edges: segment, listed: listed.count, stored: stored.count,
+                                          missing: listed.subtracting(stored).sorted(), extra: stored.subtracting(listed).sorted())
+                try execute("""
+                    INSERT INTO external_checks (series_id, start_edge, end_edge, source, as_of, checked_at, result,
+                                                 listed, stored, missing, extra)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, [.int(series.id), .int(segment.lowerBound), .int(segment.upperBound), .text(source), .text(asOf),
+                          .text(checkedAt), .text(check.isMatch ? "matched" : "mismatch"), .int(check.listed),
+                          .int(check.stored), .int(check.missing.count), .int(check.extra.count)])
+                checks.append(check)
+            }
+        }
+        return (checks, uncovered)
     }
 
     // MARK: Prüfsummen
@@ -791,14 +884,17 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             var most = 0
             try Self.sweep(coverage: coverage, checks: checkRows(seriesID: row.id)) { segment, active in
                 guard !active.isEmpty else { return }
-                least = min(least, active.count)
-                most = max(most, active.count)
+                // Prüfungen je Kante ohne externe Abgleiche.
+                let checks = active.count(where: { !$0.group.isExternal })
+                least = min(least, checks)
+                most = max(most, checks)
                 edges[Self.state(of: active, own: own), default: 0] += segment.count
             }
             return Series(id: row.id, name: row.name, path: row.path, options: Self.options(row.options),
                           lowerEdge: row.lowerEdge, ranges: coverage.count, edges: coverage.reduce(0) { $0 + $1.count }, gaps: gaps,
                           upperEdge: row.upperEdge, bricks: row.bricks, selfCheckedEdges: edges[.selfChecked] ?? 0,
-                          independentEdges: edges[.independent] ?? 0, referenceEdges: edges[.reference] ?? 0, mismatchedEdges: edges[.mismatched] ?? 0, checkCount: row.checkCount,
+                          independentEdges: edges[.independent] ?? 0, referenceEdges: edges[.reference] ?? 0,
+                          externalEdges: edges[.external] ?? 0, mismatchedEdges: edges[.mismatched] ?? 0, checkCount: row.checkCount,
                           leastChecks: most == 0 ? 0 : least, mostChecks: most,
                           damagedRanges: try checksumMismatches(seriesID: row.id).count)
         }
@@ -965,6 +1061,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         case independent
         /// Von der unabhängigen Referenz bestanden, die nicht das Verfahren der Reihe ist.
         case reference
+        /// Mit einer veröffentlichten Liste abgeglichen.
+        case external
         /// Mindestens ein Prüfverfahren meldet zuletzt eine Abweichung.
         case mismatched
     }
@@ -977,7 +1075,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
 
     /// Vollständigkeitskarte einer Reihe: Lücken, ungeprüfte und geprüfte Bereiche von der
     /// Untergrenze bis zur größten gesicherten Kante, mit denselben Regeln wie der Prüfstand in
-    /// `series()` (jüngste Prüfung je Prüfverfahren; abweichend vor Referenz vor unabhängig vor nur selbst).
+    /// `series()` (jüngste Prüfung je Prüfverfahren bzw. Quelle; abweichend vor extern vor Referenz vor unabhängig
+    /// vor nur selbst).
     /// - Parameter series: Reihe aus `series()`.
     /// - Returns: Lückenlose, aufsteigende Stücke; benachbarte Stücke gleichen Stands zusammengefasst.
     /// - Throws: Lesefehler.
@@ -1008,7 +1107,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         var latest: [CheckGroup: Bool] = [:]
         for check in active { latest[check.group] = check.matched }
         let states = latest.map { group, matched -> CoverageState in
-            !matched ? .mismatched : group == own ? .selfChecked : group.isReference ? .reference : .independent
+            !matched ? .mismatched : group.isExternal ? .external : group == own ? .selfChecked
+                : group.isReference ? .reference : .independent
         }
         return states.max { $0.rawValue < $1.rawValue } ?? .unchecked
     }
@@ -1017,6 +1117,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     private struct CheckGroup: Hashable {
         let path: String
         let options: String
+        /// Abgleich mit einer veröffentlichten Liste; `path` trägt dann die Quelle.
+        var isExternal = false
 
         /// Suchwege, die unter bestimmten Optionen als Referenz gelten; einmal ermittelt.
         private static let referencePaths = EulerCore.Path.all.filter { $0.referenceOptions != nil }
@@ -1034,7 +1136,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         let matched: Bool
     }
 
-    /// Prüfergebnisse einer Reihe in Ablagereihenfolge (älteste zuerst).
+    /// Prüfergebnisse einer Reihe in Ablagereihenfolge (älteste zuerst), danach die externen
+    /// Abgleiche je Quelle; je Prüfgruppe zählt in `state(of:own:)` die jüngste.
     private func checkRows(seriesID: Int) throws -> [CheckRow] {
         try query("""
             SELECT c.start_edge, c.end_edge, u.path, u.options, c.result FROM checks c JOIN runs u ON u.id = c.run_id
@@ -1042,6 +1145,11 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             """, [.int(seriesID)]) { row in
             CheckRow(edges: row.int(0)...row.int(1), group: CheckGroup(path: row.text(2), options: row.text(3)),
                      matched: row.text(4) == "matched")
+        } + query("""
+            SELECT start_edge, end_edge, source, result FROM external_checks WHERE series_id = ? ORDER BY id
+            """, [.int(seriesID)]) { row in
+            CheckRow(edges: row.int(0)...row.int(1), group: CheckGroup(path: row.text(2), options: "", isExternal: true),
+                     matched: row.text(3) == "matched")
         }
     }
 
@@ -1147,7 +1255,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     /// - Parameter run: Laufkennung.
     /// - Returns: Anzahl, Summe und längste Rechenzeit in Sekunden; nil ohne erfasste Zeiten
     ///   (z. B. Läufe vor Schemaversion 4).
-    /// - Throws: S"""Lite-Lesefehler.
+    /// - Throws: SQLite-Lesefehler.
     func rangeTimes(run: UUID) throws -> (count: Int, total: Double, longest: Double)? {
         let rows = try query("""
             SELECT COUNT(seconds), COALESCE(SUM(seconds), 0), COALESCE(MAX(seconds), 0) FROM (

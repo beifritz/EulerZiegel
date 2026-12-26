@@ -18,6 +18,20 @@ struct CLIOptions {
     var backupPath: String? = nil
     /// Nur die Lücken dieser Reihe auflisten (`--gaps <id|Name>`).
     var gapsSeries: String? = nil
+    /// Abgleich einer Reihe mit einer veröffentlichten Liste (`--external`).
+    struct ExternalComparison: Equatable {
+        /// Reihe (id oder Name).
+        let series: String
+        /// Ziegelliste (`--list <Datei>`, Format `BrickList`).
+        let listPath: String
+        /// Quelle (`--source <Text>`).
+        let source: String
+        /// Stand der Liste (`--as-of <Text>`); nil nimmt das Änderungsdatum der Datei.
+        let asOf: String?
+    }
+
+    /// Nur eine Reihe mit einer Liste abgleichen (`--external <id|Name> --list … --source …`).
+    var external: ExternalComparison? = nil
     /// Ziel von `--stats`: eine Reihe oder ohne Wert alle Ziegel der Ablage.
     enum StatsTarget: Equatable {
         case all
@@ -60,6 +74,10 @@ struct CLIOptions {
         var listSeries = false
         var backupPath: String?
         var gapsSeries: String?
+        var externalSeries: String?
+        var externalList: String?
+        var externalSource: String?
+        var externalAsOf: String?
         var stats: StatsTarget?
         var recheck = false
         var hasExplicitRange = false
@@ -162,6 +180,16 @@ struct CLIOptions {
                 }
                 gapsSeries = value
                 usesStore = true
+            case "--external", "--list", "--source", "--as-of":
+                guard !value.trimmingCharacters(in: .whitespaces).isEmpty else {
+                    throw ProfileError(message: "Wert für \(argument) ist leer.")
+                }
+                switch argument {
+                case "--external": externalSeries = value; usesStore = true
+                case "--list": externalList = value
+                case "--source": externalSource = value
+                default: externalAsOf = value
+                }
             case "--backup":
                 guard backupPath == nil, !value.isEmpty else {
                     throw ProfileError(message: "Genau eine Sicherungsdatei für --backup angeben.")
@@ -294,12 +322,25 @@ struct CLIOptions {
         guard timeLimitOverride == nil || (!listSeries && gapsSeries == nil && backupPath == nil && stats == nil) else {
             throw ProfileError(message: "--time-limit gilt nur für Such- und Prüfläufe, nicht mit --series, --gaps, --stats oder --backup.")
         }
+        var external: ExternalComparison?
+        if let series = externalSeries {
+            guard let list = externalList, let source = externalSource else {
+                throw ProfileError(message: "--external braucht --list <Datei> und --source <Text>.")
+            }
+            guard checkSeries == nil && !listSeries && continueSeries == nil && gapsSeries == nil && backupPath == nil
+                    && stats == nil && timeLimitOverride == nil else {
+                throw ProfileError(message: "--external nur zusammen mit --store, --list, --source, --as-of und --ranges angeben.")
+            }
+            external = ExternalComparison(series: series, listPath: list, source: source, asOf: externalAsOf)
+        } else if externalList != nil || externalSource != nil || externalAsOf != nil {
+            throw ProfileError(message: "--list, --source und --as-of nur zusammen mit --external angeben.")
+        }
         guard !recheck || checkSeries != nil else {
             throw ProfileError(message: "--recheck nur zusammen mit --check angeben.")
         }
         return CLIOptions(profile: profile, configuration: configuration, showAll: showAll, usesStore: usesStore,
                           storePath: storePath, checkSeries: checkSeries, listSeries: listSeries, backupPath: backupPath,
-                          gapsSeries: gapsSeries, stats: stats,
+                          gapsSeries: gapsSeries, external: external, stats: stats,
                           continueSeries: continueSeries, recheck: recheck,
                           hasExplicitRange: hasExplicitRange, tuned: tune,
                           workersGiven: workersGiven, rangeSizeGiven: rangeSizeGiven,

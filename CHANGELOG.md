@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] M18 Schritt 4: externer Abgleich, Schemaversion 9. CLI `--external <Reihe> --list <Datei> --source <Text> [--as-of <Text>] [--ranges]` liest eine Ziegelliste (`BrickList`: eine Zeile „a b c“ je Ziegel, Kommentare mit `#`, Vielfache übersprungen) und legt je abgedecktem Stück das Ergebnis in `external_checks` ab (`SQLiteStore.compareExternal`). Siegelstufe `CoverageState.external` über Referenz, je Quelle zählt der jüngste Abgleich; Spalte „Extern“ und Türkis in der Vollständigkeitskarte, `--series` nennt die Kanten. Externe Abgleiche zählen nicht zu den Prüfungen je Kante. Probe an einer Kopie der Dev-Datenbank: Reihe 1 (Euklid) gegen die Funde von Brute Force direkt, 224 Ziegel bis 859.815, übereinstimmend. Nebenbei: Tippfehler in einem Doc-Kommentar von `rangeTimes` behoben.
+
 - [VI] M18 Schritt 3: Prüfsumme je Bereich, Schemaversion 8. `ranges` trägt `brick_count` und `brick_hash` (`BrickChecksum`: Summe von SplitMix64-Mischwerten je Ziegel mod 2⁶⁴); `insertJoined` addiert sie beim Vereinigen. Die Migration 7 → 8 rechnet sie aus `findings` nach (Kopie der Dev-Datenbank: 13.942 Funde in 30 Bereichen, alle passend). `Series.damagedRanges` und `checksumMismatches(seriesID:)` melden Bereiche mit abweichender Prüfsumme in `--series` und unter „Reihen“; die Datenbank öffnet trotzdem, damit eine Prüfung den Verlust benennen kann. Glossar: „Prüfsumme“ [CA].
 
 - [VI] M18 Schritt 2: Reichweite der Referenz gemessen (Forschungslog 26.12.2026). Brute Force direkt ohne Vorfilter braucht bis 1 Mio. 152 s und wächst etwa mit X², nicht mit X³ wie im Entwurf vermutet; eine Nacht reicht bis etwa 15 Mio. Entwurf korrigiert.

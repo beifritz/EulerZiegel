@@ -202,6 +202,9 @@ private let usage = """
                             --stats [<id|Name>] (Pfad, Schemaversion, Bestand und Zählreihe bis zur
                             vollständigen Grenze, ohne Reihe alle Ziegel der Datenbank)
                             --backup <Datei.sqlite> (Datenbank im laufenden Betrieb sichern; Ziel darf nicht existieren)
+                            --external <id|Name> --list <Datei> --source <Text> [--as-of <Text>] (Reihe mit einer
+                            veröffentlichten Ziegelliste abgleichen, eine Zeile „a b c“ je Ziegel; ohne --ranges bis zur
+                            größten Kante der Liste; Stand ohne --as-of: Änderungsdatum der Datei)
       Add-ons allgemein:    --add-ons on|off  \(AddOnCatalog.helpLine(AddOnCatalog.general))
       Add-ons des Suchwegs: \(AddOnCatalog.helpLine(AddOnCatalog.path))
       Ausgabe:              --all  --help  --version  --capabilities (Fähigkeiten je Suchweg)
@@ -452,11 +455,65 @@ private func listSeries(_ options: CLIOptions) -> Int {
                 + " | Lücken: \(item.gaps.formatted(.number)) (\(item.openEdges.formatted(.number)) Kanten offen)"
                 + " | Ziegel: \(item.bricks.formatted(.number)) | Kanten nur selbst: \(item.selfCheckedEdges.formatted(.number))"
                 + " | unabhängig: \(item.independentEdges.formatted(.number))"
-                + " | Referenz: \(item.referenceEdges.formatted(.number))"
+                + " | Referenz: \(item.referenceEdges.formatted(.number)) | extern: \(item.externalEdges.formatted(.number))"
                 + " | abweichend: \(item.mismatchedEdges.formatted(.number))"
                 + (item.damagedRanges > 0 ? " | Prüfsumme falsch: \(item.damagedRanges.formatted(.number)) Bereiche" : "") + "\n")
         }
         return 0
+    } catch {
+        writeError("Fehler: \(error.localizedDescription)\n")
+        return 2
+    }
+}
+
+/// Gleicht eine Reihe mit einer veröffentlichten Ziegelliste ab (`--external`) und legt das
+/// Ergebnis je abgedecktem Stück ab. Ohne `--ranges` gilt die Liste von der Untergrenze der
+/// Reihe bis zu ihrer größten Kante als vollständig.
+/// - Returns: 0 bei Übereinstimmung, 1 bei Abweichung, 2 bei Fehlern.
+private func compareExternal(_ options: CLIOptions, _ external: CLIOptions.ExternalComparison) -> Int {
+    do {
+        let url = try StoreLocation.resolve(path: options.storePath)
+        let store = try SQLiteStore(url: url)
+        guard let series = try store.series(external.series) else {
+            writeError("Fehler: Reihe \(external.series) nicht gefunden (--series listet die Reihen).\n")
+            return 2
+        }
+        let file = URL(fileURLWithPath: external.listPath)
+        let (list, nonPrimitive) = try BrickList.parse(String(contentsOf: file, encoding: .utf8))
+        guard let last = list.last else {
+            writeError("Fehler: Die Liste \(external.listPath) enthält keine primitiven Ziegel.\n")
+            return 2
+        }
+        let edges: ClosedRange<Edge>
+        if options.hasExplicitRange {
+            let ranges = options.profile.run.ranges
+            guard ranges.count == 1, let range = ranges.first else {
+                writeError("Fehler: --external erwartet genau einen Bereich in --ranges.\n")
+                return 2
+            }
+            edges = range.start...range.end
+        } else {
+            edges = series.lowerEdge...max(series.lowerEdge, last.a)
+        }
+        let modified = try file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+        let asOf = external.asOf ?? modified.map { $0.formatted(.iso8601.year().month().day()) } ?? "unbekannt"
+        let result = try store.compareExternal(series: series, list: list, edges: edges, source: external.source, asOf: asOf)
+        writeOutput("Datenbank: \(url.path)\nReihe: \(series.id) | \(series.name)\n"
+            + "Liste: \(external.listPath) | \(list.count.formatted(.number)) primitive Ziegel"
+            + (nonPrimitive > 0 ? ", \(nonPrimitive.formatted(.number)) Vielfache übersprungen" : "")
+            + " | Quelle: \(external.source) | Stand: \(asOf)\n")
+        for check in result.checks {
+            writeOutput("\(check.isMatch ? "✓" : "✗") \(check.edges.lowerBound)-\(check.edges.upperBound)"
+                + " | Liste: \(check.listed.formatted(.number)) | gespeichert: \(check.stored.formatted(.number))"
+                + " | fehlend: \(check.missing.count.formatted(.number)) | überzählig: \(check.extra.count.formatted(.number))\n")
+            for brick in check.missing.prefix(10) { writeOutput("  fehlt: \(brick)\n") }
+            for brick in check.extra.prefix(10) { writeOutput("  überzählig: \(brick)\n") }
+        }
+        if !result.uncovered.isEmpty {
+            writeOutput("Nicht abgedeckt, nicht verglichen: "
+                + RunProfile.EdgeRangeListFormat().format(result.uncovered.map { .init(start: $0.lowerBound, end: $0.upperBound) }) + "\n")
+        }
+        return result.checks.allSatisfy(\.isMatch) ? 0 : 1
     } catch {
         writeError("Fehler: \(error.localizedDescription)\n")
         return 2
@@ -722,6 +779,7 @@ struct CLIController {
         }
 
         if let reference = parsed.gapsSeries { return listGaps(parsed, series: reference) }
+        if let external = parsed.external { return compareExternal(parsed, external) }
         if let target = parsed.stats { return listStats(parsed, target: target) }
         if let backupPath = parsed.backupPath { return backup(parsed, to: backupPath) }
         if parsed.listSeries { return listSeries(parsed) }

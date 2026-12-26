@@ -93,7 +93,7 @@ eulerziegel --help                # alle Optionen
 | `--name` | Profilname, unter dem der Lauf in der Datenbank steht (Spalte „Profilname“ in „Läufe“); ohne Angabe „Standard“ bzw. der Name aus `--profile`. Gilt auch für `--check` und `--continue`. |
 | `--all` | Alle Ziegel ausgeben statt der ersten und letzten drei. |
 | `--add-ons on\|off` und Einzelschalter | `--cancellation`, `--progress`, `--triplet-count`, `--filter-stats`, `--signposts`, `--side-pair-capacity <zahl>`. `--add-ons off` schaltet alle ab, die Einzelwerte bleiben erhalten. |
-| `--store`, `--continue`, `--check`, `--series`, `--gaps`, `--stats`, `--recheck`, `--backup` | Datenbank, Suchlauf auf bestehender Reihe, Prüflauf und Nachprüfung, Lücken, Statistik, Sicherung, siehe [Ergebnisablage](#ergebnisablage). |
+| `--store`, `--continue`, `--check`, `--series`, `--gaps`, `--stats`, `--recheck`, `--backup`, `--external` | Datenbank, Suchlauf auf bestehender Reihe, Prüflauf und Nachprüfung, Lücken, Statistik, Sicherung, externer Abgleich, siehe [Ergebnisablage](#ergebnisablage). |
 | `--completion zsh` | Gibt die zsh-Vervollständigung aus, siehe unten. |
 
 Die Suchwege sind im [Glossar](docs/Glossar.md) und in der
@@ -282,7 +282,8 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
 **Bestand ansehen.**
 - „Reihen“ zeigt je Reihe Bereiche, kleinste Kante („ab“), größte abgedeckte Kante, abgedeckte
   Kanten, Lücken, offene Kanten, Ziegel und die Zahl
-  selbst geprüfter, unabhängig geprüfter, von der Referenz geprüfter und abweichender Kanten.
+  selbst geprüfter, unabhängig geprüfter, von der Referenz geprüfter, extern abgeglichener und
+  abweichender Kanten.
   Referenz ist Brute Force direkt ohne Vorfilter (`parity`, `residues`, `lowerBound` aus),
   sofern die Reihe nicht selbst so gesucht wurde. Je Kante und
   Prüfer gilt die jüngste Prüfung, eine Abweichung hat Vorrang. „Fortsetzen…“ übernimmt
@@ -291,7 +292,7 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
   rechnet nur die Lücken. Der Profilname kommt aus dem jüngsten Suchlauf der Reihe. Unter der Tabelle zeigt die
   Vollständigkeitskarte die gewählte Reihe als Balken über der größten Kante von der
   Untergrenze bis zur größten gesicherten Kante, eingefärbt nach Lücke, ungeprüft, nur selbst,
-  unabhängig, Referenz und abweichend (wie die Spalten), mit den Kanten je Stand. Darunter stehen die Lücken im
+  unabhängig, Referenz, extern und abweichend (wie die Spalten), mit den Kanten je Stand. Darunter stehen die Lücken im
   Format von `--ranges` (die ersten 20); „Kopieren“ übernimmt alle, wie `--gaps`.
   „Übernehmen…“ füllt das Profil wie „Fortsetzen…“, aber mit den Lücken als Auswahl.
 - „Läufe“ listet Such- und Prüfläufe, die neuesten oben, mit Status
@@ -438,7 +439,19 @@ Paket mit den Ziegeln, Zusammenfassung `Prüfung: X Pakete, Y übereinstimmend,
 Z abweichend`; Exit-Code 1 bei Abweichung. Abgebrochene Prüfläufe lassen sich
 fortsetzen.
 
-Schema (Version 7 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
+**Externer Abgleich** (`--external <id|Name> --list <Datei> --source <Text> [--as-of <Text>]`):
+Vergleicht die Funde einer Reihe mit einer veröffentlichten Ziegelliste aus einer lokalen
+Datei, ohne Netzabruf. Die Liste enthält eine Zeile je Ziegel mit drei Kanten in beliebiger
+Reihenfolge, getrennt durch Leerzeichen, Tabulator, Komma oder Semikolon; `#` leitet einen
+Kommentar ein, Vielfache werden übersprungen. Listen mit einer Kante je Datei lassen sich z. B.
+mit `paste -d ' ' a.txt b.txt c.txt` verbinden. Die Liste gilt bis zu ihrer größten Kante als
+vollständig, mit `--ranges <von>-<bis>` für genau diesen Bereich. Verglichen werden nur
+abgedeckte Kanten und Ziegel mit `c` ab der Untergrenze der Reihe; das Ergebnis steht je Stück in
+`external_checks` mit Quelle und Stand (ohne `--as-of` das Änderungsdatum der Datei). Je Quelle
+zählt der jüngste Abgleich; übereinstimmende Kanten tragen das Siegel „extern“. Ausgabe je Stück
+mit fehlenden und überzähligen Ziegeln, Exit-Code 1 bei Abweichung.
+
+Schema (Version 9 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
 Spaltennamen und Typen auch für MariaDB gewählt, Fremdschlüssel aktiv). Dateien der
 früheren Einzelablage (Schema 1 und 2) werden abgelehnt und neu gerechnet:
 
@@ -447,17 +460,19 @@ früheren Einzelablage (Schema 1 und 2) werden abgelehnt und neu gerechnet:
 | `meta(key, value)` | Angaben zur Datenbank |
 | `series(id, path, options, lower_edge)` | Ergebnisreihen, eindeutig über Suchweg, Optionen und Untergrenze; der Name (z. B. `euclid/side-pairs generator=mn ab 1`) wird daraus abgeleitet |
 | `runs(id, kind, series_id, path, options, lower_edge, upper_edge, profile_name, core_version, git_revision, started_at, seconds, status, workers, range_size, selection, add_ons, build, host_model, host_cores, os_version, priority)` | Such- und Prüfläufe; bei `check` ist `series_id` die geprüfte Reihe, der Vertrag der des Prüfers. Ausführungsparameter (geplante Auswahl, z. B. `1...500,1001...2000`; Add-ons, z. B. `cancellation,sidePairCapacity=8`) sowie Build, Rechner und Priorität; NULL bei Läufen vor Schemaversion 4 bzw. 6 |
-| `ranges(series_id, start_edge, end_edge, run_id, seconds)` | abgeschlossene Bereiche größter Kanten je Reihe; angrenzende Bereiche desselben Laufs werden vereinigt, `seconds` ist die Summe ihrer Rechenzeiten im Worker (`EulerCore.Batch.elapsed`) |
+| `ranges(series_id, start_edge, end_edge, run_id, seconds, brick_count, brick_hash)` | abgeschlossene Bereiche größter Kanten je Reihe; angrenzende Bereiche desselben Laufs werden vereinigt, `seconds` ist die Summe ihrer Rechenzeiten im Worker (`EulerCore.Batch.elapsed`), `brick_count` und `brick_hash` die Prüfsumme der Funde |
 | `bricks(a, b, c)` | primitive Ziegel, `a > b > c`, jeder einmal |
 | `findings(series_id, a, b, c)` | Funde: welche Reihe welchen Ziegel gefunden hat; der Bereich folgt aus `a` |
 | `checks(id, run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds)` | Prüfergebnis je Prüfpaket (`matched`/`mismatch`) mit Rechenzeit des Prüfverfahrens; die Grenzen wählt der Prüflauf, sie liegen in der Abdeckung |
 | `check_differences(check_id, a, b, c, kind)` | vom Prüfer zusätzlich gefunden (`missing`) bzw. nur im Bestand (`extra`) |
+| `external_checks(id, series_id, start_edge, end_edge, source, as_of, checked_at, result, listed, stored, missing, extra)` | Abgleich mit einer veröffentlichten Liste je abgedecktem Stück |
 
-Schemaversion 3 bis 6 werden beim Öffnen schrittweise auf 7 migriert; neu hinzugekommene
+Schemaversion 3 bis 8 werden beim Öffnen schrittweise auf 9 migriert; neu hinzugekommene
 Spalten bleiben bei älteren Läufen NULL (unbekannt). Schema 5 legt `series`, `findings` und
 `checks` neu an: Funde und Prüfungen verweisen nicht mehr auf einen Bereichsanfang, angrenzende
 Bereiche desselben Laufs werden vereinigt. Schema 6 ergänzt `runs.priority`, Schema 7 führt
-Brute-Force-Reihen ohne `lowerBound` zusammen (siehe oben). Jeder Bereich und jedes Prüfergebnis wird in einer Transaktion geschrieben. Im WAL-Modus
+Brute-Force-Reihen ohne `lowerBound` zusammen (siehe oben), Schema 8 rechnet die Prüfsummen der
+Bereiche aus den Funden nach, Schema 9 legt `external_checks` an. Jeder Bereich und jedes Prüfergebnis wird in einer Transaktion geschrieben. Im WAL-Modus
 können Datenbankbetrachter während eines Laufs lesen. Beim Öffnen prüft die Ablage
 Kennung und Schemaversion, Läufe passend zu ihrer Reihe, überlappende
 Bereiche je Reihe, Funde außerhalb ihres Bereichs, Prüfungen innerhalb der Abdeckung und passend zum

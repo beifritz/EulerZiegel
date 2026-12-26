@@ -50,6 +50,7 @@ extension SQLiteStore.CoverageState {
         case .selfChecked: "Nur selbst"
         case .independent: "Unabhängig"
         case .reference: "Referenz"
+        case .external: "Extern"
         case .mismatched: "Abweichend"
         }
     }
@@ -61,6 +62,7 @@ extension SQLiteStore.CoverageState {
         case .selfChecked: Color.accentColor
         case .independent: Color.green.opacity(0.6)
         case .reference: Color.green
+        case .external: Color.teal
         case .mismatched: Color.red
         }
     }
