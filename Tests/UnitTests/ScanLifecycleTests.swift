@@ -492,7 +492,7 @@ func guiFilterStatistics() async throws {
     await model.scanTask?.value
     let total = try #require(model.filterStatistics)
     #expect(total == first + second)
-    #expect(model.searchedCubes == FilterStatisticsText.cubes(in: 1...200, minimum: 1))
+    #expect(model.searchedCombinations == FilterStatisticsText.combinations(in: 1...200, minimum: 1))
     model.profile.search.algorithm = .gaussian
     let path = try #require(model.runSettings?.configuration.path)
     // Die Laufeinstellungen zeigen den gestarteten Lauf, nicht den geänderten Editor.
@@ -559,8 +559,8 @@ func filterStatisticsRows() throws {
     #expect(FilterStatisticsText.rows(.init(), for: brute).isEmpty)
 }
 
-@Test("Würfel im Bereich zählen alle a > b > c ≥ Untergrenze und tragen den Würfelanteil")
-func filterStatisticsCubes() throws {
+@Test("Kantenkombinationen im Bereich zählen alle a > b > c ≥ Untergrenze und tragen ihren Anteil")
+func filterStatisticsCombinations() throws {
     func counted(_ range: ClosedRange<Int>, minimum: Int) -> Double {
         var count = 0
         for a in range where a - minimum >= 2 {
@@ -569,19 +569,19 @@ func filterStatisticsCubes() throws {
         return Double(count)
     }
     for (range, minimum) in [(1...60, 1), (20...45, 1), (30...70, 12), (1...2, 1), (5...5, 5)] {
-        #expect(FilterStatisticsText.cubes(in: range, minimum: minimum) == counted(range, minimum: minimum))
+        #expect(FilterStatisticsText.combinations(in: range, minimum: minimum) == counted(range, minimum: minimum))
     }
-    // N(X) = C(X, 3): bis 2000 sind es 1.331.334.000 Würfel.
-    #expect(FilterStatisticsText.cubes(in: 1...2_000, minimum: 1) == 1_331_334_000)
+    // N(X) = C(X, 3): bis 2000 sind es 1.331.334.000 Kantenkombinationen.
+    #expect(FilterStatisticsText.combinations(in: 1...2_000, minimum: 1) == 1_331_334_000)
     // Angrenzende Bereiche summieren sich zum Gesamtbereich.
-    #expect(FilterStatisticsText.cubes(in: 1...100, minimum: 1) + FilterStatisticsText.cubes(in: 101...200, minimum: 1)
-            == FilterStatisticsText.cubes(in: 1...200, minimum: 1))
+    #expect(FilterStatisticsText.combinations(in: 1...100, minimum: 1) + FilterStatisticsText.combinations(in: 101...200, minimum: 1)
+            == FilterStatisticsText.combinations(in: 1...200, minimum: 1))
     let path = try #require(EulerCore.Path.find(algorithm: .bruteForce, mode: .direct))
     var values = EulerCore.FilterStatistics()
     values.candidates = 500
-    let rows = FilterStatisticsText.rows(values, for: path, cubes: 1_000)
-    #expect(rows.first?.cubeShare == 0.5)
-    #expect(FilterStatisticsText.rows(values, for: path).first?.cubeShare == nil)
+    let rows = FilterStatisticsText.rows(values, for: path, combinations: 1_000)
+    #expect(rows.first?.combinationShare == 0.5)
+    #expect(FilterStatisticsText.rows(values, for: path).first?.combinationShare == nil)
 }
 
 @Test("Text der Filterstatistik mit Anteilen und Hinweis für andere Suchwege")

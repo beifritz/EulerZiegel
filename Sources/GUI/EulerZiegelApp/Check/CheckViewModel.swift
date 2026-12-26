@@ -97,8 +97,8 @@ final class CheckViewModel {
     private(set) var brickCount = 0
     private(set) var tripletCount: Int?
     private(set) var filterStatistics: EulerCore.FilterStatistics?
-    /// Würfel der Bereiche, aus denen `filterStatistics` stammt; Bezug für deren Anteile.
-    private(set) var searchedCubes: Double?
+    /// Kantenkombinationen der Bereiche, aus denen `filterStatistics` stammt; Bezug für deren Anteile.
+    private(set) var searchedCombinations: Double?
     private(set) var control: EulerCore.RunControl?
     private(set) var startedAt: ContinuousClock.Instant?
     var displayedElapsed: Duration? {
@@ -237,7 +237,7 @@ final class CheckViewModel {
         brickCount = 0
         tripletCount = nil
         filterStatistics = nil
-        searchedCubes = nil
+        searchedCombinations = nil
         checkedCount = 0
         saveStatus = SaveStatus()
         matchedCount = 0
@@ -308,7 +308,7 @@ final class CheckViewModel {
         if let statistics = batch.filterStatistics {
             filterStatistics = (filterStatistics ?? EulerCore.FilterStatistics()) + statistics
             let minimum = plan?.configuration?.edges.lowerBound ?? 1
-            searchedCubes = (searchedCubes ?? 0) + FilterStatisticsText.cubes(in: batch.edges, minimum: minimum)
+            searchedCombinations = (searchedCombinations ?? 0) + FilterStatisticsText.combinations(in: batch.edges, minimum: minimum)
         }
     }
 

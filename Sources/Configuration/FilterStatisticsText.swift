@@ -24,11 +24,11 @@ enum FilterStatisticsText {
         let value: Int
         /// Anteil an der Summe der Bezugsfelder; nil ohne Bezugsgröße oder bei Bezugsgröße 0.
         let share: Double?
-        /// Verhältnis zu allen Würfeln der gelieferten Bereiche (`cubes(in:minimum:)`); nil ohne Würfelzahl.
-        var cubeShare: Double? = nil
+        /// Verhältnis zu allen Kantenkombinationen der gelieferten Bereiche (`combinations(in:minimum:)`); nil ohne Kombinationszahl.
+        var combinationShare: Double? = nil
     }
 
-    /// Anzahl aller Würfel a > b > c ≥ `minimum` mit größter Kante a im Bereich: der naive
+    /// Anzahl aller Kantenkombinationen a > b > c ≥ `minimum` mit größter Kante a im Bereich: der naive
     /// Suchraum, gegen den sich die Arbeit eines Suchwegs messen lässt.
     ///
     /// Je größter Kante a gibt es C(a − m, 2) Paare b > c ≥ m; über den Bereich s…e
@@ -37,8 +37,8 @@ enum FilterStatisticsText {
     /// - Parameters:
     ///   - range: Bereich größter Kanten.
     ///   - minimum: Globale Untergrenze aller Kanten (`Configuration.edges.lowerBound`).
-    /// - Returns: Anzahl der Würfel, 0 für Bereiche unterhalb von `minimum + 2`.
-    static func cubes(in range: ClosedRange<Edge>, minimum: Edge) -> Double {
+    /// - Returns: Anzahl der Kantenkombinationen, 0 für Bereiche unterhalb von `minimum + 2`.
+    static func combinations(in range: ClosedRange<Edge>, minimum: Edge) -> Double {
         func choose3(_ n: Int) -> Double {
             n < 3 ? 0 : Double(n) * Double(n - 1) * Double(n - 2) / 6
         }
@@ -49,9 +49,9 @@ enum FilterStatisticsText {
     /// - Parameters:
     ///   - statistics: Aufsummierte Statistik.
     ///   - path: Suchweg des Laufs.
-    ///   - cubes: Würfel der Bereiche, aus denen die Statistik stammt; nil ohne Würfelbezug.
+    ///   - combinations: Kantenkombinationen der Bereiche, aus denen die Statistik stammt; nil ohne Kombinationsbezug.
     /// - Returns: Alle Zähler der Gruppen mit mindestens einem Schritt, auch Zähler mit 0.
-    static func rows(_ statistics: EulerCore.FilterStatistics, for path: EulerCore.Path, cubes: Double? = nil) -> [Row] {
+    static func rows(_ statistics: EulerCore.FilterStatistics, for path: EulerCore.Path, combinations: Double? = nil) -> [Row] {
         var rows: [Row] = []
         for (index, group) in path.filterGroups.enumerated() where group.hasSteps(in: statistics) {
             for counter in group.counters {
@@ -59,7 +59,7 @@ enum FilterStatisticsText {
                 let total = counter.shareOf.reduce(0) { $0 + statistics[keyPath: $1] }
                 rows.append(Row(id: rows.count, group: index, groupTitle: group.title, label: counter.label,
                                 value: value, share: total > 0 ? Double(value) / Double(total) : nil,
-                                cubeShare: cubes.flatMap { $0 > 0 ? Double(value) / $0 : nil }))
+                                combinationShare: combinations.flatMap { $0 > 0 ? Double(value) / $0 : nil }))
             }
         }
         return rows

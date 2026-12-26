@@ -61,12 +61,12 @@ final class ScanInbox: Sendable {
         var edges = 0
         var batches = 0
         var held: [EulerCore.Batch] = []
-        /// Würfel der Bereiche mit Filterstatistik (`FilterStatisticsText.cubes`).
-        var cubes = 0.0
+        /// Kantenkombinationen der Bereiche mit Filterstatistik (`FilterStatisticsText.combinations`).
+        var combinations = 0.0
     }
 
     private let contents = Mutex(Contents())
-    /// Globale Untergrenze aller Kanten des Laufs, Bezug der Würfelzahl.
+    /// Globale Untergrenze aller Kanten des Laufs, Bezug der Kombinationszahl.
     private let minimumEdge: Edge
 
     init(minimumEdge: Edge = 1) {
@@ -79,7 +79,7 @@ final class ScanInbox: Sendable {
             contents.bricks += bricks
             if let statistics {
                 contents.statistics = (contents.statistics ?? .init()) + statistics
-                contents.cubes += FilterStatisticsText.cubes(in: range, minimum: minimumEdge)
+                contents.combinations += FilterStatisticsText.combinations(in: range, minimum: minimumEdge)
             }
             if let triplets { contents.triplets = (contents.triplets ?? 0) + triplets }
             contents.edges += range.count
@@ -188,7 +188,7 @@ final class ScanViewModel {
         collectedDimensions.add(contents.bricks)
         if let statistics = contents.statistics {
             filterStatistics = (filterStatistics ?? EulerCore.FilterStatistics()) + statistics
-            searchedCubes = (searchedCubes ?? 0) + contents.cubes
+            searchedCombinations = (searchedCombinations ?? 0) + contents.combinations
         }
         if let triplets = contents.triplets {
             tripletCount = (tripletCount ?? 0) + triplets
@@ -274,8 +274,8 @@ final class ScanViewModel {
     private(set) var progress: Double?
     /// Aufsummierte Filterstatistik des laufenden oder letzten Suchlaufs.
     private(set) var filterStatistics: EulerCore.FilterStatistics?
-    /// Würfel der Bereiche, aus denen `filterStatistics` stammt; Bezug für deren Anteile.
-    private(set) var searchedCubes: Double?
+    /// Kantenkombinationen der Bereiche, aus denen `filterStatistics` stammt; Bezug für deren Anteile.
+    private(set) var searchedCombinations: Double?
     /// Aufsummierte Tripelzahl; nil, solange kein Bereich eine Zählung liefert.
     private(set) var tripletCount: Int?
     var activePackageCount: Int {
@@ -616,7 +616,7 @@ final class ScanViewModel {
             dimensions = DimensionSummary()
             collectedDimensions = DimensionSummary()
             filterStatistics = nil
-            searchedCubes = nil
+            searchedCombinations = nil
             tripletCount = nil
             resultDescription = ""
         }

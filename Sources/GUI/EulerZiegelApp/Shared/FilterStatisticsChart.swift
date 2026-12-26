@@ -9,26 +9,26 @@ import EulerZiegelCore
 /// Zeile, damit die Anordnung während des Laufs nicht springt. Gruppen mit Überschrift
 /// beginnen mit einer eigenen Zeile.
 ///
-/// Mit Würfelzahl steht oben „Würfel im Bereich“: alle Kombinationen a > b > c der gelieferten
+/// Mit Kombinationszahl steht oben „Kantenkombinationen im Bereich“: alle a > b > c der gelieferten
 /// Bereiche. Sie ist dann der volle Balken, und jede Zeile zeigt rechts ihr Verhältnis dazu.
 struct FilterStatisticsChart: View {
     let rows: [FilterStatisticsText.Row]
-    /// Würfel der gelieferten Bereiche; nil ohne Würfelbezug.
-    var cubes: Double? = nil
+    /// Kantenkombinationen der gelieferten Bereiche; nil ohne Kombinationsbezug.
+    var combinations: Double? = nil
 
     var body: some View {
         if rows.isEmpty {
             Text("keine Schritte")
                 .foregroundStyle(.secondary)
         } else {
-            let maximum = max(Double(rows.map(\.value).max() ?? 0), cubes ?? 0)
+            let maximum = max(Double(rows.map(\.value).max() ?? 0), combinations ?? 0)
             Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 4) {
-                if let cubes, cubes > 0 {
+                if let combinations, combinations > 0 {
                     GridRow {
-                        Text("Würfel im Bereich")
+                        Text("Kantenkombinationen im Bereich")
                         LogBar(fraction: 1, group: -1)
                             .frame(height: 10)
-                        Text(cubes, format: .number.precision(.significantDigits(1...4)).notation(.compactName))
+                        Text(combinations, format: .number.precision(.significantDigits(1...4)).notation(.compactName))
                             .monospacedDigit()
                             .gridColumnAlignment(.trailing)
                         Text(1.0, format: .percent)
@@ -43,7 +43,7 @@ struct FilterStatisticsChart: View {
                         GridRow {
                             Text(title)
                                 .fontWeight(.medium)
-                                .gridCellColumns(cubes == nil ? 3 : 4)
+                                .gridCellColumns(combinations == nil ? 3 : 4)
                         }
                     }
                     GridRow {
@@ -54,8 +54,8 @@ struct FilterStatisticsChart: View {
                         Text(Self.value(row))
                             .monospacedDigit()
                             .gridColumnAlignment(.trailing)
-                        if cubes != nil {
-                            Text(row.cubeShare.map(Self.cubeShare) ?? "–")
+                        if combinations != nil {
+                            Text(row.combinationShare.map(Self.combinationShare) ?? "–")
                                 .monospacedDigit()
                                 .foregroundStyle(.secondary)
                         }
@@ -77,8 +77,8 @@ struct FilterStatisticsChart: View {
         return min(log1p(Double(value)) / log1p(maximum), 1)
     }
 
-    /// Verhältnis zu allen Würfeln mit drei gültigen Stellen, z. B. „0,251 %“ oder „0,000012 %“.
-    private static func cubeShare(_ share: Double) -> String {
+    /// Verhältnis zu allen Kantenkombinationen mit drei gültigen Stellen, z. B. „0,251 %“ oder „0,000012 %“.
+    private static func combinationShare(_ share: Double) -> String {
         share.formatted(.percent.precision(.significantDigits(1...3)))
     }
 
@@ -90,7 +90,7 @@ struct FilterStatisticsChart: View {
     }
 }
 
-/// Balken in voller Spaltenbreite; die Farbe wechselt je Gruppe, grau für die Würfelzeile (Gruppe −1).
+/// Balken in voller Spaltenbreite; die Farbe wechselt je Gruppe, grau für die Kombinationszeile (Gruppe −1).
 private struct LogBar: View {
     let fraction: Double
     let group: Int
@@ -122,8 +122,8 @@ private struct LogBar: View {
     statistics.primitiveSavedPairChecks = 2_100_000
     statistics.nonPrimitiveHits = 14
     let path = EulerCore.Path.find(algorithm: .bruteForce, mode: .sidePairs)
-    let cubes = FilterStatisticsText.cubes(in: 1...100_000, minimum: 1)
-    return FilterStatisticsChart(rows: path.map { FilterStatisticsText.rows(statistics, for: $0, cubes: cubes) } ?? [], cubes: cubes)
+    let combinations = FilterStatisticsText.combinations(in: 1...100_000, minimum: 1)
+    return FilterStatisticsChart(rows: path.map { FilterStatisticsText.rows(statistics, for: $0, combinations: combinations) } ?? [], combinations: combinations)
         .padding()
         .frame(width: 560)
 }

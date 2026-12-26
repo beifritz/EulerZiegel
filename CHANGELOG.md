@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Begriffe abgestimmt: „Würfel“ steht nur noch für die Würfelkante. Die Karte „Filterstatistik“ zeigt „Kantenkombinationen im Bereich“ statt „Würfel im Bereich“; im Code heißen die Werte `combinations` (`FilterStatisticsText.combinations(in:minimum:)`, `Row.combinationShare`, `searchedCombinations`). Der Zuckerwürfel bleibt nur Vorstellungshilfe der Kantenkombination, das Kürzel „ZW“ entfällt (Glossar, README, Suchraumanalyse).
 - [VI] M19 „Suchraum verstehen“ (App 0.43.0, Core 0.22.0) aus B und C gebildet, nach Durchsicht [CA]: Laufzeitwächter vor dem Core-Add-on „Spur“ (Koordinaten je Filterschritt), Suchraumbild zuerst in 2D, Filterdichten der Suchraumanalyse, `--stats` als CSV/JSON mit dem Export-Eintrag zusammengelegt; Lokalisierung der Core-Texte optional mitnehmen. Storage-Regeln im Schema nach „Geparkt“, weil ihr Anlass MariaDB zurückgestellt ist.
 - [VI] Projekt: Gruppe „Recovered References“ in „Instruments-Profil“ umbenannt. Sie hält die Referenz der Kopierphase, die `Profiling.json` neben die CLI legt (`--profile @executable_path/Profiling.json` der Profile-Aktion), und muss bleiben.
 - [VI] Diagramme: Die SVGs folgen der Systemdarstellung mit eigenem Dunkelmodus (Invertieren mit zurückgedrehtem Farbton, angehängt von `rendern.sh`), statt dass Safaris adaptiver Modus nur einzelne Diagramme abdunkelt.
