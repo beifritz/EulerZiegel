@@ -139,9 +139,9 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
 - Beim Merge nach `main`:
   1. Prüfen, dass der übernommene Stand eine abgeschlossene Version ist (sonst vorher Versionssprung).
   2. `CHANGELOG.md` auf Vollständigkeit prüfen.
-  3. Die Diagramme unter `docs/diagramme/core/` mit dem Code abgleichen
-     (alle Suchwege, Add-ons/Hooks, Hotpath-Schleifen), bei Bedarf aktualisieren
-     und rendern. `docs/diagramme/rendern.sh -c` muss ohne Befund enden.
+  3. Alle Diagramme unter `docs/diagramme/` mit dem Code abgleichen (Core: alle Suchwege,
+     Add-ons/Hooks, Hotpath-Schleifen; Storage: Tabellen und Schemaversion; Anwendung und
+     GUI: Bereiche und Typen), bei Bedarf aktualisieren und rendern. `docs/diagramme/rendern.sh -c` muss ohne Befund enden.
   4. Den Stand bauen und die relevanten Tests ausführen.
   5. Mit `git merge --no-ff` übernehmen. Betreff `Release x.y.z zusammenführen [VI]`; der Rumpf
      nennt die übernommenen Versionen seit dem letzten Tag, abgeschlossene Meilensteine und
@@ -267,5 +267,7 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
   - `docs/diagramme/core/`: Core-Struktur, Suchwege, Add-ons, Hooks und innere Schleifen;
     betroffene Diagramme bei Änderungen an Suchwegen, Hooks oder Hotpath-Schritten mitziehen
     und mit `docs/diagramme/rendern.sh` als SVG rendern
+  - `docs/diagramme/storage/`, `anwendung/`, `gui/`: Schema der Ablage, Zusammenspiel der
+    Bereiche und Aufbau der GUI; bei Schemaänderungen bzw. neuen Typen mitziehen
   - `misc/Archiv/docs/`: lokal aufbewahrte historische Notizen und Recherchen
 
