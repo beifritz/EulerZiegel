@@ -1,7 +1,7 @@
 # Paketzeiten – Ziegel/s je Suchweg über der größten Kante [VI]
 
 Durchgeführt am 26.12.2026 auf `experiment/paketzeiten` (M18 Schritt 6). Aus M17 Schritt 4
-herausgelöst, weil die Ablage dafür ein neues Schema braucht. [VI] entscheidet über die Übernahme.
+herausgelöst, weil die Ablage dafür ein neues Schema braucht. Am 26.12.2026 nach `develop` übernommen [VI].
 
 ## Ziel
 

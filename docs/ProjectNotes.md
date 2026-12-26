@@ -16,24 +16,7 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../README.md#quellstruktur)
 
 ## Meilensteine
 
-### M18 Qualitätssiegel und Paketzeiten [VI] – App 0.41.0, Core 0.21.0
-
-**Ziel:** Die Backlog-Gruppe A wird umgesetzt. Jede Kante einer Reihe trägt ein Siegel von
-Lücke bis extern abgeglichen ([Entwurf](Entwuerfe/Qualitaetssiegel.md)), eine Testreferenz
-ersetzt verstreute Kontrollwerte, und das Experiment Paketzeiten zeigt Ziegel/s je Suchweg über
-`a`. Im Core kommt nur `isReference` hinzu; die Core-Texte bleiben in C.
-
-**Vorgehen:**
-1. Core: `EulerCore.Path.isReference(options:)`; Storage, GUI und CLI zeigen Stufe 4 Referenz.
-2. Mathematik: Reichweite der Referenz messen (Kante, bis zu der eine Prüfung über Nacht endet), Forschungslog.
-3. Storage: Prüfsumme je Bereich in `ranges` (Anzahl, addierbarer Hash), Schema 8 mit Migration.
-4. Storage/CLI: externer Abgleich in `external_checks` aus lokaler Datei, Stufe 5.
-5. Tests: Testreferenz als Datei im Testtarget, per CLI aus Bereichen ab Stufe 3 erzeugt.
-6. [Experiment Paketzeiten](Experimente/Paketzeiten/README.md) auf `experiment/paketzeiten`
-   mit eigener Datenbank; [VI] entscheidet über Übernahme.
-
-**Prüfung:** Testsuite grün; App in Debug und Release gebaut; Diagramme abgeglichen; Prüfungen
-aus Entwurf und Experiment erfüllt; [VI] prüft Siegel und Kurven von Hand.
+Derzeit kein offener Meilenstein; [VI] wählt den nächsten aus Backlog und Ideen-Eingang.
 
 ## Backlog
 
@@ -43,7 +26,7 @@ Reihenfolge. [VI] wählt Meilensteine bevorzugt aus A.
 
 ### A – hoher Nutzen, bald angehen
 
-Derzeit in M18.
+Derzeit leer; [VI] entscheidet beim nächsten Meilenstein über den Ideen-Eingang.
 
 ### B – sinnvoll, später oder als Ergänzung
 
@@ -128,6 +111,9 @@ Neue Ideen hier als eine Zeile mit Datum und Kürzel festhalten. Sie werden
 nicht ausgearbeitet und ändern keinen laufenden Meilenstein. Beim Abschluss
 eines Meilensteins entscheidet [VI] je Idee: Meilenstein, Backlog, Entwurf
 oder verwerfen.
+
+- 26.12.2026 [CA] GUI: Diagramm „Ziegel/s je Suchweg“ unter „Statistik“ aus `package_times` ([Experiment Paketzeiten](Experimente/Paketzeiten/README.md)).
+- 26.12.2026 [CA] Storage: `HeldSearch` legt die Paketzeiten seiner zugeschnittenen Stücke ab, damit auch GUI-Läufe zählen.
 
 ## Zurückgestellt
 

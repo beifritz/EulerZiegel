@@ -26,7 +26,7 @@ Messwerte beziehen sich auf die jeweils beschriebenen Builds und Rechner.
 - [Paketzeit und Kantenlage](PaketzeitKantenlage/README.md) schätzt die Rechenzeit von Brute-Force-Paketen.
 - [Workerzeit](Workerzeit/README.md) untersucht die Lieferung vollständiger Teilbereiche in einem festen Takt.
 - [Workerzeit und Ablage](WorkerzeitAblage/README.md) vergleicht sofortige und gepufferte Speicherung mit GUI-Modell und SQLite.
-- [Paketzeiten](Paketzeiten/README.md) zeigt Ziegel/s und Kanten/s je Suchweg über der größten Kante (durchgeführt, Übernahme offen).
+- [Paketzeiten](Paketzeiten/README.md) zeigt Ziegel/s und Kanten/s je Suchweg über der größten Kante (übernommen).
 
 ## Architektur, Ablage und Tests
 

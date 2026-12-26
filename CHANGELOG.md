@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-26
+
+- [VI] Anwendung 0.41.0 (Build 59), Core 0.21.0 (Build 27).
+- [VI] M18 „Qualitätssiegel und Paketzeiten“ abgeschlossen: Siegelstufen Referenz und extern, Prüfsumme je Bereich (Schema 8), externer Abgleich (Schema 9), Testreferenz bis 10 Mio. mit `--export`, Reichweite der Referenz gemessen, Experiment Paketzeiten übernommen (Schema 10). Core: nur `isReference` und der Priority-Kommentar.
+- [VI] Experiment Paketzeiten nach `develop` übernommen: `package_times` (Schemaversion 10) hält Rechenzeit und Funde je Paket eines Suchlaufs, `StoredSearch` behält sie beim Vereinigen der Bereiche, `docs/Experimente/Paketzeiten/auswerten.py` wertet Ziegel/s und Kanten/s über `a` aus. Ergebnis: Ziegel/s fällt mit `a`, bei Euklid und Gauß nur durch die Funddichte, bei Brute Force zusätzlich durch Kanten/s ∝ 1/a. GUI-Diagramm und Paketzeiten in `HeldSearch` als Ideen [CA] im Ideen-Eingang.
+
 - [VI] Core: Doc-Kommentar von `EulerCore.Priority` nennt „Hintergrund“ statt „Bildschirmschoner“; der C-Eintrag ist damit erledigt, gebündelt mit `isReference` im Core-Minor von M18. Die Lokalisierung der Core-Texte bleibt nach Entscheidung [VI] in C.
 
 - [VI] M18 Schritt 5: Testreferenz. CLI `--export <Reihe> --list <Datei> [--ranges]` schreibt einen mindestens unabhängig bestätigten Ausschnitt mit Kopf und Prüfsumme (`SQLiteStore.testReference`, `BrickList.format`); zu schwach gesicherte oder nicht abgedeckte Kanten lehnt sie ab (`TestReferenceError`). `Tests/UnitTests/Testreferenz/Euklid-bis-10-Mio.txt` stammt aus Reihe 1 der Dev-Datenbank (Euklid SidePairs, unabhängig bestätigt), 704 Ziegel. `TestReferenceTests` prüfen Kopf und Prüfsumme, die Kontrollwerte des Glossars (704 bis 10 Mio., 29 bis 20.000) und die Suchergebnisse von Euklid und Gauß bis 100.000 sowie Brute Force direkt bis 5.000; die Grenzen halten Debug-Läufe unter wenigen Sekunden. `BrickList.ParseError` ist jetzt ein `LocalizedError`.

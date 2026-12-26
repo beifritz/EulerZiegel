@@ -457,7 +457,7 @@ wenn jede Kante darin mindestens unabhängig bestätigt ist; sonst nennt die CLI
 schwach gesicherte Stück. Ohne `--ranges` gilt die ganze Reihe, eine vorhandene Datei bleibt
 unverändert. Die Testsuite liest `Tests/UnitTests/Testreferenz/Euklid-bis-10-Mio.txt`.
 
-Schema (Version 9 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
+Schema (Version 10 in `PRAGMA user_version`, Kennung in `PRAGMA application_id`;
 Spaltennamen und Typen auch für MariaDB gewählt, Fremdschlüssel aktiv). Dateien der
 früheren Einzelablage (Schema 1 und 2) werden abgelehnt und neu gerechnet:
 
@@ -472,13 +472,14 @@ früheren Einzelablage (Schema 1 und 2) werden abgelehnt und neu gerechnet:
 | `checks(id, run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds)` | Prüfergebnis je Prüfpaket (`matched`/`mismatch`) mit Rechenzeit des Prüfverfahrens; die Grenzen wählt der Prüflauf, sie liegen in der Abdeckung |
 | `check_differences(check_id, a, b, c, kind)` | vom Prüfer zusätzlich gefunden (`missing`) bzw. nur im Bestand (`extra`) |
 | `external_checks(id, series_id, start_edge, end_edge, source, as_of, checked_at, result, listed, stored, missing, extra)` | Abgleich mit einer veröffentlichten Liste je abgedecktem Stück |
+| `package_times(run_id, start_edge, end_edge, seconds, bricks)` | Rechenzeit und Funde je geliefertem Paket eines Suchlaufs; `ranges` vereinigt die Pakete, hier bleiben sie einzeln ([Experiment Paketzeiten](docs/Experimente/Paketzeiten/README.md)) |
 
-Schemaversion 3 bis 8 werden beim Öffnen schrittweise auf 9 migriert; neu hinzugekommene
+Schemaversion 3 bis 9 werden beim Öffnen schrittweise auf 10 migriert; neu hinzugekommene
 Spalten bleiben bei älteren Läufen NULL (unbekannt). Schema 5 legt `series`, `findings` und
 `checks` neu an: Funde und Prüfungen verweisen nicht mehr auf einen Bereichsanfang, angrenzende
 Bereiche desselben Laufs werden vereinigt. Schema 6 ergänzt `runs.priority`, Schema 7 führt
 Brute-Force-Reihen ohne `lowerBound` zusammen (siehe oben), Schema 8 rechnet die Prüfsummen der
-Bereiche aus den Funden nach, Schema 9 legt `external_checks` an. Jeder Bereich und jedes Prüfergebnis wird in einer Transaktion geschrieben. Im WAL-Modus
+Bereiche aus den Funden nach, Schema 9 legt `external_checks` an, Schema 10 `package_times` (ältere Läufe ohne Paketzeiten). Jeder Bereich und jedes Prüfergebnis wird in einer Transaktion geschrieben. Im WAL-Modus
 können Datenbankbetrachter während eines Laufs lesen. Beim Öffnen prüft die Ablage
 Kennung und Schemaversion, Läufe passend zu ihrer Reihe, überlappende
 Bereiche je Reihe, Funde außerhalb ihres Bereichs, Prüfungen innerhalb der Abdeckung und passend zum
