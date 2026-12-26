@@ -29,7 +29,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     /// Kennung im Dateikopf (`PRAGMA application_id`), ASCII „EZbr“.
     static let applicationID: Int32 = 0x455A_6272
     /// Aktuelle Schemaversion (`PRAGMA user_version`).
-    static let schemaVersion: Int32 = 9
+    static let schemaVersion: Int32 = 10
 
     /// Migrationen je Ausgangsversion; Eintrag `n` hebt Version `n` auf `n + 1`.
     /// Versionen 1 und 2 (eine Datei je Reihe) werden nicht migriert, sondern neu gerechnet.
@@ -90,6 +90,8 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         ],
         // Abgleich mit veröffentlichten Listen.
         8: [externalChecksTable, "CREATE INDEX external_checks_series ON external_checks(series_id, start_edge)"],
+        // Experiment Paketzeiten: Rechenzeit je geliefertem Paket.
+        9: [packageTimesTable],
     ]
     /// Spalten der Ausführungsparameter und des Rechners in `runs` (ab Schemaversion 4).
     private static let runColumns = [
@@ -427,6 +429,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         "CREATE INDEX checks_series ON checks(series_id, start_edge)",
         externalChecksTable,
         "CREATE INDEX external_checks_series ON external_checks(series_id, start_edge)",
+        packageTimesTable,
     ]
 
     /// Ergebnisreihen; eindeutig über Suchweg, Optionen und Untergrenze (ab Schemaversion 5).
@@ -453,6 +456,19 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         """
 
     /// Prüfergebnisse mit eigenen Grenzen; sie müssen in der Abdeckung liegen (ab Schemaversion 5).
+    /// Rechenzeit, Kanten und Funde je geliefertem Paket eines Suchlaufs (ab Schemaversion 10,
+    /// Experiment Paketzeiten). `ranges` vereinigt die Pakete; hier bleiben sie einzeln.
+    private static let packageTimesTable = """
+        CREATE TABLE package_times (
+            run_id CHAR(36) NOT NULL REFERENCES runs(id),
+            start_edge BIGINT NOT NULL,
+            end_edge BIGINT NOT NULL CHECK (end_edge >= start_edge),
+            seconds DOUBLE NOT NULL,
+            bricks INTEGER NOT NULL,
+            PRIMARY KEY (run_id, start_edge)
+        )
+        """
+
     /// Abgleiche mit veröffentlichten Listen je abgedecktem Bereich (ab Schemaversion 9).
     private static let externalChecksTable = """
         CREATE TABLE external_checks (
@@ -591,8 +607,24 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         }
     }
 
+    /// Rechenzeit eines gelieferten Pakets für `package_times`.
+    struct PackageTime: Equatable, Sendable {
+        let edges: ClosedRange<Edge>
+        let seconds: Double
+        let bricks: Int
+    }
+
     func record(_ batch: EulerCore.Batch, run: UUID) throws {
         try record(edges: batch.edges, bricks: batch.bricks, seconds: batch.elapsed.inSeconds, run: run)
+    }
+
+    /// Legt einen vereinigten Batch ab und dazu die Zeiten seiner Pakete.
+    /// - Parameters:
+    ///   - batch: Vereinigter Batch.
+    ///   - packages: Pakete, aus denen er besteht; zusammen genau `batch.edges`.
+    ///   - run: Laufkennung.
+    func record(_ batch: EulerCore.Batch, packages: [PackageTime], run: UUID) throws {
+        try record(edges: batch.edges, bricks: batch.bricks, seconds: batch.elapsed.inSeconds, run: run, packages: packages)
     }
 
     /// Legt einen Bereich mit seinen Funden in einer Transaktion ab, z. B. das auf eine Lücke
@@ -602,8 +634,10 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     ///   - bricks: Alle primitiven Ziegel mit `a` in `edges`.
     ///   - seconds: Rechenzeit des Bereichs.
     ///   - run: Laufkennung eines begonnenen Suchlaufs.
+    ///   - packages: Gelieferte Pakete des Bereichs für `package_times`; leer ohne Paketzeiten.
     /// - Throws: `StoreError.overlappingRange`, `unknownRun` oder `inconsistent` bei ungültigen Funden.
-    func record(edges: ClosedRange<Edge>, bricks: [Brick], seconds: Double, run: UUID) throws {
+    func record(edges: ClosedRange<Edge>, bricks: [Brick], seconds: Double, run: UUID,
+                packages: [PackageTime] = []) throws {
         try transaction {
             guard let series = try scalar("SELECT series_id FROM runs WHERE id = ? AND kind = 'search'", [.text(run.uuidString)]) else {
                 throw EulerCore.StoreError.unknownRun(run)
@@ -613,6 +647,11 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                 """, [.int(series), .int(edges.upperBound), .int(edges.lowerBound)]) ?? 0
             guard overlapping == 0 else { throw EulerCore.StoreError.overlappingRange(edges) }
             try insertJoined(edges, seconds: seconds, checksum: BrickChecksum(bricks), series: series, run: run)
+            for package in packages {
+                try execute("INSERT INTO package_times (run_id, start_edge, end_edge, seconds, bricks) VALUES (?, ?, ?, ?, ?)",
+                            [.text(run.uuidString), .int(package.edges.lowerBound), .int(package.edges.upperBound),
+                             .real(package.seconds), .int(package.bricks)])
+            }
             for brick in bricks {
                 guard let valid = Brick(a: brick.a, b: brick.b, c: brick.c), valid.isPrimitive,
                       edges.contains(brick.a) else {

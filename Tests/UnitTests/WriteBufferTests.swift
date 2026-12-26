@@ -42,7 +42,10 @@ struct WriteBufferTests {
     func joinAdjacent() throws {
         let config = try EulerCore.Configuration(from: 1, to: 300, rangeSize: 100)
         let parts = [101...150, 1...40, 151...200, 41...100, 201...210, 250...260].map { batch($0, config) }
-        #expect(StoredSearch.joinedAdjacent(parts).map(\.edges) == [1...210, 250...260])
+        let joined = StoredSearch.joinedAdjacent(parts.map(StoredSearch.Delivery.init))
+        #expect(joined.map(\.batch.edges) == [1...210, 250...260])
+        // Die Paketzeiten bleiben je Teilstück erhalten.
+        #expect(joined.map { $0.packages.map(\.edges) } == [[1...40, 41...100, 101...150, 151...200, 201...210], [250...260]])
         #expect(config.package(containing: 150) == 101...200)
         #expect(config.package(containing: 300) == 201...300 && config.package(containing: 301) == nil)
         let selected = try EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 100, selection: [5...250, 400...420])

@@ -75,16 +75,16 @@ struct StoredSearch {
         let started = clock.now
         func seconds() -> Double { (control?.elapsed(since: started) ?? started.duration(to: clock.now)).inSeconds }
         let store = store
-        let buffer = WriteBuffer<EulerCore.Batch>(
+        let buffer = WriteBuffer<Delivery>(
             policy: saving, group: Self.joinedAdjacent,
-            record: { batch in
-                try store.record(batch, run: run.id)
-                return batch.edges
+            record: { delivery in
+                try store.record(delivery.batch, packages: delivery.packages, run: run.id)
+                return delivery.batch.edges
             }, saved: saved)
         do {
             try await buffer.drive(control: control, pauseSaved: pauseSaved) {
                 try await EulerCore.forEachBatch(remaining, addOns: addOns, control: control) { batch in
-                    try buffer.add(batch)
+                    try buffer.add(Delivery(batch))
                     try await computed(batch)
                 }
                 try Task.checkCancellation()
@@ -95,15 +95,29 @@ struct StoredSearch {
         return try store.complete(run, seconds: seconds(), failure: nil)
     }
 
-    /// Ordnet Batches aufsteigend und vereinigt direkt benachbarte, unabhängig von ihren Paketen.
-    /// Weniger Schreibvorgänge; die Grenzen der Ablage hängen nicht von der Paketgröße ab.
-    static func joinedAdjacent(_ batches: [EulerCore.Batch]) -> [EulerCore.Batch] {
-        var groups: [EulerCore.Batch] = []
-        for batch in batches.sorted(by: { $0.edges.lowerBound < $1.edges.lowerBound }) {
-            if let last = groups.last, last.edges.upperBound + 1 == batch.edges.lowerBound {
-                groups[groups.count - 1] = last.joined(with: batch)
+    /// Gelieferter Batch mit den Paketzeiten der Batches, aus denen er vereinigt ist
+    /// (Experiment Paketzeiten).
+    struct Delivery: Sendable {
+        var batch: EulerCore.Batch
+        var packages: [SQLiteStore.PackageTime]
+
+        init(_ batch: EulerCore.Batch) {
+            self.batch = batch
+            packages = [.init(edges: batch.edges, seconds: batch.elapsed.inSeconds, bricks: batch.bricks.count)]
+        }
+    }
+
+    /// Ordnet Lieferungen aufsteigend und vereinigt direkt benachbarte, unabhängig von ihren Paketen.
+    /// Weniger Schreibvorgänge; die Grenzen der Ablage hängen nicht von der Paketgröße ab, die
+    /// Paketzeiten bleiben einzeln erhalten.
+    static func joinedAdjacent(_ deliveries: [Delivery]) -> [Delivery] {
+        var groups: [Delivery] = []
+        for delivery in deliveries.sorted(by: { $0.batch.edges.lowerBound < $1.batch.edges.lowerBound }) {
+            if let last = groups.last, last.batch.edges.upperBound + 1 == delivery.batch.edges.lowerBound {
+                groups[groups.count - 1].batch = last.batch.joined(with: delivery.batch)
+                groups[groups.count - 1].packages += delivery.packages
             } else {
-                groups.append(batch)
+                groups.append(delivery)
             }
         }
         return groups
