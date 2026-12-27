@@ -1,0 +1,97 @@
+# Bedienung und Ausgabe sichten [VI]
+
+Befundliste für M20, Stand 27.12.2026 (App 0.43.0). Befunde und Empfehlungen sind Vorschläge
+[CA]; [VI] entscheidet je Zeile in der letzten Spalte. Neue Funktionen sind nicht Teil von M20.
+
+**Ziel**
+
+Klar entschieden, was in GUI und CLI bleibt, wegfällt, zusammengelegt wird oder für die
+Grundvollständigkeit fehlt, und welche Ausgaben schlanker werden. Die ABC-Stufe ordnet jede
+Funktion nach Wichtigkeit für Bedienung und Anzeige und dient später als Maßstab für iPad und
+iPhone.
+
+**Umfang**
+
+- ABC: **A** unverzichtbar (immer sichtbar, auf jedem Gerät), **B** nützlich (ein Klick
+  entfernt), **C** selten oder für Experten (eingeklappt, Menü oder nur CLI/Mac).
+- Wege: Anzahl der Stellen, an denen dieselbe Handlung möglich ist. Zwei Wege (Menü und
+  kontextnah) sind auf dem Mac üblich; ab drei Wegen prüfen.
+- Grundlage: Code und Proben mit der CLI aus dem Archiv 0.43.0 gegen eine Wegwerf-Datenbank.
+  Die GUI-Befunde zur Größe stammen aus dem Code und brauchen eine Sichtprüfung [VI].
+
+## Funktionen
+
+| # | Funktion | GUI-Orte | CLI | Wege | ABC | Befund und Empfehlung [CA] | Entscheidung [VI] |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| F1 | Seitenleiste | Abschnitte „Scan“ (4 Bereiche), „Prüfung“ (3 Bereiche), „Datenbank“ (4 Ansichten) = 11 Einträge | – | – | A | Die Bereiche stehen doppelt: als Einträge in der Seitenleiste und als Kopfzeilen zum Klappen. **Zusammenlegen:** Seitenleiste nur mit Aufgaben (Scan, Prüfung, Reihen, Läufe, Ziegel, Statistik), Bereiche nur über die Kopfzeilen. Passt auch für iPad. | |
+| F2 | Datenbank öffnen, neu, schließen | Menü „Ablage“; Fuß der Seitenleiste (Name und drei Knöpfe) | `--store [Datei]` | 2 | A | Beide behalten (Mac-Standard). Fuß der Seitenleiste verkleinern: Name als Menüknopf mit Öffnen/Neu/Schließen statt drei Zeilen. | |
+| F3 | Zuletzt geöffnet, Datenbank sichern | Menü „Ablage“ | `--backup` | 1 | C | Behalten. | |
+| F4 | „In Datenbank speichern“ | Profil › Lauf (Schalter mit Dateiname) | `--store` | 1 | A | Behalten. Dateiname steht zusätzlich im Fuß der Seitenleiste: hier genügt der Schalter. | |
+| F5 | Ungesicherten Scan sichern oder verwerfen | Menü „Ablage“ (⌘S, „Ergebnisse verwerfen“); Zeile „Nicht gesichert“ im Bereich „Core“ | – | 2 | B | Behalten (Menü und kontextnah). | |
+| F6 | Scan erweitern | Menü „Lauf“; Zeile „Nicht gesichert“ | – | 2 | C | Nur ohne Datenbank sinnvoll; mit Datenbank leistet „Fortsetzen“ dasselbe. **Prüfen, ob raus.** | |
+| F7 | Start, Pause, Fortsetzen, Stop | Menü „Lauf“ (⌘R, ⌥⌘P, ⌘.); Kopfzeile „Core“ | Start mit Aufruf; Ctrl-Z/`USR1`, `fg`/`USR2`, Ctrl-C | 2 | A | Behalten. | |
+| F8 | Profil laden, speichern | Kopfzeile „Profil“; Läufe › „Als Profil sichern…“ | `--profile` | 2 | B | Behalten; beide Speicherwege haben verschiedene Quellen. | |
+| F9 | Suchweg, Optionen, kleinste Kante, Auswahl | Profil (Scan); Prüfung mit eigenem Suchweg | `--algo`, `--mode`, `--option`, `--min-edge`, `--ranges` | 1 | A | Behalten. GUI sagt „Algorithmus“ und „Ausführung“, Glossar „Ausführungsmodus“ (Z. 41) und „Ausführungsart“ (Z. 103): **Begriff vereinheitlichen.** | |
+| F10 | Worker, Paketgröße, Priorität, Zeitbudget, Abstimmung | Profil › Lauf | `--workers`, `--range-size`, `--priority`, `--time-limit`, `--tune` | 1 | B (Abstimmung, Zeitbudget), C (Worker, Paketgröße, Priorität) | Im Profil gleich gewichtet wie der Suchweg. **Umordnen:** C-Felder unter „Erweitert“ einklappen. „Automatisch abstimmen“ (GUI) und `--tune` (CLI): einen Begriff wählen. | |
+| F11 | Add-ons | Profil › „Add-ons allgemein“, „Add-ons des Suchwegs“ | `--add-ons`, je Add-on | 1 | C | Zwei eigene Abschnitte für Expertenschalter. **Einklappen** wie F10. | |
+| F12 | Reihe fortsetzen | Reihen › Kontextmenü und Knopf „Fortsetzen…“; Lücken › „Übernehmen…“ | `--continue`, `--ranges` mit Lücken | 3 | B | Drei Wege mit leicht verschiedenem Ergebnis (ganze Reihe oder nur Lücken). Behalten, aber Hilfetexte angleichen. | |
+| F13 | Lauf fortsetzen, wiederholen | Läufe › „Fortsetzen…“, „Wiederholen…“ | – (nur `--continue` je Reihe) | 1 | C | „Fortsetzen…“ eines Laufs und einer Reihe unterscheiden sich nur in den Laufeinstellungen. **Prüfen, ob „Fortsetzen…“ unter Läufe raus kann**; „Wiederholen…“ behalten. | |
+| F14 | Prüfung wählen und starten | Seitenleiste „Prüfung“; Reihen › „Prüfen…“; Reihen-Menü im Prüfkopf | `--check` | 3 | B | Mit F1 entfällt der Weg über die Seitenleistenbereiche; „Prüfen…“ und Reihen-Menü bleiben. | |
+| F15 | Reihen ansehen | Reihen: Tabelle mit 13 Spalten, Abdeckungskarte, Lücken | `--series` | 1 | A | **Überladen:** Fünf Prüfstand-Spalten zu einer („3 Stufen / abweichend“) zusammenfassen; Bereiche und Kleinste Kante ab stehen im Namen. | |
+| F16 | Lücken anzeigen, kopieren | Reihen › Lücken | `--gaps` | 1 | B | Behalten. | |
+| F17 | Gespeicherte Ziegel | Datenbank › Ziegel | – | 1 | B | Behalten; CLI zeigt Ziegel nur nach einem Lauf. Kein Bedarf (extern per SQL). | |
+| F18 | Statistik, Zählreihe N(X) | Datenbank › Statistik | `--stats` | 1 | A (Zählreihe), C (Pfad, Schemaversion, Paketrate) | Zählreihe nach oben, Pfad und Schemaversion nach unten. **Paketrate prüfen, ob raus** (gehört zu Laufzeitvergleichen, nicht zum Bestand). | |
+| F19 | Laufanzeige | Core: Zustand, Fortschritt, Restzeit, Ziegel, gesichert, offene Kanten, Kanten/s, Pakete, Balkenschalter, „Laufeinstellungen“, „Details“ | Statuszeile, Endblock | 1 | A (Zustand, Fortschritt, Restzeit, Ziegel), B (Pakete, gesichert), C (Kanten/s, offene Kanten, Balken, Details) | **Überladen** für kleine Fenster: A-Zeile oben, C hinter „Details“. Balkenschalter mit drei Zuständen ist schwer zu lesen; nur „an/aus“ mit Automatik als Standard erwägen. | |
+| F20 | Filterstatistik | Eigener Bereich, nur mit Add-on | Add-on `filterStatistics` | 1 | C | Behalten (M19). | |
+| F21 | Dimensionen | Eigener Bereich, nur Scan | – | 1 | C | Anschauung ohne Bezug zur Zählung; nach der Regel „Vorhandene Werkzeuge zuerst“ **prüfen, ob eingeklappt als Standard oder raus.** | |
+| F22 | Ziegeldetails, Diagonalen | Ziegelliste › Auswahl | – | 1 | B | Behalten. | |
+| F23 | Abgleich mit externer Liste, Testreferenz | – | `--external`, `--export` | 1 | C | Nur CLI genügt. | |
+| F24 | Fähigkeiten, Version, Vervollständigung | „Über EulerZiegelApp“ | `--capabilities`, `--version`, `--completion zsh` | 1 | C | Behalten. | |
+| F25 | Neu laden | Knopf in jeder Datenbankansicht; automatisch alle 5 s | – | 2 | C | **Knopf raus**, die Automatik genügt. | |
+| F26 | Build-Konfiguration | „Debug“/„Release“ neben dem Titel „Scan“ | `--version` | 1 | C | **Raus aus dem Titel**, ins Über-Fenster. | |
+| F27 | Hilfe | fehlt (Menü „Hilfe“ leer) | `--help` | 0 | B | Grundvollständigkeit: Steht als B im Backlog (Hilfe aus README und Glossar); hier nur vermerkt. | |
+
+## Ausgabe
+
+| # | Ausgabe | Befund [CA] | Empfehlung [CA] | Entscheidung [VI] |
+| --- | --- | --- | --- | --- |
+| O1 | CLI `--help` | 36 Zeilen, 30 davon über 80 Spalten, längste 142 | Kurze Übersicht in Gruppen, je Option eine Zeile bis 80 Spalten; Erklärungen in die Bedienungsdoku. | |
+| O2 | CLI-Fehler | Unbekannte Option `--foo` meldet „Wert für '--foo' fehlt“ und hängt die ganze Hilfe an. | „Unbekannte Option“ melden, danach nur „Hilfe: eulerziegel --help“. | |
+| O3 | CLI-Startblock | 8–10 Zeilen vor dem Lauf, Add-ons allein 3 Zeilen | Add-ons nur bei Abweichung vom Standard; Rechner und Profil in eine Zeile. | |
+| O4 | CLI-Statuszeile | Passt sich der Terminalbreite an, Balken füllt den Rest. Doc-Kommentar nennt noch „Bereiche 21/60“ statt „Pakete“. | Behalten; Kommentar korrigieren. | |
+| O5 | CLI-Endblock | „Euler-Bricks: 7“ statt Glossar „Ziegel“; „in 1 Bereichen“; „Rechenzeit der Bereiche … 0,000s“ ist bei kurzen Läufen Rauschen. | „Ziegel: 7“, Einzahl richtig, Bereichszeiten erst ab messbarer Dauer. | |
+| O6 | CLI-Ziegelliste | Debugformat `Brick(a: 240, b: 117, c: 44)`; „… 1 weitere“ spart nichts (6 statt 7 Zeilen). | Format wie `--list` („240 117 44“) oder „240 × 117 × 44“; kürzen erst ab mehr als 10 Ziegeln. | |
+| O7 | CLI `--series` | Eine Zeile je Reihe mit rund 270 Zeichen | Spalten wie F15 (Reihe, bis, abgedeckt, Lücken, Ziegel, Prüfstand), passend für 80 Spalten. | |
+| O8 | CLI `--stats`, `--gaps`, Prüfung | Schlank und lesbar | Behalten. | |
+| O9 | CLI `--capabilities` | Markdown-Tabelle bis 140 Spalten mit englischen Spaltennamen (`tripletCount`, `sidePairCapacity`) | Deutsche Spalten nach Glossar, kürzer. Texte kommen teils aus dem Core: dann C-Eintrag mit Bereich `Core`. | |
+| G1 | Mindestfenster 960 × 620 | Seitenleiste 160–300, Detailkarte mindestens 540, Laufeinstellungen 240; `ViewThatFits` stapelt sie | Sichtprüfung [VI] im Mindestfenster und groß; bei Abschneiden die Mindestbreiten senken. | |
+| G2 | Reihen-Tabelle | 13 Spalten, bei 960 Breite horizontales Rollen | Mit F15 entschärft. | |
+| G3 | Laufanzeige | Bis zu neun Zahlen gleichzeitig | Mit F19 entschärft. | |
+
+## Hinweise für iPad und iPhone
+
+Nur vermerkt, kein Umbau in M20: AppKit-Teile (`NSAlert`, `NSOpenPanel`, `NSSavePanel`,
+`NSApp`) und Menübefehle bräuchten Gegenstücke; breite Tabellen (Reihen, Läufe) und die
+Laufanzeige folgen der ABC-Stufe. Die CLI bleibt Mac.
+
+## README für GitHub (erst besprechen)
+
+Heute 556 Zeilen, davon GUI rund 160 und Ergebnisablage rund 150. Vorschlag [CA]:
+
+- README auf etwa 100 Zeilen: Zweck, englischer Absatz, Bauen, „Erste Schritte“ mit drei
+  CLI-Aufrufen und fünf Sätzen zur GUI, Wegweiser in die Doku, Lizenz.
+- Ausführliche Bedienung von CLI, GUI, Ergebnisablage und Messungen nach `docs/Bedienung.md`.
+- Ein eigenes Tutorial erst, wenn „Erste Schritte“ nicht reicht.
+- Betrifft AGENTS.md („Bedienanleitungen in `README.md`“) und den Doku-Kanon.
+
+## Vorgehen
+
+1. [VI] entscheidet je Zeile.
+2. Umsetzen in kleinen Commits je Bereich; CLI-Ausgaben bei 80 Spalten prüfen.
+3. README nach Besprechung.
+
+**Prüfung**
+
+- Jede Zeile hat eine Entscheidung [VI].
+- CLI bei 80 Spalten ohne Umbruch in Hilfe und Listen; GUI im Mindestfenster ohne
+  abgeschnittene Bereiche.
