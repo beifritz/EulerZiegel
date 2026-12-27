@@ -1,5 +1,7 @@
 # Diagramme
 
+[SVG-Übersicht](index.html) lokal im Browser öffnen und für die Einzelansicht eine Vorschau anklicken.
+
 ## Core
 
 - [Übersicht](core/Uebersicht.mmd) – öffentliche API, Vorbereitung, Bereichsausführung und Ergebnis.
