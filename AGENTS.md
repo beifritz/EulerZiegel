@@ -73,6 +73,9 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
 - **Aufräumen gehört zur Aufgabe.** Nach einer Erkenntnis oder einem Umbau den
   betroffenen Bereich hinterlassen wie man ihn vorgefunden haben möchte.
   Tote Kommentare, veraltete Namen und leere Wrapper entfernen.
+- **Vorhandene Werkzeuge zuerst.** Auswertungen, Exporte und Anschauungen zuerst mit
+  vorhandener Software außerhalb der App erproben (TablePro, Python, Numbers, GeoGebra).
+  Erst wenn sie sich dort als brauchbar erweisen, entscheidet [VI] über eine Aufnahme in den Code.
 - **Keine eigenmächtigen Umbauten.** Strukturänderungen (neue Protokolle, Dateien
   verschieben, Typen umbenennen) nur nach Abstimmung mit [VI].
 

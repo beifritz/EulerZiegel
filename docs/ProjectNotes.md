@@ -16,37 +16,8 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../README.md#quellstruktur)
 
 ## Meilensteine
 
-### M19 „Suchraum verstehen“ (App 0.43.0, Core 0.22.0)
-
-**Ziel:** Für einen kleinen Bereich sehen und nachrechnen, welche Kantenkombinationen ein
-Suchweg prüft, überspringt oder findet; die Suchraumanalyse sagt die Filterdichten voraus
-und wird an der Filterstatistik bestätigt.
-
-1. **GUI:** Suchraumbild mit Zuckerwürfeln im Bereich „Filterstatistik“ (`FilterStatisticsPane`)
-   für Suchwege mit `Path.classifiesCombinations` (zunächst Brute Force direkt); die Schicksale
-   berechnet `EulerCore.CombinationFates` ohne Lauf. Ein Filter eliminiert Zuckerwürfel, mal
-   einzeln, mal ganze Säulen oder Streifen. In dieser Reihenfolge:
-   1. Millimeterpapier abspielen wie Tetris: Das stehende Bild (`SearchSpaceMapView`) füllt sich
-      in a-Reihenfolge, gescheiterte Paare verschwinden als ganze Säule; Tempo und Neustart
-      bedienbar.
-   2. Schicht für ein gewähltes a wie Minesweeper: Felder (b, c), bei a = 240 sind es 28.441;
-      Klick auf eine Spalte des Millimeterpapiers öffnet sie. Zeigt, warum die Ablage nur
-      a-Scheiben kennt.
-   3. Bei Bedarf: Schacht in 3D wie Blockout, Schichten je a, nur klein (bis etwa a = 40,
-      C(40, 3) = 9.880 Zuckerwürfel) als Anschauung des ganzen Suchraums. Verwandt:
-      [Entwurf „Dimensionen“](Entwuerfe/Dimensionen.md).
-2. **Mathematik:** [Suchraumanalyse](Experimente/Suchraumanalyse/README.md) um Filterdichten
-   erweitern: Parität, Residuen, `lowerBound`, `minEdge` einzeln, kombiniert und in ihrer
-   Reihenfolge, dazu Euklid direkt und der Anteil je Kante bei Gauß SidePairs; Abgleich mit
-   `--stats`. Verwandt: [Unterkante Brute Force](Experimente/UnterkanteBruteForce/README.md).
-3. **CLI:** `--stats` wahlweise als CSV oder JSON, damit Zählkurven und Vermutungen außerhalb
-   der App (Numbers, Python) prüfbar sind; dabei bereichsweise Ausgabe größerer Ergebnismengen
-   neben `--export` klären (GUI und CLI halten sämtliche Ziegel im Speicher, keine künstliche
-   Obergrenze).
-
-**Prüfung:** Für einen kleinen Bereich (z. B. bis 100) stimmen die Farbanteile des
-Suchraumbilds mit der Filterstatistik und das Modell mit den gemessenen Zählern überein;
-CSV/JSON lässt sich in Python einlesen.
+Derzeit keiner; [VI] wählt den nächsten Meilenstein nah am [Zielbild](#zielbild-vi)
+(Zählung N(X) oder Formen der Ziegel).
 
 ## Backlog
 
@@ -60,6 +31,10 @@ Derzeit leer; [VI] entscheidet beim nächsten Meilenstein über den Ideen-Eingan
 
 ### B – sinnvoll, später oder als Ergänzung
 
+- **Storage:** Zählreihe N(X) außerhalb der App auswerten: SQL-Abfrage auf `bricks` in TablePro
+  oder Python, Export als CSV. Die vollständige Grenze (`SQLiteStore.countSeries`) muss die
+  Abfrage aus `ranges` nachbilden. Eine View im Schema oder `--stats` als CSV/JSON erst, wenn
+  sich die Auswertung extern bewährt hat [VI].
 - **GUI:** Für eine Klassifikation der Raumdiagonale eine exakte Prüfung ergänzen.
   Die angezeigte Näherung genügt dafür nicht.
 - **GUI:** Hilfe im Menü aus README und Glossar speisen; Übersetzung über den String Catalog. [VI]
@@ -115,6 +90,9 @@ Bewusst ruhend, bis [VI] sie freigibt.
 - **GUI:** „Dimensionen“ ausbauen ([Entwurf](Entwuerfe/Dimensionen.md)): Maßstabswahl
   (nm bis m), Symbole in der Größenleiter, größerer Vergleichssatz, 3D-Ansicht.
   Andockstelle: `DimensionFormat.metersPerUnit` und `VolumeReference` in `Scan/Dimensions.swift`.
+- **GUI:** Suchraumbild ausbauen (Abspielen in a-Reihenfolge, Schicht (b, c) je a), am
+  27.12.2026 mangels Nutzen fürs Zielbild verworfen [VI]. Andockstelle: `SearchSpaceMapView` und
+  `SearchSpaceMap.column(a:b:)`; der 3D-Schacht nur extern (GeoGebra).
 
 ## Ideen-Eingang
 
