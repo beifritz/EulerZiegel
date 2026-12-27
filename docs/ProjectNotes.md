@@ -22,17 +22,10 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../README.md#quellstruktur)
 Suchweg prüft, überspringt oder findet; die Suchraumanalyse sagt die Filterdichten voraus
 und wird an der Filterstatistik bestätigt.
 
-1. **Core/Tests:** Laufzeitwächter steht (Changelog); Schema `EulerZiegelPerformance`
-   gegen die XCTest-Baselines vor und nach Schritt 2 laufen lassen.
-2. **Core:** Beobachtendes Add-on „Spur“ unter `Sources/Core/AddOns/`: meldet je `FilterEvent`
-   die Koordinaten (a, b, c), nur für kleine Bereiche mit 1 Worker; `NoHooks` bleibt unverändert,
-   Laufzeit mit Schritt 1 prüfen. Die gewichtete Filterstatistik mit Speicherbalken steht
-   (Changelog); die Spur liefert dieselben Schicksale je Kantenkombination für das Suchraumbild.
-   Optional mitnehmen: sichtbare Core-Texte lokalisierbar machen
-   (`Algorithm.title`, `Mode.title`, `summary`, `FilterGroup.label`, Phasennamen,
-   `StoreError`-Texte; Lookup mit `bundle: #bundle` und eigenem Katalog im Framework).
-3. **GUI:** Suchraumbild mit Zuckerwürfeln im Bereich „Filterstatistik“ (`FilterStatisticsPane`) für einen Suchweg mit 1 Worker; ein Filter
-   eliminiert Zuckerwürfel, mal einzeln, mal ganze Säulen oder Streifen. In dieser Reihenfolge:
+1. **GUI:** Suchraumbild mit Zuckerwürfeln im Bereich „Filterstatistik“ (`FilterStatisticsPane`)
+   für Suchwege mit `Path.classifiesCombinations` (zunächst Brute Force direkt); die Schicksale
+   berechnet `EulerCore.CombinationFates` ohne Lauf. Ein Filter eliminiert Zuckerwürfel, mal
+   einzeln, mal ganze Säulen oder Streifen. In dieser Reihenfolge:
    1. Millimeterpapier (a, b) bis etwa 250 (rund 28.700 Felder) wie Tetris: Jedes Feld ist eine
       Säule aller c; scheitert die Quadratprüfung des Paars, verschwindet die Säule auf einmal.
       Färbung nach Schicksal (`minEdge`, Unterkante, Parität, Residuen, Quadratprüfung, Fund);
@@ -43,19 +36,18 @@ und wird an der Filterstatistik bestätigt.
    3. Bei Bedarf: Schacht in 3D wie Blockout, Schichten je a, nur klein (bis etwa a = 40,
       C(40, 3) = 9.880 Zuckerwürfel) als Anschauung des ganzen Suchraums. Verwandt:
       [Entwurf „Dimensionen“](Entwuerfe/Dimensionen.md).
-4. **Mathematik:** [Suchraumanalyse](Experimente/Suchraumanalyse/README.md) um Filterdichten
+2. **Mathematik:** [Suchraumanalyse](Experimente/Suchraumanalyse/README.md) um Filterdichten
    erweitern: Parität, Residuen, `lowerBound`, `minEdge` einzeln, kombiniert und in ihrer
    Reihenfolge, dazu Euklid direkt und der Anteil je Kante bei Gauß SidePairs; Abgleich mit
    `--stats`. Verwandt: [Unterkante Brute Force](Experimente/UnterkanteBruteForce/README.md).
-5. **CLI:** `--stats` wahlweise als CSV oder JSON, damit Zählkurven und Vermutungen außerhalb
+3. **CLI:** `--stats` wahlweise als CSV oder JSON, damit Zählkurven und Vermutungen außerhalb
    der App (Numbers, Python) prüfbar sind; dabei bereichsweise Ausgabe größerer Ergebnismengen
    neben `--export` klären (GUI und CLI halten sämtliche Ziegel im Speicher, keine künstliche
    Obergrenze).
 
-**Prüfung:** Laufzeitwächter vor und nach Schritt 2 grün; für einen kleinen Bereich (z. B. bis
-100) stimmen die Farbanteile des Suchraumbilds mit der Filterstatistik und das Modell mit den
-gemessenen Zählern überein; CSV/JSON lässt sich in Python einlesen. Glossar: „Suchraumbild“
-und „Spur“ [CA] vorschlagen, „Spur“ gegen „Laufdaten“ abgrenzen.
+**Prüfung:** Für einen kleinen Bereich (z. B. bis 100) stimmen die Farbanteile des
+Suchraumbilds mit der Filterstatistik und das Modell mit den gemessenen Zählern überein;
+CSV/JSON lässt sich in Python einlesen. Glossar: „Suchraumbild“ [CA] vorschlagen.
 
 ## Backlog
 
@@ -87,8 +79,8 @@ Derzeit leer; [VI] entscheidet beim nächsten Meilenstein über den Ideen-Eingan
 
 Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
 
-- **Core:** Sichtbare Core-Texte lokalisierbar machen; optional in M19 Schritt 2, sonst mit der
-  nächsten fachlichen Core-Änderung. [CA]
+- **Core:** Sichtbare Core-Texte lokalisierbar machen, mit einer späteren fachlichen
+  Core-Änderung. [CA]
 - **Core:** Die [Prioritätsanhebung bei `worker.value`](Experimente/LangeLaeufe/README.md)
   mit einer lesbaren Instruments-Spur gegenprüfen. Die M5-Aufnahme lieferte
   keine Task-Zustände; der Log-Zugriff fehlte damals und ist inzwischen eingerichtet. [CA]
@@ -135,6 +127,11 @@ oder verwerfen.
 
 ## Zurückgestellt
 
+- Add-on „Spur“ (beobachtete Schicksale je Kantenkombination mit Koordinaten) am 27.12.2026
+  zugunsten von `EulerCore.CombinationFates` zurückgestellt [VI]: Bei Brute Force direkt folgt
+  das Schicksal aus den Filterregeln. Erst nötig für Suchwege, deren Ablauf sich nicht
+  ausrechnen lässt (SidePairs, Euklid, Gauß). Später andocken: eigener Hook-Typ wie
+  `AddOns.FilterCountingHooks` neben den `countCombinations`-Aufrufen der Suchwege.
 - Kalibrierung, Zielzeit je Paket, Paketgrößen-Vorschlag und Pakete gleicher Arbeit
   am 23.12.2026 verworfen [VI]: dem Suchlauf egal, nur für die Anzeige. Später andocken:
   `PackageTuning.limit(for:)` (Grenze je Suchweg), `EulerCore.Progress.PackageTimes`

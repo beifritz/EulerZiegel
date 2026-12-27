@@ -32,6 +32,7 @@ und Speicherung liegen außerhalb.
 | Ergebnis | `EulerCore.batches`: je Bereich primitive `Brick` (a > b > c), optional Tripelzahl und Filterzähler als Rohzahlen, Suchvertrag |
 | Laufzeit | `EulerCore.Progress.Snapshot`: Anteile, Bereichszahlen, Dauern |
 | Beschreibung | `EulerCore.Path.all`: Kennung, Optionsachsen, Add-ons, Fähigkeiten, Kurzbeschreibung, Phasennamen, Filterzählergruppen und Referenzoptionen (`isReference(options:)`) |
+| Suchraum | `EulerCore.CombinationFates`: Schicksal je Kantenkombination ohne Lauf, für Suchwege mit `Path.classifiesCombinations` |
 | Prüfung | `EulerCore.Error`, `EulerCore.maximumEdge`, `version`, `gitRevision` |
 | Reihen | `EulerCore.Contract` mit `series`, `EulerCore.Coverage`, `remaining(after:)`, `EulerCore.Check` |
 
@@ -53,6 +54,17 @@ Paketgrößen, Indizes, Umrechnungen und Überlaufgrenzen erneut geprüft werden
 `EulerCore.maximumEdge` stellt dieselbe Grenze öffentlich bereit. Die Konfiguration
 validiert Eingaben einmal. Interne Aufrufer gewährleisten ihre Voraussetzungen;
 `assert` prüft ausgewählte Voraussetzungen nur in Debug-Builds.
+
+## Schicksal je Kantenkombination
+
+`EulerCore.CombinationFates(configuration:)` wählt die Filterregeln des Suchwegs einmal und
+liefert mit `fate(a:b:c:)` für a > b > c ≥ Untergrenze den ersten verwerfenden Schritt
+(`lowerBound`, `parity`, `residue`, `square`) oder den Fund (`brick`, `nonPrimitive`). Es
+läuft keine Suche; Grundlage ist das Suchraumbild. Die Prüfreihenfolge folgt der Suche: erst
+das Paar (a, b), dann c mit (a, c) und (b, c). Suchwege bieten das über die Fähigkeit
+`ClassifiesCombinations` an, zurzeit nur Brute Force direkt; für andere ist der Initializer
+nil. Ein Test zählt alle Kantenkombinationen bis 250 und vergleicht sie je Schicksal mit der
+gewichteten Filterstatistik eines Laufs sowie die Funde mit den gefundenen Ziegeln.
 
 ## Asynchrone Schnittstelle
 
