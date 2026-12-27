@@ -28,7 +28,7 @@ extension EulerCore {
     public struct CombinationFates: Sendable {
         /// Untergrenze aller Kanten des Suchauftrags.
         public let minimum: Edge
-        private let classify: @Sendable (Edge, Edge, Edge) -> CombinationFate
+        private let classifier: CombinationClassifier
 
         /// Wählt die Regeln des Suchwegs einmal für den Suchauftrag.
         /// - Parameter configuration: Geprüfte Suchkonfiguration; Untergrenze und Optionen gelten.
@@ -36,9 +36,22 @@ extension EulerCore {
         public init?(configuration: EulerCore.Configuration) {
             guard let path = SearchPaths.type(algorithm: configuration.algorithm, mode: configuration.mode)
                     as? any ClassifiesCombinations.Type,
-                  let classify = try? path.classifier(configuration) else { return nil }
+                  let classifier = try? path.classifier(configuration) else { return nil }
             self.minimum = configuration.edges.lowerBound
-            self.classify = classify
+            self.classifier = classifier
+        }
+
+        /// Schicksal der ganzen Säule (a, b, alle c), wenn schon das Paar scheitert.
+        /// - Parameters:
+        ///   - a: Größte Kante, höchstens `EulerCore.maximumEdge`.
+        ///   - b: Mittlere Kante, größer als `minimum`.
+        /// - Returns: Unterkante, Parität, Residuen oder Quadratprüfung des Paars; nil bei ganzzahligem
+        ///   Paar, dann entscheiden die c einzeln (`fate(a:b:c:)`).
+        /// - Precondition: a > b > `minimum`.
+        public func pairFate(a: Edge, b: Edge) -> CombinationFate? {
+            precondition(a > b && b > minimum && a <= EulerCore.maximumEdge,
+                         "Paar außerhalb von a > b > Untergrenze")
+            return classifier.pair(a, b)
         }
 
         /// Schicksal einer Kantenkombination.
@@ -51,7 +64,16 @@ extension EulerCore {
         public func fate(a: Edge, b: Edge, c: Edge) -> CombinationFate {
             precondition(a > b && b > c && c >= minimum && a <= EulerCore.maximumEdge,
                          "Kantenkombination außerhalb von a > b > c ≥ Untergrenze")
-            return classify(a, b, c)
+            return classifier.pair(a, b) ?? classifier.edge(a, b, c)
         }
     }
+}
+
+/// Schicksalsberechnung eines Suchwegs in zwei Stufen wie die Suche: erst das Paar (a, b), dann
+/// die dritte Kante c eines ganzzahligen Paars.
+struct CombinationClassifier: Sendable {
+    /// Schicksal eines scheiternden Paars; nil bei ganzzahligem Paar.
+    let pair: @Sendable (Edge, Edge) -> EulerCore.CombinationFate?
+    /// Schicksal von c bei ganzzahligem Paar (a, b).
+    let edge: @Sendable (Edge, Edge, Edge) -> EulerCore.CombinationFate
 }

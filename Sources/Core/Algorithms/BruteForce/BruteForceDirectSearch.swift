@@ -172,8 +172,7 @@ extension BruteForce {
             try makeFilterCountingWorker(configuration, addOns: addOns)
         }
 
-        static func classifier(_ configuration: EulerCore.Configuration) throws
-            -> @Sendable (Edge, Edge, Edge) -> EulerCore.CombinationFate {
+        static func classifier(_ configuration: EulerCore.Configuration) throws -> CombinationClassifier {
             try BruteForce.Options.withFilter(configuration.options, Classify(minimum: configuration.edges.lowerBound))
         }
 
@@ -181,36 +180,46 @@ extension BruteForce {
         private struct Classify: BruteForce.FilterWork {
             let minimum: Edge
 
-            func run<F: BruteForce.Filter>(_ filter: F.Type) -> @Sendable (Edge, Edge, Edge) -> EulerCore.CombinationFate {
+            func run<F: BruteForce.Filter>(_ filter: F.Type) -> CombinationClassifier {
                 let minimum = minimum
-                return { a, b, c in DirectSearch.fate(a: a, b: b, c: c, minimum: minimum, filter: F.self) }
+                return CombinationClassifier(
+                    pair: { a, b in DirectSearch.pairFate(a: a, b: b, minimum: minimum, filter: F.self) },
+                    edge: { a, b, c in DirectSearch.edgeFate(a: a, b: b, c: c, minimum: minimum, filter: F.self) })
             }
         }
 
-        /// Schicksal einer Kantenkombination in der Prüfreihenfolge von `scan` und `scanPartners`:
-        /// erst das Paar (a, b) mit Unterkante, Parität und Flächendiagonale, dann c ebenso mit (a, c)
-        /// und (b, c).
+        /// Schicksal eines Paars (a, b) in der Prüfreihenfolge von `scan`: Unterkante, Parität,
+        /// Flächendiagonale.
         /// - Parameters:
         ///   - a: Größte Kante.
         ///   - b: Mittlere Kante.
+        ///   - minimum: Untergrenze aller Kanten.
+        ///   - filter: Filtertyp der Suche.
+        /// - Returns: Verwerfender Schritt oder nil bei ganzzahligem Paar.
+        static func pairFate<F: BruteForce.Filter>(a: Edge, b: Edge, minimum: Edge, filter: F.Type)
+            -> EulerCore.CombinationFate? {
+            guard b >= F.Bound.start(of: a, minimum: minimum) else { return .lowerBound }
+            guard F.Parity.allows(a, b) else { return .parity }
+            return faceDiagonalFate(Side(a).square, Side(b).square, filter: F.self)
+        }
+
+        /// Schicksal der dritten Kante eines ganzzahligen Paars in der Prüfreihenfolge von
+        /// `scanPartners`: Unterkante, Parität, dann (a, c) und (b, c).
+        /// - Parameters:
+        ///   - a: Größte Kante.
+        ///   - b: Mittlere Kante; (a, b) ist ganzzahlig.
         ///   - c: Kleinste Kante, mindestens `minimum`.
         ///   - minimum: Untergrenze aller Kanten.
         ///   - filter: Filtertyp der Suche.
         /// - Returns: Erster verwerfender Schritt oder der Fund.
-        static func fate<F: BruteForce.Filter>(a: Edge, b: Edge, c: Edge, minimum: Edge, filter: F.Type)
+        static func edgeFate<F: BruteForce.Filter>(a: Edge, b: Edge, c: Edge, minimum: Edge, filter: F.Type)
             -> EulerCore.CombinationFate {
-            let start = F.Bound.start(of: a, minimum: minimum)
-            guard b >= start else { return .lowerBound }
-            guard F.Parity.allows(a, b) else { return .parity }
-            let aSquare = Side(a).square
-            let bSquare = Side(b).square
-            if let rejected = faceDiagonalFate(aSquare, bSquare, filter: F.self) { return rejected }
-            guard c >= start else { return .lowerBound }
+            guard c >= F.Bound.start(of: a, minimum: minimum) else { return .lowerBound }
             // Wie `requiresEvenC`: Bei ungeradem a oder b überspringt die Suche alle ungeraden c.
             if F.Parity.skipsOddPairs && (a.isOdd || b.isOdd) && c.isOdd { return .parity }
             let cSquare = Side(c).square
-            if let rejected = faceDiagonalFate(aSquare, cSquare, filter: F.self) { return rejected }
-            if let rejected = faceDiagonalFate(bSquare, cSquare, filter: F.self) { return rejected }
+            if let rejected = faceDiagonalFate(Side(a).square, cSquare, filter: F.self) { return rejected }
+            if let rejected = faceDiagonalFate(Side(b).square, cSquare, filter: F.self) { return rejected }
             return gcd(gcd(a, b), c) == 1 ? .brick : .nonPrimitive
         }
 

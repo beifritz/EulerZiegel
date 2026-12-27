@@ -46,6 +46,30 @@ struct CombinationFateTests {
         #expect(!found.isEmpty)
     }
 
+    @Test("Ein scheiterndes Paar gibt allen c sein Schicksal, Ziegel liegen nur in ganzzahligen Paaren",
+          arguments: bruteForceOptions)
+    func pairFate(options: EulerCore.Options) throws {
+        let minEdge: Edge = 5
+        let configuration = try EulerCore.Configuration(from: minEdge, to: 120, algorithm: .bruteForce, mode: .direct, options: options)
+        let fates = try #require(EulerCore.CombinationFates(configuration: configuration))
+        var integerPairs = 0
+        for a in (minEdge + 2)...120 {
+            for b in (minEdge + 1)..<a {
+                let pair = fates.pairFate(a: a, b: b)
+                if pair == nil { integerPairs += 1 }
+                for c in minEdge..<b {
+                    let fate = fates.fate(a: a, b: b, c: c)
+                    if let pair {
+                        #expect(fate == pair, "\(options) (\(a), \(b), \(c))")
+                    }
+                }
+            }
+        }
+        #expect(integerPairs > 0)
+        let wide = try EulerCore.Configuration(from: 1, to: 240, algorithm: .bruteForce, mode: .direct, options: options)
+        #expect(try #require(EulerCore.CombinationFates(configuration: wide)).pairFate(a: 240, b: 117) == nil)
+    }
+
     @Test("Der erste Ziegel (240, 117, 44) ist ein Fund", arguments: bruteForceOptions)
     func firstBrick(options: EulerCore.Options) throws {
         let configuration = try EulerCore.Configuration(from: 1, to: 240, algorithm: .bruteForce, mode: .direct, options: options)

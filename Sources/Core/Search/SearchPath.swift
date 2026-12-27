@@ -72,10 +72,9 @@ protocol CountsFilterSteps: SearchPath {
 protocol ClassifiesCombinations: SearchPath {
     /// Wählt die Regeln einmal je Suchauftrag.
     /// - Parameter configuration: Geprüfte Suchkonfiguration mit vollständigen Optionen.
-    /// - Returns: Schicksal zu (a, b, c) mit a > b > c ≥ Untergrenze.
+    /// - Returns: Schicksal des Paars (a, b) und der dritten Kante c ≥ Untergrenze.
     /// - Throws: Nur, wenn die Auswahl der Regeln wirft; die Berechnung selbst wirft nicht.
-    static func classifier(_ configuration: EulerCore.Configuration) throws
-        -> @Sendable (Edge, Edge, Edge) -> EulerCore.CombinationFate
+    static func classifier(_ configuration: EulerCore.Configuration) throws -> CombinationClassifier
 }
 /// Fähigkeit: sucht selbst nur primitive Ziegel (Schnellpfad); sonst sucht der Weg alle
 /// Ziegel und `SearchDispatcher` filtert die primitiven je Bereich.
