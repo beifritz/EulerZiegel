@@ -26,10 +26,9 @@ und wird an der Filterstatistik bestätigt.
    für Suchwege mit `Path.classifiesCombinations` (zunächst Brute Force direkt); die Schicksale
    berechnet `EulerCore.CombinationFates` ohne Lauf. Ein Filter eliminiert Zuckerwürfel, mal
    einzeln, mal ganze Säulen oder Streifen. In dieser Reihenfolge:
-   1. Millimeterpapier (a, b) bis etwa 250 (rund 28.700 Felder) wie Tetris: Jedes Feld ist eine
-      Säule aller c; scheitert die Quadratprüfung des Paars, verschwindet die Säule auf einmal.
-      Färbung nach Schicksal (`minEdge`, Unterkante, Parität, Residuen, Quadratprüfung, Fund);
-      der erste Fund (240, 117, 44) ist sichtbar.
+   1. Millimeterpapier abspielen wie Tetris: Das stehende Bild (`SearchSpaceMapView`) füllt sich
+      in a-Reihenfolge, gescheiterte Paare verschwinden als ganze Säule; Tempo und Neustart
+      bedienbar.
    2. Schicht für ein gewähltes a wie Minesweeper: Felder (b, c), bei a = 240 sind es 28.441;
       Klick auf eine Spalte des Millimeterpapiers öffnet sie. Zeigt, warum die Ablage nur
       a-Scheiben kennt.
@@ -47,7 +46,7 @@ und wird an der Filterstatistik bestätigt.
 
 **Prüfung:** Für einen kleinen Bereich (z. B. bis 100) stimmen die Farbanteile des
 Suchraumbilds mit der Filterstatistik und das Modell mit den gemessenen Zählern überein;
-CSV/JSON lässt sich in Python einlesen. Glossar: „Suchraumbild“ [CA] vorschlagen.
+CSV/JSON lässt sich in Python einlesen.
 
 ## Backlog
 
