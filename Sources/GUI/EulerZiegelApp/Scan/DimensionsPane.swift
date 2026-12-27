@@ -17,7 +17,7 @@ struct DimensionsScanPane: View {
 
 /// Inhalt von „Dimensionen“: Größe eines Fundes und aller Funde des Scans bei 1 mm je Kanteneinheit.
 ///
-/// Zeigt den Ist-Stand, den `ScanViewModel` alle 0,5 s übernimmt. Der Einzelziegel folgt der Auswahl in der Tabelle,
+/// Zeigt den Ist-Stand, den `ScanViewModel` im Takt `DisplayCadence.activity` übernimmt. Der Einzelziegel folgt der Auswahl in der Tabelle,
 /// sonst dem bisher größten Fund. Die Größenleiter ist immer sichtbar und zeigt schon vor dem
 /// Scan die Reichweite des Bereichs im Profil.
 struct DimensionsPane: View {
@@ -186,8 +186,8 @@ private struct SizeLadder: View {
                 }
             }
         }
-        // Ein neuer Scan setzt den Zeiger ohne Bewegung zurück. Kürzer als der kleinste
-        // Takt (0,5 s), damit die Bewegung nie nachläuft.
+        // Ein neuer Scan setzt den Zeiger ohne Bewegung zurück. Kürzer als der Takt
+        // `DisplayCadence.activity` (0,5 s), damit die Bewegung nie nachläuft.
         .animation(summary.count > 0 ? .easeOut(duration: 0.4) : nil, value: summary.pointer)
         .accessibilityElement()
         .accessibilityLabel("Größenleiter")

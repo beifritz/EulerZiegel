@@ -61,12 +61,12 @@ final class ScanInbox: Sendable {
         var edges = 0
         var batches = 0
         var held: [EulerCore.Batch] = []
-        /// Würfel der Bereiche mit Filterstatistik (`FilterStatisticsText.cubes`).
-        var cubes = 0.0
+        /// Kantenkombinationen der Bereiche mit Filterstatistik (`FilterStatisticsText.combinations`).
+        var combinations = 0.0
     }
 
     private let contents = Mutex(Contents())
-    /// Globale Untergrenze aller Kanten des Laufs, Bezug der Würfelzahl.
+    /// Globale Untergrenze aller Kanten des Laufs, Bezug der Kombinationszahl.
     private let minimumEdge: Edge
 
     init(minimumEdge: Edge = 1) {
@@ -79,7 +79,7 @@ final class ScanInbox: Sendable {
             contents.bricks += bricks
             if let statistics {
                 contents.statistics = (contents.statistics ?? .init()) + statistics
-                contents.cubes += FilterStatisticsText.cubes(in: range, minimum: minimumEdge)
+                contents.combinations += FilterStatisticsText.combinations(in: range, minimum: minimumEdge)
             }
             if let triplets { contents.triplets = (contents.triplets ?? 0) + triplets }
             contents.edges += range.count
@@ -168,11 +168,19 @@ final class ScanViewModel {
     /// Alle empfangenen Ziegel einschließlich noch nicht in die Tabelle übernommener Ergebnisse.
     var receivedBrickCount: Int { allRows.count + pendingRows.count }
     var selectedBrick: Brick?
-    /// Angezeigter Stand von „Dimensionen“; übernimmt die Sammlung alle 0,5 s.
+    /// Angezeigter Stand von „Dimensionen“; übernimmt die Sammlung im Takt `DisplayCadence.activity`.
     private(set) var dimensions = DimensionSummary()
     /// Je übernommenem Paket einmal fortgeschrieben, ohne die Ansicht zu erneuern. Sonst zeichnete
     /// jedes Paket Ansicht und Diagramm neu, und die Lieferungen stauten sich auf dem MainActor.
     @ObservationIgnored private var collectedDimensions = DimensionSummary()
+    /// Filterstatistik und Kombinationszahl wie `collectedDimensions`: je Übernahme fortgeschrieben,
+    /// im Takt der Laufanzeige veröffentlicht.
+    @ObservationIgnored private var collectedStatistics: EulerCore.FilterStatistics?
+    @ObservationIgnored private var collectedCombinations: Double?
+    /// Sicherungsstand wie `collectedStatistics`: je Übernahme und Sicherung fortgeschrieben, im Takt
+    /// der Laufanzeige als `saveStatus` veröffentlicht. Sonst pendelte „offene Kanten“ alle 0,1 s
+    /// zwischen 0 und N; nach dem Lauf erscheint jede Sicherung sofort.
+    @ObservationIgnored private var collectedSaveStatus: SaveStatus?
     /// Eingang des laufenden Scans; `drainInbox` übernimmt ihn in die Anzeige.
     @ObservationIgnored private var inbox = ScanInbox()
     /// Anzahl aller Bereiche dieses Laufs für den Fortschritt.
@@ -187,8 +195,8 @@ final class ScanViewModel {
         pendingRows.append(contentsOf: contents.bricks.map { BrickRow(brick: $0) })
         collectedDimensions.add(contents.bricks)
         if let statistics = contents.statistics {
-            filterStatistics = (filterStatistics ?? EulerCore.FilterStatistics()) + statistics
-            searchedCubes = (searchedCubes ?? 0) + contents.cubes
+            collectedStatistics = (collectedStatistics ?? EulerCore.FilterStatistics()) + statistics
+            collectedCombinations = (collectedCombinations ?? 0) + contents.combinations
         }
         if let triplets = contents.triplets {
             tripletCount = (tripletCount ?? 0) + triplets
@@ -199,13 +207,16 @@ final class ScanViewModel {
             flushPendingRowsInBackground()
         }
         completedEdges += contents.edges
-        saveStatus?.computed(contents.edges)
+        collectedSaveStatus?.computed(contents.edges)
         if totalEdges > 0 { progress = Double(completedEdges) / Double(totalEdges) }
     }
 
-    /// Übernimmt den Ist-Stand der Sammlung in die Anzeige, aber nur bei einer Änderung.
-    private func publishDimensions() {
+    /// Übernimmt Sammlung, Filterstatistik und Sicherungsstand in die Anzeige, aber nur bei einer Änderung.
+    private func publishCollected() {
+        if collectedSaveStatus != saveStatus { saveStatus = collectedSaveStatus }
         if collectedDimensions != dimensions { dimensions = collectedDimensions }
+        if collectedStatistics != filterStatistics { filterStatistics = collectedStatistics }
+        if collectedCombinations != searchedCombinations { searchedCombinations = collectedCombinations }
     }
 
     /// Übernimmt das Gesamtergebnis sortiert in die Tabelle und bereinigt die Auswahl.
@@ -263,7 +274,10 @@ final class ScanViewModel {
         rows.sort(using: sortOrder + tieBreakers)
     }
     private(set) var isScanning = false {
-        didSet { activity.hold(isScanning) }
+        didSet {
+            activity.hold(isScanning)
+            if !isScanning, collectedSaveStatus != saveStatus { saveStatus = collectedSaveStatus }
+        }
     }
     @ObservationIgnored private let activity = RunActivity()
     /// Sicherungsstand des laufenden oder letzten Scans mit Ablage; nil ohne Ablage.
@@ -274,8 +288,8 @@ final class ScanViewModel {
     private(set) var progress: Double?
     /// Aufsummierte Filterstatistik des laufenden oder letzten Suchlaufs.
     private(set) var filterStatistics: EulerCore.FilterStatistics?
-    /// Würfel der Bereiche, aus denen `filterStatistics` stammt; Bezug für deren Anteile.
-    private(set) var searchedCubes: Double?
+    /// Kantenkombinationen der Bereiche, aus denen `filterStatistics` stammt; Bezug für deren Anteile.
+    private(set) var searchedCombinations: Double?
     /// Aufsummierte Tripelzahl; nil, solange kein Bereich eine Zählung liefert.
     private(set) var tripletCount: Int?
     var activePackageCount: Int {
@@ -596,7 +610,8 @@ final class ScanViewModel {
         heldComplete = false
         storage?.isSaving = true
         isStoredScan = database != nil
-        saveStatus = database == nil ? nil : SaveStatus()
+        collectedSaveStatus = database == nil ? nil : SaveStatus()
+        saveStatus = collectedSaveStatus
         isScanning = true
         rowsUpdateRevision += 1
         rowsUpdateTask?.cancel()
@@ -615,8 +630,10 @@ final class ScanViewModel {
             selectedBrick = nil
             dimensions = DimensionSummary()
             collectedDimensions = DimensionSummary()
+            collectedStatistics = nil
+            collectedCombinations = nil
             filterStatistics = nil
-            searchedCubes = nil
+            searchedCombinations = nil
             tripletCount = nil
             resultDescription = ""
         }
@@ -644,25 +661,25 @@ final class ScanViewModel {
         startedAt = clock.now
         timer?.invalidate()
         var lastSnapshot = clock.now - .seconds(1)
-        var lastDimensions = clock.now
-        timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+        var lastCollected = clock.now
+        timer = Timer.scheduledTimer(withTimeInterval: DisplayCadence.intake.inSeconds, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, let start = self.startedAt else { return }
-                // Die Laufzeit folgt dem 0,1-s-Takt, Aktivitätsanzeige und „Dimensionen“ alle
-                // 0,5 s, damit Paketbalken, Zähler und Diagramm bei kleinen Paketen ruhig bleiben.
-                if lastSnapshot.duration(to: clock.now) >= .milliseconds(500),
+                // Laufzeit und Übernahme folgen dem Timer, Aktivitätsanzeige, „Dimensionen“ und
+                // Filterstatistik dem ruhigeren Takt der Laufanzeige (`DisplayCadence`).
+                if lastSnapshot.duration(to: clock.now) >= DisplayCadence.activity,
                    let snapshot = self.searchProgress?.snapshotIfAvailable() {
                     self.phaseProgress = snapshot
                     lastSnapshot = clock.now
                 }
-                if lastDimensions.duration(to: clock.now) >= .milliseconds(500) {
-                    self.publishDimensions()
-                    lastDimensions = clock.now
+                if lastCollected.duration(to: clock.now) >= DisplayCadence.activity {
+                    self.publishCollected()
+                    lastCollected = clock.now
                 }
                 self.elapsed = control.elapsed(since: start)
                 self.drainInbox()
                 if let lastUpdate = self.lastRowsUpdate,
-                   lastUpdate.duration(to: clock.now) >= .milliseconds(300) {
+                   lastUpdate.duration(to: clock.now) >= DisplayCadence.table {
                     self.flushPendingRowsInBackground()
                 }
             }
@@ -706,7 +723,8 @@ final class ScanViewModel {
                     let saved: @Sendable ([ClosedRange<Edge>]) -> Void = { [weak self] ranges in
                         Task { @MainActor [weak self] in
                             guard let self, self.activeRunID == runID else { return }
-                            self.saveStatus?.saved(ranges)
+                            self.collectedSaveStatus?.saved(ranges)
+                            if !self.isScanning { self.saveStatus = self.collectedSaveStatus }
                         }
                     }
                     try await stored.run(profileName: profile.name, addOns: addOns, control: control,
@@ -776,6 +794,7 @@ final class ScanViewModel {
     private func publishBeforePause(runID: UUID) async {
         guard activeRunID == runID else { return }
         drainInbox()
+        publishCollected()
         await rowsUpdateTask?.value
         guard activeRunID == runID else { return }
         flushPendingRowsInBackground()
@@ -784,7 +803,7 @@ final class ScanViewModel {
 
     /// Hält die aktive Zeit ohne bestätigte Pausen fest.
     private func finishTiming(snapshot: EulerCore.Progress.Snapshot?) {
-        publishDimensions()
+        publishCollected()
         if let snapshot {
             phaseProgress = snapshot
             elapsed = snapshot.elapsed

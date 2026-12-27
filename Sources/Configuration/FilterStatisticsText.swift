@@ -24,11 +24,11 @@ enum FilterStatisticsText {
         let value: Int
         /// Anteil an der Summe der Bezugsfelder; nil ohne Bezugsgröße oder bei Bezugsgröße 0.
         let share: Double?
-        /// Verhältnis zu allen Würfeln der gelieferten Bereiche (`cubes(in:minimum:)`); nil ohne Würfelzahl.
-        var cubeShare: Double? = nil
+        /// Verhältnis zu allen Kantenkombinationen der gelieferten Bereiche (`combinations(in:minimum:)`); nil ohne Kombinationszahl.
+        var combinationShare: Double? = nil
     }
 
-    /// Anzahl aller Würfel a > b > c ≥ `minimum` mit größter Kante a im Bereich: der naive
+    /// Anzahl aller Kantenkombinationen a > b > c ≥ `minimum` mit größter Kante a im Bereich: der naive
     /// Suchraum, gegen den sich die Arbeit eines Suchwegs messen lässt.
     ///
     /// Je größter Kante a gibt es C(a − m, 2) Paare b > c ≥ m; über den Bereich s…e
@@ -37,21 +37,54 @@ enum FilterStatisticsText {
     /// - Parameters:
     ///   - range: Bereich größter Kanten.
     ///   - minimum: Globale Untergrenze aller Kanten (`Configuration.edges.lowerBound`).
-    /// - Returns: Anzahl der Würfel, 0 für Bereiche unterhalb von `minimum + 2`.
-    static func cubes(in range: ClosedRange<Edge>, minimum: Edge) -> Double {
+    /// - Returns: Anzahl der Kantenkombinationen, 0 für Bereiche unterhalb von `minimum + 2`.
+    static func combinations(in range: ClosedRange<Edge>, minimum: Edge) -> Double {
         func choose3(_ n: Int) -> Double {
             n < 3 ? 0 : Double(n) * Double(n - 1) * Double(n - 2) / 6
         }
         return choose3(range.upperBound - minimum + 1) - choose3(max(range.lowerBound - minimum, 0))
     }
 
+    /// Verhältnis zu allen Kantenkombinationen mit genau drei gültigen Stellen, damit die Breite
+    /// während des Laufs nicht springt: „25,0 %“, „0,0251 %“, darunter als Zehnerpotenz „2,41 · 10⁻¹³ %“.
+    /// - Parameter share: Anteil zwischen 0 und 1.
+    /// - Returns: Prozenttext.
+    static func combinationShareText(_ share: Double) -> String {
+        guard share > 0 else { return 0.0.formatted(.percent) }
+        guard share < 1e-4 else { return share.formatted(.percent.precision(.significantDigits(3))) }
+        let percent = share * 100
+        var exponent = Int(floor(log10(percent)))
+        var mantissa = ((percent / pow(10, Double(exponent))) * 100).rounded() / 100
+        if mantissa >= 10 {
+            mantissa /= 10
+            exponent += 1
+        }
+        let superscript = String(String(exponent).map { character in
+            switch character {
+            case "-": "⁻"
+            case "0": "⁰"
+            case "1": "¹"
+            case "2": "²"
+            case "3": "³"
+            case "4": "⁴"
+            case "5": "⁵"
+            case "6": "⁶"
+            case "7": "⁷"
+            case "8": "⁸"
+            default: "⁹"
+            }
+        })
+        // Geschütztes Leerzeichen vor „%“ wie beim Prozentformat.
+        return "\(mantissa.formatted(.number.precision(.fractionLength(2)))) · 10\(superscript)\u{00A0}%"
+    }
+
     /// Zähler der belegten Gruppen in der Reihenfolge des Suchwegs; Grundlage für Text und Diagramm.
     /// - Parameters:
     ///   - statistics: Aufsummierte Statistik.
     ///   - path: Suchweg des Laufs.
-    ///   - cubes: Würfel der Bereiche, aus denen die Statistik stammt; nil ohne Würfelbezug.
+    ///   - combinations: Kantenkombinationen der Bereiche, aus denen die Statistik stammt; nil ohne Kombinationsbezug.
     /// - Returns: Alle Zähler der Gruppen mit mindestens einem Schritt, auch Zähler mit 0.
-    static func rows(_ statistics: EulerCore.FilterStatistics, for path: EulerCore.Path, cubes: Double? = nil) -> [Row] {
+    static func rows(_ statistics: EulerCore.FilterStatistics, for path: EulerCore.Path, combinations: Double? = nil) -> [Row] {
         var rows: [Row] = []
         for (index, group) in path.filterGroups.enumerated() where group.hasSteps(in: statistics) {
             for counter in group.counters {
@@ -59,7 +92,7 @@ enum FilterStatisticsText {
                 let total = counter.shareOf.reduce(0) { $0 + statistics[keyPath: $1] }
                 rows.append(Row(id: rows.count, group: index, groupTitle: group.title, label: counter.label,
                                 value: value, share: total > 0 ? Double(value) / Double(total) : nil,
-                                cubeShare: cubes.flatMap { $0 > 0 ? Double(value) / $0 : nil }))
+                                combinationShare: combinations.flatMap { $0 > 0 ? Double(value) / $0 : nil }))
             }
         }
         return rows

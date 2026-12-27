@@ -492,7 +492,7 @@ func guiFilterStatistics() async throws {
     await model.scanTask?.value
     let total = try #require(model.filterStatistics)
     #expect(total == first + second)
-    #expect(model.searchedCubes == FilterStatisticsText.cubes(in: 1...200, minimum: 1))
+    #expect(model.searchedCombinations == FilterStatisticsText.combinations(in: 1...200, minimum: 1))
     model.profile.search.algorithm = .gaussian
     let path = try #require(model.runSettings?.configuration.path)
     // Die Laufeinstellungen zeigen den gestarteten Lauf, nicht den geänderten Editor.
@@ -540,6 +540,13 @@ func filterGroupsSelectCounters() throws {
     #expect(pairs.contains("Skalierungen ≡ 2 (mod 4) 5"))
 }
 
+@Test("Anteile an den Kantenkombinationen behalten drei gültige Stellen und eine feste Breite")
+func combinationShareText() {
+    // Prozentformat und Zehnerpotenz trennen „%“ mit einem geschützten Leerzeichen.
+    let texts = [0.25, 0.000251, 0.0000124, 2.41e-15, 9.999e-10, 0].map { FilterStatisticsText.combinationShareText($0).replacingOccurrences(of: "\u{00A0}", with: " ") }
+    #expect(texts == ["25,0 %", "0,0251 %", "1,24 · 10⁻³ %", "2,41 · 10⁻¹³ %", "1,00 · 10⁻⁷ %", "0 %"])
+}
+
 @Test("Zeilen der Filterstatistik folgen dem Suchweg und tragen Text und Diagramm")
 func filterStatisticsRows() throws {
     let brute = try #require(EulerCore.Path.find(algorithm: .bruteForce, mode: .sidePairs))
@@ -559,8 +566,8 @@ func filterStatisticsRows() throws {
     #expect(FilterStatisticsText.rows(.init(), for: brute).isEmpty)
 }
 
-@Test("Würfel im Bereich zählen alle a > b > c ≥ Untergrenze und tragen den Würfelanteil")
-func filterStatisticsCubes() throws {
+@Test("Kantenkombinationen im Bereich zählen alle a > b > c ≥ Untergrenze und tragen ihren Anteil")
+func filterStatisticsCombinations() throws {
     func counted(_ range: ClosedRange<Int>, minimum: Int) -> Double {
         var count = 0
         for a in range where a - minimum >= 2 {
@@ -569,19 +576,19 @@ func filterStatisticsCubes() throws {
         return Double(count)
     }
     for (range, minimum) in [(1...60, 1), (20...45, 1), (30...70, 12), (1...2, 1), (5...5, 5)] {
-        #expect(FilterStatisticsText.cubes(in: range, minimum: minimum) == counted(range, minimum: minimum))
+        #expect(FilterStatisticsText.combinations(in: range, minimum: minimum) == counted(range, minimum: minimum))
     }
-    // N(X) = C(X, 3): bis 2000 sind es 1.331.334.000 Würfel.
-    #expect(FilterStatisticsText.cubes(in: 1...2_000, minimum: 1) == 1_331_334_000)
+    // N(X) = C(X, 3): bis 2000 sind es 1.331.334.000 Kantenkombinationen.
+    #expect(FilterStatisticsText.combinations(in: 1...2_000, minimum: 1) == 1_331_334_000)
     // Angrenzende Bereiche summieren sich zum Gesamtbereich.
-    #expect(FilterStatisticsText.cubes(in: 1...100, minimum: 1) + FilterStatisticsText.cubes(in: 101...200, minimum: 1)
-            == FilterStatisticsText.cubes(in: 1...200, minimum: 1))
+    #expect(FilterStatisticsText.combinations(in: 1...100, minimum: 1) + FilterStatisticsText.combinations(in: 101...200, minimum: 1)
+            == FilterStatisticsText.combinations(in: 1...200, minimum: 1))
     let path = try #require(EulerCore.Path.find(algorithm: .bruteForce, mode: .direct))
     var values = EulerCore.FilterStatistics()
     values.candidates = 500
-    let rows = FilterStatisticsText.rows(values, for: path, cubes: 1_000)
-    #expect(rows.first?.cubeShare == 0.5)
-    #expect(FilterStatisticsText.rows(values, for: path).first?.cubeShare == nil)
+    let rows = FilterStatisticsText.rows(values, for: path, combinations: 1_000)
+    #expect(rows.first?.combinationShare == 0.5)
+    #expect(FilterStatisticsText.rows(values, for: path).first?.combinationShare == nil)
 }
 
 @Test("Text der Filterstatistik mit Anteilen und Hinweis für andere Suchwege")
@@ -639,5 +646,32 @@ struct ScanInboxTests {
         #expect(contents.triplets == 6)
         #expect(Set(contents.bricks) == Set(bricks))
         #expect(inbox.take().batches == 0)
+    }
+}
+
+@Suite("Lieferungseingang der Prüfung")
+struct CheckInboxTests {
+    @Test("Eingang sammelt Batches und Prüfergebnisse ohne MainActor und gibt sie einmal ab")
+    func bundles() async throws {
+        let configuration = try EulerCore.Configuration(from: 1, to: 400, algorithm: .gaussian, workers: 2, rangeSize: 100)
+        let inbox = CheckInbox(configuration: configuration)
+        let brick = try #require(Brick(a: 240, b: 117, c: 44))
+        let statistics = { var counts = EulerCore.FilterStatistics(); counts.hits = 1; return counts }()
+        // Teilstücke zweier Pakete, parallel wie aus dem Core.
+        await withTaskGroup(of: Void.self) { group in
+            for range in [201...250, 251...300, 301...400] {
+                group.addTask {
+                    inbox.deliver(EulerCore.Batch(edges: range, bricks: range.contains(240) ? [brick] : [], tripletCount: 2,
+                                                  filterStatistics: statistics, contract: configuration.contract, elapsed: .zero))
+                }
+            }
+            group.addTask { inbox.deliver(EulerCore.Check(edges: 201...300, stored: [], found: [brick])) }
+        }
+        let contents = inbox.take()
+        #expect(Set(contents.started) == [201, 301] && contents.started.count == 3)
+        #expect(contents.bricks == 1 && contents.triplets == 6 && contents.statistics?.hits == 3)
+        #expect(contents.combinations == FilterStatisticsText.combinations(in: 201...400, minimum: 1))
+        #expect(contents.checks.count == 1 && contents.checks.first?.isMatch == false)
+        #expect(inbox.take().checks.isEmpty && inbox.take().started.isEmpty)
     }
 }

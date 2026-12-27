@@ -142,10 +142,10 @@ extension BruteForce.Options {
     /// - Returns: Ergebnis der Arbeit.
     /// - Throws: Fehler der Arbeit.
     @inline(__always) static func withFilter<W: BruteForce.FilterWork>(_ options: EulerCore.Options, _ work: W) throws -> W.Result {
-        if options[lowerBound.key] == "off" {
-            return try withBound(BruteForce.ProfileMinimum.self, options, work)
+        if options[lowerBound.key] == "on" {
+            return try withBound(BruteForce.DynamicLowerBound.self, options, work)
         }
-        return try withBound(BruteForce.DynamicLowerBound.self, options, work)
+        return try withBound(BruteForce.ProfileMinimum.self, options, work)
     }
 
     private static func withBound<B: BruteForce.LowerBoundRule, W: BruteForce.FilterWork>(

@@ -471,10 +471,14 @@ struct SearchHookTests {
         #expect(fractions.values.count <= 257)
     }
 
-    @Test("Brute Force meldet innerhalb einer einzelnen Kante und bei kleinen Paketen",
+    @Test("Brute Force meldet innerhalb langer Kanten und bei kleinen Paketen",
           arguments: [1, 10, 100])
     func partnerProgress(count: Int) throws {
-        let range = 10_000...(9_999 + count)
+        // Bis 16 Kanten meldet die b-Position; das tun erst Partnerschleifen über `WithoutInnerChecks.span`.
+        // Abstand 4.096 deckt die Unterkante √(2a) ab; die erste Kante ≡ 0 (mod 4), damit auch
+        // SidePairs sie nicht als nicht primitiv überspringt.
+        let first = count <= 16 ? WithoutInnerChecks<AddOns.RuntimeHooks>.span + 4_096 : 10_000
+        let range = first...(first + count - 1)
         let config = try EulerCore.Configuration(from: 1, to: range.upperBound, algorithm: .bruteForce)
         for direct in [true, false] {
             let fractions = Fractions()
@@ -484,7 +488,7 @@ struct SearchHookTests {
             } else {
                 _ = try BruteForce.SidePairSearch.searchSidePairs(configuration: config, largestEdges: range, hooks: hooks)
             }
-            #expect(fractions.values.count > count + (count <= 16 ? 1 : 0))
+            #expect(fractions.values.count > count + (count <= 16 ? 1 : 0), "direct: \(direct), Meldungen: \(fractions.values.prefix(8))")
             #expect(fractions.values.count <= 257)
             #expect(fractions.values == fractions.values.sorted())
             #expect(fractions.values.last == 1)
@@ -624,9 +628,9 @@ struct FilterStatisticsTests {
             _ = try BruteForce.DirectSearch.scan(from: 1, to: 2_000, options: options, largestEdges: 1...2_000, hooks: counting)
             return counting.filterStatistics
         }
-        // Zahlen wie mit der CLI: `--ranges 1-2000 --option residues=on [--option parity=on]`.
-        let plain = try statistics(["residues": "on"])
-        let parity = try statistics(["parity": "on", "residues": "on"])
+        // Zahlen wie mit der CLI: `--ranges 1-2000 --option lowerBound=on --option residues=on [--option parity=on]`.
+        let plain = try statistics(["lowerBound": "on", "residues": "on"])
+        let parity = try statistics(["lowerBound": "on", "parity": "on", "residues": "on"])
         #expect(parity.parityRejected == 816_511)
         #expect(parity.candidates == 3_346_862 && plain.candidates == 3_347_642)
         #expect(parity.lowerBoundRejected == 185_013 && plain.lowerBoundRejected == 185_013)

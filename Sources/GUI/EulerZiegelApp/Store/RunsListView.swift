@@ -3,7 +3,8 @@ import EulerZiegelCore
 
 /// Such- und Prüfläufe der geöffneten Ablage mit den Details der ausgewählten Zeile.
 ///
-/// „Fortsetzen…“ übernimmt einen unterbrochenen Suchlauf in den Scan, „Wiederholen…“ jeden
+/// „Fortsetzen…“ übernimmt einen unterbrochenen Suchlauf in den Scan und einen unterbrochenen
+/// Prüflauf in die Prüfung seiner Reihe, „Wiederholen…“ jeden
 /// Suchlauf mit allen Einstellungen; der Start erfolgt dort. „Als Profil sichern…“ schreibt die
 /// Einstellungen eines Suchlaufs als JSON-Profil, etwa für die CLI.
 struct RunsListView: View {
@@ -14,6 +15,8 @@ struct RunsListView: View {
     var continueRun: (SearchRun) -> Void = { _ in }
     /// Übernimmt einen Suchlauf unverändert in den Scan.
     var repeatRun: (SearchRun) -> Void = { _ in }
+    /// Übernimmt einen Prüflauf mit seinen Einstellungen in die Prüfung.
+    var continueCheck: (SearchRun) -> Void = { _ in }
     @State private var exportItem: ProfileExport?
     @State private var exportName = "profil.json"
     @State private var selection: UUID?
@@ -46,6 +49,13 @@ struct RunsListView: View {
                                     .help("Profil, Auswahl und Ausführung des Laufs in den Scan übernehmen; der Scan rechnet nur Fehlendes")
                                     .disabled(!canContinue)
                             }
+                        }
+                    } else if ![.finished, .running].contains(run.status) {
+                        HStack {
+                            Spacer()
+                            Button("Fortsetzen…") { continueCheck(run) }
+                                .help("Prüfverfahren, Auswahl und Ausführung des Laufs in die Prüfung übernehmen; sie prüft nur, was noch nicht bestanden ist")
+                                .disabled(!canContinue)
                         }
                     }
                 }

@@ -16,7 +16,8 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../README.md#quellstruktur)
 
 ## Meilensteine
 
-Derzeit kein offener Meilenstein; [VI] wählt den nächsten aus Backlog und Ideen-Eingang.
+Derzeit keiner; [VI] wählt den nächsten Meilenstein nah am [Zielbild](#zielbild-vi)
+(Zählung N(X) oder Formen der Ziegel).
 
 ## Backlog
 
@@ -30,23 +31,10 @@ Derzeit leer; [VI] entscheidet beim nächsten Meilenstein über den Ideen-Eingan
 
 ### B – sinnvoll, später oder als Ergänzung
 
-- **Mathematik:** Mathematische Suchraumanalyse [VI]: ausgehend von N(x) = C(x, 3) = x(x−1)(x−2)/6 vor einem
-  Scan Suchraum und Prüfaufwand einer Suchvariante vorausberechnen; Filter (Parität, Residuen,
-  `lowerBound`, `minEdge`) einzeln, kombiniert und in ihrer Reihenfolge, die implizite Reduktion
-  durch Euklid und Gauß, Kandidatenerzeugung getrennt von der Prüfung; Abgleich mit
-  Filterstatistik und Scans. Erster Versuch ohne Filter: [Suchraumanalyse](Experimente/Suchraumanalyse/README.md);
-  offen sind Filterdichten, Euklid direkt und der Anteil je Kante bei Gauß SidePairs.
-  Verwandt: [Unterkante Brute Force](Experimente/UnterkanteBruteForce/README.md), Zählreihen.
-- **GUI:** Suchraumbild [VI]: Kandidaten (a, b, c) als Würfelzucker, Seitenpaare als Millimeterpapier,
-  eingefärbt nach Schicksal (`minEdge`, Unterkante, Parität, Residuen, Quadratprüfung, Fund);
-  zeigt Weg und Sprünge eines Suchwegs mit 1 Worker und warum die Ablage nur a-Scheiben kennt.
-  Verwandt: [Entwurf „Dimensionen“](Entwuerfe/Dimensionen.md), Suchraumanalyse.
-- **Storage:** Regeln wie Überlappung, Funde im Bereich und Reihenname als Trigger, `CHECK`
-  oder berechnete Spalte ins Schema legen. Erleichtert eine spätere
-  MariaDB-Umsetzung. Die Ziegel-Validierung beim Öffnen dann nur auf Anforderung.
-- **CLI:** Für größere Ergebnismengen bereichsweise Ausgabe oder Export prüfen.
-  GUI und CLI halten sämtliche Ziegel im Speicher, eine künstliche
-  Obergrenze ist nicht vorgesehen.
+- **Storage:** Zählreihe N(X) außerhalb der App auswerten: SQL-Abfrage auf `bricks` in TablePro
+  oder Python, Export als CSV. Die vollständige Grenze (`SQLiteStore.countSeries`) muss die
+  Abfrage aus `ranges` nachbilden. Eine View im Schema oder `--stats` als CSV/JSON erst, wenn
+  sich die Auswertung extern bewährt hat [VI].
 - **GUI:** Für eine Klassifikation der Raumdiagonale eine exakte Prüfung ergänzen.
   Die angezeigte Näherung genügt dafür nicht.
 - **GUI:** Hilfe im Menü aus README und Glossar speisen; Übersetzung über den String Catalog. [VI]
@@ -61,21 +49,22 @@ Derzeit leer; [VI] entscheidet beim nächsten Meilenstein über den Ideen-Eingan
 - **Core:** Drehzahlmesser Bereich 3 [VI]: Fortschritt innerhalb einer größten Kante a, wenn einzelne
   Kanten sehr lange dauern; der Core meldet heute nur den Fortschritt innerhalb eines Pakets.
 
-- **CLI:** Zählreihen maschinenlesbar [CA]: `--stats` wahlweise als CSV oder JSON, damit Zählkurven
-  und Vermutungen auch außerhalb der App (Numbers, Python) prüfbar sind.
-
 ### C – nur mitnehmen
 
 Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
 
-- **Core:** Sichtbare Core-Texte mit der nächsten fachlichen Core-Änderung lokalisierbar machen: `Algorithm.title`,
-  `Mode.title`, Optionsbeschreibungen (`summary`), Filterzähler (`FilterGroup.label`), Phasennamen und
-  `StoreError`-Texte; Lookup mit `bundle: #bundle` und eigenem Katalog im Framework. [CA]
+- **GUI:** `ScanLifecycleTests/restartBruteForce` scheitert in der vollen Testsuite zeitweise
+  (kein aktives Paket binnen 30 s), einzeln stets grün; Last oder Takt der Fortschrittsmeldung
+  unter vielen parallelen Tests prüfen. [CA]
+- **Core:** Sichtbare Core-Texte lokalisierbar machen, mit einer späteren fachlichen
+  Core-Änderung. [CA]
 - **Core:** Die [Prioritätsanhebung bei `worker.value`](Experimente/LangeLaeufe/README.md)
   mit einer lesbaren Instruments-Spur gegenprüfen. Die M5-Aufnahme lieferte
   keine Task-Zustände; der Log-Zugriff fehlte damals und ist inzwischen eingerichtet. [CA]
 - **Core:** Prüfen, ob sich das schnellere [Laufzeitniveau von Euklid SidePairs](Experimente/EuclidSidePairsLaufzeitniveaus/README.md)
-  über die Registerbelegung der Skalierschleife reproduzieren lässt.
+  über die Registerbelegung der Skalierschleife reproduzieren lässt. Neu (26.12.2026): Im
+  Xcode-Build springen die vier XCTest-Messungen von Euklid SidePairs je Iteration zwischen
+  0,09 und 0,15 s (Streuung 15–18 %), im Build von `xcodebuild` liegen sie bei 0,153 s mit 1,6 %.
 - **Storage:** Ablage primitiver Tripel und Ableitung skalierter Ziegel untersuchen.
   `bricks` bleibt primitiven Ziegeln vorbehalten.
 - **Mathematik:** Andere äußere Ordnungsachse [VI]: Suchweg nach `misc/Archiv/docs/InternetSuche/IntBrick64.c`
@@ -87,9 +76,6 @@ Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
 - **Mathematik:** [Entwurf „Blumenstrauß“](Entwuerfe/Blumenstrauss.md) zu Richtungen der
   drei Flächenpaare und ihrer Beziehung zur Ziegelform untersuchen. [VI]
 
-- **Core:** Laufzeitwächter [CA]: fester Benchmark je Suchweg in `EulerZiegelPerformanceTests`
-  mit Toleranz gegen einen gespeicherten Richtwert; meldet Rückschritte bei Core-Änderungen.
-
 ### Geparkt – später andocken
 
 Bewusst ruhend, bis [VI] sie freigibt.
@@ -99,11 +85,19 @@ Bewusst ruhend, bis [VI] sie freigibt.
 - **Storage:** Die Bereichsreservierung gilt nur im Prozess; CLI und GUI zugleich können
   Bereiche doppelt rechnen (Sichern lehnt Überlappungen ab). Andockstelle: Reservierungstabelle
   im Schema, `SearchReservations` in `StoredSearch.swift`.
+- **Storage:** Regeln wie Überlappung, Funde im Bereich und Reihenname als Trigger, `CHECK`
+  oder berechnete Spalte ins Schema legen; erst mit MariaDB (zurückgestellt). Die
+  Ziegel-Validierung beim Öffnen dann nur auf Anforderung. Andockstelle: Schema in `SQLiteStore`.
 - **GUI:** Fortschritt auf Anforderung statt im festen Takt; nutzt
   dieselbe Generation wie der Liefertakt.
 - **GUI:** „Dimensionen“ ausbauen ([Entwurf](Entwuerfe/Dimensionen.md)): Maßstabswahl
   (nm bis m), Symbole in der Größenleiter, größerer Vergleichssatz, 3D-Ansicht.
   Andockstelle: `DimensionFormat.metersPerUnit` und `VolumeReference` in `Scan/Dimensions.swift`.
+- **Core/GUI:** Anschauung der Suchmechanik, am 27.12.2026 ohne Nutzen fürs Zielbild
+  zurückgebaut [VI]: gewichtete Filterstatistik mit Speicherbalken (`1a08504`, `03d6fc2`),
+  Schicksal je Kantenkombination (`5dfb364`, `a6af12d`), Suchraumbild (`adee820`) und das
+  nie gebaute Add-on „Spur“. Andockstelle: die `countFilter`-Aufrufe der Suchwege und
+  `BruteForce.Options.withFilter`. Anschauung zuerst extern, etwa GeoGebra.
 
 ## Ideen-Eingang
 

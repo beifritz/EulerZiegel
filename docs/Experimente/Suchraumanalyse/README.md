@@ -136,7 +136,7 @@ die Restzeitanzeige der GUI nannte im selben Lauf „noch ca. 251h“ (10,5 Tage
 
 ## Suchraumleistung
 
-**Begriff:** Eine Kantenkombination (Spitzname Zuckerwürfel, ZW) ist eine Wahl
+**Begriff:** Eine Kantenkombination (anschaulich ein Zuckerwürfel) ist eine Wahl
 1 ≤ c < b < a ≤ x, gleich ob ein Suchweg sie prüft oder mathematisch ausschließt.
 Sie ist weder Ziegel noch Prüfschritt. Ihre Zahl hängt nur vom Bereich ab:
 
@@ -145,11 +145,11 @@ N(x)=\binom{x}{3}=\frac{x(x-1)(x-2)}{6}, \qquad N(L,U)=\binom{U}{3}-\binom{L-1}{
 ```
 
 Die Suchraumleistung ist die Zahl der in einer Sekunde abgearbeiteten
-Kantenkombinationen, kurz Kombinationen/s (ZW/s). Sie zerfällt in die Rate des
+Kantenkombinationen, kurz Kombinationen/s. Sie zerfällt in die Rate des
 Rechners und die mathematische Reduktion des Suchwegs:
 
 ```latex
-v_{\mathrm{ZW}}(x)=\frac{N(x)}{t(x)}=r\cdot\frac{N(x)}{S(x)}
+v_{\mathrm{K}}(x)=\frac{N(x)}{t(x)}=r\cdot\frac{N(x)}{S(x)}
 ```
 
 mit r = Schritte/s (Hardware und Implementierung, annähernd konstant) und
@@ -186,7 +186,7 @@ S = Schritte des Suchwegs. Kombinationen je Schritt bei x = 10⁷:
 - Schritte/s bleibt die Messgröße für die Prognose. Eine Geschwindigkeitsfunktion
   folgt nur über das Schrittmodell, etwa für Gauß direct
   ```latex
-  v_{\mathrm{ZW}}(x)=\frac{\binom{x}{3}}{\alpha x+\beta\,(P_G+T_G)}
+  v_{\mathrm{K}}(x)=\frac{\binom{x}{3}}{\alpha x+\beta\,(P_G+T_G)}
   ```
   und liefert damit keine eigene Prognose, aber eine anschauliche Zielgröße:
   mit 10 Workern bis 10⁹ ≈ 2·10²⁴, bis 10¹² ≈ 8·10²⁹ Kombinationen/s.

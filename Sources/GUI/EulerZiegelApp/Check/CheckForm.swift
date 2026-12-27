@@ -17,7 +17,10 @@ struct CheckPane: View {
         case .core:
             ScrollView { CheckStatus(viewModel: model).padding(10) }
         case .dimensions:
-            // Im Prüfmodus nicht angezeigt (`ScanPane.panes(checking:)`).
+            // Im Prüfmodus nicht angezeigt (`ScanPane.panes(checking:filterStatistics:)`).
+            EmptyView()
+        case .filterStatistics:
+            // `ScanView` zeigt `FilterStatisticsPane` in beiden Modi selbst.
             EmptyView()
         case .bricks:
             if model.elapsed == nil && !model.isRunning {
@@ -125,18 +128,18 @@ struct CheckPlanSummary: View {
 private struct CheckStatus: View {
     let viewModel: CheckViewModel
 
-    /// Arbeitsstand, Zähler und offene Teilstücke; während des Laufs alle 0,5 s aus dem Core gelesen, damit
+    /// Arbeitsstand, Zähler und offene Teilstücke; während des Laufs im Takt `DisplayCadence.activity` aus dem Core gelesen, damit
     /// Paketbalken und Zähler bei kleinen Paketen ruhig bleiben.
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            TimelineView(.animation(minimumInterval: 0.5, paused: !viewModel.isRunning)) { _ in
+            TimelineView(.animation(minimumInterval: DisplayCadence.activity.inSeconds, paused: !viewModel.isRunning)) { _ in
                 let snapshot = currentSnapshot
                 CoreActivityView(
                     snapshot: snapshot, settings: viewModel.runSettings, isRunning: viewModel.isRunning,
                     state: viewModel.control?.state,
                     outstandingChunks: viewModel.control?.outstandingChunks ?? 0,
                     brickCount: viewModel.brickCount, tripletCount: viewModel.tripletCount,
-                    filterStatistics: viewModel.filterStatistics, searchedCubes: viewModel.searchedCubes,
+                    filterStatistics: viewModel.filterStatistics,
                     activeCount: viewModel.activeCount(snapshot),
                     checkProgress: viewModel.total > 0 ? (viewModel.checkedCount, viewModel.total) : nil,
                     saving: viewModel.saveStatus

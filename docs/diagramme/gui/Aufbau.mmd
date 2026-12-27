@@ -9,6 +9,7 @@ flowchart TD
         ScanView["ScanView<br/>ordnet die Bereiche an (ScanPaneLayout)"]
         ProfilePane["ProfilePane<br/>Scan: ProfileEditor mit EdgeRangeEditor<br/>Prüfung: CheckPane mit Bestand und Prüfauftrag"]
         CorePane["CorePane<br/>RunHeaderControls, CoreActivityView,<br/>Zeile „Nicht gesichert“, Ergebniszeile"]
+        FilterStatisticsPane["FilterStatisticsPane<br/>Filterstatistik: FilterStatisticsChart,<br/>nur mit Filterstatistik"]
         BricksPane["BricksPane<br/>Scan: BrickResultsTable und BrickDetails<br/>Prüfung: CheckResultsTable"]
     end
 
@@ -28,7 +29,7 @@ flowchart TD
     App --> Window --> Nav --> Sidebar
     Sidebar -->|".pane(mode, pane)"| ScanView
     Sidebar -->|".store(destination)"| Store
-    ScanView --> ProfilePane & CorePane & BricksPane
+    ScanView --> ProfilePane & CorePane & FilterStatisticsPane & BricksPane
     CorePane --> Activity
     ScanView -.-> ScanVM
     ProfilePane -.->|Prüfung| CheckVM
@@ -40,7 +41,7 @@ flowchart TD
     CheckVM -.-> Core
 
     %% Rollen (Stil in mermaid.css, Legende erzeugt rendern.sh)
-    class App,Window,Nav,ScanView,ProfilePane,CorePane,BricksPane,Series,Runs,Bricks,Stats ui
+    class App,Window,Nav,ScanView,ProfilePane,CorePane,FilterStatisticsPane,BricksPane,Series,Runs,Bricks,Stats ui
     class ScanVM,CheckVM,StoreVM control
     class Activity observation
     class Core api

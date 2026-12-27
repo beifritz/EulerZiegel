@@ -67,3 +67,26 @@ struct NoHooks: SearchHooks {
     @inline(__always) func countFilter(_ event: FilterEvent, times: Int) {}
     @inline(__always) var countsFilterSteps: Bool { false }
 }
+
+/// Hooks ohne Prüfungen innerhalb einer Kante: `partner` und `checkpoint` entfallen.
+///
+/// Für kurze Partnerschleifen, die in wenigen Millisekunden durchlaufen; Abbruch und
+/// Fortschritt meldet dann der Schritt je größter Kante. Ein Suchweg wählt diese Hülle je
+/// Kante außerhalb der Schleife, damit der Compiler eine Fassung ohne werfende Aufrufe in
+/// der innersten Schleife spezialisiert. Alle übrigen Einhängepunkte reicht sie weiter.
+struct WithoutInnerChecks<Base: SearchHooks>: SearchHooks {
+    let base: Base
+
+    /// Schleifenlänge, ab der eine Partnerschleife selbst Abbruch und Fortschritt prüft.
+    static var span: Int { 1 << 20 }
+
+    @inline(__always) func step(_ offset: Int, of total: Int) throws { try base.step(offset, of: total) }
+    @inline(__always) func checkpoint(_ index: Int) throws {}
+    @inline(__always) func partner(_ offset: Int, of span: Int) throws {}
+    @inline(__always) var countsTriplets: Bool { base.countsTriplets }
+    @inline(__always) func reserve(_ row: inout [Side]) { base.reserve(&row) }
+    @inline(__always) func finish(count: Int) -> Int? { base.finish(count: count) }
+    @inline(__always) func countFilter(_ event: FilterEvent) { base.countFilter(event) }
+    @inline(__always) func countFilter(_ event: FilterEvent, times: Int) { base.countFilter(event, times: times) }
+    @inline(__always) var countsFilterSteps: Bool { base.countsFilterSteps }
+}

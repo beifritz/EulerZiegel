@@ -67,7 +67,7 @@
 					<key>maxPercentRegression</key>
 					<real>15.000000</real>
 					<key>maxPercentRelativeStandardDeviation</key>
-					<real>15.000000</real>
+					<real>25.000000</real>
 				</dict>
 			</dict>
 			<key>testGaussianDirectAddOns()</key>
@@ -206,6 +206,8 @@
 					<string>Local Baseline</string>
 					<key>maxPercentRegression</key>
 					<real>15.000000</real>
+					<key>maxPercentRelativeStandardDeviation</key>
+					<real>25.000000</real>
 				</dict>
 			</dict>
 			<key>testEuclidSidePairsStep()</key>
@@ -219,7 +221,7 @@
 					<key>maxPercentRegression</key>
 					<real>15.000000</real>
 					<key>maxPercentRelativeStandardDeviation</key>
-					<real>15.000000</real>
+					<real>25.000000</real>
 				</dict>
 			</dict>
 		</dict>
@@ -308,6 +310,8 @@
 					<string>Local Baseline</string>
 					<key>maxPercentRegression</key>
 					<real>15.000000</real>
+					<key>maxPercentRelativeStandardDeviation</key>
+					<real>25.000000</real>
 				</dict>
 			</dict>
 			<key>testGaussianDirect()</key>

@@ -75,8 +75,6 @@ extension BruteForce {
             guard first <= last else { return [] }
             for a in first...last {
                 try hooks.step(a - first, of: last - first + 1)
-                let aSide = Side(a)
-                let aSquare = aSide.square
                 let start = F.Bound.start(of: a, minimum: lowerBound)
                 countLowerBoundSkips(start - lowerBound, hooks: hooks)
                 let bRange = start..<a
@@ -88,43 +86,13 @@ extension BruteForce {
 
                 guard let bStart else { continue }
 
-                for b in stride(from: bStart, to: bRange.upperBound, by: bStep) {
-                    try hooks.partner(b - bStart, of: a - bStart)
-                    let bSide = Side(b)
-                    let bSquare = bSide.square
-                    guard hasPerfectFaceDiagonal(aSquare, bSquare, filter: F.self, hooks: hooks) else { continue }
-
-                    countLowerBoundSkips(start - lowerBound, hooks: hooks)
-                    let cRange = start..<b
-                    let requiresEvenC =
-                        F.Parity.skipsOddPairs && (a.isOdd || b.isOdd)
-                    let cStep = requiresEvenC ? 2 : 1
-                    let cStart =
-                        requiresEvenC
-                        ? firstEven(in: cRange)
-                        : cRange.lowerBound
-
-                    // Je übersprungenem ungeradem c entfällt ein Paar mit zwei ungeraden Kanten.
-                    if requiresEvenC { countParitySkips(oddCount(in: cRange), hooks: hooks) }
-                    guard let cStart else { continue }
-
-                    for c in stride(
-                        from: cStart,
-                        to: cRange.upperBound,
-                        by: cStep
-                    ) {
-                        try hooks.checkpoint(c - cStart)
-                        let cSide = Side(c)
-                        let cSquare = cSide.square
-                        guard hasPerfectFaceDiagonal(aSquare, cSquare, filter: F.self, hooks: hooks) else {
-                            continue
-                        }
-                        guard hasPerfectFaceDiagonal(bSquare, cSquare, filter: F.self, hooks: hooks) else {
-                            continue
-                        }
-
-                        bricks.append(Brick(uncheckedA: aSide.value, b: bSide.value, c: cSide.value))
-                    }
+                // Kurze Partnerschleifen ohne Prüfungen innerhalb der Kante (`WithoutInnerChecks`).
+                if a - bStart > WithoutInnerChecks<H>.span {
+                    try scanPartners(of: a, from: bStart, by: bStep, start: start, lowerBound: lowerBound,
+                                     hooks: hooks, filter: F.self, into: &bricks)
+                } else {
+                    try scanPartners(of: a, from: bStart, by: bStep, start: start, lowerBound: lowerBound,
+                                     hooks: WithoutInnerChecks(base: hooks), filter: F.self, into: &bricks)
                 }
             }
 
@@ -140,6 +108,50 @@ extension BruteForce {
             }
             _ = hooks.finish(count: 0)
             return bricks
+        }
+
+        /// Prüft alle Partner b und dritten Kanten c einer größten Kante a.
+        /// - Parameters:
+        ///   - a: Größte Kante.
+        ///   - bStart: Erster Partner b.
+        ///   - bStep: Schrittweite für b, 2 bei ungeradem a mit Paritätsfilter.
+        ///   - start: Kleinste zulässige Kante für b und c nach der Unterkante.
+        ///   - lowerBound: Kleinste positive Kante des Suchvertrags.
+        ///   - hooks: Add-ons; bei kurzen Schleifen ohne Prüfungen innerhalb der Kante.
+        ///   - bricks: Gefundene Ziegel, werden ergänzt.
+        /// - Throws: `CancellationError` bei Task-Abbruch, sofern die Hooks ihn prüfen.
+        @inline(__always)
+        private static func scanPartners<H: SearchHooks, F: BruteForce.Filter>(
+            of a: Edge, from bStart: Edge, by bStep: Int, start: Edge, lowerBound: Edge,
+            hooks: H, filter: F.Type, into bricks: inout [Brick]
+        ) throws {
+            let aSide = Side(a)
+            let aSquare = aSide.square
+            for b in stride(from: bStart, to: a, by: bStep) {
+                try hooks.partner(b - bStart, of: a - bStart)
+                let bSide = Side(b)
+                let bSquare = bSide.square
+                guard hasPerfectFaceDiagonal(aSquare, bSquare, filter: F.self, hooks: hooks) else { continue }
+
+                countLowerBoundSkips(start - lowerBound, hooks: hooks)
+                let cRange = start..<b
+                let requiresEvenC = F.Parity.skipsOddPairs && (a.isOdd || b.isOdd)
+                let cStep = requiresEvenC ? 2 : 1
+                let cStart = requiresEvenC ? firstEven(in: cRange) : cRange.lowerBound
+
+                // Je übersprungenem ungeradem c entfällt ein Paar mit zwei ungeraden Kanten.
+                if requiresEvenC { countParitySkips(oddCount(in: cRange), hooks: hooks) }
+                guard let cStart else { continue }
+
+                for c in stride(from: cStart, to: cRange.upperBound, by: cStep) {
+                    try hooks.checkpoint(c - cStart)
+                    let cSide = Side(c)
+                    let cSquare = cSide.square
+                    guard hasPerfectFaceDiagonal(aSquare, cSquare, filter: F.self, hooks: hooks) else { continue }
+                    guard hasPerfectFaceDiagonal(bSquare, cSquare, filter: F.self, hooks: hooks) else { continue }
+                    bricks.append(Brick(uncheckedA: aSide.value, b: bSide.value, c: cSide.value))
+                }
+            }
         }
 
         static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: EulerCore.Configuration, prepared: Void, hooks: H) throws -> RangeResult {

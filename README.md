@@ -220,19 +220,21 @@ bildet der Core aus Auswahl und Paketgröße.
 
 **Scan und Ergebnisse.** „Scan“ startet die Suche. Abgeschlossene Pakete erscheinen
 laufend in der Ziegelliste. Das Cockpit zeigt oben Zustand (Läuft, Pausiert, …),
-Fortschritt mit Restzeit, Ziegel, mit Datenbank „gesichert hh:mm:ss · offen n Kanten“,
+Fortschritt mit Restzeit, Ziegel, mit Datenbank „gesichert hh:mm:ss · offene Kanten n“,
 Kanten/s als Drehzahlmesser, die Pakete als Kreisreihe und bei mehreren Paketen, sobald
 ein Paket 1 s überschreitet, jedes aktive Paket als Balken; schnellere Pakete zeigt ein Hase
 ([Fortschritt](docs/Fortschritt.md)).
 Der Balkenschalter am Ende der Zeile „Pakete“ wechselt zwischen „auto“, „an“ und „aus“.
 Die Karten „Laufeinstellungen“ und „Details“ stehen nebeneinander, wenn die Breite reicht, und
 klappen über ihre Überschrift auf. „Details“ zeigt Phasen, Tripelzahl, Filterzähler und die Laufzeitanalyse.
-Bei eingeschalteter Filterstatistik zeigt die Karte „Filterstatistik“ darunter jeden Zähler des
+Bei eingeschalteter Filterstatistik erscheint der Bereich „Filterstatistik“ unter dem Core, im Scan
+wie in der Prüfung; ohne Filterstatistik bleibt er ausgeblendet. Er erneuert sich wie die
+Aktivitätsanzeige alle 0,5 s und zeigt jeden Zähler des
 Suchwegs als Balken mit logarithmischer Länge, dazu Wert und Anteil an seiner Bezugsgröße.
-Oben steht „Würfel im Bereich“: alle Kombinationen a > b > c der bisher gelieferten Bereiche,
+Oben steht „Kantenkombinationen im Bereich“: alle a > b > c der bisher gelieferten Bereiche,
 der naive Suchraum (bis X genau C(X, 3)). Er ist der volle Balken, und die Spalte rechts zeigt
-jeden Zähler im Verhältnis dazu. Die Suchwege prüfen Paare statt Würfel; bei Brute Force direkt
-bis 2.000 sind 3,35 Mio. Kandidaten etwa 0,25 % der 1,33 Mrd. Würfel.
+jeden Zähler im Verhältnis dazu. Die Suchwege prüfen Paare statt einzelner Kantenkombinationen; bei Brute
+Force direkt bis 2.000 sind 3,35 Mio. Kandidaten etwa 0,25 % der 1,33 Mrd. Kantenkombinationen.
 „Laufeinstellungen“ zeigt, womit der laufende oder letzte Lauf gestartet wurde: Reihe,
 gerechnete Auswahl, Worker, Paketgröße, Pakete, Priorität und Add-ons. Die
 Ziegelliste ist über die Spaltenköpfe sortierbar und zeigt ab 1.000 Ziegeln Seiten.
@@ -302,6 +304,10 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
   Bei einem abgebrochenen, fehlgeschlagenen oder unerwartet beendeten Suchlauf übernimmt
   „Fortsetzen…“ Profilname, Grundprofil, Auswahl, Worker, Paketgröße und Priorität in den
   Scan; die Add-ons bleiben wie eingestellt. Mit automatischer Abstimmung gelten deren Werte.
+  Bei einem solchen Prüflauf wechselt „Fortsetzen…“ zur Prüfung seiner Reihe und übernimmt
+  Profilname, Prüfverfahren, Worker, Paketgröße, Priorität und seine Bereiche als Einschränkung,
+  ohne Nachprüfung und ohne automatische Abstimmung; bestandene Pakete fallen heraus. Eine
+  unterbrochene Nachprüfung setzt sich so nicht fort, dafür „Bestandene Bereiche erneut prüfen“ einschalten.
   Für jeden Suchlauf übernimmt „Wiederholen…“ alle Einstellungen samt Add-ons, schaltet die
   automatische Abstimmung und „In Datenbank speichern“ aus und rechnet so die ganze Auswahl
   erneut, etwa für Laufzeitvergleiche. „Als Profil sichern…“ schreibt dieselben Einstellungen

@@ -106,7 +106,7 @@ enum AboutPanel {
         String(localized: "Core \(EulerCore.version)") + (EulerCore.gitRevision.map { "\n\($0)" } ?? "")
     }
 
-    static func show() {
+    @MainActor static func show() {
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = .center
         let text = NSAttributedString(string: credits, attributes: [
@@ -252,7 +252,7 @@ private struct AppNavigationView: View {
         Binding(get: {
             if let storeDestination { return [.store(storeDestination)] }
             let shown = shownMode
-            return Set(ScanPane.panes(checking: shown == .check).filter(layout.isOpen).map { .pane(shown, $0) })
+            return Set(panes(shown).filter(layout.isOpen).map { .pane(shown, $0) })
         }, set: select)
     }
 
@@ -264,6 +264,20 @@ private struct AppNavigationView: View {
         mode.select(.scan, scan: viewModel, storage: storeViewModel)
         guard mode == .scan else { return }
         if adopt(), !layout.isOpen(.profile) { layout.toggle(.profile) }
+        storeDestination = nil
+    }
+
+    /// Wechselt zur Prüfung der vom Lauf geprüften Reihe und übernimmt seine Einstellungen.
+    private func continueCheck(_ run: SearchRun) {
+        guard let series = storeViewModel.series.first(where: { $0.name == run.checkedSeries }) else {
+            storeViewModel.errorMessage = String(localized: "Reihe \(run.checkedSeries ?? "–") ist nicht mehr vorhanden.")
+            return
+        }
+        mode.select(.check, scan: viewModel, storage: storeViewModel, series: series)
+        guard mode == .check, let check = storeViewModel.check, check.series.id == series.id else { return }
+        if check.viewModel.continueRun(run, series: series, storage: storeViewModel), !layout.isOpen(.profile) {
+            layout.toggle(.profile)
+        }
         storeDestination = nil
     }
 
@@ -292,6 +306,12 @@ private struct AppNavigationView: View {
         }))
     }
 
+    /// Bereiche eines Abschnitts der Seitenleiste; „Filterstatistik“ nur mit eingeschalteter Filterstatistik.
+    private func panes(_ section: ScanMode) -> [ScanPane] {
+        let check = section == .check ? storeViewModel.check?.viewModel : nil
+        return ScanPane.panes(checking: section == .check, filterStatistics: FilterStatisticsPane.isShown(scan: viewModel, check: check))
+    }
+
     /// Bereiche, deren Moduswechsel gerade nicht möglich wäre, bleiben unwählbar.
     private func blocked(_ section: ScanMode) -> Bool {
         guard section != shownMode else { return false }
@@ -302,7 +322,7 @@ private struct AppNavigationView: View {
     }
 
     private func paneRows(_ section: ScanMode) -> some View {
-        ForEach(ScanPane.panes(checking: section == .check), id: \.self) { pane in
+        ForEach(panes(section), id: \.self) { pane in
             Label(pane.title(checking: section == .check), systemImage: pane.systemImage(checking: section == .check))
                 .tag(SidebarItem.pane(section, pane))
                 .selectionDisabled(blocked(section))
@@ -370,6 +390,8 @@ private struct AppNavigationView: View {
                     continueInScan { viewModel.continueRun(run) }
                 } repeatRun: { run in
                     continueInScan { viewModel.repeatRun(run) }
+                } continueCheck: { run in
+                    continueCheck(run)
                 }
             case .bricks:
                 BricksListView(viewModel: storeViewModel)

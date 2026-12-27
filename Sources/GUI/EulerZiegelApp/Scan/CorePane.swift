@@ -67,7 +67,7 @@ private struct ScanStatus: View {
                     .accessibilityHidden(!unsaved)
             }
             // Der Takt liest Zustand und offene Teilstücke der nicht beobachtbaren `RunControl`.
-            TimelineView(.animation(minimumInterval: 0.5, paused: !viewModel.isScanning)) { _ in
+            TimelineView(.animation(minimumInterval: DisplayCadence.activity.inSeconds, paused: !viewModel.isScanning)) { _ in
                 CoreActivityView(
                     snapshot: viewModel.phaseProgress, settings: viewModel.runSettings,
                     isRunning: viewModel.isScanning,
@@ -75,7 +75,6 @@ private struct ScanStatus: View {
                     outstandingChunks: viewModel.control?.outstandingChunks ?? 0,
                     brickCount: viewModel.isScanning ? viewModel.receivedBrickCount : viewModel.brickCount,
                     tripletCount: viewModel.tripletCount, filterStatistics: viewModel.filterStatistics,
-                    searchedCubes: viewModel.searchedCubes,
                     activeCount: viewModel.activePackageCount, saving: viewModel.saveStatus
                 )
             }

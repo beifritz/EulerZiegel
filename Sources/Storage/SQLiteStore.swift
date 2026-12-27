@@ -455,7 +455,6 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         )
         """
 
-    /// Prüfergebnisse mit eigenen Grenzen; sie müssen in der Abdeckung liegen (ab Schemaversion 5).
     /// Rechenzeit, Kanten und Funde je geliefertem Paket eines Suchlaufs (ab Schemaversion 10,
     /// Experiment Paketzeiten). `ranges` vereinigt die Pakete; hier bleiben sie einzeln.
     private static let packageTimesTable = """
@@ -487,6 +486,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         )
         """
 
+    /// Prüfergebnisse mit eigenen Grenzen; sie müssen in der Abdeckung liegen (ab Schemaversion 5).
     private static let checksTable = """
         CREATE TABLE checks (
             id INTEGER PRIMARY KEY,
@@ -655,7 +655,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             for brick in bricks {
                 guard let valid = Brick(a: brick.a, b: brick.b, c: brick.c), valid.isPrimitive,
                       edges.contains(brick.a) else {
-                    throw EulerCore.StoreError.inconsistent(String(localized: "Ungültiger Fund \(brick) im Bereich \(edges)"))
+                    throw EulerCore.StoreError.inconsistent(String(localized: "Ungültiger Fund (\(brick.a), \(brick.b), \(brick.c)) im Bereich \(edges.lowerBound)–\(edges.upperBound)"))
                 }
                 try execute("INSERT OR IGNORE INTO bricks (a, b, c) VALUES (?, ?, ?)", [.int(brick.a), .int(brick.b), .int(brick.c)])
                 try execute("INSERT INTO findings (series_id, a, b, c) VALUES (?, ?, ?, ?)",
@@ -983,7 +983,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             guard try scalar("SELECT \(Self.coveredSQL("?", "?", "?"))",
                              [.int(check.edges.upperBound), .int(check.edges.lowerBound), .int(series),
                               .int(check.edges.upperBound), .int(check.edges.lowerBound)]) == check.edges.count else {
-                throw EulerCore.StoreError.inconsistent(String(localized: "Geprüfter Bereich \(check.edges) liegt nicht in der Abdeckung"))
+                throw EulerCore.StoreError.inconsistent(String(localized: "Geprüfter Bereich \(check.edges.lowerBound)–\(check.edges.upperBound) liegt nicht in der Abdeckung"))
             }
             try execute("""
                 INSERT INTO checks (run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds)

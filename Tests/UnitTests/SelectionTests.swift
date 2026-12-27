@@ -102,7 +102,7 @@ struct SelectionTests {
         profile.run.ranges = []
         #expect(message(profile) == EulerCore.Error.emptySelection.localizedDescription)
         profile.run.ranges = [.init(start: 300, end: 200)]
-        #expect(message(profile) == "Bereich 300-200: Anfang liegt über dem Ende.")
+        #expect(message(profile) == "Bereich 300–200: Anfang liegt über dem Ende.")
     }
 }
 

@@ -56,7 +56,8 @@ struct ScanView: View {
 
             GeometryReader { geometry in
                 let height = geometry.size.height
-                let panes = ScanPane.panes(checking: request != nil)
+                let panes = ScanPane.panes(checking: request != nil,
+                                           filterStatistics: FilterStatisticsPane.isShown(scan: viewModel, check: request?.viewModel))
                 VStack(spacing: 0) {
                     ForEach(panes, id: \.self) { pane in
                         paneHeader(pane)
@@ -118,7 +119,7 @@ struct ScanView: View {
             case .core:
                 RunHeaderControls(target: target)
                     .layoutPriority(1)
-            case .dimensions, .bricks:
+            case .filterStatistics, .dimensions, .bricks:
                 EmptyView()
             }
         }
@@ -132,6 +133,7 @@ struct ScanView: View {
         switch pane {
         case .profile: ProfilePane(viewModel: viewModel, storage: storeViewModel, request: request, locked: locked)
         case .core: CorePane(viewModel: viewModel, storage: storeViewModel, request: request, locked: locked)
+        case .filterStatistics: FilterStatisticsPane(viewModel: viewModel, request: request)
         case .dimensions: DimensionsScanPane(viewModel: viewModel)
         case .bricks: BricksPane(viewModel: viewModel, storage: storeViewModel, request: request, locked: locked)
         }
@@ -151,17 +153,28 @@ struct ScanView: View {
 }
 
 enum ScanPane: CaseIterable {
-    case profile, core, dimensions, bricks
+    case profile, core, filterStatistics, dimensions, bricks
 
     /// Bereiche eines Modus in Anzeigereihenfolge; „Dimensionen“ gibt es nur im Scan.
-    static func panes(checking: Bool) -> [ScanPane] {
-        checking ? allCases.filter { $0 != .dimensions } : allCases
+    /// - Parameters:
+    ///   - checking: Prüfmodus statt Scan.
+    ///   - filterStatistics: Ob „Filterstatistik“ erscheint (`FilterStatisticsPane.isShown(scan:check:)`).
+    /// - Returns: Angezeigte Bereiche.
+    static func panes(checking: Bool, filterStatistics: Bool) -> [ScanPane] {
+        allCases.filter { pane in
+            switch pane {
+            case .dimensions: !checking
+            case .filterStatistics: filterStatistics
+            case .profile, .core, .bricks: true
+            }
+        }
     }
 
     func title(checking: Bool) -> LocalizedStringKey {
         switch self {
         case .profile: checking ? "Bestand und Prüfung" : "Profil"
         case .core: "Core"
+        case .filterStatistics: "Filterstatistik"
         case .dimensions: "Dimensionen"
         case .bricks: checking ? "Abweichungen" : "Ziegelliste"
         }
@@ -172,6 +185,7 @@ enum ScanPane: CaseIterable {
         switch self {
         case .profile: checking ? "checklist" : "slider.horizontal.3"
         case .core: "cpu"
+        case .filterStatistics: "square.stack.3d.up"
         case .dimensions: "ruler"
         case .bricks: checking ? "exclamationmark.triangle" : "cube"
         }
@@ -179,7 +193,7 @@ enum ScanPane: CaseIterable {
 
     var minimum: CGFloat {
         switch self {
-        case .profile, .core, .dimensions: 80
+        case .profile, .core, .filterStatistics, .dimensions: 80
         case .bricks: 120
         }
     }
@@ -191,7 +205,7 @@ struct ScanPaneLayout {
     static let headerHeight: CGFloat = 34
     static let separatorHeight: CGFloat = 12
     private var collapsed: Set<ScanPane> = []
-    private var weights: [ScanPane: CGFloat] = [.profile: 0.40, .core: 0.18, .dimensions: 0.14, .bricks: 0.28]
+    private var weights: [ScanPane: CGFloat] = [.profile: 0.40, .core: 0.18, .filterStatistics: 0.14, .dimensions: 0.14, .bricks: 0.28]
 
     func isOpen(_ pane: ScanPane) -> Bool { !collapsed.contains(pane) }
 

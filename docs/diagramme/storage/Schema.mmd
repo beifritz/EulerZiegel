@@ -1,4 +1,4 @@
-%% SQLite-Schema der Ablage (Schemaversion 7, Sources/Storage/SQLiteStore.swift).
+%% SQLite-Schema der Ablage (Schemaversion 10, Sources/Storage/SQLiteStore.swift).
 %% Beziehungen stehen als Kind }o--|| Eltern, weil rendern.sh "o{" als Raute deuten würde.
 erDiagram
     meta {
@@ -41,6 +41,15 @@ erDiagram
         BIGINT end_edge
         CHAR run_id FK
         DOUBLE seconds
+        INTEGER brick_count "Prüfsumme: Anzahl"
+        INTEGER brick_hash "Prüfsumme: Hash"
+    }
+    package_times {
+        CHAR run_id PK, FK
+        BIGINT start_edge PK "je geliefertem Paket"
+        BIGINT end_edge
+        DOUBLE seconds "Workerzeit"
+        INTEGER bricks
     }
     bricks {
         BIGINT a PK "a > b > c > 0"
@@ -72,6 +81,20 @@ erDiagram
         BIGINT c PK
         VARCHAR kind "missing oder extra"
     }
+    external_checks {
+        INTEGER id PK
+        INTEGER series_id FK
+        BIGINT start_edge "innerhalb der Abdeckung"
+        BIGINT end_edge
+        TEXT source "veröffentlichte Liste"
+        TEXT as_of "Stand der Liste"
+        VARCHAR checked_at
+        VARCHAR result "matched oder mismatch"
+        INTEGER listed
+        INTEGER stored
+        INTEGER missing
+        INTEGER extra
+    }
 
     runs }o--|| series : "rechnet für"
     ranges }o--|| series : "Abdeckung"
@@ -81,3 +104,5 @@ erDiagram
     checks }o--|| series : "prüft"
     checks }o--|| runs : "Prüflauf"
     check_differences }o--|| checks : "Abweichungen"
+    external_checks }o--|| series : "extern abgeglichen"
+    package_times }o--|| runs : "Paketzeiten"
