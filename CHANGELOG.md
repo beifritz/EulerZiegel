@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Meilenstein M20 „Bedienung und Ausgabe sichten“ (App 0.44.0, Core bleibt 0.22.0) geplant: GUI und CLI ohne neue Funktionen auf intuitive Benutzung, mehrfache Wege, Grundvollständigkeit und schlanke, größengerechte Ausgabe sichten; ABC-Einstufung je Funktion für spätere iPad- und iPhone-Entscheidungen; README für GitHub abspecken, nach Besprechung.
+
 ## [0.43.0] - 2026-12-27
 
 - [VI] Anwendung 0.43.0 (Build 61), Core 0.22.0 (Build 28); Meilenstein M19 „Laufzeitwächter und Filterstatistik“.
