@@ -664,12 +664,6 @@
     "gesichert %@" : {
 
     },
-    "Gesparte Paarprüfungen" : {
-
-    },
-    "ggT > 1 verworfen" : {
-
-    },
     "Gilt für alle Bereiche. Eine andere Untergrenze bildet eine eigene Ergebnisreihe." : {
 
     },
@@ -780,13 +774,7 @@
     "Kanten/s" : {
 
     },
-    "Kantenkombinationen a > b > c mit diesem Schicksal: Ein Filter verwirft mit einem gescheiterten Paar (a, b) alle c darunter. Seitenpaar-Wege kombinieren nur eingetragene Partner; der Rest bleibt unangefasst." : {
-
-    },
     "Kantenkombinationen im Bereich" : {
-
-    },
-    "Kathete ≡ 2 (mod 4)" : {
 
     },
     "Keine Abweichungen" : {
@@ -946,9 +934,6 @@
     "Nicht abgeschlossen" : {
 
     },
-    "Nicht angefasst" : {
-
-    },
     "Nicht gesichert" : {
 
     },
@@ -1024,9 +1009,6 @@
     "Paar-Hits" : {
 
     },
-    "Paarprüfung ohne Ziegel" : {
-
-    },
     "Paarprüfungen" : {
 
     },
@@ -1057,9 +1039,6 @@
       }
     },
     "Paketgröße" : {
-
-    },
-    "Parität" : {
 
     },
     "Paritätsfilter" : {
@@ -1159,9 +1138,6 @@
     "Prüfverfahren, Auswahl und Ausführung des Laufs in die Prüfung übernehmen; sie prüft nur, was noch nicht bestanden ist" : {
 
     },
-    "Quadratprüfung" : {
-
-    },
     "Quadratprüfungen" : {
 
     },
@@ -1225,9 +1201,6 @@
 
     },
     "Reihen" : {
-
-    },
-    "Residuen" : {
 
     },
     "Sammlung" : {
@@ -1444,9 +1417,6 @@
           }
         }
       }
-    },
-    "Unterkante" : {
-
     },
     "UUID" : {
 

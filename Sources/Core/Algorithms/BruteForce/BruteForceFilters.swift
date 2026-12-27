@@ -80,18 +80,9 @@ extension BruteForce {
     }
 }
 
-#if compiler(>=6.2)
-/// Basis von `BruteForce.Filter`: `EulerCore.CombinationFates` fängt den Filtertyp in einer
-/// `@Sendable`-Closure ein.
-typealias BruteForceFilterMetatype = SendableMetatype
-#else
-/// Basis von `BruteForce.Filter` für Swift 6.1 (Xcode 16), das `SendableMetatype` noch nicht kennt.
-protocol BruteForceFilterMetatype {}
-#endif
-
 extension BruteForce {
     /// Drei unabhängige Achsen ergeben acht statisch spezialisierte Varianten.
-    protocol Filter: BruteForceFilterMetatype {
+    protocol Filter {
         associatedtype Bound: BruteForce.LowerBoundRule
         associatedtype Parity: BruteForce.ParityRule
         associatedtype Residue: BruteForce.ResidueRule
@@ -107,16 +98,11 @@ extension BruteForce {
 }
 
 /// Zählt die übersprungenen Partner vor der Parität, ohne sie einzeln zu besuchen.
-/// - Parameters:
-///   - skipped: Übersprungene Partner.
-///   - combinations: Damit verworfene Kantenkombinationen.
-///   - hooks: Add-ons des Bereichs.
 @inline(__always)
-func countLowerBoundSkips<H: SearchHooks>(_ skipped: Int, combinations: Int, hooks: H) {
+func countLowerBoundSkips<H: SearchHooks>(_ skipped: Int, hooks: H) {
     guard skipped > 0 else { return }
     hooks.countFilter(.candidate, times: skipped)
     hooks.countFilter(.lowerBoundRejected, times: skipped)
-    hooks.countCombinations(.lowerBound, combinations)
 }
 
 extension BruteForce {

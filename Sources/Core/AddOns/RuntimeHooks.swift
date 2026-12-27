@@ -75,7 +75,6 @@ extension AddOns {
         /// Die Filterstatistik liegt in `AddOns.FilterCountingHooks`; hier entfällt jede Prüfung.
         @inline(__always) func countFilter(_ event: FilterEvent) {}
         @inline(__always) func countFilter(_ event: FilterEvent, times: Int) {}
-        @inline(__always) func countCombinations(_ cause: CombinationCause, _ count: Int) {}
         @inline(__always) var countsFilterSteps: Bool { false }
     }
 }

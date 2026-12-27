@@ -1,9 +1,9 @@
 import SwiftUI
 import EulerZiegelCore
 
-/// Bereich „Filterstatistik“ von Scan und Prüfung: was mit den Kantenkombinationen im Bereich geschieht.
+/// Bereich „Filterstatistik“ von Scan und Prüfung: Zähler je Filterschritt des Suchwegs.
 ///
-/// Zeigt die Filterstatistik als Speicherbalken und Zählerliste (`FilterStatisticsChart`), im Scan
+/// Zeigt die Filterstatistik als Zählerliste (`FilterStatisticsChart`), im Scan
 /// aus `ScanViewModel`, in der Prüfung aus deren `CheckViewModel`. Sichtbar nur mit eingeschalteter
 /// Filterstatistik oder einer gelieferten Statistik (`isShown(scan:check:)`).
 struct FilterStatisticsPane: View {
@@ -18,8 +18,7 @@ struct FilterStatisticsPane: View {
                 if let statistics = source.statistics, let path = source.path {
                     let combinations = source.combinations
                     FilterStatisticsChart(rows: FilterStatisticsText.rows(statistics, for: path, combinations: combinations),
-                                          combinations: combinations,
-                                          segments: FilterStatisticsText.combinationSegments(statistics, combinations: combinations ?? 0))
+                                          combinations: combinations)
                 } else if let hint = FilterStatisticsText.unavailableHint(for: viewModel.profile) {
                     Text("Filterstatistik \(hint)")
                         .foregroundStyle(.secondary)

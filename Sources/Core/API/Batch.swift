@@ -308,21 +308,6 @@ extension EulerCore {
         /// Primitiv: verworfene Treffer mit gemeinsamem Teiler (ggT > 1).
         public var nonPrimitiveHits = 0
 
-        /// Gewichtet: von der Unterkante (dynamisch oder `minEdge`) verworfene Kantenkombinationen.
-        ///
-        /// Die gewichteten Felder zählen Kombinationen a > b > c statt Schritte; jede Kombination
-        /// bei dem ersten Filterschritt, der sie ausschließt. Als `Double`, weil die Summen
-        /// über viele große Kanten `Int` überschreiten können.
-        public var lowerBoundCombinations: Double = 0
-        /// Gewichtet: vom Paritätsfilter verworfene Kantenkombinationen.
-        public var parityCombinations: Double = 0
-        /// Gewichtet: vom Residuenfilter verworfene Kantenkombinationen.
-        public var residueCombinations: Double = 0
-        /// Gewichtet: durch eine gescheiterte Quadratprüfung verworfene Kantenkombinationen.
-        public var squareCombinations: Double = 0
-        /// Gewichtet: mit einer Kathete `≡ 2 (mod 4)` übersprungene Kantenkombinationen.
-        public var primitiveCombinations: Double = 0
-
         /// Erstellt eine leere Statistik.
         public init() {}
 
@@ -352,11 +337,6 @@ extension EulerCore {
             sum.primitiveSkippedPairs += rhs.primitiveSkippedPairs
             sum.primitiveSavedPairChecks += rhs.primitiveSavedPairChecks
             sum.nonPrimitiveHits += rhs.nonPrimitiveHits
-            sum.lowerBoundCombinations += rhs.lowerBoundCombinations
-            sum.parityCombinations += rhs.parityCombinations
-            sum.residueCombinations += rhs.residueCombinations
-            sum.squareCombinations += rhs.squareCombinations
-            sum.primitiveCombinations += rhs.primitiveCombinations
             return sum
         }
     }

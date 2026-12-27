@@ -25,7 +25,6 @@ extension AddOns {
         func finish(count: Int) -> Int? { base.finish(count: count) }
         @inline(__always) func countFilter(_ event: FilterEvent) { counter.record(event) }
         @inline(__always) func countFilter(_ event: FilterEvent, times: Int) { counter.record(event, times: times) }
-        @inline(__always) func countCombinations(_ cause: CombinationCause, _ count: Int) { counter.record(cause, count) }
         var filterStatistics: EulerCore.FilterStatistics { counter.statistics }
         @inline(__always) var countsFilterSteps: Bool { true }
     }
@@ -40,21 +39,14 @@ extension AddOns {
     final class FilterCounter {
         /// Zählerfeld, ein Eintrag je `FilterEvent`.
         private let counts: UnsafeMutablePointer<Int>
-        /// Verworfene Kantenkombinationen, ein Eintrag je `CombinationCause`.
-        private let combinations: UnsafeMutablePointer<Double>
 
         /// Erstellt leere Zähler.
         init() {
             counts = .allocate(capacity: FilterEvent.allCases.count)
             counts.initialize(repeating: 0, count: FilterEvent.allCases.count)
-            combinations = .allocate(capacity: CombinationCause.allCases.count)
-            combinations.initialize(repeating: 0, count: CombinationCause.allCases.count)
         }
 
-        deinit {
-            counts.deallocate()
-            combinations.deallocate()
-        }
+        deinit { counts.deallocate() }
 
         /// Zählt einen Schritt; nicht eingebettet, damit er im Profiler sichtbar bleibt.
         /// - Parameter event: Art des Schritts.
@@ -69,14 +61,6 @@ extension AddOns {
         ///   - times: Anzahl.
         @inline(never) func record(_ event: FilterEvent, times: Int) {
             counts[event.rawValue] += times
-        }
-
-        /// Zählt verworfene Kantenkombinationen der gewichteten Filterstatistik.
-        /// - Parameters:
-        ///   - cause: Filterschritt.
-        ///   - count: Anzahl der Kombinationen.
-        @inline(never) func record(_ cause: CombinationCause, _ count: Int) {
-            combinations[cause.rawValue] += Double(count)
         }
 
         /// Bisher gezählte Filterschritte.
@@ -104,16 +88,6 @@ extension AddOns {
                 case .primitiveSkippedPair: statistics.primitiveSkippedPairs = count
                 case .primitiveSavedPairCheck: statistics.primitiveSavedPairChecks = count
                 case .nonPrimitiveHit: statistics.nonPrimitiveHits = count
-                }
-            }
-            for cause in CombinationCause.allCases {
-                let count = combinations[cause.rawValue]
-                switch cause {
-                case .lowerBound: statistics.lowerBoundCombinations = count
-                case .parity: statistics.parityCombinations = count
-                case .residue: statistics.residueCombinations = count
-                case .square: statistics.squareCombinations = count
-                case .primitive: statistics.primitiveCombinations = count
                 }
             }
             return statistics

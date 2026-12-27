@@ -67,15 +67,6 @@ protocol CountsFilterSteps: SearchPath {
     /// Zähler und Bezugsgrößen für diesen Suchweg.
     static var filterGroups: [EulerCore.FilterGroup] { get }
 }
-/// Fähigkeit: berechnet das Schicksal jeder Kantenkombination aus den eigenen Filterregeln,
-/// ohne Suchlauf (`EulerCore.CombinationFates`).
-protocol ClassifiesCombinations: SearchPath {
-    /// Wählt die Regeln einmal je Suchauftrag.
-    /// - Parameter configuration: Geprüfte Suchkonfiguration mit vollständigen Optionen.
-    /// - Returns: Schicksal des Paars (a, b) und der dritten Kante c ≥ Untergrenze.
-    /// - Throws: Nur, wenn die Auswahl der Regeln wirft; die Berechnung selbst wirft nicht.
-    static func classifier(_ configuration: EulerCore.Configuration) throws -> CombinationClassifier
-}
 /// Fähigkeit: sucht selbst nur primitive Ziegel (Schnellpfad); sonst sucht der Weg alle
 /// Ziegel und `SearchDispatcher` filtert die primitiven je Bereich.
 protocol SearchesPrimitiveBricks: SearchPath {}
@@ -125,7 +116,6 @@ extension SearchPath {
                                searchesPrimitiveBricks: Self.self is any SearchesPrimitiveBricks.Type,
                                isPreferred: Self.self is any PreferredSearchPath.Type,
                                referenceOptions: (Self.self as? any ReferenceSearchPath.Type)?.referenceOptions,
-                               classifiesCombinations: Self.self is any ClassifiesCombinations.Type,
                                preparationPhase: preparationPhase, searchPhase: searchPhase)
     }
 }

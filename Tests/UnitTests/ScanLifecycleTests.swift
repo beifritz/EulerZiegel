@@ -540,6 +540,13 @@ func filterGroupsSelectCounters() throws {
     #expect(pairs.contains("Skalierungen ≡ 2 (mod 4) 5"))
 }
 
+@Test("Anteile an den Kantenkombinationen behalten drei gültige Stellen und eine feste Breite")
+func combinationShareText() {
+    // Prozentformat und Zehnerpotenz trennen „%“ mit einem geschützten Leerzeichen.
+    let texts = [0.25, 0.000251, 0.0000124, 2.41e-15, 9.999e-10, 0].map { FilterStatisticsText.combinationShareText($0).replacingOccurrences(of: "\u{00A0}", with: " ") }
+    #expect(texts == ["25,0 %", "0,0251 %", "1,24 · 10⁻³ %", "2,41 · 10⁻¹³ %", "1,00 · 10⁻⁷ %", "0 %"])
+}
+
 @Test("Zeilen der Filterstatistik folgen dem Suchweg und tragen Text und Diagramm")
 func filterStatisticsRows() throws {
     let brute = try #require(EulerCore.Path.find(algorithm: .bruteForce, mode: .sidePairs))

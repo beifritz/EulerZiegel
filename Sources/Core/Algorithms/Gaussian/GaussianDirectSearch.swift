@@ -61,11 +61,7 @@ extension Gaussian {
                 let source = S.Factors(block: blockStart...blockEnd, primes: primes)
                 for a in blockStart...blockEnd {
                     try hooks.step(a - largestEdges.lowerBound, of: largestEdges.count)
-                    if a & 3 == 2 {
-                        hooks.countFilter(.primitiveSkippedEdge)
-                        hooks.countCombinations(.primitive, combinations(below: a, minimum: minimum))
-                        continue
-                    }
+                    if a & 3 == 2 { hooks.countFilter(.primitiveSkippedEdge); continue }
                     partners.removeAll(keepingCapacity: true)
                     if a & 1 == 0 {
                         try primitivePairs(of: a, source: source, minimum: minimum, workspace: &workspace, odd: &partners, even: &evenPartners,
@@ -112,14 +108,7 @@ extension Gaussian {
         ) throws {
             even.removeAll(keepingCapacity: true)
             Gaussian.SidePairSearch.forEachPartner(of: a, factors: source.factors(of: a), minimum: minimum, workspace: &workspace, masks: S.Masks.self, hooks: hooks) { partner in
-                if partner.value & 1 == 1 {
-                    odd.append(partner)
-                } else if partner.value & 3 == 0 {
-                    even.append(partner)
-                } else {
-                    hooks.countFilter(.primitiveSkippedPair)
-                    hooks.countCombinations(.primitive, partner.value - minimum)
-                }
+                if partner.value & 1 == 1 { odd.append(partner) } else if partner.value & 3 == 0 { even.append(partner) } else { hooks.countFilter(.primitiveSkippedPair) }
             }
             let kept = odd.count + even.count
             if hooks.countsTriplets { count += kept }

@@ -112,8 +112,6 @@ extension EulerCore {
         public let isPreferred: Bool
         /// Optionen, unter denen der Weg als unabhängige Referenz gilt; nil, wenn er nie Referenz ist.
         public let referenceOptions: EulerCore.Options?
-        /// Ob `EulerCore.CombinationFates` das Schicksal jeder Kantenkombination berechnen kann.
-        public let classifiesCombinations: Bool
         /// Name der Vorbereitungsphase für Fortschrittsanzeigen, z. B. „Tripelgraph erzeugen“.
         public let preparationPhase: String
         /// Name der Suchphase für Fortschrittsanzeigen, z. B. „Skalieren und Suchen“.

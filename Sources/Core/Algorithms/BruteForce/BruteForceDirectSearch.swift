@@ -10,7 +10,7 @@ extension BruteForce {
     ///
     /// Die Schleifen erzeugen ausschließlich kanonische Kombinationen
     /// `a > b > c`. Dadurch entstehen keine Duplikate.
-    enum DirectSearch: CountsFilterSteps, ReferenceSearchPath, ClassifiesCombinations {
+    enum DirectSearch: CountsFilterSteps, ReferenceSearchPath {
         static let filterGroups: [EulerCore.FilterGroup] = [
             .bruteForce, .init(title: "Primitiv", counters: [.init("ggT > 1 verworfen", \.nonPrimitiveHits)])
         ]
@@ -27,7 +27,7 @@ extension BruteForce {
         /// - Parameters:
         ///   - lowerBound: Kleinste positive Kante.
         ///   - upperBound: Größte Kante.
-        ///   - options: Fehlende Achsen gelten als `off`.
+        ///   - options: Standard ist `lowerBound=on`, `parity=off`, `residues=off`.
         ///   - largestEdges: Teilbereich für a; b und c behalten die globalen Grenzen.
         ///   - hooks: Add-ons des Bereichs. Nur `AddOns.FilterCountingHooks` liefert die Filterstatistik.
         /// - Returns: Kanonisch sortierte Ziegel.
@@ -76,7 +76,7 @@ extension BruteForce {
             for a in first...last {
                 try hooks.step(a - first, of: last - first + 1)
                 let start = F.Bound.start(of: a, minimum: lowerBound)
-                countLowerBoundSkips(start - lowerBound, combinations: combinations(below: start, minimum: lowerBound), hooks: hooks)
+                countLowerBoundSkips(start - lowerBound, hooks: hooks)
                 let bRange = start..<a
                 let bStep = F.Parity.skipsOddPairs && a.isOdd ? 2 : 1
                 let bStart =
@@ -100,18 +100,12 @@ extension BruteForce {
             // Suche, damit die Hauptschleife unverändert bleibt (ohne Filterstatistik entfällt sie).
             if F.Parity.skipsOddPairs {
                 var skipped = 0
-                var rejected = 0
                 for a in first...last where a.isOdd {
-                    let range = F.Bound.start(of: a, minimum: lowerBound)..<a
-                    let odd = oddCount(in: range)
-                    skipped += odd
-                    // Jedes übersprungene b verwirft alle c darunter: Summe der b − lowerBound.
-                    rejected += oddSum(in: range) - odd * lowerBound
+                    let start = F.Bound.start(of: a, minimum: lowerBound)
+                    skipped += oddCount(in: start..<a)
                 }
-                countParitySkips(skipped, combinations: rejected, hooks: hooks)
+                countParitySkips(skipped, hooks: hooks)
             }
-            // Gefundene primitive Ziegel; die übrigen zählt `RangeResult.onlyPrimitive` als ggT > 1.
-            if hooks.countsFilterSteps { hooks.countFilter(.pairHit, times: bricks.count(where: \.isPrimitive)) }
             _ = hooks.finish(count: 0)
             return bricks
         }
@@ -137,27 +131,24 @@ extension BruteForce {
                 try hooks.partner(b - bStart, of: a - bStart)
                 let bSide = Side(b)
                 let bSquare = bSide.square
-                guard hasPerfectFaceDiagonal(aSquare, bSquare, rejecting: b - lowerBound, filter: F.self, hooks: hooks) else { continue }
+                guard hasPerfectFaceDiagonal(aSquare, bSquare, filter: F.self, hooks: hooks) else { continue }
 
-                countLowerBoundSkips(start - lowerBound, combinations: start - lowerBound, hooks: hooks)
+                countLowerBoundSkips(start - lowerBound, hooks: hooks)
                 let cRange = start..<b
                 let requiresEvenC = F.Parity.skipsOddPairs && (a.isOdd || b.isOdd)
                 let cStep = requiresEvenC ? 2 : 1
                 let cStart = requiresEvenC ? firstEven(in: cRange) : cRange.lowerBound
 
                 // Je übersprungenem ungeradem c entfällt ein Paar mit zwei ungeraden Kanten.
-                if requiresEvenC {
-                    let skipped = oddCount(in: cRange)
-                    countParitySkips(skipped, combinations: skipped, hooks: hooks)
-                }
+                if requiresEvenC { countParitySkips(oddCount(in: cRange), hooks: hooks) }
                 guard let cStart else { continue }
 
                 for c in stride(from: cStart, to: cRange.upperBound, by: cStep) {
                     try hooks.checkpoint(c - cStart)
                     let cSide = Side(c)
                     let cSquare = cSide.square
-                    guard hasPerfectFaceDiagonal(aSquare, cSquare, rejecting: 1, filter: F.self, hooks: hooks) else { continue }
-                    guard hasPerfectFaceDiagonal(bSquare, cSquare, rejecting: 1, filter: F.self, hooks: hooks) else { continue }
+                    guard hasPerfectFaceDiagonal(aSquare, cSquare, filter: F.self, hooks: hooks) else { continue }
+                    guard hasPerfectFaceDiagonal(bSquare, cSquare, filter: F.self, hooks: hooks) else { continue }
                     bricks.append(Brick(uncheckedA: aSide.value, b: bSide.value, c: cSide.value))
                 }
             }
@@ -172,90 +163,16 @@ extension BruteForce {
             try makeFilterCountingWorker(configuration, addOns: addOns)
         }
 
-        static func classifier(_ configuration: EulerCore.Configuration) throws -> CombinationClassifier {
-            try BruteForce.Options.withFilter(configuration.options, Classify(minimum: configuration.edges.lowerBound))
-        }
-
-        /// Schicksalsberechnung, je Filtertyp spezialisiert.
-        private struct Classify: BruteForce.FilterWork {
-            let minimum: Edge
-
-            func run<F: BruteForce.Filter>(_ filter: F.Type) -> CombinationClassifier {
-                let minimum = minimum
-                return CombinationClassifier(
-                    pair: { a, b in DirectSearch.pairFate(a: a, b: b, minimum: minimum, filter: F.self) },
-                    edge: { a, b, c in DirectSearch.edgeFate(a: a, b: b, c: c, minimum: minimum, filter: F.self) })
-            }
-        }
-
-        /// Schicksal eines Paars (a, b) in der Prüfreihenfolge von `scan`: Unterkante, Parität,
-        /// Flächendiagonale.
-        /// - Parameters:
-        ///   - a: Größte Kante.
-        ///   - b: Mittlere Kante.
-        ///   - minimum: Untergrenze aller Kanten.
-        ///   - filter: Filtertyp der Suche.
-        /// - Returns: Verwerfender Schritt oder nil bei ganzzahligem Paar.
-        static func pairFate<F: BruteForce.Filter>(a: Edge, b: Edge, minimum: Edge, filter: F.Type)
-            -> EulerCore.CombinationFate? {
-            guard b >= F.Bound.start(of: a, minimum: minimum) else { return .lowerBound }
-            guard F.Parity.allows(a, b) else { return .parity }
-            return faceDiagonalFate(Side(a).square, Side(b).square, filter: F.self)
-        }
-
-        /// Schicksal der dritten Kante eines ganzzahligen Paars in der Prüfreihenfolge von
-        /// `scanPartners`: Unterkante, Parität, dann (a, c) und (b, c).
-        /// - Parameters:
-        ///   - a: Größte Kante.
-        ///   - b: Mittlere Kante; (a, b) ist ganzzahlig.
-        ///   - c: Kleinste Kante, mindestens `minimum`.
-        ///   - minimum: Untergrenze aller Kanten.
-        ///   - filter: Filtertyp der Suche.
-        /// - Returns: Erster verwerfender Schritt oder der Fund.
-        static func edgeFate<F: BruteForce.Filter>(a: Edge, b: Edge, c: Edge, minimum: Edge, filter: F.Type)
-            -> EulerCore.CombinationFate {
-            guard c >= F.Bound.start(of: a, minimum: minimum) else { return .lowerBound }
-            // Wie `requiresEvenC`: Bei ungeradem a oder b überspringt die Suche alle ungeraden c.
-            if F.Parity.skipsOddPairs && (a.isOdd || b.isOdd) && c.isOdd { return .parity }
-            let cSquare = Side(c).square
-            if let rejected = faceDiagonalFate(Side(a).square, cSquare, filter: F.self) { return rejected }
-            if let rejected = faceDiagonalFate(Side(b).square, cSquare, filter: F.self) { return rejected }
-            return gcd(gcd(a, b), c) == 1 ? .brick : .nonPrimitive
-        }
-
-        /// Verwerfender Schritt einer Flächendiagonale wie in `hasPerfectFaceDiagonal`.
-        /// - Returns: `.residue`, `.square` oder nil bei ganzzahliger Diagonale. Ein Überlauf, den die
-        ///   Suche ohne Zählung verwirft, gilt als `.square`; bis `EulerCore.maximumEdge` tritt er nicht auf.
-        private static func faceDiagonalFate<F: BruteForce.Filter>(_ lhsSquare: SquareSum, _ rhsSquare: SquareSum, filter: F.Type)
-            -> EulerCore.CombinationFate? {
-            let (sum, overflow) = lhsSquare.addingReportingOverflow(rhsSquare)
-            guard !overflow else { return .square }
-            guard F.Residue.allows(sum) else { return .residue }
-            return perfectSquareRoot(sum) == nil ? .square : nil
-        }
-
         /// Anzahl ungerader Werte im Bereich.
         @inline(__always) private static func oddCount(in range: Range<Edge>) -> Int {
             range.isEmpty ? 0 : range.upperBound / 2 - range.lowerBound / 2
         }
 
-        /// Summe der ungeraden Werte im Bereich: die ungeraden Zahlen unter x summieren sich zu (x / 2)².
-        @inline(__always) private static func oddSum(in range: Range<Edge>) -> Int {
-            let upper = range.upperBound / 2
-            let lower = range.lowerBound / 2
-            return range.isEmpty ? 0 : upper * upper - lower * lower
-        }
-
         /// Zählt per Schrittweite übersprungene Paare wie beim Seitenpaarweg als Kandidat und
         /// Paritätsablehnung; ohne Filterstatistik entfällt der Aufruf beim Einbetten.
-        /// - Parameters:
-        ///   - pairs: Übersprungene Paare.
-        ///   - combinations: Damit verworfene Kantenkombinationen.
-        ///   - hooks: Add-ons des Bereichs.
-        @inline(__always) private static func countParitySkips<H: SearchHooks>(_ pairs: Int, combinations: Int, hooks: H) {
+        @inline(__always) private static func countParitySkips<H: SearchHooks>(_ pairs: Int, hooks: H) {
             hooks.countFilter(.candidate, times: pairs)
             hooks.countFilter(.parityRejected, times: pairs)
-            hooks.countCombinations(.parity, combinations)
         }
 
         private static func firstEven(in range: Range<Edge>) -> Edge? {
@@ -266,29 +183,15 @@ extension BruteForce {
         }
 
         /// Prüft eine Flächendiagonale; die Hooks beobachten Residuenfilter und Quadratprüfung.
-        /// - Parameters:
-        ///   - lhsSquare: Quadrat der ersten Kante.
-        ///   - rhsSquare: Quadrat der zweiten Kante.
-        ///   - combinations: Kantenkombinationen, die eine Ablehnung verwirft (gewichtete Statistik).
-        ///   - filter: Filtertyp.
-        ///   - hooks: Add-ons des Bereichs.
-        /// - Returns: true bei ganzzahliger Flächendiagonale.
-        private static func hasPerfectFaceDiagonal<H: SearchHooks, F: BruteForce.Filter>(
-            _ lhsSquare: SquareSum, _ rhsSquare: SquareSum, rejecting combinations: Int, filter: F.Type, hooks: H
-        ) -> Bool {
+        private static func hasPerfectFaceDiagonal<H: SearchHooks, F: BruteForce.Filter>(_ lhsSquare: SquareSum, _ rhsSquare: SquareSum, filter: F.Type, hooks: H)
+            -> Bool
+        {
             let (sum, sumOverflow) = lhsSquare.addingReportingOverflow(rhsSquare)
             guard !sumOverflow else { return false }
             hooks.countFilter(.candidate)
-            guard F.Residue.allows(sum) else {
-                hooks.countFilter(.residueRejected)
-                hooks.countCombinations(.residue, combinations)
-                return false
-            }
+            guard F.Residue.allows(sum) else { hooks.countFilter(.residueRejected); return false }
             hooks.countFilter(.squareCheck)
-            guard perfectSquareRoot(sum) != nil else {
-                hooks.countCombinations(.square, combinations)
-                return false
-            }
+            guard perfectSquareRoot(sum) != nil else { return false }
             hooks.countFilter(.hit)
             return true
         }
