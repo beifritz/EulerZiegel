@@ -145,7 +145,7 @@ private struct CombinationBar: View {
     }
 }
 
-private extension FilterStatisticsText.CombinationSegment.Kind {
+extension FilterStatisticsText.CombinationSegment.Kind {
     /// Farbe des Abschnitts; grau für den unangefassten Rest.
     var color: Color {
         switch self {

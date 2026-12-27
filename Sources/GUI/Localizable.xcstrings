@@ -33,6 +33,16 @@
         }
       }
     },
+    "%@ %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$lld"
+          }
+        }
+      }
+    },
     "%@ | %@ | %lld Kerne | macOS %@" : {
       "localizations" : {
         "de" : {
@@ -204,6 +214,36 @@
     "a" : {
 
     },
+    "a = %lld, b = %lld: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "a = %1$lld, b = %2$lld: %3$@"
+          }
+        }
+      }
+    },
+    "a = %lld, b = %lld: %@, %lld Kantenkombinationen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "a = %1$lld, b = %2$lld: %3$@, %4$lld Kantenkombinationen"
+          }
+        }
+      }
+    },
+    "a = %lld, b = %lld: unter der Untergrenze" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "a = %1$lld, b = %2$lld: unter der Untergrenze"
+          }
+        }
+      }
+    },
     "a ≤ %@" : {
 
     },
@@ -349,6 +389,9 @@
 
     },
     "Ausgewählter Ziegel" : {
+
+    },
+    "Ausschnitt bis %lld" : {
 
     },
     "Auswahl" : {
@@ -585,6 +628,9 @@
 
     },
     "Fehlgeschlagen" : {
+
+    },
+    "Feld zeigen: a nach rechts, b nach oben, jedes Feld eine Säule aller c" : {
 
     },
     "Fertig" : {
@@ -1021,6 +1067,9 @@
     "Optionen" : {
 
     },
+    "Paar ganzzahlig" : {
+
+    },
     "Paar-Hits" : {
 
     },
@@ -1335,6 +1384,12 @@
 
     },
     "Suchlauf gehört nicht zu seiner Reihe" : {
+
+    },
+    "Suchraumbild der Paare (a, b) bis %lld" : {
+
+    },
+    "Suchraumbild nur für %@" : {
 
     },
     "Suchweg" : {
