@@ -235,17 +235,6 @@ Oben steht „Kantenkombinationen im Bereich“: alle a > b > c der bisher gelie
 der naive Suchraum (bis X genau C(X, 3)). Er ist der volle Balken, und die Spalte rechts zeigt
 jeden Zähler im Verhältnis dazu. Die Suchwege prüfen Paare statt einzelner Kantenkombinationen; bei Brute
 Force direkt bis 2.000 sind 3,35 Mio. Kandidaten etwa 0,25 % der 1,33 Mrd. Kantenkombinationen.
-Ganz oben teilt ein gestapelter Balken wie die Speicheranzeige von macOS alle Kantenkombinationen
-nach ihrem Schicksal auf: Ein Filter verwirft mit einem gescheiterten Paar (a, b) alle c darunter,
-Paarprüfungen und Ziegel betreffen je eine Kombination. Der graue Rest „nicht angefasst“ sind
-Kombinationen, die Seitenpaar-Wege nie kombinieren; Brute Force direkt hat keinen Rest.
-Für Suchwege, die das Schicksal jeder Kantenkombination berechnen (zunächst Brute Force direkt),
-steht darüber das Suchraumbild „Millimeterpapier“: ein Feld je Paar (a, b) bis 250, a nach rechts,
-b nach oben. Jedes Feld steht für die Säule aller c und trägt die Farbe ihres Schicksals wie im
-Balken; „Paar ganzzahlig“ heißt, dass erst die c einzeln entscheiden, Ziegel sind grün mit Ring.
-Das Bild entsteht ohne Lauf aus Untergrenze und Filteroptionen des Profils und folgt deren
-Änderung; der Zeiger nennt Feld, Schicksal und bei gescheitertem Paar die verworfenen
-Kantenkombinationen. Über 250 zeigt es einen Ausschnitt, andere Suchwege einen Hinweis.
 „Laufeinstellungen“ zeigt, womit der laufende oder letzte Lauf gestartet wurde: Reihe,
 gerechnete Auswahl, Worker, Paketgröße, Pakete, Priorität und Add-ons. Die
 Ziegelliste ist über die Spaltenköpfe sortierbar und zeigt ab 1.000 Ziegeln Seiten.

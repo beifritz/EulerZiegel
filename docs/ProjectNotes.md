@@ -53,6 +53,9 @@ Derzeit leer; [VI] entscheidet beim nächsten Meilenstein über den Ideen-Eingan
 
 Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
 
+- **GUI:** `ScanLifecycleTests/restartBruteForce` scheitert in der vollen Testsuite zeitweise
+  (kein aktives Paket binnen 30 s), einzeln stets grün; Last oder Takt der Fortschrittsmeldung
+  unter vielen parallelen Tests prüfen. [CA]
 - **Core:** Sichtbare Core-Texte lokalisierbar machen, mit einer späteren fachlichen
   Core-Änderung. [CA]
 - **Core:** Die [Prioritätsanhebung bei `worker.value`](Experimente/LangeLaeufe/README.md)
@@ -90,9 +93,11 @@ Bewusst ruhend, bis [VI] sie freigibt.
 - **GUI:** „Dimensionen“ ausbauen ([Entwurf](Entwuerfe/Dimensionen.md)): Maßstabswahl
   (nm bis m), Symbole in der Größenleiter, größerer Vergleichssatz, 3D-Ansicht.
   Andockstelle: `DimensionFormat.metersPerUnit` und `VolumeReference` in `Scan/Dimensions.swift`.
-- **GUI:** Suchraumbild ausbauen (Abspielen in a-Reihenfolge, Schicht (b, c) je a), am
-  27.12.2026 mangels Nutzen fürs Zielbild verworfen [VI]. Andockstelle: `SearchSpaceMapView` und
-  `SearchSpaceMap.column(a:b:)`; der 3D-Schacht nur extern (GeoGebra).
+- **Core/GUI:** Anschauung der Suchmechanik, am 27.12.2026 ohne Nutzen fürs Zielbild
+  zurückgebaut [VI]: gewichtete Filterstatistik mit Speicherbalken (`1a08504`, `03d6fc2`),
+  Schicksal je Kantenkombination (`5dfb364`, `a6af12d`), Suchraumbild (`adee820`) und das
+  nie gebaute Add-on „Spur“. Andockstelle: die `countFilter`-Aufrufe der Suchwege und
+  `BruteForce.Options.withFilter`. Anschauung zuerst extern, etwa GeoGebra.
 
 ## Ideen-Eingang
 
@@ -104,11 +109,6 @@ oder verwerfen.
 
 ## Zurückgestellt
 
-- Add-on „Spur“ (beobachtete Schicksale je Kantenkombination mit Koordinaten) am 27.12.2026
-  zugunsten von `EulerCore.CombinationFates` zurückgestellt [VI]: Bei Brute Force direkt folgt
-  das Schicksal aus den Filterregeln. Erst nötig für Suchwege, deren Ablauf sich nicht
-  ausrechnen lässt (SidePairs, Euklid, Gauß). Später andocken: eigener Hook-Typ wie
-  `AddOns.FilterCountingHooks` neben den `countCombinations`-Aufrufen der Suchwege.
 - Kalibrierung, Zielzeit je Paket, Paketgrößen-Vorschlag und Pakete gleicher Arbeit
   am 23.12.2026 verworfen [VI]: dem Suchlauf egal, nur für die Anzeige. Später andocken:
   `PackageTuning.limit(for:)` (Grenze je Suchweg), `EulerCore.Progress.PackageTimes`
