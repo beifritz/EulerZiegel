@@ -6,7 +6,7 @@ import EulerZiegelCore
 /// Oben stehen Zustand, Fortschritt, Restzeit, Funde, Sicherungsstand und Pakete;
 /// Kanten/s steht als Drehzahlmesser in der Ziegelzeile; Balken je Worker erscheinen automatisch
 /// erst, wenn ein Paket 1 s überschreitet (Balkenschalter „auto“, „an“, „aus“). Phasen, Fachzähler und Laufzeitanalyse liegen unter „Details“, die Startwerte des
-/// Laufs unter „Laufeinstellungen“. Speicherbalken und Zählerliste der Filterstatistik zeigt der
+/// Laufs unter „Laufeinstellungen“. Die Zählerliste der Filterstatistik zeigt der
 /// Bereich „Filterstatistik“ (`FilterStatisticsPane`).
 struct CoreActivityView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
