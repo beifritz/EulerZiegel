@@ -10,7 +10,7 @@ extension BruteForce {
     ///
     /// Die Schleifen erzeugen ausschließlich kanonische Kombinationen
     /// `a > b > c`. Dadurch entstehen keine Duplikate.
-    enum DirectSearch: CountsFilterSteps, ReferenceSearchPath {
+    enum DirectSearch: CountsFilterSteps, ReferenceSearchPath, ClassifiesCombinations {
         static let filterGroups: [EulerCore.FilterGroup] = [
             .bruteForce, .init(title: "Primitiv", counters: [.init("ggT > 1 verworfen", \.nonPrimitiveHits)])
         ]
@@ -170,6 +170,59 @@ extension BruteForce {
 
         static func prepare(_ configuration: EulerCore.Configuration, addOns: EulerCore.AddOns = .init()) throws -> RangeWorker {
             try makeFilterCountingWorker(configuration, addOns: addOns)
+        }
+
+        static func classifier(_ configuration: EulerCore.Configuration) throws
+            -> @Sendable (Edge, Edge, Edge) -> EulerCore.CombinationFate {
+            try BruteForce.Options.withFilter(configuration.options, Classify(minimum: configuration.edges.lowerBound))
+        }
+
+        /// Schicksalsberechnung, je Filtertyp spezialisiert.
+        private struct Classify: BruteForce.FilterWork {
+            let minimum: Edge
+
+            func run<F: BruteForce.Filter>(_ filter: F.Type) -> @Sendable (Edge, Edge, Edge) -> EulerCore.CombinationFate {
+                let minimum = minimum
+                return { a, b, c in DirectSearch.fate(a: a, b: b, c: c, minimum: minimum, filter: F.self) }
+            }
+        }
+
+        /// Schicksal einer Kantenkombination in der Prüfreihenfolge von `scan` und `scanPartners`:
+        /// erst das Paar (a, b) mit Unterkante, Parität und Flächendiagonale, dann c ebenso mit (a, c)
+        /// und (b, c).
+        /// - Parameters:
+        ///   - a: Größte Kante.
+        ///   - b: Mittlere Kante.
+        ///   - c: Kleinste Kante, mindestens `minimum`.
+        ///   - minimum: Untergrenze aller Kanten.
+        ///   - filter: Filtertyp der Suche.
+        /// - Returns: Erster verwerfender Schritt oder der Fund.
+        static func fate<F: BruteForce.Filter>(a: Edge, b: Edge, c: Edge, minimum: Edge, filter: F.Type)
+            -> EulerCore.CombinationFate {
+            let start = F.Bound.start(of: a, minimum: minimum)
+            guard b >= start else { return .lowerBound }
+            guard F.Parity.allows(a, b) else { return .parity }
+            let aSquare = Side(a).square
+            let bSquare = Side(b).square
+            if let rejected = faceDiagonalFate(aSquare, bSquare, filter: F.self) { return rejected }
+            guard c >= start else { return .lowerBound }
+            // Wie `requiresEvenC`: Bei ungeradem a oder b überspringt die Suche alle ungeraden c.
+            if F.Parity.skipsOddPairs && (a.isOdd || b.isOdd) && c.isOdd { return .parity }
+            let cSquare = Side(c).square
+            if let rejected = faceDiagonalFate(aSquare, cSquare, filter: F.self) { return rejected }
+            if let rejected = faceDiagonalFate(bSquare, cSquare, filter: F.self) { return rejected }
+            return gcd(gcd(a, b), c) == 1 ? .brick : .nonPrimitive
+        }
+
+        /// Verwerfender Schritt einer Flächendiagonale wie in `hasPerfectFaceDiagonal`.
+        /// - Returns: `.residue`, `.square` oder nil bei ganzzahliger Diagonale. Ein Überlauf, den die
+        ///   Suche ohne Zählung verwirft, gilt als `.square`; bis `EulerCore.maximumEdge` tritt er nicht auf.
+        private static func faceDiagonalFate<F: BruteForce.Filter>(_ lhsSquare: SquareSum, _ rhsSquare: SquareSum, filter: F.Type)
+            -> EulerCore.CombinationFate? {
+            let (sum, overflow) = lhsSquare.addingReportingOverflow(rhsSquare)
+            guard !overflow else { return .square }
+            guard F.Residue.allows(sum) else { return .residue }
+            return perfectSquareRoot(sum) == nil ? .square : nil
         }
 
         /// Anzahl ungerader Werte im Bereich.

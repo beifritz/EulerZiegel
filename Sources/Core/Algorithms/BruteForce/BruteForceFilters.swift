@@ -80,9 +80,18 @@ extension BruteForce {
     }
 }
 
+#if compiler(>=6.2)
+/// Basis von `BruteForce.Filter`: `EulerCore.CombinationFates` fängt den Filtertyp in einer
+/// `@Sendable`-Closure ein.
+typealias BruteForceFilterMetatype = SendableMetatype
+#else
+/// Basis von `BruteForce.Filter` für Swift 6.1 (Xcode 16), das `SendableMetatype` noch nicht kennt.
+protocol BruteForceFilterMetatype {}
+#endif
+
 extension BruteForce {
     /// Drei unabhängige Achsen ergeben acht statisch spezialisierte Varianten.
-    protocol Filter {
+    protocol Filter: BruteForceFilterMetatype {
         associatedtype Bound: BruteForce.LowerBoundRule
         associatedtype Parity: BruteForce.ParityRule
         associatedtype Residue: BruteForce.ResidueRule
