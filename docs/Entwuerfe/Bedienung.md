@@ -49,13 +49,13 @@ iPhone.
 | F24 | Fähigkeiten, Version, Vervollständigung | „Über EulerZiegelApp“ | `--capabilities`, `--version`, `--completion zsh` | 1 | C | Behalten. | Wie empfohlen. |
 | F25 | Neu laden | Knopf in jeder Datenbankansicht; automatisch alle 5 s | – | 2 | C | **Knopf raus**, die Automatik genügt. | Knopf raus. |
 | F26 | Build-Konfiguration | „Debug“/„Release“ neben dem Titel „Scan“ | `--version` | 1 | C | **Raus aus dem Titel**, ins Über-Fenster. | Text „Debug/Release“ und Zweig „Unbekannte Konfiguration“ raus aus dem Titel; Debug färbt die ganze App orange (`.tint` unter `#if DEBUG`), Release ohne Kennzeichnung; Konfiguration weiter im Über-Fenster. Eigenes Dock-Symbol für Debug später bei Bedarf [CA]. |
-| F27 | Hilfe | fehlt (Menü „Hilfe“ leer) | `--help` | 0 | B | Grundvollständigkeit: Steht als B im Backlog (Hilfe aus README und Glossar); hier nur vermerkt. | |
+| F27 | Hilfe | fehlt (Menü „Hilfe“ leer) | `--help` | 0 | B | Grundvollständigkeit: Steht als B im Backlog (Hilfe aus README und Glossar); hier nur vermerkt. | Menübefehlsuche im Menü „Hilfe“ genügt (analog zur CLI-Vervollständigung); toten Standardeintrag „EulerZiegelApp-Hilfe“ entfernen (`CommandGroup(replacing: .help) {}`), Suchfeld in der App prüfen. Backlog B „Hilfe“ bleibt [CA]. |
 
 ## Ausgabe
 
 | # | Ausgabe | Befund [CA] | Empfehlung [CA] | Entscheidung [VI] |
 | --- | --- | --- | --- | --- |
-| O1 | CLI `--help` | 36 Zeilen, 30 davon über 80 Spalten, längste 142 | Kurze Übersicht in Gruppen, je Option eine Zeile bis 80 Spalten; Erklärungen in die Bedienungsdoku. | |
+| O1 | CLI `--help` | 36 Zeilen, 30 davon über 80 Spalten, längste 142 | Kurze Übersicht in Gruppen, je Option eine Zeile bis 80 Spalten; Erklärungen in die Bedienungsdoku. | Eine Optionstabelle im Bereich `CLI` als einzige Quelle für `--help` und `--completion zsh` (Name, Argument, Kurzbeschreibung, Gruppe, Vervollständigungswerte); Hilfe in Gruppen, eine Zeile je Option bis 80 Spalten; Erklärungen in die Bedienungsdoku. Neuer Typ freigegeben. |
 | O2 | CLI-Fehler | Unbekannte Option `--foo` meldet „Wert für '--foo' fehlt“ und hängt die ganze Hilfe an. | „Unbekannte Option“ melden, danach nur „Hilfe: eulerziegel --help“. | |
 | O3 | CLI-Startblock | 8–10 Zeilen vor dem Lauf, Add-ons allein 3 Zeilen | Add-ons nur bei Abweichung vom Standard; Rechner und Profil in eine Zeile. | |
 | O4 | CLI-Statuszeile | Passt sich der Terminalbreite an, Balken füllt den Rest. Doc-Kommentar nennt noch „Bereiche 21/60“ statt „Pakete“. | Behalten; Kommentar korrigieren. | |
