@@ -380,7 +380,7 @@ extension RunProfile.Run {
         rangeSize = pending.rangeSize
     }
 
-    /// Schlägt Worker und Bereichsgröße vor (GUI-Automatik, CLI `--tune`).
+    /// Schlägt Worker und Paketgröße vor (GUI-Automatik, CLI `--tune`).
     ///
     /// Größere Läufe werden auf etwa vier Pakete je aktivem
     /// Prozessor verteilt. Ungültige Bereiche lassen die Werte unverändert.

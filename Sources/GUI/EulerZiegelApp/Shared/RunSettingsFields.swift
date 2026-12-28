@@ -18,7 +18,7 @@ struct SearchPathSection: View {
                 }
             }
             // Ausführungsarten ohne Suchweg für das gewählte Verfahren sind gesperrt.
-            Picker("Ausführung", selection: $search.mode) {
+            Picker("Ausführungsart", selection: $search.mode) {
                 ForEach(EulerCore.Mode.allCases, id: \.self) { mode in
                     Text(mode.title).tag(mode)
                         .disabled(EulerCore.Path.find(algorithm: search.algorithm, mode: mode) == nil)

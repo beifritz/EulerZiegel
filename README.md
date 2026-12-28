@@ -81,7 +81,7 @@ eulerziegel --help                # alle Optionen
 
 | Option | Bedeutung |
 | --- | --- |
-| `--algo`, `--mode` | Algorithmus `euclid`, `brute-force`, `gaussian` und Ausführungsmodus `direct`, `side-pairs`. Standard Gauß direkt. Ohne `--mode` gilt der bevorzugte Weg des Verfahrens. |
+| `--algo`, `--mode` | Algorithmus `euclid`, `brute-force`, `gaussian` und Ausführungsart `direct`, `side-pairs`. Standard Gauß direkt. Ohne `--mode` gilt der bevorzugte Weg des Verfahrens. |
 | `--option <Achse>=<Wert>` | Option des Suchwegs, mehrfach möglich. Achsen und Werte zeigt `--capabilities`. Unbekannte Achsen sind ein Fehler. |
 | `--ranges` | Bereichsauswahl der größten Kante `a`, Standard `1-100`. Aufsteigend, ohne Überlappung. `500` steht für `500-500`. |
 | `--min-edge` | Kleinste Kante `c`, Standard 1. Ein Wert `L` über 1 bildet eine eigene Reihe. Wegen `c ≥ √(2a+1)` betrifft er nur `a ≤ (L²−1)/2`. |

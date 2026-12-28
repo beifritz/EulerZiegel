@@ -49,7 +49,7 @@ struct CLIOptions {
     /// Ob Bereiche größter Kanten ausdrücklich gewählt sind (`--ranges` oder Profil);
     /// sonst prüft `--check` alle abgelegten Bereiche.
     var hasExplicitRange = false
-    /// Ob Worker und Bereichsgröße mit `--tune` vorgeschlagen wurden.
+    /// Ob Worker und Paketgröße mit `--tune` vorgeschlagen wurden.
     var tuned = false
     /// Ob `--workers` bzw. `--range-size` ausdrücklich angegeben sind; sie haben Vorrang vor `--tune`.
     var workersGiven = false

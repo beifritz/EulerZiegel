@@ -50,7 +50,7 @@ func phaseProgressCompletes() async throws {
     }
 }
 
-@Suite("Algorithmus und Ausführungsmodus")
+@Suite("Algorithmus und Ausführungsart")
 struct AlgorithmSelectionTests {
     @Test("Alle Suchwege liefern für begrenzte und schmale Bereiche dieselben Ergebnisse",
           arguments: [1...1, 3...4, 100...1000, 34_567...45_987, 100_000...100_000, 100_000...100_002])

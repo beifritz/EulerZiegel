@@ -71,7 +71,7 @@ struct SearchRun: Sendable, Codable, Equatable, Identifiable {
     struct Execution: Sendable, Codable, Equatable {
         /// Maximale Workerzahl.
         let workers: Int
-        /// Bereichsgröße; bei Prüfläufen der längste geprüfte Bereich.
+        /// Paketgröße; bei Prüfläufen der längste geprüfte Bereich.
         let rangeSize: Int
         /// Geplante Bereichsauswahl dieses Laufs (bei Fortsetzung nur die fehlenden Bereiche).
         let selection: [ClosedRange<Edge>]
