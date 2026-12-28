@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-28
+
+- [VI] Anwendung 0.47.0 (Build 65), Core 0.23.0 (Build 29) unverändert; Meilenstein M23 „Configuration sichten“, Befundliste `docs/Entwuerfe/Configuration.md` alle wie empfohlen. Debug und Release bauen ohne Warnung, Unit-Tests grün, alle Profile unter `Profiles/` laden unverändert.
+- [VI] M23: Profile mit `run.minEdge` werden nicht mehr gelesen; das Feld gilt dort wie jedes unbekannte Feld als Fehler (C1). Kein hinterlegtes Profil nutzte es noch.
+- [VI] M23: Die Einzelwert-Init von `RunProfile` liegt im Testtarget; die CLI beginnt mit `RunProfile()` (C2). `batchCount`, `tune` und `suggestParallelism` von `RunProfile.Run` stehen in `PackageTuning.swift`, `RunProfile.swift` enthält nur das Profilformat (C3). Übrige Typen behalten (C4–C8).
 - [VI] Projekt: Die Skriptphase „Instruments-Profil“ des CLI-Targets kopiert `Profiles/CLI-Release/Profiling.json` neben die ausführbare Datei. Sie ersetzt die Phase „Copy Files“, die eine eigene Gruppe „Instruments-Profil“ im Navigator brauchte. Das Profil erscheint nur noch unter `Profiles`; die Aktion „Profile“ bleibt unverändert.
 
 ## [0.46.0] - 2026-12-28

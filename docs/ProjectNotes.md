@@ -16,26 +16,10 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../AGENTS.md#projekt--euler
 
 ## Meilensteine
 
-Reihenfolge [VI]: Configuration, Profile, danach Tests [CA]. Jede Sichtung folgt dem
+Reihenfolge [VI]: Profile, danach Tests [CA]. Jede Sichtung folgt dem
 Muster von M21 (`docs/Entwuerfe/Core.md`): Befundliste (behalten, raus, verschieben, Prinzip,
 Aufrufer), [VI] entscheidet je Zeile, Umsetzung in kleinen Commits, Ergebnisse unverändert.
 Die Tests des jeweiligen Bereichs werden mitgesichtet; M25 sichtet die ganze Suite. [CA]
-
-### M23 – Configuration sichten (App 0.47.0)
-
-**Ziel:** `Sources/Configuration` enthält nur Profilformat und Darstellungshilfen für CLI und
-GUI, ohne SQL und ohne Aufgaben von Storage oder der Oberflächen. [VI]
-
-**Vorgehen**
-
-1. Befundliste `docs/Entwuerfe/Configuration.md` nach demselben Muster, mit den
-   Configuration-Tests. Erledigt.
-2. [VI] entscheidet je Zeile.
-3. Umsetzen in kleinen Commits.
-4. `docs/Profilformat.md`, Diagramm `anwendung/`, Glossar, CHANGELOG und Versionssprung nachziehen.
-
-**Prüfung:** Jede Zeile entschieden. Debug und Release ohne Warnung, Unit-Tests grün, alle
-Profile unter `Profiles/` laden unverändert.
 
 ### M24 – Profile sichten (App 0.48.0)
 
