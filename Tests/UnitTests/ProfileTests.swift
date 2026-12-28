@@ -263,7 +263,7 @@ struct ProfileTests {
     @Test("Hinterlegtes Vergleichsprofil ist gültig")
     func exampleProfile() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let profile = try RunProfileStore.load(from: root.appendingPathComponent("Profiles/CoreTests/vergleich.json"))
+        let profile = try RunProfileStore.load(from: root.appendingPathComponent("Profiles/CoreTests/Vergleich.json"))
         #expect(profile.name == "Vergleich bis 1000")
         #expect(profile.run.ranges == [.init(start: 1, end: 1_000)])
         #expect(profile.search.mode == .sidePairs)
@@ -387,7 +387,7 @@ private let storedProfilePaths: [String] = {
 
 @Test("Profilordner wird gefunden")
 func storedProfilesFound() {
-    #expect(storedProfilePaths.contains("CoreTests/vergleich.json"))
+    #expect(storedProfilePaths.contains("CoreTests/Vergleich.json"))
 }
 
 @Test("Alle hinterlegten Profile verwenden das aktuelle Format", arguments: storedProfilePaths)
