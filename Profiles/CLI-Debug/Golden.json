@@ -13,7 +13,7 @@
     }
   },
   "name" : "Golden",
-  "note" : "",
+  "note" : "Referenzlauf für die Debug-CLI: Euklid direkt bis 1.000 mit 5 primitiven Ziegeln; Startargument des Schemes EulerZiegelCLI.",
   "run" : {
     "rangeSize" : 1000,
     "ranges" : [

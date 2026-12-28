@@ -12,8 +12,8 @@
       "tripletCount" : true
     }
   },
-  "name" : "Vergleich bis 1000",
-  "note" : "",
+  "name" : "Vergleich",
+  "note" : "Kleiner Vergleichslauf Brute Force SidePairs mit lowerBound und parity bis 1.000; Beispiel im README und Testprofil.",
   "run" : {
     "rangeSize" : 100000,
     "ranges" : [

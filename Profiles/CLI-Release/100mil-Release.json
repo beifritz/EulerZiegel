@@ -12,8 +12,8 @@
       "tripletCount" : true
     }
   },
-  "name" : "100mil-Release-12s",
-  "note" : "",
+  "name" : "100mil-Release",
+  "note" : "Messlauf Euklid SidePairs bis 100 Mio. mit 100 Workern im Release-Build; genutzt vom Experiment EuclidFortschritt.",
   "run" : {
     "rangeSize" : 1000000,
     "ranges" : [

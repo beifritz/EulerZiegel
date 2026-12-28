@@ -264,7 +264,7 @@ struct ProfileTests {
     func exampleProfile() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let profile = try RunProfileStore.load(from: root.appendingPathComponent("Profiles/CoreTests/Vergleich.json"))
-        #expect(profile.name == "Vergleich bis 1000")
+        #expect(profile.name == "Vergleich")
         #expect(profile.run.ranges == [.init(start: 1, end: 1_000)])
         #expect(profile.search.mode == .sidePairs)
         #expect(profile.search.algorithm == .bruteForce)
