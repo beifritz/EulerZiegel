@@ -16,26 +16,10 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../AGENTS.md#projekt--euler
 
 ## Meilensteine
 
-Reihenfolge [VI]: Profile, danach Tests [CA]. Jede Sichtung folgt dem
+Reihenfolge [VI]: Tests [CA]. Jede Sichtung folgt dem
 Muster von M21 (`docs/Entwuerfe/Core.md`): Befundliste (behalten, raus, verschieben, Prinzip,
 Aufrufer), [VI] entscheidet je Zeile, Umsetzung in kleinen Commits, Ergebnisse unverändert.
 Die Tests des jeweiligen Bereichs werden mitgesichtet; M25 sichtet die ganze Suite. [CA]
-
-### M24 – Profile sichten (App 0.48.0)
-
-**Ziel:** `Profiles/` enthält nur genutzte, gültige und benannte Laufprofile; jedes hat einen
-Zweck (CLI, Tests, Experimente, Referenz). [VI]
-
-**Vorgehen**
-
-1. Befundliste `docs/Entwuerfe/Profile.md` je Profil: Zweck, Nutzer (Tests, Skripte, Doku,
-   Experimente), Befund (behalten, raus, zusammenlegen), Entscheidung. Erledigt.
-2. [VI] entscheidet je Zeile.
-3. Umsetzen; Verweise in Tests, Skripten und Doku mitziehen.
-4. `docs/Profilformat.md`, CHANGELOG und Versionssprung nachziehen.
-
-**Prüfung:** Jede Zeile entschieden. Jedes verbliebene Profil lädt und läuft; keine toten
-Verweise in Tests, Skripten und Doku.
 
 ### M25 – Tests sichten (App 0.49.0)
 

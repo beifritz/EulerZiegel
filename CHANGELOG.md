@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-28
+
+- [VI] Anwendung 0.48.0 (Build 66), Core 0.23.0 (Build 29) unverändert; Meilenstein M24 „Profile sichten“, Befundliste `docs/Entwuerfe/Profile.md` alle wie empfohlen. Alle verbliebenen Profile laufen vollständig (Golden, Coverage und Vergleich je 5 Ziegel, 100mil-Release und Profiling je 1.884), Unit-Tests grün.
+- [VI] M24: `CLI-Debug/Parallel.json`, `CLI-Release/Compare.json` und `CLI-Release/Benchmark.json` entfallen, weil sie niemand nutzte (P3–P5); parallele Läufe und den Vergleich aller Suchwege bis 1.000 prüfen die Unit-Tests. `CoreTests/vergleich.json` heißt `Vergleich.json` (P8).
+- [VI] M24: Jedes Profil nennt seinen Zweck in `note`, der Profilname entspricht dem Dateinamen (`Coverage`, `100mil-Release`, `Vergleich`; N1, N2, P6). `docs/Profilformat.md` verweist darauf und auf die Ordner.
+- [VI] Ideen-Eingang: Ort der zentralen Datenbank unter `~/Library/Application Support` nochmals besprechen.
 ## [0.47.0] - 2026-12-28
 
 - [VI] Anwendung 0.47.0 (Build 65), Core 0.23.0 (Build 29) unverändert; Meilenstein M23 „Configuration sichten“, Befundliste `docs/Entwuerfe/Configuration.md` alle wie empfohlen. Debug und Release bauen ohne Warnung, Unit-Tests grün, alle Profile unter `Profiles/` laden unverändert.
