@@ -37,8 +37,8 @@ Entscheidungen für iPad und iPhone vor. GitHub leicht vorbereiten: README abspe
    oder Tutorial; erst besprechen, dann umsetzen (betrifft den Doku-Kanon in AGENTS.md).
 5. AGENTS.md durchsehen und kürzen: Lehrbuchregeln und Doppelungen streichen, Entscheidungen
    [VI], Projektwissen und seltene Abläufe behalten; neue Regeln nur gegen alte. [VI]
-6. Prinzipien als Tabellen für [VI]: Code und App-Design, je Zeile Prinzip, Anker in AGENTS.md
-   und erkennbare Vorliebe [VI]. Darin auch: kleine Skripte zweckmäßig, Zentralisieren erst bei
+6. Prinzipien als Tabellen für [VI]: Code und App-Design, alle gängigen Prinzipien, auch
+   ungenutzte; je Zeile Prinzip, Anker in AGENTS.md (oder „–“) und erkennbare Vorliebe [VI]. Darin auch: kleine Skripte zweckmäßig, Zentralisieren erst bei
    echtem Mehrfachgebrauch im Produktivcode (Faustregel ab drei Stellen). [VI]
 7. Glossar, Diagramm `gui/Aufbau`, CHANGELOG und Versionssprung nachziehen.
 
