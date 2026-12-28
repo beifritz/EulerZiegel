@@ -201,7 +201,10 @@ struct ScanLifecycleTests {
         model.profile.search = .init(algorithm: .bruteForce, mode: mode, options: ["lowerBound": "off"])
         model.profile.run.workers = 42
         model.profile.run.rangeSize = 250
-        model.profile.run.ranges = [.init(start: 1, end: 12_000)]
+        // Der Lauf wird gestoppt, sobald ein Paket sichtbar ist. Die Obergrenze hält ihn nur lange
+        // genug offen, damit die Anzeige (Takt `DisplayCadence.activity`) auch unter Volllast ein
+        // aktives Paket meldet, bevor alle Pakete fertig sind.
+        model.profile.run.ranges = [.init(start: 1, end: 50_000)]
         model.scan()
         defer { model.stop() }
         let deadline = ContinuousClock.now.advanced(by: lifecycleTimeout)
