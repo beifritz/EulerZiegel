@@ -99,7 +99,8 @@ Die CLI-Optionen `--add-ons`, `--cancellation`, `--progress`, `--signposts`,
 überschreiben die Profilwerte; `--help` zeigt sie nach Suchweg, Lauf und Add-ons
 gruppiert und beginnt mit der Versionszeile. `--version` gibt nur diese aus:
 Anwendung und Core haben eigene Versionen und Buildnummern, gefolgt vom gemeinsamen
-Git-Stand, z. B. `eulerziegel 0.11.0 (16), Core 0.10.0 (15), 0fb6b54`.
+Git-Stand und der Build-Konfiguration, z. B.
+`eulerziegel 0.43.0 (61), Core 0.22.0 (28), v0.43.0-37-g9f71e45476ba, Release`.
 GUI und CLI verwenden dieselbe Anwendungsversion. In `runs.core_version` steht
 die Version des tatsächlich geladenen Frameworks einschließlich Core-Build.
 Der Core prüft Grenzen und erlaubte

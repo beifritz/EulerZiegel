@@ -255,11 +255,20 @@ private func rangeTimesLine(_ run: SearchRun, store: SQLiteStore) -> String? {
         + " | längster \(Duration.seconds(times.longest).formatted(style))"
 }
 
-/// Anwendung und eingebetteter Core mit ihren jeweiligen Buildnummern und gemeinsamem Git-Stand.
+/// Anwendung und eingebetteter Core mit ihren jeweiligen Buildnummern, gemeinsamem Git-Stand
+/// und Build-Konfiguration, wie im Info-Fenster der App.
 private var versionLine: String {
     let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
     let revision = EulerCore.gitRevision.map { ", \($0)" } ?? ""
-    return "eulerziegel \(appVersion) (\(build)), Core \(EulerCore.version)\(revision)"
+    return "eulerziegel \(appVersion) (\(build)), Core \(EulerCore.version)\(revision), \(buildConfiguration)"
+}
+
+private var buildConfiguration: String {
+    #if DEBUG
+    "Debug"
+    #else
+    "Release"
+    #endif
 }
 
 /// Anwendungsversion, z. B. `0.44.0`.
