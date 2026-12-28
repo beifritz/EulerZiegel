@@ -235,7 +235,7 @@ Kanten, Flächendiagonalen, Maße bei 1 mm je Kanteneinheit und das Volumen mit 
 („entspricht etwa 0,86 × Mauerziegel“, bis zur Erde).
 
 **Datenbank.** Unten in der Seitenleiste steht der Name der geöffneten Datei (sonst „Keine
-Datenbank“) als Menüknopf; „Öffnen…“, „Neu…“ und „Schließen“ wählen, erzeugen oder schließen eine
+Datenbank“) als Menüknopf; „Öffnen…“, „Neu…“, „Zuletzt geöffnet“ und „Schließen“ wählen, erzeugen oder schließen eine
 `.sqlite`-Datei, der Tooltip nennt den Pfad. Dieselben Befehle
 stehen im Menü „Ablage“ (engl. File) als „Neue Datenbank…“ (⇧⌘N), „Datenbank öffnen…“ (⌘O)
 „Datenbank sichern…“ und „Datenbank schließen“; „Zuletzt geöffnet“ bietet dort die letzten fünf Datenbanken an,

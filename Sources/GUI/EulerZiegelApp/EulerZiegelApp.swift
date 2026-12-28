@@ -176,16 +176,12 @@ struct AppCommands: Commands {
             Button("Datenbank öffnen…") { storage.map(StorePanels.open) }
                 .keyboardShortcut("o")
                 .disabled(blocked)
-            Menu("Zuletzt geöffnet") {
-                ForEach(storage?.recentStoreURLs ?? [], id: \.self) { url in
-                    Button(url.lastPathComponent) { Task { await storage?.openRecent(url) } }
-                        .help(url.path)
-                }
-                Divider()
-                Button("Liste löschen") { storage?.clearRecentStores() }
-                    .disabled(storage?.recentStoreURLs.isEmpty != false)
+            if let storage {
+                RecentStoresMenu(viewModel: storage)
+                    .disabled(blocked)
+            } else {
+                Menu("Zuletzt geöffnet") {}.disabled(true)
             }
-            .disabled(blocked || storage?.recentStoreURLs.isEmpty != false)
             Button("Datenbank sichern…") { storage.map(StorePanels.backup) }
                 .disabled(storage?.store == nil || storage?.isLoading == true || storage?.isBackingUp == true)
             Button("Datenbank schließen") { storage?.close() }

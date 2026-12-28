@@ -159,8 +159,25 @@ extension StorePanels {
     }
 }
 
+/// Untermenü „Zuletzt geöffnet“ für Menü „Ablage“ und Fuß der Seitenleiste.
+struct RecentStoresMenu: View {
+    let viewModel: StoreViewModel
+
+    var body: some View {
+        Menu("Zuletzt geöffnet") {
+            ForEach(viewModel.recentStoreURLs, id: \.self) { url in
+                Button(url.lastPathComponent) { Task { await viewModel.openRecent(url) } }
+                    .help(url.path)
+            }
+            Divider()
+            Button("Liste löschen") { viewModel.clearRecentStores() }
+        }
+        .disabled(viewModel.recentStoreURLs.isEmpty)
+    }
+}
+
 /// Gemeinsame Datenbankverwaltung am Fuß der Seitenleiste: der Name der geöffneten Datenbank
-/// als Menüknopf mit Öffnen, Neu und Schließen wie im Menü „Ablage“.
+/// als Menüknopf mit Öffnen, Neu, Zuletzt geöffnet und Schließen wie im Menü „Ablage“.
 struct StoreControls: View {
     @Bindable var viewModel: StoreViewModel
 
@@ -170,6 +187,7 @@ struct StoreControls: View {
             Menu {
                 Button("Öffnen…", systemImage: "folder") { StorePanels.open(viewModel) }
                 Button("Neu…", systemImage: "plus") { StorePanels.create(viewModel) }
+                RecentStoresMenu(viewModel: viewModel)
                 Divider()
                 Button("Schließen", systemImage: "eject") { viewModel.close() }
                     .disabled(viewModel.store == nil)
