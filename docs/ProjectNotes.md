@@ -37,6 +37,9 @@ Entscheidungen für iPad und iPhone vor. GitHub leicht vorbereiten: README abspe
    oder Tutorial; erst besprechen, dann umsetzen (betrifft den Doku-Kanon in AGENTS.md).
    Die CLI-Bedienung im Einzelnen wandert in die Manpage (F28); die README verweist auf `man eulerziegel`. [VI]
    Skizze aus „Dimensionen“ als Blickfang oben in die README mit dem Satz zur offenen Raumdiagonale (F21). [VI]
+   Entschieden [VI]: README als Einstieg (rund 150 Zeilen), GUI und Datenbankbedienung in neu
+   `docs/Anleitung.md`, Technik der Ablage in neu `docs/Ergebnisablage.md`, CLI-Einzelheiten in
+   der Manpage, Quellstruktur nur in AGENTS.md und Diagrammen; AGENTS.md-Kanon anpassen.
 5. AGENTS.md durchsehen und kürzen: Lehrbuchregeln und Doppelungen streichen, Entscheidungen
    [VI], Projektwissen und seltene Abläufe behalten; neue Regeln nur gegen alte. [VI]
 6. Prinzipien als ausführliche Tabellen für [VI] in eigener Datei `docs/Prinzipien.md`
@@ -52,6 +55,10 @@ Entscheidungen für iPad und iPhone vor. GitHub leicht vorbereiten: README abspe
    Maße in der GUI [CA, Zustimmung VI]: Der Entwurf gibt den Rahmen (Mindest-/Höchstmaße,
    Anordnung, Fenster), die Sprache die Maße der Inhalte; feste Breiten nur für Flächen ohne
    Text. Maurersicht: Der Ziegel bestimmt das Maß, der Plan folgt dem Baurichtmaß.
+   Zahlen [CA, Zustimmung VI]: Bedienzahlen, die die Doku nennt (Seitengröße, Zahl der zuletzt
+   geöffneten Datenbanken, Neulesetakt), als benannte Konstante mit `///` am zuständigen Typ,
+   keine Sammeldatei; Layoutzahlen bleiben lokal und undokumentiert; die Doku nennt Zahlen
+   sparsam und wird vor dem Meilenstein mit den Konstanten abgeglichen.
 7. Glossar, Diagramm `gui/Aufbau`, CHANGELOG und Versionssprung nachziehen.
 
 **Prüfung:** Jede Zeile der Befundliste ist entschieden. Die CLI-Ausgabe hat bei 80 Spalten
