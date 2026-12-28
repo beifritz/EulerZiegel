@@ -11,8 +11,6 @@ extension EulerCore {
             public private(set) var edges = 0
             /// Summe der Paketzeiten, auch wenn sie sich zeitlich überschneiden.
             public private(set) var seconds = 0.0
-            /// Zuletzt gemessene Paketzeit in Sekunden.
-            public private(set) var lastSeconds = 0.0
 
             /// Nimmt die Dauer eines übernommenen Pakets auf.
             mutating func record(edges size: Int, elapsed: Duration) {
@@ -20,7 +18,6 @@ extension EulerCore {
                 let actual = elapsed / .seconds(1)
                 count += 1
                 edges += size
-                lastSeconds = actual
                 seconds += actual
             }
         }
@@ -46,8 +43,6 @@ extension EulerCore {
             public let hasEnded: Bool
             /// Anzahl gewählter Kanten ohne Lücken.
             public let totalEdges: Int
-            /// Länge des längsten zusammenhängenden Auswahlbereichs.
-            public let longestRange: Int
             /// Eingestellte Paketgröße vor dem Kürzen an Bereichsgrenzen.
             public let rangeSize: Int
             /// Anzahl der Kanten in vollständig abgeschlossenen Paketen.
@@ -68,7 +63,6 @@ extension EulerCore {
         private let totalRanges: Int
         private let parallelism: Int
         private let totalEdges: Int
-        private let longestRange: Int
         private let rangeSize: Int
         private let configuration: EulerCore.Configuration
         private var packageTimes = PackageTimes()
@@ -91,7 +85,6 @@ extension EulerCore {
         /// - Parameter configuration: Bereichsauswahl und Bereichsgröße.
         public init(configuration: EulerCore.Configuration) {
             totalEdges = configuration.selection.reduce(0) { $0 + $1.count }
-            longestRange = configuration.selection.lazy.map(\.count).max() ?? 0
             rangeSize = configuration.rangeSize
             totalRanges = configuration.workRangeCount
             parallelism = min(configuration.workers, configuration.workRangeCount)
@@ -129,7 +122,7 @@ extension EulerCore {
                             completedRanges: completed, activeFractions: endedAt == nil ? searchByRange : [:],
                             activeDurations: durations,
                             packageTimes: packageTimes, hasEnded: endedAt != nil, totalEdges: totalEdges,
-                            longestRange: longestRange, rangeSize: rangeSize,
+                            rangeSize: rangeSize,
                             completedEdges: completedEdges, parallelism: parallelism,
                             totalRanges: totalRanges,
                             elapsed: control?.elapsed(since: start, until: end) ?? start.duration(to: end), preparationDuration: start.duration(to: preparationEnd),
