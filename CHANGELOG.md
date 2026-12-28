@@ -4,6 +4,15 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] M21 Laufzeitwächter (Core): Das Target `EulerZiegelCore` richtet alle Funktionen auf 64 Byte aus (`OTHER_SWIFT_FLAGS = -Xllvm -align-all-functions=6`, Debug und Release). Anlass: `testBruteForceSidePairsParityResidues` brauchte nach K6/K7 0,30 statt 0,175 s, bei Byte für Byte gleichem Maschinencode, der nur 4 Byte versetzt lag. Mit dem Schalter sind alle 30 Wächter im Rahmen, und die Messungen hängen nicht mehr von fremdem Code ab, der davor liegt. Den Schalter übernimmt nur ein frischer Build; ein inkrementeller Build behielt die alte Lage ([Forschungslog](docs/Forschungslog.md)).
+- [VI] M21 K21 (Core): Sichtbare Core-Texte sind lokalisierbar. Dazu gehören Fehlermeldungen, Titel von Verfahren und Ausführungsart, Zusammenfassungen und Phasen der Suchwege, Optionsachsen und Filterzähler. Sie stehen im String Catalog `Sources/Core/Localizable.xcstrings` des Frameworks und werden mit `String(localized:bundle: #bundle)` aufgelöst. Kanten erscheinen in Meldungen ohne Tausenderpunkte. Ausgenommen sind `preconditionFailure`-Texte.
+- [VI] M21 K22 (Core): „Bereichsgröße“ heißt in der Meldung `invalidParallelConfiguration` und in den Kommentaren „Paketgröße“.
+- [VI] M21 K1–K4 (Core, Storage): Ablagewissen liegt in Storage. `Coverage`, `StoreError` und `Contract.series` sind in `Sources/Storage/Coverage.swift` umgezogen. `EulerCore.Check` heißt jetzt `CheckResult` (`Sources/Storage/CheckResult.swift`). Das Diagramm `core/Uebersicht` und `anwendung/Uebersicht`, die Core-Schnittstelle, die Ergebnisablage und das Glossar sind nachgezogen.
+- [VI] M21 K17 (Core): `firstPartner(of:minimum:)` und `countLowerBoundSkips` stehen im Namensraum `BruteForce`.
+- [VI] M21 K19 (Core): `CoreGlobal` entfällt. Die Konstante samt Zahlenvertrag steht jetzt direkt an `EulerCore.maximumEdge`.
+- [VI] M21 K9 (Core): `Brick.multiples(upTo:)` ist eine Testhilfe in `GaussianSearchTests.swift`. Die spätere Andockstelle steht beim Storage-Eintrag „Ableitung skalierter Ziegel“.
+- [VI] M21 K6/K7 (Core): Die ungelesenen Fortschrittsfelder `Snapshot.longestRange` und `PackageTimes.lastSeconds` entfallen.
+- [VI] M21 Schritte 1–2: Befundliste `docs/Entwuerfe/Core.md` mit K1–K23, alle entschieden: wie empfohlen, K13 Weg A (Anzeigenamen bleiben im Core).
 - [VI] CLI und GUI nennen die Build-Konfiguration nur noch in Debug-Builds: `eulerziegel --version` endet dort auf „, Debug“, das Info-Fenster der App zeigt „Debug“; Release-Builds bleiben ohne Zusatz, damit „Release“ nicht verwirrt. Die Laufdaten in der Datenbank halten `debug` bzw. `release` weiter fest.
 ## [0.44.0] - 2026-12-28
 

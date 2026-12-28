@@ -651,6 +651,7 @@
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MARKETING_VERSION = 0.22.0;
 				ONLY_ACTIVE_ARCH = YES;
+				OTHER_SWIFT_FLAGS = "$(inherited) -Xllvm -align-all-functions=6";
 				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegelCore;
 				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
 				SDKROOT = macosx;
@@ -708,6 +709,7 @@
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MARKETING_VERSION = 0.22.0;
+				OTHER_SWIFT_FLAGS = "$(inherited) -Xllvm -align-all-functions=6";
 				PRODUCT_BUNDLE_IDENTIFIER = de.beifritz.EulerZiegelCore;
 				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
 				SDKROOT = macosx;

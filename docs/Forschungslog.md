@@ -8,6 +8,20 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-28 – Laufzeitwächter: Ausrichtungseffekt bei Brute Force SidePairs
+
+- M21: `testBruteForceSidePairsParityResidues` 0,30 s statt 0,175 s (+72 %, Streuung unter 0,3 %),
+  die übrigen 29 im Rahmen. Bisect: 0,174 s bis `dce082c`, 0,301 s ab `c8ce6c7` (K6/K7, zwei
+  ungelesene Fortschrittsfelder entfernt, ohne Bezug zum Hotpath).
+- Die Spezialisierung `FindPairs.run<NoHooks, ProfileMinimum, NoOddPairs, SquareResidues>` ist in
+  beiden Builds Byte für Byte gleich (552 Zeilen). Sie beginnt nur bei `0x9f88` statt `0xa5c4`,
+  liegt also 4 Byte versetzt zu den 16- und 64-Byte-Grenzen. Gleiche Spezialisierungen in beiden Builds.
+- `-Xllvm -align-loops=32/64` änderte nichts. `-Xllvm -align-all-functions=6` (Funktionen auf
+  64 Byte): 0,175 s, alle 30 Wächter im Rahmen. Entscheidung [VI]: Schalter am Target `EulerZiegelCore`.
+- Den geänderten Schalter übernahm ein inkrementeller Build nicht (113 von 1459 Funktionen
+  ausgerichtet), erst ein frischer `-derivedDataPath` (1459 von 1459). Nach Änderungen an
+  `OTHER_SWIFT_FLAGS` daher frisch bauen, bevor gemessen wird.
+
 ## 2026-12-26 – Laufzeitwächter: Brute Force mit Add-ons langsamer
 
 - M19 Schritt 1: Schema `EulerZiegelPerformance` auf MacBookPro18,1 gegen die XCTest-Baselines,
