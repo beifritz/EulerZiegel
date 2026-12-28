@@ -7,7 +7,9 @@ Empfehlungen sind Vorschläge [CA]; [VI] entscheidet je Zeile in der letzten Spa
 
 Klar entschieden, was in `Sources/Storage` bleibt, wegfällt oder anders geordnet wird. Storage
 enthält danach nur Ablage, Laufdaten und die gemeinsamen Such- und Prüfabläufe für CLI und GUI.
-Schema, Prüfabläufe und Ergebnisse ändern sich nicht.
+Schema, Prüfabläufe und Ergebnisse ändern sich nicht. Ausrichtung [VI]: Veröffentlichung auf
+GitHub ([Entwurf](GitHub.md)). Ein fremder Leser soll Aufbau und Namen verstehen. Neue
+Storage-Funktionen folgen erst nach M25.
 
 **Umfang**
 
@@ -22,6 +24,10 @@ Schema, Prüfabläufe und Ergebnisse ändern sich nicht.
   Schema in [Ergebnisablage](../Ergebnisablage.md) und `docs/diagramme/storage/Schema.mmd`
   (beide stimmen mit Version 10 überein).
 - Schritt 4 von M22 (Datenbankort der GUI) ist schon entschieden und steht hier nicht.
+- Private Angaben (Pfade, Namen, Netzlaufwerk) kommen in `Sources/Storage`, den Storage-Tests,
+  `docs/Ergebnisablage.md` und `docs/diagramme/storage/` nicht vor.
+- Für Leser auf GitHub zählen vor allem S1 (keine leere Abstraktion), S13 (Name passt zur
+  Laufart) und S17 (überschaubare Dateien). [CA]
 
 ## Typen und Dateien
 

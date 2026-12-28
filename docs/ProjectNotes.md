@@ -25,7 +25,9 @@ Die Tests des jeweiligen Bereichs werden mitgesichtet; M25 sichtet die ganze Sui
 
 **Ziel:** `Sources/Storage` ist schlank, nach den [Prinzipien](Prinzipien.md) gesichtet und frei
 von Aufgaben anderer Bereiche; Schema und Prüfabläufe sind unverändert, sofern [VI] nichts
-anderes entscheidet. [VI]
+anderes entscheidet. Ausgerichtet auf die Veröffentlichung ([Entwurf GitHub](Entwuerfe/GitHub.md)):
+Ein fremder Leser versteht Aufbau und Namen, private Angaben fehlen. Neue Storage-Funktionen
+folgen erst nach M25. [VI]
 
 **Vorgehen**
 
@@ -92,6 +94,12 @@ wirkungslose Prüfungen; die volle Suite läuft stabil. Stand: 301 Testfunktione
 
 **Prüfung:** Jede Zeile entschieden. Volle Suite dreimal hintereinander grün, Laufzeitwächter
 im Rahmen; die Suchwege liefern auf den Referenzprofilen dieselben Ziegel.
+
+### Nach M25: Storage weiterentwickeln [VI]
+
+Eigenes Zeitfenster für Storage, Ziel und Schritte legt [VI] nach M25 fest. Kandidaten:
+Ablage primitiver Tripel (C), Reservierungstabelle für CLI und GUI zugleich und Schemaregeln
+als Trigger oder `CHECK` (beide Geparkt).
 
 ## Backlog
 
