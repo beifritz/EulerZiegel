@@ -29,7 +29,7 @@ GUI, ohne SQL und ohne Aufgaben von Storage oder der Oberflächen. [VI]
 **Vorgehen**
 
 1. Befundliste `docs/Entwuerfe/Configuration.md` nach demselben Muster, mit den
-   Configuration-Tests.
+   Configuration-Tests. Erledigt.
 2. [VI] entscheidet je Zeile.
 3. Umsetzen in kleinen Commits.
 4. `docs/Profilformat.md`, Diagramm `anwendung/`, Glossar, CHANGELOG und Versionssprung nachziehen.
