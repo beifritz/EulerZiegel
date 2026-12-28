@@ -6,6 +6,15 @@ import Testing
 @Suite("GUI-Ergebnisablage", .timeLimit(.minutes(1)))
 @MainActor
 struct StoreViewModelTests {
+    @Test("Offene Kanten eines Laufs: Auswahl ohne die abgedeckten Bereiche der Reihe")
+    func openEdges() {
+        // Auswahl 1–100 und 201–300, abgedeckt 1–50, 91–210 und 400–500.
+        let selection = [1...100, 201...300]
+        #expect(StoreViewModel.openEdges(in: selection, covered: []) == 200)
+        #expect(StoreViewModel.openEdges(in: selection, covered: [1...50, 91...210, 400...500]) == 40 + 90)
+        #expect(StoreViewModel.openEdges(in: selection, covered: [1...300]) == 0)
+    }
+
     @Test("Such- und Prüflauf teilen Profilname, Notiz, Suchweg, Priorität und Add-ons; Worker und Paketgröße nicht")
     func sharedProfile() {
         let scan = ScanViewModel()

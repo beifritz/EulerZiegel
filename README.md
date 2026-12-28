@@ -286,8 +286,9 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
   ✓ abgeschlossen, ⚠ abgebrochen, ✗ fehlgeschlagen, … laufend und ↯ unerwartet
   beendet (etwa nach einem Absturz). Die Details
   nennen Worker, Paketgröße, Auswahl, Add-ons, Priorität, Rechner und Rechenzeit der Bereiche.
-  Bei einem abgebrochenen, fehlgeschlagenen oder unerwartet beendeten Suchlauf übernimmt
-  „Fortsetzen…“ Profilname, Grundprofil, Auswahl, Worker, Paketgröße und Priorität in den
+  Ein gewählter Suchlauf nennt, ob seine geplante Auswahl inzwischen vollständig ist oder wie viele
+  Kanten noch offen sind, gemessen an den heute abgedeckten Bereichen seiner Reihe. Nur mit offenem
+  Rest übernimmt „Fortsetzen…“ Profilname, Grundprofil, Auswahl, Worker, Paketgröße und Priorität in den
   Scan; die Add-ons bleiben wie eingestellt. Mit automatischer Abstimmung gelten deren Werte.
   Bei einem solchen Prüflauf wechselt „Fortsetzen…“ zur Prüfung seiner Reihe und übernimmt
   Profilname, Prüfverfahren, Worker, Paketgröße, Priorität und seine Bereiche als Einschränkung,

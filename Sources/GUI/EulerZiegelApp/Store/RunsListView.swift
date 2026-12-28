@@ -22,6 +22,16 @@ struct RunsListView: View {
     @State private var selection: UUID?
     /// Bereichszeiten des ausgewählten Laufs; nil, solange nicht geladen oder nicht erfasst.
     @State private var rangeTimes: (count: Int, total: Double, longest: Double)?
+    /// Kanten der geplanten Auswahl des ausgewählten Suchlaufs, die seine Reihe noch nicht abdeckt;
+    /// nil, solange nicht geladen.
+    @State private var openEdges: Int?
+    /// Lauf, zu dem `rangeTimes` und `openEdges` gehören.
+    @State private var loadedRun: UUID?
+
+    private struct DetailKey: Equatable {
+        let run: UUID
+        let revision: Int
+    }
 
     var body: some View {
         VStack(spacing: 16) {
@@ -32,20 +42,31 @@ struct RunsListView: View {
                     .frame(minHeight: StorePane.tableMinimum)
                 if let selection, let run = viewModel.runs.first(where: { $0.id == selection }) {
                     TableDetails { details(for: run) }
-                        .task(id: run.id) {
-                            rangeTimes = nil
+                        // Neu lesen bei anderem Lauf oder geändertem Bestand; nur ein Laufwechsel leert die Werte.
+                        .task(id: DetailKey(run: run.id, revision: viewModel.revision)) {
+                            if loadedRun != run.id {
+                                rangeTimes = nil
+                                openEdges = nil
+                                loadedRun = run.id
+                            }
                             rangeTimes = try? await viewModel.rangeTimes(run: run.id)
+                            openEdges = run.checkedSeries == nil ? try? await viewModel.openEdges(run: run) : nil
                         }
                     if run.checkedSeries == nil {
                         HStack {
+                            if let openEdges {
+                                Text(openEdges == 0 ? "Auswahl inzwischen vollständig" : "noch \(openEdges) Kanten offen")
+                                    .foregroundStyle(.secondary)
+                                    .help("Geplante Auswahl des Laufs gegen die heute abgedeckten Bereiche seiner Reihe")
+                            }
                             Spacer()
                             Button("Als Profil sichern…") { export(run) }
                                 .help("Einstellungen des Laufs als JSON-Profil sichern, etwa für die CLI")
                             Button("Wiederholen…") { repeatRun(run) }
                                 .help("Alle Einstellungen des Laufs samt Add-ons in den Scan übernehmen; ohne Datenbank, damit die ganze Auswahl neu gerechnet wird")
                                 .disabled(!canContinue)
-                            // Nur Suchläufe, die nicht abgeschlossen sind und von keinem Prozess mehr gerechnet werden.
-                            if ![.finished, .running].contains(run.status) {
+                            // Nur mit offenem Rest und wenn kein Prozess den Lauf noch rechnet.
+                            if run.status != .running, let openEdges, openEdges > 0 {
                                 Button("Fortsetzen…") { continueRun(run) }
                                     .help("Profil, Auswahl und Ausführung des Laufs in den Scan übernehmen; der Scan rechnet nur Fehlendes")
                                     .disabled(!canContinue)

@@ -203,6 +203,34 @@ final class StoreViewModel {
         }.value
     }
 
+    /// Zählt die Kanten der geplanten Auswahl eines Suchlaufs, die seine Reihe noch nicht abdeckt,
+    /// außerhalb des Hauptthreads.
+    /// - Parameter run: Suchlauf der geöffneten Ablage.
+    /// - Returns: Offene Kanten; nil ohne Ablage.
+    /// - Throws: Lesefehler der geöffneten Ablage.
+    func openEdges(run: SearchRun) async throws -> Int? {
+        guard let store else { return nil }
+        return try await Task.detached(priority: .userInitiated) {
+            let covered = try store.coverage(for: run.contract).ranges
+            return Self.openEdges(in: run.execution?.selection ?? [run.contract.edges], covered: covered)
+        }.value
+    }
+
+    /// Kanten einer Auswahl außerhalb der abgedeckten Bereiche.
+    /// - Parameters:
+    ///   - selection: Geplante Bereiche größter Kanten.
+    ///   - covered: Abgedeckte Bereiche der Reihe, ohne Überlappung untereinander.
+    /// - Returns: Anzahl offener Kanten.
+    nonisolated static func openEdges(in selection: [ClosedRange<EulerZiegelCore.Edge>],
+                                      covered: [ClosedRange<EulerZiegelCore.Edge>]) -> Int {
+        selection.reduce(0) { total, range in
+            let overlap = covered.reduce(0) { sum, piece in
+                sum + max(0, min(range.upperBound, piece.upperBound) - max(range.lowerBound, piece.lowerBound) + 1)
+            }
+            return total + range.count - overlap
+        }
+    }
+
     /// Liest die Rechenzeiten der Bereiche eines Laufs außerhalb des Hauptthreads.
     /// - Parameter run: Laufkennung.
     /// - Returns: Anzahl, Summe und längste Rechenzeit; nil ohne Ablage oder ohne erfasste Zeiten.

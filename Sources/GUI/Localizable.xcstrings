@@ -354,6 +354,9 @@
     "Auswahl einschränken" : {
 
     },
+    "Auswahl inzwischen vollständig" : {
+
+    },
     "Automatisch abstimmen" : {
 
     },
@@ -649,6 +652,9 @@
 
     },
     "Geladen: %@" : {
+
+    },
+    "Geplante Auswahl des Laufs gegen die heute abgedeckten Bereiche seiner Reihe" : {
 
     },
     "Geplante Pakete" : {
@@ -947,6 +953,9 @@
 
     },
     "Nichts zu prüfen" : {
+
+    },
+    "noch %lld Kanten offen" : {
 
     },
     "noch %lld Teilstücke offen" : {
