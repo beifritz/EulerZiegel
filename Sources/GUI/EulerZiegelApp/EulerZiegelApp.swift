@@ -403,7 +403,7 @@ private struct AppNavigationView: View {
             }
             .toolbar(removing: .sidebarToggle)
             // Muss nach `.toolbar(removing:)` stehen, sonst gilt das Systemminimum von 140.
-            .navigationSplitViewColumnWidth(min: 220, ideal: 230, max: 300)
+            .navigationSplitViewColumnWidth(min: 160, ideal: 200, max: 300)
         } detail: {
             if showsStore {
                 StoreView(title: "Datenbank", viewModel: storeViewModel) {
