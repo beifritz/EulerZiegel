@@ -10,7 +10,7 @@ private let referenceURL = URL(fileURLWithPath: #filePath).deletingLastPathCompo
 /// Liest die Testreferenz, prüft ihren Kopf und liefert die Ziegel bis `upper`.
 private func referenceBricks(upTo upper: Edge) throws -> [Brick] {
     let text = try String(contentsOf: referenceURL, encoding: .utf8)
-    let header = BrickList.header(text)
+    let header = listHeader(text)
     let parsed = try BrickList.parse(text)
     #expect(header["Bereich"] == "1-10000000" && parsed.nonPrimitive == 0)
     let checksum = BrickChecksum(parsed.bricks)
@@ -62,7 +62,20 @@ struct TestReferenceTests {
         #expect(throws: SQLiteStore.TestReferenceError.self) { try store.testReference(series: series, edges: 1...1_200) }
 
         let text = BrickList.format(reference, origin: "Test")
-        #expect(BrickList.header(text)["Stufe"] == "independent")
+        #expect(listHeader(text)["Stufe"] == "independent")
         #expect(try BrickList.parse(text).bricks == reference.bricks)
     }
+}
+
+/// Kopfangaben einer Liste aus Kommentarzeilen der Form `# Schlüssel: Wert`.
+/// - Parameter text: Inhalt der Datei.
+/// - Returns: Wert je Schlüssel; bei Wiederholung gilt der letzte.
+private func listHeader(_ text: String) -> [String: String] {
+    var values: [String: String] = [:]
+    for line in text.split(separator: "\n") where line.hasPrefix("#") {
+        let parts = line.dropFirst().split(separator: ":", maxSplits: 1)
+        guard parts.count == 2 else { continue }
+        values[parts[0].trimmingCharacters(in: .whitespaces)] = parts[1].trimmingCharacters(in: .whitespaces)
+    }
+    return values
 }

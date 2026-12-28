@@ -36,19 +36,6 @@ enum BrickList {
         return (bricks.sorted(), nonPrimitive)
     }
 
-    /// Kopfangaben einer Liste aus Kommentarzeilen der Form `# Schlüssel: Wert`.
-    /// - Parameter text: Inhalt der Datei.
-    /// - Returns: Wert je Schlüssel; bei Wiederholung gilt der letzte.
-    static func header(_ text: String) -> [String: String] {
-        var values: [String: String] = [:]
-        for line in text.split(separator: "\n") where line.hasPrefix("#") {
-            let parts = line.dropFirst().split(separator: ":", maxSplits: 1)
-            guard parts.count == 2 else { continue }
-            values[parts[0].trimmingCharacters(in: .whitespaces)] = parts[1].trimmingCharacters(in: .whitespaces)
-        }
-        return values
-    }
-
     /// Testreferenz im Listenformat mit Kopf: Bereich, Reihe, Stufe, Prüfsumme (Anzahl und Hash
     /// hexadezimal) und Herkunft.
     /// - Parameters:

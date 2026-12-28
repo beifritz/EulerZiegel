@@ -546,7 +546,6 @@ struct StoreSQLiteTests {
         // Zehn Pakete zu einem Bereich vereinigt; Anzahl und Hash der Pakete aufsummiert.
         #expect(try storedInt(url, "SELECT COUNT(*) FROM ranges") == 1)
         #expect(try storedInt(url, "SELECT brick_count FROM ranges") == stored.count)
-        #expect(try store.checksum(seriesID: series.id, edges: 1...1_000) == BrickChecksum(stored))
         #expect(series.damagedRanges == 0)
         try manipulate(url, "DELETE FROM findings WHERE a = 240")
         #expect(try store.checksumMismatches(seriesID: series.id) == [1...1_000])
@@ -569,7 +568,6 @@ struct StoreSQLiteTests {
         #expect(series.damagedRanges == 0)
         let bricks = try store.bricks(series: configuration.contract.series)
         #expect(try storedInt(url, "SELECT SUM(brick_count) FROM ranges") == bricks.count)
-        #expect(try store.checksum(seriesID: series.id, edges: 1...1_000) == BrickChecksum(bricks))
     }
 
     @Test("Migration 5 → 6: ältere Läufe ohne Priorität, neue Läufe mit Priorität")
@@ -729,7 +727,7 @@ func rejectsInvalidBatch(_ invalid: Brick) throws {
     let valid = try #require(Brick(a: 240, b: 117, c: 44))
     let batch = EulerCore.Batch(edges: 1...500, bricks: [valid, invalid], tripletCount: nil,
                                 contract: configuration.contract, elapsed: .zero)
-    #expect(throws: StoreError.self) { try store.record(batch, run: run.id) }
+    #expect(throws: StoreError.self) { try store.record(batch, packages: [], run: run.id) }
     for table in ["bricks", "findings", "ranges"] {
         #expect(try storedInt(url, "SELECT COUNT(*) FROM \(table)") == 0)
     }

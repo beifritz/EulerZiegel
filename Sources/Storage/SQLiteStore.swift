@@ -614,10 +614,6 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         let bricks: Int
     }
 
-    func record(_ batch: EulerCore.Batch, run: UUID) throws {
-        try record(edges: batch.edges, bricks: batch.bricks, seconds: batch.elapsed.inSeconds, run: run)
-    }
-
     /// Legt einen vereinigten Batch ab und dazu die Zeiten seiner Pakete.
     /// - Parameters:
     ///   - batch: Vereinigter Batch.
@@ -854,21 +850,6 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     /// - Throws: Lesefehler.
     func checksumMismatches(seriesID: Int) throws -> [ClosedRange<Edge>] {
         try rangeChecksums(seriesID: seriesID).filter { $0.stored != $0.computed }.map(\.edges)
-    }
-
-    /// Prüfsumme der Funde einer Reihe in einem Kantenbereich, z. B. für die Testreferenz.
-    /// - Parameters:
-    ///   - seriesID: Kennung der Reihe.
-    ///   - edges: Bereich größter Kanten.
-    /// - Returns: Prüfsumme aller Funde mit `a` in `edges`.
-    /// - Throws: Lesefehler.
-    func checksum(seriesID: Int, edges: ClosedRange<Edge>) throws -> BrickChecksum {
-        var sum = BrickChecksum()
-        _ = try query("SELECT a, b, c FROM findings WHERE series_id = ? AND a BETWEEN ? AND ?",
-                      [.int(seriesID), .int(edges.lowerBound), .int(edges.upperBound)]) { row -> Void in
-            sum.add(a: row.int(0), b: row.int(1), c: row.int(2))
-        }
-        return sum
     }
 
     /// Schemaversion 7 → 8: Prüfsummen aller Bereiche aus den vorhandenen Funden.

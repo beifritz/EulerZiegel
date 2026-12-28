@@ -18,13 +18,6 @@ protocol SearchStore {
     /// - Throws: Bei nicht fortsetzbarem Vertrag oder Schreibfehlern.
     mutating func begin(_ run: SearchRun) throws
 
-    /// Legt einen abgeschlossenen Bereich mit seinen primitiven Ziegeln ab.
-    /// - Parameters:
-    ///   - batch: Bereichsergebnis aus `EulerCore.batches`.
-    ///   - run: Kennung des laufenden Laufs.
-    /// - Throws: Bei ungültigem Fund, Überlappung, unbekanntem Lauf oder Schreibfehlern.
-    mutating func record(_ batch: EulerCore.Batch, run: UUID) throws
-
     /// Schließt einen Lauf mit Dauer und Status ab.
     /// - Parameters:
     ///   - run: Laufkennung.
