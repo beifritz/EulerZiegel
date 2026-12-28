@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-28
+
+- [VI] Anwendung 0.45.0 (Build 63), Core 0.23.0 (Build 29); Meilenstein M21 „Core sichten“. Nächste Meilensteine M22 Datenbank, M23 Configuration, M24 Profile und M25 Tests sichten; die Idee „Tests sichten“ und der C-Eintrag zu `restartBruteForce` gehen in M25 auf.
 - [VI] M21 Laufzeitwächter (Core): Das Target `EulerZiegelCore` richtet alle Funktionen auf 64 Byte aus (`OTHER_SWIFT_FLAGS = -Xllvm -align-all-functions=6`, Debug und Release). Anlass: `testBruteForceSidePairsParityResidues` brauchte nach K6/K7 0,30 statt 0,175 s, bei Byte für Byte gleichem Maschinencode, der nur 4 Byte versetzt lag. Mit dem Schalter sind alle 30 Wächter im Rahmen, und die Messungen hängen nicht mehr von fremdem Code ab, der davor liegt. Den Schalter übernimmt nur ein frischer Build; ein inkrementeller Build behielt die alte Lage ([Forschungslog](docs/Forschungslog.md)).
 - [VI] M21 K21 (Core): Sichtbare Core-Texte sind lokalisierbar. Dazu gehören Fehlermeldungen, Titel von Verfahren und Ausführungsart, Zusammenfassungen und Phasen der Suchwege, Optionsachsen und Filterzähler. Sie stehen im String Catalog `Sources/Core/Localizable.xcstrings` des Frameworks und werden mit `String(localized:bundle: #bundle)` aufgelöst. Kanten erscheinen in Meldungen ohne Tausenderpunkte. Ausgenommen sind `preconditionFailure`-Texte.
 - [VI] M21 K22 (Core): „Bereichsgröße“ heißt in der Meldung `invalidParallelConfiguration` und in den Kommentaren „Paketgröße“.

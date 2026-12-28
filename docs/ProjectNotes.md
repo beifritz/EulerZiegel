@@ -16,30 +16,79 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../AGENTS.md#projekt--euler
 
 ## Meilensteine
 
-### M21 – Core sichten (Core 0.23.0, App 0.45.0)
+Reihenfolge [VI]: Datenbank, Configuration, Profile, danach Tests [CA]. Jede Sichtung folgt dem
+Muster von M21 (`docs/Entwuerfe/Core.md`): Befundliste (behalten, raus, verschieben, Prinzip,
+Aufrufer), [VI] entscheidet je Zeile, Umsetzung in kleinen Commits, Ergebnisse unverändert.
+Die Tests des jeweiligen Bereichs werden mitgesichtet; M25 sichtet die ganze Suite. [CA]
 
-**Ziel:** Der Core ist schlank, nach den [Prinzipien](Prinzipien.md) gesichtet und frei von
-Aufgaben anderer Bereiche (CLI, GUI, Storage, Configuration). Die Lokalisierung im Core ist
-angelegt, und die Core-Einträge aus C sind mitgenommen. Suchverfahren und Ergebnisse ändern
-sich nicht. [VI]
+### M22 – Datenbank sichten (App 0.46.0)
+
+**Ziel:** `Sources/Storage` ist schlank, nach den [Prinzipien](Prinzipien.md) gesichtet und frei
+von Aufgaben anderer Bereiche; Schema und Prüfabläufe sind unverändert, sofern [VI] nichts
+anderes entscheidet. [VI]
 
 **Vorgehen**
 
-1. Befundliste in `docs/Entwuerfe/Core.md` nach dem Muster von `Bedienung.md` [CA]: je Datei
-   oder Typ in `Core/API`, `Algorithms`, `Search`, `AddOns` und `Math` Zweck, Aufrufer
-   (CLI, GUI, Storage, Configuration, nur Tests), Befund (raus, behalten, verschieben),
-   berührtes Prinzip und Entscheidung.
-2. [VI] entscheidet je Zeile. Erledigt.
-3. Umsetzen in kleinen Commits: nur aus Tests aufgerufenen Code ins Testtarget, fremde
-   Aufgaben nach Configuration oder Storage. Verschiebungen nur mit Freigabe [VI].
-4. Lokalisierung im Core: String Catalog im Framework (`bundle: #bundle`); die C-Einträge
-   mit Bereich `Core` mitnehmen, etwa „Bereichsgröße“ → „Paketgröße“ in
-   `invalidParallelConfiguration`.
-5. `CoreSchnittstelle.md`, Diagramme unter `core/`, CHANGELOG und Versionssprung nachziehen.
+1. Befundliste `docs/Entwuerfe/Storage.md` je Datei oder Typ: Zweck, Aufrufer (CLI, GUI,
+   Configuration, nur Tests), Befund, Prinzip, Entscheidung. Dazu Schema und Tabellen gegen
+   `docs/Ergebnisablage.md` und `docs/diagramme/storage/`, Storage-Tests auf Doppelungen.
+2. [VI] entscheidet je Zeile.
+3. Umsetzen in kleinen Commits; Verschiebungen nur mit Freigabe [VI].
+4. Ergebnisablage, Diagramme unter `storage/` und `anwendung/`, Glossar, CHANGELOG und
+   Versionssprung nachziehen.
 
-**Prüfung:** Jede Zeile der Befundliste ist entschieden. Debug und Release ohne Warnung,
-Unit-Tests grün, Laufzeitwächter im Rahmen. Die Suchwege liefern auf den Referenzprofilen
-dieselben Ziegel. `rendern.sh -c` ohne Befund.
+**Prüfung:** Jede Zeile entschieden. Debug und Release ohne Warnung, Unit-Tests grün,
+bestehende Datenbanken öffnen und prüfen ohne Befund. `rendern.sh -c` ohne Befund.
+
+### M23 – Configuration sichten (App 0.47.0)
+
+**Ziel:** `Sources/Configuration` enthält nur Profilformat und Darstellungshilfen für CLI und
+GUI, ohne SQL und ohne Aufgaben von Storage oder der Oberflächen. [VI]
+
+**Vorgehen**
+
+1. Befundliste `docs/Entwuerfe/Configuration.md` nach demselben Muster, mit den
+   Configuration-Tests.
+2. [VI] entscheidet je Zeile.
+3. Umsetzen in kleinen Commits.
+4. `docs/Profilformat.md`, Diagramm `anwendung/`, Glossar, CHANGELOG und Versionssprung nachziehen.
+
+**Prüfung:** Jede Zeile entschieden. Debug und Release ohne Warnung, Unit-Tests grün, alle
+Profile unter `Profiles/` laden unverändert.
+
+### M24 – Profile sichten (App 0.48.0)
+
+**Ziel:** `Profiles/` enthält nur genutzte, gültige und benannte Laufprofile; jedes hat einen
+Zweck (CLI, Tests, Experimente, Referenz). [VI]
+
+**Vorgehen**
+
+1. Befundliste `docs/Entwuerfe/Profile.md` je Profil: Zweck, Nutzer (Tests, Skripte, Doku,
+   Experimente), Befund (behalten, raus, zusammenlegen), Entscheidung.
+2. [VI] entscheidet je Zeile.
+3. Umsetzen; Verweise in Tests, Skripten und Doku mitziehen.
+4. `docs/Profilformat.md`, CHANGELOG und Versionssprung nachziehen.
+
+**Prüfung:** Jede Zeile entschieden. Jedes verbliebene Profil lädt und läuft; keine toten
+Verweise in Tests, Skripten und Doku.
+
+### M25 – Tests sichten (App 0.49.0)
+
+**Ziel:** Unit- und Performancetests haben einen angemessenen Umfang ohne Doppelungen und
+wirkungslose Prüfungen; die volle Suite läuft stabil. Stand: 301 Testfunktionen (649 Fälle),
+30 Laufzeitwächter, Testcode 6.900 zu 15.000 Zeilen Quellcode. [VI]
+
+**Vorgehen**
+
+1. Befundliste `docs/Entwuerfe/Tests.md` je Testdatei: geprüfte Aussage, Doppelungen,
+   wirkungslose Prüfungen, Laufzeit; nach AGENTS.md „Testpflege“.
+2. [VI] entscheidet je Zeile.
+3. Umsetzen; dabei `ScanLifecycleTests/restartBruteForce` (zeitweise rot in der vollen Suite)
+   klären.
+4. CHANGELOG und Versionssprung nachziehen.
+
+**Prüfung:** Jede Zeile entschieden. Volle Suite dreimal hintereinander grün, Laufzeitwächter
+im Rahmen; die Suchwege liefern auf den Referenzprofilen dieselben Ziegel.
 
 ## Backlog
 
@@ -76,9 +125,6 @@ Derzeit leer; [VI] entscheidet beim nächsten Meilenstein über den Ideen-Eingan
 Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
 
 - **GUI:** Beim Start einen veralteten Link `~/.local/bin/eulerziegel` (zeigt auf andere oder fehlende App) erkennen und Aktualisieren anbieten; andocken an „Befehlszeile einrichten“ (M20, F28).
-- **GUI:** `ScanLifecycleTests/restartBruteForce` scheitert in der vollen Testsuite zeitweise
-  (kein aktives Paket binnen 30 s), einzeln stets grün; Last oder Takt der Fortschrittsmeldung
-  unter vielen parallelen Tests prüfen. [CA]
 - **Core:** Die [Prioritätsanhebung bei `worker.value`](Experimente/LangeLaeufe/README.md)
   mit einer lesbaren Instruments-Spur gegenprüfen. Die M5-Aufnahme lieferte
   keine Task-Zustände; der Log-Zugriff fehlte damals und ist inzwischen eingerichtet. [CA]
@@ -137,9 +183,6 @@ oder verwerfen.
   (Debug-App und `ezd` teilen `Daten/dev.sqlite`).
 - 28.12.2026 [CA]: GUI mit der Pseudosprache „Double-Length“ prüfen (Schema › Run › App Language),
   ob Texte in festen Rahmen (Seitenleiste, Felder 160 in `RunSettingsFields`) abgeschnitten werden.
-- 28.12.2026 [VI]: Nach der Core-Sichtung die Tests sichten (Unit- und Performancetests): Umfang
-  angemessen?, Doppelungen, wirkungslose Prüfungen, Laufzeit der Suite; Stand 301 Testfunktionen
-  (640 Fälle), 30 Laufzeitwächter, Testcode 6.900 zu 15.000 Zeilen Quellcode.
 - 28.12.2026 [VI]: Gauß gemeinsam durchgehen: Warum ist er der schnellste Suchweg (Zerlegung statt
   Probieren, Sieb je Block, Zahl der Erzeuger)? Dazu Messung Sieb gegen Probedivision (`factors=trial`).
 - 28.12.2026 [CA]: Glossar führt „Lauftyp“ und „Laufart“ beide als *run kind*; auf einen Begriff festlegen.
