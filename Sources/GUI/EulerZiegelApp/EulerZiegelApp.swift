@@ -110,19 +110,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 /// Standard-Info-Fenster; unter der App-Version stehen Core-Version und Git-Stand wie bei
-/// `eulerziegel --version`, darunter die Build-Konfiguration.
+/// `eulerziegel --version`, in Debug-Builds darunter „Debug“.
 enum AboutPanel {
-    /// Zusatztext, z. B. „Core 0.20.0 (26)“, darunter „v0.28.0“ und „Debug“.
+    /// Zusatztext, z. B. „Core 0.20.0 (26)“, darunter „v0.28.0“ und nur in Debug-Builds „Debug“.
     static var credits: String {
         String(localized: "Core \(EulerCore.version)") + (EulerCore.gitRevision.map { "\n\($0)" } ?? "")
-            + "\n" + configuration
+            + debugLine
     }
 
-    private static var configuration: String {
+    /// Release bleibt ohne Zusatz, damit niemand rätselt.
+    private static var debugLine: String {
         #if DEBUG
-        "Debug"
+        "\nDebug"
         #else
-        "Release"
+        ""
         #endif
     }
 

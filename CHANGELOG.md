@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] CLI und GUI nennen die Build-Konfiguration nur noch in Debug-Builds: `eulerziegel --version` endet dort auf „, Debug“, das Info-Fenster der App zeigt „Debug“; Release-Builds bleiben ohne Zusatz, damit „Release“ nicht verwirrt. Die Laufdaten in der Datenbank halten `debug` bzw. `release` weiter fest.
 ## [0.44.0] - 2026-12-28
 
 - [VI] Anwendung 0.44.0 (Build 62), Core 0.22.0 (Build 28); Meilenstein M20 „Bedienung und Ausgabe sichten“.
