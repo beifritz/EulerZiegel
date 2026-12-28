@@ -6,6 +6,8 @@ struct CLIOptions {
     let profile: RunProfile
     let configuration: EulerCore.Configuration
     let showAll: Bool
+    /// Menge und Form der Ausgabe (`-q`, `-v`, `--tsv`).
+    var output = CLIOutputStyle()
     /// Ob eine Ergebnisablage benutzt wird (`--store`, `--check`, `--series`); sonst keine Datenbank.
     var usesStore = false
     /// Eigener Pfad der Ablage (`--store <Datei>`); nil bedeutet die zentrale Datenbank.
@@ -99,13 +101,27 @@ struct CLIOptions {
         // Einzelne Add-ons aus dem Katalog; werden nach dem Laden eines Profils angewandt.
         var addOnOverrides: [(inout RunProfile.AddOns) -> Void] = []
         var index = 0
-        let known = Set(CLIOptionTable.all.map(\.name))
+        let known = CLIOptionTable.names
+        var output = CLIOutputStyle()
+        var levelGiven = false
 
         while index < arguments.count {
             let argument = arguments[index]
             guard known.contains(argument) else {
                 throw ProfileError(message: argument.hasPrefix("-") ? "Unbekannte Option: \(argument)"
                                                                     : "Unerwartetes Argument: \(argument)")
+            }
+            if ["-q", "--quiet", "-v", "--verbose"].contains(argument) {
+                guard !levelGiven else { throw ProfileError(message: "-q und -v nur einmal und nicht zusammen angeben.") }
+                levelGiven = true
+                output.level = argument == "-q" || argument == "--quiet" ? .quiet : .verbose
+                index += 1
+                continue
+            }
+            if argument == "--tsv" {
+                output.tsv = true
+                index += 1
+                continue
             }
             if ["--all", "--series", "--recheck", "--tune"].contains(argument) {
                 switch argument {
@@ -354,7 +370,7 @@ struct CLIOptions {
         guard !recheck || checkSeries != nil else {
             throw ProfileError(message: "--recheck nur zusammen mit --check angeben.")
         }
-        return CLIOptions(profile: profile, configuration: configuration, showAll: showAll, usesStore: usesStore,
+        return CLIOptions(profile: profile, configuration: configuration, showAll: showAll, output: output, usesStore: usesStore,
                           storePath: storePath, checkSeries: checkSeries, listSeries: listSeries, backupPath: backupPath,
                           gapsSeries: gapsSeries, external: external, export: export, stats: stats,
                           continueSeries: continueSeries, recheck: recheck,
@@ -397,7 +413,7 @@ extension CLIOptions {
             if rangeSizeGiven { profile.run.rangeSize = given.rangeSize }
         }
         let configuration = try profile.configuration()
-        return CLIOptions(profile: profile, configuration: configuration, showAll: showAll,
+        return CLIOptions(profile: profile, configuration: configuration, showAll: showAll, output: output,
                           usesStore: true, storePath: storePath, continueSeries: continueSeries,
                           hasExplicitRange: hasExplicitRange, tuned: tuned,
                           workersGiven: workersGiven, rangeSizeGiven: rangeSizeGiven, nameGiven: nameGiven)

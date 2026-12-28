@@ -484,11 +484,16 @@ func sidePairCapacitySetting() throws {
 
 @Test("Fähigkeitstabelle und Hinweis auf wirkungslose Add-ons")
 func capabilityText() {
-    let table = CapabilityText.table()
-    #expect(table.contains("| brute-force/direct | lowerBound=off/on, parity=off/on, residues=off/on | Filter | – | – | ja |"))
-    #expect(table.contains("| gaussian/side-pairs | masks=half/all, factors=sieve/trial | schnell | ja | ja | ja |"))
-    #expect(table.contains("| gaussian/direct (bevorzugt) | masks=half/all, factors=sieve/trial | schnell | ja | – | ja |"))
-    #expect(table.contains("| euclid/side-pairs (bevorzugt) | generator=mn/mn-step/berggren | schnell | ja | ja | ja |"))
+    let tsv = CLITable.capabilities(CLIOutputStyle(tsv: true)).split(separator: "\n")
+    #expect(tsv.first == "suchweg\tbevorzugt\tprimitiv\tachsen\taddons")
+    #expect(tsv.contains("brute-force/direct\tnein\tFilter\tlowerBound=off/on, parity=off/on, residues=off/on\tfilterStatistics"))
+    #expect(tsv.contains("gaussian/side-pairs\tnein\tschnell\tmasks=half/all, factors=sieve/trial\ttripletCount,sidePairCapacity,filterStatistics"))
+    #expect(tsv.contains("euclid/side-pairs\tja\tschnell\tgenerator=mn/mn-step/berggren\ttripletCount,sidePairCapacity,filterStatistics"))
+    let text = CLITable.capabilities(CLIOutputStyle())
+    #expect(text.split(separator: "\n").allSatisfy { $0.count <= 80 })
+    #expect(text.contains("brute-force/direct        Filter    lowerBound, parity, residues (off/on)"))
+    #expect(text.contains("gaussian/direct *") && !text.contains("Standardwerte"))
+    #expect(CLITable.capabilities(CLIOutputStyle(level: .verbose)).contains("Standardwerte: "))
     var profile = RunProfile(algorithm: .bruteForce, mode: .direct)
     #expect(CapabilityText.ineffectiveHint(profile) == "wirkungslos bei brute-force/direct: tripletCount")
     profile.addOns.path.sidePairCapacity = 4
@@ -683,15 +688,18 @@ struct CLIOptionTableTests {
         #expect(lines.allSatisfy { $0.count <= CLIOptionTable.width })
         let names = CLIOptionTable.all.map(\.name)
         #expect(Set(names).count == names.count)
-        for name in names + AddOnCatalog.all.map(\.cliOption) {
-            #expect(lines.filter { $0.hasPrefix("  \(name) ") || $0 == "  \(name)" }.count == 1, "\(name)")
+        for option in CLIOptionTable.all {
+            let start = "  " + (option.short.map { "\($0), " } ?? "") + option.name
+            #expect(lines.filter { $0.hasPrefix(start + " ") || $0 == start }.count == 1, "\(option.name)")
         }
+        #expect(AddOnCatalog.all.allSatisfy { names.contains($0.cliOption) })
     }
 
     @Test("Vervollständigung kommt aus derselben Tabelle")
     func completion() {
         let specifications = ZshCompletion.specifications
-        #expect(specifications.count == CLIOptionTable.all.count)
+        #expect(specifications.count == CLIOptionTable.all.count + CLIOptionTable.all.compactMap(\.short).count)
+        #expect(specifications.contains("-q[nur Ergebnis, Ziegelzahl, Dauer, Fehler]"))
         #expect(specifications.contains("(- *)--help[diese Hilfe]"))
         #expect(specifications.contains("--store[Datenbank, ohne Pfad die zentrale]::Datei.sqlite:_files -g '*.sqlite'"))
         #expect(specifications.contains { $0.hasPrefix("*--option[") && $0.contains("parity=on") })
@@ -710,5 +718,34 @@ struct CLIOptionTableTests {
             let error = #expect(throws: ProfileError.self) { try CLIOptions.parse(arguments) }
             #expect(error?.message == message)
         }
+    }
+}
+
+@Suite("CLI-Tabellen und Ausgabestufen")
+struct CLITableTests {
+    @Test("Menschen: ausgerichtet, deutsche Zahlen, letzte Spalte gekürzt; TSV: Schlüssel, Tabulator, Punkt")
+    func forms() {
+        var table = CLITable(columns: [.init(title: "Nr.", key: "id", trailing: true), .init(title: "Dauer", key: "dauer_s", trailing: true),
+                                       .init(title: "Anteil", key: "anteil", trailing: true), .init(title: "Reihe", key: "reihe")])
+        table.rows = [[.int(1_234), .seconds(1.5), .share(0.25), .text("euclid/side-pairs generator=mn")],
+                      [.int(7), .seconds(0.0123), .empty, .text("a\tb")]]
+        // Prozentwerte nutzen ein schmales geschütztes Leerzeichen; für den Vergleich normalisiert.
+        let human = table.render(tsv: false).replacingOccurrences(of: "\u{202F}", with: " ")
+            .replacingOccurrences(of: "\u{00A0}", with: " ").split(separator: "\n").map(String.init)
+        #expect(human[0] == "  Nr.   Dauer  Anteil  Reihe")
+        #expect(human[1].hasPrefix("1.234  1,500s    25 %  euclid"))
+        #expect(table.render(tsv: false, width: 30).split(separator: "\n").allSatisfy { $0.count <= 30 })
+        let tsv = table.render(tsv: true).split(separator: "\n").map(String.init)
+        #expect(tsv == ["id\tdauer_s\tanteil\treihe", "1234\t1.500\t0.25\teuclid/side-pairs generator=mn", "7\t0.012\t\ta b"])
+    }
+
+    @Test("-q, -v und --tsv: Stufen schließen sich aus, --tsv lässt Begleittext weg")
+    func levels() throws {
+        #expect(try CLIOptions.parse(["-q"]).output == CLIOutputStyle(level: .quiet))
+        #expect(try CLIOptions.parse(["--verbose"]).output.isVerbose)
+        let tsv = try CLIOptions.parse(["--tsv", "-v"]).output
+        #expect(tsv.tsv && tsv.isVerbose && !tsv.showsChatter)
+        #expect(throws: ProfileError.self) { try CLIOptions.parse(["-q", "-v"]) }
+        #expect(CLIOutputStyle().showsChatter && !CLIOutputStyle(level: .quiet).showsChatter)
     }
 }

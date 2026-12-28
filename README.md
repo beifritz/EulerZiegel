@@ -91,7 +91,9 @@ eulerziegel --help                # alle Optionen
 | `--tune` | Schlägt Workerzahl und Paketgröße aus Bereichen und Prozessorkernen vor. Ausdrückliche Werte haben Vorrang. Mit `--check` nur zusammen mit `--ranges`. |
 | `--profile` | JSON-Profil laden ([Profilformat](docs/Profilformat.md)). Weitere Optionen überschreiben es für diesen Lauf. |
 | `--name` | Profilname, unter dem der Lauf in der Datenbank steht (Spalte „Profilname“ in „Läufe“); ohne Angabe „Standard“ bzw. der Name aus `--profile`. Gilt auch für `--check` und `--continue`. |
-| `--all` | Alle Ziegel ausgeben statt der ersten und letzten drei. |
+| `--all` | Alle Ziegel ausgeben; sonst ab mehr als zehn Ziegeln nur die ersten und letzten fünf. |
+| `-q`, `--quiet` / `-v`, `--verbose` | Ausgabestufe: nur Ergebnis, Ziegelzahl, Dauer und Fehler bzw. ausführlich mit allen Einstellungen, Laufzeitanalyse, Rechenzeiten und Prüfspalten. Nur eine Stufe je Aufruf. |
+| `--tsv` | Tabellen (`--series`, `--stats`, `--capabilities`) und die Endzeile eines Laufs als TSV für Skripte: Kopfzeile mit Schlüsseln, Tabulator, Dezimalpunkt, Dauern in Sekunden. Begleittext entfällt wie bei `-q`. |
 | `--add-ons on\|off` und Einzelschalter | `--cancellation`, `--progress`, `--triplet-count`, `--filter-stats`, `--signposts`, `--side-pair-capacity <zahl>`. `--add-ons off` schaltet alle ab, die Einzelwerte bleiben erhalten. |
 | `--store`, `--continue`, `--check`, `--series`, `--gaps`, `--stats`, `--recheck`, `--backup`, `--external`, `--export` | Datenbank, Suchlauf auf bestehender Reihe, Prüflauf und Nachprüfung, Lücken, Statistik, Sicherung, externer Abgleich, Testreferenz, siehe [Ergebnisablage](#ergebnisablage). |
 | `--completion zsh` | Gibt die zsh-Vervollständigung aus, siehe unten. |
@@ -104,14 +106,16 @@ der Achse `lowerBound` bleiben lesbar, werden aber nicht fortgesetzt.
 `gaussian/direct` ist schneller und braucht weniger Speicher als `gaussian/side-pairs`
 ([Auswertung](docs/Experimente/GaussDirekt/README.md)).
 
-**Ausgabe.** Vor dem Lauf nennt ein Startblock Profil, Suchweg, Lauf, Add-ons und
-Rechner, mit Datenbank auch Datei, Reihe und Abdeckung. Danach folgt ein Endblock mit
-Ziegelzahl, Tripelzahl, Filterstatistik, Dauer samt Anteil der Vorbereitung und der
-nummerierten Ziegelliste. Fortschritt steht etwa sekündlich auf stderr, z. B.
+**Ausgabe.** Vor dem Lauf nennen zwei Zeilen Profil, Suchweg mit abweichenden Optionen,
+Rechner, Auswahl und Ausführung, mit Datenbank eine dritte Datei und Restumfang. Danach
+folgt ein Endblock mit Ergebnis, Ziegelzahl, Dauer samt Kanten je Sekunde und der
+nummerierten Ziegelliste. `-v` zeigt zusätzlich alle Einstellungen, Tripelzahl,
+Vorbereitungsanteil, Laufzeitanalyse und Rechenzeiten; `-q` nur Ergebnis, Ziegelzahl
+und Dauer. Tabellen werden im Terminal auf dessen Breite gekürzt. Fortschritt steht etwa sekündlich auf stderr, z. B.
 `Suche 38 % | Pakete 21/60 | Ziegel 959 | 3,009s`. Im Terminal überschreibt sich die
 Zeile an Ort und Stelle und trägt einen Balken; umgeleitet entsteht je Meldung eine Zeile. Nach der
-ersten Paketwelle erscheint eine Restzeit, im Endblock die Laufzeitanalyse.
-`--progress off` blendet beides aus.
+ersten Paketwelle erscheint eine Restzeit, mit `-v` im Endblock die Laufzeitanalyse.
+`--progress off` blendet beides aus, ebenso `-q` und `--tsv`.
 
 Zahlen werden im regionalen Format gelesen und ausgegeben (`1000` oder `1.000`);
 JSON-Profile enthalten unformatierte Zahlen. Ctrl-C und `kill <pid>` (`SIGTERM`, auch
@@ -120,7 +124,7 @@ als unvollständig aus und enden mit Exitcode 130. Ein erreichtes Zeitbudget (`-
 endet ebenso, meldet „Ergebnis unvollständig (Zeitbudget erreicht)“ und Exitcode 3; mit
 Datenbank setzt der nächste Aufruf mit `--continue` den Rest fort.
 `kill -USR1 <pid>` pausiert einen Such- oder Prüflauf an der nächsten Teilstückgrenze,
-`kill -USR2 <pid>` setzt ihn fort; die Prozesskennung steht beim Start auf stderr. Ungültige
+`kill -USR2 <pid>` setzt ihn fort; die Prozesskennung steht mit `-v` beim Start auf stderr. Ungültige
 Argumente oder Profile ergeben Exitcode 2.
 
 **Job-Control.** Ctrl-Z pausiert wie `USR1` und hält den Prozess erst an, wenn die Pause

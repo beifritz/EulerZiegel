@@ -28,15 +28,20 @@ enum ZshCompletion {
 
     /// Eine `_arguments`-Angabe je Option aus `CLIOptionTable`. Beschreibungen ohne `:`, `[` und `]`.
     static var specifications: [String] {
-        CLIOptionTable.all.map { option in
-            let prefix = option.standalone ? "(- *)" : option.repeatable ? "*" : ""
-            let summary = option.summary.replacingOccurrences(of: ":", with: "")
-                .replacingOccurrences(of: "[", with: "(").replacingOccurrences(of: "]", with: ")")
-            guard let argument = option.argument else { return "\(prefix)\(option.name)[\(summary)]" }
-            let separator = option.optionalArgument ? "::" : ":"
-            let hint = argument.filter { $0 != "<" && $0 != ">" }
-            return "\(prefix)\(option.name)[\(summary)]\(separator)\(action(option.completion, hint: hint))"
+        CLIOptionTable.all.flatMap { option in
+            [option.short].compactMap { $0 }.map { "\($0)[\(option.summary)]" } + [specification(option)]
         }
+    }
+
+    /// Angabe einer Option mit Wertaktion, z. B. `--workers[Workerzahl]:Zahl:`.
+    private static func specification(_ option: CLIOption) -> String {
+        let prefix = option.standalone ? "(- *)" : option.repeatable ? "*" : ""
+        let summary = option.summary.replacingOccurrences(of: ":", with: "")
+            .replacingOccurrences(of: "[", with: "(").replacingOccurrences(of: "]", with: ")")
+        guard let argument = option.argument else { return "\(prefix)\(option.name)[\(summary)]" }
+        let separator = option.optionalArgument ? "::" : ":"
+        let hint = argument.filter { $0 != "<" && $0 != ">" }
+        return "\(prefix)\(option.name)[\(summary)]\(separator)\(action(option.completion, hint: hint))"
     }
 
     /// Hinweis und Aktion des Werts, z. B. `Zahl:` oder `an/aus:(on off)`.

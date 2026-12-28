@@ -31,6 +31,8 @@ struct CLIOption {
     }
 
     let name: String
+    /// Kurzform, z. B. `-q`.
+    var short: String? = nil
     /// Platzhalter des Werts in der Hilfe, z. B. `<Datei.json>`; nil ohne Wert.
     var argument: String? = nil
     /// Ob der Wert entfallen darf, z. B. `--store` ohne Pfad.
@@ -65,7 +67,7 @@ enum CLIOptionTable {
         var options: [CLIOption] = [
             .init(name: "--algo", argument: "<Algorithmus>", summary: algorithms.joined(separator: ", "),
                   group: .search, completion: .values(algorithms)),
-            .init(name: "--mode", argument: "<Art>", summary: "Ausführungsart: " + modes.joined(separator: ", "),
+            .init(name: "--mode", argument: "<Art>", summary: "Ausführungsart (" + modes.joined(separator: ", ") + ")",
                   group: .search, completion: .values(modes)),
             .init(name: "--option", argument: "<Achse>=<Wert>", summary: "Option des Suchwegs, mehrfach",
                   group: .search, completion: .values(axes), repeatable: true),
@@ -120,6 +122,9 @@ enum CLIOptionTable {
             }
         }
         options += [
+            .init(name: "--quiet", short: "-q", summary: "nur Ergebnis, Ziegelzahl, Dauer, Fehler", group: .output),
+            .init(name: "--verbose", short: "-v", summary: "ausführlich (Einstellungen, Zeiten, Prüfspalten)", group: .output),
+            .init(name: "--tsv", summary: "Tabellen und Endzeile für Skripte (Tabulator)", group: .output),
             .init(name: "--all", summary: "alle Ziegel ausgeben", group: .output),
             .init(name: "--capabilities", summary: "Suchwege, Achsen und Add-ons", group: .output, standalone: true),
             .init(name: "--completion", argument: "zsh", summary: "zsh-Vervollständigung ausgeben",
@@ -130,9 +135,14 @@ enum CLIOptionTable {
         return options
     }
 
-    /// Option zum Namen; nil für unbekannte Optionen.
+    /// Option zum Namen oder zur Kurzform; nil für unbekannte Optionen.
     static func option(named name: String) -> CLIOption? {
-        all.first { $0.name == name }
+        all.first { $0.name == name || $0.short == name }
+    }
+
+    /// Alle Namen und Kurzformen, für die Prüfung unbekannter Argumente.
+    static var names: Set<String> {
+        Set(all.flatMap { [$0.name] + ($0.short.map { [$0] } ?? []) })
     }
 
     /// Hilfe in Gruppen, eine Zeile je Option, höchstens `width` Spalten.
@@ -155,10 +165,11 @@ enum CLIOptionTable {
         return lines.joined(separator: "\n") + "\n"
     }
 
-    /// Name mit Platzhalter, z. B. `--store [<Datei.sqlite>]`.
+    /// Name mit Platzhalter, z. B. `--store [<Datei.sqlite>]` oder `-q, --quiet`.
     private static func signature(_ option: CLIOption) -> String {
-        guard let argument = option.argument else { return option.name }
-        return option.name + (option.optionalArgument ? " [\(argument)]" : " \(argument)")
+        let name = option.short.map { "\($0), \(option.name)" } ?? option.name
+        guard let argument = option.argument else { return name }
+        return name + (option.optionalArgument ? " [\(argument)]" : " \(argument)")
     }
 
     /// Kürzt eine Zeile auf `width` Zeichen mit „…“.
