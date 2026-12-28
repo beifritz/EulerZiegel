@@ -90,7 +90,8 @@ Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
   Xcode-Build springen die vier XCTest-Messungen von Euklid SidePairs je Iteration zwischen
   0,09 und 0,15 s (Streuung 15–18 %), im Build von `xcodebuild` liegen sie bei 0,153 s mit 1,6 %.
 - **Storage:** Ablage primitiver Tripel und Ableitung skalierter Ziegel untersuchen.
-  `bricks` bleibt primitiven Ziegeln vorbehalten.
+  `bricks` bleibt primitiven Ziegeln vorbehalten. Später andocken: `Brick.multiples(upTo:)` als Testhilfe in
+  `GaussianSearchTests.swift`.
 - **Mathematik:** Andere äußere Ordnungsachse [VI]: Suchweg nach `misc/Archiv/docs/InternetSuche/IntBrick64.c`
   mit der ungeraden Kante außen statt der größten, dazu das ij-Raster (Wikipedia, „Höhe
   primitiver pythagoreischer Tripel“, m = 1 + i + j, n = i − j; zerlegt die ungerade Kathete
