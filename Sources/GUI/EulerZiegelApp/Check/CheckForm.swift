@@ -191,7 +191,7 @@ private struct CheckPreview: PreviewModifier {
     ScanView(viewModel: scan, storeViewModel: storage, mode: .check, layout: $layout)
         .frame(width: 1180, height: 1020)
         .onAppear {
-            if layout.isOpen(.bricks) { layout.toggle(.bricks) }
+            layout.show([.profile, .core])
         }
 }
 #endif

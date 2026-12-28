@@ -393,7 +393,7 @@ private struct AppNavigationView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 StoreControls(viewModel: storeViewModel)
             }
-            .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 300)
+            .navigationSplitViewColumnWidth(min: 190, ideal: 200, max: 300)
             .toolbar(removing: .sidebarToggle)
         } detail: {
             switch storeDestination {

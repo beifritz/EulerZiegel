@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] M20 Schritt 3, G1 (GUI): Die Laufansicht startet nur mit offenem „Profil“. Reichen die Mindesthöhen der offenen Bereiche nicht für die Fensterhöhe, klappt das Öffnen eines Bereichs (Kopfzeile oder ⌘-Klick in der Seitenleiste) die übrigen zu (`ScanPaneLayout`, Höhe aus `ScanView`); keine feste Fenstergröße. Seitenleiste mindestens 190 breit, damit „Bestand und Prüfung“ und „Abweichungen“ nicht abgeschnitten werden. Debug und Release ohne Swift-Warnung.
 - [VI] Vervollständigung braucht nur zsh, nicht Oh My Zsh: `--install` nennt ohne `compinit` in `~/.zshrc` (und ohne Oh My Zsh) zusätzlich `autoload -Uz compinit && compinit`, weil das zsh von macOS Vervollständigungen sonst nicht lädt.
 - [VI] Experimentskripte nach der CLI-Umstellung geprüft: Alle genutzten Optionen gibt es weiter. `Laufabstimmung.py`, `EuclidFortschritt.py` und `UnterkanteBruteForce/unterkante-vergleich.py` lasen `Euler-Bricks:` und `Brick(a: …)` und lesen jetzt `Ziegel:` und die Ziegelliste „a × b × c“ mit `-v` (Rechner, Tripel). Alte Referenzdateien von `EuclidFortschritt.py` außerhalb des Repos passen nicht mehr zum neuen Ziegelformat. Swift-Dateien unter `docs/Experimente/` nutzen den Core direkt und sind nicht betroffen.
 - [VI] `--version` und `--help` nennen die Build-Konfiguration (Debug oder Release) wie das Info-Fenster der App.

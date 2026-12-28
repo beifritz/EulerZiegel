@@ -60,6 +60,9 @@ struct ScanView: View {
                     }
                     Spacer(minLength: 0)
                 }
+                .onChange(of: ScanPaneLayout.space(in: height, panes: panes), initial: true) { _, space in
+                    layout.space = space
+                }
             }
 
             if !running, let request {
@@ -188,21 +191,44 @@ enum ScanPane: CaseIterable {
 
 /// Verteilt die freie Höhe nach Anteilen. Eingeklappte Bereiche behalten ihren Anteil
 /// für das nächste Öffnen, während die übrigen den frei gewordenen Platz nutzen.
+///
+/// Zu Beginn ist nur „Profil“ offen. Reichen die Mindesthöhen der offenen Bereiche nicht für
+/// den Platz, klappt das Öffnen eines Bereichs die übrigen zu; das gilt für Kopfzeile und Seitenleiste.
 struct ScanPaneLayout {
     static let headerHeight: CGFloat = 34
     static let separatorHeight: CGFloat = 12
-    private var collapsed: Set<ScanPane> = []
+    private var collapsed = Set(ScanPane.allCases).subtracting([.profile])
     private var weights: [ScanPane: CGFloat] = [.profile: 0.40, .core: 0.18, .filterStatistics: 0.14, .dimensions: 0.14, .bricks: 0.28]
+    /// Höhe für die Inhalte der Bereiche ohne Kopfzeilen und Trenner, gesetzt von `ScanView`;
+    /// nil, solange die Ansicht nicht ausgelegt ist.
+    var space: CGFloat?
 
     func isOpen(_ pane: ScanPane) -> Bool { !collapsed.contains(pane) }
 
     mutating func toggle(_ pane: ScanPane) {
-        collapsed.formSymmetricDifference([pane])
+        if isOpen(pane) {
+            collapsed.insert(pane)
+        } else {
+            open(pane, together: Set(ScanPane.allCases).subtracting(collapsed))
+        }
     }
 
     /// Öffnet genau die angegebenen Bereiche, z. B. nach einer Auswahl in der Seitenleiste.
+    /// Passen sie nicht, bleibt nur der neu hinzugekommene offen.
     mutating func show(_ panes: Set<ScanPane>) {
-        collapsed = Set(ScanPane.allCases).subtracting(panes)
+        let open = Set(ScanPane.allCases).subtracting(collapsed)
+        if let added = ScanPane.allCases.first(where: { panes.contains($0) && !open.contains($0) }) {
+            self.open(added, together: panes.subtracting([added]))
+        } else {
+            collapsed = Set(ScanPane.allCases).subtracting(panes)
+        }
+    }
+
+    /// Öffnet `pane` mit den übrigen, wenn ihre Mindesthöhen in `space` passen, sonst allein.
+    private mutating func open(_ pane: ScanPane, together others: Set<ScanPane>) {
+        let wanted = others.union([pane])
+        let fits = space.map { wanted.reduce(0) { $0 + $1.minimum } <= $0 } ?? true
+        collapsed = Set(ScanPane.allCases).subtracting(fits ? wanted : [pane])
     }
 
     /// - Parameter panes: Bereiche des angezeigten Modus (`ScanPane.panes(checking:)`).
@@ -211,10 +237,14 @@ struct ScanPaneLayout {
         return panes.drop(while: { $0 != pane }).dropFirst().first(where: isOpen)
     }
 
+    /// Höhe für die Inhalte: Gesamthöhe ohne Kopfzeilen und Trenner.
+    static func space(in height: CGFloat, panes: [ScanPane]) -> CGFloat {
+        height - CGFloat(panes.count) * headerHeight - CGFloat(panes.count - 1) * separatorHeight
+    }
+
     private func scale(in height: CGFloat, panes: [ScanPane]) -> CGFloat {
         let open = panes.filter(isOpen)
-        let available = height - CGFloat(panes.count) * Self.headerHeight - CGFloat(panes.count - 1) * Self.separatorHeight
-        let extra = available - open.reduce(0) { $0 + $1.minimum }
+        let extra = Self.space(in: height, panes: panes) - open.reduce(0) { $0 + $1.minimum }
         let total = open.reduce(0) { $0 + weights[$1, default: 0] }
         return total > 0 ? max(0, extra) / total : 0
     }
@@ -273,7 +303,7 @@ private struct ScanDivider: View {
         .frame(width: 1420, height: 1120)
         .onAppear {
             model.automaticTuning = true
-            if layout.isOpen(.bricks) { layout.toggle(.bricks) }
+            layout.show([.profile, .core, .dimensions])
         }
 }
 
@@ -286,6 +316,7 @@ private struct ScanDivider: View {
     ScanView(viewModel: model, storeViewModel: StoreViewModel(), mode: .scan, layout: $layout)
         .frame(width: 760, height: 620)
         .task {
+            layout.show([.profile, .bricks])
             model.scan()
             await model.scanTask?.value
             model.selectedBrick = model.rows.first?.brick
