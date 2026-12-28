@@ -76,10 +76,11 @@ enum StoreError: LocalizedError, Equatable, Sendable {
     var errorDescription: String? {
         switch self {
         case .incompatibleContract(let stored, let requested):
-            "Die Datenbank gehört zu \(stored), angefragt ist \(requested); fortsetzbar nur bei gleichem Suchweg, gleichen Optionen und gleicher Untergrenze."
-        case .overlappingRange(let range): "Bereich \(range.lowerBound)...\(range.upperBound) überschneidet einen gesicherten Bereich."
-        case .unknownRun(let id): "Lauf \(id.uuidString) ist in der Datenbank nicht bekannt."
-        case .inconsistent(let reason): "Datenbank widersprüchlich: \(reason)"
+            String(localized: "Die Datenbank gehört zu \(stored), angefragt ist \(requested); fortsetzbar nur bei gleichem Suchweg, gleichen Optionen und gleicher Untergrenze.")
+        case .overlappingRange(let range):
+            String(localized: "Bereich \(String(range.lowerBound))...\(String(range.upperBound)) überschneidet einen gesicherten Bereich.")
+        case .unknownRun(let id): String(localized: "Lauf \(id.uuidString) ist in der Datenbank nicht bekannt.")
+        case .inconsistent(let reason): String(localized: "Datenbank widersprüchlich: \(reason)")
         }
     }
 }
