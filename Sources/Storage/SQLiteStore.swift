@@ -27,7 +27,15 @@ import SQLite3
 /// können andere Programme (z. B. ein Datenbankbetrachter) während eines Laufs lesen.
 /// Die rekursive Sperre schützt auch mehrteilige Operationen auf derselben Verbindung.
 /// FULLMUTEX allein serialisiert nur einzelne SQLite-Aufrufe.
+///
+/// Aufbau der Datei (je ein `MARK`-Abschnitt): Öffnen mit Schemaversion, Migrationen und der
+/// Reihe `Series`; Sicherung; Schema und Prüfung des Bestands; Suchlauf ablegen; externer
+/// Abgleich; Testreferenz; Prüfsummen; Prüflauf ablegen; Lesen (Reihen, Zählreihe,
+/// Abdeckungskarte, Läufe); Options- und Auswahltext der Spalten; SQLite-Hilfen. Die Hilfen
+/// bleiben privat, deshalb steht alles in einer Datei.
 final class SQLiteStore: @unchecked Sendable {
+    // MARK: Öffnen
+
     private let connectionLock = NSRecursiveLock()
     /// Sperren der in dieser Verbindung begonnenen, noch offenen Läufe (`RunLock`).
     private var runLocks: [UUID: Int32] = [:]
@@ -713,6 +721,23 @@ final class SQLiteStore: @unchecked Sendable {
         }
     }
 
+    /// Schließt einen Lauf mit Dauer und Status ab.
+    /// - Parameters:
+    ///   - run: Laufkennung.
+    ///   - seconds: Dauer in Sekunden.
+    ///   - status: Abschlussstatus.
+    /// - Throws: Bei unbekanntem Lauf oder Schreibfehlern.
+    func finish(run: UUID, seconds: Double, status: SearchRunStatus) throws {
+        connectionLock.lock()
+        defer {
+            if let descriptor = runLocks.removeValue(forKey: run) { RunLock.release(descriptor, run: run, store: url) }
+            connectionLock.unlock()
+        }
+        try execute("UPDATE runs SET seconds = ?, status = ? WHERE id = ?",
+                    [.real(seconds), .text(status.rawValue), .text(run.uuidString)])
+        guard sqlite3_changes(db) == 1 else { throw StoreError.unknownRun(run) }
+    }
+
     // MARK: Externer Abgleich
 
     /// Ergebnis eines Abgleichs mit einer veröffentlichten Liste über einem abgedeckten Stück.
@@ -874,23 +899,6 @@ final class SQLiteStore: @unchecked Sendable {
                             Self.values(range.computed) + [.int(id), .int(range.edges.lowerBound)])
             }
         }
-    }
-
-    /// Schließt einen Lauf mit Dauer und Status ab.
-    /// - Parameters:
-    ///   - run: Laufkennung.
-    ///   - seconds: Dauer in Sekunden.
-    ///   - status: Abschlussstatus.
-    /// - Throws: Bei unbekanntem Lauf oder Schreibfehlern.
-    func finish(run: UUID, seconds: Double, status: SearchRunStatus) throws {
-        connectionLock.lock()
-        defer {
-            if let descriptor = runLocks.removeValue(forKey: run) { RunLock.release(descriptor, run: run, store: url) }
-            connectionLock.unlock()
-        }
-        try execute("UPDATE runs SET seconds = ?, status = ? WHERE id = ?",
-                    [.real(seconds), .text(status.rawValue), .text(run.uuidString)])
-        guard sqlite3_changes(db) == 1 else { throw StoreError.unknownRun(run) }
     }
 
     // MARK: Prüflauf ablegen
