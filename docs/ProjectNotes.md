@@ -34,7 +34,7 @@ folgen erst nach M25. [VI]
 1. Befundliste `docs/Entwuerfe/Storage.md` je Datei oder Typ: Zweck, Aufrufer (CLI, GUI,
    Configuration, nur Tests), Befund, Prinzip, Entscheidung. Dazu Schema und Tabellen gegen
    `docs/Ergebnisablage.md` und `docs/diagramme/storage/`, Storage-Tests auf Doppelungen. Erledigt.
-2. [VI] entscheidet je Zeile.
+2. [VI] entscheidet je Zeile. Erledigt: alle wie empfohlen.
 3. Umsetzen in kleinen Commits; Verschiebungen nur mit Freigabe [VI].
 4. Datenbankort der GUI wie bei der CLI [VI]: beim Start die zuletzt geöffnete Datenbank öffnen,
    „Neu…“ schlägt den Ordner der zentralen Datenbank vor, `EULERZIEGEL_STORE` gilt auch in der
