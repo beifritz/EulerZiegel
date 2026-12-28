@@ -62,7 +62,7 @@ struct StoreViewModelTests {
 
         // Während eines eigenen Laufs liest erst dessen Abschluss neu.
         model.isSaving = true
-        try SQLiteStore(url: url).begin(SearchRun(profileName: "Später", contract: configuration.contract))
+        try SQLiteStore(url: url).begin(RunRecord(profileName: "Später", contract: configuration.contract))
         await model.refresh()
         #expect(model.runs.count == 1)
         model.isSaving = false
@@ -180,7 +180,7 @@ struct StoreViewModelTests {
         let configuration = try EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 500)
         let search = try StoredSearch(url: url, configuration: configuration)
         _ = try await search.run(profileName: "GUI", addOns: .init()) { _ in }
-        try writer.begin(SearchRun(profileName: "Fortsetzung", contract: configuration.contract))
+        try writer.begin(RunRecord(profileName: "Fortsetzung", contract: configuration.contract))
         try await model.reload()
         #expect(model.runs.first?.profileName == "Fortsetzung")
         #expect(model.series == (try writer.series()))
@@ -207,7 +207,7 @@ struct StoreViewModelTests {
         let model = StoreViewModel()
         let writer = try SQLiteStore(url: url)
         let contract = try EulerCore.Configuration(from: 1, to: 1_000).contract
-        try writer.begin(SearchRun(profileName: "Leer", contract: contract))
+        try writer.begin(RunRecord(profileName: "Leer", contract: contract))
         try await model.open(url: url)
         let original = model.store
         #expect(try #require(model.series.first).upperEdge == nil)

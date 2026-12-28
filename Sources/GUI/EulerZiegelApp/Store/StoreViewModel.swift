@@ -62,7 +62,7 @@ final class StoreViewModel {
     }
 
     /// Neueste Läufe zuerst.
-    private(set) var runs: [SearchRun] = []
+    private(set) var runs: [RunRecord] = []
     private(set) var brickCount = 0
     var checkRunCount: Int { runs.count { $0.checkedSeries != nil } }
     var checkedEdgeCount: Int { series.reduce(0) { $0 + $1.checkedEdges } }
@@ -208,7 +208,7 @@ final class StoreViewModel {
     /// - Parameter run: Suchlauf der geöffneten Ablage.
     /// - Returns: Offene Kanten; nil ohne Ablage.
     /// - Throws: Lesefehler der geöffneten Ablage.
-    func openEdges(run: SearchRun) async throws -> Int? {
+    func openEdges(run: RunRecord) async throws -> Int? {
         guard let store else { return nil }
         return try await Task.detached(priority: .userInitiated) {
             let covered = try store.coverage(for: run.contract).ranges

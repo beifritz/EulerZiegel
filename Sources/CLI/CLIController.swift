@@ -191,7 +191,7 @@ private func writeStart(_ title: String, _ options: CLIOptions, effective: Euler
         return
     }
     let profile = options.profile
-    let host = SearchRun.Host.current
+    let host = RunRecord.Host.current
     let changed = CapabilityText.changedOptions(profile)
     writeOutput("\(title) „\(profile.name)“: \(CapabilityText.pathName(profile.search.algorithm, profile.search.mode))"
         + (changed.isEmpty ? "" : " \(changed)") + " · \(host.model), \(host.cores) Kerne\n")
@@ -239,7 +239,7 @@ private func writeSettings(_ options: CLIOptions, effective: EulerCore.Configura
     if let hint = CapabilityText.ineffectiveHint(profile) {
         writeOutput("Hinweis: \(hint)\n")
     }
-    writeOutput("Rechner: \(SearchRun.Host.current.summary)\n")
+    writeOutput("Rechner: \(RunRecord.Host.current.summary)\n")
 }
 
 /// Rechenzeit der Bereiche eines abgelegten Laufs als Zeile für den Endblock.
@@ -247,7 +247,7 @@ private func writeSettings(_ options: CLIOptions, effective: EulerCore.Configura
 ///   - run: Abgeschlossener Lauf.
 ///   - store: Ablage des Laufs.
 /// - Returns: Zeile oder nil ohne erfasste Zeiten.
-private func rangeTimesLine(_ run: SearchRun, store: SQLiteStore) -> String? {
+private func rangeTimesLine(_ run: RunRecord, store: SQLiteStore) -> String? {
     guard let times = try? store.rangeTimes(run: run.id) else { return nil }
     let style = RunDurationFormat.style
     return "Rechenzeit der Bereiche: \(times.count.formatted(.number)) Bereiche"

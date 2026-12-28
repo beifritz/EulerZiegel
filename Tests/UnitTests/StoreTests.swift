@@ -320,7 +320,7 @@ struct StoreSQLiteTests {
         let configuration = try EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 100)
         try await StoredSearch(url: url, configuration: configuration).run(profileName: "Bestand", addOns: .init()) { _ in }
         let store = try SQLiteStore(url: url)
-        let open = SearchRun(profileName: "offen", contract: configuration.contract,
+        let open = RunRecord(profileName: "offen", contract: configuration.contract,
                              execution: .init(configuration: configuration, addOns: .init()))
         try store.begin(open)
 
@@ -413,11 +413,11 @@ struct StoreSQLiteTests {
                                                          selection: [1...300, 601...1_000])
         let addOns = EulerCore.AddOns(enabled: true, cancellation: true, sidePairCapacity: 8)
         let run = try #require(try await StoredSearch(url: url, configuration: configuration).run(profileName: "Messung", addOns: addOns) { _ in })
-        let execution = SearchRun.Execution(workers: 2, rangeSize: 100, selection: [1...300, 601...1_000],
+        let execution = RunRecord.Execution(workers: 2, rangeSize: 100, selection: [1...300, 601...1_000],
                                                  addOns: "cancellation,sidePairCapacity=8", priority: .foreground)
         #expect(run.execution == execution)
         #expect(run.host == .current)
-        #expect(SearchRun.Execution.text(.init()) == "-")
+        #expect(RunRecord.Execution.text(.init()) == "-")
         #expect(try SQLiteStore(url: url).runs() == [run])
         let nulls = try storedInt(url, "SELECT COUNT(*) FROM ranges WHERE seconds IS NULL OR seconds < 0")
         #expect(nulls == 0)
@@ -722,7 +722,7 @@ func rejectsInvalidBatch(_ invalid: Brick) throws {
     defer { removeStore(url) }
     let store = try SQLiteStore(url: url)
     let configuration = try EulerCore.Configuration(from: 1, to: 500)
-    let run = SearchRun(profileName: "Negativtest", contract: configuration.contract)
+    let run = RunRecord(profileName: "Negativtest", contract: configuration.contract)
     try store.begin(run)
     let valid = try #require(Brick(a: 240, b: 117, c: 44))
     let batch = EulerCore.Batch(edges: 1...500, bricks: [valid, invalid], tripletCount: nil,
@@ -735,9 +735,9 @@ func rejectsInvalidBatch(_ invalid: Brick) throws {
 
 @Suite("Laufsperre", .timeLimit(.minutes(1)))
 struct RunLockTests {
-    private func begun(_ url: URL) throws -> (store: SQLiteStore, run: SearchRun) {
+    private func begun(_ url: URL) throws -> (store: SQLiteStore, run: RunRecord) {
         let store = try SQLiteStore(url: url)
-        let run = SearchRun(profileName: "Sperre", contract: try EulerCore.Configuration(from: 1, to: 500).contract)
+        let run = RunRecord(profileName: "Sperre", contract: try EulerCore.Configuration(from: 1, to: 500).contract)
         try store.begin(run)
         return (store, run)
     }
@@ -775,7 +775,7 @@ func isolatedTransaction(commit: Bool) throws {
     let url = temporaryStoreURL()
     defer { removeStore(url) }
     let store = try SQLiteStore(url: url)
-    let run = SearchRun(profileName: "Isolation", contract: try EulerCore.Configuration(from: 1, to: 500).contract)
+    let run = RunRecord(profileName: "Isolation", contract: try EulerCore.Configuration(from: 1, to: 500).contract)
     try store.begin(run)
     let started = DispatchSemaphore(value: 0)
     let finished = DispatchSemaphore(value: 0)

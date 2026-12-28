@@ -330,7 +330,7 @@ struct StoredCheckTests {
         try manipulate(url, "DELETE FROM findings WHERE a = 275")
         let store = try SQLiteStore(url: url)
         let checker = try EulerCore.Configuration(from: 1, to: 300, algorithm: .gaussian)
-        let run = SearchRun(profileName: "Prüfung", contract: checker.contract, checkedSeries: series)
+        let run = RunRecord(profileName: "Prüfung", contract: checker.contract, checkedSeries: series)
         let extra = try brick(240, 117, 44)
         let missing = try brick(275, 252, 240)
         try store.begin(run)
@@ -370,13 +370,13 @@ struct StoredCheckTests {
         #expect(throws: StoreError.self) {
             try StoredCheck(store: store, reference: series, checker: EulerCore.Configuration(from: 2, to: 300, algorithm: .gaussian))
         }
-        let run = SearchRun(profileName: "Prüfung", contract: checker.contract, checkedSeries: series)
+        let run = RunRecord(profileName: "Prüfung", contract: checker.contract, checkedSeries: series)
         try store.begin(run)
         #expect(throws: StoreError.self) {
             try store.record(CheckResult(edges: 251...350, stored: [], found: []), run: run.id, elapsed: .zero)
         }
         #expect(throws: StoreError.self) {
-            try store.begin(SearchRun(profileName: "x", contract: checker.contract, checkedSeries: "unbekannt"))
+            try store.begin(RunRecord(profileName: "x", contract: checker.contract, checkedSeries: "unbekannt"))
         }
     }
 
@@ -406,7 +406,7 @@ struct StoredCheckTests {
         defer { removeStore(url) }
         let series = try await storeEuclid(url, to: 500)
         let store = try SQLiteStore(url: url)
-        var runs: [SearchRun] = []
+        var runs: [RunRecord] = []
         for workers in [1, 2] {
             let checker = try EulerCore.Configuration(from: 1, to: 500, algorithm: .euclid, workers: workers)
             if workers == 2 {

@@ -99,9 +99,9 @@ struct StoredCheck {
              onBatch: ((EulerCore.Batch) async -> Void)? = nil,
              saving: SavePolicy = .init(), saved: @escaping @Sendable ([ClosedRange<Edge>]) -> Void = { _ in },
              pauseSaved: @escaping @Sendable () -> Void = {},
-             deliver: (CheckResult) async throws -> Void) async throws -> SearchRun? {
+             deliver: (CheckResult) async throws -> Void) async throws -> RunRecord? {
         guard let configuration else { return nil }
-        let run = SearchRun(profileName: profileName, contract: configuration.contract, checkedSeries: series.name,
+        let run = RunRecord(profileName: profileName, contract: configuration.contract, checkedSeries: series.name,
                                  execution: .init(configuration: configuration, addOns: addOns))
         try store.begin(run)
         let clock = ContinuousClock()

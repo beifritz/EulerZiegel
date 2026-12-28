@@ -18,7 +18,7 @@ struct HeldSearch: Sendable {
     /// ersetzt sie durch dieselbe Reihe mit neuer Auswahl und gegebenenfalls höherer Obergrenze.
     private(set) var configuration: EulerCore.Configuration
     /// Ausführungsparameter einschließlich Add-ons; die Auswahl umfasst alle Teile des Laufs.
-    private(set) var execution: SearchRun.Execution
+    private(set) var execution: RunRecord.Execution
     /// Startzeitpunkt des Laufs.
     let startedAt: Date
     /// Berechnete Aussagen in der Reihenfolge ihres Eingangs.
@@ -80,7 +80,7 @@ struct HeldSearch: Sendable {
     /// - Throws: Lese- und Schreibfehler. Nach einem Schreibfehler, etwa weil ein anderer Prozess
     ///   zwischen Lesen und Schreiben ablegte, steht der Lauf mit Status `failed` in der Ablage.
     @discardableResult
-    func save(to store: SQLiteStore, seconds: Double, complete: Bool) throws -> SearchRun? {
+    func save(to store: SQLiteStore, seconds: Double, complete: Bool) throws -> RunRecord? {
         let coverage = try store.coverage(for: configuration.contract)
         // Erst zuschneiden, dann vereinigen: Batches einer Erweiterung tragen eine andere
         // Obergrenze im Vertrag und lassen sich nicht mit `Batch.joined` verbinden.
@@ -100,7 +100,7 @@ struct HeldSearch: Sendable {
             }
         }
         guard !pieces.isEmpty else { return nil }
-        let run = SearchRun(profileName: profileName, contract: configuration.contract, startedAt: startedAt,
+        let run = RunRecord(profileName: profileName, contract: configuration.contract, startedAt: startedAt,
                             execution: execution)
         try store.begin(run)
         do {

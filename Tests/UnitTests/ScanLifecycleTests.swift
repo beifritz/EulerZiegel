@@ -50,7 +50,7 @@ struct ScanLifecycleTests {
                                                         workers: 3, rangeSize: 50, priority: .idle,
                                                         selection: [100...200, 400...900])
         let contract = configuration.contract
-        let run = SearchRun(profileName: "Lauf", contract: contract,
+        let run = RunRecord(profileName: "Lauf", contract: contract,
                             execution: .init(configuration: configuration, addOns: .init()))
         #expect(model.continueRun(run))
         #expect(model.profile.name == "Lauf" && model.storesResults && model.errorMessage == nil)
@@ -101,7 +101,7 @@ struct ScanLifecycleTests {
         addOns.path.filterStatistics = true
         var source = RunProfile()
         source.addOns = addOns
-        let run = SearchRun(profileName: "Vergleich", contract: configuration.contract,
+        let run = RunRecord(profileName: "Vergleich", contract: configuration.contract,
                             execution: .init(configuration: configuration, addOns: source.coreAddOns()))
         #expect(model.repeatRun(run))
         #expect(model.profile.name == "Vergleich" && model.profile.note.isEmpty && model.profile.addOns == addOns)
@@ -115,7 +115,7 @@ struct ScanLifecycleTests {
         // Textform der Laufdaten: „-“ schaltet alle aus, Fortschritt zählt nur mit Objekt.
         #expect(!ScanViewModel.addOns(from: "-").enabled)
         let progress = EulerCore.Progress(configuration: configuration)
-        #expect(ScanViewModel.addOns(from: SearchRun.Execution.text(RunProfile().coreAddOns(progress: progress))) == RunProfile.AddOns())
+        #expect(ScanViewModel.addOns(from: RunRecord.Execution.text(RunProfile().coreAddOns(progress: progress))) == RunProfile.AddOns())
     }
 
     @Test("Kleinste Kante bleibt im Profil erhalten und begrenzt den Scan")

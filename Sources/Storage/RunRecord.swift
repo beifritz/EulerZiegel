@@ -2,7 +2,7 @@ import EulerZiegelCore
 import Foundation
 
 /// Abschlussstatus eines Laufs.
-enum SearchRunStatus: String, Codable, Sendable {
+enum RunStatus: String, Codable, Sendable {
     /// Der Lauf ist begonnen und rechnet noch.
     case running
     /// Alle ausgewählten Bereiche wurden abgelegt.
@@ -17,8 +17,8 @@ enum SearchRunStatus: String, Codable, Sendable {
     case interrupted
 }
 
-/// Metadaten eines Suchlaufs in einer Ergebnisablage: Herkunft (Profil, Suchvertrag, Git-Stand) und Verlauf.
-struct SearchRun: Sendable, Codable, Equatable, Identifiable {
+/// Abgelegter Lauf (Such- oder Prüflauf, Tabelle `runs`) in einer Ergebnisablage: Herkunft (Profil, Suchvertrag, Git-Stand) und Verlauf.
+struct RunRecord: Sendable, Codable, Equatable, Identifiable {
     /// Laufkennung; abgelegte Bereiche verweisen darauf.
     let id: UUID
     /// Name des verwendeten Profils.
@@ -40,7 +40,7 @@ struct SearchRun: Sendable, Codable, Equatable, Identifiable {
     /// Aktive Dauer in Sekunden ohne bestätigte Pausen. Bis zum Abschluss nil.
     var seconds: Double?
     /// Abschlussstatus.
-    var status: SearchRunStatus
+    var status: RunStatus
 
     /// Erstellt einen begonnenen Lauf.
     /// - Parameters:

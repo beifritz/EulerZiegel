@@ -272,7 +272,7 @@ private struct AppNavigationView: View {
     }
 
     /// Wechselt zur Prüfung der vom Lauf geprüften Reihe und übernimmt seine Einstellungen.
-    private func continueCheck(_ run: SearchRun) {
+    private func continueCheck(_ run: RunRecord) {
         guard let series = storeViewModel.series.first(where: { $0.name == run.checkedSeries }) else {
             storeViewModel.errorMessage = String(localized: "Reihe \(run.checkedSeries ?? "–") ist nicht mehr vorhanden.")
             return

@@ -138,7 +138,7 @@ final class CheckViewModel {
     ///   - storage: Geöffnete Ablage für die Vorbereitung.
     /// - Returns: Ob die Übernahme gelang; sonst nennt `errorMessage` den Grund.
     @discardableResult
-    func continueRun(_ run: SearchRun, series: SQLiteStore.Series, storage: StoreViewModel) -> Bool {
+    func continueRun(_ run: RunRecord, series: SQLiteStore.Series, storage: StoreViewModel) -> Bool {
         guard !isRunning else { return false }
         guard let known = EulerCore.Path.all.first(where: { $0.id == run.contract.path }) else {
             planningError = String(localized: "Suchweg \(run.contract.path) der Reihe ist in dieser Version unbekannt.")

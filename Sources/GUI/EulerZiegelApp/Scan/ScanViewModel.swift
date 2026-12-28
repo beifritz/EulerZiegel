@@ -419,7 +419,7 @@ final class ScanViewModel {
     /// - Parameter run: Suchlauf der geöffneten Datenbank.
     /// - Returns: Ob die Übernahme gelang; sonst nennt `errorMessage` den Grund.
     @discardableResult
-    func continueRun(_ run: SearchRun) -> Bool {
+    func continueRun(_ run: RunRecord) -> Bool {
         let contract = run.contract
         let selection = run.execution?.selection ?? [contract.edges]
         let started = run.startedAt.formatted(date: .numeric, time: .shortened)
@@ -443,7 +443,7 @@ final class ScanViewModel {
     /// - Parameter run: Suchlauf der geöffneten Datenbank.
     /// - Returns: Ob die Übernahme gelang; sonst nennt `errorMessage` den Grund.
     @discardableResult
-    func repeatRun(_ run: SearchRun) -> Bool {
+    func repeatRun(_ run: RunRecord) -> Bool {
         guard !isScanning else { return false }
         do {
             let profile = try Self.profile(repeating: run)
@@ -466,7 +466,7 @@ final class ScanViewModel {
     /// - Parameter run: Suchlauf aus der Datenbank.
     /// - Returns: Geprüftes Profil, etwa für „Lauf wiederholen“ oder „Als Profil sichern…“.
     /// - Throws: ProfileError, wenn der heutige Core die Reihe nicht mehr ergibt.
-    static func profile(repeating run: SearchRun) throws -> RunProfile {
+    static func profile(repeating run: RunRecord) throws -> RunProfile {
         let contract = run.contract
         var profile = RunProfile()
         profile.name = run.profileName
@@ -483,7 +483,7 @@ final class ScanViewModel {
         return profile
     }
 
-    /// Liest die Add-on-Textform der Laufdaten (`SearchRun.Execution.text`), z. B.
+    /// Liest die Add-on-Textform der Laufdaten (`RunRecord.Execution.text`), z. B.
     /// `cancellation,progress,sidePairCapacity=64`; `-` bedeutet alle aus.
     static func addOns(from text: String) -> RunProfile.AddOns {
         var addOns = RunProfile.AddOns()

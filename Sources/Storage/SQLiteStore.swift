@@ -583,7 +583,7 @@ final class SQLiteStore: @unchecked Sendable {
     /// Hält einen begonnenen Lauf fest.
     /// - Parameter run: Lauf mit Status `running`.
     /// - Throws: Bei nicht fortsetzbarem Vertrag oder Schreibfehlern.
-    func begin(_ run: SearchRun) throws {
+    func begin(_ run: RunRecord) throws {
         // Erst sperren, dann eintragen: Ein sichtbarer Lauf `running` hat so immer eine gehaltene Sperre.
         let descriptor = try RunLock.acquire(run: run.id, store: url)
         do {
@@ -595,7 +595,7 @@ final class SQLiteStore: @unchecked Sendable {
         connectionLock.withLock { runLocks[run.id] = descriptor }
     }
 
-    private func insert(_ run: SearchRun) throws {
+    private func insert(_ run: RunRecord) throws {
         try transaction {
             let series: Int
             if let checked = run.checkedSeries {
@@ -727,7 +727,7 @@ final class SQLiteStore: @unchecked Sendable {
     ///   - seconds: Dauer in Sekunden.
     ///   - status: Abschlussstatus.
     /// - Throws: Bei unbekanntem Lauf oder Schreibfehlern.
-    func finish(run: UUID, seconds: Double, status: SearchRunStatus) throws {
+    func finish(run: UUID, seconds: Double, status: RunStatus) throws {
         connectionLock.lock()
         defer {
             if let descriptor = runLocks.removeValue(forKey: run) { RunLock.release(descriptor, run: run, store: url) }
@@ -1328,11 +1328,11 @@ final class SQLiteStore: @unchecked Sendable {
     }
 
     /// Läufe in Startreihenfolge; Prüfläufe tragen die geprüfte Reihe.
-    func runs() throws -> [SearchRun] {
+    func runs() throws -> [RunRecord] {
         try runs(id: nil)
     }
 
-    private func runs(id: UUID?) throws -> [SearchRun] {
+    private func runs(id: UUID?) throws -> [RunRecord] {
         let filter = id == nil ? "" : "WHERE r.id = ?"
         return try query("""
             SELECT r.id, r.profile_name, r.path, r.options, r.lower_edge, r.upper_edge, r.core_version, r.started_at,
@@ -1342,19 +1342,19 @@ final class SQLiteStore: @unchecked Sendable {
             FROM runs r JOIN series s ON r.series_id = s.id \(filter) ORDER BY r.started_at, r.rowid
             """, id.map { [.text($0.uuidString)] } ?? []) { row in
             guard let id = UUID(uuidString: row.text(0)), let started = try? Date(row.text(7), strategy: .iso8601),
-                  let status = SearchRunStatus(rawValue: row.text(9)) else {
+                  let status = RunStatus(rawValue: row.text(9)) else {
                 throw StoreError.inconsistent(String(localized: "Lauf \(row.text(0))"))
             }
             let contract = EulerCore.Contract(path: row.text(2), options: Self.options(row.text(3)),
                                                edges: row.int(4)...row.int(5), coreVersion: row.text(6))
-            var run = SearchRun(id: id, profileName: row.text(1), contract: contract, startedAt: started,
+            var run = RunRecord(id: id, profileName: row.text(1), contract: contract, startedAt: started,
                                      gitRevision: row.isNull(10) ? nil : row.text(10),
                                      checkedSeries: row.text(11) == "check" ? row.text(12) : nil,
-                                     execution: row.isNull(13) ? nil : SearchRun.Execution(
+                                     execution: row.isNull(13) ? nil : RunRecord.Execution(
                                         workers: row.int(13), rangeSize: row.int(14),
                                         selection: try Self.selection(row.text(15)), addOns: row.text(16),
                                         priority: row.isNull(21) ? nil : EulerCore.Priority(rawValue: row.text(21))),
-                                     host: row.isNull(17) ? nil : SearchRun.Host(
+                                     host: row.isNull(17) ? nil : RunRecord.Host(
                                         build: row.text(17), model: row.text(18), cores: row.int(19), osVersion: row.text(20)))
             run.seconds = row.isNull(8) ? nil : row.double(8)
             run.status = status == .running && !RunLock.isHeld(run: id, store: url) ? .interrupted : status
@@ -1548,8 +1548,8 @@ extension SQLiteStore {
     }
 
     /// Schreibt genau einen Endstatus. Nach erfolgreichem Schreiben gilt dieser auch bei spätem Stop.
-    func complete(_ run: SearchRun, seconds: Double, failure: (any Error)?) throws -> SearchRun {
-        let status: SearchRunStatus = failure.map { $0 is CancellationError ? .cancelled : .failed } ?? .finished
+    func complete(_ run: RunRecord, seconds: Double, failure: (any Error)?) throws -> RunRecord {
+        let status: RunStatus = failure.map { $0 is CancellationError ? .cancelled : .failed } ?? .finished
         do {
             try finish(run: run.id, seconds: seconds, status: status)
         } catch {

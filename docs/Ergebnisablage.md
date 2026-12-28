@@ -158,7 +158,7 @@ Prüflauf, fehlende Verweise und ob jeder Ziegel ein primitiver Euler-Ziegel ist
 Der Core liefert dafür nur den Suchvertrag (`EulerCore.Contract`) und die Konfiguration einer
 Suche. Reihenname (`Contract.series`), Abdeckung (`Coverage`, `Configuration.remaining(after:)`),
 Ablagefehler (`StoreError`) und Vergleich (`CheckResult`) liegen in Storage. Die Laufdaten
-(`SearchRun`), die SQLite-Ablage (`SQLiteStore`, über das in macOS enthaltene `SQLite3`), der
+(`RunRecord`), die SQLite-Ablage (`SQLiteStore`, über das in macOS enthaltene `SQLite3`), der
 Ablageort (`StoreLocation`) und die gemeinsamen Abläufe (`StoredSearch`, `StoredCheck`)
 liegen in `Sources/Storage`. Erst eine zweite Speichertechnik, etwa MariaDB, erhält ein
 gemeinsames Protokoll mit `SQLiteStore`.

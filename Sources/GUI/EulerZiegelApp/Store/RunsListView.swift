@@ -12,11 +12,11 @@ struct RunsListView: View {
     /// Ob gerade ein Lauf übernommen werden darf (kein Scan und keine Prüfung aktiv).
     var canContinue = false
     /// Übernimmt einen Suchlauf mit seinen Einstellungen in den Scan.
-    var continueRun: (SearchRun) -> Void = { _ in }
+    var continueRun: (RunRecord) -> Void = { _ in }
     /// Übernimmt einen Suchlauf unverändert in den Scan.
-    var repeatRun: (SearchRun) -> Void = { _ in }
+    var repeatRun: (RunRecord) -> Void = { _ in }
     /// Übernimmt einen Prüflauf mit seinen Einstellungen in die Prüfung.
-    var continueCheck: (SearchRun) -> Void = { _ in }
+    var continueCheck: (RunRecord) -> Void = { _ in }
     @State private var exportItem: ProfileExport?
     @State private var exportName = "profil.json"
     @State private var selection: UUID?
@@ -91,7 +91,7 @@ struct RunsListView: View {
     }
 
     /// Bereitet das JSON-Profil eines Suchlaufs für den Speicherdialog vor.
-    private func export(_ run: SearchRun) {
+    private func export(_ run: RunRecord) {
         do {
             exportItem = ProfileExport(data: try RunProfileStore.encode(ScanViewModel.profile(repeating: run)))
             exportName = "\(run.profileName).json"
@@ -142,7 +142,7 @@ struct RunsListView: View {
         }
     }
 
-    private func statusLabel(_ status: SearchRunStatus) -> some View {
+    private func statusLabel(_ status: RunStatus) -> some View {
         let symbol: String
         let title: LocalizedStringKey
         switch status {
@@ -155,7 +155,7 @@ struct RunsListView: View {
         return Text(verbatim: symbol).help(Text(title)).accessibilityLabel(Text(title))
     }
 
-    private func details(for run: SearchRun) -> some View {
+    private func details(for run: RunRecord) -> some View {
         GroupBox("Laufdetails") {
             VStack(alignment: .leading, spacing: 6) {
                 LabeledContent("UUID", value: run.id.uuidString)
@@ -199,7 +199,7 @@ struct RunsListView: View {
     }
 }
 
-private extension SearchRun {
+private extension RunRecord {
     var optionsText: String {
         let values = contract.options.values
         return values.isEmpty ? "–" : values.sorted { $0.key < $1.key }
