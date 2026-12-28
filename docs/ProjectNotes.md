@@ -16,28 +16,7 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../AGENTS.md#projekt--euler
 
 ## Meilensteine
 
-Reihenfolge [VI]: Tests [CA]. Jede Sichtung folgt dem
-Muster von M21 (`docs/Entwuerfe/Core.md`): Befundliste (behalten, raus, verschieben, Prinzip,
-Aufrufer), [VI] entscheidet je Zeile, Umsetzung in kleinen Commits, Ergebnisse unverändert.
-Die Tests des jeweiligen Bereichs werden mitgesichtet; M25 sichtet die ganze Suite. [CA]
-
-### M25 – Tests sichten (App 0.49.0)
-
-**Ziel:** Unit- und Performancetests haben einen angemessenen Umfang ohne Doppelungen und
-wirkungslose Prüfungen; die volle Suite läuft stabil. Stand: 301 Testfunktionen (649 Fälle),
-30 Laufzeitwächter, Testcode 6.900 zu 15.000 Zeilen Quellcode. [VI]
-
-**Vorgehen**
-
-1. Befundliste `docs/Entwuerfe/Tests.md` je Testdatei: geprüfte Aussage, Doppelungen,
-   wirkungslose Prüfungen, Laufzeit; nach AGENTS.md „Testpflege“. Erledigt.
-2. [VI] entscheidet je Zeile.
-3. Umsetzen; dabei `ScanLifecycleTests/restartBruteForce` (zeitweise rot in der vollen Suite)
-   klären.
-4. CHANGELOG und Versionssprung nachziehen.
-
-**Prüfung:** Jede Zeile entschieden. Volle Suite dreimal hintereinander grün, Laufzeitwächter
-im Rahmen; die Suchwege liefern auf den Referenzprofilen dieselben Ziegel.
+Die Sichtungen M21–M25 sind abgeschlossen (0.45.0–0.49.0). Den nächsten Meilenstein legt [VI] fest.
 
 ### Nach M25: Storage weiterentwickeln [VI]
 

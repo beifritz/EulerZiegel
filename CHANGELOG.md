@@ -4,6 +4,13 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-12-29
+
+- [VI] Anwendung 0.49.0 (Build 67), Core 0.23.0 (Build 29) unverändert; Meilenstein M25 „Tests sichten“, Befundliste `docs/Entwuerfe/Tests.md` alle wie empfohlen. Volle Suite dreimal hintereinander grün in je rund 94 s (vorher 93,8 s), 645 bestandene Fälle; Produktivcode unverändert.
+- [VI] M25: Doppelte Vergleiche entfallen: `legPairsMatchIndependentEnumeration`, `boundedBricks` (D1, D2), `searchCounts`, `bruteForceFilterCombinations` (D3, D4) und `parallelAndBoundaries` (D5). `algorithmsAgree` übernimmt ihre fehlenden Grenzen und die unabhängige Gegenprobe (naive Ziegel- und Paarzählung bis 480), `boundedAndNarrowRanges` prüft kleine Bereiche zusätzlich mit Paketgröße 1 und 1.000.
+- [VI] M25: Alle Tests tragen einen deutschen Anzeigenamen (L1). Gemeinsame Testhilfen `projectRoot` und `temporaryFileURL(prefix:extension:)` ersetzen vier bzw. acht gleiche Ketten (L2, L3).
+- [VI] M25 R1: `restartBruteForce` war in 53 Läufen nicht reproduzierbar rot. Das Fehlerbild passt zu einem ersten Lauf, der endet, bevor die Anzeige ein aktives Paket meldet; der erste Lauf reicht jetzt bis 50.000 statt 12.000 und wird wie bisher beim ersten sichtbaren Paket gestoppt.
+- [VI] README: Abschnitt „Entstehung und Dank“ nennt das Video von DorFuchs und dessen Python-Skript als Ausgangspunkt.
 ## [0.48.0] - 2026-12-28
 
 - [VI] Anwendung 0.48.0 (Build 66), Core 0.23.0 (Build 29) unverändert; Meilenstein M24 „Profile sichten“, Befundliste `docs/Entwuerfe/Profile.md` alle wie empfohlen. Alle verbliebenen Profile laufen vollständig (Golden, Coverage und Vergleich je 5 Ziegel, 100mil-Release und Profiling je 1.884), Unit-Tests grün.
