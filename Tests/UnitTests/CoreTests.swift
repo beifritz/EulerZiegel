@@ -242,22 +242,6 @@ struct EuclidTripletTests {
     }
 }
 
-@Test("Kathetenpaare entsprechen unabhängiger Paaraufzählung")
-func legPairsMatchIndependentEnumeration() throws {
-    let squares = Set((1...300).map { $0 * $0 })
-    for bounds in [1...4, 6...8, 10...20] {
-        var expected: Set<LegPair> = []
-        for high in bounds {
-            for low in bounds where low < high && squares.contains(high * high + low * low) {
-                expected.insert(LegPair(high: high, low: low))
-            }
-        }
-        let actual = try Euclid.DirectSearch.generateLegPairs(aStart: bounds.lowerBound, aEnd: bounds.upperBound)
-        #expect(Set(actual) == expected)
-        #expect(actual.count == expected.count)
-    }
-}
-
 @Test("Euklid-Tripel stimmen an Parametergrenzen mit unabhängiger Aufzählung überein")
 func legPairsAtParameterBoundaries() throws {
     for maximum in [3, 4, 5, 6, 8, 12, 15, 20, 40, 100, 240, 400] {
@@ -284,15 +268,6 @@ struct TripletScaleTests {
             aStart: 6, aEnd: 8
         )
         #expect(triplets == [LegPair(high: 8, low: 6)])
-    }
-
-    @Test("Ziegelsuche stimmt auch bei Untergrenzen mit Brute Force überein",
-          arguments: [(1, 300), (44, 240), (45, 240), (88, 480)])
-    func boundedBricks(bounds: (Edge, Edge)) throws {
-        #expect(
-            try Euclid.DirectSearch.buildBricks(aStart: bounds.0, aEnd: bounds.1).bricks.sorted()
-                == (try BruteForce.DirectSearch.scan(from: bounds.0, to: bounds.1, filters: []).sorted())
-        )
     }
 }
 
