@@ -121,7 +121,7 @@ struct ScanLifecycleTests {
     @Test("Kleinste Kante bleibt im Profil erhalten und begrenzt den Scan")
     func minimumEdge() async throws {
         let model = ScanViewModel()
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let url = temporaryFileURL()
         defer { try? FileManager.default.removeItem(at: url) }
         model.profile.run.ranges = [.init(start: 240, end: 240)]
         model.profile.search.minEdge = 44
@@ -415,7 +415,7 @@ func brickDetailsArithmetic() throws {
 extension ScanLifecycleTests {
     @Test("GUI übernimmt Verfahren und Optionen aus dem Profil unverändert") @MainActor
     func guiKeepsExplicitAlgorithm() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+        let url = temporaryFileURL()
         defer { try? FileManager.default.removeItem(at: url) }
         let profile = RunProfile(name: "SidePair", ranges: [.init(start: 1, end: 240)], algorithm: .bruteForce,
                                  workers: 3, rangeSize: 71, options: ["parity": "on", "residues": "on"])

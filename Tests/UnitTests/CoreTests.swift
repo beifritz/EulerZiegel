@@ -13,6 +13,9 @@ func exactDiagonalsAtArithmeticBoundaries() {
     #expect(Side(3 * scale).perfectFaceDiagonal(with: Side(4 * scale)) == 5 * scale)
 }
 
+/// Projektordner mit `Profiles/`, ermittelt aus dem Pfad dieser Datei (`Tests/UnitTests/`).
+let projectRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+
 /// Sammelt Batches für Ergebnisvergleiche in den Tests.
 struct TestSearchResult {
     let bricks: [Brick]

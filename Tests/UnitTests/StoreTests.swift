@@ -4,9 +4,14 @@ import Synchronization
 import Testing
 @testable import EulerZiegelCore
 
+/// Temporäre Datei mit eindeutigem Namen für einen Test.
+func temporaryFileURL(prefix: String = "", extension ext: String = "json") -> URL {
+    FileManager.default.temporaryDirectory.appendingPathComponent("\(prefix)\(UUID().uuidString).\(ext)")
+}
+
 /// Temporäre Datenbankdatei für einen Test.
 func temporaryStoreURL() -> URL {
-    FileManager.default.temporaryDirectory.appendingPathComponent("euler-store-\(UUID().uuidString).sqlite")
+    temporaryFileURL(prefix: "euler-store-", extension: "sqlite")
 }
 
 /// Entfernt die Datenbank samt WAL-Dateien.

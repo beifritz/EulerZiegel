@@ -109,7 +109,7 @@ func progressSetting() throws {
     #expect(try CLIOptions.parse(["--progress", "off"]).profile.addOns.general.progress == false)
     #expect(try CLIOptions.parse(["--progress", "on"]).profile.addOns.general.progress)
     #expect(throws: ProfileError.self) { try CLIOptions.parse(["--progress", "invalid"]) }
-    let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+    let url = temporaryFileURL()
     defer { try? FileManager.default.removeItem(at: url) }
     try RunProfileStore.save(profile, to: url)
     #expect(!(try CLIOptions.parse(["--profile", url.path]).profile.addOns.general.progress))
@@ -141,7 +141,7 @@ func timeLimitSetting() throws {
 
     #expect(try CLIOptions.parse(["--time-limit", "90m"]).profile.run.timeLimit == 5_400)
     #expect(try CLIOptions.parse([]).profile.run.timeLimit == nil)
-    let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+    let url = temporaryFileURL()
     defer { try? FileManager.default.removeItem(at: url) }
     try RunProfileStore.save(RunProfile(), to: url)
     #expect(try CLIOptions.parse(["--profile", url.path, "--time-limit", "8h"]).profile.run.timeLimit == 28_800)
@@ -154,7 +154,7 @@ func timeLimitSetting() throws {
 func nameOverride() throws {
     #expect(try CLIOptions.parse([]).profile.name == "Standard")
     #expect(try CLIOptions.parse(["--name", "Nachtlauf"]).profile.name == "Nachtlauf")
-    let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+    let url = temporaryFileURL()
     defer { try? FileManager.default.removeItem(at: url) }
     try RunProfileStore.save(RunProfile(name: "Datei"), to: url)
     #expect(try CLIOptions.parse(["--profile", url.path]).profile.name == "Datei")
@@ -213,7 +213,7 @@ func addOnsBlock() throws {
 
 @Test("Geladenes Profil behält Worker und Paketgröße bis zur Suche") @MainActor
 func guiPreservesParallelProfile() async throws {
-    let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+    let url = temporaryFileURL()
     defer { try? FileManager.default.removeItem(at: url) }
     let profile = RunProfile(name: "Parallel", ranges: [.init(start: 1, end: 240)], workers: 3, rangeSize: 71)
     try RunProfileStore.save(profile, to: url)
@@ -245,14 +245,10 @@ func guiPreservesParallelProfile() async throws {
 
 @Suite("Laufprofile und CLI")
 struct ProfileTests {
-    private func temporaryURL() -> URL {
-        FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
-    }
-
     @Test("Speichern, Laden und CLI verwenden dasselbe Profil")
     func roundTrip() async throws {
         let profile = RunProfile(name: "Vergleich", note: "Erste Zeile\nZweite Zeile", ranges: [.init(start: 1, end: 240)], algorithm: .bruteForce)
-        let url = temporaryURL()
+        let url = temporaryFileURL()
         defer { try? FileManager.default.removeItem(at: url) }
         try RunProfileStore.save(profile, to: url)
         #expect(try RunProfileStore.load(from: url) == profile)
@@ -265,8 +261,7 @@ struct ProfileTests {
 
     @Test("Hinterlegtes Vergleichsprofil ist gültig")
     func exampleProfile() throws {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let profile = try RunProfileStore.load(from: root.appendingPathComponent("Profiles/CoreTests/Vergleich.json"))
+        let profile = try RunProfileStore.load(from: projectRoot.appendingPathComponent("Profiles/CoreTests/Vergleich.json"))
         #expect(profile.name == "Vergleich")
         #expect(profile.run.ranges == [.init(start: 1, end: 1_000)])
         #expect(profile.search.mode == .sidePairs)
@@ -353,14 +348,14 @@ struct ProfileTests {
     @Test("Fehlende Datei wird als Fehler gemeldet")
     func missingFile() {
         #expect(throws: (any Error).self) {
-            try CLIOptions.parse(["--profile", temporaryURL().path])
+            try CLIOptions.parse(["--profile", temporaryFileURL().path])
         }
     }
 
     @Test("GUI übernimmt Profile und behält Eingaben bei Ladefehlern")
     @MainActor
     func guiProfile() throws {
-        let url = temporaryURL()
+        let url = temporaryFileURL()
         defer { try? FileManager.default.removeItem(at: url) }
         let profile = RunProfile(name: "GUI", note: "Notiz\nmit zweiter Zeile", ranges: [.init(start: 5, end: 240)], algorithm: .bruteForce)
         try RunProfileStore.save(profile, to: url)
@@ -381,8 +376,7 @@ struct ProfileTests {
 
 /// Alle Profildateien unter `Profiles/`, relativ zu diesem Ordner; neue Dateien werden automatisch geprüft.
 private let storedProfilePaths: [String] = {
-    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        .appendingPathComponent("Profiles")
+    let root = projectRoot.appendingPathComponent("Profiles")
     let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?
         .compactMap { $0 as? URL }.filter { $0.pathExtension == "json" } ?? []
     return files.map { String($0.standardizedFileURL.path.dropFirst(root.standardizedFileURL.path.count + 1)) }.sorted()
@@ -395,8 +389,7 @@ func storedProfilesFound() {
 
 @Test("Alle hinterlegten Profile verwenden das aktuelle Format", arguments: storedProfilePaths)
 func storedProfiles(path: String) throws {
-    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-    let url = root.appendingPathComponent("Profiles/\(path)")
+    let url = projectRoot.appendingPathComponent("Profiles/\(path)")
     let data = try Data(contentsOf: url)
     let profile = try RunProfileStore.decode(data)
     let expectedKeys: Set<String> = ["name", "note", "search", "run", "addOns"]
@@ -598,7 +591,7 @@ func prioritySetting() throws {
     #expect(throws: (any Error).self) { try RunProfileStore.decode(Data(invalid.utf8)) }
     #expect(try CLIOptions.parse(["--priority", "idle"]).configuration.priority == .idle)
     #expect(throws: ProfileError.self) { try CLIOptions.parse(["--priority", "hoch"]) }
-    let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+    let url = temporaryFileURL()
     defer { try? FileManager.default.removeItem(at: url) }
     try RunProfileStore.save(profile, to: url)
     #expect(try CLIOptions.parse(["--profile", url.path]).configuration.priority == .alongside)

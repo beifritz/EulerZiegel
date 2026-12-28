@@ -6,9 +6,7 @@ import EulerZiegelCore
 struct CLICoverageTests {
     @Test("CLI-Profil führt die Core-Suche aus")
     func profileSearch() async throws {
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let profileURL = root.appendingPathComponent("Profiles/CLI-Debug/Coverage.json")
+        let profileURL = projectRoot.appendingPathComponent("Profiles/CLI-Debug/Coverage.json")
         let options = try CLIOptions.parse(["--profile", profileURL.path])
         let result = try await searchAll(options.configuration)
         // Nur primitive Ziegel: 5 von 10 bis 1000.
