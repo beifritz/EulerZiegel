@@ -88,10 +88,16 @@ struct AlgorithmSelectionTests {
         }
     }
 
-    @Test(arguments: [(1, 3), (1, 240), (44, 240), (45, 240), (88, 480), (100, 300), (240, 240), (239, 240), (1, 1000)])
+    @Test(arguments: [(1, 3), (1, 40), (20, 80), (40, 120), (1, 240), (44, 240), (45, 240), (88, 480), (100, 300),
+                      (117, 300), (240, 240), (239, 240), (1, 1000)])
     func algorithmsAgree(bounds: (Edge, Edge)) async throws {
         let reference = try BruteForce.DirectSearch.scan(from: bounds.0, to: bounds.1, filters: []).filter(\.isPrimitive)
         let expectedCount = try Euclid.DirectSearch.generateLegPairs(aStart: bounds.0, aEnd: bounds.1).filter(\.fitsPrimitiveBrick).count
+        // Unabhängige Gegenprobe ohne Core-Suche; die naive Ziegelsuche wächst kubisch, daher nur bis 480.
+        if bounds.1 <= 480 {
+            #expect(reference == independentBricks(bounds.0...bounds.1))
+            #expect(expectedCount == independentPairCount(bounds.0...bounds.1))
+        }
         for algorithm in [EulerCore.Algorithm.euclid, .bruteForce, .gaussian] {
             for mode in [EulerCore.Mode.direct, .sidePairs] {
                 let workers = [1, 3]
@@ -344,4 +350,32 @@ func singlePackageAnalysis() throws {
     let value = try #require(RunAnalysis(progress.snapshot()))
     #expect(value.meanSeconds == 120)
     #expect(value.remainingSeconds == nil)
+}
+
+/// Seitenpaare im Bereich, die in einem primitiven Ziegel vorkommen können (keine Kathete ≡ 2 mod 4).
+private func independentPairCount(_ range: ClosedRange<Edge>) -> Int {
+    let squares = Set((1...(range.upperBound * 2)).map { $0 * $0 })
+    var count = 0
+    for high in range where high % 4 != 2 {
+        for low in range where low < high && low % 4 != 2 && squares.contains(high * high + low * low) {
+            count += 1
+        }
+    }
+    return count
+}
+
+/// Primitive Ziegel im Bereich durch naive Suche über alle Kantentripel.
+private func independentBricks(_ range: ClosedRange<Edge>) -> [Brick] {
+    var result: [Brick] = []
+    let squares = Set((0...(range.upperBound * 2)).map { $0 * $0 })
+    for a in range {
+        for b in range.lowerBound..<a {
+            for c in range.lowerBound..<b {
+                if squares.contains(a * a + b * b), squares.contains(a * a + c * c), squares.contains(b * b + c * c) {
+                    result.append(Brick(uncheckedA: a, b: b, c: c))
+                }
+            }
+        }
+    }
+    return result.filter(\.isPrimitive).sorted()
 }

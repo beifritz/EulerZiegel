@@ -53,51 +53,6 @@ private func configured(_ configuration: EulerCore.Configuration, parallel: Rang
                                  rangeSize: parallel.rangeSize)
 }
 
-@Test func searchCounts() async throws {
-    for range in [1...3, 1...40, 20...80, 40...120, 1...240, 45...240, 88...480, 240...240] {
-        let expected = referencePairCount(range)
-        let expectedBricks = reference(range)
-        for method in [EulerCore.Algorithm.euclid, .bruteForce, .gaussian] {
-            let config = try EulerCore.Configuration(from: range.lowerBound, to: range.upperBound, algorithm: method)
-            let serial = try await searchAll(config)
-            #expect(serial.tripletCount == expected)
-            #expect(serial.bricks == expectedBricks)
-            for workers in [1, 3] {
-                let options = try RangeConfiguration(rangeSize: 71, maximumConcurrentTasks: workers)
-                let parallel = try await searchAll(try configured(config, parallel: options))
-                #expect(parallel.tripletCount == expected)
-                #expect(parallel.bricks == serial.bricks)
-            }
-        }
-    }
-}
-
-/// Seitenpaare im Bereich, die in einem primitiven Ziegel vorkommen können (keine Kathete ≡ 2 mod 4).
-private func referencePairCount(_ range: ClosedRange<Edge>) -> Int {
-    let squares = Set((1...(range.upperBound * 2)).map { $0 * $0 })
-    var count = 0
-    for high in range where high % 4 != 2 {
-        for low in range where low < high && low % 4 != 2 && squares.contains(high * high + low * low) {
-            count += 1
-        }
-    }
-    return count
-}
-
-private func reference(_ range: ClosedRange<Edge>) -> [Brick] {
-    var result: [Brick] = []
-    let squares = Set((0...(range.upperBound * 2)).map { $0 * $0 })
-    for a in range {
-        for b in range.lowerBound..<a {
-            for c in range.lowerBound..<b {
-                if squares.contains(a * a + b * b), squares.contains(a * a + c * c), squares.contains(b * b + c * c) {
-                    result.append(Brick(uncheckedA: a, b: b, c: c))
-                }
-            }
-        }
-    }
-    return result.filter(\.isPrimitive).sorted()
-}
 
 @Test("Die öffentliche Konfiguration lehnt ungültige Parallelisierung ab")
 func inputValidation() {
@@ -302,25 +257,6 @@ func batchWorkerError() async throws {
     await #expect(throws: BatchTestError.self) {
         for try await _ in stream {}
     }
-}
-
-@Test func bruteForceFilterCombinations() async throws {
-    let combinations = FilterSet.combinations
-    for range in [1...50, 1...240, 40...240, 117...300, 240...240] {
-        let referenceConfig = try EulerCore.Configuration(from: range.lowerBound, to: range.upperBound, algorithm: .bruteForce)
-        let expectedCount = referencePairCount(range)
-        let expected = try await searchAll(referenceConfig).bricks
-        let parallel = try RangeConfiguration(rangeSize: 47, maximumConcurrentTasks: 2)
-        for filters in combinations {
-            let config = try EulerCore.Configuration(from: range.lowerBound, to: range.upperBound, algorithm: .bruteForce, options: filters.options)
-            let serial = try await searchAll(config)
-            #expect(serial.tripletCount == expectedCount)
-            #expect(serial.bricks == expected)
-            #expect(try await searchAll(try configured(config, parallel: parallel)).bricks == expected)
-        }
-    }
-    let config = try EulerCore.Configuration(from: 1, to: 1000, algorithm: .bruteForce, options: FilterSet([.parity, .residues]).options)
-    #expect(try await searchAll(config).bricks.count == 5)
 }
 
 @Test func upperEdgeArithmeticAndSmallBoundaryRange() async throws {
