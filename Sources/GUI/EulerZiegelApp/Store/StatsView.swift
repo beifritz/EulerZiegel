@@ -6,7 +6,7 @@ struct StatsView: View {
     let viewModel: StoreViewModel
 
     var body: some View {
-        StoreView(title: "Statistik", viewModel: viewModel) {
+        VStack(spacing: 16) {
             Form {
                 if !viewModel.series.isEmpty {
                     CountSeriesSection(viewModel: viewModel)
@@ -173,11 +173,6 @@ private struct CountCurve: View {
 }
 
 #if DEBUG
-#Preview("Statistik ohne Ablage") {
-    StatsView(viewModel: StoreViewModel())
-        .frame(width: 800, height: 500)
-}
-
 #Preview("Statistik mit Beispieldaten") {
     @Previewable @State var model = StoreViewModel()
     StatsView(viewModel: model)

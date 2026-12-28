@@ -7,7 +7,7 @@ struct BricksListView: View {
     @State private var selectedSeries: String?
 
     var body: some View {
-        StoreView(title: "Ziegel", viewModel: viewModel) {
+        VStack(spacing: 16) {
             if let first = viewModel.series.first {
                 let name = viewModel.series.first { $0.name == selectedSeries }?.name ?? first.name
                 Picker("Reihe", selection: Binding(get: { name }, set: { selectedSeries = $0 })) {
@@ -62,11 +62,6 @@ private struct StoredBrickTable: View {
             }
         }
     }
-}
-
-#Preview("Ziegel ohne Ablage") {
-    BricksListView(viewModel: StoreViewModel())
-        .frame(width: 800, height: 500)
 }
 
 #if DEBUG

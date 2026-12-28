@@ -24,7 +24,7 @@ struct RunsListView: View {
     @State private var rangeTimes: (count: Int, total: Double, longest: Double)?
 
     var body: some View {
-        StoreView(title: "Läufe", viewModel: viewModel) {
+        VStack(spacing: 16) {
             if viewModel.runs.isEmpty {
                 ContentUnavailableView("Keine Läufe vorhanden", systemImage: "clock")
             } else {
@@ -183,11 +183,6 @@ private extension SearchRun {
         return values.isEmpty ? "–" : values.sorted { $0.key < $1.key }
             .map { "\($0.key)=\($0.value)" }.joined(separator: ", ")
     }
-}
-
-#Preview("Läufe ohne Ablage") {
-    RunsListView(viewModel: StoreViewModel())
-        .frame(width: 800, height: 500)
 }
 
 #if DEBUG

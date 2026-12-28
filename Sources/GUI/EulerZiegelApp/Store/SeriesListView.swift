@@ -16,7 +16,7 @@ struct SeriesListView: View {
     @State private var selection: SQLiteStore.Series.ID?
 
     var body: some View {
-        StoreView(title: "Reihen", viewModel: viewModel) {
+        VStack(spacing: 16) {
             if viewModel.series.isEmpty {
                 ContentUnavailableView("Keine Reihen vorhanden", systemImage: "tablecells")
             } else {
@@ -141,11 +141,6 @@ private struct SeriesGapsView: View {
 }
 
 extension SQLiteStore.Series: Identifiable {}
-
-#Preview("Reihen ohne Ablage") {
-    SeriesListView(viewModel: StoreViewModel(), scan: ScanViewModel()) { _ in }
-        .frame(width: 800, height: 500)
-}
 
 #if DEBUG
 #Preview("Reihen mit Beispieldaten") {

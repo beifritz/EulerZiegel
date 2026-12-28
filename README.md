@@ -162,9 +162,11 @@ Datenbank. Wie Fortschritt, Abstimmung und Laufzeitanalyse rechnen, steht in
 
 **Fenster.** Die Seitenleiste hat drei Abschnitte: „Scan“ (Profil, Core, Dimensionen, Ziegelliste),
 „Prüfung“ (Bestand und Prüfung, Core, Abweichungen) und „Datenbank“ (Reihen, Läufe,
-Ziegel, Statistik). Ein Klick auf einen Bereich von Scan oder Prüfung zeigt nur diesen,
-⌘-Klick nimmt weitere hinzu; die gewählten Bereiche teilen sich die Höhe. Die Kopfzeilen
-klappen Bereiche zusätzlich ein und aus, die Griffe ändern ihre Höhe. ⌘N öffnet weitere Fenster. Jedes hat eigene Datenbank, eigenes Profil,
+Ziegel, Statistik). Ein Klick auf einen Bereich zeigt nur diesen, ⌘-Klick nimmt weitere
+hinzu; die gewählten Bereiche teilen sich die Höhe. Die Kopfzeilen klappen Bereiche
+zusätzlich ein und aus, die Griffe ändern ihre Höhe. Reicht die Fensterhöhe nicht für alle
+gewählten Bereiche, bleibt nur der zuletzt geöffnete offen. Zu Beginn sind nur „Profil“ und
+„Reihen“ offen. ⌘N öffnet weitere Fenster. Jedes hat eigene Datenbank, eigenes Profil,
 eigenen Prüfauftrag und eigene Ergebnisse und rechnet unabhängig; „Scan läuft“ oben in
 der Seitenleiste führt zum Lauf des Fensters. Setzen zwei Fenster dieselbe Reihe in
 derselben Datei fort, rechnet das spätere nur die Bereiche, die das frühere nicht

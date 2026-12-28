@@ -2,7 +2,53 @@ import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Gemeinsamer Ladezustand der Ansichten einer Ergebnisablage.
+/// Bereiche der Datenbankansicht in Anzeigereihenfolge.
+enum StorePane: StackPane {
+    case series, runs, bricks, stats
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .series: "Reihen"
+        case .runs: "Läufe"
+        case .bricks: "Ziegel"
+        case .stats: "Statistik"
+        }
+    }
+
+    /// Symbol des Bereichs in der Seitenleiste.
+    var systemImage: String {
+        switch self {
+        case .series: "tablecells"
+        case .runs: "clock.arrow.circlepath"
+        case .bricks: "cube"
+        case .stats: "chart.bar"
+        }
+    }
+
+    /// Tabellen brauchen Platz für Kopf und einige Zeilen.
+    var minimum: CGFloat {
+        switch self {
+        case .series, .runs, .bricks: 160
+        case .stats: 120
+        }
+    }
+
+    var weight: CGFloat {
+        switch self {
+        case .series, .runs, .bricks: 0.3
+        case .stats: 0.1
+        }
+    }
+}
+
+typealias StorePaneLayout = PaneLayout<StorePane>
+
+extension PaneLayout<StorePane> {
+    /// Zu Beginn ist nur „Reihen“ offen.
+    init() { self.init(open: [.series]) }
+}
+
+/// Rahmen der Datenbankansicht mit Titel und gemeinsamem Ladezustand ihrer Bereiche.
 ///
 /// Solange die Ansicht sichtbar und die App aktiv ist, liest sie den Bestand alle
 /// `refreshInterval` still neu, damit etwa Läufe der CLI erscheinen.
@@ -14,7 +60,7 @@ struct StoreView<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 8) {
             Text(title).font(.title)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if viewModel.isLoading {
@@ -28,6 +74,7 @@ struct StoreView<Content: View>: View {
             }
         }
         .padding()
+        .frame(minWidth: 480, minHeight: 560)
         .task {
             while !Task.isCancelled {
                 if NSApp.isActive { await viewModel.refresh() }
@@ -125,3 +172,24 @@ struct StoreControls: View {
         }
     }
 }
+
+#if DEBUG
+#Preview("Datenbank mit Beispieldaten") {
+    @Previewable @State var model = StoreViewModel()
+    @Previewable @State var layout = StorePaneLayout()
+    StoreView(title: "Datenbank", viewModel: model) {
+        PaneStack(panes: StorePane.allCases, layout: $layout, title: { $0.title },
+                  accessory: { _ in EmptyView() }) { pane in
+            switch pane {
+            case .series: SeriesListView(viewModel: model, scan: ScanViewModel()) { _ in }
+            case .runs: RunsListView(viewModel: model)
+            case .bricks: BricksListView(viewModel: model)
+            case .stats: StatsView(viewModel: model)
+            }
+        }
+    }
+    .frame(width: 900, height: 620)
+    .previewStore(model)
+    .onAppear { layout.show([.series, .runs]) }
+}
+#endif
