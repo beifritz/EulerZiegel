@@ -141,6 +141,9 @@ oder verwerfen.
 - 28.12.2026 [VI]: Beim nächsten Core-Eingriff die Lokalisierungsinfrastruktur des Core gleich mit
   anlegen (String Catalog im Framework, `bundle: #bundle`), statt den C-Eintrag „Core-Texte
   lokalisierbar“ weiter zu verschieben; die übrigen Core-C-Einträge dabei mitnehmen.
+- 28.12.2026 [VI]: Nach der Core-Sichtung die Tests sichten (Unit- und Performancetests): Umfang
+  angemessen?, Doppelungen, wirkungslose Prüfungen, Laufzeit der Suite; Stand 301 Testfunktionen
+  (640 Fälle), 30 Laufzeitwächter, Testcode 6.900 zu 15.000 Zeilen Quellcode.
 - 28.12.2026 [CA]: Glossar führt „Lauftyp“ und „Laufart“ beide als *run kind*; auf einen Begriff festlegen.
 
 ## Zurückgestellt
