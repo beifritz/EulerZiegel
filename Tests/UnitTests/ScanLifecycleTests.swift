@@ -413,7 +413,8 @@ func brickDetailsArithmetic() throws {
 }
 
 extension ScanLifecycleTests {
-    @Test @MainActor func guiKeepsExplicitAlgorithm() async throws {
+    @Test("GUI übernimmt Verfahren und Optionen aus dem Profil unverändert") @MainActor
+    func guiKeepsExplicitAlgorithm() async throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
         let profile = RunProfile(name: "SidePair", ranges: [.init(start: 1, end: 240)], algorithm: .bruteForce,

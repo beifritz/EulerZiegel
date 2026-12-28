@@ -237,7 +237,8 @@ func batchWorkerError() async throws {
     }
 }
 
-@Test func upperEdgeArithmeticAndSmallBoundaryRange() async throws {
+@Test("Rechnen an der größten Kante ohne Überlauf, auch parallel")
+func upperEdgeArithmeticAndSmallBoundaryRange() async throws {
     let maximum = EulerCore.maximumEdge
     #expect(UInt64(maximum) * UInt64(maximum) <= UInt64.max / 2)
     #expect(UInt64(maximum + 1) * UInt64(maximum + 1) > UInt64.max / 2)
@@ -281,7 +282,8 @@ func directEuclidParameterUpperBound() throws {
     #expect(first.map { UInt128($0.low.value) } == 2 * wideM)
 }
 
-@Test func exactPrimitiveGeneratorBound() {
+@Test("Obergrenze von m für Euklid-Erzeuger ist exakt")
+func exactPrimitiveGeneratorBound() {
     for edge in Array(1...2000) + [99_999_999, 100_000_000, EulerCore.maximumEdge] {
         let m = Euclid.Parameters.maximumM(maxEdge: edge)
         let limit = 2 * UInt64(edge) * UInt64(edge)
@@ -292,7 +294,8 @@ func directEuclidParameterUpperBound() throws {
     }
 }
 
-@Test func primitivePairsMatchIndependentEnumeration() throws {
+@Test("Primitive Kathetenpaare entsprechen unabhängiger Aufzählung")
+func primitivePairsMatchIndependentEnumeration() throws {
     for maximum in [1, 3, 4, 40, 240] {
         let squares = Set((0...(2 * maximum)).map { $0 * $0 })
         var expected: Set<[Edge]> = []

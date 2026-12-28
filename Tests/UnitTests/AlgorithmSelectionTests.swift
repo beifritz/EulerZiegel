@@ -92,7 +92,8 @@ struct AlgorithmSelectionTests {
         }
     }
 
-    @Test(arguments: [(1, 3), (1, 40), (20, 80), (40, 120), (1, 240), (44, 240), (45, 240), (88, 480), (100, 300),
+    @Test("Alle Suchwege, Workerzahlen und Brute-Force-Filter liefern dieselben Ziegel und Tripelzahlen",
+          arguments: [(1, 3), (1, 40), (20, 80), (40, 120), (1, 240), (44, 240), (45, 240), (88, 480), (100, 300),
                       (117, 300), (240, 240), (239, 240), (1, 1000)])
     func algorithmsAgree(bounds: (Edge, Edge)) async throws {
         let reference = try BruteForce.DirectSearch.scan(from: bounds.0, to: bounds.1, filters: []).filter(\.isPrimitive)
@@ -169,7 +170,8 @@ struct AlgorithmSelectionTests {
         #expect(!sidePairs.isReference(options: [:]))
     }
 
-    @Test(arguments: [1, 3]) func explicitAlgorithmCancellation(workers: Int) async throws {
+    @Test("Abbruch vor dem Start beendet jeden Suchweg mit CancellationError", arguments: [1, 3])
+    func explicitAlgorithmCancellation(workers: Int) async throws {
         for algorithm in [EulerCore.Algorithm.euclid, .bruteForce, .gaussian] {
             for mode in [EulerCore.Mode.direct, .sidePairs] {
                 let config = try EulerCore.Configuration(from: 1, to: 240, algorithm: algorithm, mode: mode, workers: workers)

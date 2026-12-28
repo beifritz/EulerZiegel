@@ -1,8 +1,10 @@
 import Testing
 import EulerZiegelCore
 
+@Suite("Kantenskala und Paketautomatik")
 struct EdgeRangeEditorTests {
-    @Test func scaleRoundTrip() {
+    @Test("Kantenskala bildet Kanten und Positionen umkehrbar ab")
+    func scaleRoundTrip() {
         for raster in EdgeRaster.allCases {
             for edge in [1, 2, 100, 100_001, 5_000_000, EdgeScale.maximum] {
                 let position = EdgeScale.position(of: edge, raster: raster)
@@ -13,12 +15,14 @@ struct EdgeRangeEditorTests {
         #expect((0.29...0.31).contains(EdgeScale.position(of: middle, raster: .decades)))
     }
 
-    @Test func snapping() {
+    @Test("Dekadenraster rastet auf runde Kanten ein, freies Raster nicht")
+    func snapping() {
         #expect(EdgeScale.snap(470, raster: .decades) == 500)
         #expect(EdgeScale.snap(470, raster: .free) == 470)
     }
 
-    @Test func maximumIsLastStop() {
+    @Test("Größte Kante ist der letzte Rastpunkt")
+    func maximumIsLastStop() {
         for edge in [2_000_000_000, EdgeScale.maximum] {
             let position = EdgeScale.position(of: edge, raster: .decades)
             let raw = EdgeScale.edge(at: position, raster: .decades)
@@ -26,7 +30,8 @@ struct EdgeRangeEditorTests {
         }
     }
 
-    @Test func automaticBatchSizeBounds() {
+    @Test("Paketautomatik begrenzt die Paketgröße und zählt Pakete auch über Lücken")
+    func automaticBatchSizeBounds() {
         var run = RunProfile.Run(ranges: [.init(start: 1, end: 10_000_000)])
         run.suggestParallelism(processors: 10)
         #expect(run.batchCount(size: run.rangeSize) == 100)
@@ -45,7 +50,8 @@ struct EdgeRangeEditorTests {
         #expect(run.batchCount(size: run.rangeSize) == 100)
     }
 
-    @Test func rasterAndPartialPackages() {
+    @Test("Angeschnittene Pakete zählen mit; eine Obergrenze wird abgerundet eingehalten")
+    func rasterAndPartialPackages() {
         var run = RunProfile.Run(ranges: [.init(start: 99, end: 102)])
         #expect(run.batchCount(size: 100) == 2)
         #expect(run.batchCount(size: 200) == 1)
@@ -55,7 +61,8 @@ struct EdgeRangeEditorTests {
         #expect(run.rangeSize == 2_000)
     }
 
-    @Test func suggestions() {
+    @Test("Paketautomatik für kleine, große und lückenhafte Auswahlen")
+    func suggestions() {
         var run = RunProfile.Run()
         run.suggestParallelism(processors: 10)
         #expect(run.workers == 1 && run.rangeSize == 1_000)

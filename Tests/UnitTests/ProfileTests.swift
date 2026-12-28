@@ -62,7 +62,8 @@ func cliTune() throws {
     #expect(try CLIOptions.parse(["--check", "1", "--ranges", "1-1000", "--tune"], processors: 10).tuned)
 }
 
-@Test @MainActor func groupedGuiAndCLIInput() throws {
+@Test("GUI, CLI und Profil übernehmen Zahlen mit Tausendertrennung gleich") @MainActor
+func groupedGuiAndCLIInput() throws {
     let value = 1_000.formatted(.number)
     let model = ScanViewModel()
     model.profile.run.ranges = [.init(start: 1, end: 1_000)]
@@ -78,7 +79,8 @@ func cliTune() throws {
     #expect(decoded.run.rangeSize == 1_000)
 }
 
-@Test func profileDefaults() throws {
+@Test("Fehlende Felder erhalten Standards, ungültige Worker und Paketgrößen werden abgelehnt")
+func profileDefaults() throws {
     let minimal = #"{"name":"Minimal","search":{"algorithm":"euclid","mode":"side-pairs"},"run":{"ranges":[{"start":1,"end":240}]}}"#
     let profile = try RunProfileStore.decode(Data(minimal.utf8))
     #expect(profile.note.isEmpty)
@@ -209,7 +211,8 @@ func addOnsBlock() throws {
     #expect(model.profile.addOns.general.progress && model.profile.addOns.path.tripletCount)
 }
 
-@Test @MainActor func guiPreservesParallelProfile() async throws {
+@Test("Geladenes Profil behält Worker und Paketgröße bis zur Suche") @MainActor
+func guiPreservesParallelProfile() async throws {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
     defer { try? FileManager.default.removeItem(at: url) }
     let profile = RunProfile(name: "Parallel", ranges: [.init(start: 1, end: 240)], workers: 3, rangeSize: 71)
@@ -451,7 +454,7 @@ extension ProfileTests {
         }
     }
 
-    @Test(arguments: [
+    @Test("Ungültige CLI-Argumente werden abgelehnt", arguments: [
         ["--workers"], ["--mode"], ["--workers", "0"], ["--range-size", "-1"],
         ["--workers", "abc"], ["--range-size", "999999999999999999999999"],
         ["--algo", "unknown"], ["--mode", "unknown"],
