@@ -402,9 +402,6 @@ private struct AppNavigationView: View {
                     // Der Profilname kommt wie bei `--continue` aus dem jüngsten Suchlauf der Reihe.
                     let name = try? storeViewModel.store?.latestSearchProfileName(series: series)
                     continueInScan { viewModel.continueSeries(series, profileName: name ?? nil) }
-                } continueGaps: { series, gaps in
-                    let name = try? storeViewModel.store?.latestSearchProfileName(series: series)
-                    continueInScan { viewModel.continueGaps(series, gaps: gaps, profileName: name ?? nil) }
                 }
             case .runs:
                 RunsListView(viewModel: storeViewModel,

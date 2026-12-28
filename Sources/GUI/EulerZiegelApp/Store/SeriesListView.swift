@@ -13,8 +13,6 @@ struct SeriesListView: View {
     let openCheck: (SQLiteStore.Series) -> Void
     /// Übernimmt die Reihe in den Scan wie `eulerziegel --continue`.
     var continueScan: (SQLiteStore.Series) -> Void = { _ in }
-    /// Übernimmt die Lücken der Reihe als Auswahl in den Scan.
-    var continueGaps: (SQLiteStore.Series, [ClosedRange<EulerZiegelCore.Edge>]) -> Void = { _, _ in }
     @State private var selection: SQLiteStore.Series.ID?
 
     var body: some View {
@@ -66,10 +64,7 @@ struct SeriesListView: View {
                     }
                     HStack(alignment: .top) {
                         if let series = viewModel.series.first(where: { $0.id == selection }) {
-                            SeriesGapsView(viewModel: viewModel, series: series,
-                                           canAdopt: !scan.isScanning && viewModel.check?.viewModel.isRunning != true) {
-                                continueGaps(series, $0)
-                            }
+                            SeriesGapsView(viewModel: viewModel, series: series)
                         }
                         Spacer()
                         continueButton(selection)
@@ -100,13 +95,11 @@ struct SeriesListView: View {
 
 /// Lücken einer Reihe bis zu ihrer größten Kante im Format von `--ranges`.
 ///
-/// Zeigt höchstens `shown` Lücken; „Kopieren“ und „Übernehmen…“ nehmen immer die vollständige
-/// Liste, „Übernehmen…“ als Auswahl ins Profil des Scans.
+/// Zeigt höchstens `shown` Lücken; „Kopieren“ nimmt immer die vollständige Liste. Fortsetzen
+/// geht über „Fortsetzen…“ der Reihe, das ebenfalls nur die Lücken rechnet.
 private struct SeriesGapsView: View {
     let viewModel: StoreViewModel
     let series: SQLiteStore.Series
-    let canAdopt: Bool
-    let adopt: ([ClosedRange<EulerZiegelCore.Edge>]) -> Void
     private let shown = 20
     @State private var gaps: [ClosedRange<EulerZiegelCore.Edge>]?
 
@@ -127,9 +120,6 @@ private struct SeriesGapsView: View {
                             NSPasteboard.general.setString(Self.text(gaps), forType: .string)
                         }
                         .help("Alle Lücken im Format von --ranges kopieren")
-                        Button("Übernehmen…") { adopt(gaps) }
-                            .help("Grundprofil der Reihe mit den Lücken als Auswahl in den Scan übernehmen")
-                            .disabled(!canAdopt)
                     }
                     Text(Self.text(gaps.prefix(shown)) + (gaps.count > shown ? ", …" : ""))
                         .font(.callout.monospacedDigit())

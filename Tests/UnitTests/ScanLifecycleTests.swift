@@ -85,8 +85,8 @@ struct ScanLifecycleTests {
         #expect(model.originTitle == "Fortsetzen: Reihe 1")
     }
 
-    @Test("Wiederholen übernimmt den Lauf samt Add-ons ohne Datenbank; Lücken werden zur Auswahl")
-    func repeatRunAndGaps() throws {
+    @Test("Wiederholen übernimmt den Lauf samt Add-ons ohne Datenbank")
+    func repeatRun() throws {
         let model = ScanViewModel()
         model.automaticTuning = true
         model.storesResults = true
@@ -116,16 +116,6 @@ struct ScanLifecycleTests {
         #expect(!ScanViewModel.addOns(from: "-").enabled)
         let progress = EulerCore.Progress(configuration: configuration)
         #expect(ScanViewModel.addOns(from: SearchRun.Execution.text(RunProfile().coreAddOns(progress: progress))) == RunProfile.AddOns())
-
-        let contract = configuration.contract
-        let series = SQLiteStore.Series(id: 4, name: contract.series, path: contract.path, options: contract.options,
-                                        lowerEdge: 10, ranges: 2, edges: 602, gaps: 2, upperEdge: 900, bricks: 0,
-                                        selfCheckedEdges: 0, independentEdges: 0, referenceEdges: 0, externalEdges: 0, mismatchedEdges: 0,
-                                        checkCount: 0, leastChecks: 0, mostChecks: 0, damagedRanges: 0)
-        #expect(!model.continueGaps(series, gaps: []) && model.errorMessage != nil)
-        #expect(model.continueGaps(series, gaps: [10...99, 201...399], profileName: "Letzter Lauf"))
-        #expect(model.profile.run.ranges == [.init(start: 10, end: 99), .init(start: 201, end: 399)])
-        #expect(model.profile.name == "Letzter Lauf" && model.storesResults && model.originTitle == "Lücken: Reihe 4")
     }
 
     @Test("Kleinste Kante bleibt im Profil erhalten und begrenzt den Scan")

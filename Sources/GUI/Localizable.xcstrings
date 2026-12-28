@@ -679,9 +679,6 @@
     "Größte Kante (a)" : {
 
     },
-    "Größte Kante a" : {
-
-    },
     "Größte Kante X" : {
 
     },
@@ -692,9 +689,6 @@
 
     },
     "Grundprofil der Reihe in den Scan übernehmen; der Scan rechnet nur die Lücken" : {
-
-    },
-    "Grundprofil der Reihe mit den Lücken als Auswahl in den Scan übernehmen" : {
 
     },
     "Herkunft" : {
@@ -710,9 +704,6 @@
 
     },
     "In Datenbank speichern" : {
-
-    },
-    "Je Worker: Rechenzeit der Pakete ohne Wartezeiten, je halbe Zehnerpotenz der größten Kante a; die erste Klasse reicht bis 10.000. Die Paketgröße beeinflusst die Rate." : {
 
     },
     "Kandidaten" : {
@@ -768,9 +759,6 @@
         }
       }
     },
-    "Kanten/s" : {
-
-    },
     "Kantenkombinationen im Bereich" : {
 
     },
@@ -805,9 +793,6 @@
 
     },
     "keine Migration von Schemaversion %lld" : {
-
-    },
-    "Keine Paketzeiten: Erst Suchläufe ab Schemaversion 10 legen sie ab." : {
 
     },
     "Keine Reihen vorhanden" : {
@@ -885,9 +870,6 @@
           }
         }
       }
-    },
-    "Lücken: Reihe %lld" : {
-
     },
     "Lückenlos ab der Untergrenze abgedeckt; dahinter wird nicht gezählt" : {
 
@@ -1138,9 +1120,6 @@
     "Raster" : {
 
     },
-    "Rate" : {
-
-    },
     "Raumdiagonale ≈ %@" : {
 
     },
@@ -1160,9 +1139,6 @@
 
     },
     "Reihe" : {
-
-    },
-    "Reihe %@ hat keine Lücken." : {
 
     },
     "Reihe %@ hat noch keine Bereiche." : {
@@ -1338,9 +1314,6 @@
 
     },
     "überlappende Bereiche" : {
-
-    },
-    "Übernehmen…" : {
 
     },
     "überzählig" : {
@@ -1554,12 +1527,6 @@
 
     },
     "Ziegel werden geladen …" : {
-
-    },
-    "Ziegel/s" : {
-
-    },
-    "Ziegel/s je Suchweg" : {
 
     },
     "Ziegeldetails" : {

@@ -296,7 +296,6 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
   Untergrenze bis zur größten gesicherten Kante, eingefärbt nach Lücke, ungeprüft, nur selbst,
   unabhängig, Referenz, extern und abweichend (wie die Spalten), mit den Kanten je Stand. Darunter stehen die Lücken im
   Format von `--ranges` (die ersten 20); „Kopieren“ übernimmt alle, wie `--gaps`.
-  „Übernehmen…“ füllt das Profil wie „Fortsetzen…“, aber mit den Lücken als Auswahl.
 - „Läufe“ listet Such- und Prüfläufe, die neuesten oben, mit Status
   ✓ abgeschlossen, ⚠ abgebrochen, ✗ fehlgeschlagen, … laufend und ↯ unerwartet
   beendet (etwa nach einem Absturz). Die Details
@@ -314,19 +313,18 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
   als JSON-Profil, z. B. für `--profile` der CLI.
 - „Ziegel“ zeigt die Ziegel einer Reihe seitenweise und sortierbar. Die Spalte „Nr.“ zählt
   fortlaufend über alle Seiten, wie in der Ziegelliste des Scans.
-- „Statistik“ nennt Pfad, Schemaversion, Reihen, Ziegel, Läufe, Prüfläufe und
-  übereinstimmende Kanten. „Zählreihe“ zeigt für eine wählbare Reihe die Anzahl primitiver
+- „Statistik“ zeigt oben die „Zählreihe“: für eine wählbare Reihe die Anzahl primitiver
   Ziegel mit größter Kante a ≤ X bis zur vollständigen Grenze, wie `--stats`, dazu die
   Zählkurve N(X) doppelt logarithmisch und je Stützstelle den lokalen Exponenten α, die
   Steigung zur vorigen Stützstelle: Wüchse N(X) wie c · X^α, bliebe α gleich. Gestrichelt
   liegen zwei Referenzkurven darüber, c · X^α mit angepasstem c und α und c · √X; liegen die
   Punkte auf einer Geraden, passt diese Wachstumsform. Beides ist eine Beobachtung an den
-  Daten, kein Beweis. „Ziegel/s je Suchweg“ zeigt aus `package_times` Ziegel/s oder Kanten/s je
-  Suchweg über der größten Kante, doppelt logarithmisch, je Worker und je halbe Zehnerpotenz
-  (wie `docs/Experimente/Paketzeiten/auswerten.py`); Läufe vor Schemaversion 10 fehlen.
+  Daten, kein Beweis. Darunter stehen Reihen, Ziegel, Läufe, Prüfläufe und übereinstimmende
+  Kanten, ganz unten Pfad und Schemaversion. Paketraten je Suchweg wertet
+  `docs/Experimente/Paketzeiten/auswerten.py` aus.
 - Alle vier Ansichten lesen den Bestand alle 5 s still neu, solange die App aktiv ist, sodass
   etwa Läufe der CLI in derselben Datenbank erscheinen; während eines eigenen Laufs erst nach
-  dessen Ende. Der Knopf ↻ neben dem Titel liest sofort neu.
+  dessen Ende.
 
 ### Performance-Messungen
 

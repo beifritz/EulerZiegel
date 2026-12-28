@@ -435,25 +435,6 @@ final class ScanViewModel {
         }
     }
 
-    /// Übernimmt die Lücken einer Reihe als Auswahl in das Profil; Grundprofil wie bei „Fortsetzen…“.
-    /// - Parameters:
-    ///   - series: Reihe der geöffneten Datenbank.
-    ///   - gaps: Lücken bis zur größten Kante, aufsteigend.
-    ///   - profileName: Profilname des letzten Suchlaufs der Reihe; nil behält den Namen im Editor.
-    /// - Returns: Ob die Übernahme gelang; sonst nennt `errorMessage` den Grund.
-    @discardableResult
-    func continueGaps(_ series: SQLiteStore.Series, gaps: [ClosedRange<Edge>], profileName: String? = nil) -> Bool {
-        guard !gaps.isEmpty else {
-            errorMessage = String(localized: "Reihe \(series.name) hat keine Lücken.")
-            return false
-        }
-        return adopt(String(localized: "Lücken: Reihe \(series.id)"),
-                     path: series.path, options: series.options, minEdge: series.lowerEdge, series: series.name,
-                     ranges: gaps.map { .init(start: $0.lowerBound, end: $0.upperBound) }) { profile in
-            if let profileName { profile.name = profileName }
-        }
-    }
-
     /// Übernimmt einen Suchlauf unverändert, etwa für einen Laufzeitvergleich.
     ///
     /// Anders als „Fortsetzen…“ kommen auch die Add-ons aus den Laufdaten; die automatische
