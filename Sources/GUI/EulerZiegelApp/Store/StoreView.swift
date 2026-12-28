@@ -159,28 +159,36 @@ extension StorePanels {
     }
 }
 
-/// Gemeinsame Datenbankverwaltung am Fuß der Seitenleiste.
+/// Gemeinsame Datenbankverwaltung am Fuß der Seitenleiste: der Name der geöffneten Datenbank
+/// als Menüknopf mit Öffnen, Neu und Schließen wie im Menü „Ablage“.
 struct StoreControls: View {
     @Bindable var viewModel: StoreViewModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Divider()
-            Text("Datenbank").font(.headline)
-            if let url = viewModel.storeURL {
-                Text(url.lastPathComponent)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .help(url.path)
-            } else {
-                Text("Keine geöffnet").foregroundStyle(.secondary)
+            Menu {
+                Button("Öffnen…", systemImage: "folder") { StorePanels.open(viewModel) }
+                Button("Neu…", systemImage: "plus") { StorePanels.create(viewModel) }
+                Divider()
+                Button("Schließen", systemImage: "eject") { viewModel.close() }
+                    .disabled(viewModel.store == nil)
+            } label: {
+                Label {
+                    if let url = viewModel.storeURL {
+                        Text(url.lastPathComponent)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    } else {
+                        Text("Keine Datenbank").foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    Image(systemName: "externaldrive")
+                }
             }
-            Button("Öffnen…", systemImage: "folder") { StorePanels.open(viewModel) }
-            Button("Neu…", systemImage: "plus") { StorePanels.create(viewModel) }
-            Button("Schließen", systemImage: "eject") { viewModel.close() }
-                .disabled(viewModel.store == nil)
+            .menuStyle(.borderlessButton)
+            .help(viewModel.storeURL?.path ?? String(localized: "Datenbank öffnen oder neu anlegen"))
         }
-        .buttonStyle(.borderless)
         .padding()
         .disabled(viewModel.isLoading || viewModel.isSaving)
         .alert("Datenbankfehler", isPresented: Binding(
@@ -212,5 +220,16 @@ struct StoreControls: View {
     .frame(width: 760, height: 620)
     .previewStore(model)
     .onAppear { layout.show([.series, .runs]) }
+}
+
+#Preview("Fuß der Seitenleiste") {
+    @Previewable @State var empty = StoreViewModel()
+    @Previewable @State var model = StoreViewModel()
+    VStack(spacing: 0) {
+        StoreControls(viewModel: empty)
+        StoreControls(viewModel: model)
+            .previewStore(model)
+    }
+    .frame(width: 200)
 }
 #endif

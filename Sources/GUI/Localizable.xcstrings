@@ -475,6 +475,9 @@
     "Datenbank nicht zu öffnen: %@" : {
 
     },
+    "Datenbank öffnen oder neu anlegen" : {
+
+    },
     "Datenbank öffnen…" : {
 
     },
@@ -792,6 +795,9 @@
     "keine Antwort" : {
 
     },
+    "Keine Datenbank" : {
+
+    },
     "Keine Datenbank geöffnet" : {
 
     },
@@ -802,9 +808,6 @@
 
     },
     "keine EulerZiegel-Datenbank (application_id %lld)" : {
-
-    },
-    "Keine geöffnet" : {
 
     },
     "Keine gesicherten Bereiche" : {

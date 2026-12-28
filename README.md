@@ -234,9 +234,9 @@ den bisher größten Fund als Schrägbild mit den Kanten a, b, c und gestrichelt
 Kanten, Flächendiagonalen, Maße bei 1 mm je Kanteneinheit und das Volumen mit einem Vergleich
 („entspricht etwa 0,86 × Mauerziegel“, bis zur Erde).
 
-**Datenbank.** Unten in der Seitenleiste zeigt „Datenbank“ die geöffnete Datei.
-„Öffnen…“, „Neu…“ und „Schließen“ wählen, erzeugen oder schließen eine
-`.sqlite`-Datei. Dieselben Befehle
+**Datenbank.** Unten in der Seitenleiste steht der Name der geöffneten Datei (sonst „Keine
+Datenbank“) als Menüknopf; „Öffnen…“, „Neu…“ und „Schließen“ wählen, erzeugen oder schließen eine
+`.sqlite`-Datei, der Tooltip nennt den Pfad. Dieselben Befehle
 stehen im Menü „Ablage“ (engl. File) als „Neue Datenbank…“ (⇧⌘N), „Datenbank öffnen…“ (⌘O)
 „Datenbank sichern…“ und „Datenbank schließen“; „Zuletzt geöffnet“ bietet dort die letzten fünf Datenbanken an,
 nicht mehr vorhandene Dateien fallen beim Öffnen heraus. „Datenbank sichern…“ schreibt
