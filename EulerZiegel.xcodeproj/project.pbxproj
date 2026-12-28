@@ -12,7 +12,6 @@
 		9F0F11CF307D61800086ED38 /* EulerZiegelCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		9F0F1207307D71550086ED38 /* EulerZiegelCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; };
 		AA0700000000000000000001 /* eulerziegel in Embed CLI */ = {isa = PBXBuildFile; fileRef = 9FF7BCCE2E24129300648410 /* eulerziegel */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
-		AA1500000000000000000001 /* Profiles/CLI-Release/Profiling.json in CopyFiles */ = {isa = PBXBuildFile; fileRef = AA1500000000000000000002 /* Profiles/CLI-Release/Profiling.json */; };
 		AAA000000000000000000001 /* EulerZiegelCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9F0F11B9307D61800086ED38 /* EulerZiegelCore.framework */; };
 /* End PBXBuildFile section */
 
@@ -77,16 +76,6 @@
 			name = "Embed CLI";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		AA1500000000000000000003 /* CopyFiles */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 16;
-			files = (
-				AA1500000000000000000001 /* Profiles/CLI-Release/Profiling.json in CopyFiles */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -99,7 +88,6 @@
 		9FBCD856307E600300C19B57 /* AGENTS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AGENTS.md; sourceTree = "<group>"; };
 		9FDF2FDF2E7DFBDE00FC69CB /* EulerZiegelApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EulerZiegelApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9FF7BCCE2E24129300648410 /* eulerziegel */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = eulerziegel; sourceTree = BUILT_PRODUCTS_DIR; };
-		AA1500000000000000000002 /* Profiles/CLI-Release/Profiling.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "Profiles/CLI-Release/Profiling.json"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -234,14 +222,6 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		9F589AA830DF0CE1005BB508 /* Instruments-Profil */ = {
-			isa = PBXGroup;
-			children = (
-				AA1500000000000000000002 /* Profiles/CLI-Release/Profiling.json */,
-			);
-			name = "Instruments-Profil";
-			sourceTree = "<group>";
-		};
 		9F7B3D012E7EDBF700C40888 /* Sources */ = {
 			isa = PBXGroup;
 			children = (
@@ -262,7 +242,6 @@
 				9F31986A307DC5AC00F4A299 /* CHANGELOG.md */,
 				9F428FBD2E89873400095151 /* README.md */,
 				9F428FED2E89874300095151 /* docs */,
-				9F589AA830DF0CE1005BB508 /* Instruments-Profil */,
 				9F4290072E89876D00095151 /* misc */,
 				9FF7BCCF2E24129300648410 /* Products */,
 				9F2D15DB30A7741A0053FDE9 /* Profiles */,
@@ -411,7 +390,7 @@
 			buildPhases = (
 				9FF7BCCA2E24129300648410 /* Sources */,
 				9FF7BCCB2E24129300648410 /* Frameworks */,
-				AA1500000000000000000003 /* CopyFiles */,
+				AA1500000000000000000003 /* Instruments-Profil */,
 			);
 			buildRules = (
 			);
@@ -536,6 +515,26 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "# Schreibt den Git-Stand (EZGitRevision) in das gebaute Info.plist; läuft nach dessen Erzeugung.\nset -e\nREVISION=$(git -C \"$SRCROOT\" describe --tags --always --dirty --abbrev=12 2>/dev/null || echo \"\")\nPLIST=\"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"\n/usr/libexec/PlistBuddy -c \"Delete :EZGitRevision\" \"$PLIST\" >/dev/null 2>&1 || true\n/usr/libexec/PlistBuddy -c \"Add :EZGitRevision string $REVISION\" \"$PLIST\"\ntouch \"$DERIVED_FILE_DIR/BuildInfo.stamp\"\n";
+		};
+		AA1500000000000000000003 /* Instruments-Profil */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/Profiles/CLI-Release/Profiling.json",
+			);
+			name = "Instruments-Profil";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(BUILT_PRODUCTS_DIR)/Profiling.json",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Legt das Profil der Aktion „Profile“ neben die ausführbare Datei (--profile @executable_path/Profiling.json).\nset -e\ncp \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

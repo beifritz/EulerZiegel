@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Projekt: Die Skriptphase „Instruments-Profil“ des CLI-Targets kopiert `Profiles/CLI-Release/Profiling.json` neben die ausführbare Datei. Sie ersetzt die Phase „Copy Files“, die eine eigene Gruppe „Instruments-Profil“ im Navigator brauchte. Das Profil erscheint nur noch unter `Profiles`; die Aktion „Profile“ bleibt unverändert.
+
 ## [0.46.0] - 2026-12-28
 
 - [VI] Anwendung 0.46.0 (Build 64), Core 0.23.0 (Build 29) unverändert; Meilenstein M22 „Datenbank sichten“. Prüfung: Kopien von `Daten/dev.sqlite`, `Daten/paketzeiten.sqlite` und `Daten/iMac14-2/dev.sqlite` (Version 4, migriert auf 10) öffnen ohne Befund. Die leere zentrale Datenbank aus 0.3.0 trägt Version 4 mit dem Aufbau von Version 3 und lässt sich nicht migrieren; sie bleibt unberührt bei [VI].

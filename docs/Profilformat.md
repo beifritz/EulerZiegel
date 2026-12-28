@@ -115,7 +115,7 @@ Paketgröße 100.000. `CLI-Release/Compare.json` nutzt Brute Force direkt bis
 1.000 und ist bei gleichem Bereich und gleicher Parallelisierung im Ergebnis mit
 Golden vergleichbar. `CLI-Release/Profiling.json` ist das Startargument der Aktion „Profile“
 beider CLI-Schemes: Euklid SidePairs bis 100.000.000 mit 4 Workern, 20 Paketen und Signposts
-(Points of Interest `prepare` und `range`), etwa 17 s. Der CLI-Build kopiert das Profil neben die ausführbare Datei.
+(Points of Interest `prepare` und `range`), etwa 17 s. Die Skriptphase „Instruments-Profil“ des CLI-Targets kopiert das Profil neben die ausführbare Datei.
 Die CLI löst das Scheme-Argument `--profile @executable_path/Profiling.json` dort auf.
 Damit hängt die Aktion weder vom Arbeitsverzeichnis noch von der Makroexpansion im Scheme ab.
 Bleiben die Points of Interest auf einem
