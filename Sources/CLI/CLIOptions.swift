@@ -73,7 +73,8 @@ struct CLIOptions {
     /// - Throws: Ein Argument-, Datei- oder Profilfehler.
     static func parse(_ arguments: [String],
                       processors: Int? = nil) throws -> CLIOptions {
-        var profile = RunProfile(ranges: defaultRanges)
+        var profile = RunProfile()
+        profile.run.ranges = defaultRanges
         var profilePath: String?
         var hasSearchArguments = false
         var showAll = false

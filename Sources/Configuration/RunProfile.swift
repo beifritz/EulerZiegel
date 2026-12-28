@@ -268,19 +268,6 @@ struct RunProfile: Codable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey, CaseIterable { case name, note, search, run, addOns }
 
-    /// Erstellt ein Profil aus Einzelwerten; fehlende Werte erhalten die Standards.
-    init(name: String = "Standard", note: String = "", ranges: [EdgeRange] = [EdgeRange(start: 1, end: 1_000)],
-         algorithm: EulerCore.Algorithm = EulerCore.Configuration.defaultAlgorithm,
-         mode: EulerCore.Mode = EulerCore.Configuration.defaultMode,
-         workers: Int = EulerCore.Configuration.defaultWorkers, rangeSize: Int = EulerCore.Configuration.defaultRangeSize,
-         options: EulerCore.Options = [:], addOns: AddOns = AddOns()) {
-        self.name = name
-        self.note = note
-        self.search = Search(algorithm: algorithm, mode: mode, options: options)
-        self.run = Run(ranges: ranges, workers: workers, rangeSize: rangeSize)
-        self.addOns = addOns
-    }
-
     /// Übersetzt die Add-on-Einstellungen für den Core; einzige Stelle für CLI und GUI.
     /// - Parameters:
     ///   - progress: Fortschrittsobjekt, sofern Fortschritt erfasst wird.

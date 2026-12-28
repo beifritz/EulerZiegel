@@ -9,6 +9,23 @@ extension RunProfileStore {
     }
 }
 
+extension RunProfile {
+    /// Erstellt ein Profil aus Einzelwerten für Tests; fehlende Werte erhalten die Standards.
+    /// Produktiv entstehen Profile aus JSON oder aus `RunProfile()`.
+    init(name: String = "Standard", note: String = "", ranges: [EdgeRange] = [EdgeRange(start: 1, end: 1_000)],
+         algorithm: EulerCore.Algorithm = EulerCore.Configuration.defaultAlgorithm,
+         mode: EulerCore.Mode = EulerCore.Configuration.defaultMode,
+         workers: Int = EulerCore.Configuration.defaultWorkers, rangeSize: Int = EulerCore.Configuration.defaultRangeSize,
+         options: EulerCore.Options = [:], addOns: AddOns = AddOns()) {
+        self.init()
+        self.name = name
+        self.note = note
+        self.search = Search(algorithm: algorithm, mode: mode, options: options)
+        self.run = Run(ranges: ranges, workers: workers, rangeSize: rangeSize)
+        self.addOns = addOns
+    }
+}
+
 @Test("Laufzeitformat folgt der Locale", arguments: ["de_DE", "en_US"])
 func localizedRunDuration(identifier: String) {
     let style = RunDurationFormat.style.locale(Locale(identifier: identifier))
