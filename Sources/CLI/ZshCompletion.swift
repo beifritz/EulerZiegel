@@ -4,12 +4,15 @@ import Foundation
 /// Erzeugt die zsh-Vervollständigung (`--completion zsh`) aus `CLIOptionTable`, derselben Quelle
 /// wie `--help`.
 enum ZshCompletion {
+    /// Kennzeile im Skript; `--install` und `--uninstall` erkennen daran eigene Dateien.
+    static let marker = "# Erzeugt mit: eulerziegel --completion zsh"
+
     /// Vollständiges Skript für `fpath` (Datei `_eulerziegel`) oder zum Einlesen mit `source`.
     static var script: String {
         let specs = specifications.map { "    \(quoted($0))" }.joined(separator: " \\\n")
         return """
             #compdef eulerziegel
-            # Erzeugt mit: eulerziegel --completion zsh
+            \(marker)
 
             _eulerziegel() {
               _arguments -s \\

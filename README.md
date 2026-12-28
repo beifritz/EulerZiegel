@@ -57,10 +57,11 @@ In Xcode das Scheme `EulerZiegelApp (Release)` und „Any Mac“ wählen und üb
 „Product → Archive“ archivieren. Die App enthält GUI, CLI und das gemeinsame
 Core-Framework für Intel und Apple Silicon. Die komplette App übertragen. Beim Merge nach `main` entsteht das Archiv
 per Kommandozeile unter `build/` (siehe `AGENTS.md`).
-Liegt sie in `/Applications`, startet die CLI im Terminal so:
+Liegt sie in `/Applications`, richtet ein Aufruf die CLI als `eulerziegel` samt Manpage und
+Vervollständigung ein (siehe [Befehlszeile einrichten](#cli)):
 
 ```sh
-/Applications/EulerZiegelApp.app/Contents/MacOS/eulerziegel --ranges 1-3000
+/Applications/EulerZiegelApp.app/Contents/MacOS/eulerziegel --install
 ```
 
 ### CLI
@@ -137,37 +138,19 @@ rechnet im Hintergrund weiter; dort entfällt die Fortschrittszeile, Meldungen w
 und der Endblock erscheinen weiter. Eine Pause per `USR1` bleibt auch nach `fg` bestehen,
 bis `USR2` sie aufhebt.
 
-**zsh-Vervollständigung.** `eulerziegel --completion zsh` gibt ein Skript aus, das Optionen
-und ihre Werte ergänzt (Verfahren, Modi, Optionsachsen, Prioritäten, Add-ons, Profil- und
-Datenbankdateien). Es entsteht aus denselben Quellen wie `--help` und bleibt damit aktuell.
-Nach einem Update der CLI das Skript neu erzeugen.
+**Befehlszeile einrichten.** `eulerziegel --install` richtet ohne Adminrechte ein, was zur
+aufrufenden CLI gehört: den Link `~/.local/bin/eulerziegel` auf genau dieses Binary (Debug,
+Release oder die CLI in `EulerZiegelApp.app/Contents/MacOS/`), die Manpage
+`~/.local/share/man/man1/eulerziegel.1` (`man eulerziegel`) und die zsh-Vervollständigung
+`~/.zsh/completions/_eulerziegel`. Liegt schon eine eigene `_eulerziegel` in einem
+Oh-My-Zsh-Plugin, wird diese aktualisiert. Erneut aufrufen aktualisiert nach einem Update;
+`--uninstall` entfernt Link, Manpage und Vervollständigung. Überschrieben oder entfernt wird
+nur, was `--install` angelegt hat. `~/.zshrc` bleibt unberührt; fehlt dort `PATH` oder
+`fpath`, nennt die Ausgabe die Zeile zum Einfügen. Danach `rm -f ~/.zcompdump*; exec zsh`.
 
-```bash
-# Als Datei in fpath, vor compinit bzw. vor `source $ZSH/oh-my-zsh.sh` in ~/.zshrc:
-mkdir -p ~/.zsh/completions
-eulerziegel --completion zsh > ~/.zsh/completions/_eulerziegel
-# ~/.zshrc: fpath=(~/.zsh/completions $fpath)
-
-# Oder direkt in ~/.zshrc, nach compinit bzw. nach oh-my-zsh:
-source <(eulerziegel --completion zsh)
-```
-
-Bei Oh My Zsh genügt auch `$ZSH_CUSTOM/plugins/eulerziegel/_eulerziegel` mit
-`eulerziegel` in `plugins=(…)`. Danach `rm -f ~/.zcompdump*; exec zsh`.
-`omz plugin info eulerziegel` zeigt eine `README.md` im Plugin-Ordner, etwa:
-
-```bash
-cat > "$ZSH_CUSTOM/plugins/eulerziegel/README.md" <<'EOF'
-# eulerziegel
-
-zsh-Vervollständigung für die EulerZiegel-CLI.
-
-Aktualisieren nach einem CLI-Update:
-
-    eulerziegel --completion zsh > "$ZSH_CUSTOM/plugins/eulerziegel/_eulerziegel"
-    rm -f ~/.zcompdump*; exec zsh
-EOF
-```
+`--manpage` und `--completion zsh` geben Manpage und Vervollständigung aus, etwa für
+`source <(eulerziegel --completion zsh)` in `~/.zshrc`. Beide entstehen aus derselben
+Optionstabelle wie `--help`.
 
 ### GUI
 

@@ -108,6 +108,8 @@
 				CLIOptions.swift,
 				CLIOptionTable.swift,
 				CLITable.swift,
+				CommandLineSetup.swift,
+				ManPage.swift,
 				ZshCompletion.swift,
 			);
 			target = 9F0F11C2307D61800086ED38 /* EulerZiegelCoreTests */;

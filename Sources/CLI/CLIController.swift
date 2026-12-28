@@ -257,11 +257,36 @@ private func rangeTimesLine(_ run: SearchRun, store: SQLiteStore) -> String? {
 
 /// Anwendung und eingebetteter Core mit ihren jeweiligen Buildnummern und gemeinsamem Git-Stand.
 private var versionLine: String {
-    let info = Bundle.main.infoDictionary
-    let version = info?["CFBundleShortVersionString"] as? String ?? "?"
-    let build = info?["CFBundleVersion"] as? String ?? "?"
+    let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
     let revision = EulerCore.gitRevision.map { ", \($0)" } ?? ""
-    return "eulerziegel \(version) (\(build)), Core \(EulerCore.version)\(revision)"
+    return "eulerziegel \(appVersion) (\(build)), Core \(EulerCore.version)\(revision)"
+}
+
+/// Anwendungsversion, z. B. `0.44.0`.
+private var appVersion: String {
+    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+}
+
+/// `--install` und `--uninstall` für das aufrufende Binary.
+private func setUpCommandLine(install: Bool) -> Int {
+    guard let executable = Bundle.main.executableURL?.resolvingSymlinksInPath() else {
+        writeError("Fehler: Pfad der CLI unbekannt.\n")
+        return 2
+    }
+    let environment = ProcessInfo.processInfo.environment
+    // Wie übliche Werkzeuge der Befehlszeile folgt das Zuhause $HOME.
+    let home = environment["HOME"].map { URL(filePath: $0, directoryHint: .isDirectory) }
+        ?? FileManager.default.homeDirectoryForCurrentUser
+    let setup = CommandLineSetup(home: home, executable: executable, environment: environment,
+                                 manPage: ManPage.text(version: appVersion), completion: ZshCompletion.script)
+    do {
+        let lines = install ? try setup.install() : setup.uninstall()
+        writeOutput(lines.joined(separator: "\n") + "\n")
+        return 0
+    } catch {
+        writeError("Fehler: \(error.localizedDescription)\n")
+        return 2
+    }
 }
 
 private func writeOutput(_ message: String) {
@@ -881,6 +906,13 @@ struct CLIController {
             }
             writeOutput(ZshCompletion.script)
             return 0
+        }
+        if arguments.contains("--manpage") {
+            writeOutput(ManPage.text(version: appVersion))
+            return 0
+        }
+        if arguments.contains("--install") || arguments.contains("--uninstall") {
+            return setUpCommandLine(install: arguments.contains("--install"))
         }
         if arguments.contains("--capabilities") {
             let verbose = arguments.contains("-v") || arguments.contains("--verbose")

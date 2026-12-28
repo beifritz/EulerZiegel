@@ -129,6 +129,10 @@ enum CLIOptionTable {
             .init(name: "--capabilities", summary: "Suchwege, Achsen und Add-ons", group: .output, standalone: true),
             .init(name: "--completion", argument: "zsh", summary: "zsh-Vervollständigung ausgeben",
                   group: .output, completion: .values(["zsh"]), standalone: true),
+            .init(name: "--manpage", summary: "Manpage ausgeben (man(7))", group: .output, standalone: true),
+            .init(name: "--install", summary: "Befehlszeile einrichten (Link, Manpage, Vervollständigung)",
+                  group: .output, standalone: true),
+            .init(name: "--uninstall", summary: "Befehlszeile entfernen", group: .output, standalone: true),
             .init(name: "--version", summary: "Version", group: .output, standalone: true),
             .init(name: "--help", summary: "diese Hilfe", group: .output, standalone: true),
         ]

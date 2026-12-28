@@ -1,0 +1,98 @@
+import Foundation
+import Testing
+import EulerZiegelCore
+
+/// Befehlszeile einrichten und entfernen in einem temporären Zuhause.
+@Suite("Befehlszeile einrichten (--install, --uninstall)")
+struct CommandLineSetupTests {
+    let home: URL
+    let fileManager = FileManager.default
+
+    init() throws {
+        home = fileManager.temporaryDirectory.appending(path: "EZSetup-\(UUID().uuidString)").resolvingSymlinksInPath()
+        try fileManager.createDirectory(at: home, withIntermediateDirectories: true)
+    }
+
+    /// Ein Binary namens `eulerziegel` in einem eigenen Ordner, z. B. `Release`.
+    private func binary(_ folder: String) throws -> URL {
+        let url = home.appending(path: "Products/\(folder)/eulerziegel")
+        try fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        fileManager.createFile(atPath: url.path, contents: Data())
+        return url
+    }
+
+    private func setup(_ executable: URL, path: String = "/usr/bin") -> CommandLineSetup {
+        CommandLineSetup(home: home, executable: executable, environment: ["PATH": path],
+                         manPage: ManPage.text(version: "0.0.0"), completion: ZshCompletion.script)
+    }
+
+    @Test("Einrichten, erneut einrichten, auf ein anderes Binary umstellen, entfernen")
+    func roundTrip() throws {
+        defer { try? fileManager.removeItem(at: home) }
+        let release = try binary("Release")
+        let first = try setup(release).install()
+        #expect(first[0] == "Link: eingerichtet → ~/Products/Release/eulerziegel")
+        #expect(first.contains("Manpage: eingerichtet (~/.local/share/man/man1/eulerziegel.1)"))
+        #expect(first.contains("Vervollständigung: eingerichtet (~/.zsh/completions/_eulerziegel)"))
+        #expect(first.contains { $0.contains("fpath=(~/.zsh/completions $fpath)") })
+        #expect(first.contains { $0.contains("export PATH=") })
+
+        let again = try setup(release, path: home.appending(path: ".local/bin").path).install()
+        #expect(again[0] == "Link: aktuell → ~/Products/Release/eulerziegel")
+        #expect(again.contains("Manpage: aktuell (~/.local/share/man/man1/eulerziegel.1)"))
+        #expect(!again.contains { $0.contains("export PATH=") })
+
+        let debug = try binary("Debug")
+        #expect(try setup(debug).install()[0] == "Link: aktualisiert → ~/Products/Debug/eulerziegel")
+        let link = setup(debug).linkURL
+        #expect(try fileManager.destinationOfSymbolicLink(atPath: link.path) == debug.path)
+
+        let removed = setup(debug).uninstall()
+        #expect(removed == ["Link: entfernt", "Manpage: entfernt", "Vervollständigung: entfernt"])
+        #expect(!fileManager.fileExists(atPath: setup(debug).manURL.path))
+        #expect(setup(debug).uninstall()[0] == "Link: nicht vorhanden")
+    }
+
+    @Test("Fremde Dateien und Links bleiben unberührt")
+    func foreign() throws {
+        defer { try? fileManager.removeItem(at: home) }
+        let release = try binary("Release")
+        let plain = setup(release)
+        try fileManager.createDirectory(at: plain.linkURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fileManager.createSymbolicLink(at: plain.linkURL, withDestinationURL: URL(filePath: "/usr/bin/true"))
+        #expect(throws: CommandLineSetup.Failure.self) { try plain.install() }
+        #expect(plain.uninstall()[0].hasPrefix("Link: fremder Link"))
+
+        try fileManager.removeItem(at: plain.linkURL)
+        try fileManager.createDirectory(at: plain.manURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "eigene Seite".write(to: plain.manURL, atomically: true, encoding: .utf8)
+        #expect(try plain.install().contains("Manpage: fremde Datei ~/.local/share/man/man1/eulerziegel.1 nicht angefasst"))
+        #expect(plain.uninstall().contains("Manpage: fremde Datei ~/.local/share/man/man1/eulerziegel.1 nicht angefasst"))
+        #expect(try String(contentsOf: plain.manURL, encoding: .utf8) == "eigene Seite")
+    }
+
+    @Test("Eigene Vervollständigung im oh-my-zsh-Plugin wird aktualisiert statt verdoppelt")
+    func plugin() throws {
+        defer { try? fileManager.removeItem(at: home) }
+        let plugin = home.appending(path: ".oh-my-zsh/custom/plugins/eulerziegel/_eulerziegel")
+        try fileManager.createDirectory(at: plugin.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "#compdef eulerziegel\n\(ZshCompletion.marker)\nalt\n".write(to: plugin, atomically: true, encoding: .utf8)
+        let setup = setup(try binary("Release"))
+        let lines = try setup.install()
+        #expect(lines.contains("Vervollständigung: aktualisiert (~/.oh-my-zsh/custom/plugins/eulerziegel/_eulerziegel)"))
+        #expect(!fileManager.fileExists(atPath: setup.completionURL.path))
+        #expect(try String(contentsOf: plugin, encoding: .utf8) == ZshCompletion.script)
+        #expect(setup.uninstall().contains("Vervollständigung im Plugin bleibt: ~/.oh-my-zsh/custom/plugins/eulerziegel/_eulerziegel"))
+        #expect(fileManager.fileExists(atPath: plugin.path))
+    }
+
+    @Test("Manpage: Kennzeile, alle Optionen, roff-Maskierung")
+    func manPage() {
+        let text = ManPage.text(version: "1.2.3")
+        #expect(text.hasPrefix(ManPage.marker + "\n.TH EULERZIEGEL 1"))
+        #expect(CLIOptionTable.all.allSatisfy { text.contains(ManPage.escaped($0.name)) })
+        #expect(text.contains(#"\fB\-q\fR, \fB\-\-quiet\fR"#))
+        #expect(!text.split(separator: "\n").contains { $0.hasPrefix(".") && $0.contains("\t") })
+        #expect(ManPage.escaped(".a-b\\") == #"\&.a\-b\e"#)
+    }
+}
