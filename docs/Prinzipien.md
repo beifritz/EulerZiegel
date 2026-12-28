@@ -47,7 +47,8 @@ und im Hohlraum kann es brennen. (Hier spricht kurz der Maurer; danach wieder So
 | Bereiche mit klaren Grenzen | Core, Configuration, Storage, GUI, CLI, Profiles | Core unabhängig von CLI/GUI; Configuration und Storage unabhängig voneinander | Standard | Projektordnung, Projekt | stark |
 | Hohe Kohäsion, lose Kopplung | Bereichsgrenzen | Änderungen bleiben in einem Bereich | Standard | Projektordnung | ja |
 | Vollständiger `switch` statt Wörterbuch | Aufzählungen über Fälle | der Compiler meldet vergessene Fälle | Standard | Projekt (Architektur) | stark |
-| Schichten nach Technik (Models/Views/Controllers) | – | widerspricht „Struktur folgt Fachlichkeit“ | verboten | Entwurfsprinzipien | nein |
+| Rollen trennen: Modell, Ansichtsmodell, Ansicht (MVVM) | GUI | Ansicht zeigt nur und reicht Klicks weiter; Ansichtsmodell hält Zustand und Aktionen und ist ohne Oberfläche testbar (z. B. `StoreViewModel.openEdges`); Modell kennt keine Oberfläche | Standard | Projekt (Core unabhängig) | ja |
+| Ordner nach Technik (`Models/`, `Views/`, `Controllers/`) | – | Rollen ja, Ordner nein: `Scan/`, `Check/`, `Store/` halten Ansicht und Ansichtsmodell zusammen, sonst widerspricht es „Struktur folgt Fachlichkeit“ | verboten | Entwurfsprinzipien | nein |
 
 ## Korrektheit und Daten
 
