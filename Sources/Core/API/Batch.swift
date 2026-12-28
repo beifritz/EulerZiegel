@@ -82,7 +82,7 @@ extension EulerCore {
         private var endedAt: ContinuousClock.Instant?
 
         /// Erstellt einen Fortschrittsstand für eine geprüfte Konfiguration.
-        /// - Parameter configuration: Bereichsauswahl und Bereichsgröße.
+        /// - Parameter configuration: Bereichsauswahl und Paketgröße.
         public init(configuration: EulerCore.Configuration) {
             totalEdges = configuration.selection.reduce(0) { $0 + $1.count }
             rangeSize = configuration.rangeSize

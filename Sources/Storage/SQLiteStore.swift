@@ -9,7 +9,7 @@ import SQLite3
 /// - `series`: Ergebnisreihen, eindeutig über Suchweg, Optionen und Untergrenze; der Name,
 ///   z. B. `euclid/side-pairs generator=mn ab 1`, wird daraus abgeleitet (`nameSQL`).
 /// - `runs`: Such- und Prüfläufe mit Vertrag, Git-Stand, Start, Dauer, Status, Ausführungsparametern
-///   (Worker, Bereichsgröße, Auswahl, Add-ons) sowie Build und Rechner; NULL bei älteren Läufen.
+///   (Worker, Paketgröße, Auswahl, Add-ons) sowie Build und Rechner; NULL bei älteren Läufen.
 /// - `ranges`: abgeschlossene Bereiche größter Kanten je Reihe mit Rechenzeit (`seconds`, NULL bei älteren);
 ///   angrenzende Bereiche desselben Laufs werden beim Ablegen vereinigt (ab Schemaversion 5).
 /// - `bricks`: primitive Ziegel, kanonisch `a > b > c`, jeder genau einmal.

@@ -27,7 +27,7 @@ struct StoredCheck {
     /// - Parameters:
     ///   - store: Geöffnete Ablage.
     ///   - reference: Kennung (`series.id`) oder Name der Reihe.
-    ///   - checker: Prüfverfahren mit Workerzahl und Bereichsgröße der Batches; seine Untergrenze
+    ///   - checker: Prüfverfahren mit Workerzahl und Paketgröße der Batches; seine Untergrenze
     ///     muss der Reihe entsprechen.
     ///   - recheck: Auch Bereiche prüfen, die dieses Verfahren bereits bestanden haben.
     ///   - within: Aufsteigende Bereiche größter Kanten, auf die die Prüfung beschränkt wird.

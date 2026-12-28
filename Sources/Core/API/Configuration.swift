@@ -197,7 +197,7 @@ extension EulerCore {
 
 /// Schrittweise erzeugte Arbeitsbereiche einer Bereichsauswahl.
 ///
-/// Kein Array über alle Stücke, damit kleine Bereichsgrößen keinen großen Speicher belegen.
+/// Kein Array über alle Stücke, damit kleine Paketgrößen keinen großen Speicher belegen.
 struct WorkRanges: Sequence, IteratorProtocol, Sendable {
     private let selection: [ClosedRange<Edge>]
     private let size: Int
@@ -206,7 +206,7 @@ struct WorkRanges: Sequence, IteratorProtocol, Sendable {
 
     /// - Parameters:
     ///   - selection: Aufsteigende, disjunkte Bereiche.
-    ///   - size: Positive Bereichsgröße.
+    ///   - size: Positive Paketgröße.
     init(selection: [ClosedRange<Edge>], size: Int) {
         self.selection = selection
         self.size = size

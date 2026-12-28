@@ -66,7 +66,7 @@ extension EulerCore {
     public enum Error: LocalizedError, Equatable, Sendable {
         /// Die globalen Kantengrenzen sind ungültig (`start < 1`, `end < start` oder `end > maximumEdge`).
         case invalidEdgeRange(start: Edge, end: Edge)
-        /// Workerzahl oder Bereichsgröße ist nicht positiv.
+        /// Workerzahl oder Paketgröße ist nicht positiv.
         case invalidParallelConfiguration
         /// Die Bereichsauswahl ist leer.
         case emptySelection
@@ -88,7 +88,7 @@ extension EulerCore {
             switch self {
             case .invalidEdgeRange(let start, let end):
                 "Kanten \(start)...\(end): Kanten müssen zwischen 1 und \(EulerCore.maximumEdge) liegen; Ende muss mindestens Start sein."
-            case .invalidParallelConfiguration: "Workerzahl und Bereichsgröße müssen größer als null sein."
+            case .invalidParallelConfiguration: "Workerzahl und Paketgröße müssen größer als null sein."
             case .emptySelection: "Mindestens einen Bereich angeben."
             case .selectionOutsideEdges(let range, let edges):
                 "Bereich \(range.lowerBound)...\(range.upperBound) liegt außerhalb der Kantengrenzen \(edges.lowerBound)...\(edges.upperBound) (kleinste Kante bis Obergrenze)."
