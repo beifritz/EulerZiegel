@@ -124,8 +124,8 @@ struct HeldSearchTests {
 
     @Test("Bereiche werden geordnet und überlappende oder angrenzende vereinigt")
     func joinedRanges() {
-        #expect(HeldSearch.joined([501...600, 1...100, 101...200, 150...300, 700...700]) == [1...300, 501...600, 700...700])
-        #expect(HeldSearch.joined([]).isEmpty)
+        #expect(Coverage.joined([501...600, 1...100, 101...200, 150...300, 700...700]) == [1...300, 501...600, 700...700])
+        #expect(Coverage.joined([]).isEmpty)
     }
 
     @Test("Ein unvollständiger Lauf wird mit Status cancelled gesichert")

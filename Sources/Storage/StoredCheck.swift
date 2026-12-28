@@ -46,7 +46,7 @@ struct StoredCheck {
         self.series = series
         isSelfCheck = checker.contract.series == series.name
         // Angrenzende Bereiche verschiedener Läufe zusammenfassen, damit Prüfpakete über ihre Grenzen reichen.
-        let candidates = Self.joined(recheck ? try store.ranges(series: series.name).map(\.edges)
+        let candidates = Coverage.joined(recheck ? try store.ranges(series: series.name).map(\.edges)
                                              : try store.uncheckedRanges(series: series.name, checker: checker.contract))
         self.candidates = candidates
         ranges = within.map { Self.intersection(candidates, $0) } ?? candidates
@@ -141,19 +141,6 @@ struct StoredCheck {
             return try store.complete(run, seconds: seconds(), failure: error)
         }
         return try store.complete(run, seconds: seconds(), failure: nil)
-    }
-
-    /// Sortiert Bereiche und vereinigt angrenzende.
-    static func joined(_ ranges: [ClosedRange<Edge>]) -> [ClosedRange<Edge>] {
-        var result: [ClosedRange<Edge>] = []
-        for range in ranges.sorted(by: { $0.lowerBound < $1.lowerBound }) {
-            if let last = result.last, last.upperBound + 1 == range.lowerBound {
-                result[result.count - 1] = last.lowerBound...range.upperBound
-            } else {
-                result.append(range)
-            }
-        }
-        return result
     }
 
     /// Schnitt zweier Listen aufsteigender, disjunkter Bereiche.

@@ -46,7 +46,7 @@ struct HeldSearch: Sendable {
     /// Berechnete Bereiche, angrenzende vereinigt.
     var coverage: Coverage {
         // Batches eines Laufs überschneiden sich nicht; die Vereinigung kann daher nicht scheitern.
-        (try? Coverage(Self.joined(batches.map(\.edges)))) ?? Coverage()
+        (try? Coverage(Coverage.joined(batches.map(\.edges)))) ?? Coverage()
     }
 
     /// Hält eine berechnete Aussage.
@@ -64,21 +64,8 @@ struct HeldSearch: Sendable {
         precondition(addition.contract.series == configuration.contract.series)
         configuration = addition
         execution = .init(workers: addition.workers, rangeSize: addition.rangeSize,
-                          selection: Self.joined(execution.selection + addition.selection), addOns: execution.addOns,
+                          selection: Coverage.joined(execution.selection + addition.selection), addOns: execution.addOns,
                           priority: addition.priority)
-    }
-
-    /// Ordnet Bereiche und vereinigt überlappende oder direkt angrenzende.
-    static func joined(_ ranges: [ClosedRange<Edge>]) -> [ClosedRange<Edge>] {
-        var result: [ClosedRange<Edge>] = []
-        for range in ranges.sorted(by: { $0.lowerBound < $1.lowerBound }) {
-            if let last = result.last, range.lowerBound <= last.upperBound + 1 {
-                result[result.count - 1] = last.lowerBound...max(last.upperBound, range.upperBound)
-            } else {
-                result.append(range)
-            }
-        }
-        return result
     }
 
     /// Sichert die noch fehlenden Teile der gehaltenen Aussagen als neuen Lauf (F3).
@@ -137,14 +124,7 @@ struct HeldSearch: Sendable {
     ///   - coverage: Abdeckung der Reihe beim Sichern.
     /// - Returns: Stücke aufsteigend; leer, wenn die Aussage schon ganz abgedeckt ist.
     static func pieces(of batch: EulerCore.Batch, missingIn coverage: Coverage) -> [Piece] {
-        var gaps: [ClosedRange<Edge>] = []
-        var next = batch.edges.lowerBound
-        for covered in coverage.ranges where covered.upperBound >= next {
-            guard covered.lowerBound <= batch.edges.upperBound else { break }
-            if next < covered.lowerBound { gaps.append(next...(covered.lowerBound - 1)) }
-            next = covered.upperBound + 1
-        }
-        if next <= batch.edges.upperBound { gaps.append(next...batch.edges.upperBound) }
+        let gaps = coverage.missing(in: batch.edges)
         let seconds = batch.elapsed.inSeconds
         return gaps.map { gap in
             (gap, batch.bricks.filter { gap.contains($0.a) },

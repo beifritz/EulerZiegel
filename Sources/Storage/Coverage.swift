@@ -30,6 +30,21 @@ struct Coverage: Sendable, Equatable {
         ranges.insert(range, at: index)
     }
 
+    /// Ordnet Bereiche und vereinigt überlappende oder direkt angrenzende.
+    /// - Parameter ranges: Bereiche größter Kanten in beliebiger Reihenfolge.
+    /// - Returns: Aufsteigende, getrennte Bereiche.
+    static func joined(_ ranges: [ClosedRange<Edge>]) -> [ClosedRange<Edge>] {
+        var result: [ClosedRange<Edge>] = []
+        for range in ranges.sorted(by: { $0.lowerBound < $1.lowerBound }) {
+            if let last = result.last, range.lowerBound <= last.upperBound + 1 {
+                result[result.count - 1] = last.lowerBound...Swift.max(last.upperBound, range.upperBound)
+            } else {
+                result.append(range)
+            }
+        }
+        return result
+    }
+
     /// Fehlende Bereiche innerhalb globaler Grenzen.
     /// - Parameter edges: Globale Grenzen der größten Kante.
     /// - Returns: Lücken aufsteigend; leer, wenn `edges` vollständig abgedeckt ist.
@@ -73,8 +88,7 @@ extension EulerCore.Contract {
     /// Kennung der Ergebnisreihe: Suchweg, vollständige Optionen und Untergrenze, z. B.
     /// `euclid/side-pairs generator=mn ab 1`. Obergrenze und Core-Version gehören nicht dazu.
     var series: String {
-        let options = options.values.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ",")
-        return "\(path) \(options.isEmpty ? "-" : options) ab \(lowerEdge)"
+        "\(path) \(SQLiteStore.optionsText(options)) ab \(lowerEdge)"
     }
 }
 
