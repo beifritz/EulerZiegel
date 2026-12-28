@@ -14,15 +14,14 @@
 - Die mathematische Bedeutung darf durch die Formatierung nicht verändert werden.
 
 ## Arbeitsweise
-- Aufgaben in der aufgeführten Reihenfolge und in kleinen, überprüfbaren Schritten bearbeiten.
+- Aufgaben in der aufgeführten Reihenfolge und in kleinen Schritten bearbeiten.
 - Zu Beginn eines neuen Chats `docs/Projektkontext.md` für die Hintergründe und den ersten offenen Meilenstein in `docs/ProjectNotes.md` für den aktuellen Auftrag lesen.
 - Vor Änderungen `README.md`, `CHANGELOG.md` und die für die Aufgabe relevante Projektdokumentation beachten.
-- Änderungen angemessen validieren:
-  - Codeänderungen bauen und relevante Tests ausführen.
-  - Dokumentations- und Git-Änderungen auf Konsistenz prüfen.
-- Keine fachlich unabhängigen Änderungen ohne vorherige Abstimmung vornehmen.
+- Prüfen: Code bauen (GUI in Debug und Release) und betroffene Tests ausführen; Doku und Git
+  auf Konsistenz prüfen.
+- Keine fachlich unabhängigen Änderungen und keine Strukturänderungen (neue Protokolle, Dateien
+  verschieben, Typen umbenennen) ohne Abstimmung mit [VI].
 - Bei jedem Themenwechsel den Stand des alten Themas in `docs/ProjectNotes.md` nachziehen.
-- Abgeschlossene Arbeiten und wichtige Entscheidungen im `CHANGELOG.md` festhalten.
 
 ## Testpflege
 
@@ -57,27 +56,19 @@
 
 ## Entwurfsprinzipien
 
-SOLID ist eine Orientierungshilfe, kein Selbstzweck. Wenige, gut begründete Regeln
-sind besser als ein vollständiges Regelwerk. Im Zweifel gilt: einfacher Code, der
-das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
+Wenige, gut begründete Regeln; im Zweifel einfacher Code, der das Richtige tut.
 
-- **Korrektheit vor Struktur.** Erst wenn Ergebnisse stimmen und Checks grünen,
-  lohnt sich Aufräumen.
 - **Abstraktion nur mit konkretem Anlass.** Kein neues Protokoll, kein neuer Wrapper,
   keine neue Schicht ohne nachgewiesenen Nutzen im vorliegenden Code. YAGNI.
-- **Außen flexibel, innen konkret.** Strategien und Suchwege einmal zur Laufzeit
-  wählen (`…Work`-Muster); in Hotpaths und inneren Schleifen konkrete Typen,
-  keine `any`, keine Laufzeit-Dispatch.
 - **Struktur folgt Fachlichkeit.** Ordner, Dateinamen und Typnamen sollen das
   fachliche Konzept erkennen lassen – nicht den Implementierungsweg.
 - **Aufräumen gehört zur Aufgabe.** Nach einer Erkenntnis oder einem Umbau den
   betroffenen Bereich hinterlassen wie man ihn vorgefunden haben möchte.
-  Tote Kommentare, veraltete Namen und leere Wrapper entfernen.
+  Änderungen minimal-invasiv, Kommentare mitziehen; tote Kommentare, veraltete Namen
+  und leere Wrapper entfernen.
 - **Vorhandene Werkzeuge zuerst.** Auswertungen, Exporte und Anschauungen zuerst mit
   vorhandener Software außerhalb der App erproben (TablePro, Python, Numbers, GeoGebra).
   Erst wenn sie sich dort als brauchbar erweisen, entscheidet [VI] über eine Aufnahme in den Code.
-- **Keine eigenmächtigen Umbauten.** Strukturänderungen (neue Protokolle, Dateien
-  verschieben, Typen umbenennen) nur nach Abstimmung mit [VI].
 
 ## Anweisungen in Markdown
 
@@ -93,9 +84,8 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
   keinen laufenden Meilenstein. Beim Abschluss eines Meilensteins entscheidet [VI]
   über Meilenstein, Backlog, Entwurf oder Verwerfen.
 - Bei verworfenem Umfang die spätere Andockstelle im Code als „Später andocken“ notieren.
-- Jede offene Aufgabe einmal führen. Bei Abschluss, Übernahme oder Verwerfung
-  aus den Projektnotizen entfernen. Entscheidungen im Changelog festhalten,
-  Messungen im Forschungslog. Pausierte Experimente bleiben offen.
+- Jede offene Aufgabe einmal führen und bei Abschluss, Übernahme oder Verwerfung
+  aus den Projektnotizen entfernen. Pausierte Experimente bleiben offen.
 - Für kurze Aufgaben reicht ein Stichpunkt. Mehrteilige Anleitungen erhalten eine
   sprechende Überschrift und folgende Abschnitte in dieser Reihenfolge.
   Nur Abschnitte mit Inhalt verwenden.
@@ -105,7 +95,7 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
   4. **Vorgehen** – Was ist in welcher Reihenfolge zu tun? Schritte nummerieren.
   5. **Prüfung** – Woran erkennt man, dass das Ziel erreicht ist?
 - Bei einer Entscheidung die betroffenen Anweisungen direkt aktualisieren und
-  überholte Varianten entfernen. Die Entscheidung im `CHANGELOG.md` festhalten.
+  überholte Varianten entfernen.
 
 ## Git und Versionierung
 - Regulär auf `develop` arbeiten.
@@ -176,7 +166,6 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
   `Auftrag <name> übernehmen`), danach Worktree und Branch entfernen.
 
 ## Commit-Messages
-- Aufbau nach Git-Konvention: Betreffzeile, Leerzeile, optional Rumpf, Leerzeile, Trailer.
 - Betreff auf Deutsch, knapp (Richtwert ≤ 72 Zeichen, inhaltlich vor Länge),
   Muster `<Bereich/Experiment>: <was> [VI|CA]`, z. B.
   `Experiment test-zombies: Testcode aus Produktivcode entfernen [VI]`;
@@ -189,32 +178,24 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
 ## Kommentare (Swift‑DocC)
 - „///“-Kommentare über öffentlichen APIs und über internen Typen bzw. Funktionen mit
   nicht offensichtlichem Algorithmus oder Vertrag.
-- Struktur: kurzer Überblick; - Parameters; - Returns (und - Throws bei Bedarf).
 - Kommentare beschreiben den aktuellen Stand; Historie (frühere Namen, Commits,
   „bisher“) gehört in den `CHANGELOG.md`.
 
 ## Kernregeln für Code
--  Minimal‑invasive Änderungen; Kommentare mitziehen.
 - Sichtbare Texte im Core nur zusammen mit einer fachlichen Core-Änderung anpassen,
   damit kein eigener Core-Versionssprung entsteht; bis dahin im Backlog unter C mit Bereich `Core` führen.
 - Neue Oberflächentexte glossartreu und lokalisierbar anlegen (String Catalog).
 
-## VI – Verfasser / Initiator
-- Kürzel: **[VI]**
-- Rolle: Projektleiter, Entscheidungen und Priorisierung der nächsten Arbeiten.
-- Nutzung:
-  - `ProjectNotes.md` → offene Aufgaben und Prioritäten
-  - `CHANGELOG.md` → abgeschlossene Arbeiten und wichtige Entscheidungen
-  - Commit-Messages → optional mit `[VI]`, wenn eine persönliche Entscheidung markiert wird
-
-## CA – Chat-Assistent in Xcode
-- Kürzel: **[CA]**
-- Nutzung: markiert in Notizen oder Commit-Messages Vorschläge und Festlegungen des Assistenten,
-  die [VI] noch nicht ausdrücklich entschieden hat.
+## Kürzel
+- **[VI]** Verfasser und Initiator: Projektleiter, entscheidet und priorisiert; markiert in Doku
+  und Commits seine Entscheidungen.
+- **[CA]** Chat-Assistent in Xcode: markiert Vorschläge und Festlegungen, die [VI] noch nicht
+  ausdrücklich entschieden hat.
 
 ## Projekt – EulerZiegel
 - Rahmen: Lern- und Forschungsprojekt für Swift, Algorithmik, Zahlentheorie und Performance.
-- Korrektheit und nachvollziehbare Ergebnisse haben Vorrang vor Optimierungen.
+- Korrektheit und nachvollziehbare Ergebnisse haben Vorrang vor Optimierung und Struktur;
+  erst wenn Ergebnisse stimmen und Checks grünen, lohnt Aufräumen.
 - Zusatzvorschläge sparsam halten und Nebenpfade bewusst als Experimente kennzeichnen.
 - Der Core bleibt unabhängig von CLI und GUI.
 - Quellstruktur und Zuständigkeiten:

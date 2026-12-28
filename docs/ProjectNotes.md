@@ -41,7 +41,7 @@ Entscheidungen für iPad und iPhone vor. GitHub leicht vorbereiten: README abspe
    `docs/Anleitung.md`, Technik der Ablage in neu `docs/Ergebnisablage.md`, CLI-Einzelheiten in
    der Manpage, Quellstruktur nur in AGENTS.md und Diagrammen; AGENTS.md-Kanon anpassen. Erledigt.
 5. AGENTS.md durchsehen und kürzen: Lehrbuchregeln und Doppelungen streichen, Entscheidungen
-   [VI], Projektwissen und seltene Abläufe behalten; neue Regeln nur gegen alte. [VI]
+   [VI], Projektwissen und seltene Abläufe behalten; neue Regeln nur gegen alte. [VI] Erledigt (280 → 261 Zeilen).
 6. Prinzipien als ausführliche Tabellen für [VI] in eigener Datei `docs/Prinzipien.md`
    (nicht in AGENTS.md, dort nur Verweis): Code und App-Design, alle gängigen Prinzipien, auch
    ungenutzte; je Zeile Prinzip, Anker in AGENTS.md (oder „–“) und erkennbare Vorliebe [VI]. Darin auch: kleine Skripte zweckmäßig, Zentralisieren erst bei
