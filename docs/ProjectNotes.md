@@ -16,39 +16,7 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../AGENTS.md#projekt--euler
 
 ## Meilensteine
 
-### M20 – Bedienung und Ausgabe sichten (App 0.44.0, Core bleibt 0.22.0)
-
-**Ziel:** GUI und CLI aus Sicht der intuitiven Benutzung gesichtet und bereinigt, ohne neue
-Funktionen: klar, was raus oder (für die Grundvollständigkeit) rein muss, wo es mehrere Wege
-für dasselbe gibt, und eine schlanke Ausgabe, die zu Terminalbreite und Fenstergröße passt.
-Eine ABC-Einstufung je Funktion (Wichtigkeit für Bedienung und Anzeige) bereitet spätere
-Entscheidungen für iPad und iPhone vor. GitHub leicht vorbereiten: README abspecken. [VI]
-
-**Vorgehen**
-
-1. Befundliste in `docs/Entwuerfe/Bedienung.md` [CA]:
-   - Tabelle „Funktionen“ mit GUI-Orten, CLI, Anzahl der Wege, ABC
-     (A unverzichtbar, B nützlich, C selten), Befund und Entscheidung.
-   - Tabelle „Ausgabe“: CLI bei 80 und 120 Spalten, GUI im Mindestfenster 960 × 620 und groß.
-2. [VI] entscheidet je Zeile. Erledigt, Konsistenz geprüft.
-3. Umsetzen in kleinen Commits je Bereich: entfernen, zusammenlegen, Ausgabe kürzen,
-   Größen anpassen. „Rein“ nur für entschiedene Lücken.
-4. README: Vorschlag für eine schlanke Fassung (heute 556 Zeilen) mit eigener Bedienungsdoku
-   oder Tutorial; erst besprechen, dann umsetzen (betrifft den Doku-Kanon in AGENTS.md).
-   Die CLI-Bedienung im Einzelnen wandert in die Manpage (F28); die README verweist auf `man eulerziegel`. [VI]
-   Skizze aus „Dimensionen“ als Blickfang oben in die README mit dem Satz zur offenen Raumdiagonale (F21). [VI]
-   Entschieden [VI]: README als Einstieg (rund 150 Zeilen), GUI und Datenbankbedienung in neu
-   `docs/Anleitung.md`, Technik der Ablage in neu `docs/Ergebnisablage.md`, CLI-Einzelheiten in
-   der Manpage, Quellstruktur nur in AGENTS.md und Diagrammen; AGENTS.md-Kanon anpassen. Erledigt.
-5. AGENTS.md durchsehen und kürzen: Lehrbuchregeln und Doppelungen streichen, Entscheidungen
-   [VI], Projektwissen und seltene Abläufe behalten; neue Regeln nur gegen alte. [VI] Erledigt (280 → 261 Zeilen).
-6. Prinzipien als Tabellen je Familie in `docs/Prinzipien.md` mit Einsatz, Grund, Stufe
-   (Standard, Exot, verboten), Anker in AGENTS.md und Vorliebe [VI]; AGENTS.md verweist darauf. Erledigt.
-7. Glossar, Diagramm `gui/Aufbau`, CHANGELOG und Versionssprung nachziehen.
-
-**Prüfung:** Jede Zeile der Befundliste ist entschieden. Die CLI-Ausgabe hat bei 80 Spalten
-keinen Umbruchsalat, und die GUI zeigt im Mindestfenster keine abgeschnittenen Bereiche
-(Abnahme [VI]). Debug und Release ohne Warnung, Unit-Tests grün, `rendern.sh -c` ohne Befund.
+Kein Meilenstein offen; [VI] wählt den nächsten.
 
 ## Backlog
 
