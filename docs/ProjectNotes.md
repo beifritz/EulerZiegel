@@ -156,6 +156,9 @@ oder verwerfen.
 - 28.12.2026 [VI]: Beim nächsten Core-Eingriff die Lokalisierungsinfrastruktur des Core gleich mit
   anlegen (String Catalog im Framework, `bundle: #bundle`), statt den C-Eintrag „Core-Texte
   lokalisierbar“ weiter zu verschieben; die übrigen Core-C-Einträge dabei mitnehmen.
+- 28.12.2026 [VI]: GUI/Storage: Datenbankort wie die CLI – beim Start die zuletzt geöffnete Datenbank
+  öffnen, „Neu…“ schlägt den Ordner der zentralen Datenbank vor, `EULERZIEGEL_STORE` auch in der GUI
+  (Debug-App und `ezd` teilen `Daten/dev.sqlite`).
 - 28.12.2026 [CA]: GUI mit der Pseudosprache „Double-Length“ prüfen (Schema › Run › App Language),
   ob Texte in festen Rahmen (Seitenleiste, Felder 160 in `RunSettingsFields`) abgeschnitten werden.
 - 28.12.2026 [VI]: Nach der Core-Sichtung die Tests sichten (Unit- und Performancetests): Umfang
