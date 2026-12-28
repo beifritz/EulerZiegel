@@ -143,6 +143,8 @@ oder verwerfen.
 - 28.12.2026 [VI]: Nach der Core-Sichtung die Tests sichten (Unit- und Performancetests): Umfang
   angemessen?, Doppelungen, wirkungslose Prüfungen, Laufzeit der Suite; Stand 301 Testfunktionen
   (640 Fälle), 30 Laufzeitwächter, Testcode 6.900 zu 15.000 Zeilen Quellcode.
+- 28.12.2026 [VI]: Gauß gemeinsam durchgehen: Warum ist er der schnellste Suchweg (Zerlegung statt
+  Probieren, Sieb je Block, Zahl der Erzeuger)? Dazu Messung Sieb gegen Probedivision (`factors=trial`).
 - 28.12.2026 [CA]: Glossar führt „Lauftyp“ und „Laufart“ beide als *run kind*; auf einen Begriff festlegen.
 
 ## Zurückgestellt
