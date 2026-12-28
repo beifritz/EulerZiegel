@@ -95,7 +95,6 @@ struct StoreView<Content: View>: View {
             }
         }
         .padding()
-        .frame(minWidth: 480, minHeight: 560)
         .task {
             while !Task.isCancelled {
                 if NSApp.isActive { await viewModel.refresh() }

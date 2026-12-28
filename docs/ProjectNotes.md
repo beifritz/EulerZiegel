@@ -55,10 +55,11 @@ Entscheidungen für iPad und iPhone vor. GitHub leicht vorbereiten: README abspe
    Maße in der GUI [CA, Zustimmung VI]: Der Entwurf gibt den Rahmen (Mindest-/Höchstmaße,
    Anordnung, Fenster), die Sprache die Maße der Inhalte; feste Breiten nur für Flächen ohne
    Text. Maurersicht: Der Ziegel bestimmt das Maß, der Plan folgt dem Baurichtmaß.
-   Zahlen [CA, Zustimmung VI]: Bedienzahlen, die die Doku nennt (Seitengröße, Zahl der zuletzt
-   geöffneten Datenbanken, Neulesetakt), als benannte Konstante mit `///` am zuständigen Typ,
-   keine Sammeldatei; Layoutzahlen bleiben lokal und undokumentiert; die Doku nennt Zahlen
-   sparsam und wird vor dem Meilenstein mit den Konstanten abgeglichen.
+   Starrheit und Dynamik [VI]: wenige feste Zahlen, nur wo wir etwas festlegen, das das System nicht
+   selbst entscheidet (Mindestfenster, Seitenleiste, Bereichshöhen; Bedienzahlen wie Seitengröße),
+   jede einmal am Ort ihrer Wirkung mit Grund im Kommentar; sonst bestimmen Inhalt und Sprache das
+   Maß. Erst streichen, dann benennen; bündeln nur bei echtem Mehrfachgebrauch (`DisplayCadence`),
+   keine Sammeltypen für Maße.
 7. Glossar, Diagramm `gui/Aufbau`, CHANGELOG und Versionssprung nachziehen.
 
 **Prüfung:** Jede Zeile der Befundliste ist entschieden. Die CLI-Ausgabe hat bei 80 Spalten

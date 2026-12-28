@@ -54,7 +54,6 @@ struct ScanView: View {
             }
         }
         .padding()
-        .frame(minWidth: 480, minHeight: 560)
         .onChange(of: viewModel.profile.run.ranges) { viewModel.updateParallelism() }
         .onChange(of: viewModel.profile.search.minEdge) { viewModel.updateParallelism() }
         .onChange(of: viewModel.profile.run.priority) { viewModel.updateParallelism() }
