@@ -1,6 +1,6 @@
 # Core-Schnittstelle
 
-Suchwege, Vertrag und asynchrone Schnittstelle des Frameworks `EulerZiegelCore`. Einstieg: [Quellstruktur](../README.md#quellstruktur).
+Suchwege, Vertrag und asynchrone Schnittstelle des Frameworks `EulerZiegelCore`. Einstieg: Quellstruktur in [AGENTS.md](../AGENTS.md#projekt--eulerziegel).
 
 ## Suchwege und Typen
 

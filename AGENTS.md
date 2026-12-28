@@ -83,7 +83,8 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
 
 - Dauerhafte Regeln hier nach Thema bündeln. Pro Stichpunkt eine Regel formulieren.
   Bei Bedarf die Bedingung voranstellen, etwa „Beim Merge nach main …“.
-- Offene Aufgaben in `docs/ProjectNotes.md` führen, Bedienanleitungen in `README.md`.
+- Offene Aufgaben in `docs/ProjectNotes.md` führen, die Bedienung der App in `docs/Anleitung.md`,
+  CLI-Einzelheiten in der Optionstabelle der CLI (Manpage, `--help`); `README.md` bleibt Einstieg.
   Anweisungen an einer Stelle pflegen und andernorts darauf verweisen.
 - Offene Arbeit in Meilensteinen planen. Jeder Meilenstein hat Ziel, wenige Schritte
   und Prüfung und endet mit einer Minor-Version. Den Backlog nach ABC ordnen
@@ -252,7 +253,10 @@ das Richtige tut, ist besser als eleganter Code, der das Falsche abstrahiert.
     Laufzeitvergleiche gehören zu den Laufdaten und ändern den Suchvertrag nicht.
 - Doku-Kanon:
   - `AGENTS.md`: dauerhafte Arbeits-, Git- und Versionsregeln
-  - `README.md`: Projektzweck, Aufbau und Nutzung
+  - `README.md`: Einstieg mit Projektzweck, Installation, Schnellstart und Verweisen
+  - `docs/Anleitung.md`: Bedienung der App
+  - `docs/Ergebnisablage.md`: Ablage, Fortsetzen, Prüfen und Schema der Datenbank
+  - Manpage `eulerziegel(1)`: CLI-Optionen, erzeugt aus `CLIOptionTable` und `ManPage`
   - `docs/Profilformat.md`: JSON-Laufprofil mit Feldern, Defaults und Beispielen
   - `docs/CoreSchnittstelle.md`: Suchwege, Vertrag und asynchrone Schnittstelle des Core
   - `docs/Fortschritt.md`: Fortschrittsmeldung, Abstimmung und Laufzeitanalyse

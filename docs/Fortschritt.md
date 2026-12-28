@@ -1,7 +1,7 @@
 # Fortschritt, Abstimmung und Laufzeitanalyse
 
 Wie GUI und CLI Fortschritt melden, Workerzahl und Paketgröße abstimmen und
-Laufzeiten auswerten. Die Bedienung steht in der [README](../README.md#gui),
+Laufzeiten auswerten. Die Bedienung steht in der [Anleitung](Anleitung.md),
 die Begriffe im [Glossar](Glossar.md).
 
 ## Fortschritt im Core

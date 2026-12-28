@@ -2,14 +2,14 @@
 
 Offene Arbeit in Meilensteinen. Jeder Meilenstein hat ein Ziel, wenige Schritte
 und eine Prüfung und endet mit einer Minor-Version. Der Backlog ist nach ABC
-geordnet, je Eintrag mit Bereich der [Quellstruktur](../README.md#quellstruktur). Neue Ideen kommen zuerst in den
+geordnet, je Eintrag mit Bereich der [Quellstruktur](../AGENTS.md#projekt--eulerziegel). Neue Ideen kommen zuerst in den
 [Eingang](#ideen-eingang).
 
 - Erledigtes und Entscheidungen: [Changelog](../CHANGELOG.md)
 - Messungen und Beobachtungen: [Forschungslog](Forschungslog.md),
   ausführlich im [Experimentverzeichnis](Experimente/README.md)
 - Ausführliche Ideen: [Entwürfe](Entwuerfe/)
-- Arbeitsregeln: [AGENTS.md](../AGENTS.md), Nutzung: [README.md](../README.md),
+- Arbeitsregeln: [AGENTS.md](../AGENTS.md), Nutzung: [README.md](../README.md) und [Anleitung](Anleitung.md),
   Begriffe: [Glossar](Glossar.md)
 
 [VI] legt Reihenfolge und Umfang der Meilensteine fest. [CA] kennzeichnet Vorschläge.
@@ -39,7 +39,7 @@ Entscheidungen für iPad und iPhone vor. GitHub leicht vorbereiten: README abspe
    Skizze aus „Dimensionen“ als Blickfang oben in die README mit dem Satz zur offenen Raumdiagonale (F21). [VI]
    Entschieden [VI]: README als Einstieg (rund 150 Zeilen), GUI und Datenbankbedienung in neu
    `docs/Anleitung.md`, Technik der Ablage in neu `docs/Ergebnisablage.md`, CLI-Einzelheiten in
-   der Manpage, Quellstruktur nur in AGENTS.md und Diagrammen; AGENTS.md-Kanon anpassen.
+   der Manpage, Quellstruktur nur in AGENTS.md und Diagrammen; AGENTS.md-Kanon anpassen. Erledigt.
 5. AGENTS.md durchsehen und kürzen: Lehrbuchregeln und Doppelungen streichen, Entscheidungen
    [VI], Projektwissen und seltene Abläufe behalten; neue Regeln nur gegen alte. [VI]
 6. Prinzipien als ausführliche Tabellen für [VI] in eigener Datei `docs/Prinzipien.md`
@@ -68,7 +68,7 @@ keinen Umbruchsalat, und die GUI zeigt im Mindestfenster keine abgeschnittenen B
 ## Backlog
 
 ABC-Einordnung nach Nutzen für das [Zielbild](#zielbild-vi) und Aufwand; vorn steht der
-Bereich der [Quellstruktur](../README.md#quellstruktur). Innerhalb einer Klasse ohne feste
+Bereich der [Quellstruktur](../AGENTS.md#projekt--eulerziegel). Innerhalb einer Klasse ohne feste
 Reihenfolge. [VI] wählt Meilensteine bevorzugt aus A.
 
 ### A – hoher Nutzen, bald angehen

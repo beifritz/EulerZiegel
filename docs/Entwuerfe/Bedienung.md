@@ -78,21 +78,18 @@ Nur vermerkt, kein Umbau in M20: AppKit-Teile (`NSAlert`, `NSOpenPanel`, `NSSave
 `NSApp`) und Menübefehle bräuchten Gegenstücke; breite Tabellen (Reihen, Läufe) und die
 Laufanzeige folgen der ABC-Stufe. Die CLI bleibt Mac.
 
-## README für GitHub (erst besprechen)
+## README für GitHub
 
-Heute 556 Zeilen, davon GUI rund 160 und Ergebnisablage rund 150. Vorschlag [CA]:
-
-- README auf etwa 100 Zeilen: Zweck, englischer Absatz, Bauen, „Erste Schritte“ mit drei
-  CLI-Aufrufen und fünf Sätzen zur GUI, Wegweiser in die Doku, Lizenz.
-- Ausführliche Bedienung von CLI, GUI, Ergebnisablage und Messungen nach `docs/Bedienung.md`.
-- Ein eigenes Tutorial erst, wenn „Erste Schritte“ nicht reicht.
-- Betrifft AGENTS.md („Bedienanleitungen in `README.md`“) und den Doku-Kanon.
+Umgesetzt nach Besprechung [VI]: README als Einstieg mit Skizze, Zielen, Verfahren,
+Installation, Schnellstart für CLI und App, Wegweiser und Entwicklung (rund 120 Zeilen).
+Bedienung der App in [Anleitung](../Anleitung.md), Ablage in [Ergebnisablage](../Ergebnisablage.md),
+CLI-Optionen in der Manpage. Ein eigenes Tutorial erst, wenn der Schnellstart nicht reicht.
 
 ## Vorgehen
 
 1. [VI] entscheidet je Zeile. Erledigt.
 2. Umsetzen in kleinen Commits je Bereich; CLI-Ausgaben bei 80 Spalten prüfen.
-3. README nach Besprechung.
+3. README nach Besprechung. Erledigt.
 4. Nach der letzten Entscheidung alle Zeilen auf Widersprüche prüfen und bereinigen. Erledigt (28.12.2026).
 
 **Prüfung**

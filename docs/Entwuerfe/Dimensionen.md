@@ -20,7 +20,7 @@ Spanne anschaulich machen, auch wenn man die Zahlen nicht mitliest.
 
 **Voraussetzungen**
 
-[GUI](../../README.md#gui) und die Übernahme der Pakete in `ScanViewModel` lesen.
+[Anleitung](../Anleitung.md) und die Übernahme der Pakete in `ScanViewModel` lesen.
 `ScanView`, `CoreActivityView`, die Ziegelliste und ihre Detailansicht
 auf geeignete Einbauorte prüfen. Die folgenden Details sind ein Vorschlag
 [CA] für den ersten Schritt.

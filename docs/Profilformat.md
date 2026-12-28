@@ -1,6 +1,6 @@
 # Profilformat
 
-Gemeinsames JSON-Laufprofil für CLI, GUI und Tests. Einstieg: [README](../README.md#nutzung).
+Gemeinsames JSON-Laufprofil für CLI, GUI und Tests. Einstieg: [README](../README.md#schnellstart-cli).
 
 Profile verwenden ein gemeinsames JSON-Format ohne Versionsfeld, gegliedert in
 Grundprofil (`search`: Suchweg, Optionen, kleinste Kante; bestimmt die Reihe), Lauf (`run`:
