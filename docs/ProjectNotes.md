@@ -48,6 +48,9 @@ Entscheidungen für iPad und iPhone vor. GitHub leicht vorbereiten: README abspe
    Standard/Exot/verboten. Vorbild für „verboten“: Kartonaverband (zwei Schalen mit Luftschicht,
    selten Binder; gut gedämmt, aber Funken im Hohlraum – Brandgefahr) ↔ Muster mit verstecktem
    Vorteil und verborgenem Risiko.
+   Maße in der GUI [CA, Zustimmung VI]: Der Entwurf gibt den Rahmen (Mindest-/Höchstmaße,
+   Anordnung, Fenster), die Sprache die Maße der Inhalte; feste Breiten nur für Flächen ohne
+   Text. Maurersicht: Der Ziegel bestimmt das Maß, der Plan folgt dem Baurichtmaß.
 7. Glossar, Diagramm `gui/Aufbau`, CHANGELOG und Versionssprung nachziehen.
 
 **Prüfung:** Jede Zeile der Befundliste ist entschieden. Die CLI-Ausgabe hat bei 80 Spalten
@@ -148,6 +151,8 @@ oder verwerfen.
 - 28.12.2026 [VI]: Beim nächsten Core-Eingriff die Lokalisierungsinfrastruktur des Core gleich mit
   anlegen (String Catalog im Framework, `bundle: #bundle`), statt den C-Eintrag „Core-Texte
   lokalisierbar“ weiter zu verschieben; die übrigen Core-C-Einträge dabei mitnehmen.
+- 28.12.2026 [CA]: GUI mit der Pseudosprache „Double-Length“ prüfen (Schema › Run › App Language),
+  ob Texte in festen Rahmen (Seitenleiste, Felder 160 in `RunSettingsFields`) abgeschnitten werden.
 - 28.12.2026 [VI]: Nach der Core-Sichtung die Tests sichten (Unit- und Performancetests): Umfang
   angemessen?, Doppelungen, wirkungslose Prüfungen, Laufzeit der Suite; Stand 301 Testfunktionen
   (640 Fälle), 30 Laufzeitwächter, Testcode 6.900 zu 15.000 Zeilen Quellcode.
