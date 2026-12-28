@@ -151,6 +151,7 @@ extension FocusedValues {
 
 /// Menüleiste: Ablagebefehle im Menü „Ablage“ des Systems, Laufsteuerung im Menü „Lauf“.
 /// Das Menü „Hilfe“ enthält nur die Befehlssuche des Systems; einen Hilfe-Katalog gibt es nicht.
+/// Das App-Menü richtet die Befehlszeile ein oder entfernt sie (`CommandLinePanels`).
 ///
 /// Die Befehle wirken auf das aktive Fenster, weil Modus und Auswahl je Fenster gelten.
 struct AppCommands: Commands {
@@ -159,6 +160,10 @@ struct AppCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
             Button("Über EulerZiegelApp") { AboutPanel.show() }
+        }
+        CommandGroup(after: .appSettings) {
+            Button("Befehlszeile einrichten…") { CommandLinePanels.install() }
+            Button("Befehlszeile entfernen…") { CommandLinePanels.uninstall() }
         }
         CommandGroup(replacing: .help) {}
         CommandGroup(after: .newItem) {

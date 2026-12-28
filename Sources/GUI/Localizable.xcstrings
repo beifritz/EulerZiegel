@@ -7,6 +7,36 @@
     " – Klick wechselt zu " : {
 
     },
+    "Befehlszeile einrichten?" : {
+
+    },
+    "Befehlszeile einrichten…" : {
+
+    },
+    "Befehlszeile entfernen?" : {
+
+    },
+    "Befehlszeile entfernen…" : {
+
+    },
+    "CLI nicht gestartet" : {
+
+    },
+    "Einrichten" : {
+
+    },
+    "Entfernt Link, Manpage und Vervollständigung, soweit sie von „Befehlszeile einrichten“ stammen." : {
+
+    },
+    "Erledigt" : {
+
+    },
+    "Legt den Link ~/.local/bin/eulerziegel auf die CLI dieser App an, dazu die Manpage und die zsh-Vervollständigung. ~/.zshrc bleibt unverändert." : {
+
+    },
+    "Nicht ausgeführt" : {
+
+    },
     "–" : {
 
     },

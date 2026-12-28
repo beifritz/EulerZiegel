@@ -54,7 +54,8 @@ struct CommandLineSetup {
                 lines.append("  in ~/.zshrc vor compinit: fpath=(~/.zsh/completions $fpath)")
             }
         }
-        if !pathContains(linkURL.deletingLastPathComponent()) {
+        // Eine GUI-App erbt nicht den PATH der Shell, daher zählt auch die Erwähnung in der Konfiguration.
+        if !pathContains(linkURL.deletingLastPathComponent()) && !zshrcMentions(".local/bin") {
             lines.append("  in ~/.zshrc: export PATH=\"$HOME/.local/bin:$PATH\"")
         }
         return lines
@@ -160,8 +161,11 @@ struct CommandLineSetup {
         (environment["PATH"] ?? "").split(separator: ":").contains { URL(filePath: String($0)).standardizedFileURL.path == directory.standardizedFileURL.path }
     }
 
+    /// Ob `~/.zshrc` oder `~/.zprofile` den Text enthält.
     private func zshrcMentions(_ text: String) -> Bool {
-        (try? String(contentsOf: home.appending(path: ".zshrc"), encoding: .utf8))?.contains(text) ?? false
+        [".zshrc", ".zprofile"].contains { name in
+            (try? String(contentsOf: home.appending(path: name), encoding: .utf8))?.contains(text) ?? false
+        }
     }
 
     /// Pfad mit `~` für das Zuhause.

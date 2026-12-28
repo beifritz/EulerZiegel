@@ -145,7 +145,8 @@ Release oder die CLI in `EulerZiegelApp.app/Contents/MacOS/`), die Manpage
 `~/.zsh/completions/_eulerziegel`. Liegt schon eine eigene `_eulerziegel` in einem
 Oh-My-Zsh-Plugin, wird diese aktualisiert. Erneut aufrufen aktualisiert nach einem Update;
 `--uninstall` entfernt Link, Manpage und Vervollständigung. Überschrieben oder entfernt wird
-nur, was `--install` angelegt hat. `~/.zshrc` bleibt unberührt; fehlt dort `PATH` oder
+nur, was `--install` angelegt hat. In der App tun dasselbe „Befehlszeile einrichten…“ und
+„Befehlszeile entfernen…“ im Menü „EulerZiegelApp“ mit der CLI im App-Paket. `~/.zshrc` bleibt unberührt; fehlt dort `PATH` oder
 `fpath`, nennt die Ausgabe die Zeile zum Einfügen. Danach `rm -f ~/.zcompdump*; exec zsh`.
 
 `--manpage` und `--completion zsh` geben Manpage und Vervollständigung aus, etwa für

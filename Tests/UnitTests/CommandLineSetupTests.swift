@@ -77,8 +77,11 @@ struct CommandLineSetupTests {
         let plugin = home.appending(path: ".oh-my-zsh/custom/plugins/eulerziegel/_eulerziegel")
         try fileManager.createDirectory(at: plugin.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "#compdef eulerziegel\n\(ZshCompletion.marker)\nalt\n".write(to: plugin, atomically: true, encoding: .utf8)
+        // Aus der GUI fehlt ~/.local/bin im PATH; die Erwähnung in ~/.zprofile genügt.
+        try "export PATH=$HOME/.local/bin:$PATH\n".write(to: home.appending(path: ".zprofile"), atomically: true, encoding: .utf8)
         let setup = setup(try binary("Release"))
         let lines = try setup.install()
+        #expect(!lines.contains { $0.contains("export PATH=") })
         #expect(lines.contains("Vervollständigung: aktualisiert (~/.oh-my-zsh/custom/plugins/eulerziegel/_eulerziegel)"))
         #expect(!fileManager.fileExists(atPath: setup.completionURL.path))
         #expect(try String(contentsOf: plugin, encoding: .utf8) == ZshCompletion.script)
