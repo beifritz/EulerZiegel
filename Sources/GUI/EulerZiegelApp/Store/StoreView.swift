@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 /// Gemeinsamer Ladezustand der Ansichten einer Ergebnisablage.
 ///
 /// Solange die Ansicht sichtbar und die App aktiv ist, liest sie den Bestand alle
-/// `refreshInterval` still neu, damit etwa Läufe der CLI erscheinen; „Neu laden“ tut das sofort.
+/// `refreshInterval` still neu, damit etwa Läufe der CLI erscheinen.
 struct StoreView<Content: View>: View {
     static var refreshInterval: Duration { .seconds(5) }
 
@@ -15,16 +15,8 @@ struct StoreView<Content: View>: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            HStack {
-                Text(title).font(.title)
-                Spacer()
-                Button("Neu laden", systemImage: "arrow.clockwise") {
-                    Task { await viewModel.refresh() }
-                }
-                .labelStyle(.iconOnly)
-                .help("Bestand neu lesen (geschieht auch automatisch alle paar Sekunden)")
-                .disabled(viewModel.store == nil || viewModel.isLoading || viewModel.isSaving)
-            }
+            Text(title).font(.title)
+                .frame(maxWidth: .infinity, alignment: .leading)
             if viewModel.isLoading {
                 ProgressView("Datenbank wird gelesen …")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
