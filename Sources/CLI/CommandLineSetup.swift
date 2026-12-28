@@ -53,6 +53,10 @@ struct CommandLineSetup {
             if !zshrcMentions(".zsh/completions") {
                 lines.append("  in ~/.zshrc vor compinit: fpath=(~/.zsh/completions $fpath)")
             }
+            // Das zsh von macOS lädt Vervollständigungen erst mit compinit; Oh My Zsh ruft es selbst auf.
+            if !zshrcMentions("compinit") && !zshrcMentions("oh-my-zsh.sh") {
+                lines.append("  in ~/.zshrc danach: autoload -Uz compinit && compinit")
+            }
         }
         // Eine GUI-App erbt nicht den PATH der Shell, daher zählt auch die Erwähnung in der Konfiguration.
         if !pathContains(linkURL.deletingLastPathComponent()) && !zshrcMentions(".local/bin") {

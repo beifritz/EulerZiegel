@@ -35,9 +35,13 @@ struct CommandLineSetupTests {
         #expect(first.contains("Manpage: eingerichtet (~/.local/share/man/man1/eulerziegel.1)"))
         #expect(first.contains("Vervollständigung: eingerichtet (~/.zsh/completions/_eulerziegel)"))
         #expect(first.contains { $0.contains("fpath=(~/.zsh/completions $fpath)") })
+        #expect(first.contains { $0.contains("autoload -Uz compinit && compinit") })
         #expect(first.contains { $0.contains("export PATH=") })
 
+        // Mit Oh My Zsh entfällt der Hinweis auf compinit.
+        try "source $ZSH/oh-my-zsh.sh\n".write(to: home.appending(path: ".zshrc"), atomically: true, encoding: .utf8)
         let again = try setup(release, path: home.appending(path: ".local/bin").path).install()
+        #expect(!again.contains { $0.contains("compinit && compinit") })
         #expect(again[0] == "Link: aktuell → ~/Products/Release/eulerziegel")
         #expect(again.contains("Manpage: aktuell (~/.local/share/man/man1/eulerziegel.1)"))
         #expect(!again.contains { $0.contains("export PATH=") })

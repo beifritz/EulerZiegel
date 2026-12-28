@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Vervollständigung braucht nur zsh, nicht Oh My Zsh: `--install` nennt ohne `compinit` in `~/.zshrc` (und ohne Oh My Zsh) zusätzlich `autoload -Uz compinit && compinit`, weil das zsh von macOS Vervollständigungen sonst nicht lädt.
 - [VI] Experimentskripte nach der CLI-Umstellung geprüft: Alle genutzten Optionen gibt es weiter. `Laufabstimmung.py`, `EuclidFortschritt.py` und `UnterkanteBruteForce/unterkante-vergleich.py` lasen `Euler-Bricks:` und `Brick(a: …)` und lesen jetzt `Ziegel:` und die Ziegelliste „a × b × c“ mit `-v` (Rechner, Tripel). Alte Referenzdateien von `EuclidFortschritt.py` außerhalb des Repos passen nicht mehr zum neuen Ziegelformat. Swift-Dateien unter `docs/Experimente/` nutzen den Core direkt und sind nicht betroffen.
 - [VI] `--version` und `--help` nennen die Build-Konfiguration (Debug oder Release) wie das Info-Fenster der App.
 - [VI] F28 in der GUI: Menü „EulerZiegelApp“ mit „Befehlszeile einrichten…“ und „Befehlszeile entfernen…“; beide fragen nach, rufen die CLI im App-Paket mit `--install` bzw. `--uninstall` auf und zeigen deren Meldungen (`CommandLinePanels`). Der Hinweis auf `PATH` entfällt auch, wenn `~/.zshrc` oder `~/.zprofile` `.local/bin` schon nennen, weil eine App den `PATH` der Shell nicht erbt. Unit-Tests 649/649, GUI in Debug und Release ohne Warnung.
