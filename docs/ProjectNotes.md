@@ -29,7 +29,7 @@ Zweck (CLI, Tests, Experimente, Referenz). [VI]
 **Vorgehen**
 
 1. Befundliste `docs/Entwuerfe/Profile.md` je Profil: Zweck, Nutzer (Tests, Skripte, Doku,
-   Experimente), Befund (behalten, raus, zusammenlegen), Entscheidung.
+   Experimente), Befund (behalten, raus, zusammenlegen), Entscheidung. Erledigt.
 2. [VI] entscheidet je Zeile.
 3. Umsetzen; Verweise in Tests, Skripten und Doku mitziehen.
 4. `docs/Profilformat.md`, CHANGELOG und Versionssprung nachziehen.
@@ -152,6 +152,7 @@ nicht ausgearbeitet und ändern keinen laufenden Meilenstein. Beim Abschluss
 eines Meilensteins entscheidet [VI] je Idee: Meilenstein, Backlog, Entwurf
 oder verwerfen.
 
+- 28.12.2026 [VI] Storage: Ort der zentralen Datenbank unter `~/Library/Application Support/EulerZiegel/` nochmals besprechen.
 
 ## Zurückgestellt
 
