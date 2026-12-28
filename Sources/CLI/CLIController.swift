@@ -374,7 +374,7 @@ private final class PauseSignals: Sendable {
             case .afterSave:
                 writeError("Ctrl-Z: hält an, sobald gesichert ist – erneut Ctrl-Z hält sofort an\n")
             case .now:
-                writeError("Angehalten – fortsetzen mit fg\n")
+                writeError("Angehalten – weiter mit fg, im Hintergrund mit bg\n")
                 kill(getpid(), SIGSTOP)
             }
         }
@@ -407,7 +407,7 @@ private final class PauseSignals: Sendable {
                     return true
                 }
                 if suspend {
-                    writeError("Gesichert und angehalten – fortsetzen mit fg\n")
+                    writeError("Gesichert und angehalten – weiter mit fg, im Hintergrund mit bg\n")
                     kill(getpid(), SIGSTOP)
                 }
             }
