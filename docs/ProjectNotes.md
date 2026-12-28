@@ -35,6 +35,7 @@ Entscheidungen für iPad und iPhone vor. GitHub leicht vorbereiten: README abspe
    Größen anpassen. „Rein“ nur für entschiedene Lücken.
 4. README: Vorschlag für eine schlanke Fassung (heute 556 Zeilen) mit eigener Bedienungsdoku
    oder Tutorial; erst besprechen, dann umsetzen (betrifft den Doku-Kanon in AGENTS.md).
+   Die CLI-Bedienung im Einzelnen wandert in die Manpage (F28); die README verweist auf `man eulerziegel`. [VI]
 5. AGENTS.md durchsehen und kürzen: Lehrbuchregeln und Doppelungen streichen, Entscheidungen
    [VI], Projektwissen und seltene Abläufe behalten; neue Regeln nur gegen alte. [VI]
 6. Prinzipien als ausführliche Tabellen für [VI] in eigener Datei `docs/Prinzipien.md`
