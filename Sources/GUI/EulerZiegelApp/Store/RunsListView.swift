@@ -84,6 +84,19 @@ struct RunsListView: View {
                 Text(run.startedAt, format: .dateTime.day().month().year().hour().minute().second())
             }
             .width(min: 155, ideal: 175)
+            // Status und Art gleich nach dem Start, damit sie auch bei schmalem Fenster sichtbar bleiben.
+            TableColumn("Status") { run in
+                statusLabel(run.status)
+            }
+            .width(min: 55, ideal: 65)
+            TableColumn("Art") { run in
+                if run.checkedSeries == nil {
+                    Text("Suche")
+                } else {
+                    Text("Prüfung")
+                }
+            }
+            .width(min: 70, ideal: 80)
             TableColumn("Profilname", value: \.profileName)
                 .width(min: 100, ideal: 140)
             TableColumn("Reihe") { run in
@@ -104,18 +117,6 @@ struct RunsListView: View {
                 }
             }
             .width(min: 62, ideal: 75)
-            TableColumn("Status") { run in
-                statusLabel(run.status)
-            }
-            .width(min: 55, ideal: 65)
-            TableColumn("Art") { run in
-                if run.checkedSeries == nil {
-                    Text("Suche")
-                } else {
-                    Text("Prüfung")
-                }
-            }
-            .width(min: 70, ideal: 80)
         }
     }
 

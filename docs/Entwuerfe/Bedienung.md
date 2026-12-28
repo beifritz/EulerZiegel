@@ -70,6 +70,7 @@ iPhone.
 | G1 | Mindestfenster 960 × 620 | Seitenleiste 160–300, Detailkarte mindestens 540, Laufeinstellungen 240; `ViewThatFits` stapelt sie | Sichtprüfung [VI] im Mindestfenster und groß; bei Abschneiden die Mindestbreiten senken. | Start nur mit offenem Profil. Reichen die Mindesthöhen der offenen Bereiche nicht, klappt das Öffnen eines Bereichs die übrigen zu (Regel in `ScanPaneLayout.toggle`, gilt für Kopfzeile und Seitenleiste; keine feste Fenstergröße). Seitenleiste mindestens etwa 190 breit, damit „Bestand und Prüfung“ und „Abweichungen“ nicht abgeschnitten werden. Datenbank (F1): Start mit offenem ersten Bereich. |
 | G2 | Reihen-Tabelle | 13 Spalten, bei 960 Breite horizontales Rollen | Mit F15 entschärft. | Mit F15 erledigt. |
 | G3 | Laufanzeige | Bis zu neun Zahlen gleichzeitig | Mit F19 entschärft. | Mit F19 erledigt. |
+| G4 | Läufe-Tabelle | Status und Art stehen ganz rechts und fallen bei schmalem Fenster heraus. | Nachtrag [VI]. | Status und Art auf Platz 2 und 3, gleich nach dem Start. Umgesetzt. |
 
 ## Hinweise für iPad und iPhone
 
