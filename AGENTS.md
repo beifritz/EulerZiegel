@@ -56,19 +56,15 @@
 
 ## Entwurfsprinzipien
 
-Wenige, gut begründete Regeln; im Zweifel einfacher Code, der das Richtige tut.
+Einordnung und Begründung aller Prinzipien in [Prinzipien](docs/Prinzipien.md). Entscheidungen [VI]:
 
-- **Abstraktion nur mit konkretem Anlass.** Kein neues Protokoll, kein neuer Wrapper,
-  keine neue Schicht ohne nachgewiesenen Nutzen im vorliegenden Code. YAGNI.
-- **Struktur folgt Fachlichkeit.** Ordner, Dateinamen und Typnamen sollen das
-  fachliche Konzept erkennen lassen – nicht den Implementierungsweg.
-- **Aufräumen gehört zur Aufgabe.** Nach einer Erkenntnis oder einem Umbau den
-  betroffenen Bereich hinterlassen wie man ihn vorgefunden haben möchte.
-  Änderungen minimal-invasiv, Kommentare mitziehen; tote Kommentare, veraltete Namen
-  und leere Wrapper entfernen.
-- **Vorhandene Werkzeuge zuerst.** Auswertungen, Exporte und Anschauungen zuerst mit
-  vorhandener Software außerhalb der App erproben (TablePro, Python, Numbers, GeoGebra).
-  Erst wenn sie sich dort als brauchbar erweisen, entscheidet [VI] über eine Aufnahme in den Code.
+- **Abstraktion nur mit konkretem Anlass.** Kein neues Protokoll, kein neuer Wrapper, keine
+  neue Schicht ohne nachgewiesenen Nutzen; bündeln erst bei echtem Mehrfachgebrauch (ab drei Stellen).
+- **Struktur folgt Fachlichkeit.** Ordner, Dateien und Typnamen zeigen das fachliche Konzept.
+- **Aufräumen gehört zur Aufgabe.** Änderungen minimal-invasiv, Kommentare mitziehen; tote
+  Kommentare, veraltete Namen und leere Wrapper entfernen.
+- **Vorhandene Werkzeuge zuerst.** Auswertungen, Exporte und Anschauungen erst außerhalb der App
+  erproben (TablePro, Python, Numbers, GeoGebra); über eine Aufnahme in den Code entscheidet [VI].
 
 ## Anweisungen in Markdown
 
@@ -242,6 +238,7 @@ Wenige, gut begründete Regeln; im Zweifel einfacher Code, der das Richtige tut.
   - `docs/CoreSchnittstelle.md`: Suchwege, Vertrag und asynchrone Schnittstelle des Core
   - `docs/Fortschritt.md`: Fortschrittsmeldung, Abstimmung und Laufzeitanalyse
   - `docs/Glossar.md`: Begriffe und verbindliche Benennungen
+  - `docs/Prinzipien.md`: Prinzipien für Code und App-Design mit Einsatz, Grund und Einstufung
   - `docs/Projektkontext.md`: Gründe für Entwurfsentscheidungen und Kontext für neue Agenten
   - `docs/ProjectNotes.md`: offene Aufgaben und Prioritäten (oben Meilensteine, dann Backlog nach
     ABC mit Bereich je Eintrag, Ideen-Eingang, Zurückgestellt, unten Zielbild; keine Rückblicke)
