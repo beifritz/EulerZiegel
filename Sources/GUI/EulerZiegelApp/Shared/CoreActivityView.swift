@@ -3,20 +3,16 @@ import EulerZiegelCore
 
 /// Gemeinsamer Arbeitsstand für Scan und Prüfung.
 ///
-/// Oben stehen Zustand, Fortschritt, Restzeit, Funde, Sicherungsstand und Pakete;
-/// Kanten/s steht als Drehzahlmesser in der Ziegelzeile; Balken je Worker erscheinen automatisch
-/// erst, wenn ein Paket 1 s überschreitet (Balkenschalter „auto“, „an“, „aus“). Phasen, Fachzähler und Laufzeitanalyse liegen unter „Details“, die Startwerte des
-/// Laufs unter „Laufeinstellungen“. Die Zählerliste der Filterstatistik zeigt der
+/// Oben stehen Zustand, Fortschritt, Restzeit, Ziegel, Sicherungsstand und Pakete. Kanten/s,
+/// offene Kanten, Phasen, Fachzähler, Balken je Worker (Schalter an/aus) und Laufzeitanalyse
+/// liegen unter „Details“, die Startwerte des Laufs unter „Laufeinstellungen“. Die Zählerliste der Filterstatistik zeigt der
 /// Bereich „Filterstatistik“ (`FilterStatisticsPane`).
 struct CoreActivityView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("activityDetailsExpanded") private var detailsExpanded = false
     @AppStorage("activitySettingsExpanded") private var settingsExpanded = false
-    /// Sichtbarkeit der Balken je Worker: automatisch, immer an oder immer aus; bleibt über Läufe erhalten.
-    @AppStorage("activityBarsMode") private var barsMode = BarsMode.automatic
-    /// Die Automatik hat im laufenden Lauf langsame Pakete erkannt; danach bleiben die Balken an,
-    /// und die Paketzeiten werden dafür nicht mehr ausgewertet.
-    @State private var slowLatched = false
+    /// Balken je Worker unter „Details“; bleibt über Läufe erhalten.
+    @AppStorage("activityBarsShown") private var barsShown = false
     let snapshot: EulerCore.Progress.Snapshot?
     /// Einstellungen beim Start; nil vor dem ersten Lauf.
     let settings: RunSettings?
@@ -35,9 +31,6 @@ struct CoreActivityView: View {
     var saving: SaveStatus? = nil
 
     private var paused: Bool { state == .paused }
-
-    /// Unterhalb dieser mittleren Paketzeit sind Balken je Worker nicht lesbar; dann genügt der Drehzahlmesser.
-    static let fastPackageSeconds = 1.0
 
     var body: some View {
         let analysis = snapshot.flatMap { RunAnalysis($0) }
@@ -71,14 +64,8 @@ struct CoreActivityView: View {
                     } else {
                         Text("noch nicht gesichert")
                     }
-                    // Immer sichtbar, die Zahl am Ende: Ausblenden bei 0 oder ein wanderndes
-                    // Wort ließen die Zeile flackern. Der Wert folgt `DisplayCadence.activity`.
-                    Text(verbatim: "·").foregroundStyle(.secondary)
-                    Text("offene Kanten \(saving.openEdges)")
-                        .monospacedDigit()
                 }
                 Spacer()
-                if let analysis { tachometer(analysis) }
             }
             .help(saving == nil ? "" : "Berechnete Ergebnisse werden spätestens nach 10 s, bei Pause und am Ende in der Datenbank gesichert.")
             HStack {
@@ -92,13 +79,6 @@ struct CoreActivityView: View {
                     Spacer()
                     Text("–")
                 }
-                barsToggle(analysis)
-                    .opacity(barsPossible ? 1 : 0)
-                    .disabled(!barsPossible)
-            }
-            if barsPossible, let snapshot, showsBars(analysis) {
-                Divider()
-                PackageProgress(snapshot: snapshot)
             }
             // Nebeneinander, wenn die Breite reicht: Das spart Höhe, sodass aufgeklappte Details
             // seltener eine Scrollleiste ein- und ausblenden.
@@ -109,10 +89,6 @@ struct CoreActivityView: View {
         }
         .monospacedDigit()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onChange(of: isRunning) { if isRunning { slowLatched = false } }
-        .onChange(of: slowLatched || packagesFast(analysis) == false) { _, slow in
-            if slow { slowLatched = true }
-        }
     }
 
     /// Aufklappbare Karten „Details“ und „Laufeinstellungen“ im Stil der Profilkarten.
@@ -136,101 +112,29 @@ struct CoreActivityView: View {
         .frame(minWidth: 540, idealWidth: 540, maxWidth: .infinity, alignment: .leading)
     }
 
-    /// Balken je Worker sind nur während der Suche mit mehreren Paketen sinnvoll; vorher bleibt
-    /// der Schalter verborgen.
+    /// Balken je Worker sind nur während der Suche mit mehreren Paketen sinnvoll.
     private var barsPossible: Bool {
         isRunning && snapshot.map { $0.totalRanges > 1 && !$0.isPreparing } == true
     }
 
-    /// Automatische Sichtbarkeit: aus, bis langsame Pakete erkannt sind; dann an bis Laufende.
-    /// Kurze Scans zeigen so keine kurz aufblitzenden Balken.
-    private func automaticBars(_ analysis: RunAnalysis?) -> Bool {
-        slowLatched || packagesFast(analysis) == false
-    }
-
-    /// Schnelle Pakete (Hase), solange die Automatik nicht auf langsam eingerastet ist.
-    private func fastPackages(_ analysis: RunAnalysis?) -> Bool {
-        !slowLatched && packagesFast(analysis) == true
-    }
-
-    /// Urteil über die Paketzeit. Langsam, sobald ein aktives Paket die Schwelle überschreitet
-    /// oder nach der ersten vollen Welle (so viele Pakete wie Worker) die mittlere Paketzeit
-    /// darüber liegt. Schnell erst nach der ersten vollen Welle. Ein kurzes Randpaket am Anfang
-    /// macht die Pakete so nicht schnell.
-    /// - Returns: nil, solange noch kein Urteil möglich ist.
-    private func packagesFast(_ analysis: RunAnalysis?) -> Bool? {
-        guard let snapshot else { return nil }
-        let limit = Duration.seconds(Self.fastPackageSeconds)
-        if snapshot.activeDurations.values.contains(where: { $0 >= limit }) { return false }
-        guard let analysis, analysis.count >= snapshot.parallelism else { return nil }
-        return analysis.meanSeconds < Self.fastPackageSeconds
-    }
-
-    private func showsBars(_ analysis: RunAnalysis?) -> Bool {
-        switch barsMode {
-        case .automatic: automaticBars(analysis)
-        case .on: true
-        case .off: false
-        }
-    }
-
-    /// Schaltet reihum automatisch → an → aus, z. B. um bei Paketen um 1 s das Umschalten
-    /// der Automatik zu vermeiden oder bei schnellen Paketen das Gezappel zu sehen.
-    private func barsToggle(_ analysis: RunAnalysis?) -> some View {
-        let shown = showsBars(analysis)
-        return Button {
-            barsMode = barsMode.next
-        } label: {
-            HStack(spacing: 2) {
-                Image(systemName: shown ? "chart.bar.fill" : "chart.bar")
-                Text(barsMode.title).font(.caption)
+    /// Kanten je Sekunde, unabhängig von der Workerzahl, und offene Kanten bis zur nächsten Sicherung.
+    private func throughput(_ analysis: RunAnalysis?) -> some View {
+        HStack(spacing: 6) {
+            Text("Kanten/s").foregroundStyle(.secondary)
+            // Feste Breite: Die Zeile springt nicht bei wechselnder Stellenzahl.
+            Text(analysis?.rateText ?? "–")
+                .reserving(Text(888_888_888, format: .number), alignment: .trailing)
+                .help("Abgeschlossene Kanten je Sekunde seit Beginn der Suche")
+            if let saving {
+                // Immer sichtbar, die Zahl am Ende: Ausblenden bei 0 ließe die Zeile flackern.
+                // Der Wert folgt `DisplayCadence.activity`.
+                Text(verbatim: "·").foregroundStyle(.secondary)
+                Text("offene Kanten").foregroundStyle(.secondary)
+                Text(saving.openEdges, format: .number)
+                    .help("Berechnete, noch nicht gesicherte Kanten")
             }
-            // Feste Wahl hervorgehoben, damit die abgeschaltete Automatik auffällt.
-            .foregroundStyle(barsMode == .automatic ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.accentColor))
+            Spacer()
         }
-        .buttonStyle(.borderless)
-        .help(Text("Balken je Worker: ") + Text(barsMode.title) + Text(" – Klick wechselt zu ") + Text(barsMode.next.title))
-        .accessibilityLabel(Text("Balken je Worker"))
-        .accessibilityValue(Text(barsMode.title))
-    }
-
-    /// Modi des Balkenschalters.
-    enum BarsMode: String {
-        case automatic, on, off
-
-        var next: BarsMode {
-            switch self {
-            case .automatic: .on
-            case .on: .off
-            case .off: .automatic
-            }
-        }
-
-        var title: LocalizedStringKey {
-            switch self {
-            case .automatic: "auto"
-            case .on: "an"
-            case .off: "aus"
-            }
-        }
-    }
-
-    /// Drehzahlmesser: Kanten je Sekunde, unabhängig von der Workerzahl; bei schnellen Paketen ein Hase.
-    private func tachometer(_ analysis: RunAnalysis) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: "gauge.with.needle").foregroundStyle(.secondary)
-            // Feste Breite für den Wert und ein stets reservierter Platz für den Hasen: Die Anzeige
-            // springt weder bei wechselnder Stellenzahl noch beim Erscheinen des Hasen seitlich.
-            Text("\(analysis.rateText) Kanten/s")
-                .reserving(Text("\(888_888_888.formatted()) Kanten/s"), alignment: .trailing)
-            let fast = fastPackages(analysis)
-            Image(systemName: "hare.fill")
-                .foregroundStyle(Color.accentColor)
-                .opacity(fast ? 1 : 0)
-                .accessibilityHidden(!fast)
-                .accessibilityLabel(Text("Schnelle Pakete"))
-        }
-        .help("Abgeschlossene Kanten je Sekunde seit Beginn der Suche. Unter \(Self.fastPackageSeconds.formatted()) s je Paket entfallen die Balken je Worker.")
     }
 
     /// Zustandstitel; der längste bestimmt die Breite der Zustandsanzeige.
@@ -256,9 +160,10 @@ struct CoreActivityView: View {
         .fixedSize()
     }
 
-    /// Phasen, Fachzähler und Laufzeitanalyse.
+    /// Kanten/s, offene Kanten, Phasen, Fachzähler, Balken je Worker und Laufzeitanalyse.
     private func details(_ analysis: RunAnalysis?) -> some View {
         VStack(alignment: .leading, spacing: 8) {
+            throughput(analysis)
             HStack {
                 Text("Phase").foregroundStyle(.secondary)
                 Text("Vorbereitung").help(path?.preparationPhase ?? "")
@@ -269,6 +174,11 @@ struct CoreActivityView: View {
                 Spacer()
             }
             counters
+            Toggle("Balken je Worker", isOn: $barsShown)
+                .help("Laufende Pakete je Worker als Balken; nur während der Suche mit mehreren Paketen")
+            if barsShown, barsPossible, let snapshot {
+                PackageProgress(snapshot: snapshot)
+            }
             if let analysis {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Laufzeitanalyse")
@@ -582,11 +492,11 @@ extension Text {
 }
 
 #if DEBUG
-/// Eigene Einstellungen aller Vorschauen dieser Datei: Balkenschalter „an“, Details und
+/// Eigene Einstellungen aller Vorschauen dieser Datei: Balken je Worker an, Details und
 /// Laufeinstellungen aufgeklappt – unabhängig von den Einstellungen der App.
 @MainActor private let previewDefaults: UserDefaults = {
     let defaults = UserDefaults(suiteName: "CoreActivityPreview") ?? .standard
-    defaults.set(CoreActivityView.BarsMode.on.rawValue, forKey: "activityBarsMode")
+    defaults.set(true, forKey: "activityBarsShown")
     defaults.set(true, forKey: "activityDetailsExpanded")
     defaults.set(true, forKey: "activitySettingsExpanded")
     return defaults

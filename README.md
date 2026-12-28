@@ -212,13 +212,11 @@ bildet der Core aus Auswahl und Paketgröße.
 
 **Scan und Ergebnisse.** „Scan“ startet die Suche. Abgeschlossene Pakete erscheinen
 laufend in der Ziegelliste. Das Cockpit zeigt oben Zustand (Läuft, Pausiert, …),
-Fortschritt mit Restzeit, Ziegel, mit Datenbank „gesichert hh:mm:ss · offene Kanten n“,
-Kanten/s als Drehzahlmesser, die Pakete als Kreisreihe und bei mehreren Paketen, sobald
-ein Paket 1 s überschreitet, jedes aktive Paket als Balken; schnellere Pakete zeigt ein Hase
-([Fortschritt](docs/Fortschritt.md)).
-Der Balkenschalter am Ende der Zeile „Pakete“ wechselt zwischen „auto“, „an“ und „aus“.
+Fortschritt mit Restzeit, Ziegel, mit Datenbank „gesichert hh:mm:ss“, und die Pakete als
+Kreisreihe ([Fortschritt](docs/Fortschritt.md)).
 Die Karten „Laufeinstellungen“ und „Details“ stehen nebeneinander, wenn die Breite reicht, und
-klappen über ihre Überschrift auf. „Details“ zeigt Phasen, Tripelzahl, Filterzähler und die Laufzeitanalyse.
+klappen über ihre Überschrift auf. „Details“ zeigt Kanten/s, offene Kanten, Phasen, Tripelzahl,
+Filterzähler, die Laufzeitanalyse und mit „Balken je Worker“ jedes aktive Paket als Balken.
 Bei eingeschalteter Filterstatistik erscheint der Bereich „Filterstatistik“ unter dem Core, im Scan
 wie in der Prüfung; ohne Filterstatistik bleibt er ausgeblendet. Er erneuert sich wie die
 Aktivitätsanzeige alle 0,5 s und zeigt jeden Zähler des

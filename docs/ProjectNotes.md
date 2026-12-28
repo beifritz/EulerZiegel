@@ -128,6 +128,9 @@ Bewusst ruhend, bis [VI] sie freigibt.
 - **Storage:** Regeln wie Überlappung, Funde im Bereich und Reihenname als Trigger, `CHECK`
   oder berechnete Spalte ins Schema legen; erst mit MariaDB (zurückgestellt). Die
   Ziegel-Validierung beim Öffnen dann nur auf Anforderung. Andockstelle: Schema in `SQLiteStore`.
+- **GUI:** Automatik der Balken je Worker (erst bei Paketen ab 1 s, Hase bei schnellen
+  Paketen), in M20 (F19) durch einen Schalter an/aus ersetzt. Andockstelle: `barsShown` und
+  `barsPossible` in `Shared/CoreActivityView.swift`; Paketzeiten liefert `RunAnalysis`.
 - **GUI:** Fortschritt auf Anforderung statt im festen Takt; nutzt
   dieselbe Generation wie der Liefertakt.
 - **GUI:** „Dimensionen“ ausbauen ([Entwurf](Entwuerfe/Dimensionen.md)): Maßstabswahl
