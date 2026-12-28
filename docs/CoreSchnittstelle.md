@@ -35,6 +35,11 @@ und Speicherung liegen außerhalb.
 | Prüfung | `EulerCore.Error`, `EulerCore.maximumEdge`, `version`, `gitRevision` |
 | Reihen | `EulerCore.Contract`; Reihenname, Abdeckung und Vergleich liegen in Storage |
 
+Sichtbare Texte des Core (Fehlermeldungen, Namen von Verfahren und Ausführungsart,
+Zusammenfassungen, Phasen, Optionsachsen, Filterzähler) stehen im String Catalog des
+Frameworks (`Sources/Core/Localizable.xcstrings`) und werden über `bundle: #bundle`
+geladen; Kanten erscheinen in Meldungen ohne Tausenderpunkte.
+
 Außerhalb berechnet: Vielfache, Volumen,
 Diagonal-Näherungen, Anteile und formatierte Ausgabe der Filterstatistik, Formatierung, Profile,
 Laufdaten und Ablage.
@@ -50,8 +55,7 @@ Suchbereich und die Konvertierung von `maximumEdge` setzen ein mindestens 64 Bit
 breites `Int` voraus. Bei einem Wechsel des Grundtyps müssen insbesondere
 Paketgrößen, Indizes, Umrechnungen und Überlaufgrenzen erneut geprüft werden.
 `EulerCore.maximumEdge` trägt die Kantengrenze und beschreibt den gemeinsamen
-Zahlenvertrag. Die Konfiguration
-validiert Eingaben einmal. Interne Aufrufer gewährleisten ihre Voraussetzungen;
+Zahlenvertrag. Die Konfiguration validiert Eingaben einmal. Interne Aufrufer gewährleisten ihre Voraussetzungen;
 `assert` prüft ausgewählte Voraussetzungen nur in Debug-Builds.
 
 ## Asynchrone Schnittstelle
