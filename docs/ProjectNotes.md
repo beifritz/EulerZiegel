@@ -30,7 +30,7 @@ wirkungslose Prüfungen; die volle Suite läuft stabil. Stand: 301 Testfunktione
 **Vorgehen**
 
 1. Befundliste `docs/Entwuerfe/Tests.md` je Testdatei: geprüfte Aussage, Doppelungen,
-   wirkungslose Prüfungen, Laufzeit; nach AGENTS.md „Testpflege“.
+   wirkungslose Prüfungen, Laufzeit; nach AGENTS.md „Testpflege“. Erledigt.
 2. [VI] entscheidet je Zeile.
 3. Umsetzen; dabei `ScanLifecycleTests/restartBruteForce` (zeitweise rot in der vollen Suite)
    klären.
