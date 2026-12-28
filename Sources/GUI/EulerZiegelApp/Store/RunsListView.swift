@@ -29,8 +29,9 @@ struct RunsListView: View {
                 ContentUnavailableView("Keine Läufe vorhanden", systemImage: "clock")
             } else {
                 runsTable
+                    .frame(minHeight: StorePane.tableMinimum)
                 if let selection, let run = viewModel.runs.first(where: { $0.id == selection }) {
-                    details(for: run)
+                    TableDetails { details(for: run) }
                         .task(id: run.id) {
                             rangeTimes = nil
                             rangeTimes = try? await viewModel.rangeTimes(run: run.id)

@@ -25,10 +25,14 @@ enum StorePane: StackPane {
         }
     }
 
-    /// Tabellen brauchen Platz für Kopf und einige Zeilen.
+    /// Mindesthöhe einer Tabelle über ihren Details (`TableDetails`): Kopf und einige Zeilen.
+    static let tableMinimum: CGFloat = 120
+
+    /// Tabellen brauchen Platz für Kopf und einige Zeilen, Reihen und Läufe dazu für ihre Knöpfe.
     var minimum: CGFloat {
         switch self {
-        case .series, .runs, .bricks: 160
+        case .series, .runs: 180
+        case .bricks: 160
         case .stats: 120
         }
     }
@@ -46,6 +50,23 @@ typealias StorePaneLayout = PaneLayout<StorePane>
 extension PaneLayout<StorePane> {
     /// Zu Beginn ist nur „Reihen“ offen.
     init() { self.init(open: [.series]) }
+}
+
+/// Details unter einer Tabelle eines Datenbankbereichs: höchstens so hoch wie ihr Inhalt,
+/// bei wenig Platz rollbar, damit die Tabelle darüber ihre Mindesthöhe behält.
+struct TableDetails<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+    @State private var height: CGFloat = 0
+
+    var body: some View {
+        ScrollView {
+            content()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxHeight: height)
+    }
 }
 
 /// Rahmen der Datenbankansicht mit Titel und gemeinsamem Ladezustand ihrer Bereiche.

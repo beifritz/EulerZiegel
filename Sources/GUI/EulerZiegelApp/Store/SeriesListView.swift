@@ -54,18 +54,21 @@ struct SeriesListView: View {
                         continueButton(ids.count == 1 ? ids.first : nil)
                         checkButton(ids.count == 1 ? ids.first : nil)
                     }
+                    .frame(minHeight: StorePane.tableMinimum)
                     if let series = viewModel.series.first(where: { $0.id == selection }) {
-                        CoverageMapView(viewModel: viewModel, series: series)
-                        if series.damagedRanges > 0 {
-                            Label("Prüfsumme falsch in \(series.damagedRanges) Bereichen: Funde fehlen oder wurden außerhalb der Anwendung geändert",
-                                  systemImage: "exclamationmark.triangle")
-                                .foregroundStyle(.red)
+                        TableDetails {
+                            VStack(alignment: .leading) {
+                                CoverageMapView(viewModel: viewModel, series: series)
+                                if series.damagedRanges > 0 {
+                                    Label("Prüfsumme falsch in \(series.damagedRanges) Bereichen: Funde fehlen oder wurden außerhalb der Anwendung geändert",
+                                          systemImage: "exclamationmark.triangle")
+                                        .foregroundStyle(.red)
+                                }
+                                SeriesGapsView(viewModel: viewModel, series: series)
+                            }
                         }
                     }
-                    HStack(alignment: .top) {
-                        if let series = viewModel.series.first(where: { $0.id == selection }) {
-                            SeriesGapsView(viewModel: viewModel, series: series)
-                        }
+                    HStack {
                         Spacer()
                         continueButton(selection)
                         checkButton(selection)
