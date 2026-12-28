@@ -65,9 +65,9 @@ iPhone.
 | O7 | CLI `--series` | Eine Zeile je Reihe mit rund 270 Zeichen | Spalten wie F15 (Reihe, bis, abgedeckt, Lücken, Ziegel, Prüfstand), passend für 80 Spalten. | Tabelle mit Kopfzeile, Name hinten, Spalten „geprüft“ und „abw.“; mit `-v` die fünf Prüfspalten und der Anteil. |
 | O8 | CLI `--stats`, `--gaps`, Prüfung | Schlank und lesbar | Behalten. | Behalten. |
 | O9 | CLI `--capabilities` | Markdown-Tabelle bis 140 Spalten mit englischen Spaltennamen (`tripletCount`, `sidePairCapacity`) | Deutsche Spalten nach Glossar, kürzer. Texte kommen teils aus dem Core: dann C-Eintrag mit Bereich `Core`. | Regel [CA]: Standardausgabe ist für Menschen. Ausgerichtete Spalten mit `shortLabel`, Brute-Force-Achsen nur mit Namen, Standardwerte nur mit `-v`, Optionsspalte auf 80 Spalten gekürzt. Für die ganze CLI eine gemeinsame Tabellenausgabe im Bereich `CLI`: jede Liste beschreibt ihre Spalten einmal; `--tsv` für Skripte, Agent und Import (Kopfzeile, Tabulator, Zahlen ohne Tausenderpunkt mit Dezimalpunkt, Dauer in Sekunden; Endblock als eine Zeile je Lauf). `-q` regelt die Menge, `--tsv` die Form. `messen.sh` und `ab-messung.py` auf `--tsv` umstellen. Neuer Typ und neue Option freigegeben. |
-| G1 | Mindestfenster 960 × 620 | Seitenleiste 160–300, Detailkarte mindestens 540, Laufeinstellungen 240; `ViewThatFits` stapelt sie | Sichtprüfung [VI] im Mindestfenster und groß; bei Abschneiden die Mindestbreiten senken. | |
-| G2 | Reihen-Tabelle | 13 Spalten, bei 960 Breite horizontales Rollen | Mit F15 entschärft. | |
-| G3 | Laufanzeige | Bis zu neun Zahlen gleichzeitig | Mit F19 entschärft. | |
+| G1 | Mindestfenster 960 × 620 | Seitenleiste 160–300, Detailkarte mindestens 540, Laufeinstellungen 240; `ViewThatFits` stapelt sie | Sichtprüfung [VI] im Mindestfenster und groß; bei Abschneiden die Mindestbreiten senken. | Start nur mit offenem Profil. Reichen die Mindesthöhen der offenen Bereiche nicht, klappt das Öffnen eines Bereichs die übrigen zu (Regel in `ScanPaneLayout.toggle`, gilt für Kopfzeile und Seitenleiste; keine feste Fenstergröße). Seitenleiste mindestens etwa 190 breit, damit „Bestand und …“/„Abweichungen“ nicht abgeschnitten werden. |
+| G2 | Reihen-Tabelle | 13 Spalten, bei 960 Breite horizontales Rollen | Mit F15 entschärft. | Mit F15 erledigt. |
+| G3 | Laufanzeige | Bis zu neun Zahlen gleichzeitig | Mit F19 entschärft. | Mit F19 erledigt. |
 
 ## Hinweise für iPad und iPhone
 
