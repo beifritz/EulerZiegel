@@ -38,7 +38,7 @@ folgen erst nach M25. [VI]
 3. Umsetzen in kleinen Commits; Verschiebungen nur mit Freigabe [VI]. Erledigt.
 4. Datenbankort der GUI wie bei der CLI [VI]: beim Start die zuletzt geöffnete Datenbank öffnen,
    „Neu…“ schlägt den Ordner der zentralen Datenbank vor, `EULERZIEGEL_STORE` gilt auch in der
-   GUI (Debug-App und `ezd` teilen `Daten/dev.sqlite`).
+   GUI (Debug-App und `ezd` teilen `Daten/dev.sqlite`). Erledigt.
 5. Ergebnisablage, Diagramme unter `storage/` und `anwendung/`, Glossar, CHANGELOG und
    Versionssprung nachziehen.
 

@@ -105,8 +105,8 @@ in den [Projektnotizen](docs/ProjectNotes.md), Änderungen im [Changelog](CHANGE
 - **Coverage:** Das Scheme `EulerZiegelCLI` aktiviert Code Coverage; der Test
   `CLI-Debug-Coverage` lädt `Profiles/CLI-Debug/Coverage.json` über die
   CLI-Argumentverarbeitung. Für Laufzeitvergleiche Coverage nicht verwenden.
-- **Dev-Datenbank:** Die CLI-Schemes setzen `EULERZIEGEL_STORE` auf `Daten/dev.sqlite`
-  (nicht in git).
+- **Dev-Datenbank:** Die CLI- und App-Schemes setzen `EULERZIEGEL_STORE` auf `Daten/dev.sqlite`
+  (nicht in git); CLI und App teilen sie.
 - **Git-Stand:** den Git-Stand (`EulerCore.gitRevision`, z. B. `v0.2.2-119-gbd00f6dabe52-dirty`) schreibt
 die Build-Phase „Build-Info“ des Core-Targets per `git describe --tags --always --dirty`
 als `EZGitRevision` in das Info.plist des Frameworks. Dafür ist im Core-Target

@@ -105,7 +105,7 @@ Einordnung und Begründung aller Prinzipien in [Prinzipien](docs/Prinzipien.md).
 - Pausierte Experimente bleiben als `experiment/...` bestehen; ihr Stand wird unter
   `docs/Experimente/` zusammengefasst und in `docs/ProjectNotes.md` als offen geführt.
 - Nur geprüfte Meilensteine nach `main` übernehmen.
-- Ergebnisdaten: Die Dev-Datenbank (`Daten/dev.sqlite`, nicht in git; von den CLI-Schemes
+- Ergebnisdaten: Die Dev-Datenbank (`Daten/dev.sqlite`, nicht in git; von den CLI- und App-Schemes
   über `EULERZIEGEL_STORE` gesetzt) gilt für `develop` und Experimente ohne Schemaänderung. Experimente, die das Schema ändern,
   nutzen eine eigene Datei (`--store <Datei>` bzw. `EULERZIEGEL_STORE`). Referenzdaten
   kommen später aus geprüften `main`-Ständen.

@@ -102,7 +102,10 @@ Datenbank“) als Menüknopf; „Öffnen…“, „Neu…“, „Zuletzt geöffn
 `.sqlite`-Datei, der Tooltip nennt den Pfad. Dieselben Befehle
 stehen im Menü „Ablage“ (engl. File) als „Neue Datenbank…“ (⇧⌘N), „Datenbank öffnen…“ (⌘O)
 „Datenbank sichern…“ und „Datenbank schließen“; „Zuletzt geöffnet“ bietet dort die letzten fünf Datenbanken an,
-nicht mehr vorhandene Dateien fallen beim Öffnen heraus. „Datenbank sichern…“ schreibt
+nicht mehr vorhandene Dateien fallen beim Öffnen heraus. Beim Start öffnet ein Fenster die
+Datenbank, die beim letzten Beenden offen war; nach „Schließen“ startet es ohne Datenbank.
+Ist `EULERZIEGEL_STORE` gesetzt, öffnet es wie die CLI diese Datei, aus Xcode die
+Dev-Datenbank. „Neu…“ schlägt den Ordner der zentralen Datenbank vor. „Datenbank sichern…“ schreibt
 eine geprüfte Kopie, auch während ein Lauf schreibt (wie `--backup`). Unter „Lauf“
 schaltet „In Datenbank speichern“ die Datenbank für den nächsten Scan ein; der Schalter
 gehört nicht zum Profil und ist nach dem Laden eines Profils aus. Mit Datenbank

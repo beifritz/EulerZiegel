@@ -7,6 +7,8 @@ import Observation
 @Observable
 final class StoreViewModel {
     private static let recentStoresKey = "recentStorePaths"
+    /// Datenbank, die beim nächsten Start wieder geöffnet wird; fehlt nach „Schließen“.
+    private static let openStoreKey = "openStorePath"
     /// Höchstzahl gemerkter Datenbanken im Menü „Zuletzt geöffnet“.
     static let recentLimit = 5
     private let defaults: UserDefaults?
@@ -75,6 +77,28 @@ final class StoreViewModel {
     var isSaving = false
     var errorMessage: String?
 
+    /// Öffnet beim Start eines Fensters die Datenbank wie die CLI: `EULERZIEGEL_STORE`, sonst
+    /// die beim letzten Beenden geöffnete. Ohne beides bleibt das Fenster ohne Datenbank.
+    ///
+    /// Eine Datenbank aus der Umgebung wird nicht als nächste Startdatenbank gemerkt, damit eine
+    /// ohne die Variable gestartete App nicht die Dev-Datenbank öffnet.
+    /// - Parameter environment: Umgebung des Prozesses.
+    func openAtLaunch(environment: [String: String] = ProcessInfo.processInfo.environment) async {
+        guard store == nil, !isLoading, !isSaving else { return }
+        if let path = environment[StoreLocation.environmentKey], !path.isEmpty {
+            // load stellt Fehler für den gemeinsamen Dialog bereit.
+            try? await load(persistent: false) { try SQLiteStore(url: StoreLocation.resolve(path: nil, environment: environment)) }
+            return
+        }
+        guard let path = defaults?.string(forKey: Self.openStoreKey) else { return }
+        let url = URL(fileURLWithPath: path)
+        guard (try? url.checkResourceIsReachable()) == true else {
+            defaults?.removeObject(forKey: Self.openStoreKey)
+            return
+        }
+        try? await load { try SQLiteStore(url: url) }
+    }
+
     /// Ersetzt die bisherige Ablage erst nach vollständigem Einlesen.
     /// - Parameter url: Vom Benutzer gewählte SQLite-Datei.
     /// - Throws: Fehler beim Öffnen, Prüfen oder Lesen der Ablage.
@@ -132,6 +156,7 @@ final class StoreViewModel {
         guard !isSaving, !isLoading else { return }
         check = nil
         store = nil
+        defaults?.removeObject(forKey: Self.openStoreKey)
         series = []
         runs = []
         brickCount = 0
@@ -249,7 +274,7 @@ final class StoreViewModel {
     ///   - quiet: Stilles Neuladen ohne `isLoading`; unveränderten Bestand nicht neu zuweisen und
     ///     nichts übernehmen, wenn inzwischen eine andere oder keine Ablage geöffnet ist.
     ///   - source: Öffnet die Ablage oder liefert die geöffnete.
-    private func load(quiet: Bool = false, _ source: @Sendable @escaping () throws -> SQLiteStore) async throws {
+    private func load(quiet: Bool = false, persistent: Bool = true, _ source: @Sendable @escaping () throws -> SQLiteStore) async throws {
         if !quiet {
             await refreshing?.value
             guard !isLoading else { return }
@@ -282,6 +307,7 @@ final class StoreViewModel {
             // Stilles Neuladen lässt eine offene Fehlermeldung anderer Vorgänge stehen.
             if !quiet {
                 remember(snapshot.0.url)
+                if persistent { defaults?.set(snapshot.0.url.path, forKey: Self.openStoreKey) }
                 errorMessage = nil
             }
         } catch {

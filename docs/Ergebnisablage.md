@@ -34,8 +34,9 @@ Suchläufe erscheinen in der Kopie als unerwartet beendet und lassen sich dort f
 
 `--store` ohne Pfad meint die zentrale Datenbank
 `~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite`. Die Umgebungsvariable
-`EULERZIEGEL_STORE` ersetzt diesen Ort, schaltet die Datenbank aber nicht ein. Für `develop`
-setzen die Schemes `EulerZiegelCLI` und `EulerZiegelCLI (Release)` sie auf die
+`EULERZIEGEL_STORE` ersetzt diesen Ort, schaltet die Datenbank aber nicht ein. Die App
+öffnet beim Start diese Datei statt der zuletzt geöffneten. Für `develop` setzen die Schemes
+`EulerZiegelCLI`, `EulerZiegelApp` und ihre Release-Varianten sie auf die
 Dev-Datenbank `$(PROJECT_DIR)/Daten/dev.sqlite` (von git ausgenommen); im Terminal z. B.
 `export EULERZIEGEL_STORE="$PWD/Daten/dev.sqlite"` im Projektordner. Eine Datenbank enthält beliebig viele Ergebnisreihen aus
 Suchweg, vollständigen Optionen und globaler Untergrenze (z. B.

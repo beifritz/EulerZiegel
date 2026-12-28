@@ -93,6 +93,43 @@ struct StoreViewModelTests {
         #expect(!FileManager.default.fileExists(atPath: url.path))
     }
 
+    @Test("Start öffnet die zuletzt offene Datenbank, nach „Schließen“ keine")
+    func launchReopensDatabase() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = temporaryStoreURL()
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            removeStore(url)
+        }
+        try await StoreViewModel(defaults: defaults).create(url: url)
+        let next = StoreViewModel(defaults: defaults)
+        await next.openAtLaunch(environment: [:])
+        #expect(next.storeURL == url)
+        next.close()
+        let closed = StoreViewModel(defaults: defaults)
+        await closed.openAtLaunch(environment: [:])
+        #expect(closed.store == nil && closed.recentStoreURLs.first == url)
+    }
+
+    @Test("Start mit EULERZIEGEL_STORE öffnet diese Datenbank, ohne sie für spätere Starts zu merken")
+    func launchUsesEnvironment() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("euler-launch-\(UUID().uuidString)")
+        let url = folder.appendingPathComponent("dev.sqlite")
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let model = StoreViewModel(defaults: defaults)
+        await model.openAtLaunch(environment: [StoreLocation.environmentKey: url.path])
+        #expect(model.storeURL == url && FileManager.default.fileExists(atPath: url.path))
+        let later = StoreViewModel(defaults: defaults)
+        await later.openAtLaunch(environment: [:])
+        #expect(later.store == nil)
+    }
+
     @Test("Zuletzt geöffnet: neueste zuerst, höchstens fünf")
     func recentList() async throws {
         let suite = UUID().uuidString

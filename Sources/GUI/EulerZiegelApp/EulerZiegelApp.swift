@@ -38,6 +38,7 @@ private struct AppWindow: View {
         AppNavigationView(viewModel: viewModel, storeViewModel: storeViewModel)
             .tint(Self.tint)
             .onAppear { appDelegate.register(scan: viewModel, storage: storeViewModel) }
+            .task { await storeViewModel.openAtLaunch() }
             .onDisappear {
                 if viewModel.isScanning { viewModel.stop() }
                 if storeViewModel.check?.viewModel.isRunning == true { storeViewModel.check?.viewModel.stop() }
