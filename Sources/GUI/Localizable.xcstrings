@@ -7,36 +7,6 @@
     " – Klick wechselt zu " : {
 
     },
-    "Befehlszeile einrichten?" : {
-
-    },
-    "Befehlszeile einrichten…" : {
-
-    },
-    "Befehlszeile entfernen?" : {
-
-    },
-    "Befehlszeile entfernen…" : {
-
-    },
-    "CLI nicht gestartet" : {
-
-    },
-    "Einrichten" : {
-
-    },
-    "Entfernt Link, Manpage und Vervollständigung, soweit sie von „Befehlszeile einrichten“ stammen." : {
-
-    },
-    "Erledigt" : {
-
-    },
-    "Legt den Link ~/.local/bin/eulerziegel auf die CLI dieser App an, dazu die Manpage und die zsh-Vervollständigung. ~/.zshrc bleibt unverändert." : {
-
-    },
-    "Nicht ausgeführt" : {
-
-    },
     "–" : {
 
     },
@@ -202,6 +172,16 @@
         }
       }
     },
+    "%lld Worker · Paketgröße %lld · Priorität %@ · Add-ons %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld Worker · Paketgröße %2$lld · Priorität %3$@ · Add-ons %4$@"
+          }
+        }
+      }
+    },
     "%lld Ziegel, zusammen %@" : {
       "localizations" : {
         "de" : {
@@ -295,12 +275,6 @@
     "Add-ons" : {
 
     },
-    "Add-ons allgemein" : {
-
-    },
-    "Add-ons des Suchwegs" : {
-
-    },
     "Aktion, die das Profil zuletzt gefüllt hat" : {
 
     },
@@ -372,10 +346,10 @@
     "Ausführung" : {
 
     },
-    "Ausführungsart" : {
+    "Ausführung der Prüfung" : {
 
     },
-    "Ausführung der Prüfung" : {
+    "Ausführungsart" : {
 
     },
     "Ausgeklappt" : {
@@ -418,6 +392,18 @@
 
     },
     "Beendet" : {
+
+    },
+    "Befehlszeile einrichten?" : {
+
+    },
+    "Befehlszeile einrichten…" : {
+
+    },
+    "Befehlszeile entfernen?" : {
+
+    },
+    "Befehlszeile entfernen…" : {
 
     },
     "Berechnete Ergebnisse werden spätestens nach 10 s, bei Pause und am Ende in der Datenbank gesichert." : {
@@ -476,6 +462,9 @@
 
     },
     "Cheops-Pyramide" : {
+
+    },
+    "CLI nicht gestartet" : {
 
     },
     "Core" : {
@@ -538,6 +527,9 @@
     "Der neue Scan ersetzt die Ergebnisse des letzten Scans. Sichern ist mit ⌘S möglich." : {
 
     },
+    "Des Suchwegs" : {
+
+    },
     "Details" : {
 
     },
@@ -559,6 +551,9 @@
     "Eingeklappt" : {
 
     },
+    "Einrichten" : {
+
+    },
     "Einstellungen des Laufs als JSON-Profil sichern, etwa für die CLI" : {
 
     },
@@ -569,6 +564,9 @@
 
     },
     "Entfernen" : {
+
+    },
+    "Entfernt Link, Manpage und Vervollständigung, soweit sie von „Befehlszeile einrichten“ stammen." : {
 
     },
     "entspricht etwa %@ × %@" : {
@@ -590,10 +588,16 @@
     "Ergebnisse verwerfen" : {
 
     },
+    "Erledigt" : {
+
+    },
     "Erste" : {
 
     },
     "Erweitern" : {
+
+    },
+    "Erweitert" : {
 
     },
     "Erweitert um %@" : {
@@ -882,6 +886,9 @@
     "Laufzeitanalyse" : {
 
     },
+    "Legt den Link ~/.local/bin/eulerziegel auf die CLI dieser App an, dazu die Manpage und die zsh-Vervollständigung. ~/.zshrc bleibt unverändert." : {
+
+    },
     "Letzte" : {
 
     },
@@ -941,6 +948,9 @@
 
     },
     "Nicht abgeschlossen" : {
+
+    },
+    "Nicht ausgeführt" : {
 
     },
     "Nicht gesichert" : {

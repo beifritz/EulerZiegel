@@ -27,7 +27,7 @@ struct ProfileEditor: View {
                         Text("Keine Datenbank geöffnet").foregroundStyle(.secondary)
                     }
                 }
-                ParallelismFields(run: $viewModel.profile.run, automaticTuning: $viewModel.automaticTuning)
+                Toggle("Automatisch abstimmen", isOn: $viewModel.automaticTuning)
                 TimeBudgetField(timeLimit: $viewModel.profile.run.timeLimit,
                                 help: "Aktive Laufzeit, z. B. 90m, 8h oder 1h30m; danach endet der Scan wie mit Stop. Leer: ohne Budget.")
                 HStack {
@@ -41,7 +41,13 @@ struct ProfileEditor: View {
             Section("Auswahl (größte Kante)") {
                 EdgeRangeEditor(ranges: $viewModel.profile.run.ranges)
             }
-            AddOnSections(addOns: $viewModel.profile.addOns, search: viewModel.profile.search)
+            AdvancedSection(run: $viewModel.profile.run, automaticTuning: viewModel.automaticTuning,
+                            addOns: $viewModel.profile.addOns, search: viewModel.profile.search)
         }
     }
+}
+
+#Preview {
+    ProfileEditor(viewModel: ScanViewModel(), storeURL: nil)
+        .frame(width: 1100, height: 760)
 }

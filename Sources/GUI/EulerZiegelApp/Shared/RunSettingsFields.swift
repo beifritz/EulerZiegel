@@ -97,8 +97,48 @@ struct ProfileDataSection: View {
     }
 }
 
-/// Add-on-Karten beider Laufarten: allgemeine und wegabhängige Add-ons aus dem Katalog.
-struct AddOnSections: View {
+/// Karte „Erweitert“ beider Laufarten: Workerzahl, Paketgröße, Priorität und Add-ons.
+///
+/// Anfangs eingeklappt; dann nennt eine Zeile die aktuellen Werte.
+struct AdvancedSection: View {
+    @Binding var run: RunProfile.Run
+    /// Mit „Automatisch abstimmen“ setzt die Abstimmung Workerzahl und Paketgröße.
+    let automaticTuning: Bool
+    @Binding var addOns: RunProfile.AddOns
+    let search: RunProfile.Search
+    @State private var isExpanded = false
+
+    var body: some View {
+        Section {
+            if isExpanded {
+                ParallelismFields(run: $run, automaticTuning: automaticTuning)
+                Divider()
+                AddOnFields(addOns: $addOns, search: search)
+            } else {
+                Text("\(run.workers) Worker · Paketgröße \(run.rangeSize) · Priorität \(run.priority.title) · Add-ons \(addOns.enabled ? String(localized: "an") : String(localized: "aus"))")
+                    .foregroundStyle(.secondary)
+            }
+        } header: {
+            Button {
+                isExpanded.toggle()
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "chevron.right")
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Text("Erweitert")
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(isExpanded ? Text("Aufgeklappt") : Text("Zugeklappt"))
+        }
+    }
+}
+
+/// Add-ons beider Laufarten: allgemeine und wegabhängige Add-ons aus dem Katalog.
+struct AddOnFields: View {
     @Binding var addOns: RunProfile.AddOns
     /// Suchweg, nach dem sich die unterstützten wegabhängigen Add-ons richten.
     let search: RunProfile.Search
@@ -109,18 +149,15 @@ struct AddOnSections: View {
     private var pathName: String { CapabilityText.pathName(search.algorithm, search.mode) }
 
     var body: some View {
-        Section("Add-ons allgemein") {
-            Toggle("Add-ons", isOn: $addOns.enabled)
-            ForEach(AddOnCatalog.general.filter(\.showsInGUI), id: \.addOn) { descriptor in
-                addOnControl(descriptor)
-                    .disabled(!addOns.enabled)
-            }
+        Toggle("Add-ons", isOn: $addOns.enabled)
+        ForEach(AddOnCatalog.general.filter(\.showsInGUI), id: \.addOn) { descriptor in
+            addOnControl(descriptor)
+                .disabled(!addOns.enabled)
         }
-        Section("Add-ons des Suchwegs") {
-            ForEach(AddOnCatalog.path.filter(\.showsInGUI), id: \.addOn) { descriptor in
-                pathAddOn(descriptor.addOn, isOn: descriptor.isActive(in: addOns)) {
-                    addOnControl(descriptor)
-                }
+        Text("Des Suchwegs").font(.subheadline).foregroundStyle(.secondary)
+        ForEach(AddOnCatalog.path.filter(\.showsInGUI), id: \.addOn) { descriptor in
+            pathAddOn(descriptor.addOn, isOn: descriptor.isActive(in: addOns)) {
+                addOnControl(descriptor)
             }
         }
     }
@@ -158,11 +195,10 @@ struct AddOnSections: View {
 /// Ausführungsparameter für freie Scans und Bestandsprüfungen.
 struct ParallelismFields: View {
     @Binding var run: RunProfile.Run
-    @Binding var automaticTuning: Bool
-    var sizeLabel: LocalizedStringKey = "Paketgröße"
+    /// Mit „Automatisch abstimmen“ setzt die Abstimmung Workerzahl und Paketgröße.
+    let automaticTuning: Bool
 
     var body: some View {
-        Toggle("Automatisch abstimmen", isOn: $automaticTuning)
         LabeledContent("Workerzahl") {
             TextField("Workerzahl", value: $run.workers, format: .number)
                 .labelsHidden()
@@ -170,8 +206,8 @@ struct ParallelismFields: View {
                 .frame(width: 160)
         }
         .disabled(automaticTuning)
-        LabeledContent(sizeLabel) {
-            TextField(sizeLabel, value: $run.rangeSize, format: .number)
+        LabeledContent("Paketgröße") {
+            TextField("Paketgröße", value: $run.rangeSize, format: .number)
                 .labelsHidden()
                 .multilineTextAlignment(.trailing)
                 .frame(width: 160)

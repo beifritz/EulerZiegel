@@ -73,7 +73,7 @@ private struct CheckForm: View {
             .textSelection(.enabled)
             SearchPathSection(search: $viewModel.profile.search)
             Section("Ausführung der Prüfung") {
-                ParallelismFields(run: $viewModel.profile.run, automaticTuning: $viewModel.automaticTuning, sizeLabel: "Paketgröße")
+                Toggle("Automatisch abstimmen", isOn: $viewModel.automaticTuning)
                 TimeBudgetField(timeLimit: $viewModel.profile.run.timeLimit,
                                 help: "Aktive Laufzeit, z. B. 90m, 8h oder 1h30m; danach endet die Prüfung wie mit Stop. Leer: ohne Budget.")
                 Toggle("Bestandene Bereiche erneut prüfen", isOn: Binding(
@@ -94,7 +94,8 @@ private struct CheckForm: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            AddOnSections(addOns: $viewModel.profile.addOns, search: viewModel.profile.search)
+            AdvancedSection(run: $viewModel.profile.run, automaticTuning: viewModel.automaticTuning,
+                            addOns: $viewModel.profile.addOns, search: viewModel.profile.search)
         }
         .onChange(of: viewModel.automaticTuning) { viewModel.prepare(series: series, storage: storage) }
         .onChange(of: viewModel.profile) { viewModel.prepare(series: series, storage: storage) }

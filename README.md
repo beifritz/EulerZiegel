@@ -183,14 +183,16 @@ zur Laufzeit und gelten nur in der laufenden App. „Stop“ bricht kooperativ a
 Angezeigte Ziegel bleiben als unvollständiges Ergebnis erhalten, ein teilweise
 geprüfter Bereich bleibt offen.
 
-**Profil.** Die Karten Profil, Suchweg, Lauf, Bereiche, „Add-ons allgemein“ und
-„Add-ons des Suchwegs“ bearbeiten dasselbe JSON-Profil wie die CLI
+**Profil.** Die Karten Profildaten, Grundprofil, Lauf, Auswahl und „Erweitert“ bearbeiten
+dasselbe JSON-Profil wie die CLI
 ([Profilformat](docs/Profilformat.md)); „Profil laden…“ und „Profil speichern…“
 lesen und schreiben es. „Herkunft“ nennt die Aktion, die das Profil zuletzt gefüllt hat
 („Neues Profil“, „Geladen: …“, „Fortsetzen: Reihe …“ oder „Fortsetzen: Lauf vom …“), und
 „bearbeitet“, sobald man danach etwas ändert. Der Suchweg zeigt je Optionsachse eine Auswahl, beim
 Wechsel von Algorithmus oder Modus gelten wieder die Standards. Nicht
-unterstützte Add-ons sind gesperrt oder als „wirkungslos“ markiert.
+unterstützte Add-ons sind gesperrt oder als „wirkungslos“ markiert. „Erweitert“ fasst
+Workerzahl, Paketgröße, Priorität und Add-ons zusammen; eingeklappt nennt die Karte
+ihre Werte in einer Zeile.
 „Kleinste Kante ab (c)“ entspricht `--min-edge` und steht mit Suchweg und Optionen im
 Abschnitt „Grundprofil (Reihe)“. „Automatisch abstimmen“ setzt
 Workerzahl und Paketgröße selbst, bei Priorität „Hintergrund“ höchstens so viele Worker wie
@@ -263,7 +265,7 @@ Abschnitt gesperrt. „Prüfen…“ unter „Reihen“ öffnet ihn
 für die gewählte Reihe. Such- und Prüflauf eines Fensters teilen ein Profil: Profilname,
 Notiz, Suchweg (hier der Prüfweg), Priorität und Add-ons gelten in beiden Abschnitten,
 Änderungen wirken sofort im anderen. Worker, Paketgröße und „Automatisch abstimmen“ führt
-jede Laufart selbst. Das Prüfformular zeigt dieselben Karten „Profildaten“ und Add-ons wie
+jede Laufart selbst. Das Prüfformular zeigt dieselben Karten „Profildaten“ und „Erweitert“ wie
 der Scan, „Herkunft“ nennt die geprüfte Reihe. Untergrenze und Abdeckung sind fest. „Auswahl einschränken“
 schneidet die Prüfung auf Bereiche größter Kanten zu, mit demselben Editor wie beim Scan.
 Ohne Nachprüfung bleiben bestandene Kanten darin ausgenommen; „Zu prüfende Pakete“ zählt die verbleibenden Pakete und zeigt die Kantenzahl im Tooltip.
