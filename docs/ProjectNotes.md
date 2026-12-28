@@ -30,14 +30,15 @@ Entscheidungen für iPad und iPhone vor. GitHub leicht vorbereiten: README abspe
    - Tabelle „Funktionen“ mit GUI-Orten, CLI, Anzahl der Wege, ABC
      (A unverzichtbar, B nützlich, C selten), Befund und Entscheidung.
    - Tabelle „Ausgabe“: CLI bei 80 und 120 Spalten, GUI im Mindestfenster 960 × 620 und groß.
-2. [VI] entscheidet je Zeile.
+2. [VI] entscheidet je Zeile. Erledigt, Konsistenz geprüft.
 3. Umsetzen in kleinen Commits je Bereich: entfernen, zusammenlegen, Ausgabe kürzen,
    Größen anpassen. „Rein“ nur für entschiedene Lücken.
 4. README: Vorschlag für eine schlanke Fassung (heute 556 Zeilen) mit eigener Bedienungsdoku
    oder Tutorial; erst besprechen, dann umsetzen (betrifft den Doku-Kanon in AGENTS.md).
 5. AGENTS.md durchsehen und kürzen: Lehrbuchregeln und Doppelungen streichen, Entscheidungen
    [VI], Projektwissen und seltene Abläufe behalten; neue Regeln nur gegen alte. [VI]
-6. Prinzipien als Tabellen für [VI]: Code und App-Design, alle gängigen Prinzipien, auch
+6. Prinzipien als ausführliche Tabellen für [VI] in eigener Datei `docs/Prinzipien.md`
+   (nicht in AGENTS.md, dort nur Verweis): Code und App-Design, alle gängigen Prinzipien, auch
    ungenutzte; je Zeile Prinzip, Anker in AGENTS.md (oder „–“) und erkennbare Vorliebe [VI]. Darin auch: kleine Skripte zweckmäßig, Zentralisieren erst bei
    echtem Mehrfachgebrauch im Produktivcode (Faustregel ab drei Stellen). [VI]
 7. Glossar, Diagramm `gui/Aufbau`, CHANGELOG und Versionssprung nachziehen.
