@@ -158,7 +158,7 @@ private func brickText(_ brick: Brick) -> String {
     "\(brick.a.formatted(.number)) × \(brick.b.formatted(.number)) × \(brick.c.formatted(.number))"
 }
 
-/// Ziegel ohne `--all` ab mehr als zehn gekürzt auf die ersten und letzten fünf.
+/// Ziegel ohne `--all` ab mehr als `2 * CLIOptions.briefBrickEnds` gekürzt auf die ersten und letzten `CLIOptions.briefBrickEnds`.
 /// - Parameters:
 ///   - bricks: Sortierte Ziegel.
 ///   - all: Alle Ziegel ausgeben (`--all`).
@@ -168,13 +168,13 @@ private func writeBricks(_ bricks: [Brick], all: Bool) {
         let number = (index + 1).formatted(.number)
         writeOutput("  " + String(repeating: " ", count: width - number.count) + number + ". " + brickText(bricks[index]) + "\n")
     }
-    guard !all, bricks.count > 10 else {
+    guard !all, bricks.count > 2 * CLIOptions.briefBrickEnds else {
         bricks.indices.forEach(line)
         return
     }
-    (0..<5).forEach(line)
-    writeOutput("  … \((bricks.count - 10).formatted(.number)) weitere (alle mit --all)\n")
-    (bricks.count - 5..<bricks.count).forEach(line)
+    (0..<CLIOptions.briefBrickEnds).forEach(line)
+    writeOutput("  … \((bricks.count - 2 * CLIOptions.briefBrickEnds).formatted(.number)) weitere (alle mit --all)\n")
+    (bricks.count - CLIOptions.briefBrickEnds..<bricks.count).forEach(line)
 }
 
 /// Startblock im Standard: Lauf mit Profil, Suchweg und Rechner, dann Auswahl und Ausführung;

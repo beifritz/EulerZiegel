@@ -35,15 +35,22 @@ enum ManPage {
             """
             Die Ausgabe hat drei Stufen: -q nur Ergebnis, Ziegelzahl und Dauer, ohne Angabe Start- und \
             Endblock, -v zusätzlich alle Einstellungen, Laufzeitanalyse und Rechenzeiten. --tsv schreibt \
-            Tabellen und die Endzeile eines Laufs als TSV für Skripte. Zahlen werden im regionalen Format \
-            gelesen und ausgegeben.
+            Tabellen und die Endzeile eines Laufs als TSV für Skripte. Tabellen werden im Terminal auf dessen \
+            Breite gekürzt. Zahlen werden im regionalen Format gelesen und ausgegeben, JSON-Profile enthalten \
+            unformatierte Zahlen.
+            """,
+            """
+            Der Fortschritt steht etwa sekündlich auf stderr, im Terminal als Zeile mit Balken, die sich \
+            überschreibt, umgeleitet als eine Zeile je Meldung. Nach der ersten Paketwelle nennt er eine \
+            Restzeit. --progress off, -q und --tsv blenden ihn aus.
             """,
         ])
         lines.append(".SH OPTIONEN")
         for group in CLIOption.Group.allCases {
             lines.append(".SS \(escaped(group.title))")
             for option in CLIOptionTable.all where option.group == group {
-                lines += [".TP", signature(option), escaped(option.summary)]
+                let text = option.details.map { "\(option.summary). \($0)" } ?? option.summary
+                lines += [".TP", signature(option), escaped(text)]
             }
         }
         lines.append(".SH PAUSE UND ABBRUCH")
@@ -52,7 +59,13 @@ enum ManPage {
             Ctrl-Z pausiert einen Such- oder Prüflauf an der nächsten Teilstückgrenze, sichert Empfangenes \
             und hält den Prozess dann an. fg setzt im Vordergrund fort, bg im Hintergrund; dort entfällt \
             die Fortschrittszeile. kill -USR1 <pid> pausiert ohne anzuhalten, kill -USR2 <pid> setzt fort; \
-            die Prozesskennung zeigt -v beim Start.
+            die Prozesskennung zeigt -v beim Start. Eine Pause per USR1 bleibt auch nach fg bestehen, bis \
+            USR2 sie aufhebt.
+            """,
+            """
+            Bis zum Anhalten zählt die Statuszeile die offenen Teilstücke herunter. Danach hält der Prozess \
+            keine Schreibsperre, andere Läufe nutzen die Datenbank weiter, und die Pause zählt nicht zur \
+            Laufzeit. Ein zweites Ctrl-Z vorher hält sofort an, auch mitten im Sichern.
             """,
             """
             Ctrl-C und kill <pid> brechen kooperativ ab, sichern Empfangenes und geben die Ergebnisse als \
@@ -90,7 +103,7 @@ enum ManPage {
         ] {
             lines += [".TP", ".B \(escaped(command))", escaped(meaning)]
         }
-        lines += [".SH SIEHE AUCH", "README und docs/Profilformat.md im Projekt EulerZiegel."]
+        lines += [".SH SIEHE AUCH", escaped("README, docs/Anleitung.md, docs/Ergebnisablage.md und docs/Profilformat.md im Projekt EulerZiegel.")]
         return lines.joined(separator: "\n") + "\n"
     }
 

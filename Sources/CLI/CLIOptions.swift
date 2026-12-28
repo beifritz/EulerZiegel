@@ -59,6 +59,12 @@ struct CLIOptions {
     /// Ob `--name` angegeben ist; dann behält `--continue` diesen Profilnamen.
     var nameGiven = false
 
+    /// Ziegel am Anfang und am Ende der gekürzten Ziegelliste ohne `--all`.
+    static let briefBrickEnds = 5
+
+    /// Bereiche ohne `--ranges` und ohne Profil.
+    static let defaultRanges = [RunProfile.EdgeRange(start: 1, end: 100)]
+
     /// Liest CLI-Argumente und lädt bei Bedarf das Profil.
     /// - Parameters:
     ///   - arguments: Argumente ohne Programmnamen.
@@ -67,7 +73,7 @@ struct CLIOptions {
     /// - Throws: Ein Argument-, Datei- oder Profilfehler.
     static func parse(_ arguments: [String],
                       processors: Int? = nil) throws -> CLIOptions {
-        var profile = RunProfile(ranges: [.init(start: 1, end: 100)])
+        var profile = RunProfile(ranges: defaultRanges)
         var profilePath: String?
         var hasSearchArguments = false
         var showAll = false
