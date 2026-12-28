@@ -534,10 +534,8 @@ struct AddOnCatalogTests {
         }
     }
 
-    @Test("Hilfe- und Übersichtstexte aus dem Katalog")
+    @Test("Übersichtstexte aus dem Katalog")
     func texts() {
-        #expect(AddOnCatalog.helpLine(AddOnCatalog.general) == "--cancellation on|off  --progress on|off  --signposts on|off")
-        #expect(AddOnCatalog.helpLine(AddOnCatalog.path) == "--triplet-count on|off  --side-pair-capacity <Int>  --filter-stats on|off")
         let addOns = RunProfile.AddOns()
         #expect(AddOnCatalog.summary(AddOnCatalog.general, in: addOns) == "Abbruch an, Fortschritt an, Signposts aus")
         #expect(AddOnCatalog.summary(AddOnCatalog.path, in: addOns) == "Tripelzahl an, Seitenpaar-Reservierung 0, Filterstatistik aus")
@@ -675,4 +673,42 @@ func continueSeriesProfile() throws {
                                    ranges: [.init(start: 1, end: 100)])
     }
     #expect(profile == before)
+}
+
+@Suite("CLI-Optionstabelle")
+struct CLIOptionTableTests {
+    @Test("Hilfe passt auf 80 Spalten und nennt jede Option einmal, auch die Add-ons")
+    func help() {
+        let lines = CLIOptionTable.help.split(separator: "\n", omittingEmptySubsequences: false)
+        #expect(lines.allSatisfy { $0.count <= CLIOptionTable.width })
+        let names = CLIOptionTable.all.map(\.name)
+        #expect(Set(names).count == names.count)
+        for name in names + AddOnCatalog.all.map(\.cliOption) {
+            #expect(lines.filter { $0.hasPrefix("  \(name) ") || $0 == "  \(name)" }.count == 1, "\(name)")
+        }
+    }
+
+    @Test("Vervollständigung kommt aus derselben Tabelle")
+    func completion() {
+        let specifications = ZshCompletion.specifications
+        #expect(specifications.count == CLIOptionTable.all.count)
+        #expect(specifications.contains("(- *)--help[diese Hilfe]"))
+        #expect(specifications.contains("--store[Datenbank, ohne Pfad die zentrale]::Datei.sqlite:_files -g '*.sqlite'"))
+        #expect(specifications.contains { $0.hasPrefix("*--option[") && $0.contains("parity=on") })
+        #expect(specifications.allSatisfy { spec in
+            let summary = spec.drop { $0 != "[" }.dropFirst().prefix { $0 != "]" }
+            return !summary.contains(":")
+        })
+    }
+
+    @Test("Unbekannte Option und freies Argument werden benannt")
+    func unknown() {
+        let cases = [(["--foo"], "Unbekannte Option: --foo"),
+                     (["--algo", "euclid", "--foo", "1"], "Unbekannte Option: --foo"),
+                     (["1000"], "Unerwartetes Argument: 1000")]
+        for (arguments, message) in cases {
+            let error = #expect(throws: ProfileError.self) { try CLIOptions.parse(arguments) }
+            #expect(error?.message == message)
+        }
+    }
 }

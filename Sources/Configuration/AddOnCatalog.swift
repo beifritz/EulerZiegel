@@ -92,13 +92,6 @@ enum AddOnCatalog {
         all.first { $0.cliOption == cliOption }
     }
 
-    /// Hilfezeile einer Gruppe, z. B. `--progress on|off  --signposts on|off`.
-    /// - Parameter descriptors: Add-ons der Gruppe.
-    /// - Returns: Optionen mit erwarteten Werten, durch zwei Leerzeichen getrennt.
-    static func helpLine(_ descriptors: [AddOnDescriptor]) -> String {
-        descriptors.map { "\($0.cliOption) \($0.cliValueHint)" }.joined(separator: "  ")
-    }
-
     /// Einstellungsübersicht einer Gruppe, z. B. `Abbruch an, Fortschritt an`.
     /// - Parameters:
     ///   - descriptors: Add-ons der Gruppe.

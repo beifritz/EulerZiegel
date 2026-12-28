@@ -99,9 +99,14 @@ struct CLIOptions {
         // Einzelne Add-ons aus dem Katalog; werden nach dem Laden eines Profils angewandt.
         var addOnOverrides: [(inout RunProfile.AddOns) -> Void] = []
         var index = 0
+        let known = Set(CLIOptionTable.all.map(\.name))
 
         while index < arguments.count {
             let argument = arguments[index]
+            guard known.contains(argument) else {
+                throw ProfileError(message: argument.hasPrefix("-") ? "Unbekannte Option: \(argument)"
+                                                                    : "Unerwartetes Argument: \(argument)")
+            }
             if ["--all", "--series", "--recheck", "--tune"].contains(argument) {
                 switch argument {
                 case "--all": showAll = true

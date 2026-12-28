@@ -174,46 +174,6 @@ private func rangeTimesLine(_ run: SearchRun, store: SQLiteStore) -> String? {
         + " | längster \(Duration.seconds(times.longest).formatted(style))"
 }
 
-/// Gruppierte Kurzhilfe der Argumente.
-private let usage = """
-    Verwendung: eulerziegel [Optionen] | --profile <Datei.json> [Ausgabe-, Add-on-Optionen, --priority]
-      Profil:               --name <Text> (Profilname, unter dem der Lauf abgelegt wird; Standard „Standard“
-                            bzw. der Name aus --profile)
-      Suchweg:              --algo \(EulerCore.Algorithm.allCases.map(\.rawValue).joined(separator: "|"))  --mode \(EulerCore.Mode.allCases.map(\.rawValue).joined(separator: "|"))
-                            (Standard \(EulerCore.Configuration.defaultAlgorithm.rawValue)/\(EulerCore.Configuration.defaultMode.rawValue); ohne --mode der bevorzugte Weg: \(EulerCore.Algorithm.allCases.map { "\($0.rawValue) \($0.preferredMode.rawValue)" }.joined(separator: ", ")))
-                            --option <Achse>=<Wert> (mehrfach; Achsen je Suchweg: --capabilities)
-      Lauf:                 --ranges <von>-<bis>,… (Bereiche der größten Kante a, z. B. 1-1000000)
-                            --min-edge <Int> (kleinste Kante c, Standard 1; bildet eine eigene Reihe)
-                            --workers <Int>  --range-size <Int>
-                            --tune (Worker und Paketgröße aus Bereichen und Prozessorkernen vorschlagen;
-                            ausdrücklich angegebene Werte haben Vorrang)
-                            --priority \(EulerCore.Priority.allCases.map(\.rawValue).joined(separator: "|")) (Vordergrund, Nebenher,
-                            Hintergrund; Standard foreground; auch mit --profile)
-                            --time-limit <Dauer> (aktive Laufzeit, z. B. 90m, 8h, 1h30m; danach wie Ctrl-C,
-                            Gesichertes bleibt, Exit-Code 3; auch mit --profile und --check)
-      Datenbank:            --store [<Datei.sqlite>] (primitive Ziegel ablegen, nur fehlende Bereiche rechnen;
-                            ohne Pfad die zentrale Datenbank ~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite bzw. $\(StoreLocation.environmentKey))
-                            --check <id|Name> (Reihe mit dem Suchweg der Suchargumente nachrechnen und vergleichen)
-                            --recheck (mit --check auch bestandene Bereiche erneut prüfen, z. B. für Wiederholungsmessungen)
-                            --continue <id|Name> (Suchlauf auf bestehender Reihe: Suchweg, Optionen und kleinste
-                            Kante aus der Datenbank; ohne --ranges bis zur größten gesicherten Kante)
-                            --series (Reihen der Datenbank auflisten)
-                            --gaps <id|Name> (Lücken einer Reihe bis zur größten gesicherten Kante, Format wie --ranges)
-                            --stats [<id|Name>] (Pfad, Schemaversion, Bestand und Zählreihe bis zur
-                            vollständigen Grenze, ohne Reihe alle Ziegel der Datenbank)
-                            --backup <Datei.sqlite> (Datenbank im laufenden Betrieb sichern; Ziel darf nicht existieren)
-                            --external <id|Name> --list <Datei> --source <Text> [--as-of <Text>] (Reihe mit einer
-                            veröffentlichten Ziegelliste abgleichen, eine Zeile „a b c“ je Ziegel; ohne --ranges bis zur
-                            größten Kante der Liste; Stand ohne --as-of: Änderungsdatum der Datei)
-                            --export <id|Name> --list <Datei> (Testreferenz schreiben: Ziegel eines mindestens unabhängig
-                            bestätigten Bereichs mit Prüfsumme; ohne --ranges die ganze Reihe)
-      Add-ons allgemein:    --add-ons on|off  \(AddOnCatalog.helpLine(AddOnCatalog.general))
-      Add-ons des Suchwegs: \(AddOnCatalog.helpLine(AddOnCatalog.path))
-      Ausgabe:              --all  --help  --version  --capabilities (Fähigkeiten je Suchweg)
-                            --completion zsh (zsh-Vervollständigung ausgeben, siehe README)
-
-    """
-
 /// Anwendung und eingebetteter Core mit ihren jeweiligen Buildnummern und gemeinsamem Git-Stand.
 private var versionLine: String {
     let info = Bundle.main.infoDictionary
@@ -789,7 +749,7 @@ struct CLIController {
     static func run() async -> Int {
         let arguments = Array(CommandLine.arguments.dropFirst())
         if arguments.contains("--help") {
-            writeOutput(versionLine + "\n" + usage)
+            writeOutput(versionLine + "\n\n" + CLIOptionTable.help)
             return 0
         }
         if arguments.contains("--version") {
@@ -812,8 +772,7 @@ struct CLIController {
         do {
             parsed = try CLIOptions.parse(arguments)
         } catch {
-            writeError("Fehler: \(error.localizedDescription)\n")
-            writeOutput(usage)
+            writeError("Fehler: \(error.localizedDescription)\nHilfe: eulerziegel --help\n")
             return 2
         }
 

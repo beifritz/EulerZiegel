@@ -105,7 +105,9 @@
 		A1242026101900000000E011 /* Exceptions for "CLI" folder in "EulerZiegelCoreTests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				CLIOptionTable.swift,
 				CLIOptions.swift,
+				ZshCompletion.swift,
 			);
 			target = 9F0F11C2307D61800086ED38 /* EulerZiegelCoreTests */;
 		};
