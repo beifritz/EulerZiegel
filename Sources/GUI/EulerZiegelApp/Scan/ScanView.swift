@@ -27,19 +27,6 @@ struct ScanView: View {
                 }
                 .font(.title)
                 .fixedSize()
-                #if Debug
-                Text(verbatim: "Debug")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                #elseif Release
-                Text(verbatim: "Release")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                #else
-                Text("Unbekannte Konfiguration")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                #endif
                 Spacer()
                 if let request {
                     Menu {

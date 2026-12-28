@@ -24,8 +24,19 @@ private struct AppWindow: View {
     @State private var viewModel = ScanViewModel()
     @State private var storeViewModel = StoreViewModel(defaults: .standard)
 
+    /// Debug-Builds tönen die ganze App orange, damit sie beim Testen sofort von Release
+    /// unterscheidbar sind; Release behält die Systemakzentfarbe.
+    private static var tint: Color? {
+        #if DEBUG
+        .orange
+        #else
+        nil
+        #endif
+    }
+
     var body: some View {
         AppNavigationView(viewModel: viewModel, storeViewModel: storeViewModel)
+            .tint(Self.tint)
             .onAppear { appDelegate.register(scan: viewModel, storage: storeViewModel) }
             .onDisappear {
                 if viewModel.isScanning { viewModel.stop() }
@@ -99,11 +110,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 /// Standard-Info-Fenster; unter der App-Version stehen Core-Version und Git-Stand wie bei
-/// `eulerziegel --version`.
+/// `eulerziegel --version`, darunter die Build-Konfiguration.
 enum AboutPanel {
-    /// Zusatztext, z. B. „Core 0.20.0 (26)“ und darunter „v0.28.0“.
+    /// Zusatztext, z. B. „Core 0.20.0 (26)“, darunter „v0.28.0“ und „Debug“.
     static var credits: String {
         String(localized: "Core \(EulerCore.version)") + (EulerCore.gitRevision.map { "\n\($0)" } ?? "")
+            + "\n" + configuration
+    }
+
+    private static var configuration: String {
+        #if DEBUG
+        "Debug"
+        #else
+        "Release"
+        #endif
     }
 
     @MainActor static func show() {
@@ -130,6 +150,7 @@ extension FocusedValues {
 }
 
 /// Menüleiste: Ablagebefehle im Menü „Ablage“ des Systems, Laufsteuerung im Menü „Lauf“.
+/// Das Menü „Hilfe“ enthält nur die Befehlssuche des Systems; einen Hilfe-Katalog gibt es nicht.
 ///
 /// Die Befehle wirken auf das aktive Fenster, weil Modus und Auswahl je Fenster gelten.
 struct AppCommands: Commands {
@@ -139,6 +160,7 @@ struct AppCommands: Commands {
         CommandGroup(replacing: .appInfo) {
             Button("Über EulerZiegelApp") { AboutPanel.show() }
         }
+        CommandGroup(replacing: .help) {}
         CommandGroup(after: .newItem) {
             let storage = window?.run.storage
             let blocked = storage == nil || storage?.isLoading == true || storage?.isSaving == true
