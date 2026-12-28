@@ -112,7 +112,7 @@ func inputValidation() {
 @Test("Öffentliche und interne Kantengrenze stimmen überein")
 func sharedEdgeLimit() throws {
     #expect(throws: Never.self) { try EulerCore.Configuration(from: 1, to: Int(Int32.max)) }
-    let maximum = CoreGlobal.maximumEdge
+    let maximum = EulerCore.maximumEdge
     #expect(EulerCore.maximumEdge == maximum)
     #expect(try EulerCore.Configuration(from: maximum, to: maximum).edges == maximum...maximum)
     #expect(throws: EulerCore.Error.invalidEdgeRange(start: maximum, end: maximum + 1)) {
@@ -395,7 +395,7 @@ func directEuclidParameterUpperBound() throws {
 
 @Test("Zahlenvertrag begrenzt Quadrate und Euklid-Zwischenwerte")
 func coreNumericBounds() throws {
-    let edge = CoreGlobal.maximumEdge
+    let edge = EulerCore.maximumEdge
     let square = SquareSum(edge) * SquareSum(edge)
     #expect(!square.addingReportingOverflow(square).overflow)
     let m = Euclid.Parameters.maximumM(maxEdge: edge)

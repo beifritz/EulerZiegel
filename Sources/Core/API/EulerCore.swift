@@ -117,8 +117,27 @@ extension EulerCore {
 /// Swift (`Error`); innerhalb von `EulerCore` meint `Error` daher `EulerCore.Error`.
 /// Implementierungsdetails bleiben intern (`Algorithms`, `Search`, `AddOns`, `Math`).
 public enum EulerCore {
-    /// Größte Suchkante; begrenzt Quadratsummen und Int-Zwischenwerte.
-    public static let maximumEdge: Edge = CoreGlobal.maximumEdge
+    /// Größte Suchkante, deren doppelte Quadratzahl in `SquareSum` passt; begrenzt
+    /// Quadratsummen und Int-Zwischenwerte.
+    ///
+    /// Zahlenvertrag für geprüfte Suchaufträge und öffentliche Ziegel. Der Core setzt eine
+    /// Plattform mit mindestens 64 Bit breitem `Int` voraus. `EulerCore.Configuration` und
+    /// `Brick(a:b:c:)` prüfen positive Kanten bis `maximumEdge`. Bereichsenden und
+    /// Array-Indizes sind Teil dieser Grenzen; Workerzahl und Paketgröße sind unabhängig
+    /// davon positive `Int`-Werte.
+    ///
+    /// Für zwei geprüfte Kanten passen ihre Quadratsumme in `SquareSum` und ihre
+    /// ganzzahlige Flächendiagonale in `Int`. Ein Euklid-Parameter `m` ist höchstens
+    /// die vierte Wurzel von `2 * maximumEdge²`. Damit sind auch `m²`, `n²` und
+    /// `2 * m * n` in `Int` darstellbar. Primitive Katheten können die Suchgrenze
+    /// überschreiten; erst nach Begrenzung auf die Suchkanten dürfen ihre Quadrate
+    /// als gültige Flächensumme vorausgesetzt werden. Skalierungsfaktoren werden
+    /// vor der Multiplikation durch die jeweilige Bereichsobergrenze begrenzt.
+    ///
+    /// Diese Grenzen garantieren weder verfügbaren Speicher noch die praktische
+    /// Ausführbarkeit großer Suchräume oder die Darstellbarkeit beliebiger Mengen
+    /// von Ergebnissen in einem `Int`-Zähler.
+    public static let maximumEdge: Edge = Edge(integerSquareRoot(SquareSum.max / 2))
 
     /// Liefert abgeschlossene Bereiche in Abschlussreihenfolge.
     /// - Parameters:

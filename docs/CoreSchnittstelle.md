@@ -49,8 +49,8 @@ Die Aliase prüfen keine Werte; Indizes und Zähler bleiben `Int`. Der aktuelle
 Suchbereich und die Konvertierung von `maximumEdge` setzen ein mindestens 64 Bit
 breites `Int` voraus. Bei einem Wechsel des Grundtyps müssen insbesondere
 Paketgrößen, Indizes, Umrechnungen und Überlaufgrenzen erneut geprüft werden.
-`CoreGlobal.swift` bündelt die interne Kantengrenze und den gemeinsamen Vertrag;
-`EulerCore.maximumEdge` stellt dieselbe Grenze öffentlich bereit. Die Konfiguration
+`EulerCore.maximumEdge` trägt die Kantengrenze und beschreibt den gemeinsamen
+Zahlenvertrag. Die Konfiguration
 validiert Eingaben einmal. Interne Aufrufer gewährleisten ihre Voraussetzungen;
 `assert` prüft ausgewählte Voraussetzungen nur in Debug-Builds.
 
