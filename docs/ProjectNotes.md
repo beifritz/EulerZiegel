@@ -34,7 +34,10 @@ anderes entscheidet. [VI]
    `docs/Ergebnisablage.md` und `docs/diagramme/storage/`, Storage-Tests auf Doppelungen.
 2. [VI] entscheidet je Zeile.
 3. Umsetzen in kleinen Commits; Verschiebungen nur mit Freigabe [VI].
-4. Ergebnisablage, Diagramme unter `storage/` und `anwendung/`, Glossar, CHANGELOG und
+4. Datenbankort der GUI wie bei der CLI [VI]: beim Start die zuletzt geöffnete Datenbank öffnen,
+   „Neu…“ schlägt den Ordner der zentralen Datenbank vor, `EULERZIEGEL_STORE` gilt auch in der
+   GUI (Debug-App und `ezd` teilen `Daten/dev.sqlite`).
+5. Ergebnisablage, Diagramme unter `storage/` und `anwendung/`, Glossar, CHANGELOG und
    Versionssprung nachziehen.
 
 **Prüfung:** Jede Zeile entschieden. Debug und Release ohne Warnung, Unit-Tests grün,
@@ -117,6 +120,9 @@ Derzeit leer; [VI] entscheidet beim nächsten Meilenstein über den Ideen-Eingan
   `docs/Experimente/Gauss/README.md`): faire, nach Erzeugernorm gewichtete
   Grundlinie; gehäufte Erzeuger wie `22+17i` mit bekannten Ziegelfamilien
   abgleichen; Nutzung für GUI und Speicherung.
+- **Mathematik:** Plauderstunde Gauß [VI]: gemeinsam durchgehen, warum er der schnellste Suchweg
+  ist (Zerlegung statt Probieren, Sieb je Block, Zahl der Erzeuger); dazu Messung Sieb gegen
+  Probedivision (`factors=trial`).
 - **Core:** Drehzahlmesser Bereich 3 [VI]: Fortschritt innerhalb einer größten Kante a, wenn einzelne
   Kanten sehr lange dauern; der Core meldet heute nur den Fortschritt innerhalb eines Pakets.
 
@@ -178,14 +184,6 @@ nicht ausgearbeitet und ändern keinen laufenden Meilenstein. Beim Abschluss
 eines Meilensteins entscheidet [VI] je Idee: Meilenstein, Backlog, Entwurf
 oder verwerfen.
 
-- 28.12.2026 [VI]: GUI/Storage: Datenbankort wie die CLI – beim Start die zuletzt geöffnete Datenbank
-  öffnen, „Neu…“ schlägt den Ordner der zentralen Datenbank vor, `EULERZIEGEL_STORE` auch in der GUI
-  (Debug-App und `ezd` teilen `Daten/dev.sqlite`).
-- 28.12.2026 [CA]: GUI mit der Pseudosprache „Double-Length“ prüfen (Schema › Run › App Language),
-  ob Texte in festen Rahmen (Seitenleiste, Felder 160 in `RunSettingsFields`) abgeschnitten werden.
-- 28.12.2026 [VI]: Gauß gemeinsam durchgehen: Warum ist er der schnellste Suchweg (Zerlegung statt
-  Probieren, Sieb je Block, Zahl der Erzeuger)? Dazu Messung Sieb gegen Probedivision (`factors=trial`).
-- 28.12.2026 [CA]: Glossar führt „Lauftyp“ und „Laufart“ beide als *run kind*; auf einen Begriff festlegen.
 
 ## Zurückgestellt
 

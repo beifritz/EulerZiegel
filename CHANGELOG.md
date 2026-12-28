@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Glossar: „Lauftyp“ entfällt zugunsten von „Laufart“ (Suchlauf oder Prüflauf; die Nachprüfung ist ein Prüflauf mit Option). Regel [CA]: „-art“ benennt eine fachliche Wahl (Laufart, Ausführungsart), „-typ“ einen Swift-Typ (Filtertyp). Ideen eingeordnet: Datenbankort der GUI in M22, Plauderstunde Gauß in B, Prüfung mit „Double-Length“ verworfen.
+
 ## [0.45.0] - 2026-12-28
 
 - [VI] Anwendung 0.45.0 (Build 63), Core 0.23.0 (Build 29); Meilenstein M21 „Core sichten“. Nächste Meilensteine M22 Datenbank, M23 Configuration, M24 Profile und M25 Tests sichten; die Idee „Tests sichten“ und der C-Eintrag zu `restartBruteForce` gehen in M25 auf.

@@ -7,6 +7,10 @@ den englischen Fachbegriff, wo es einen gibt, z. B. „Abdeckung (engl. *coverag
 gelten im Gespräch gleichwertig. Die Oberfläche verwendet den deutschen Begriff, der Code den
 englischen. Die englische Angabe ist zugleich die Vorlage für spätere Übersetzungen.
 
+„-art“ und „-typ“ [CA]: „-art“ benennt eine fachliche Wahl unter wenigen Fällen (Laufart,
+Ausführungsart, Art eines Add-ons; im Code meist `kind` oder `mode`). „-typ“ bleibt Swift-Typen
+vorbehalten (Filtertyp, Suchweg-Typ, Werttyp).
+
 - Namensraum `EulerCore`: Öffentliche Fassade und Typen des Core ohne Präfix (`EulerCore.Configuration`, `.Path`, `.Options`, `.Progress`, `.Batch`, `.Contract` …); Dateien in `Core/API` heißen wie der Typ (`Path.swift`). `Brick` und `Edge` bleiben auf oberster Ebene. Storage ohne Präfix: `SQLiteStore`, `SearchStore`, `CheckStore`, `SearchRun`, `SearchRunStatus`.
 - Namensraum `AddOns` (intern): Add-on-Typen des Core ohne Suffix (`AddOns.Cancellation`, `.Progress`, `.TripletCount`, `.SidePairCapacity`, `.FilterCountingHooks`, `.FilterCounter`, `.RuntimeHooks`); Dateien in `Core/AddOns` heißen wie das Add-on (`Progress.swift`). Öffentliche Schalter bleiben `EulerCore.AddOns`.
 - Namensräume der Verfahren (intern): `BruteForce`, `Euclid`, `Gaussian` mit Suchwegen, Regeln, Strategien und Optionen (`BruteForce.DirectSearch`, `BruteForce.Options`, `Euclid.AllN`, `Gaussian.StrategyWork` …). Dateinamen behalten das Verfahrenspräfix (`GaussianStrategies.swift`), weil gleichnamige Dateien in einem Modul nicht bauen. `GaussInt` bleibt auf oberster Ebene.
@@ -69,7 +73,6 @@ englischen. Die englische Angabe ist zugleich die Vorlage für spätere Überset
 - Zentrale Datenbank (engl. *central database*): Ablage für `--store` ohne Pfad, standardmäßig `~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite`; Ort über `EULERZIEGEL_STORE` ersetzbar (`StoreLocation`).
 - Dev-Datenbank (engl. *dev database*): `<Projekt>/Daten/dev.sqlite` für `develop` und Experimente ohne Schemaänderung; von git ausgenommen, von den CLI-Schemes über `EULERZIEGEL_STORE` gesetzt.
 - Fund (engl. *finding*): Zuordnung eines primitiven Ziegels zu der Reihe, in der ein Suchlauf ihn gefunden hat (Tabelle `findings`); der Bereich folgt aus der größten Kante `a`. Jeder Ziegel steht einmal in `bricks`.
-- Lauftyp (engl. *run kind*): Suchlauf, Prüflauf oder Nachprüfung. Nicht zu verwechseln mit der Ausführungsart (`direct`/`side-pairs`).
 - Suchlauf (engl. *search run*): Lauf, der neue Ziegel sucht und seine Funde in abgelegten Bereichen einer Reihe ablegt (`StoredSearch`, CLI `--store`, GUI „Scan“).
 - Nachprüfung (engl. *recheck*): Prüflauf, der auch bereits bestandene Bereiche erneut prüft, z. B. als Wiederholungsmessung (`recheck`, CLI `--recheck`, GUI „Bestandene Bereiche erneut prüfen“).
 - Prüflauf (engl. *check run*): Lauf eines Prüfverfahrens, das die Abdeckung einer Reihe nachrechnet und je eigenem Paket (Prüfpaket) mit dem Bestand vergleicht (`StoredCheck`, CLI `--check`); abgelegt wird nur das Ergebnis (`CheckResult` in Storage: übereinstimmend oder fehlende/überzählige Ziegel), nicht die Funde des Prüfers.
@@ -88,7 +91,7 @@ englischen. Die englische Angabe ist zugleich die Vorlage für spätere Überset
 - Sicherung (engl. *backup*): Geprüfte, eigenständige Kopie einer Datenbank im laufenden Betrieb (`SQLiteStore.backup(to:)`, `--backup`, „Datenbank sichern…“). Nicht verwechseln mit „Sichern“ der Scan-Ergebnisse in die Datenbank.
 - Zeitbudget (engl. *time limit*): Höchste aktive Laufzeit eines Suchlaufs (`run.timeLimit`, `--time-limit`); danach endet er wie mit Stop. Bestätigte Pausen zählen nicht.
 - Lauf (engl. *run*): Einzelne Ausführung mit Kennung, Profilname, Suchvertrag, Git-Stand des Builds (`EulerCore.gitRevision`), Start, Dauer und Status (`SearchRun`); abgelegte Bereiche verweisen darauf.
-- Laufart (engl. *run kind*): „Suchlauf“ oder „Prüflauf“ (`runs.kind` = `search`/`check`); im Profil wählt sie, ob ein Lauf sucht oder eine Reihe prüft.
+- Laufart (engl. *run kind*): „Suchlauf“ oder „Prüflauf“ (`runs.kind` = `search`/`check`); im Profil wählt sie, ob ein Lauf sucht oder eine Reihe prüft. Die Nachprüfung ist ein Prüflauf mit Option, keine eigene Laufart. Nicht zu verwechseln mit der Ausführungsart (`direct`/`side-pairs`).
 - Dynamische Unterkante (engl. *dynamic lower bound*; `lowerBound`): Brute Force überspringt vor der Paritätsprüfung mathematisch unmögliche Partner. Die Statistik zählt diese Paare als Kandidaten und unter „Unterkante“. Das Profilminimum `minEdge` gilt unabhängig davon. Standard `off` (bis Core 0.18 `on`).
 - Paritätsfilter (engl. *parity filter*; `parity`): Vermeidet bei Brute Force zwei ungerade Kanten; der direkte Weg verwendet Paritätsschritte, die Filterstatistik zählt die dabei übersprungenen Paare als Kandidat und Paritätsablehnung.
 - Residuenfilter (engl. *residue filter*; `residues`): Optionaler Modulo-16-Vorfilter für Brute Force, unabhängig von `parity` kombinierbar; anschließend folgt die exakte Quadratprüfung.
