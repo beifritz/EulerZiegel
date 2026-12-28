@@ -42,7 +42,7 @@ extension BruteForce {
                     if a & 3 == 2 { hooks.countFilter(.primitiveSkippedEdge); continue }
                     guard minimum < a else { continue }
                     let start = F.Bound.start(of: a, minimum: minimum)
-                    countLowerBoundSkips(start - minimum, hooks: hooks)
+                    BruteForce.countLowerBoundSkips(start - minimum, hooks: hooks)
                     // Kurze Partnerschleifen ohne Prüfungen innerhalb der Kante (`WithoutInnerChecks`).
                     if a - start > WithoutInnerChecks<H>.span {
                         try addPartners(of: a, from: start, hooks: hooks, filter: F.self, into: &table)

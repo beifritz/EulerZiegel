@@ -611,10 +611,10 @@ struct FilterStatisticsTests {
 
     @Test("Unterkante erhält Grenzpaare und skalierte Ziegel")
     func partnerBoundary() throws {
-        #expect(firstPartner(of: 1, minimum: 1) == 1)
-        #expect(firstPartner(of: 4, minimum: 1) == 3)
-        #expect(firstPartner(of: 8, minimum: 1) == 5)
-        #expect(firstPartner(of: 240, minimum: 44) == 44)
+        #expect(BruteForce.firstPartner(of: 1, minimum: 1) == 1)
+        #expect(BruteForce.firstPartner(of: 4, minimum: 1) == 3)
+        #expect(BruteForce.firstPartner(of: 8, minimum: 1) == 5)
+        #expect(BruteForce.firstPartner(of: 240, minimum: 44) == 44)
         let bricks = try BruteForce.DirectSearch.scan(
             from: 88, to: 480, largestEdges: 480...480, hooks: AddOns.RuntimeHooks()
         )
@@ -680,7 +680,7 @@ struct BruteForceFilterTypeTests {
         func run<F: BruteForce.Filter>(_ filter: F.Type) -> Int {
             var count = F.Parity.skipsOddPairs == filters.contains(.parity) ? 0 : 1
             for a in 1...40 {
-                let start = filters.contains(.lowerBound) ? firstPartner(of: a, minimum: 1) : 1
+                let start = filters.contains(.lowerBound) ? BruteForce.firstPartner(of: a, minimum: 1) : 1
                 if F.Bound.start(of: a, minimum: 1) != start { count += 1 }
                 for b in 1...40 where F.Parity.allows(a, b) != filters.allowsParity(a, b) { count += 1 }
             }
