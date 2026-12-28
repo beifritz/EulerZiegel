@@ -75,28 +75,6 @@ func sharedEdgeLimit() throws {
     }
 }
 
-@Test func parallelAndBoundaries() async throws {
-    for method in [EulerCore.Algorithm.euclid, .bruteForce, .gaussian] {
-        for range in [1...1000, 100...300, 240...240] {
-            let config = try EulerCore.Configuration(from: range.lowerBound, to: range.upperBound, algorithm: method)
-            let serial = try await searchAll(config).bricks
-            if range == 1...1000 { #expect(serial.count == 5) }
-            for size in [1, 71, 1000] {
-                let parallel = try RangeConfiguration(rangeSize: size, maximumConcurrentTasks: 3)
-                var ranges: [ClosedRange<Edge>] = []
-                var bricks: [Brick] = []
-                for try await result in EulerCore.batches(try configured(config, parallel: parallel)) {
-                    ranges.append(result.edges)
-                    bricks += result.bricks
-                }
-                #expect(bricks.sorted() == serial)
-                let covered = ranges.flatMap { Array($0) }.sorted()
-                #expect(covered == Array(range))
-            }
-        }
-    }
-}
-
 @Test("Die globale Untergrenze gilt auch für die kleinste Kante")
 func globalLowerBound() async throws {
     let full = try EulerCore.Configuration(from: 1, to: 240)

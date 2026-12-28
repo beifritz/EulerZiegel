@@ -53,7 +53,7 @@ func phaseProgressCompletes() async throws {
 @Suite("Algorithmus und Ausführungsart")
 struct AlgorithmSelectionTests {
     @Test("Alle Suchwege liefern für begrenzte und schmale Bereiche dieselben Ergebnisse",
-          arguments: [1...1, 3...4, 100...1000, 34_567...45_987, 100_000...100_000, 100_000...100_002])
+          arguments: [1...1, 3...4, 240...240, 1...1000, 100...1000, 34_567...45_987, 100_000...100_000, 100_000...100_002])
     func boundedAndNarrowRanges(bounds: ClosedRange<Edge>) async throws {
         let expected = try BruteForce.DirectSearch.scan(from: bounds.lowerBound, to: bounds.upperBound, filters: []).filter(\.isPrimitive).sorted()
         if bounds == 100...1000 {
@@ -62,27 +62,31 @@ struct AlgorithmSelectionTests {
         }
         var referenceCount: Int?
         for algorithm in [EulerCore.Algorithm.euclid, .bruteForce, .gaussian] {
+            // Kleine Bereiche zusätzlich mit Paketgröße 1 und einem einzigen Paket.
+            let sizes = [max(1, (bounds.count + 2) / 3)] + (bounds.count <= 1_000 ? [1, 1_000] : [])
             for mode in [EulerCore.Mode.direct, .sidePairs] {
-                let config = try EulerCore.Configuration(from: bounds.lowerBound, to: bounds.upperBound,
-                    algorithm: algorithm, mode: mode, workers: 3, rangeSize: max(1, (bounds.count + 2) / 3))
-                var bricks: [Brick] = []
-                var ranges: [ClosedRange<Edge>] = []
-                var counts: [Int?] = []
-                for try await batch in EulerCore.batches(config, addOns: .init(enabled: true, tripletCount: true)) {
-                    bricks += batch.bricks
-                    ranges.append(batch.edges)
-                    counts.append(batch.tripletCount)
-                }
-                #expect(bricks.sorted() == expected)
-                #expect(Set(bricks).count == bricks.count)
-                #expect(ranges.flatMap { Array($0) }.sorted() == Array(bounds))
-                if !config.path.addOns.contains(.tripletCount) {
-                    #expect(counts.allSatisfy { $0 == nil })
-                } else {
-                    #expect(counts.allSatisfy { $0 != nil })
-                    let total = counts.compactMap { $0 }.reduce(0, +)
-                    if let referenceCount { #expect(total == referenceCount) }
-                    else { referenceCount = total }
+                for size in sizes {
+                    let config = try EulerCore.Configuration(from: bounds.lowerBound, to: bounds.upperBound,
+                        algorithm: algorithm, mode: mode, workers: 3, rangeSize: size)
+                    var bricks: [Brick] = []
+                    var ranges: [ClosedRange<Edge>] = []
+                    var counts: [Int?] = []
+                    for try await batch in EulerCore.batches(config, addOns: .init(enabled: true, tripletCount: true)) {
+                        bricks += batch.bricks
+                        ranges.append(batch.edges)
+                        counts.append(batch.tripletCount)
+                    }
+                    #expect(bricks.sorted() == expected)
+                    #expect(Set(bricks).count == bricks.count)
+                    #expect(ranges.flatMap { Array($0) }.sorted() == Array(bounds))
+                    if !config.path.addOns.contains(.tripletCount) {
+                        #expect(counts.allSatisfy { $0 == nil })
+                    } else {
+                        #expect(counts.allSatisfy { $0 != nil })
+                        let total = counts.compactMap { $0 }.reduce(0, +)
+                        if let referenceCount { #expect(total == referenceCount) }
+                        else { referenceCount = total }
+                    }
                 }
             }
         }
