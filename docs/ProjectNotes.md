@@ -144,6 +144,7 @@ oder verwerfen.
 - 28.12.2026 [VI]: Nach der Core-Sichtung die Tests sichten (Unit- und Performancetests): Umfang
   angemessen?, Doppelungen, wirkungslose Prüfungen, Laufzeit der Suite; Stand 301 Testfunktionen
   (640 Fälle), 30 Laufzeitwächter, Testcode 6.900 zu 15.000 Zeilen Quellcode.
+- 28.12.2026 [VI]: Dateiendung `.lrd` („Lord – der Herr selbst weiß es besser“) für eine künftige Konfigurationsdatei; heute sind Profile JSON.
 - 28.12.2026 [CA]: Glossar führt „Lauftyp“ und „Laufart“ beide als *run kind*; auf einen Begriff festlegen.
 
 ## Zurückgestellt
