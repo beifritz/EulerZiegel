@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] M22 Umsetzung (Storage), Befundliste `docs/Entwuerfe/Storage.md` alle wie empfohlen. Die Protokolle `SearchStore` und `CheckStore` entfallen, ihre Doku steht an `SQLiteStore` (S1). Später andocken: ein gemeinsames Protokoll erst mit einer zweiten Ablage, etwa MariaDB. AGENTS.md sagt jetzt „Die Ablage bleibt außerhalb des Core“.
+- [VI] M22: Reine Testhilfen entfallen oder liegen im Testtarget: `record(_:run:)`, `checksum(seriesID:edges:)`, `BrickList.header` (S2–S4). `Coverage.joined` ersetzt die beiden `joined` aus `HeldSearch` und `StoredCheck`, `HeldSearch.pieces` nutzt `Coverage.missing` (S7). `Contract.series` nutzt `SQLiteStore.optionsText` (S20). Die Meldungen von `StoreError` sind lokalisierbar (S16).
+- [VI] M22: `SearchRun` heißt `RunRecord`, `SearchRunStatus` heißt `RunStatus`, Datei `RunRecord.swift` (S13). Der Typ beschreibt Such- und Prüfläufe; `Run` war mit `RunProfile.Run` schon vergeben. Das Schema bleibt gleich.
+- [VI] M22: `SQLiteStore.swift` bleibt eine Datei, weil sonst private SQLite-Hilfen intern sichtbar würden (S17 gestrichen). Neu ist eine Inhaltsübersicht im Typkommentar; `finish(run:)` steht unter „Suchlauf ablegen“. Die Tabellenliste nennt jetzt auch `external_checks` und `package_times`.
 - [VI] Glossar: „Lauftyp“ entfällt zugunsten von „Laufart“ (Suchlauf oder Prüflauf; die Nachprüfung ist ein Prüflauf mit Option). Regel [CA]: „-art“ benennt eine fachliche Wahl (Laufart, Ausführungsart), „-typ“ einen Swift-Typ (Filtertyp). Ideen eingeordnet: Datenbankort der GUI in M22, Plauderstunde Gauß in B, Prüfung mit „Double-Length“ verworfen.
 
 ## [0.45.0] - 2026-12-28
