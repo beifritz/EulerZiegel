@@ -33,6 +33,9 @@ Entscheidungen für iPad und iPhone vor. GitHub leicht vorbereiten: README abspe
 2. [VI] entscheidet je Zeile. Erledigt, Konsistenz geprüft.
 3. Umsetzen in kleinen Commits je Bereich: entfernen, zusammenlegen, Ausgabe kürzen,
    Größen anpassen. „Rein“ nur für entschiedene Lücken.
+   Zum Abschluss der CLI: Skripte und Swift-Dateien unter `docs/Experimente/` auf geänderte
+   Argumente und Ausgaben prüfen (`--tsv` statt Textzeilen, `-v` für PID und Einstellungen,
+   entfernte Optionen). [VI]
 4. README: Vorschlag für eine schlanke Fassung (heute 556 Zeilen) mit eigener Bedienungsdoku
    oder Tutorial; erst besprechen, dann umsetzen (betrifft den Doku-Kanon in AGENTS.md).
    Die CLI-Bedienung im Einzelnen wandert in die Manpage (F28); die README verweist auf `man eulerziegel`. [VI]
