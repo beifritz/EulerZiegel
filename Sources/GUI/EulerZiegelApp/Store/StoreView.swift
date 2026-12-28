@@ -209,7 +209,7 @@ struct StoreControls: View {
             }
         }
     }
-    .frame(width: 900, height: 620)
+    .frame(width: 760, height: 620)
     .previewStore(model)
     .onAppear { layout.show([.series, .runs]) }
 }

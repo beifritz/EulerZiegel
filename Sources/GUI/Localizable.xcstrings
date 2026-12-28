@@ -412,9 +412,6 @@
     "Bereich ungültig" : {
 
     },
-    "Bereiche" : {
-
-    },
     "Bereichsauswahl %@" : {
 
     },
@@ -660,6 +657,9 @@
     "Geplante Pakete" : {
 
     },
+    "Geprüft" : {
+
+    },
     "Geprüfte Pakete" : {
 
     },
@@ -828,9 +828,6 @@
     "Keine Zählreihe: Die Reihe ist ab ihrer Untergrenze nicht abgedeckt." : {
 
     },
-    "Kleinste Kante ab" : {
-
-    },
     "Kleinste Kante ab (c)" : {
 
     },
@@ -994,8 +991,15 @@
     "Nur selbst" : {
 
     },
-    "Offen" : {
-
+    "nur selbst %lld · unabhängig %lld · Referenz %lld · extern %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "nur selbst %1$lld · unabhängig %2$lld · Referenz %3$lld · extern %4$lld"
+          }
+        }
+      }
     },
     "offene Kanten" : {
 

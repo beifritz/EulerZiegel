@@ -23,10 +23,8 @@ struct SeriesListView: View {
                 VStack(alignment: .trailing) {
                     Table(viewModel.series, selection: $selection) {
                         TableColumn("Reihe", value: \.name)
-                            .width(min: 200, ideal: 320)
-                        TableColumn("Bereiche") { Text($0.ranges, format: .number) }
-                        // Untergrenze der kleinsten Kante c; im Reihennamen als „ab …“ enthalten.
-                        TableColumn("Kleinste Kante ab") { Text($0.lowerEdge, format: .number) }
+                            .width(min: 120, ideal: 160)
+                        // Bereiche und Kleinste Kante ab stehen im Reihennamen, offene Kanten bei den Lücken.
                         TableColumn("Größte Kante") { row in
                             if let edge = row.upperEdge {
                                 Text(edge, format: .number)
@@ -34,21 +32,24 @@ struct SeriesListView: View {
                                 Text("–")
                             }
                         }
+                        .width(80)
                         TableColumn("Abgedeckt") { row in
                             Text(row.edges, format: .number)
                                 .help(Text("\(row.maximumEdgeShare, format: .percent.precision(.significantDigits(1...2))) der Kantengrenze \(EulerCore.maximumEdge, format: .number)"))
                         }
+                        .width(80)
                         TableColumn("Lücken") { Text($0.gaps, format: .number) }
-                        TableColumn("Offen") { Text($0.openEdges, format: .number) }
+                            .width(64)
                         TableColumn("Ziegel") { Text($0.bricks, format: .number) }
-                        // Prüfstand; `Group`, weil eine Tabelle ohne Gruppen höchstens zehn Spalten fasst.
-                        Group {
-                            TableColumn("Nur selbst") { (row: SQLiteStore.Series) in Text(row.selfCheckedEdges, format: .number) }
-                            TableColumn("Unabhängig") { (row: SQLiteStore.Series) in Text(row.independentEdges, format: .number) }
-                            TableColumn("Referenz") { (row: SQLiteStore.Series) in Text(row.referenceEdges, format: .number) }
-                            TableColumn("Extern") { (row: SQLiteStore.Series) in Text(row.externalEdges, format: .number) }
-                            TableColumn("Abweichend") { (row: SQLiteStore.Series) in Text(row.mismatchedEdges, format: .number) }
+                            .width(64)
+                        // Prüfstand in zwei Spalten wie `--series`; die Stufen nennt der Tooltip.
+                        TableColumn("Geprüft") { row in
+                            Text(row.checkedEdges, format: .number)
+                                .help(Text("nur selbst \(row.selfCheckedEdges) · unabhängig \(row.independentEdges) · Referenz \(row.referenceEdges) · extern \(row.externalEdges)"))
                         }
+                        .width(80)
+                        TableColumn("Abweichend") { Text($0.mismatchedEdges, format: .number) }
+                            .width(72)
                     }
                     .contextMenu(forSelectionType: SQLiteStore.Series.ID.self) { ids in
                         continueButton(ids.count == 1 ? ids.first : nil)

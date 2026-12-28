@@ -268,10 +268,10 @@ Prüfer vergleicht je eigenem Paket und speichert das Ergebnis, sobald das Paket
 fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
 
 **Bestand ansehen.**
-- „Reihen“ zeigt je Reihe Bereiche, kleinste Kante („ab“), größte abgedeckte Kante, abgedeckte
-  Kanten, Lücken, offene Kanten, Ziegel und die Zahl
-  selbst geprüfter, unabhängig geprüfter, von der Referenz geprüfter, extern abgeglichener und
-  abweichender Kanten.
+- „Reihen“ zeigt wie `--series` je Reihe den Namen (mit kleinster Kante „ab“), die größte
+  abgedeckte Kante, abgedeckte Kanten, Lücken, Ziegel, geprüfte und abweichende Kanten.
+  Der Tooltip bei „Geprüft“ teilt in nur selbst, unabhängig, Referenz und extern geprüfte
+  Kanten auf, der bei „Abgedeckt“ nennt den Anteil an der Kantengrenze.
   Referenz ist Brute Force direkt ohne Vorfilter (`parity`, `residues`, `lowerBound` aus),
   sofern die Reihe nicht selbst so gesucht wurde. Je Kante und
   Prüfer gilt die jüngste Prüfung, eine Abweichung hat Vorrang. „Fortsetzen…“ übernimmt
