@@ -229,14 +229,10 @@ Force direkt bis 2.000 sind 3,35 Mio. Kandidaten etwa 0,25 % der 1,33 Mrd. Kante
 gerechnete Auswahl, Worker, Paketgröße, Pakete, Priorität und Add-ons. Die
 Ziegelliste ist über die Spaltenköpfe sortierbar und zeigt ab 1.000 Ziegeln Seiten.
 Ein gewählter Ziegel zeigt rechts Kantenverhältnisse, Volumen und genäherte Diagonalen.
-Der Bereich „Dimensionen“ zwischen Core und Ziegelliste (nur im Scan) macht die Funde des Scans bei 1 mm je Kanteneinheit
-greifbar und zeigt den Ist-Stand alle 0,5 s. „Größter Fund“ zeigt den gewählten Ziegel oder sonst den bisher größten
-Fund mit Kantenlängen, Schrägbild, Volumen und einem Vergleich („entspricht etwa
-0,86 × Mauerziegel“). Die Sammlung nennt Anzahl und Gesamtvolumen aller Funde dieses Scans
-und die Kante eines Würfels gleichen Volumens. Die „Größenleiter“ zeigt die Vergleichsobjekte
-vom Mauerziegel bis zur Erde über ihrem Volumen (logarithmisch), schon vor dem Scan mit einem
-grauen Streifen für die Reichweite eines Einzelziegels im Bereich (Untergrenze³ bis
-Obergrenze³; folgt dem Profil nach 0,5 s Ruhe), und einen Zeiger auf das Gesamtvolumen. Eine Erweiterung zählt weiter, ein neuer Scan beginnt von vorn.
+Der Bereich „Dimensionen“ zwischen Core und Ziegelliste (nur im Scan) zeigt den gewählten Ziegel oder sonst
+den bisher größten Fund als Schrägbild mit den Kanten a, b, c und gestrichelten Flächendiagonalen, dazu
+Kanten, Flächendiagonalen, Maße bei 1 mm je Kanteneinheit und das Volumen mit einem Vergleich
+(„entspricht etwa 0,86 × Mauerziegel“, bis zur Erde).
 
 **Datenbank.** Unten in der Seitenleiste zeigt „Datenbank“ die geöffnete Datei.
 „Öffnen…“, „Neu…“ und „Schließen“ wählen, erzeugen oder schließen eine

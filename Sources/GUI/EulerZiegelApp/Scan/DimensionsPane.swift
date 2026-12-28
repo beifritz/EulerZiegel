@@ -1,4 +1,3 @@
-import Charts
 import SwiftUI
 import EulerZiegelCore
 
@@ -8,203 +7,79 @@ struct DimensionsScanPane: View {
 
     var body: some View {
         ScrollView {
-            DimensionsPane(summary: viewModel.dimensions, selected: viewModel.selectedBrick,
-                           span: viewModel.profile.run.span)
+            DimensionsPane(summary: viewModel.dimensions, selected: viewModel.selectedBrick)
                 .padding(10)
         }
     }
 }
 
-/// Inhalt von „Dimensionen“: Größe eines Fundes und aller Funde des Scans bei 1 mm je Kanteneinheit.
+/// Inhalt von „Dimensionen“: Skizze eines Ziegels mit Kanten und Flächendiagonalen, dazu seine
+/// Maße bei 1 mm je Kanteneinheit und ein Vergleichsobjekt für sein Volumen.
 ///
-/// Zeigt den Ist-Stand, den `ScanViewModel` im Takt `DisplayCadence.activity` übernimmt. Der Einzelziegel folgt der Auswahl in der Tabelle,
-/// sonst dem bisher größten Fund. Die Größenleiter ist immer sichtbar und zeigt schon vor dem
-/// Scan die Reichweite des Bereichs im Profil.
+/// Folgt der Auswahl in der Tabelle, sonst dem bisher größten Fund, den `ScanViewModel` im Takt
+/// `DisplayCadence.activity` übernimmt.
 struct DimensionsPane: View {
     let summary: DimensionSummary
     let selected: Brick?
-    /// Bereich größter Kanten im Profil.
-    let span: ClosedRange<EulerZiegelCore.Edge>
-
-    /// Angezeigter Bereich; folgt dem Profil erst nach einer Ruhepause.
-    @State private var shownSpan: ClosedRange<EulerZiegelCore.Edge>?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Maßstab: 1 mm je Kanteneinheit")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            if summary.count == 0 && selected == nil {
-                Text("Noch keine Funde in diesem Scan.")
-                    .foregroundStyle(.secondary)
-            } else {
-                HStack(alignment: .top, spacing: 16) {
-                    if let brick = selected ?? summary.largest {
-                        GroupBox(selected == nil ? "Größter Fund" : "Ausgewählter Ziegel") {
-                            SingleBrick(brick: brick)
+        if let brick = selected ?? summary.largest {
+            let row = BrickRow(brick: brick)
+            let volume = DimensionSummary.volume(of: brick)
+            HStack(alignment: .top, spacing: 16) {
+                BrickSketch(brick: brick)
+                    .frame(width: 220, height: 150)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(selected == nil ? "Größter Fund" : "Ausgewählter Ziegel").font(.headline)
+                    Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 4) {
+                        GridRow {
+                            Text("Kanten").foregroundStyle(.secondary)
+                            Text(verbatim: "a \(row.a.formatted()) · b \(row.b.formatted()) · c \(row.c.formatted())")
+                        }
+                        GridRow {
+                            Text("Flächendiagonalen").foregroundStyle(.secondary)
+                            // Ganzzahlig bei jedem Euler-Ziegel; die Näherung wird nur gerundet.
+                            Text(verbatim: [("ab", row.faceDiagonalAB), ("ac", row.faceDiagonalAC), ("bc", row.faceDiagonalBC)]
+                                .map { "\($0.0) \(Int($0.1.rounded()).formatted())" }.joined(separator: " · "))
+                        }
+                        GridRow {
+                            Text("Maße").foregroundStyle(.secondary)
+                            Text(verbatim: [row.a, row.b, row.c].map { DimensionFormat.length(Double($0)) }.joined(separator: " × "))
+                        }
+                        GridRow {
+                            Text("Volumen").foregroundStyle(.secondary)
+                            Text(verbatim: "\(DimensionFormat.volume(volume)) · \(VolumeReference.comparison(volume))")
                         }
                     }
-                    if summary.count > 0 {
-                        GroupBox("Sammlung") {
-                            CollectionSummary(summary: summary)
-                        }
-                    }
-                }
-            }
-            GroupBox("Größenleiter") {
-                SizeLadder(summary: summary, span: shownSpan ?? span)
-                    .frame(height: 180)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .textSelection(.enabled)
-        // Beim Tippen im Profil erst nach 0,5 s Ruhe neu zeichnen; `task(id:)` bricht die
-        // Wartezeit bei jeder weiteren Änderung ab.
-        .task(id: span) {
-            guard shownSpan != nil else { shownSpan = span; return }
-            do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
-            shownSpan = span
-        }
-    }
-}
-
-private struct SingleBrick: View {
-    let brick: Brick
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            BrickSketch(brick: brick)
-                .frame(width: 110, height: 80)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: [brick.a, brick.b, brick.c].map { DimensionFormat.length(Double($0)) }.joined(separator: " × "))
-                let volume = DimensionSummary.volume(of: brick)
-                Text("Volumen: \(DimensionFormat.volume(volume))")
-                Text(VolumeReference.comparison(volume))
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-private struct CollectionSummary: View {
-    let summary: DimensionSummary
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("\(summary.count) Ziegel, zusammen \(DimensionFormat.volume(summary.totalVolume))")
-            Text(VolumeReference.comparison(summary.totalVolume))
-                .foregroundStyle(.secondary)
-            Text("Würfel gleichen Volumens: Kante \(DimensionFormat.length(summary.cubeEdge))")
-            Text("Gleiches Volumen bedeutet weder gleiche Form noch gleiche Länge.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// Vergleichsobjekte als Kurve über ihrem Volumen (logarithmisch) mit einem Zeiger auf das
-/// Gesamtvolumen der Sammlung (`DimensionSummary.pointer`).
-/// Ein grauer Streifen zeigt die Reichweite eines Einzelziegels im Bereich, von
-/// Untergrenze³ bis Obergrenze³ der größten Kante.
-private struct SizeLadder: View {
-    let summary: DimensionSummary
-    let span: ClosedRange<EulerZiegelCore.Edge>
-
-    private static let references = VolumeReference.allCases
-    /// Achsenbereich von 1 l bis 10²¹ m³, beschriftet alle drei Zehnerpotenzen.
-    private static let domain = 1e-3...1e21
-    private static let powers = stride(from: -3.0, through: 21, by: 3).map { pow(10, $0) }
-
-    private static func clamped(_ cubicMeters: Double) -> Double {
-        min(max(cubicMeters, domain.lowerBound), domain.upperBound)
-    }
-
-    var body: some View {
-        let first = Self.references.first?.cubicMeters ?? 1
-        let last = Self.references.last?.cubicMeters ?? 1
-        let cubic = pow(DimensionFormat.metersPerUnit, 3)
-        let total = summary.totalVolume * cubic
-        let reach = Self.clamped(pow(Double(span.lowerBound), 3) * cubic)...Self.clamped(pow(Double(span.upperBound), 3) * cubic)
-        Chart {
-            RectangleMark(xStart: .value("Objekt", -0.4), xEnd: .value("Objekt", Double(Self.references.count) - 0.6),
-                          yStart: .value("Volumen", reach.lowerBound), yEnd: .value("Volumen", reach.upperBound))
-                .foregroundStyle(.gray.opacity(0.18))
-                .annotation(position: .overlay, alignment: .topTrailing) {
-                    Text("Einzelziegel im Bereich")
-                        .font(.caption2)
+                    Text("Maßstab: 1 mm je Kanteneinheit")
+                        .font(.caption)
                         .foregroundStyle(.secondary)
-                        .padding(4)
-                }
-            ForEach(Array(Self.references.enumerated()), id: \.offset) { index, reference in
-                LineMark(x: .value("Objekt", Double(index)), y: .value("Volumen", reference.cubicMeters))
-                    .foregroundStyle(.secondary)
-                PointMark(x: .value("Objekt", Double(index)), y: .value("Volumen", reference.cubicMeters))
-                    .foregroundStyle(.secondary)
-            }
-            if summary.count > 0 {
-                RuleMark(x: .value("Sammlung", summary.pointer))
-                    .foregroundStyle(.orange)
-                    .lineStyle(StrokeStyle(lineWidth: 2))
-                PointMark(x: .value("Sammlung", summary.pointer),
-                          y: .value("Volumen", min(max(total, first), last)))
-                    .foregroundStyle(.orange)
-                    .symbolSize(80)
-                    .annotation(position: .leading, alignment: .center, spacing: 6) {
-                        Text(DimensionFormat.volume(summary.totalVolume))
-                            .font(.caption)
-                            .foregroundStyle(.orange)
-                    }
-            }
-        }
-        // Etwas Rand, damit die äußeren Namen ganz sichtbar bleiben.
-        .chartXScale(domain: -0.4...(Double(Self.references.count) - 0.6))
-        .chartYScale(domain: Self.domain, type: .log)
-        .chartXAxis {
-            AxisMarks(values: Array(Self.references.indices).map(Double.init)) { value in
-                AxisGridLine()
-                AxisValueLabel(anchor: .top) {
-                    if let index = value.as(Double.self).map(Int.init), Self.references.indices.contains(index) {
-                        // Abwechselnd zwei Zeilen, damit lange Namen sich nicht überdecken.
-                        Text(verbatim: index.isMultiple(of: 2) ? Self.references[index].title : "\n" + Self.references[index].title)
-                            .font(.caption2)
-                            .multilineTextAlignment(.center)
-                    }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .textSelection(.enabled)
+        } else {
+            Text("Noch keine Funde in diesem Scan.")
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .chartYAxis {
-            AxisMarks(position: .leading, values: Self.powers) { value in
-                AxisGridLine()
-                AxisValueLabel {
-                    if let cubicMeters = value.as(Double.self) {
-                        Text(DimensionFormat.volume(cubicMeters: cubicMeters))
-                            .font(.caption2)
-                    }
-                }
-            }
-        }
-        // Ein neuer Scan setzt den Zeiger ohne Bewegung zurück. Kürzer als der Takt
-        // `DisplayCadence.activity` (0,5 s), damit die Bewegung nie nachläuft.
-        .animation(summary.count > 0 ? .easeOut(duration: 0.4) : nil, value: summary.pointer)
-        .accessibilityElement()
-        .accessibilityLabel("Größenleiter")
-        .accessibilityValue(VolumeReference.comparison(summary.totalVolume))
     }
 }
 
-/// Schrägbild eines Quaders mit den Proportionen a : b : c (Vorderseite a × b, Tiefe c verkürzt).
+/// Schrägbild eines Quaders mit den Proportionen a : b : c (Vorderseite a × b, Tiefe c verkürzt),
+/// mit den Kanten a, b, c und gestrichelten Flächendiagonalen.
 private struct BrickSketch: View {
     let brick: Brick
 
     var body: some View {
         Canvas { context, size in
             let a = Double(brick.a), b = Double(brick.b), c = Double(brick.c)
+            // Rand für die Kantenbuchstaben.
+            let margin = 16.0
             // Tiefe unter 45° auf die Hälfte verkürzt.
             let depth = c * 0.5 * 0.7071
-            let scale = min(size.width / (a + depth), size.height / (b + depth))
+            let scale = min((size.width - 2 * margin) / (a + depth), (size.height - 2 * margin) / (b + depth))
             let w = a * scale, h = b * scale, d = depth * scale
             let origin = CGPoint(x: (size.width - w - d) / 2, y: (size.height + h - d) / 2 + d)
             func point(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: origin.x + x, y: origin.y - y) }
@@ -226,23 +101,33 @@ private struct BrickSketch: View {
             for face in [front, top, side] {
                 context.stroke(face, with: .color(.primary.opacity(0.6)), lineWidth: 1)
             }
+            // Flächendiagonalen ab (vorn), ac (oben), bc (seitlich).
+            let diagonals = Path { path in
+                path.move(to: point(0, 0)); path.addLine(to: point(w, h))
+                path.move(to: point(0, h)); path.addLine(to: point(w + d, h + d))
+                path.move(to: point(w, 0)); path.addLine(to: point(w + d, h + d))
+            }
+            context.stroke(diagonals, with: .color(.primary.opacity(0.7)), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+            let labels = [("a", CGPoint(x: point(w / 2, 0).x, y: point(0, 0).y + 9)),
+                          ("b", CGPoint(x: point(0, 0).x - 9, y: point(0, h / 2).y)),
+                          ("c", CGPoint(x: point(w + d / 2, 0).x + 9, y: point(0, d / 2).y))]
+            for (text, position) in labels {
+                context.draw(Text(verbatim: text).font(.caption.italic()).foregroundStyle(.secondary), at: position)
+            }
         }
     }
 }
 
-#if DEBUG
 #Preview("Dimensionen") {
     var summary = DimensionSummary()
-    summary.add([Brick(a: 240, b: 117, c: 44), Brick(a: 275, b: 252, c: 240),
-                 Brick(a: 99_988_560, b: 58_793_931, c: 2_868_580)].compactMap { $0 })
-    return DimensionsPane(summary: summary, selected: nil, span: 1...100_000_000)
+    summary.add([Brick(a: 240, b: 117, c: 44), Brick(a: 275, b: 252, c: 240)].compactMap { $0 })
+    return DimensionsPane(summary: summary, selected: nil)
         .padding()
-        .frame(width: 760)
+        .frame(width: 720)
 }
 
 #Preview("Vor dem Scan") {
-    DimensionsPane(summary: DimensionSummary(), selected: nil, span: 1_000...1_000_000)
+    DimensionsPane(summary: DimensionSummary(), selected: nil)
         .padding()
-        .frame(width: 760)
+        .frame(width: 720)
 }
-#endif

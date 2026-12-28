@@ -4,7 +4,7 @@ import Testing
 
 @Suite("Dimensionen")
 struct DimensionsTests {
-    @Test("Sammlung zählt Ziegel, summiert Volumen und merkt den größten Fund")
+    @Test("Sammlung zählt Ziegel und merkt den größten Fund")
     func summary() throws {
         let small = try #require(Brick(a: 240, b: 117, c: 44))
         let large = try #require(Brick(a: 275, b: 252, c: 240))
@@ -14,8 +14,6 @@ struct DimensionsTests {
         summary.add([])
         #expect(summary.count == 2)
         #expect(summary.largest == large)
-        #expect(summary.totalVolume == 240.0 * 117 * 44 + 275.0 * 252 * 240)
-        #expect(abs(pow(summary.cubeEdge, 3) - summary.totalVolume) < 1e-6 * summary.totalVolume)
     }
 
     @Test("Volumen über Int hinaus bleibt endlich")
@@ -55,21 +53,5 @@ struct DimensionsTests {
         model.scan()
         await model.scanTask?.value
         #expect(model.dimensions.count == 2)
-    }
-
-    @Test("Größenleiter: Index auf den Objekten, dazwischen logarithmisch, an den Enden festgehalten")
-    func ladderPosition() {
-        let unitsPerCubicMeter = 1 / pow(DimensionFormat.metersPerUnit, 3)
-        for (index, reference) in VolumeReference.allCases.enumerated() {
-            #expect(abs(VolumeReference.ladderPosition(reference.cubicMeters * unitsPerCubicMeter) - Double(index)) < 1e-9)
-        }
-        // Geometrische Mitte zwischen Mauerziegel und Badewannenfüllung.
-        let middle = sqrt(VolumeReference.brick.cubicMeters * VolumeReference.bathtub.cubicMeters)
-        #expect(abs(VolumeReference.ladderPosition(middle * unitsPerCubicMeter) - 0.5) < 1e-9)
-        #expect(VolumeReference.ladderPosition(0) == 0)
-        #expect(VolumeReference.ladderPosition(1e40) == Double(VolumeReference.allCases.count - 1))
-        let volumes = stride(from: -10.0, through: 32, by: 0.25).map { pow(10, $0) }
-        let positions = volumes.map(VolumeReference.ladderPosition)
-        #expect(zip(positions, positions.dropFirst()).allSatisfy { $0 <= $1 })
     }
 }

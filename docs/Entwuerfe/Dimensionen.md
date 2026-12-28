@@ -1,6 +1,8 @@
 # GUI: „Dimensionen“ – gefundene Euler-Ziegel begreifbar machen [VI]
 
-Entwurf. Die Einplanung steht im [Backlog](../ProjectNotes.md#backlog).
+Entwurf. Die Einplanung steht im [Backlog](../ProjectNotes.md#backlog). Stand M20 (F21): Der Bereich
+zeigt nur noch den gewählten Ziegel als Skizze mit Kanten, Flächendiagonalen, Maßen und einem
+Volumenvergleich; Sammlung, Würfelkante und Größenleiter sind entfallen.
 
 **Ziel**
 

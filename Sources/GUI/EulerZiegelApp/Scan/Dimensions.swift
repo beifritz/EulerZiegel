@@ -1,31 +1,22 @@
 import Foundation
 import EulerZiegelCore
 
-/// Sammlung der Funde eines Scans für „Dimensionen“: Anzahl, Volumensumme und größter Ziegel.
+/// Funde eines Scans für „Dimensionen“: Anzahl und größter Ziegel.
 ///
 /// Rechnet in Kanteneinheiten; der Maßstab wirkt erst in der Anzeige. Das Volumen ist ein
 /// `Double`, weil das Kantenprodukt `Int` überschreiten kann; für die Anzeige genügt die Näherung.
 struct DimensionSummary: Equatable {
     private(set) var count = 0
-    private(set) var totalVolume = 0.0
     /// Ziegel mit dem größten Volumen.
     private(set) var largest: Brick?
 
     /// Übernimmt die Ziegel eines Pakets einmal; bereits gezählte Ziegel nicht erneut übergeben.
     mutating func add(_ bricks: [Brick]) {
         for brick in bricks {
-            let volume = Self.volume(of: brick)
             count += 1
-            totalVolume += volume
-            if largest.map({ volume > Self.volume(of: $0) }) ?? true { largest = brick }
+            if largest.map({ Self.volume(of: brick) > Self.volume(of: $0) }) ?? true { largest = brick }
         }
     }
-
-    /// Zeigerstand des Gesamtvolumens auf der Größenleiter (`VolumeReference.ladderPosition`).
-    var pointer: Double { VolumeReference.ladderPosition(totalVolume) }
-
-    /// Kante des Würfels mit demselben Gesamtvolumen.
-    var cubeEdge: Double { cbrt(totalVolume) }
 
     /// Volumen in Kanteneinheiten hoch drei.
     static func volume(of brick: Brick) -> Double { Double(brick.a) * Double(brick.b) * Double(brick.c) }
@@ -116,21 +107,5 @@ enum VolumeReference: CaseIterable {
         let reference = allCases.last { $0.cubicMeters <= cubicMeters } ?? .brick
         let factor = (cubicMeters / reference.cubicMeters).formatted(.number.precision(.significantDigits(1...2)))
         return String(localized: "entspricht etwa \(factor) × \(reference.title)")
-    }
-
-    /// Lage eines Volumens auf der Größenleiter: der Index eines Objekts, wenn das Volumen genau
-    /// dessen Bezugsvolumen ist, dazwischen logarithmisch interpoliert, an den Enden festgehalten.
-    /// Steigt monoton mit dem Volumen.
-    /// - Parameter cubicUnits: Volumen in Kanteneinheiten hoch drei.
-    /// - Returns: Wert zwischen 0 und `allCases.count - 1`.
-    static func ladderPosition(_ cubicUnits: Double) -> Double {
-        let cubicMeters = cubicUnits * pow(DimensionFormat.metersPerUnit, 3)
-        let references = allCases.map(\.cubicMeters)
-        guard let first = references.first, let last = references.last, cubicMeters > first else { return 0 }
-        guard cubicMeters < last else { return Double(references.count - 1) }
-        let upper = references.firstIndex { $0 > cubicMeters } ?? references.count - 1
-        let lower = upper - 1
-        let fraction = log(cubicMeters / references[lower]) / log(references[upper] / references[lower])
-        return Double(lower) + fraction
     }
 }
