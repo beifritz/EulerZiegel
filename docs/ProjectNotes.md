@@ -136,6 +136,12 @@ nicht ausgearbeitet und ändern keinen laufenden Meilenstein. Beim Abschluss
 eines Meilensteins entscheidet [VI] je Idee: Meilenstein, Backlog, Entwurf
 oder verwerfen.
 
+- 28.12.2026 [VI]: Nach M20 den Core sichten wie GUI/CLI: raus/behalten, Prinzipien, und weniger für
+  andere übernehmen (Aufgaben von CLI, GUI, Storage oder Configuration, die im Core gelandet sind).
+- 28.12.2026 [VI]: Beim nächsten Core-Eingriff die Lokalisierungsinfrastruktur des Core gleich mit
+  anlegen (String Catalog im Framework, `bundle: #bundle`), statt den C-Eintrag „Core-Texte
+  lokalisierbar“ weiter zu verschieben; die übrigen Core-C-Einträge dabei mitnehmen.
+- 28.12.2026 [CA]: Glossar führt „Lauftyp“ und „Laufart“ beide als *run kind*; auf einen Begriff festlegen.
 
 ## Zurückgestellt
 
