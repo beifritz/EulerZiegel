@@ -23,8 +23,7 @@ Bereiche und Ausführungsparameter) und Add-ons (`addOns`), zum Beispiel:
 Pflichtfelder: `name`, `search.algorithm`, `search.mode`, `run.ranges` (Bereiche der
 größten Kante, z. B. `[{ "start": 201, "end": 300 }, { "start": 801, "end": 1000 }]`).
 Das optionale `search.minEdge` (Standard 1) begrenzt die kleinste Kante und gehört zur Reihe.
-Frühere Profile mit `run.minEdge` werden weiter gelesen; gespeichert wird es unter `search`.
-Beide Angaben zugleich sind ein Fehler.
+Unter `run` ist `minEdge` ein unbekanntes Feld.
 Eine fehlende `note` ist leer; sie lässt sich in der GUI mehrzeilig bearbeiten.
 Fehlende `options` bzw. Achsen erhalten ihren Standard, fehlende `workers` und `rangeSize` 1 und 100.000.
 Das optionale `run.priority` wählt die Task-Priorität: `foreground` (Vordergrund, Standard),

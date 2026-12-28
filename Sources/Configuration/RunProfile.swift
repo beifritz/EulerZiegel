@@ -131,8 +131,7 @@ struct RunProfile: Codable, Equatable, Sendable {
             self.timeLimit = timeLimit
         }
 
-        /// `minEdge` steht nur noch in früheren Profilen hier; `RunProfile` übernimmt es nach `search`.
-        enum CodingKeys: String, CodingKey, CaseIterable { case ranges, minEdge, workers, rangeSize, priority, timeLimit }
+        enum CodingKeys: String, CodingKey, CaseIterable { case ranges, workers, rangeSize, priority, timeLimit }
 
         /// Liest den Block; `ranges` ist Pflicht.
         /// - Parameter decoder: Decoder des Blocks `run`.
@@ -354,14 +353,6 @@ extension RunProfile {
         note = try values.decodeIfPresent(String.self, forKey: .note) ?? ""
         search = try values.decode(Search.self, forKey: .search)
         run = try values.decode(Run.self, forKey: .run)
-        // Frühere Profile führen `minEdge` unter `run`; es gehört zur Reihe und wandert nach `search`.
-        let legacy = try values.nestedContainer(keyedBy: Run.CodingKeys.self, forKey: .run)
-        if legacy.contains(.minEdge) {
-            guard !(try values.nestedContainer(keyedBy: Search.CodingKeys.self, forKey: .search).contains(.minEdge)) else {
-                throw ProfileError(message: String(localized: "minEdge nur im Block search angeben, nicht zusätzlich in run."))
-            }
-            search.minEdge = try legacy.decode(Edge.self, forKey: .minEdge)
-        }
         addOns = try values.decodeIfPresent(AddOns.self, forKey: .addOns) ?? AddOns()
     }
 }
