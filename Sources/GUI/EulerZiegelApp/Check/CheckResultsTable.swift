@@ -39,7 +39,7 @@ struct CheckResultsTable: View {
     }
 
     /// Ziegel, die nur der Prüfer (fehlend) bzw. nur der Bestand (überzählig) enthält.
-    private func differences(_ check: EulerCore.Check) -> some View {
+    private func differences(_ check: CheckResult) -> some View {
         GroupBox("Abweichungen \(check.edges.lowerBound.formatted())–\(check.edges.upperBound.formatted())") {
             VStack(alignment: .leading, spacing: 4) {
                 ForEach([("fehlend", check.missing), ("überzählig", check.extra)], id: \.0) { label, bricks in
@@ -59,7 +59,7 @@ struct CheckResultsTable: View {
 #Preview("Abweichende Bereiche") {
     @Previewable @State var selection: CheckRow.ID?
     let missing = [Brick(a: 240, b: 117, c: 44)].compactMap { $0 }
-    let rows = [CheckRow(check: EulerCore.Check(edges: 1...250, stored: [], found: missing))]
+    let rows = [CheckRow(check: CheckResult(edges: 1...250, stored: [], found: missing))]
     CheckResultsTable(rows: rows, selection: $selection)
         .frame(width: 700, height: 240)
 }

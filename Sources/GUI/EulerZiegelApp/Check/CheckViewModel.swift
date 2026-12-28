@@ -5,7 +5,7 @@ import EulerZiegelCore
 
 /// Abweichender Prüfbereich für die Ergebnistabelle.
 struct CheckRow: Identifiable, Equatable, Sendable {
-    let check: EulerCore.Check
+    let check: CheckResult
     var id: Edge { check.edges.lowerBound }
 }
 
@@ -26,7 +26,7 @@ final class CheckInbox: Sendable {
         /// Kantenkombinationen der Bereiche mit Filterstatistik.
         var combinations = 0.0
         /// Prüfergebnisse in Eingangsreihenfolge.
-        var checks: [EulerCore.Check] = []
+        var checks: [CheckResult] = []
     }
 
     private let contents = Mutex(Contents())
@@ -54,7 +54,7 @@ final class CheckInbox: Sendable {
     }
 
     /// Nimmt ein Prüfergebnis an.
-    func deliver(_ check: EulerCore.Check) {
+    func deliver(_ check: CheckResult) {
         contents.withLock { $0.checks.append(check) }
     }
 

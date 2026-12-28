@@ -12,9 +12,8 @@ flowchart TD
     Times -.-> Analysis["RunAnalysis in Configuration<br/>GUI und CLI lesen den Snapshot ohne Rückkopplung"]
     Result["RangeResult"]
     Batch["EulerCore.Batch<br/>Ziegel, Tripelzahl, Filterstatistik, Suchvertrag und Rechenzeit"]
-    Brick["Brick<br/>Primitiver Ziegel: Kanten, multiples(upTo:)"]
-    Store["Ablage außerhalb des Core<br/>SearchStore / CheckStore in Storage"]
-    Coverage["EulerCore.Coverage<br/>abgeschlossene Bereiche, Lücken"]
+    Brick["Brick<br/>Primitiver Ziegel: Kanten"]
+    Store["Ablage außerhalb des Core<br/>SearchStore / CheckStore, Coverage in Storage"]
 
     Paths -.->|gültige Suchwege und Optionen| Config
     Paths -.->|"Fähigkeiten für ineffective(for:)"| AddOns
@@ -34,8 +33,7 @@ flowchart TD
     Contract --> Batch
     Batch --> Brick
     Batch -.->|"Schreibpuffer: Frist 10 s, Pause, Ende"| Store
-    Store -.->|coverage| Coverage
-    Coverage -.->|"remaining(after:) als Auswahl"| Config
+    Store -.->|"Lücken der Abdeckung: remaining(after:) als Auswahl"| Config
 
     %% Rollen (Stil in mermaid.css, Legende erzeugt rendern.sh)
     class Paths,Config,AddOns,Entry api
@@ -43,4 +41,4 @@ flowchart TD
     class Control,Pause,Delivery control
     class Times,Analysis observation
     class Contract,Result,Batch,Brick result
-    class Store,Coverage storage
+    class Store storage

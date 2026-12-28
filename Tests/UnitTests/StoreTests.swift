@@ -19,23 +19,23 @@ func removeStore(_ url: URL) {
 /// Führt SQL direkt aus, z. B. um einen widersprüchlichen Bestand wie nach einer Handbearbeitung herzustellen.
 func manipulate(_ url: URL, _ sql: String) throws {
     var db: OpaquePointer?
-    guard sqlite3_open(url.path, &db) == SQLITE_OK else { throw EulerCore.StoreError.inconsistent("öffnen") }
+    guard sqlite3_open(url.path, &db) == SQLITE_OK else { throw StoreError.inconsistent("öffnen") }
     defer { sqlite3_close(db) }
     // Wie `SQLiteStore`: kurz auf Sperren anderer Verbindungen warten statt sofort zu scheitern.
     sqlite3_busy_timeout(db, 5_000)
     guard sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK else {
-        throw EulerCore.StoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
+        throw StoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
     }
 }
 
 /// Liest eine einzelne Ganzzahl direkt aus der Datei, z. B. eine Anzahl oder die Schemaversion.
 func storedInt(_ url: URL, _ sql: String) throws -> Int {
     var db: OpaquePointer?
-    guard sqlite3_open(url.path, &db) == SQLITE_OK else { throw EulerCore.StoreError.inconsistent("öffnen") }
+    guard sqlite3_open(url.path, &db) == SQLITE_OK else { throw StoreError.inconsistent("öffnen") }
     defer { sqlite3_close(db) }
     var statement: OpaquePointer?
     guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK, sqlite3_step(statement) == SQLITE_ROW else {
-        throw EulerCore.StoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
+        throw StoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
     }
     defer { sqlite3_finalize(statement) }
     return Int(sqlite3_column_int64(statement, 0))
@@ -44,11 +44,11 @@ func storedInt(_ url: URL, _ sql: String) throws -> Int {
 /// Alle verschiedenen Ziegel der Tabelle `bricks`, aufsteigend.
 func storedBricks(_ url: URL) throws -> [Brick] {
     var db: OpaquePointer?
-    guard sqlite3_open(url.path, &db) == SQLITE_OK else { throw EulerCore.StoreError.inconsistent("öffnen") }
+    guard sqlite3_open(url.path, &db) == SQLITE_OK else { throw StoreError.inconsistent("öffnen") }
     defer { sqlite3_close(db) }
     var statement: OpaquePointer?
     guard sqlite3_prepare_v2(db, "SELECT a, b, c FROM bricks ORDER BY a, b, c", -1, &statement, nil) == SQLITE_OK else {
-        throw EulerCore.StoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
+        throw StoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
     }
     defer { sqlite3_finalize(statement) }
     var bricks: [Brick] = []
@@ -63,8 +63,8 @@ func storedBricks(_ url: URL) throws -> [Brick] {
 struct CoverageTests {
     @Test("Lücken bei leerem, unregelmäßigem und überstehendem Bestand")
     func missing() throws {
-        #expect(EulerCore.Coverage().missing(in: 1...100) == [1...100])
-        let coverage = try EulerCore.Coverage([301...375, 120...199, 1...43, 501...600])
+        #expect(Coverage().missing(in: 1...100) == [1...100])
+        let coverage = try Coverage([301...375, 120...199, 1...43, 501...600])
         #expect(coverage.ranges == [1...43, 120...199, 301...375, 501...600])
         #expect(coverage.missing(in: 44...500) == [44...119, 200...300, 376...500])
         #expect(coverage.missing(in: 1...1_000) == [44...119, 200...300, 376...500, 601...1_000])
@@ -74,9 +74,9 @@ struct CoverageTests {
 
     @Test("Überlappende Bereiche werden abgelehnt, angrenzende angenommen")
     func overlap() throws {
-        var coverage = try EulerCore.Coverage([1...100, 101...200])
-        #expect(throws: EulerCore.StoreError.overlappingRange(150...250)) { try coverage.insert(150...250) }
-        #expect(throws: EulerCore.StoreError.overlappingRange(50...50)) { try coverage.insert(50...50) }
+        var coverage = try Coverage([1...100, 101...200])
+        #expect(throws: StoreError.overlappingRange(150...250)) { try coverage.insert(150...250) }
+        #expect(throws: StoreError.overlappingRange(50...50)) { try coverage.insert(50...50) }
         try coverage.insert(201...300)
         #expect(coverage.missing(in: 1...300).isEmpty)
     }
@@ -94,12 +94,12 @@ struct CoverageTests {
     @Test("Fehlende Bereiche werden zur Auswahl")
     func remaining() throws {
         let configuration = try EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 50)
-        let coverage = try EulerCore.Coverage([1...300, 501...700])
+        let coverage = try Coverage([1...300, 501...700])
         let remaining = try #require(try configuration.remaining(after: coverage))
         #expect(remaining.selection == [301...500, 701...1_000])
         #expect(remaining.contract == configuration.contract)
         #expect(remaining.rangeSize == 50)
-        #expect(try configuration.remaining(after: EulerCore.Coverage([1...1_000])) == nil)
+        #expect(try configuration.remaining(after: Coverage([1...1_000])) == nil)
     }
 }
 
@@ -390,7 +390,7 @@ struct StoreSQLiteTests {
         try await stored.run(profileName: "gültig", addOns: .init()) { _ in }
         _ = try SQLiteStore(url: url)
         try manipulate(url, sql)
-        #expect(throws: EulerCore.StoreError.self) { try SQLiteStore(url: url) }
+        #expect(throws: StoreError.self) { try SQLiteStore(url: url) }
     }
 
     @Test("Läufe tragen den Git-Stand des Builds")
@@ -509,7 +509,7 @@ struct StoreSQLiteTests {
             DELETE FROM findings WHERE a = 240 AND b = 117 AND c = 44
               AND series_id = (SELECT id FROM series WHERE path = 'brute-force/direct' AND options NOT LIKE '%lowerBound%')
             """)
-        #expect(throws: EulerCore.StoreError.self) { try SQLiteStore(url: broken) }
+        #expect(throws: StoreError.self) { try SQLiteStore(url: broken) }
         #expect(try storedInt(broken, "PRAGMA user_version") == 6)
     }
 
@@ -663,7 +663,7 @@ struct StoreSQLiteTests {
             .run(profileName: "alt", addOns: .init()) { _ in }
         try manipulate(url, "PRAGMA user_version = 2")
         #expect { try SQLiteStore(url: url) } throws: { error in
-            (error as? EulerCore.StoreError)?.errorDescription?.contains("neu rechnen") == true
+            (error as? StoreError)?.errorDescription?.contains("neu rechnen") == true
         }
     }
 
@@ -729,7 +729,7 @@ func rejectsInvalidBatch(_ invalid: Brick) throws {
     let valid = try #require(Brick(a: 240, b: 117, c: 44))
     let batch = EulerCore.Batch(edges: 1...500, bricks: [valid, invalid], tripletCount: nil,
                                 contract: configuration.contract, elapsed: .zero)
-    #expect(throws: EulerCore.StoreError.self) { try store.record(batch, run: run.id) }
+    #expect(throws: StoreError.self) { try store.record(batch, run: run.id) }
     for table in ["bricks", "findings", "ranges"] {
         #expect(try storedInt(url, "SELECT COUNT(*) FROM \(table)") == 0)
     }

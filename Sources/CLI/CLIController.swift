@@ -780,7 +780,7 @@ private actor CheckTally {
     private(set) var matched = 0
     private(set) var mismatched = 0
 
-    func accept(_ check: EulerCore.Check) {
+    func accept(_ check: CheckResult) {
         guard !check.isMatch else {
             matched += 1
             return

@@ -11,7 +11,7 @@ protocol SearchStore {
     /// - Parameter contract: Vertrag des geplanten Laufs.
     /// - Returns: Abdeckung des Bestands; leer bei neuer Ablage.
     /// - Throws: Lesefehler der Ablage.
-    func coverage(for contract: EulerCore.Contract) throws -> EulerCore.Coverage
+    func coverage(for contract: EulerCore.Contract) throws -> Coverage
 
     /// Hält einen begonnenen Lauf fest.
     /// - Parameter run: Lauf mit Status `running`.
@@ -56,5 +56,5 @@ protocol CheckStore: SearchStore {
     ///   - check: Prüfergebnis.
     ///   - run: Kennung des laufenden Prüflaufs.
     ///   - elapsed: Rechenzeit des Prüfverfahrens für diesen Bereich (`EulerCore.Batch.elapsed`).
-    mutating func record(_ check: EulerCore.Check, run: UUID, elapsed: Duration) throws
+    mutating func record(_ check: CheckResult, run: UUID, elapsed: Duration) throws
 }

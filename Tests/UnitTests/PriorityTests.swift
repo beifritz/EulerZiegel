@@ -17,7 +17,7 @@ struct PriorityTests {
         let idle = try EulerCore.Configuration(from: 1, to: 1_000, priority: .idle)
         #expect(idle.contract == foreground.contract)
         #expect(idle.contract.series == foreground.contract.series)
-        let remaining = try #require(try idle.remaining(after: EulerCore.Coverage([1...500])))
+        let remaining = try #require(try idle.remaining(after: Coverage([1...500])))
         #expect(remaining.priority == .idle)
     }
 

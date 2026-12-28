@@ -655,7 +655,7 @@ struct CheckInboxTests {
                                                   filterStatistics: statistics, contract: configuration.contract, elapsed: .zero))
                 }
             }
-            group.addTask { inbox.deliver(EulerCore.Check(edges: 201...300, stored: [], found: [brick])) }
+            group.addTask { inbox.deliver(CheckResult(edges: 201...300, stored: [], found: [brick])) }
         }
         let contents = inbox.take()
         #expect(Set(contents.started) == [201, 301] && contents.started.count == 3)

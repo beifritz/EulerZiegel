@@ -14,7 +14,7 @@ struct StoredSearch {
     /// Vollständige Konfiguration des Laufs.
     let configuration: EulerCore.Configuration
     /// Bereits vor dem Lauf abgedeckte Bereiche.
-    let coverage: EulerCore.Coverage
+    let coverage: Coverage
     /// Konfiguration nur der fehlenden Bereiche; nil, wenn nichts fehlt.
     let remaining: EulerCore.Configuration?
 
@@ -192,6 +192,6 @@ final class SearchReservations: Sendable {
             }
         }
         guard !pieces.isEmpty else { return configuration }
-        return try configuration.remaining(after: EulerCore.Coverage(pieces))
+        return try configuration.remaining(after: Coverage(pieces))
     }
 }

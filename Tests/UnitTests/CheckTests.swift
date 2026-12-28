@@ -14,16 +14,16 @@ struct SearchCheckTests {
     func compare() throws {
         let first = try brick(240, 117, 44)
         let second = try brick(275, 252, 240)
-        let match = EulerCore.Check(edges: 1...300, stored: [first, second], found: [second, first])
+        let match = CheckResult(edges: 1...300, stored: [first, second], found: [second, first])
         #expect(match.isMatch && match.stored == 2)
 
-        let missing = EulerCore.Check(edges: 1...300, stored: [first], found: [second, first])
+        let missing = CheckResult(edges: 1...300, stored: [first], found: [second, first])
         #expect(!missing.isMatch && missing.missing == [second] && missing.extra.isEmpty)
 
-        let extra = EulerCore.Check(edges: 1...300, stored: [second, first], found: [first])
+        let extra = CheckResult(edges: 1...300, stored: [second, first], found: [first])
         #expect(!extra.isMatch && extra.missing.isEmpty && extra.extra == [second])
 
-        let both = EulerCore.Check(edges: 1...300, stored: [first], found: [second])
+        let both = CheckResult(edges: 1...300, stored: [first], found: [second])
         #expect(both.missing == [second] && both.extra == [first])
     }
 }
@@ -50,7 +50,7 @@ private func storedChecks(_ url: URL, series: String) throws -> [CheckRecord] {
     var db: OpaquePointer?
     defer { sqlite3_close(db) }
     guard sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else {
-        throw EulerCore.StoreError.inconsistent("Prüfdatenbank nicht lesbar")
+        throw StoreError.inconsistent("Prüfdatenbank nicht lesbar")
     }
     let sql = """
         SELECT c.id, c.start_edge, c.end_edge, c.result, c.stored, c.missing, c.extra,
@@ -63,7 +63,7 @@ private func storedChecks(_ url: URL, series: String) throws -> [CheckRecord] {
     defer { sqlite3_finalize(statement) }
     guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK,
           sqlite3_bind_text(statement, 1, series, -1, unsafeBitCast(-1, to: sqlite3_destructor_type.self)) == SQLITE_OK else {
-        throw EulerCore.StoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
+        throw StoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
     }
     func number(_ column: Int32) -> Int { Int(sqlite3_column_int64(statement, column)) }
     var records: [CheckRecord] = []
@@ -83,10 +83,10 @@ private func storedChecks(_ url: URL, series: String) throws -> [CheckRecord] {
             switch String(cString: kind) {
             case "missing": records[records.count - 1].missing.append(difference)
             case "extra": records[records.count - 1].extra.append(difference)
-            default: throw EulerCore.StoreError.inconsistent("Unbekannte Abweichung")
+            default: throw StoreError.inconsistent("Unbekannte Abweichung")
             }
         default:
-            throw EulerCore.StoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
+            throw StoreError.inconsistent(String(cString: sqlite3_errmsg(db)))
         }
     }
 }
@@ -102,8 +102,8 @@ struct StoredCheckTests {
 
     /// Führt einen Prüflauf aus und liefert seine Ergebnisse.
     private func check(_ url: URL, _ reference: String, _ checker: EulerCore.Configuration,
-                       within: [ClosedRange<Edge>]? = nil) async throws -> [EulerCore.Check] {
-        var results: [EulerCore.Check] = []
+                       within: [ClosedRange<Edge>]? = nil) async throws -> [CheckResult] {
+        var results: [CheckResult] = []
         let stored = try StoredCheck(store: SQLiteStore(url: url), reference: reference, checker: checker, within: within)
         try await stored.run(profileName: "Prüfung", addOns: .init()) { results.append($0) }
         return results
@@ -121,7 +121,7 @@ struct StoredCheckTests {
             CREATE TRIGGER reject_check BEFORE INSERT ON checks BEGIN SELECT RAISE(ABORT, 'Prüffehler'); END;
             """)
         let control = EulerCore.RunControl()
-        await #expect(throws: EulerCore.StoreError.self) {
+        await #expect(throws: StoreError.self) {
             try await plan.run(profileName: "Pause", addOns: .init(), control: control, onBatch: { batch in
                 if batch.edges.upperBound == 100 { control.pause() }
             }) { _ in }
@@ -145,7 +145,7 @@ struct StoredCheckTests {
         let check = try StoredCheck(store: SQLiteStore(url: url), reference: series, checker: gauss)
         #expect(check.ranges == [1...1_000] && check.packageCount == 34)
         #expect(check.configuration?.rangeSize == 30 && check.configuration?.workers == workers)
-        var results: [EulerCore.Check] = []
+        var results: [CheckResult] = []
         try await check.run(profileName: "Prüfung", addOns: .init()) { results.append($0) }
         results.sort { $0.edges.lowerBound < $1.edges.lowerBound }
         #expect(results.map(\.edges) == (0..<34).map { $0 * 30 + 1...min(1_000, $0 * 30 + 30) })
@@ -334,7 +334,7 @@ struct StoredCheckTests {
         let extra = try brick(240, 117, 44)
         let missing = try brick(275, 252, 240)
         try store.begin(run)
-        try store.record(EulerCore.Check(edges: 201...300, stored: [extra], found: [missing]), run: run.id, elapsed: .zero)
+        try store.record(CheckResult(edges: 201...300, stored: [extra], found: [missing]), run: run.id, elapsed: .zero)
         try store.finish(run: run.id, seconds: 0, status: .finished)
 
         let rows = try storedChecks(url, series: series)
@@ -365,17 +365,17 @@ struct StoredCheckTests {
         let series = try await storeEuclid(url, to: 300)
         let store = try SQLiteStore(url: url)
         let checker = try EulerCore.Configuration(from: 1, to: 300, algorithm: .gaussian)
-        #expect(throws: EulerCore.StoreError.self) { try StoredCheck(store: store, reference: "2", checker: checker) }
-        #expect(throws: EulerCore.StoreError.self) { try StoredCheck(store: store, reference: "unbekannt", checker: checker) }
-        #expect(throws: EulerCore.StoreError.self) {
+        #expect(throws: StoreError.self) { try StoredCheck(store: store, reference: "2", checker: checker) }
+        #expect(throws: StoreError.self) { try StoredCheck(store: store, reference: "unbekannt", checker: checker) }
+        #expect(throws: StoreError.self) {
             try StoredCheck(store: store, reference: series, checker: EulerCore.Configuration(from: 2, to: 300, algorithm: .gaussian))
         }
         let run = SearchRun(profileName: "Prüfung", contract: checker.contract, checkedSeries: series)
         try store.begin(run)
-        #expect(throws: EulerCore.StoreError.self) {
-            try store.record(EulerCore.Check(edges: 251...350, stored: [], found: []), run: run.id, elapsed: .zero)
+        #expect(throws: StoreError.self) {
+            try store.record(CheckResult(edges: 251...350, stored: [], found: []), run: run.id, elapsed: .zero)
         }
-        #expect(throws: EulerCore.StoreError.self) {
+        #expect(throws: StoreError.self) {
             try store.begin(SearchRun(profileName: "x", contract: checker.contract, checkedSeries: "unbekannt"))
         }
     }

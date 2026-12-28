@@ -155,9 +155,9 @@ Prüflauf, fehlende Verweise und ob jeder Ziegel ein primitiver Euler-Ziegel ist
 
 ## Aufteilung im Code
 
-Der Core liefert dafür nur Suchvertrag, Reihenname, Abdeckung und Vergleich
-(`EulerCore.Contract.series`, `EulerCore.Coverage`, `EulerCore.Check`,
-`EulerCore.Configuration.remaining(after:)`). Die Ablage-Protokolle
+Der Core liefert dafür nur den Suchvertrag (`EulerCore.Contract`) und die Konfiguration einer
+Suche. Reihenname (`Contract.series`), Abdeckung (`Coverage`, `Configuration.remaining(after:)`),
+Ablagefehler (`StoreError`) und Vergleich (`CheckResult`) liegen in Storage. Die Ablage-Protokolle
 (`SearchStore`, `CheckStore`), die Laufdaten (`SearchRun`), die
 SQLite-Ablage (`SQLiteStore`, über das in macOS enthaltene `SQLite3`), der
 Ablageort (`StoreLocation`) und die gemeinsamen Abläufe (`StoredSearch`, `StoredCheck`)

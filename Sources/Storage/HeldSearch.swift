@@ -44,9 +44,9 @@ struct HeldSearch: Sendable {
     var edgeCount: Int { batches.reduce(0) { $0 + $1.edges.count } }
 
     /// Berechnete Bereiche, angrenzende vereinigt.
-    var coverage: EulerCore.Coverage {
+    var coverage: Coverage {
         // Batches eines Laufs überschneiden sich nicht; die Vereinigung kann daher nicht scheitern.
-        (try? EulerCore.Coverage(Self.joined(batches.map(\.edges)))) ?? EulerCore.Coverage()
+        (try? Coverage(Self.joined(batches.map(\.edges)))) ?? Coverage()
     }
 
     /// Hält eine berechnete Aussage.
@@ -136,7 +136,7 @@ struct HeldSearch: Sendable {
     ///   - batch: Gehaltene Aussage.
     ///   - coverage: Abdeckung der Reihe beim Sichern.
     /// - Returns: Stücke aufsteigend; leer, wenn die Aussage schon ganz abgedeckt ist.
-    static func pieces(of batch: EulerCore.Batch, missingIn coverage: EulerCore.Coverage) -> [Piece] {
+    static func pieces(of batch: EulerCore.Batch, missingIn coverage: Coverage) -> [Piece] {
         var gaps: [ClosedRange<Edge>] = []
         var next = batch.edges.lowerBound
         for covered in coverage.ranges where covered.upperBound >= next {

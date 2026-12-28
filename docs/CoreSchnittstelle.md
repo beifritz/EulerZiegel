@@ -33,7 +33,7 @@ und Speicherung liegen außerhalb.
 | Laufzeit | `EulerCore.Progress.Snapshot`: Anteile, Bereichszahlen, Dauern |
 | Beschreibung | `EulerCore.Path.all`: Kennung, Optionsachsen, Add-ons, Fähigkeiten, Kurzbeschreibung, Phasennamen, Filterzählergruppen und Referenzoptionen (`isReference(options:)`) |
 | Prüfung | `EulerCore.Error`, `EulerCore.maximumEdge`, `version`, `gitRevision` |
-| Reihen | `EulerCore.Contract` mit `series`, `EulerCore.Coverage`, `remaining(after:)`, `EulerCore.Check` |
+| Reihen | `EulerCore.Contract`; Reihenname, Abdeckung und Vergleich liegen in Storage |
 
 Außerhalb berechnet: Vielfache, Volumen,
 Diagonal-Näherungen, Anteile und formatierte Ausgabe der Filterstatistik, Formatierung, Profile,

@@ -19,7 +19,7 @@ Eine Aussage wird in drei Stufen gültig:
 
 1. **berechnet:** Ein vollständiger Suchweg hat sie geliefert (`EulerCore.Batch`).
 2. **gesichert:** Sie steht samt Funden in der Ablage und zählt zur Abdeckung (`Coverage`).
-3. **bestätigt:** Ein Prüflauf mit anderem Suchweg kam zum selben Ergebnis (`EulerCore.Check`).
+3. **bestätigt:** Ein Prüflauf mit anderem Suchweg kam zum selben Ergebnis (`CheckResult`).
 
 Am Ende sollen M3 (Sichern nach Abschluss) und M4 (Pakete als Bedieneinheit) auf
 dieser Schnittstelle aufbauen, ohne dass die Paketgröße eines Laufs in der

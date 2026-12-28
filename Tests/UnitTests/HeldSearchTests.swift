@@ -91,13 +91,13 @@ struct HeldSearchTests {
         let configuration = try EulerCore.Configuration(from: 1, to: 1_000)
         let held = try await held(configuration)
         let batch = try #require(held.batches.first)
-        let pieces = HeldSearch.pieces(of: batch, missingIn: try EulerCore.Coverage([1...249, 501...700]))
+        let pieces = HeldSearch.pieces(of: batch, missingIn: try Coverage([1...249, 501...700]))
         #expect(pieces.map(\.edges) == [250...500, 701...1_000])
         #expect(pieces[0].bricks.allSatisfy { (250...500).contains($0.a) })
         #expect(pieces.reduce(0) { $0 + $1.bricks.count } == batch.bricks.filter { !(1...249).contains($0.a) && !(501...700).contains($0.a) }.count)
         let total = batch.elapsed.inSeconds
         #expect(abs(pieces.reduce(0) { $0 + $1.seconds } - total * 551 / 1_000) < 1e-9)
-        #expect(HeldSearch.pieces(of: batch, missingIn: try EulerCore.Coverage([1...1_000])).isEmpty)
+        #expect(HeldSearch.pieces(of: batch, missingIn: try Coverage([1...1_000])).isEmpty)
     }
 
     @Test("Erweitern hängt weitere Bereiche derselben Reihe an; Sichern ergibt einen Lauf ohne Lücken")

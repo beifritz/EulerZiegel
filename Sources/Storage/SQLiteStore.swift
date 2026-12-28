@@ -149,7 +149,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
 
     /// Öffnet eine vorhandene Ablage oder legt eine neue an und prüft ihren Bestand.
     /// - Parameter url: Pfad der Datenbankdatei; der Ordner muss existieren.
-    /// - Throws: `EulerCore.StoreError` bei fremder Datei, alter Schemaversion oder widersprüchlichem Bestand.
+    /// - Throws: `StoreError` bei fremder Datei, alter Schemaversion oder widersprüchlichem Bestand.
     init(url: URL) throws {
         self.url = url
         var handle: OpaquePointer?
@@ -157,7 +157,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         guard sqlite3_open_v2(url.path, &handle, flags, nil) == SQLITE_OK, let handle else {
             let message = handle.map { String(cString: sqlite3_errmsg($0)) } ?? String(localized: "unbekannt")
             sqlite3_close(handle)
-            throw EulerCore.StoreError.inconsistent(String(localized: "Datenbank nicht zu öffnen: \(message)"))
+            throw StoreError.inconsistent(String(localized: "Datenbank nicht zu öffnen: \(message)"))
         }
         db = handle
         // Ab hier sind alle Eigenschaften gesetzt: Scheitert die Prüfung, schließt `deinit` die Verbindung.
@@ -267,21 +267,21 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             return
         }
         guard applicationID == Int(Self.applicationID) else {
-            throw EulerCore.StoreError.inconsistent(String(localized: "keine EulerZiegel-Datenbank (application_id \(applicationID))"))
+            throw StoreError.inconsistent(String(localized: "keine EulerZiegel-Datenbank (application_id \(applicationID))"))
         }
         guard version >= Self.oldestSupportedVersion else {
-            throw EulerCore.StoreError.inconsistent(
+            throw StoreError.inconsistent(
                 String(localized: "Schemaversion \(version) ist eine frühere Einzelablage je Reihe; bitte in eine neue Datenbank neu rechnen"))
         }
         guard version <= Int(Self.schemaVersion) else {
-            throw EulerCore.StoreError.inconsistent(String(localized: "Schemaversion \(version), unterstützt bis \(Self.schemaVersion)"))
+            throw StoreError.inconsistent(String(localized: "Schemaversion \(version), unterstützt bis \(Self.schemaVersion)"))
         }
         // Migrationen legen Tabellen neu an; Verweise prüft danach `check()`.
         try execute("PRAGMA foreign_keys = OFF")
         defer { try? execute("PRAGMA foreign_keys = ON") }
         for from in version..<Int(Self.schemaVersion) {
             guard let statements = Self.migrations[from] else {
-                throw EulerCore.StoreError.inconsistent(String(localized: "keine Migration von Schemaversion \(from)"))
+                throw StoreError.inconsistent(String(localized: "keine Migration von Schemaversion \(from)"))
             }
             try transaction {
                 for statement in statements { try execute(statement) }
@@ -355,7 +355,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                             SELECT 1 FROM findings g WHERE g.series_id = ? AND g.a = f.a AND g.b = f.b AND g.c = f.c)
                         """, [.int(from), .int(shared.lowerBound), .int(shared.upperBound), .int(to)]) ?? 0
                     guard differing == 0 else {
-                        throw EulerCore.StoreError.inconsistent(
+                        throw StoreError.inconsistent(
                             String(localized: "Reihe \(name) ohne und mit lowerBound=off weicht in \(shared.lowerBound)...\(shared.upperBound) ab"))
                     }
                 }
@@ -523,17 +523,17 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             SELECT COUNT(*) FROM runs JOIN series ON runs.series_id = series.id
             WHERE runs.kind = 'search' AND (runs.path <> series.path OR runs.options <> series.options OR runs.lower_edge <> series.lower_edge)
             """) ?? 0
-        guard mismatchedRuns == 0 else { throw EulerCore.StoreError.inconsistent(String(localized: "Suchlauf gehört nicht zu seiner Reihe")) }
+        guard mismatchedRuns == 0 else { throw StoreError.inconsistent(String(localized: "Suchlauf gehört nicht zu seiner Reihe")) }
         let overlaps = try scalar("""
             SELECT COUNT(*) FROM ranges r1 JOIN ranges r2
             ON r1.series_id = r2.series_id AND r1.start_edge < r2.start_edge AND r1.end_edge >= r2.start_edge
             """) ?? 0
-        guard overlaps == 0 else { throw EulerCore.StoreError.inconsistent(String(localized: "überlappende Bereiche")) }
+        guard overlaps == 0 else { throw StoreError.inconsistent(String(localized: "überlappende Bereiche")) }
         let outside = try scalar("""
             SELECT COUNT(*) FROM findings f WHERE NOT EXISTS (
                 SELECT 1 FROM ranges r WHERE r.series_id = f.series_id AND f.a BETWEEN r.start_edge AND r.end_edge)
             """) ?? 0
-        guard outside == 0 else { throw EulerCore.StoreError.inconsistent(String(localized: "Ziegel außerhalb ihres Bereichs")) }
+        guard outside == 0 else { throw StoreError.inconsistent(String(localized: "Ziegel außerhalb ihres Bereichs")) }
         let foreignChecks = try scalar("""
             SELECT COUNT(*) FROM checks c LEFT JOIN runs u ON c.run_id = u.id
             WHERE u.kind IS NOT 'check' OR u.series_id IS NOT c.series_id
@@ -543,23 +543,23 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             SELECT COUNT(*) FROM external_checks e
             WHERE \(Self.coveredSQL("e.series_id", "e.start_edge", "e.end_edge")) <> e.end_edge - e.start_edge + 1
             """) ?? 0
-        guard outsideExternal == 0 else { throw EulerCore.StoreError.inconsistent(String(localized: "Externer Abgleich liegt außerhalb der Abdeckung")) }
-        guard foreignChecks == 0 else { throw EulerCore.StoreError.inconsistent(String(localized: "Prüfung liegt außerhalb der Abdeckung oder passt nicht zum Prüflauf")) }
+        guard outsideExternal == 0 else { throw StoreError.inconsistent(String(localized: "Externer Abgleich liegt außerhalb der Abdeckung")) }
+        guard foreignChecks == 0 else { throw StoreError.inconsistent(String(localized: "Prüfung liegt außerhalb der Abdeckung oder passt nicht zum Prüflauf")) }
         let dangling = try scalar("SELECT COUNT(*) FROM pragma_foreign_key_check") ?? 0
-        guard dangling == 0 else { throw EulerCore.StoreError.inconsistent(String(localized: "Verweise auf unbekannte Reihen, Läufe, Bereiche oder Ziegel")) }
+        guard dangling == 0 else { throw StoreError.inconsistent(String(localized: "Verweise auf unbekannte Reihen, Läufe, Bereiche oder Ziegel")) }
         let bricks = try query("SELECT a, b, c FROM bricks", []) { ($0.int(0), $0.int(1), $0.int(2)) }
         for brick in bricks {
             guard let valid = Brick(a: brick.0, b: brick.1, c: brick.2), valid.isPrimitive else {
-                throw EulerCore.StoreError.inconsistent(String(localized: "Ziegel (\(brick.0), \(brick.1), \(brick.2)) ist kein primitiver Euler-Ziegel"))
+                throw StoreError.inconsistent(String(localized: "Ziegel (\(brick.0), \(brick.1), \(brick.2)) ist kein primitiver Euler-Ziegel"))
             }
         }
     }
 
     // MARK: SearchStore
 
-    func coverage(for contract: EulerCore.Contract) throws -> EulerCore.Coverage {
-        guard let series = try seriesID(contract.series) else { return EulerCore.Coverage() }
-        return try EulerCore.Coverage(ranges(seriesID: series).map(\.edges))
+    func coverage(for contract: EulerCore.Contract) throws -> Coverage {
+        guard let series = try seriesID(contract.series) else { return Coverage() }
+        return try Coverage(ranges(seriesID: series).map(\.edges))
     }
 
     func begin(_ run: SearchRun) throws {
@@ -578,7 +578,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         try transaction {
             let series: Int
             if let checked = run.checkedSeries {
-                guard let id = try seriesID(checked) else { throw EulerCore.StoreError.inconsistent(String(localized: "unbekannte Reihe \(checked)")) }
+                guard let id = try seriesID(checked) else { throw StoreError.inconsistent(String(localized: "unbekannte Reihe \(checked)")) }
                 series = id
             } else if let id = try seriesID(run.contract.series) {
                 series = id
@@ -640,12 +640,12 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
                 packages: [PackageTime] = []) throws {
         try transaction {
             guard let series = try scalar("SELECT series_id FROM runs WHERE id = ? AND kind = 'search'", [.text(run.uuidString)]) else {
-                throw EulerCore.StoreError.unknownRun(run)
+                throw StoreError.unknownRun(run)
             }
             let overlapping = try scalar("""
                 SELECT COUNT(*) FROM ranges WHERE series_id = ? AND start_edge <= ? AND end_edge >= ?
                 """, [.int(series), .int(edges.upperBound), .int(edges.lowerBound)]) ?? 0
-            guard overlapping == 0 else { throw EulerCore.StoreError.overlappingRange(edges) }
+            guard overlapping == 0 else { throw StoreError.overlappingRange(edges) }
             try insertJoined(edges, seconds: seconds, checksum: BrickChecksum(bricks), series: series, run: run)
             for package in packages {
                 try execute("INSERT INTO package_times (run_id, start_edge, end_edge, seconds, bricks) VALUES (?, ?, ?, ?, ?)",
@@ -655,7 +655,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             for brick in bricks {
                 guard let valid = Brick(a: brick.a, b: brick.b, c: brick.c), valid.isPrimitive,
                       edges.contains(brick.a) else {
-                    throw EulerCore.StoreError.inconsistent(String(localized: "Ungültiger Fund (\(brick.a), \(brick.b), \(brick.c)) im Bereich \(edges.lowerBound)–\(edges.upperBound)"))
+                    throw StoreError.inconsistent(String(localized: "Ungültiger Fund (\(brick.a), \(brick.b), \(brick.c)) im Bereich \(edges.lowerBound)–\(edges.upperBound)"))
                 }
                 try execute("INSERT OR IGNORE INTO bricks (a, b, c) VALUES (?, ?, ?)", [.int(brick.a), .int(brick.b), .int(brick.c)])
                 try execute("INSERT INTO findings (series_id, a, b, c) VALUES (?, ?, ?, ?)",
@@ -890,13 +890,13 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         }
         try execute("UPDATE runs SET seconds = ?, status = ? WHERE id = ?",
                     [.real(seconds), .text(status.rawValue), .text(run.uuidString)])
-        guard sqlite3_changes(db) == 1 else { throw EulerCore.StoreError.unknownRun(run) }
+        guard sqlite3_changes(db) == 1 else { throw StoreError.unknownRun(run) }
     }
 
     // MARK: CheckStore
 
     func uncheckedRanges(series: String, checker: EulerCore.Contract) throws -> [ClosedRange<Edge>] {
-        guard let id = try seriesID(series) else { throw EulerCore.StoreError.inconsistent(String(localized: "unbekannte Reihe \(series)")) }
+        guard let id = try seriesID(series) else { throw StoreError.inconsistent(String(localized: "unbekannte Reihe \(series)")) }
         let group = CheckGroup(path: checker.path, options: Self.optionsText(checker.options))
         var result: [ClosedRange<Edge>] = []
         try Self.sweep(coverage: ranges(seriesID: id).map(\.edges), checks: checkRows(seriesID: id)) { segment, active in
@@ -911,20 +911,20 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     }
 
     func storedBricks(series: String, in range: ClosedRange<Edge>) throws -> [Brick] {
-        guard let id = try seriesID(series) else { throw EulerCore.StoreError.inconsistent(String(localized: "unbekannte Reihe \(series)")) }
+        guard let id = try seriesID(series) else { throw StoreError.inconsistent(String(localized: "unbekannte Reihe \(series)")) }
         return try brickRows("SELECT a, b, c FROM findings WHERE series_id = ? AND a BETWEEN ? AND ? ORDER BY a, b, c",
                              [.int(id), .int(range.lowerBound), .int(range.upperBound)])
     }
 
-    func record(_ check: EulerCore.Check, run: UUID, elapsed: Duration) throws {
+    func record(_ check: CheckResult, run: UUID, elapsed: Duration) throws {
         try transaction {
             guard let series = try scalar("SELECT series_id FROM runs WHERE id = ? AND kind = 'check'", [.text(run.uuidString)]) else {
-                throw EulerCore.StoreError.unknownRun(run)
+                throw StoreError.unknownRun(run)
             }
             guard try scalar("SELECT \(Self.coveredSQL("?", "?", "?"))",
                              [.int(check.edges.upperBound), .int(check.edges.lowerBound), .int(series),
                               .int(check.edges.upperBound), .int(check.edges.lowerBound)]) == check.edges.count else {
-                throw EulerCore.StoreError.inconsistent(String(localized: "Geprüfter Bereich \(check.edges.lowerBound)–\(check.edges.upperBound) liegt nicht in der Abdeckung"))
+                throw StoreError.inconsistent(String(localized: "Geprüfter Bereich \(check.edges.lowerBound)–\(check.edges.upperBound) liegt nicht in der Abdeckung"))
             }
             try execute("""
                 INSERT INTO checks (run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds)
@@ -1298,7 +1298,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
 
     private func ranges(seriesID: Int) throws -> [(edges: ClosedRange<Edge>, run: UUID)] {
         try query("SELECT start_edge, end_edge, run_id FROM ranges WHERE series_id = ? ORDER BY start_edge", [.int(seriesID)]) { row in
-            guard let run = UUID(uuidString: row.text(2)) else { throw EulerCore.StoreError.inconsistent(String(localized: "Laufkennung \(row.text(2))")) }
+            guard let run = UUID(uuidString: row.text(2)) else { throw StoreError.inconsistent(String(localized: "Laufkennung \(row.text(2))")) }
             return (row.int(0)...row.int(1), run)
         }
     }
@@ -1319,7 +1319,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
             """, id.map { [.text($0.uuidString)] } ?? []) { row in
             guard let id = UUID(uuidString: row.text(0)), let started = try? Date(row.text(7), strategy: .iso8601),
                   let status = SearchRunStatus(rawValue: row.text(9)) else {
-                throw EulerCore.StoreError.inconsistent(String(localized: "Lauf \(row.text(0))"))
+                throw StoreError.inconsistent(String(localized: "Lauf \(row.text(0))"))
             }
             let contract = EulerCore.Contract(path: row.text(2), options: Self.options(row.text(3)),
                                                edges: row.int(4)...row.int(5), coreVersion: row.text(6))
@@ -1368,7 +1368,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     private func brickRows(_ sql: String, _ values: [Value] = []) throws -> [Brick] {
         try query(sql, values) { row in
             guard let brick = Brick(a: row.int(0), b: row.int(1), c: row.int(2)) else {
-                throw EulerCore.StoreError.inconsistent(String(localized: "Ziegel (\(row.int(0)), \(row.int(1)), \(row.int(2)))"))
+                throw StoreError.inconsistent(String(localized: "Ziegel (\(row.int(0)), \(row.int(1)), \(row.int(2)))"))
             }
             return brick
         }
@@ -1398,12 +1398,12 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     }
 
     /// Liest eine Bereichsauswahl aus `selectionText`.
-    /// - Throws: `EulerCore.StoreError.inconsistent` bei unlesbarem Text.
+    /// - Throws: `StoreError.inconsistent` bei unlesbarem Text.
     static func selection(_ text: String) throws -> [ClosedRange<Edge>] {
         try text.split(separator: ",").map { item in
             let parts = item.split(separator: ".", omittingEmptySubsequences: true)
             guard parts.count == 2, let lower = Edge(parts[0]), let upper = Edge(parts[1]), lower <= upper else {
-                throw EulerCore.StoreError.inconsistent(String(localized: "Bereichsauswahl \(text)"))
+                throw StoreError.inconsistent(String(localized: "Bereichsauswahl \(text)"))
             }
             return lower...upper
         }
@@ -1435,7 +1435,7 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
     private func error() -> any Error {
         let code = sqlite3_errcode(db) & 0xFF
         if code == SQLITE_BUSY || code == SQLITE_LOCKED { return Busy() }
-        return EulerCore.StoreError.inconsistent("SQLite: \(String(cString: sqlite3_errmsg(db)))")
+        return StoreError.inconsistent("SQLite: \(String(cString: sqlite3_errmsg(db)))")
     }
 
     /// Ein anderer Prozess hält die Schreibsperre länger als die Wartezeit von 5 s.
@@ -1533,7 +1533,7 @@ extension SQLiteStore {
             throw CompletionError(cause: failure, completion: error)
         }
         if let failure { throw failure }
-        guard let stored = try runs(id: run.id).first else { throw EulerCore.StoreError.unknownRun(run.id) }
+        guard let stored = try runs(id: run.id).first else { throw StoreError.unknownRun(run.id) }
         return stored
     }
 }
