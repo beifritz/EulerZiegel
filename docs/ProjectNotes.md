@@ -29,7 +29,7 @@ sich nicht. [VI]
    oder Typ in `Core/API`, `Algorithms`, `Search`, `AddOns` und `Math` Zweck, Aufrufer
    (CLI, GUI, Storage, Configuration, nur Tests), Befund (raus, behalten, verschieben),
    berührtes Prinzip und Entscheidung.
-2. [VI] entscheidet je Zeile.
+2. [VI] entscheidet je Zeile. Erledigt.
 3. Umsetzen in kleinen Commits: nur aus Tests aufgerufenen Code ins Testtarget, fremde
    Aufgaben nach Configuration oder Storage. Verschiebungen nur mit Freigabe [VI].
 4. Lokalisierung im Core: String Catalog im Framework (`bundle: #bundle`); die C-Einträge
