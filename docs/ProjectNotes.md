@@ -16,7 +16,30 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../AGENTS.md#projekt--euler
 
 ## Meilensteine
 
-Kein Meilenstein offen; [VI] wählt den nächsten.
+### M21 – Core sichten (Core 0.23.0, App 0.45.0)
+
+**Ziel:** Der Core ist schlank, nach den [Prinzipien](Prinzipien.md) gesichtet und frei von
+Aufgaben anderer Bereiche (CLI, GUI, Storage, Configuration). Die Lokalisierung im Core ist
+angelegt, und die Core-Einträge aus C sind mitgenommen. Suchverfahren und Ergebnisse ändern
+sich nicht. [VI]
+
+**Vorgehen**
+
+1. Befundliste in `docs/Entwuerfe/Core.md` nach dem Muster von `Bedienung.md` [CA]: je Datei
+   oder Typ in `Core/API`, `Algorithms`, `Search`, `AddOns` und `Math` Zweck, Aufrufer
+   (CLI, GUI, Storage, Configuration, nur Tests), Befund (raus, behalten, verschieben),
+   berührtes Prinzip und Entscheidung.
+2. [VI] entscheidet je Zeile.
+3. Umsetzen in kleinen Commits: nur aus Tests aufgerufenen Code ins Testtarget, fremde
+   Aufgaben nach Configuration oder Storage. Verschiebungen nur mit Freigabe [VI].
+4. Lokalisierung im Core: String Catalog im Framework (`bundle: #bundle`); die C-Einträge
+   mit Bereich `Core` mitnehmen, etwa „Bereichsgröße“ → „Paketgröße“ in
+   `invalidParallelConfiguration`.
+5. `CoreSchnittstelle.md`, Diagramme unter `core/`, CHANGELOG und Versionssprung nachziehen.
+
+**Prüfung:** Jede Zeile der Befundliste ist entschieden. Debug und Release ohne Warnung,
+Unit-Tests grün, Laufzeitwächter im Rahmen. Die Suchwege liefern auf den Referenzprofilen
+dieselben Ziegel. `rendern.sh -c` ohne Befund.
 
 ## Backlog
 
@@ -111,11 +134,6 @@ nicht ausgearbeitet und ändern keinen laufenden Meilenstein. Beim Abschluss
 eines Meilensteins entscheidet [VI] je Idee: Meilenstein, Backlog, Entwurf
 oder verwerfen.
 
-- 28.12.2026 [VI]: Nach M20 den Core sichten wie GUI/CLI: raus/behalten, Prinzipien, und weniger für
-  andere übernehmen (Aufgaben von CLI, GUI, Storage oder Configuration, die im Core gelandet sind).
-- 28.12.2026 [VI]: Beim nächsten Core-Eingriff die Lokalisierungsinfrastruktur des Core gleich mit
-  anlegen (String Catalog im Framework, `bundle: #bundle`), statt den C-Eintrag „Core-Texte
-  lokalisierbar“ weiter zu verschieben; die übrigen Core-C-Einträge dabei mitnehmen.
 - 28.12.2026 [VI]: GUI/Storage: Datenbankort wie die CLI – beim Start die zuletzt geöffnete Datenbank
   öffnen, „Neu…“ schlägt den Ordner der zentralen Datenbank vor, `EULERZIEGEL_STORE` auch in der GUI
   (Debug-App und `ezd` teilen `Daten/dev.sqlite`).
@@ -124,7 +142,6 @@ oder verwerfen.
 - 28.12.2026 [VI]: Nach der Core-Sichtung die Tests sichten (Unit- und Performancetests): Umfang
   angemessen?, Doppelungen, wirkungslose Prüfungen, Laufzeit der Suite; Stand 301 Testfunktionen
   (640 Fälle), 30 Laufzeitwächter, Testcode 6.900 zu 15.000 Zeilen Quellcode.
-- 28.12.2026 [VI]: Dateiendung `.lrd` („Lord – der Herr selbst weiß es besser“) für eine künftige Konfigurationsdatei; heute sind Profile JSON.
 - 28.12.2026 [CA]: Glossar führt „Lauftyp“ und „Laufart“ beide als *run kind*; auf einen Begriff festlegen.
 
 ## Zurückgestellt
