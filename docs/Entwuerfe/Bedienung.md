@@ -59,11 +59,11 @@ iPhone.
 | O2 | CLI-Fehler | Unbekannte Option `--foo` meldet „Wert für '--foo' fehlt“ und hängt die ganze Hilfe an. | „Unbekannte Option“ melden, danach nur „Hilfe: eulerziegel --help“. | Wie empfohlen: „Unbekannte Option: --foo“, danach nur „Hilfe: eulerziegel --help“. |
 | O3 | CLI-Startblock | 8–10 Zeilen vor dem Lauf, Add-ons allein 3 Zeilen | Add-ons nur bei Abweichung vom Standard; Rechner und Profil in eine Zeile. | Startblock auf 4 Zeilen (Suchlauf mit Profil, Suchweg und Rechner; Lauf; Datenbank; Pausenzeile „Pause Ctrl-Z · Fortsetzen fg · Stop Ctrl-C“), Add-ons nur bei Abweichung. Drei Ausgabestufen [CA]: `-q`/`--quiet` (nur Ergebnis, Ziegel, `Dauer: …`, Fehler, `Pausiert`/`Fortgesetzt`; keine Statuszeile, die ohne Terminal heute jede Aktualisierung als Zeile schreibt), Standard (kurz), `-v`/`--verbose` (heutige Ausgabe). `-q` und `-v` schließen sich aus; kein `-vv` ohne Inhalt. Beide in die Optionstabelle (O1). |
 | O4 | CLI-Statuszeile | Passt sich der Terminalbreite an, Balken füllt den Rest. Doc-Kommentar nennt noch „Bereiche 21/60“ statt „Pakete“. | Behalten; Kommentar korrigieren. | Behalten; Doc-Kommentar „Bereiche 21/60“ → „Pakete“. |
-| O5 | CLI-Endblock | „Euler-Bricks: 7“ statt Glossar „Ziegel“; „in 1 Bereichen“; „Rechenzeit der Bereiche … 0,000s“ ist bei kurzen Läufen Rauschen. | „Ziegel: 7“, Einzahl richtig, Bereichszeiten erst ab messbarer Dauer. | |
-| O6 | CLI-Ziegelliste | Debugformat `Brick(a: 240, b: 117, c: 44)`; „… 1 weitere“ spart nichts (6 statt 7 Zeilen). | Format wie `--list` („240 117 44“) oder „240 × 117 × 44“; kürzen erst ab mehr als 10 Ziegeln. | |
-| O7 | CLI `--series` | Eine Zeile je Reihe mit rund 270 Zeichen | Spalten wie F15 (Reihe, bis, abgedeckt, Lücken, Ziegel, Prüfstand), passend für 80 Spalten. | |
-| O8 | CLI `--stats`, `--gaps`, Prüfung | Schlank und lesbar | Behalten. | |
-| O9 | CLI `--capabilities` | Markdown-Tabelle bis 140 Spalten mit englischen Spaltennamen (`tripletCount`, `sidePairCapacity`) | Deutsche Spalten nach Glossar, kürzer. Texte kommen teils aus dem Core: dann C-Eintrag mit Bereich `Core`. | |
+| O5 | CLI-Endblock | „Euler-Bricks: 7“ statt Glossar „Ziegel“; „in 1 Bereichen“; „Rechenzeit der Bereiche … 0,000s“ ist bei kurzen Läufen Rauschen. | „Ziegel: 7“, Einzahl richtig, Bereichszeiten erst ab messbarer Dauer. | „Ziegel: 7“, Einzahl/Mehrzahl richtig; Rechenzeit der Bereiche nur mit `-v`. Skripte lesen den Endblock künftig über `--tsv` (O9), die Textform darf sich ändern. |
+| O6 | CLI-Ziegelliste | Debugformat `Brick(a: 240, b: 117, c: 44)`; „… 1 weitere“ spart nichts (6 statt 7 Zeilen). | Format wie `--list` („240 117 44“) oder „240 × 117 × 44“; kürzen erst ab mehr als 10 Ziegeln. | Format „1.155 × 1.100 × 1.008“; kürzen erst ab mehr als 10 Ziegeln (5 vorn, „… N weitere“, 5 hinten); mit `-q` keine Liste. |
+| O7 | CLI `--series` | Eine Zeile je Reihe mit rund 270 Zeichen | Spalten wie F15 (Reihe, bis, abgedeckt, Lücken, Ziegel, Prüfstand), passend für 80 Spalten. | Tabelle mit Kopfzeile, Name hinten, Spalten „geprüft“ und „abw.“; mit `-v` die fünf Prüfspalten und der Anteil. |
+| O8 | CLI `--stats`, `--gaps`, Prüfung | Schlank und lesbar | Behalten. | Behalten. |
+| O9 | CLI `--capabilities` | Markdown-Tabelle bis 140 Spalten mit englischen Spaltennamen (`tripletCount`, `sidePairCapacity`) | Deutsche Spalten nach Glossar, kürzer. Texte kommen teils aus dem Core: dann C-Eintrag mit Bereich `Core`. | Regel [CA]: Standardausgabe ist für Menschen. Ausgerichtete Spalten mit `shortLabel`, Brute-Force-Achsen nur mit Namen, Standardwerte nur mit `-v`, Optionsspalte auf 80 Spalten gekürzt. Für die ganze CLI eine gemeinsame Tabellenausgabe im Bereich `CLI`: jede Liste beschreibt ihre Spalten einmal; `--tsv` für Skripte, Agent und Import (Kopfzeile, Tabulator, Zahlen ohne Tausenderpunkt mit Dezimalpunkt, Dauer in Sekunden; Endblock als eine Zeile je Lauf). `-q` regelt die Menge, `--tsv` die Form. `messen.sh` und `ab-messung.py` auf `--tsv` umstellen. Neuer Typ und neue Option freigegeben. |
 | G1 | Mindestfenster 960 × 620 | Seitenleiste 160–300, Detailkarte mindestens 540, Laufeinstellungen 240; `ViewThatFits` stapelt sie | Sichtprüfung [VI] im Mindestfenster und groß; bei Abschneiden die Mindestbreiten senken. | |
 | G2 | Reihen-Tabelle | 13 Spalten, bei 960 Breite horizontales Rollen | Mit F15 entschärft. | |
 | G3 | Laufanzeige | Bis zu neun Zahlen gleichzeitig | Mit F19 entschärft. | |
@@ -89,9 +89,10 @@ Heute 556 Zeilen, davon GUI rund 160 und Ergebnisablage rund 150. Vorschlag [CA]
 1. [VI] entscheidet je Zeile.
 2. Umsetzen in kleinen Commits je Bereich; CLI-Ausgaben bei 80 Spalten prüfen.
 3. README nach Besprechung.
+4. Nach der letzten Entscheidung alle Zeilen auf Widersprüche prüfen (z. B. O3/O5 gegen `--tsv`) und bereinigen.
 
 **Prüfung**
 
-- Jede Zeile hat eine Entscheidung [VI].
+- Jede Zeile hat eine Entscheidung [VI]; die Entscheidungen widersprechen sich nicht.
 - CLI bei 80 Spalten ohne Umbruch in Hilfe und Listen; GUI im Mindestfenster ohne
   abgeschnittene Bereiche.
