@@ -41,6 +41,12 @@ Entscheidungen für iPad und iPhone vor. GitHub leicht vorbereiten: README abspe
    (nicht in AGENTS.md, dort nur Verweis): Code und App-Design, alle gängigen Prinzipien, auch
    ungenutzte; je Zeile Prinzip, Anker in AGENTS.md (oder „–“) und erkennbare Vorliebe [VI]. Darin auch: kleine Skripte zweckmäßig, Zentralisieren erst bei
    echtem Mehrfachgebrauch im Produktivcode (Faustregel ab drei Stellen). [VI]
+   Sicht des Maurers [VI]: Prinzipien wie Mauerverbände ordnen (Läufer-, Binder-, Block-,
+   Kreuzverband …) – welche gibt es, wann setze ich welchen ein und warum, was ist Standard,
+   was Exot, was verboten. Je Familie eine Tabelle mit Spalten Einsatz, Grund,
+   Standard/Exot/verboten. Vorbild für „verboten“: Kartonaverband (zwei Schalen mit Luftschicht,
+   selten Binder; gut gedämmt, aber Funken im Hohlraum – Brandgefahr) ↔ Muster mit verstecktem
+   Vorteil und verborgenem Risiko.
 7. Glossar, Diagramm `gui/Aufbau`, CHANGELOG und Versionssprung nachziehen.
 
 **Prüfung:** Jede Zeile der Befundliste ist entschieden. Die CLI-Ausgabe hat bei 80 Spalten
