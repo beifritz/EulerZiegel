@@ -209,8 +209,9 @@ oder verwerfen.
   Sprungweiten, Primfaktorzerlegung, Restklassen, Filter, andere Zahlensysteme, dynamische
   Schleifen, Tasks und Pakete. Heuristiken ohne Vollständigkeitsbeweis erlaubt; Bewährungsprobe
   ist die Übertragung auf unbekannte Bereiche ohne übersehene Ziegel.
-- MariaDB (läuft auf dem NAS) als zweite Umsetzung von `SearchStore`, sobald das Schema
-  zur Ruhe gekommen ist; bis dahin nur SQLite [VI].
+- MariaDB (läuft auf dem NAS) als zweite Ablage neben `SQLiteStore`, sobald das Schema
+  zur Ruhe gekommen ist; bis dahin nur SQLite [VI]. Später andocken: ein gemeinsames
+  Protokoll aus den Methoden unter „Suchlauf ablegen“ und „Prüflauf ablegen“ in `SQLiteStore`.
 
 ## Zielbild [VI]
 

@@ -4,7 +4,11 @@ import SQLite3
 
 /// Ergebnisablage als SQLite-Datenbank für beliebig viele Ergebnisreihen.
 ///
-/// Tabellen (Schemaversion 5, Spaltennamen und Typen auch für MariaDB gewählt):
+/// Außerhalb des Core: Der Core liefert Suchvertrag und Bereichsergebnisse, die Ablage hält
+/// sie mit Abdeckung (`Coverage`) und Laufdaten fest. Eine Ablage kann mehrere Ergebnisreihen
+/// enthalten (`EulerCore.Contract.series`).
+///
+/// Tabellen (Spaltennamen und Typen auch für MariaDB gewählt):
 /// - `meta(key, value)`: Angaben zur Datenbank.
 /// - `series`: Ergebnisreihen, eindeutig über Suchweg, Optionen und Untergrenze; der Name,
 ///   z. B. `euclid/side-pairs generator=mn ab 1`, wird daraus abgeleitet (`nameSQL`).
@@ -16,12 +20,14 @@ import SQLite3
 /// - `findings`: welche Reihe welchen Ziegel gefunden hat; der Bereich folgt aus der größten Kante `a`.
 /// - `checks`, `check_differences`: Prüfergebnisse je Prüfpaket mit Rechenzeit und abweichende Ziegel;
 ///   ein Prüfpaket liegt in der Abdeckung, seine Grenzen wählt der Prüflauf.
+/// - `external_checks`: Abgleiche mit veröffentlichten Listen je abgedecktem Bereich.
+/// - `package_times`: Rechenzeit und Funde je geliefertem Paket eines Suchlaufs.
 ///
 /// Jeder Bereich bzw. Prüfbereich wird in einer Transaktion geschrieben; im WAL-Modus
 /// können andere Programme (z. B. ein Datenbankbetrachter) während eines Laufs lesen.
 /// Die rekursive Sperre schützt auch mehrteilige Operationen auf derselben Verbindung.
 /// FULLMUTEX allein serialisiert nur einzelne SQLite-Aufrufe.
-final class SQLiteStore: CheckStore, @unchecked Sendable {
+final class SQLiteStore: @unchecked Sendable {
     private let connectionLock = NSRecursiveLock()
     /// Sperren der in dieser Verbindung begonnenen, noch offenen Läufe (`RunLock`).
     private var runLocks: [UUID: Int32] = [:]
@@ -555,13 +561,20 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         }
     }
 
-    // MARK: SearchStore
+    // MARK: Suchlauf ablegen
 
+    /// Abgeschlossene Bereiche für einen Lauf mit diesem Vertrag.
+    /// - Parameter contract: Vertrag des geplanten Laufs.
+    /// - Returns: Abdeckung des Bestands; leer bei neuer Ablage.
+    /// - Throws: Lesefehler der Ablage.
     func coverage(for contract: EulerCore.Contract) throws -> Coverage {
         guard let series = try seriesID(contract.series) else { return Coverage() }
         return try Coverage(ranges(seriesID: series).map(\.edges))
     }
 
+    /// Hält einen begonnenen Lauf fest.
+    /// - Parameter run: Lauf mit Status `running`.
+    /// - Throws: Bei nicht fortsetzbarem Vertrag oder Schreibfehlern.
     func begin(_ run: SearchRun) throws {
         // Erst sperren, dann eintragen: Ein sichtbarer Lauf `running` hat so immer eine gehaltene Sperre.
         let descriptor = try RunLock.acquire(run: run.id, store: url)
@@ -863,6 +876,12 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         }
     }
 
+    /// Schließt einen Lauf mit Dauer und Status ab.
+    /// - Parameters:
+    ///   - run: Laufkennung.
+    ///   - seconds: Dauer in Sekunden.
+    ///   - status: Abschlussstatus.
+    /// - Throws: Bei unbekanntem Lauf oder Schreibfehlern.
     func finish(run: UUID, seconds: Double, status: SearchRunStatus) throws {
         connectionLock.lock()
         defer {
@@ -874,8 +893,14 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         guard sqlite3_changes(db) == 1 else { throw StoreError.unknownRun(run) }
     }
 
-    // MARK: CheckStore
+    // MARK: Prüflauf ablegen
 
+    /// Abgelegte Bereiche einer Reihe ohne aktuellen Erfolg dieses Prüfverfahrens.
+    /// - Parameters:
+    ///   - series: Geprüfte Ergebnisreihe.
+    ///   - checker: Vertrag des Prüfverfahrens; Suchweg und Optionen bestimmen „dieselbe Prüfung“.
+    /// - Returns: Bereiche aufsteigend.
+    /// - Throws: Bei unbekannter Reihe.
     func uncheckedRanges(series: String, checker: EulerCore.Contract) throws -> [ClosedRange<Edge>] {
         guard let id = try seriesID(series) else { throw StoreError.inconsistent(String(localized: "unbekannte Reihe \(series)")) }
         let group = CheckGroup(path: checker.path, options: Self.optionsText(checker.options))
@@ -891,12 +916,22 @@ final class SQLiteStore: CheckStore, @unchecked Sendable {
         return result
     }
 
+    /// Primitive Ziegel einer Reihe in einem abgelegten Bereich.
+    /// - Parameters:
+    ///   - series: Ergebnisreihe.
+    ///   - range: Abgelegter Bereich.
+    /// - Returns: Ziegel aufsteigend.
     func storedBricks(series: String, in range: ClosedRange<Edge>) throws -> [Brick] {
         guard let id = try seriesID(series) else { throw StoreError.inconsistent(String(localized: "unbekannte Reihe \(series)")) }
         return try brickRows("SELECT a, b, c FROM findings WHERE series_id = ? AND a BETWEEN ? AND ? ORDER BY a, b, c",
                              [.int(id), .int(range.lowerBound), .int(range.upperBound)])
     }
 
+    /// Legt das Ergebnis eines geprüften Bereichs ab.
+    /// - Parameters:
+    ///   - check: Prüfergebnis.
+    ///   - run: Kennung des laufenden Prüflaufs.
+    ///   - elapsed: Rechenzeit des Prüfverfahrens für diesen Bereich (`EulerCore.Batch.elapsed`).
     func record(_ check: CheckResult, run: UUID, elapsed: Duration) throws {
         try transaction {
             guard let series = try scalar("SELECT series_id FROM runs WHERE id = ? AND kind = 'check'", [.text(run.uuidString)]) else {

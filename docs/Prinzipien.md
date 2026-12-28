@@ -34,7 +34,7 @@ und im Hohlraum kann es brennen. (Hier spricht kurz der Maurer; danach wieder So
 | OCP – offen für Erweiterung | neue Suchwege | neuer Typ plus Eintrag in `SearchPaths.all`, ohne CLI/GUI zu ändern | Standard | Projekt (Architektur) | ja |
 | LSP – Ersetzbarkeit | Suchwege | alle Suchwege liefern für denselben Vertrag dieselben Ziegel | Standard | Projekt | stark (Korrektheit) |
 | ISP – schmale Schnittstellen | Fähigkeitsprotokolle | ein Suchweg erfüllt nur, was er kann | Standard | Projekt (Architektur) | ja |
-| DIP – gegen Abstraktionen | Ablage | `SearchStore`/`CheckStore` statt SQLite im Ablauf | Exot | Projekt | nur an der Ablage |
+| DIP – gegen Abstraktionen | Ablage | erst mit einer zweiten Ablage (etwa MariaDB) ein Protokoll; bis dahin `SQLiteStore` direkt | Exot | Projekt | nur an der Ablage |
 | Gesetz von Demeter | Ansichtsmodelle | nicht durch fremde Objekte greifen | Exot | – | [CA] neutral |
 | Dependency Injection per Container | – | bei dieser Größe Umweg; Übergabe per Initialisierer genügt | verboten | – | [CA] nein |
 

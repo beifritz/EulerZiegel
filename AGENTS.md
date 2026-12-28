@@ -226,7 +226,7 @@ Einordnung und Begründung aller Prinzipien in [Prinzipien](docs/Prinzipien.md).
   - Neuer Suchweg: Typ in `Core/Algorithms/<Verfahren>/` mit `SearchPath` und
     Fähigkeitsprotokollen, Eintrag in `SearchPaths.all`; SidePairs-Wege liefern
     eine `SidePairSource` an `SidePairTable.scan`.
-  - Die Ablageprotokolle bleiben außerhalb des Core. Ausführungsparameter für
+  - Die Ablage bleibt außerhalb des Core. Ausführungsparameter für
     Laufzeitvergleiche gehören zu den Laufdaten und ändern den Suchvertrag nicht.
 - Doku-Kanon:
   - `AGENTS.md`: dauerhafte Arbeits-, Git- und Versionsregeln
