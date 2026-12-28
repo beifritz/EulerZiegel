@@ -1,3 +1,5 @@
+import Foundation
+
 /// Namensraum des Verfahrens Brute Force: Suchwege, Filterregeln und Optionen (`BruteForce.DirectSearch`, `BruteForce.Options`, …).
 enum BruteForce {}
 

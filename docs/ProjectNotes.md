@@ -79,8 +79,6 @@ Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
 - **GUI:** `ScanLifecycleTests/restartBruteForce` scheitert in der vollen Testsuite zeitweise
   (kein aktives Paket binnen 30 s), einzeln stets grün; Last oder Takt der Fortschrittsmeldung
   unter vielen parallelen Tests prüfen. [CA]
-- **Core:** Sichtbare Core-Texte lokalisierbar machen, mit einer späteren fachlichen
-  Core-Änderung. [CA]
 - **Core:** Die [Prioritätsanhebung bei `worker.value`](Experimente/LangeLaeufe/README.md)
   mit einer lesbaren Instruments-Spur gegenprüfen. Die M5-Aufnahme lieferte
   keine Task-Zustände; der Log-Zugriff fehlte damals und ist inzwischen eingerichtet. [CA]

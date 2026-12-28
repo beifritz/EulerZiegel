@@ -1,3 +1,5 @@
+import Foundation
+
 /// Namensraum des Verfahrens Euklid: Suchwege, Tripelquellen und Optionen (`Euclid.DirectSearch`, `Euclid.AllN`, …).
 enum Euclid {}
 

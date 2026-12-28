@@ -1,0 +1,209 @@
+{
+  "sourceLanguage" : "de",
+  "strings" : {
+    "Bereich %@...%@ liegt außerhalb der Kantengrenzen %@...%@ (kleinste Kante bis Obergrenze)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Bereich %1$@...%2$@ liegt außerhalb der Kantengrenzen %3$@...%4$@ (kleinste Kante bis Obergrenze)."
+          }
+        }
+      }
+    },
+    "Bereiche %@...%@ und %@...%@ müssen aufsteigend sein und dürfen sich nicht überlappen." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Bereiche %1$@...%2$@ und %3$@...%4$@ müssen aufsteigend sein und dürfen sich nicht überlappen."
+          }
+        }
+      }
+    },
+    "Brute Force" : {
+
+    },
+    "Brute-Force-Seitenpaare mit gemeinsamer Ziegelsuche" : {
+
+    },
+    "Die Seitenpaar-Reservierung darf nicht negativ sein." : {
+
+    },
+    "Direkt" : {
+
+    },
+    "Direkte Kantenkombinationen" : {
+
+    },
+    "Dynamische Unterkante für ganzzahlige Flächendiagonalen" : {
+
+    },
+    "Euklid" : {
+
+    },
+    "Gauß" : {
+
+    },
+    "ggT > 1 verworfen" : {
+
+    },
+    "größer als a" : {
+
+    },
+    "Jeder Lauf benötigt eine eigene Pausensteuerung." : {
+
+    },
+    "Kandidaten" : {
+
+    },
+    "Kanten %@...%@: Kanten müssen zwischen 1 und %@ liegen; Ende muss mindestens Start sein." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Kanten %1$@...%2$@: Kanten müssen zwischen 1 und %3$@ liegen; Ende muss mindestens Start sein."
+          }
+        }
+      }
+    },
+    "Kanten übersprungen" : {
+
+    },
+    "keine" : {
+
+    },
+    "Masken" : {
+
+    },
+    "Masken der unitären Zerlegung: eine je Komplementpaar oder alle" : {
+
+    },
+    "Mindestens einen Bereich angeben." : {
+
+    },
+    "MN-Seitenpaare mit gemeinsamer Ziegelsuche" : {
+
+    },
+    "Option %@ gibt es bei %@ nicht; zulässig: %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Option %1$@ gibt es bei %2$@ nicht; zulässig: %3$@."
+          }
+        }
+      }
+    },
+    "Option %@=%@ ist ungültig; zulässig: %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Option %1$@=%2$@ ist ungültig; zulässig: %3$@."
+          }
+        }
+      }
+    },
+    "Paare ≡ 2 (mod 4)" : {
+
+    },
+    "Paarprüfungen" : {
+
+    },
+    "Paarprüfungen gespart" : {
+
+    },
+    "Parität" : {
+
+    },
+    "Partner" : {
+
+    },
+    "Partner je Kante aus Gaußschen Zahlen mit gemeinsamer Ziegelsuche" : {
+
+    },
+    "Partner je Kante paarweise prüfen, ohne Seitenpaartabelle" : {
+
+    },
+    "Primfaktoren aus segmentiertem Sieb oder per Probedivision" : {
+
+    },
+    "Primitiv" : {
+
+    },
+    "Primitive Paare: m/n mit Prüfung, m/n in Zweierschritten oder Berggren-Baum" : {
+
+    },
+    "Primitive Seitenpaare erzeugen" : {
+
+    },
+    "Quadratprüfungen" : {
+
+    },
+    "Residuen" : {
+
+    },
+    "Seitenpaare und Suche" : {
+
+    },
+    "SidePairs" : {
+
+    },
+    "Skalieren und Suchen" : {
+
+    },
+    "Skalierungen" : {
+
+    },
+    "Skalierungen ≡ 2 (mod 4)" : {
+
+    },
+    "Suche" : {
+
+    },
+    "Suche vorbereiten" : {
+
+    },
+    "Suchweg %@ existiert nicht." : {
+
+    },
+    "Treffer" : {
+
+    },
+    "Tripelgraph erzeugen" : {
+
+    },
+    "unbrauchbar" : {
+
+    },
+    "Unmögliche Quadratreste modulo 16 verwerfen" : {
+
+    },
+    "unter Untergrenze" : {
+
+    },
+    "Unterkante" : {
+
+    },
+    "Ursprüngliche Tripelreferenz über einen Tripelgraphen" : {
+
+    },
+    "verworfen" : {
+
+    },
+    "Workerzahl und Paketgröße müssen größer als null sein." : {
+
+    },
+    "Zerlegen und Suchen" : {
+
+    },
+    "Ziegel" : {
+
+    },
+    "Zwei ungerade Kanten überspringen" : {
+
+    }
+  },
+  "version" : "1.0"
+}

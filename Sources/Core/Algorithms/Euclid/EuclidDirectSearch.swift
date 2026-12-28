@@ -15,8 +15,8 @@ extension Euclid {
     enum DirectSearch: CountsTriplets {
         static let algorithm = EulerCore.Algorithm.euclid
         static let mode = EulerCore.Mode.direct
-        static let summary = "Ursprüngliche Tripelreferenz über einen Tripelgraphen"
-        static let preparationPhase = "Tripelgraph erzeugen"
+        static let summary = String(localized: "Ursprüngliche Tripelreferenz über einen Tripelgraphen", bundle: #bundle)
+        static let preparationPhase = String(localized: "Tripelgraph erzeugen", bundle: #bundle)
         static var optionAxes: [EulerCore.OptionAxis] { Euclid.Options.axes }
 
         /// Tripelgraph je Erzeugungsquelle.

@@ -1,3 +1,5 @@
+import Foundation
+
 extension Euclid {
     /// Seitenpaarsuche durch Skalieren primitiver Euklid-Paare.
     enum SidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps, SearchesPrimitiveBricks, PreferredSearchPath {
@@ -6,9 +8,9 @@ extension Euclid {
         ]
         static let algorithm = EulerCore.Algorithm.euclid
         static let mode = EulerCore.Mode.sidePairs
-        static let summary = "MN-Seitenpaare mit gemeinsamer Ziegelsuche"
-        static let preparationPhase = "Primitive Seitenpaare erzeugen"
-        static let searchPhase = "Skalieren und Suchen"
+        static let summary = String(localized: "MN-Seitenpaare mit gemeinsamer Ziegelsuche", bundle: #bundle)
+        static let preparationPhase = String(localized: "Primitive Seitenpaare erzeugen", bundle: #bundle)
+        static let searchPhase = String(localized: "Skalieren und Suchen", bundle: #bundle)
         static var optionAxes: [EulerCore.OptionAxis] { Euclid.Options.axes }
 
         /// Primitive Paare je Erzeugungsquelle.

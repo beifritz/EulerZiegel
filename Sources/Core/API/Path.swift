@@ -1,3 +1,5 @@
+import Foundation
+
 extension EulerCore {
     /// Einzelnes Add-on eines Suchlaufs.
     public enum AddOn: String, CaseIterable, Sendable {
@@ -42,12 +44,12 @@ extension EulerCore {
         /// Eindeutige Kennung für `Identifiable`; gleich dem Achsenschlüssel.
         public var id: String { key }
 
-        init(key: String, values: [String], defaultValue: String, summary: String) {
+        init(key: String, values: [String], defaultValue: String, summary: String.LocalizationValue) {
             precondition(values.contains(defaultValue), "Standardwert muss zulässig sein")
             self.key = key
             self.values = values
             self.defaultValue = defaultValue
-            self.summary = summary
+            self.summary = String(localized: summary, bundle: #bundle)
         }
     }
 }

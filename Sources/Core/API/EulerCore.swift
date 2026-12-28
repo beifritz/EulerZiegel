@@ -83,29 +83,31 @@ extension EulerCore {
         /// Der Wert ist für die Achse nicht zulässig.
         case invalidOptionValue(key: String, value: String, allowed: [String])
 
-        /// Verständliche Erklärung einer ungültigen Suchkonfiguration.
+        /// Verständliche Erklärung einer ungültigen Suchkonfiguration. Kanten erscheinen ohne
+        /// Tausenderpunkte, wie sie in Profil und CLI eingegeben werden.
         public var errorDescription: String? {
             switch self {
             case .invalidEdgeRange(let start, let end):
-                "Kanten \(start)...\(end): Kanten müssen zwischen 1 und \(EulerCore.maximumEdge) liegen; Ende muss mindestens Start sein."
-            case .invalidParallelConfiguration: "Workerzahl und Paketgröße müssen größer als null sein."
-            case .emptySelection: "Mindestens einen Bereich angeben."
+                String(localized: "Kanten \(String(start))...\(String(end)): Kanten müssen zwischen 1 und \(String(EulerCore.maximumEdge)) liegen; Ende muss mindestens Start sein.", bundle: #bundle)
+            case .invalidParallelConfiguration: String(localized: "Workerzahl und Paketgröße müssen größer als null sein.", bundle: #bundle)
+            case .emptySelection: String(localized: "Mindestens einen Bereich angeben.", bundle: #bundle)
             case .selectionOutsideEdges(let range, let edges):
-                "Bereich \(range.lowerBound)...\(range.upperBound) liegt außerhalb der Kantengrenzen \(edges.lowerBound)...\(edges.upperBound) (kleinste Kante bis Obergrenze)."
+                String(localized: "Bereich \(String(range.lowerBound))...\(String(range.upperBound)) liegt außerhalb der Kantengrenzen \(String(edges.lowerBound))...\(String(edges.upperBound)) (kleinste Kante bis Obergrenze).", bundle: #bundle)
             case .overlappingSelection(let first, let second):
-                "Bereiche \(first.lowerBound)...\(first.upperBound) und \(second.lowerBound)...\(second.upperBound) müssen aufsteigend sein und dürfen sich nicht überlappen."
-            case .invalidSidePairCapacity: "Die Seitenpaar-Reservierung darf nicht negativ sein."
-            case .unsupportedPath(let path): "Suchweg \(path) existiert nicht."
+                String(localized: "Bereiche \(String(first.lowerBound))...\(String(first.upperBound)) und \(String(second.lowerBound))...\(String(second.upperBound)) müssen aufsteigend sein und dürfen sich nicht überlappen.", bundle: #bundle)
+            case .invalidSidePairCapacity: String(localized: "Die Seitenpaar-Reservierung darf nicht negativ sein.", bundle: #bundle)
+            case .unsupportedPath(let path): String(localized: "Suchweg \(path) existiert nicht.", bundle: #bundle)
             case .unknownOption(let key, let path):
-                "Option \(key) gibt es bei \(path) nicht; zulässig: \(Self.optionKeys(of: path))."
-            case .invalidOptionValue(let key, let value, let allowed): "Option \(key)=\(value) ist ungültig; zulässig: \(allowed.joined(separator: ", "))."
+                String(localized: "Option \(key) gibt es bei \(path) nicht; zulässig: \(Self.optionKeys(of: path)).", bundle: #bundle)
+            case .invalidOptionValue(let key, let value, let allowed):
+                String(localized: "Option \(key)=\(value) ist ungültig; zulässig: \(allowed.joined(separator: ", ")).", bundle: #bundle)
             }
         }
 
         /// Achsenschlüssel eines Suchwegs für Fehlermeldungen.
         private static func optionKeys(of path: String) -> String {
             let keys = EulerCore.Path.all.first { $0.id == path }?.options.map(\.key) ?? []
-            return keys.isEmpty ? "keine" : keys.joined(separator: ", ")
+            return keys.isEmpty ? String(localized: "keine", bundle: #bundle) : keys.joined(separator: ", ")
         }
     }
 }
@@ -243,7 +245,7 @@ extension EulerCore {
         }
 
         private struct ReusedControl: LocalizedError {
-            var errorDescription: String? { "Jeder Lauf benötigt eine eigene Pausensteuerung." }
+            var errorDescription: String? { String(localized: "Jeder Lauf benötigt eine eigene Pausensteuerung.", bundle: #bundle) }
         }
 
         func end() { release(ending: true) }

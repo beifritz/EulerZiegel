@@ -1,3 +1,5 @@
+import Foundation
+
 //
 //  BruteForce.DirectSearch.swift
 //  EulerZiegel
@@ -16,7 +18,7 @@ extension BruteForce {
         ]
         static let algorithm = EulerCore.Algorithm.bruteForce
         static let mode = EulerCore.Mode.direct
-        static let summary = "Direkte Kantenkombinationen"
+        static let summary = String(localized: "Direkte Kantenkombinationen", bundle: #bundle)
         static var optionAxes: [EulerCore.OptionAxis] { BruteForce.Options.axes }
         /// Referenz nur ohne Vorfilter: Unterkante, Parität und Quadratreste aus.
         static var referenceOptions: EulerCore.Options {

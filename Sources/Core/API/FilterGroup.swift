@@ -1,3 +1,5 @@
+import Foundation
+
 extension EulerCore {
     /// Zusammengehörige Filterzähler eines Suchwegs in Ausgabereihenfolge.
     public struct FilterGroup: Hashable, Sendable {
@@ -5,6 +7,11 @@ extension EulerCore {
         public let title: String?
         /// Rohwerte und Bezugsgrößen der Gruppe.
         public let counters: [Counter]
+
+        init(title: String.LocalizationValue?, counters: [Counter]) {
+            self.title = title.map { String(localized: $0, bundle: #bundle) }
+            self.counters = counters
+        }
 
         /// Bedeutung eines Rohwerts der Filterstatistik.
         public struct Counter: Hashable, Sendable {
@@ -20,8 +27,8 @@ extension EulerCore {
             /// Ob der Zähler auch den laufenden Fortschritt beschreibt.
             public let showsProgress: Bool
 
-            init(_ label: String, _ field: Field, shareOf: [Field] = [], progress: Bool = false) {
-                self.label = label
+            init(_ label: String.LocalizationValue, _ field: Field, shareOf: [Field] = [], progress: Bool = false) {
+                self.label = String(localized: label, bundle: #bundle)
                 self.field = field
                 self.shareOf = shareOf
                 self.showsProgress = progress

@@ -1,3 +1,5 @@
+import Foundation
+
 #if compiler(>=6.2)
 /// Basis von `SearchPath`: Suchweg-Typen werden als Metatyp an Worker übergeben.
 typealias SearchPathMetatype = SendableMetatype
@@ -82,8 +84,8 @@ protocol ReferenceSearchPath: SearchPath {
 
 extension SearchPath {
     static var optionAxes: [EulerCore.OptionAxis] { [] }
-    static var preparationPhase: String { "Suche vorbereiten" }
-    static var searchPhase: String { "Suche" }
+    static var preparationPhase: String { String(localized: "Suche vorbereiten", bundle: #bundle) }
+    static var searchPhase: String { String(localized: "Suche", bundle: #bundle) }
 
     /// Gemeinsame Hook-Auswahl aller Suchwege, einmal je Lauf.
     ///

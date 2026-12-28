@@ -1,3 +1,5 @@
+import Foundation
+
 extension BruteForce {
     /// Seitenpaarsuche durch direkte Prüfung der Flächendiagonalen.
     enum SidePairSearch: CountsTriplets, UsesSidePairTable, CountsFilterSteps, SearchesPrimitiveBricks, PreferredSearchPath {
@@ -8,8 +10,8 @@ extension BruteForce {
         ]
         static let algorithm = EulerCore.Algorithm.bruteForce
         static let mode = EulerCore.Mode.sidePairs
-        static let summary = "Brute-Force-Seitenpaare mit gemeinsamer Ziegelsuche"
-        static let searchPhase = "Seitenpaare und Suche"
+        static let summary = String(localized: "Brute-Force-Seitenpaare mit gemeinsamer Ziegelsuche", bundle: #bundle)
+        static let searchPhase = String(localized: "Seitenpaare und Suche", bundle: #bundle)
         static var optionAxes: [EulerCore.OptionAxis] { BruteForce.Options.axes }
 
         /// Sucht in einem Bereich größter Kanten.

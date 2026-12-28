@@ -11,9 +11,9 @@ extension EulerCore {
         /// Anzeigename für Bedienoberflächen, z. B. „Brute Force“.
         public var title: String {
             switch self {
-            case .euclid: "Euklid"
-            case .bruteForce: "Brute Force"
-            case .gaussian: "Gauß"
+            case .euclid: String(localized: "Euklid", bundle: #bundle)
+            case .bruteForce: String(localized: "Brute Force", bundle: #bundle)
+            case .gaussian: String(localized: "Gauß", bundle: #bundle)
             }
         }
 
@@ -36,8 +36,8 @@ extension EulerCore {
         /// Anzeigename für Bedienoberflächen, z. B. „Direkt“.
         public var title: String {
             switch self {
-            case .direct: "Direkt"
-            case .sidePairs: "SidePairs"
+            case .direct: String(localized: "Direkt", bundle: #bundle)
+            case .sidePairs: String(localized: "SidePairs", bundle: #bundle)
             }
         }
     }
