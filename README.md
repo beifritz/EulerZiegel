@@ -113,6 +113,13 @@ als `EZGitRevision` in das Info.plist des Frameworks. Dafür ist im Core-Target
 `ENABLE_USER_SCRIPT_SANDBOXING` aus, weil das Skript `.git` lesen muss. Ohne Git bleibt
 der Wert leer.
 
+## Entstehung und Dank
+
+Den Anstoß gab ein YouTube-Video von DorFuchs zu Euler-Ziegeln (etwa 2019). Das darin gezeigte
+Python-Skript mit rund 20 Zeilen brauchte nach seiner Angabe für die Kanten bis 1.000 etwa
+15 Minuten. Mit diesem Skript hat EulerZiegel angefangen; heute rechnet der Golden-Run denselben
+Bereich im Debug-Build in wenigen Millisekunden. Danke an DorFuchs für die Anregung.
+
 ## Lizenz
 
 BSD-3-Clause, siehe [LICENSE](LICENSE).
