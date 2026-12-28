@@ -16,34 +16,10 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../AGENTS.md#projekt--euler
 
 ## Meilensteine
 
-Reihenfolge [VI]: Datenbank, Configuration, Profile, danach Tests [CA]. Jede Sichtung folgt dem
+Reihenfolge [VI]: Configuration, Profile, danach Tests [CA]. Jede Sichtung folgt dem
 Muster von M21 (`docs/Entwuerfe/Core.md`): Befundliste (behalten, raus, verschieben, Prinzip,
 Aufrufer), [VI] entscheidet je Zeile, Umsetzung in kleinen Commits, Ergebnisse unverändert.
 Die Tests des jeweiligen Bereichs werden mitgesichtet; M25 sichtet die ganze Suite. [CA]
-
-### M22 – Datenbank sichten (App 0.46.0)
-
-**Ziel:** `Sources/Storage` ist schlank, nach den [Prinzipien](Prinzipien.md) gesichtet und frei
-von Aufgaben anderer Bereiche; Schema und Prüfabläufe sind unverändert, sofern [VI] nichts
-anderes entscheidet. Ausgerichtet auf die Veröffentlichung ([Entwurf GitHub](Entwuerfe/GitHub.md)):
-Ein fremder Leser versteht Aufbau und Namen, private Angaben fehlen. Neue Storage-Funktionen
-folgen erst nach M25. [VI]
-
-**Vorgehen**
-
-1. Befundliste `docs/Entwuerfe/Storage.md` je Datei oder Typ: Zweck, Aufrufer (CLI, GUI,
-   Configuration, nur Tests), Befund, Prinzip, Entscheidung. Dazu Schema und Tabellen gegen
-   `docs/Ergebnisablage.md` und `docs/diagramme/storage/`, Storage-Tests auf Doppelungen. Erledigt.
-2. [VI] entscheidet je Zeile. Erledigt: alle wie empfohlen.
-3. Umsetzen in kleinen Commits; Verschiebungen nur mit Freigabe [VI]. Erledigt.
-4. Datenbankort der GUI wie bei der CLI [VI]: beim Start die zuletzt geöffnete Datenbank öffnen,
-   „Neu…“ schlägt den Ordner der zentralen Datenbank vor, `EULERZIEGEL_STORE` gilt auch in der
-   GUI (Debug-App und `ezd` teilen `Daten/dev.sqlite`). Erledigt.
-5. Ergebnisablage, Diagramme unter `storage/` und `anwendung/`, Glossar, CHANGELOG und
-   Versionssprung nachziehen.
-
-**Prüfung:** Jede Zeile entschieden. Debug und Release ohne Warnung, Unit-Tests grün,
-bestehende Datenbanken öffnen und prüfen ohne Befund. `rendern.sh -c` ohne Befund.
 
 ### M23 – Configuration sichten (App 0.47.0)
 

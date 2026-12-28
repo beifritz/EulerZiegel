@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-28
+
+- [VI] Anwendung 0.46.0 (Build 64), Core 0.23.0 (Build 29) unverändert; Meilenstein M22 „Datenbank sichten“. Prüfung: Kopien von `Daten/dev.sqlite`, `Daten/paketzeiten.sqlite` und `Daten/iMac14-2/dev.sqlite` (Version 4, migriert auf 10) öffnen ohne Befund. Die leere zentrale Datenbank aus 0.3.0 trägt Version 4 mit dem Aufbau von Version 3 und lässt sich nicht migrieren; sie bleibt unberührt bei [VI].
 - [VI] M22 Schritt 4 (GUI): Die App findet ihre Datenbank wie die CLI. Beim Start öffnet ein Fenster `EULERZIEGEL_STORE`, sonst die Datenbank, die beim letzten Beenden offen war (`openStorePath`); nach „Schließen“ startet es ohne Datenbank. Eine Datenbank aus der Umgebung wird nicht gemerkt, damit die Release-App ohne Variable nicht die Dev-Datenbank öffnet. „Neu…“ schlägt den Ordner der zentralen Datenbank vor. Die Schemes `EulerZiegelApp` und `EulerZiegelApp (Release)` setzen `EULERZIEGEL_STORE` auf `Daten/dev.sqlite`, sodass Debug-App und `ezd` sie teilen. Neue Tests `launchReopensDatabase` und `launchUsesEnvironment`; Unit-Tests 651/651.
 - [VI] M22 Umsetzung (Storage), Befundliste `docs/Entwuerfe/Storage.md` alle wie empfohlen. Die Protokolle `SearchStore` und `CheckStore` entfallen, ihre Doku steht an `SQLiteStore` (S1). Später andocken: ein gemeinsames Protokoll erst mit einer zweiten Ablage, etwa MariaDB. AGENTS.md sagt jetzt „Die Ablage bleibt außerhalb des Core“.
 - [VI] M22: Reine Testhilfen entfallen oder liegen im Testtarget: `record(_:run:)`, `checksum(seriesID:edges:)`, `BrickList.header` (S2–S4). `Coverage.joined` ersetzt die beiden `joined` aus `HeldSearch` und `StoredCheck`, `HeldSearch.pieces` nutzt `Coverage.missing` (S7). `Contract.series` nutzt `SQLiteStore.optionsText` (S20). Die Meldungen von `StoreError` sind lokalisierbar (S16).
