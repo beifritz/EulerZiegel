@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Doku: Diagrammliste verlinkt die SVGs (auf GitHub direkt sichtbar) und dahinter die Mermaid-Quelle; `index.html` bleibt die lokale Kachelübersicht. AGENTS.md: neue Diagramme beim Merge auch in `README.md` und `index.html` des Ordners eintragen.
 - [VI] Doku: README-Bilder erneuert: Holzmodell ohne Küche, Zählreihe mit „Lauf“ in der Seitenleiste und `example.sqlite` statt der Dev-Datenbank.
 - [VI] GUI: Der Bereich „Core“ in Scan und Prüfung heißt jetzt „Lauf“ wie das Menü, mit Tachonadel statt CPU-Symbol; im Code `ScanPane.run`, `RunPane` und `RunActivityView` (vorher `CorePane`, `CoreActivityView`); GUI-Diagramm neu gerendert. Anleitung, Glossar („Laufanzeige“) und README nachgezogen; „Core“ bleibt dem Framework vorbehalten.
 ## [0.51.0] - 2026-12-29

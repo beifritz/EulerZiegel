@@ -1,14 +1,14 @@
 # Diagramme
 
-[SVG-Übersicht](index.html) lokal im Browser öffnen und für die Einzelansicht eine Vorschau anklicken.
+Die Links führen zu den gerenderten SVGs, „Quelle“ zur Mermaid-Datei. Lokal zeigt [index.html](index.html) alle Diagramme als Kacheln im Browser; GitHub stellt HTML nur als Quelltext dar.
 
 ## Core
 
-- [Übersicht](core/Uebersicht.mmd) – öffentliche API, Vorbereitung, Bereichsausführung und Ergebnis.
-- [Suchwege](core/Suchwege.mmd) – die sechs registrierten Wege, ihre Optionen und gemeinsamen Bausteine.
-- [Hooks und Add-ons](core/Hooks.mmd) – Auswahl der Worker-Variante und Einhängepunkte.
-- [SidePairs](core/SidePairs.mmd) – Paarquellen und gemeinsame Tabellenschleife.
-- [Gauß direkt](core/GaussDirekt.mmd) – Partnerpuffer und paarweise Prüfung je größter Kante.
+- [Übersicht](core/Uebersicht.svg) ([Quelle](core/Uebersicht.mmd)) – öffentliche API, Vorbereitung, Bereichsausführung und Ergebnis.
+- [Suchwege](core/Suchwege.svg) ([Quelle](core/Suchwege.mmd)) – die sechs registrierten Wege, ihre Optionen und gemeinsamen Bausteine.
+- [Hooks und Add-ons](core/Hooks.svg) ([Quelle](core/Hooks.mmd)) – Auswahl der Worker-Variante und Einhängepunkte.
+- [SidePairs](core/SidePairs.svg) ([Quelle](core/SidePairs.mmd)) – Paarquellen und gemeinsame Tabellenschleife.
+- [Gauß direkt](core/GaussDirekt.svg) ([Quelle](core/GaussDirekt.mmd)) – Partnerpuffer und paarweise Prüfung je größter Kante.
 
 Beide Schleifendiagramme verwenden dieselbe Prüfung der dritten Flächendiagonale
 über `Side.perfectFaceDiagonal`. Das SidePairs-Diagramm zeigt die Quadratprüfung
@@ -16,15 +16,15 @@ im Detail.
 
 ## Anwendung
 
-- [Übersicht](anwendung/Uebersicht.mmd) – Bereiche Core, Configuration, Storage, CLI und GUI mit ihren Abhängigkeiten; Configuration und Storage kennen einander nicht.
+- [Übersicht](anwendung/Uebersicht.svg) ([Quelle](anwendung/Uebersicht.mmd)) – Bereiche Core, Configuration, Storage, CLI und GUI mit ihren Abhängigkeiten; Configuration und Storage kennen einander nicht.
 
 ## Storage
 
-- [Schema](storage/Schema.mmd) – Tabellen der SQLite-Ablage (Schemaversion 10) mit Schlüsseln und Beziehungen.
+- [Schema](storage/Schema.svg) ([Quelle](storage/Schema.mmd)) – Tabellen der SQLite-Ablage (Schemaversion 10) mit Schlüsseln und Beziehungen.
 
 ## GUI
 
-- [Aufbau](gui/Aufbau.mmd) – Seitenleiste mit Scan, Prüfung und Datenbank, Bereiche und ViewModels.
+- [Aufbau](gui/Aufbau.svg) ([Quelle](gui/Aufbau.mmd)) – Seitenleiste mit Scan, Prüfung und Datenbank, Bereiche und ViewModels.
 
 ## Rendern
 

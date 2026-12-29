@@ -131,7 +131,7 @@ Einordnung und Begründung aller Prinzipien in [Prinzipien](docs/Prinzipien.md).
   2. `CHANGELOG.md` auf Vollständigkeit prüfen.
   3. Alle Diagramme unter `docs/diagramme/` mit dem Code abgleichen (Core: alle Suchwege,
      Add-ons/Hooks, Hotpath-Schleifen; Storage: Tabellen und Schemaversion; Anwendung und
-     GUI: Bereiche und Typen), bei Bedarf aktualisieren und rendern. `docs/diagramme/rendern.sh -c` muss ohne Befund enden.
+     GUI: Bereiche und Typen), bei Bedarf aktualisieren und rendern. Neue Diagramme auch in `README.md` und `index.html` des Ordners eintragen. `docs/diagramme/rendern.sh -c` muss ohne Befund enden.
   4. Den Stand bauen und die relevanten Tests ausführen.
   5. Mit `git merge --no-ff` übernehmen. Betreff `Release x.y.z zusammenführen [VI]`; der Rumpf
      nennt die übernommenen Versionen seit dem letzten Tag, abgeschlossene Meilensteine und
