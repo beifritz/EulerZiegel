@@ -101,11 +101,11 @@ private struct BrickSketch: View {
             for face in [front, top, side] {
                 context.stroke(face, with: .color(.primary.opacity(0.6)), lineWidth: 1)
             }
-            // Flächendiagonalen ab (vorn), ac (oben), bc (seitlich).
+            // Flächendiagonalen ab (vorn), ac (oben), bc (seitlich); alle enden vorn oben rechts.
             let diagonals = Path { path in
                 path.move(to: point(0, 0)); path.addLine(to: point(w, h))
-                path.move(to: point(0, h)); path.addLine(to: point(w + d, h + d))
-                path.move(to: point(w, 0)); path.addLine(to: point(w + d, h + d))
+                path.move(to: point(d, h + d)); path.addLine(to: point(w, h))
+                path.move(to: point(w + d, d)); path.addLine(to: point(w, h))
             }
             context.stroke(diagonals, with: .color(.primary.opacity(0.7)), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
             let labels = [("a", CGPoint(x: point(w / 2, 0).x, y: point(0, 0).y + 9)),

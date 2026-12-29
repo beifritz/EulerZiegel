@@ -5,6 +5,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 ## [Unreleased]
 
 - [VI] GUI: Die Ziegelliste im Scan sortiert vorgegeben nach a absteigend, neue Funde stehen oben; Aufwand je Übernahme unverändert. Datenbank → Ziegel: 6 pt Abstand zwischen Pane-Kopf und Auswahl „Reihe“.
+- [VI] GUI: Die Skizze in „Dimensionen“ führt alle drei Flächendiagonalen in die vordere obere rechte Ecke; README-Bild `docs/bilder/ziegel.png` neu gerendert.
 
 ## [0.50.1] - 2026-12-29
 
