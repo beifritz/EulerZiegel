@@ -88,6 +88,7 @@ Bewusst ruhend, bis [VI] sie freigibt.
 
 - **Projekt:** GitHub-Account und Veröffentlichung (Teil B im [Entwurf](Entwuerfe/GitHub.md):
   CI, Sichtbarkeit, Remote, Account, Anmeldung, `gh`), sobald [VI] sich dafür entscheidet.
+  Danach in `ManPage.swift` unter „SIEHE AUCH“ „im Projekt EulerZiegel“ durch die GitHub-Adresse ersetzen.
 - **Storage:** Die Bereichsreservierung gilt nur im Prozess; CLI und GUI zugleich können
   Bereiche doppelt rechnen (Sichern lehnt Überlappungen ab). Andockstelle: Reservierungstabelle
   im Schema, `SearchReservations` in `StoredSearch.swift`.

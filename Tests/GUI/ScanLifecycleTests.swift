@@ -372,11 +372,11 @@ func stopFlushesPendingRows() async throws {
     }
     try #require(await gate.contains(1))
     model.stop()
-    #expect(model.rows.map(\.brick) == [first, second])
+    #expect(model.rows.map(\.brick) == [second, first])
     #expect(model.progress == 200.0 / 480.0)
     await gate.finish(1)
     await task?.value
-    #expect(model.rows.map(\.brick) == [first, second])
+    #expect(model.rows.map(\.brick) == [second, first])
 }
 
 @Test("Gepufferte Bereiche werden vollständig sortiert übernommen")
@@ -394,7 +394,7 @@ func bufferedRowsArePublished() async throws {
     model.profile.run.ranges = [.init(start: 1, end: 1000)]
     model.scan()
     await model.scanTask?.value
-    #expect(model.rows.map(\.brick) == [first, second, third])
+    #expect(model.rows.map(\.brick) == [third, second, first])
     #expect(model.receivedBrickCount == 3)
     #expect(model.progress == 1)
 }

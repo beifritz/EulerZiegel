@@ -4,10 +4,13 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-29
+
+- [VI] Anwendung 0.51.0 (Build 70), Core 0.23.0 (Build 29) unverändert.
 - [VI] CLI: `--manpage` zeigt die Manpage im Terminal formatiert mit `man` an; umgeleitet (Datei, Pipe) gibt es weiter den Quelltext im Format man(7) aus.
 - [VI] CLI: `--help` verweist für die Bedienung auf `man eulerziegel` statt auf den nicht mehr vorhandenen README-Abschnitt CLI; das App-Archiv enthält kein README.
 - [VI] Doku: README mit Abschnitt „Ergebnis“ (N(X) bis 10⁹, Prüfstand, Laufzeit bis 10⁸, Bild der Zählreihe), Holzmodell unter „Entstehung und Dank“ und „Weiterlesen“ in „Zum Benutzen“ und „Zum Mitdenken“ mit Hinweis auf die Doku als Lerntagebuch. Prinzipien: Regeln wachsen mit der Erfahrung, geänderte Grundsätze erhalten eine Changelog-Zeile. Forschungslog: schräge Fläche der Ecke 240 × 117 × 44 ist kein Heron-Dreieck.
-- [VI] GUI: Die Ziegelliste im Scan sortiert vorgegeben nach a absteigend, neue Funde stehen oben; Aufwand je Übernahme unverändert. Datenbank → Ziegel: 6 pt Abstand zwischen Pane-Kopf und Auswahl „Reihe“.
+- [VI] GUI: Die Ziegelliste im Scan sortiert vorgegeben nach a absteigend, neue Funde stehen oben; Aufwand je Übernahme unverändert. Die Tests `tableSorting`, `stopFlushesPendingRows` und `bufferedRowsArePublished` erwarten die neue Reihenfolge. Datenbank → Ziegel: 6 pt Abstand zwischen Pane-Kopf und Auswahl „Reihe“.
 - [VI] GUI: Die Skizze in „Dimensionen“ führt alle drei Flächendiagonalen in die vordere obere rechte Ecke; README-Bild `docs/bilder/ziegel.png` neu gerendert.
 
 ## [0.50.1] - 2026-12-29
