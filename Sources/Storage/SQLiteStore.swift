@@ -546,6 +546,17 @@ final class SQLiteStore: @unchecked Sendable {
         """
     }
 
+    /// Bedingung, dass das Stück `alias.start_edge…alias.end_edge` einer Reihe nicht ganz abgedeckt ist (SQL-Ausdruck).
+    /// Im Regelfall liegt es in einem einzigen Bereich; dann genügt eine Indexsuche nach dem letzten
+    /// Bereich, der nicht nach dem Stück beginnt. Nur sonst wird über `coveredSQL` summiert.
+    private static func uncoveredSQL(_ alias: String) -> String {
+        """
+        COALESCE((SELECT r.end_edge FROM ranges r WHERE r.series_id = \(alias).series_id AND r.start_edge <= \(alias).start_edge
+                  ORDER BY r.start_edge DESC LIMIT 1), -1) < \(alias).end_edge
+        AND \(coveredSQL("\(alias).series_id", "\(alias).start_edge", "\(alias).end_edge")) <> \(alias).end_edge - \(alias).start_edge + 1
+        """
+    }
+
     /// Prüft Bestandsregeln, die das Schema allein nicht erzwingt, z. B. nach Bearbeitung in einem Datenbankbetrachter.
     private func check() throws {
         let mismatchedRuns = try scalar("""
@@ -566,11 +577,11 @@ final class SQLiteStore: @unchecked Sendable {
         let foreignChecks = try scalar("""
             SELECT COUNT(*) FROM checks c LEFT JOIN runs u ON c.run_id = u.id
             WHERE u.kind IS NOT 'check' OR u.series_id IS NOT c.series_id
-               OR \(Self.coveredSQL("c.series_id", "c.start_edge", "c.end_edge")) <> c.end_edge - c.start_edge + 1
+               OR (\(Self.uncoveredSQL("c")))
             """) ?? 0
         let outsideExternal = try scalar("""
             SELECT COUNT(*) FROM external_checks e
-            WHERE \(Self.coveredSQL("e.series_id", "e.start_edge", "e.end_edge")) <> e.end_edge - e.start_edge + 1
+            WHERE \(Self.uncoveredSQL("e"))
             """) ?? 0
         guard outsideExternal == 0 else { throw StoreError.inconsistent(String(localized: "Externer Abgleich liegt außerhalb der Abdeckung")) }
         guard foreignChecks == 0 else { throw StoreError.inconsistent(String(localized: "Prüfung liegt außerhalb der Abdeckung oder passt nicht zum Prüflauf")) }
@@ -926,9 +937,10 @@ final class SQLiteStore: @unchecked Sendable {
     /// - Throws: Bei unbekannter Reihe.
     func uncheckedRanges(series: String, checker: EulerCore.Contract) throws -> [ClosedRange<Edge>] {
         guard let id = try seriesID(series) else { throw StoreError.inconsistent(String(localized: "unbekannte Reihe \(series)")) }
-        let group = CheckGroup(path: checker.path, options: Self.optionsText(checker.options))
+        let checks = try checkRows(seriesID: id)
+        let group = checks.groups.firstIndex(of: CheckGroup(path: checker.path, options: Self.optionsText(checker.options)))
         var result: [ClosedRange<Edge>] = []
-        try Self.sweep(coverage: ranges(seriesID: id).map(\.edges), checks: checkRows(seriesID: id)) { segment, active in
+        try Self.sweep(coverage: ranges(seriesID: id).map(\.edges), checks: checks.rows) { segment, active in
             guard active.last(where: { $0.group == group })?.matched != true else { return }
             if let last = result.last, last.upperBound + 1 == segment.lowerBound {
                 result[result.count - 1] = last.lowerBound...segment.upperBound
@@ -1008,13 +1020,15 @@ final class SQLiteStore: @unchecked Sendable {
             var edges = [CoverageState: Int]()
             var least = Int.max
             var most = 0
-            try Self.sweep(coverage: coverage, checks: checkRows(seriesID: row.id)) { segment, active in
+            let checks = try checkRows(seriesID: row.id)
+            let kinds = Self.kinds(of: checks.groups, own: own)
+            Self.sweep(coverage: coverage, checks: checks.rows) { segment, active in
                 guard !active.isEmpty else { return }
                 // Prüfungen je Kante ohne externe Abgleiche.
-                let checks = active.count(where: { !$0.group.isExternal })
-                least = min(least, checks)
-                most = max(most, checks)
-                edges[Self.state(of: active, own: own), default: 0] += segment.count
+                let count = active.count(where: { kinds[$0.group] != .external })
+                least = min(least, count)
+                most = max(most, count)
+                edges[Self.state(of: active, kinds: kinds), default: 0] += segment.count
             }
             return Series(id: row.id, name: row.name, path: row.path, options: Self.options(row.options),
                           lowerEdge: row.lowerEdge, ranges: coverage.count, edges: coverage.reduce(0) { $0 + $1.count }, gaps: gaps,
@@ -1118,7 +1132,7 @@ final class SQLiteStore: @unchecked Sendable {
     /// - Returns: Grenze und Zählwerte; ohne vollständigen Anfang keine Zählwerte.
     /// - Throws: Lesefehler.
     func countSeries(series: Series) throws -> CountSeries {
-        guard let complete = try completeEdge(series) else { return CountSeries(complete: nil, points: []) }
+        guard let complete = try completeEdge(seriesID: series.id, lowerEdge: series.lowerEdge) else { return CountSeries(complete: nil, points: []) }
         let edges = try query("SELECT a FROM findings WHERE series_id = ? AND a <= ? ORDER BY a",
                               [.int(series.id), .int(complete)]) { $0.int(0) }
         return Self.counts(edges, upTo: complete)
@@ -1132,20 +1146,22 @@ final class SQLiteStore: @unchecked Sendable {
     /// - Returns: Grenze und Zählwerte; ohne vollständige Reihe ab 1 keine Zählwerte.
     /// - Throws: Lesefehler.
     func countAll() throws -> CountSeries {
-        let complete = try series().filter { $0.lowerEdge == 1 }.compactMap { try completeEdge($0) }.max()
+        // Nur Abdeckung der Reihen ab 1; den Prüfstand aus `series()` braucht die Zählreihe nicht.
+        let complete = try query("SELECT id FROM series WHERE lower_edge = 1") { $0.int(0) }
+            .compactMap { try completeEdge(seriesID: $0, lowerEdge: 1) }.max()
         guard let complete else { return CountSeries(complete: nil, points: []) }
         let edges = try query("SELECT a FROM bricks WHERE a <= ? ORDER BY a", [.int(complete)]) { $0.int(0) }
         return Self.counts(edges, upTo: complete)
     }
 
     /// Größte Kante, bis zu der eine Reihe lückenlos ab ihrer Untergrenze abgedeckt ist.
-    private func completeEdge(_ series: Series) throws -> Edge? {
-        var next = series.lowerEdge
-        for range in try ranges(seriesID: series.id).map(\.edges) {
+    private func completeEdge(seriesID: Int, lowerEdge: Edge) throws -> Edge? {
+        var next = lowerEdge
+        for range in try ranges(seriesID: seriesID).map(\.edges) {
             guard range.lowerBound <= next else { break }
             next = max(next, range.upperBound + 1)
         }
-        return next > series.lowerEdge ? next - 1 : nil
+        return next > lowerEdge ? next - 1 : nil
     }
 
     /// Zählwerte an den Stützstellen bis `complete` aus aufsteigend sortierten größten Kanten.
@@ -1210,8 +1226,10 @@ final class SQLiteStore: @unchecked Sendable {
         let coverage = try ranges(seriesID: series.id).map(\.edges)
         let own = CheckGroup(path: series.path, options: try text("SELECT options FROM series WHERE id = ?", [.int(series.id)]) ?? "")
         var segments = Self.gaps(in: coverage, from: series.lowerEdge).map { CoverageSegment(edges: $0, state: .gap) }
-        try Self.sweep(coverage: coverage, checks: checkRows(seriesID: series.id)) { segment, active in
-            segments.append(CoverageSegment(edges: segment, state: active.isEmpty ? .unchecked : Self.state(of: active, own: own)))
+        let checks = try checkRows(seriesID: series.id)
+        let kinds = Self.kinds(of: checks.groups, own: own)
+        Self.sweep(coverage: coverage, checks: checks.rows) { segment, active in
+            segments.append(CoverageSegment(edges: segment, state: active.isEmpty ? .unchecked : Self.state(of: active, kinds: kinds)))
         }
         segments.sort { $0.edges.lowerBound < $1.edges.lowerBound }
         var merged: [CoverageSegment] = []
@@ -1225,18 +1243,27 @@ final class SQLiteStore: @unchecked Sendable {
         return merged
     }
 
+    /// Prüfstand je Prüfverfahren bei bestandener Prüfung; einmal je Reihe bestimmt, nicht je Stück.
+    /// - Parameters:
+    ///   - groups: Prüfverfahren aus `checkRows(seriesID:)`.
+    ///   - own: Prüfverfahren der Reihe selbst.
+    private static func kinds(of groups: [CheckGroup], own: CheckGroup) -> [CoverageState] {
+        groups.map { $0.isExternal ? .external : $0 == own ? .selfChecked : $0.isReference ? .reference : .independent }
+    }
+
     /// Prüfstand eines Stücks mit mindestens einer Prüfung: je Prüfverfahren zählt die jüngste.
     /// - Parameters:
     ///   - active: Prüfungen über dem Stück, älteste zuerst.
-    ///   - own: Prüfverfahren der Reihe selbst.
-    private static func state(of active: [CheckRow], own: CheckGroup) -> CoverageState {
-        var latest: [CheckGroup: Bool] = [:]
-        for check in active { latest[check.group] = check.matched }
-        let states = latest.map { group, matched -> CoverageState in
-            !matched ? .mismatched : group.isExternal ? .external : group == own ? .selfChecked
-                : group.isReference ? .reference : .independent
+    ///   - kinds: Prüfstand je Prüfverfahren aus `kinds(of:own:)`.
+    private static func state(of active: some BidirectionalCollection<CheckRow>, kinds: [CoverageState]) -> CoverageState {
+        var seen: [Int] = []
+        var state = CoverageState.unchecked
+        for check in active.reversed() where !seen.contains(check.group) {
+            seen.append(check.group)
+            let current = check.matched ? kinds[check.group] : .mismatched
+            if current.rawValue > state.rawValue { state = current }
         }
-        return states.max { $0.rawValue < $1.rawValue } ?? .unchecked
+        return state
     }
 
     /// Prüfverfahren eines Prüfergebnisses: Suchweg und Optionstext des Prüflaufs.
@@ -1258,25 +1285,42 @@ final class SQLiteStore: @unchecked Sendable {
     /// Prüfergebnis für die Auswertung in Kanten.
     private struct CheckRow {
         let edges: ClosedRange<Edge>
-        let group: CheckGroup
+        /// Index des Prüfverfahrens in `checkRows(seriesID:).groups`.
+        let group: Int
         let matched: Bool
     }
 
     /// Prüfergebnisse einer Reihe in Ablagereihenfolge (älteste zuerst), danach die externen
-    /// Abgleiche je Quelle; je Prüfgruppe zählt in `state(of:own:)` die jüngste.
-    private func checkRows(seriesID: Int) throws -> [CheckRow] {
-        try query("""
-            SELECT c.start_edge, c.end_edge, u.path, u.options, c.result FROM checks c JOIN runs u ON u.id = c.run_id
+    /// Abgleiche je Quelle; je Prüfverfahren zählt in `state(of:kinds:)` die jüngste.
+    /// - Returns: Prüfergebnisse und die Prüfverfahren, auf die `CheckRow.group` zeigt.
+    private func checkRows(seriesID: Int) throws -> (rows: [CheckRow], groups: [CheckGroup]) {
+        var groups: [CheckGroup] = []
+        func index(of group: CheckGroup) -> Int {
+            if let index = groups.firstIndex(of: group) { return index }
+            groups.append(group)
+            return groups.count - 1
+        }
+        // Prüfverfahren einmal je Prüflauf bestimmen; die Prüfzeilen tragen nur die Zeilennummer des Laufs.
+        var groupOfRun: [Int: Int] = [:]
+        for (run, group) in try query("SELECT rowid, path, options FROM runs WHERE series_id = ? AND kind = 'check'",
+                                      [.int(seriesID)], { ($0.int(0), CheckGroup(path: $0.text(1), options: $0.text(2))) }) {
+            groupOfRun[run] = index(of: group)
+        }
+        let rows = try query("""
+            SELECT c.start_edge, c.end_edge, u.rowid, c.result = 'matched' FROM checks c JOIN runs u ON u.id = c.run_id
             WHERE c.series_id = ? ORDER BY c.id
             """, [.int(seriesID)]) { row in
-            CheckRow(edges: row.int(0)...row.int(1), group: CheckGroup(path: row.text(2), options: row.text(3)),
-                     matched: row.text(4) == "matched")
-        } + query("""
-            SELECT start_edge, end_edge, source, result FROM external_checks WHERE series_id = ? ORDER BY id
-            """, [.int(seriesID)]) { row in
-            CheckRow(edges: row.int(0)...row.int(1), group: CheckGroup(path: row.text(2), options: "", isExternal: true),
-                     matched: row.text(3) == "matched")
+            guard let group = groupOfRun[row.int(2)] else {
+                throw StoreError.inconsistent(String(localized: "Prüfung liegt außerhalb der Abdeckung oder passt nicht zum Prüflauf"))
+            }
+            return CheckRow(edges: row.int(0)...row.int(1), group: group, matched: row.int(3) != 0)
         }
+        let external = try query("""
+            SELECT start_edge, end_edge, source, result = 'matched' FROM external_checks WHERE series_id = ? ORDER BY id
+            """, [.int(seriesID)]) { row in
+            (edges: row.int(0)...row.int(1), group: CheckGroup(path: row.text(2), options: "", isExternal: true), matched: row.int(3) != 0)
+        }
+        return (rows + external.map { CheckRow(edges: $0.edges, group: index(of: $0.group), matched: $0.matched) }, groups)
     }
 
     /// Zerlegt die Abdeckung an allen Grenzen von Bereichen und Prüfungen und meldet jedes Stück
@@ -1286,7 +1330,7 @@ final class SQLiteStore: @unchecked Sendable {
     ///   - checks: Prüfungen in Ablagereihenfolge; dieselbe Reihenfolge gilt in `body`.
     ///   - body: Erhält jedes abgedeckte Stück und die dort aktiven Prüfungen (älteste zuerst).
     private static func sweep(coverage: [ClosedRange<Edge>], checks: [CheckRow],
-                              _ body: (ClosedRange<Edge>, [CheckRow]) -> Void) {
+                              _ body: (ClosedRange<Edge>, LazyMapSequence<[Int], CheckRow>) -> Void) {
         let byStart = checks.indices.sorted { checks[$0].edges.lowerBound < checks[$1].edges.lowerBound }
         var next = 0
         var active: [Int] = []
@@ -1295,14 +1339,16 @@ final class SQLiteStore: @unchecked Sendable {
             while start <= range.upperBound {
                 active.removeAll { checks[$0].edges.upperBound < start }
                 while next < byStart.count, checks[byStart[next]].edges.lowerBound <= start {
-                    if checks[byStart[next]].edges.upperBound >= start { active.append(byStart[next]) }
+                    // Aktive Prüfungen bleiben in Ablagereihenfolge sortiert.
+                    let index = byStart[next]
+                    if checks[index].edges.upperBound >= start { active.insert(index, at: active.firstIndex { $0 > index } ?? active.endIndex) }
                     next += 1
                 }
                 // Das Stück endet vor der nächsten Grenze: Bereichsende, Ende einer aktiven oder Start einer neuen Prüfung.
                 var end = range.upperBound
                 for index in active { end = min(end, checks[index].edges.upperBound) }
                 if next < byStart.count { end = min(end, checks[byStart[next]].edges.lowerBound - 1) }
-                body(start...end, active.sorted().map { checks[$0] })
+                body(start...end, active.lazy.map { checks[$0] })
                 start = end + 1
             }
         }

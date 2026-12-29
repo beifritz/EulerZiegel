@@ -141,6 +141,7 @@ oder verwerfen.
 
 - 29.12.2026 [VI] GUI/Storage: feste Rangnummer je Ziegel (k-ter primitiver Ziegel) statt Zeilennummer; offen, welche Zählweise gilt (nach a, nach anderen Kanten, je Verfahren), nur bei lückenloser Abdeckung ab 1 eindeutig.
 - 29.12.2026 [VI] CLI: lesbares Ein-/Ausrichteskript unter `Contents/Helpers/`, damit man sieht, was `--install` tut; [CA] dagegen: zweite Umsetzung neben `CommandLineSetup`, stattdessen eher `--install --dry-run`.
+- 29.12.2026 [CA] Storage/Core: Brute-Force-Prüfläufe legen je Kante eine Prüfzeile ab (12 Läufe ≈ 790.000 Zeilen); größere Pakete beim Prüfen oder zusammengefasste Prüfzeilen erwägen.
 
 
 ## Zurückgestellt

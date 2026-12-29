@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [CA] Storage: Reihenübersicht, Prüfstand und Prüfung beim Öffnen sind bei vielen Prüfzeilen deutlich schneller, bei gleichem Ergebnis. Das Prüfverfahren wird je Prüflauf einmal bestimmt statt je Teilstück, die Abdeckungsprüfung beim Öffnen sucht zuerst den Bereich, der die Prüfung enthält, und die Zählreihe aller Ziegel liest nur noch die Abdeckung. Gemessen an einer Datenbank mit 830.000 Prüfzeilen: `--stats` 1,6 s statt 10,6 s, `--series` 1,3 s statt 6,5 s.
+
 ## [0.53.5] - 2026-12-29
 
 - [VI] Anwendung 0.53.5 (Build 77), Core 0.23.0 (Build 29) unverändert.
