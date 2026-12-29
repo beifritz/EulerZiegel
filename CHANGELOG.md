@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [CA] CLI: `--install` und `--uninstall` erkennen eigene Manpage und Vervollständigung nur noch an der Kennzeile an ihrer Stelle im erzeugten Text (Manpage Zeile 1, Vervollständigung Zeile 2 nach `#compdef`); eine Erwähnung an anderer Stelle gilt als fremd.
+
 ## [0.53.2] - 2026-12-29
 
 - [VI] Anwendung 0.53.2 (Build 74), Core 0.23.0 (Build 29) unverändert.

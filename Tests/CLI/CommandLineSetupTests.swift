@@ -106,6 +106,13 @@ struct CommandLineSetupTests {
         try own.write(to: plain.completionURL, atomically: true, encoding: .utf8)
         #expect(plain.uninstall().contains("Vervollständigung: fremde Datei ~/.zsh/completions/_eulerziegel nicht angefasst"))
         #expect(try String(contentsOf: plain.completionURL, encoding: .utf8) == own)
+
+        // Volle Kennzeile, aber nicht an ihrer Stelle (Zeile 2 nach `#compdef`): ebenfalls fremd.
+        let quoted = "#compdef eigenes\n# Notiz\n\(ZshCompletion.marker)\n"
+        try quoted.write(to: plain.completionURL, atomically: true, encoding: .utf8)
+        #expect(try plain.install().contains("Vervollständigung: fremde Datei ~/.zsh/completions/_eulerziegel nicht angefasst"))
+        #expect(plain.uninstall().contains("Vervollständigung: fremde Datei ~/.zsh/completions/_eulerziegel nicht angefasst"))
+        #expect(try String(contentsOf: plain.completionURL, encoding: .utf8) == quoted)
     }
 
     @Test("Eigene Vervollständigung im oh-my-zsh-Plugin wird aktualisiert statt verdoppelt")

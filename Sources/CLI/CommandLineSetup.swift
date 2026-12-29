@@ -5,9 +5,9 @@ import Foundation
 /// Alles kommt aus dem aufrufenden Binary: Der Link `~/.local/bin/eulerziegel` zeigt auf genau
 /// dieses (Debug, Release oder die CLI im App-Paket), Manpage und zsh-Vervollständigung werden
 /// als Kopie geschrieben. Überschrieben oder entfernt werden nur eigene Dateien, erkennbar an der
-/// vollen Kennzeile (`ManPage.marker`, `ZshCompletion.marker`), und nur ein Link auf ein Binary
-/// namens `eulerziegel`. Symbolische Links an der Stelle von Manpage oder Vervollständigung gelten
-/// als fremd.
+/// Kennzeile (`ManPage.marker`, `ZshCompletion.marker`) an ihrer Stelle im erzeugten Text, und
+/// nur ein Link auf ein Binary namens `eulerziegel`. Symbolische Links an der Stelle von Manpage
+/// oder Vervollständigung gelten als fremd.
 /// `~/.zshrc` bleibt unberührt; fehlt etwas, nennt die Ausgabe die Zeile zum Einfügen.
 struct CommandLineSetup {
     struct Failure: LocalizedError {
@@ -87,8 +87,8 @@ struct CommandLineSetup {
             lines = [fileManager.fileExists(atPath: linkURL.path)
                      ? "Link: fremde Datei \(shown(linkURL)) nicht angefasst" : "Link: nicht vorhanden"]
         }
-        lines.append("Manpage: " + remove(manURL, marker: ManPage.marker))
-        lines.append("Vervollständigung: " + remove(completionURL, marker: ZshCompletion.marker))
+        lines.append("Manpage: " + remove(manURL, marker: ManPage.marker, like: manPage))
+        lines.append("Vervollständigung: " + remove(completionURL, marker: ZshCompletion.marker, like: completion))
         for url in pluginCompletions {
             lines.append("Vervollständigung im Plugin bleibt: \(shown(url))")
         }
@@ -153,7 +153,7 @@ struct CommandLineSetup {
             existing = text
         }
         if existing == content { return "aktuell (\(shown(url)))" }
-        if let existing, !existing.contains(marker) { return "fremde Datei \(shown(url)) nicht angefasst" }
+        if let existing, !Self.carries(marker, like: content, in: existing) { return "fremde Datei \(shown(url)) nicht angefasst" }
         do {
             try fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try content.write(to: url, atomically: true, encoding: .utf8)
@@ -164,10 +164,10 @@ struct CommandLineSetup {
     }
 
     /// Entfernt eine eigene Datei, erkennbar an derselben Kennzeile wie beim Schreiben.
-    private func remove(_ url: URL, marker: String) -> String {
+    private func remove(_ url: URL, marker: String, like template: String) -> String {
         if isSymbolicLink(url) { return "fremder Link \(shown(url)) nicht angefasst" }
         guard fileManager.fileExists(atPath: url.path) else { return "nicht vorhanden" }
-        guard let existing = try? String(contentsOf: url, encoding: .utf8), existing.contains(marker) else { return "fremde Datei \(shown(url)) nicht angefasst" }
+        guard let existing = try? String(contentsOf: url, encoding: .utf8), Self.carries(marker, like: template, in: existing) else { return "fremde Datei \(shown(url)) nicht angefasst" }
         do {
             try fileManager.removeItem(at: url)
         } catch {
@@ -177,7 +177,17 @@ struct CommandLineSetup {
     }
 
     private func isOwn(_ url: URL) -> Bool {
-        (try? String(contentsOf: url, encoding: .utf8))?.contains(ZshCompletion.marker) ?? false
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else { return false }
+        return Self.carries(ZshCompletion.marker, like: completion, in: text)
+    }
+
+    /// Ob `text` die Kennzeile in derselben Zeile trägt wie der erzeugte Text `template`;
+    /// eine Erwähnung an anderer Stelle macht eine Datei nicht zur eigenen.
+    private static func carries(_ marker: String, like template: String, in text: String) -> Bool {
+        let expected = template.split(separator: "\n", omittingEmptySubsequences: false)
+        guard let line = expected.firstIndex(where: { $0 == marker }) else { return false }
+        let actual = text.split(separator: "\n", maxSplits: line + 1, omittingEmptySubsequences: false)
+        return actual.count > line && actual[line] == marker
     }
 
     // MARK: - Umgebung
