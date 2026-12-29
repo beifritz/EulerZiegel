@@ -21,8 +21,8 @@ Die Meilensteine M20–M25 sind abgeschlossen (0.44.0–0.53.0). Jetzt folgt die
 ### GitHub-Veröffentlichung [VI]
 
 Teil B des [Entwurfs](Entwuerfe/GitHub.md) ist entschieden (29.12.2026). Offen sind die Schritte
-unter „Veröffentlichen“: Account und `gh` durch [VI], Remote `github`, privat hochladen
-(nur `main`, `develop`, `v*`), Durchsicht, öffentlich. Danach in `ManPage.swift` unter
+unter „Veröffentlichen“: `github.com/beifritz/EulerZiegel` ist privat angelegt und mit `main`,
+`develop` und `v*` befüllt (29.12.2026); offen sind Durchsicht und Umstellen auf öffentlich. Danach in `ManPage.swift` unter
 „SIEHE AUCH“ „im Projekt EulerZiegel“ durch die GitHub-Adresse ersetzen (Patch-Version);
 CI erst nach der Veröffentlichung.
 

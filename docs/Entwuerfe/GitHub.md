@@ -92,7 +92,8 @@ wird, entscheidet [VI] später.
 Schritte mit Account, Remote und Sichtbarkeit führt [VI] selbst aus oder gibt sie einzeln frei.
 
 1. Account anlegen, 2FA mit Authenticator-App, „Keep my email addresses private“ an,
-   `eulerziegel@` als zusätzliche Adresse bestätigen (14, 15).
+   `eulerziegel@` als zusätzliche Adresse bestätigen (14, 15). „Block command line pushes
+   that expose my email“ aus, sonst lehnt GitHub alle Commits mit der Projektadresse ab.
 2. `gh` installieren und mit `gh auth login` über den Browser anmelden (16).
 3. Vor dem ersten Push prüfen: `git log --all --format='%ae %ce' | sort -u` zeigt nur die
    Projektadresse; der Baum enthält keine Pfade, NAS-Adressen oder privaten Mails.
