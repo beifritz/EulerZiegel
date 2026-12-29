@@ -248,11 +248,13 @@ final class SQLiteStore: @unchecked Sendable {
                 throw fail(String(localized: "Sicherung fehlerhaft (\(answer))"))
             }
         }
-        if files.fileExists(atPath: destination.path) {
-            // Begleitdateien einer ersetzten Datenbank gehörten nicht zur Sicherung.
-            for suffix in ["-wal", "-shm"] { try? files.removeItem(atPath: destination.path + suffix) }
+        if replacing, files.fileExists(atPath: destination.path) {
             _ = try files.replaceItemAt(destination, withItemAt: temporary)
+            // Begleitdateien der ersetzten Datenbank gehören nicht zur Sicherung; erst nach dem
+            // Ersetzen entfernen, damit ein Fehlschlag die bisherige Datenbank vollständig lässt.
+            for suffix in ["-wal", "-shm"] { try? files.removeItem(atPath: destination.path + suffix) }
         } else {
+            // Scheitert, wenn das Ziel inzwischen entstanden ist; ohne `replacing` bleibt es unberührt.
             try files.moveItem(at: temporary, to: destination)
         }
     }

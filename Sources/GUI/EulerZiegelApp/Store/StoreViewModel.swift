@@ -71,6 +71,8 @@ final class StoreViewModel {
     private(set) var isLoading = false
     /// Laufendes stilles Neuladen; ein reguläres Laden wartet darauf.
     @ObservationIgnored private var refreshing: Task<Void, Never>?
+    /// Ob die geöffnete Ablage als nächste Startdatenbank gilt; nicht bei `EULERZIEGEL_STORE`.
+    @ObservationIgnored private var remembersStore = false
     /// Zählt Ladevorgänge mit geändertem Bestand; Ansichten mit eigenen Abfragen lesen danach neu.
     private(set) var revision = 0
     /// Verhindert einen Wechsel der Zielablage bis zum Abschluss des Schreibvorgangs.
@@ -152,11 +154,17 @@ final class StoreViewModel {
     }
 
     /// Gibt die Ablage und alle aus ihr geladenen Daten nach Abschluss laufender Zugriffe frei.
+    ///
+    /// Vergisst die Startdatenbank nur, wenn sie die eigene ist; eine Datenbank aus der Umgebung
+    /// oder die eines anderen Fensters bleibt gemerkt.
     func close() {
         guard !isSaving, !isLoading else { return }
+        if remembersStore, let store, defaults?.string(forKey: Self.openStoreKey) == store.url.path {
+            defaults?.removeObject(forKey: Self.openStoreKey)
+        }
+        remembersStore = false
         check = nil
         store = nil
-        defaults?.removeObject(forKey: Self.openStoreKey)
         series = []
         runs = []
         brickCount = 0
@@ -167,7 +175,7 @@ final class StoreViewModel {
     /// - Throws: Lesefehler der geöffneten Ablage.
     func reload() async throws {
         guard let store else { return }
-        try await load { store }
+        try await load(persistent: remembersStore) { store }
     }
 
     /// Liest den Bestand still neu, etwa nachdem die CLI in dieselbe Datenbank geschrieben hat.
@@ -307,6 +315,7 @@ final class StoreViewModel {
             // Stilles Neuladen lässt eine offene Fehlermeldung anderer Vorgänge stehen.
             if !quiet {
                 remember(snapshot.0.url)
+                remembersStore = persistent
                 if persistent { defaults?.set(snapshot.0.url.path, forKey: Self.openStoreKey) }
                 errorMessage = nil
             }

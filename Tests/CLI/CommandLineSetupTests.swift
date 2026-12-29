@@ -88,6 +88,26 @@ struct CommandLineSetupTests {
         #expect(try Data(contentsOf: plain.manURL) == bytes)
     }
 
+    @Test("Links an der Stelle der Manpage und eine bloße Erwähnung der Kennzeile bleiben unberührt")
+    func linksAndMentions() throws {
+        defer { try? fileManager.removeItem(at: home) }
+        let plain = setup(try binary("Release"))
+        // Link mit fehlendem Ziel: fileExists meldet ihn nicht, er darf trotzdem nicht ersetzt werden.
+        try fileManager.createDirectory(at: plain.manURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fileManager.createSymbolicLink(atPath: plain.manURL.path, withDestinationPath: home.appending(path: "fehlt.1").path)
+        let message = "Manpage: fremder Link ~/.local/share/man/man1/eulerziegel.1 nicht angefasst"
+        #expect(try plain.install().contains(message))
+        #expect(plain.uninstall().contains(message))
+        #expect(try fileManager.destinationOfSymbolicLink(atPath: plain.manURL.path) == home.appending(path: "fehlt.1").path)
+
+        // Eigene Vervollständigung, die die Kennzeile nur erwähnt: weder ersetzt noch gelöscht.
+        let own = "# Erzeugt mit: eulerziegel, von Hand angepasst\n"
+        try fileManager.createDirectory(at: plain.completionURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try own.write(to: plain.completionURL, atomically: true, encoding: .utf8)
+        #expect(plain.uninstall().contains("Vervollständigung: fremde Datei ~/.zsh/completions/_eulerziegel nicht angefasst"))
+        #expect(try String(contentsOf: plain.completionURL, encoding: .utf8) == own)
+    }
+
     @Test("Eigene Vervollständigung im oh-my-zsh-Plugin wird aktualisiert statt verdoppelt")
     func plugin() throws {
         defer { try? fileManager.removeItem(at: home) }

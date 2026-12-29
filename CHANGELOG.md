@@ -4,6 +4,13 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [CA] GUI: „Neu laden“ merkt sich eine Datenbank aus `EULERZIEGEL_STORE` nicht mehr als Startdatenbank, und „Schließen“ vergisst die Startdatenbank nur, wenn sie die eigene ist (nicht bei der Dev-Datenbank, nicht für ein anderes Fenster). Test `environmentKeepsChosenDatabase`.
+- [CA] CLI: `--install` und `--uninstall` lassen symbolische Links an der Stelle von Manpage und Vervollständigung stehen, auch mit fehlendem Ziel, und erkennen eigene Dateien beim Entfernen an derselben vollen Kennzeile wie beim Schreiben. Der CLI-Link wird atomar per `rename` ausgetauscht; ein gescheitertes Entfernen des Links wird gemeldet. Test `linksAndMentions`.
+- [CA] Storage: Beim Sichern über eine vorhandene Datei entfernt `backup(to:replacing:)` deren WAL- und SHM-Dateien erst nach dem Ersetzen; ohne `replacing` ersetzt es auch eine während der Sicherung entstandene Zieldatei nicht.
+- [CA] Doku: `--tsv` verspricht die Endzeile nur für Suchläufe (Optionstabelle, Manpage); das Profilformat zeigt die tatsächliche Ausgabe von `--capabilities -v` statt einer veralteten Markdown-Tabelle.
+- [CA] Tests: `restartBruteForce` stoppt nach kurzer Wartezeit mitten im Lauf, statt auf die Anzeige eines aktiven Pakets zu warten, die unter Volllast ausbleiben kann.
+- [CA] Doku: Befunde der Code-Reviews von Claude und Codex vom 29.12.2026 ohne Umsetzung im Backlog (CLI `--tsv` für Prüfläufe, Aktionsargumente, GUI-Aufruf der CLI, Sichern über eine offene Datenbank).
+
 ## [0.53.1] - 2026-12-29
 
 - [VI] Anwendung 0.53.1 (Build 73), Core 0.23.0 (Build 29) unverändert.

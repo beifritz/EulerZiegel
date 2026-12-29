@@ -54,6 +54,11 @@ Derzeit leer; [VI] entscheidet beim nächsten Meilenstein über den Ideen-Eingan
 - **Mathematik:** Plauderstunde Gauß [VI]: gemeinsam durchgehen, warum er der schnellste Suchweg
   ist (Zerlegung statt Probieren, Sieb je Block, Zahl der Erzeuger); dazu Messung Sieb gegen
   Probedivision (`factors=trial`).
+- **CLI:** `--tsv` auch für Prüfläufe und eine bereits vollständige Reihe: Endzeile mit
+  Ergebnisstatus (etwa `nichts zu tun`), Hinweistexte dann auf stderr. Heute auf Suchläufe
+  beschränkt und so dokumentiert (Code-Review 29.12.2026). [CA]
+- **Storage:** Sichern in der GUI über eine Datenbank, die ein anderer Prozess offen hat, erkennen
+  und ablehnen; deren WAL kann bestätigte Transaktionen enthalten (Code-Review 29.12.2026). [CA]
 - **Core:** Drehzahlmesser Bereich 3 [VI]: Fortschritt innerhalb einer größten Kante a, wenn einzelne
   Kanten sehr lange dauern; der Core meldet heute nur den Fortschritt innerhalb eines Pakets.
 
@@ -61,7 +66,15 @@ Derzeit leer; [VI] entscheidet beim nächsten Meilenstein über den Ideen-Eingan
 
 Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
 
-- **Tests:** `ScanLifecycleTests/restartBruteForce` beobachten. Seit 0.49.0 läuft der erste Lauf bis 50.000 (M25 R1); wird er in der vollen Suite wieder rot, Meldung, Uhrzeit und parallel laufende Arbeit im Forschungslog festhalten.
+- **Tests:** In der vollen Suite melden die Tests von `StoreViewModelTests` 35–49 s, weil sie
+  auf dem MainActor warten; das Zeitlimit der Suite ist 1 min. Wird es knapp, Limit oder
+  Parallelität anpassen (beobachtet 29.12.2026). [CA]
+- **CLI:** `--install`, `--uninstall`, `--help` und `--version` nur als alleiniges Argument
+  ausführen; heute richtet etwa `eulerziegel --name --install` die Befehlszeile ein, statt den
+  fehlenden Profilnamen zu melden (Code-Review 29.12.2026). [CA]
+- **GUI:** „Befehlszeile einrichten…“ ruft die CLI synchron auf dem Hauptthread auf; außerhalb
+  ausführen und mit Zeitgrenze versehen, damit eine hängende CLI die App nicht einfriert
+  (`CommandLinePanels.execute`, Code-Review 29.12.2026). [CA]
 - **GUI:** Beim Start einen veralteten Link `~/.local/bin/eulerziegel` (zeigt auf andere oder fehlende App) erkennen und Aktualisieren anbieten; andocken an „Befehlszeile einrichten“ (M20, F28).
 - **Core:** Die [Prioritätsanhebung bei `worker.value`](Experimente/LangeLaeufe/README.md)
   mit einer lesbaren Instruments-Spur gegenprüfen. Die M5-Aufnahme lieferte

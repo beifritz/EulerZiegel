@@ -35,7 +35,7 @@ enum ManPage {
             """
             Die Ausgabe hat drei Stufen: -q nur Ergebnis, Ziegelzahl und Dauer, ohne Angabe Start- und \
             Endblock, -v zusätzlich alle Einstellungen, Laufzeitanalyse und Rechenzeiten. --tsv schreibt \
-            Tabellen und die Endzeile eines Laufs als TSV für Skripte. Tabellen werden im Terminal auf dessen \
+            Tabellen und die Endzeile eines Suchlaufs als TSV für Skripte. Tabellen werden im Terminal auf dessen \
             Breite gekürzt. Zahlen werden im regionalen Format gelesen und ausgegeben, JSON-Profile enthalten \
             unformatierte Zahlen.
             """,

@@ -130,7 +130,7 @@ enum CLIOptionTable {
         options += [
             .init(name: "--quiet", short: "-q", summary: "nur Ergebnis, Ziegelzahl, Dauer, Fehler", details: "Nur eine Ausgabestufe je Aufruf.", group: .output),
             .init(name: "--verbose", short: "-v", summary: "ausführlich (Einstellungen, Zeiten, Prüfspalten)", group: .output),
-            .init(name: "--tsv", summary: "Tabellen und Endzeile für Skripte (Tabulator)", details: "Tabellen (--series, --stats, --capabilities) und die Endzeile eines Laufs mit Kopfzeile aus Schlüsseln, Tabulator, Dezimalpunkt und Dauern in Sekunden; Begleittext entfällt wie bei -q.", group: .output),
+            .init(name: "--tsv", summary: "Tabellen und Endzeile für Skripte (Tabulator)", details: "Tabellen (--series, --stats, --capabilities) und die Endzeile eines Suchlaufs mit Kopfzeile aus Schlüsseln, Tabulator, Dezimalpunkt und Dauern in Sekunden; Begleittext entfällt wie bei -q. Prüfläufe und eine bereits vollständige Reihe melden sich weiter als Text.", group: .output),
             .init(name: "--all", summary: "alle Ziegel ausgeben", details: "Ohne --all ab mehr als \(2 * CLIOptions.briefBrickEnds) Ziegeln nur die ersten und letzten \(CLIOptions.briefBrickEnds).", group: .output),
             .init(name: "--capabilities", summary: "Suchwege, Achsen und Add-ons", group: .output, standalone: true),
             .init(name: "--completion", argument: "zsh", summary: "zsh-Vervollständigung ausgeben",

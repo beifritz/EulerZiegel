@@ -130,6 +130,29 @@ struct StoreViewModelTests {
         #expect(later.store == nil)
     }
 
+    @Test("Neu laden und Schließen der Datenbank aus der Umgebung lassen die gewählte Startdatenbank stehen")
+    func environmentKeepsChosenDatabase() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let chosen = temporaryStoreURL()
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("euler-launch-\(UUID().uuidString)")
+        let dev = folder.appendingPathComponent("dev.sqlite")
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            removeStore(chosen)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        try await StoreViewModel(defaults: defaults).create(url: chosen)
+        let model = StoreViewModel(defaults: defaults)
+        await model.openAtLaunch(environment: [StoreLocation.environmentKey: dev.path])
+        try await model.reload()
+        #expect(model.storeURL == dev)
+        model.close()
+        let later = StoreViewModel(defaults: defaults)
+        await later.openAtLaunch(environment: [:])
+        #expect(later.storeURL == chosen)
+    }
+
     @Test("Zuletzt geöffnet: neueste zuerst, höchstens fünf")
     func recentList() async throws {
         let suite = UUID().uuidString

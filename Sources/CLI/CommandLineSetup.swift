@@ -5,7 +5,9 @@ import Foundation
 /// Alles kommt aus dem aufrufenden Binary: Der Link `~/.local/bin/eulerziegel` zeigt auf genau
 /// dieses (Debug, Release oder die CLI im App-Paket), Manpage und zsh-Vervollständigung werden
 /// als Kopie geschrieben. Überschrieben oder entfernt werden nur eigene Dateien, erkennbar an der
-/// Kennzeile „Erzeugt mit: eulerziegel“, und nur ein Link auf ein Binary namens `eulerziegel`.
+/// vollen Kennzeile (`ManPage.marker`, `ZshCompletion.marker`), und nur ein Link auf ein Binary
+/// namens `eulerziegel`. Symbolische Links an der Stelle von Manpage oder Vervollständigung gelten
+/// als fremd.
 /// `~/.zshrc` bleibt unberührt; fehlt etwas, nennt die Ausgabe die Zeile zum Einfügen.
 struct CommandLineSetup {
     struct Failure: LocalizedError {
@@ -72,8 +74,12 @@ struct CommandLineSetup {
         var lines: [String]
         if let destination = linkDestination {
             if URL(filePath: destination).lastPathComponent == "eulerziegel" {
-                try? fileManager.removeItem(at: linkURL)
-                lines = ["Link: entfernt"]
+                do {
+                    try fileManager.removeItem(at: linkURL)
+                    lines = ["Link: entfernt"]
+                } catch {
+                    lines = ["Link: nicht entfernt (\(error.localizedDescription))"]
+                }
             } else {
                 lines = ["Link: fremder Link \(shown(linkURL)) nicht angefasst"]
             }
@@ -81,8 +87,8 @@ struct CommandLineSetup {
             lines = [fileManager.fileExists(atPath: linkURL.path)
                      ? "Link: fremde Datei \(shown(linkURL)) nicht angefasst" : "Link: nicht vorhanden"]
         }
-        lines.append("Manpage: " + remove(manURL))
-        lines.append("Vervollständigung: " + remove(completionURL))
+        lines.append("Manpage: " + remove(manURL, marker: ManPage.marker))
+        lines.append("Vervollständigung: " + remove(completionURL, marker: ZshCompletion.marker))
         for url in pluginCompletions {
             lines.append("Vervollständigung im Plugin bleibt: \(shown(url))")
         }
@@ -105,8 +111,7 @@ struct CommandLineSetup {
             guard current.lastPathComponent == "eulerziegel" else {
                 throw Failure(message: "\(shown(linkURL)) zeigt auf \(destination), nicht angefasst.")
             }
-            try fileManager.removeItem(at: linkURL)
-            try fileManager.createSymbolicLink(at: linkURL, withDestinationURL: executable)
+            try replaceLink()
             return "Link: aktualisiert → \(target)"
         }
         if fileManager.fileExists(atPath: linkURL.path) {
@@ -117,11 +122,29 @@ struct CommandLineSetup {
         return "Link: eingerichtet → \(target)"
     }
 
+    /// Legt den neuen Link unter einem freien Namen an und tauscht ihn per `rename` atomar aus,
+    /// damit der bisherige Link bis zuletzt gilt.
+    private func replaceLink() throws {
+        let temporary = linkURL.deletingLastPathComponent().appending(path: ".eulerziegel-\(UUID().uuidString)")
+        try fileManager.createSymbolicLink(at: temporary, withDestinationURL: executable)
+        guard rename(temporary.path, linkURL.path) == 0 else {
+            let reason = String(cString: strerror(errno))
+            try? fileManager.removeItem(at: temporary)
+            throw Failure(message: "\(shown(linkURL)) nicht aktualisiert (\(reason)).")
+        }
+    }
+
     // MARK: - Dateien
+
+    /// Ob an der Stelle ein symbolischer Link liegt, auch mit fehlendem Ziel.
+    private func isSymbolicLink(_ url: URL) -> Bool {
+        (try? fileManager.destinationOfSymbolicLink(atPath: url.path)) != nil
+    }
 
     /// Schreibt eine eigene Datei, wenn sie fehlt oder veraltet ist; fremde Dateien bleiben.
     /// Eine vorhandene Datei, die sich nicht als UTF-8 lesen lässt, gilt als fremd.
     private func place(_ content: String, at url: URL, marker: String) -> String {
+        if isSymbolicLink(url) { return "fremder Link \(shown(url)) nicht angefasst" }
         var existing: String?
         if fileManager.fileExists(atPath: url.path) {
             guard let text = try? String(contentsOf: url, encoding: .utf8) else {
@@ -140,10 +163,11 @@ struct CommandLineSetup {
         return (existing == nil ? "eingerichtet" : "aktualisiert") + " (\(shown(url)))"
     }
 
-    /// Entfernt eine eigene Datei.
-    private func remove(_ url: URL) -> String {
+    /// Entfernt eine eigene Datei, erkennbar an derselben Kennzeile wie beim Schreiben.
+    private func remove(_ url: URL, marker: String) -> String {
+        if isSymbolicLink(url) { return "fremder Link \(shown(url)) nicht angefasst" }
         guard fileManager.fileExists(atPath: url.path) else { return "nicht vorhanden" }
-        guard let existing = try? String(contentsOf: url, encoding: .utf8), existing.contains("Erzeugt mit: eulerziegel") else { return "fremde Datei \(shown(url)) nicht angefasst" }
+        guard let existing = try? String(contentsOf: url, encoding: .utf8), existing.contains(marker) else { return "fremde Datei \(shown(url)) nicht angefasst" }
         do {
             try fileManager.removeItem(at: url)
         } catch {

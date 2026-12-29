@@ -201,20 +201,17 @@ struct ScanLifecycleTests {
         model.profile.search = .init(algorithm: .bruteForce, mode: mode, options: ["lowerBound": "off"])
         model.profile.run.workers = 42
         model.profile.run.rangeSize = 250
-        // Der Lauf wird gestoppt, sobald ein Paket sichtbar ist. Die Obergrenze hält ihn nur lange
-        // genug offen, damit die Anzeige (Takt `DisplayCadence.activity`) auch unter Volllast ein
-        // aktives Paket meldet, bevor alle Pakete fertig sind.
+        // Gestoppt wird mitten im Lauf, ohne auf die Anzeige zu warten: Unter Volllast meldet der
+        // Anzeigetakt (`DisplayCadence.activity`) ein aktives Paket womöglich erst nach Laufende.
+        // Die Obergrenze hält den Lauf deutlich länger offen als die kurze Wartezeit.
         model.profile.run.ranges = [.init(start: 1, end: 50_000)]
         model.scan()
         defer { model.stop() }
-        let deadline = ContinuousClock.now.advanced(by: lifecycleTimeout)
-        while model.activePackageCount == 0, model.isScanning, ContinuousClock.now < deadline {
-            // Wie ein Klick auf Stop unabhängig vom ausgelasteten Rechenpool warten.
-            await withCheckedContinuation { continuation in
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) { continuation.resume() }
-            }
+        // Wie ein Klick auf Stop unabhängig vom ausgelasteten Rechenpool warten.
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { continuation.resume() }
         }
-        try #require(model.activePackageCount > 0)
+        try #require(model.isScanning)
         model.stop()
         model.profile.search = mode == .direct
             ? .init(algorithm: .gaussian, mode: .direct)

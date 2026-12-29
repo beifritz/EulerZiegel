@@ -41,18 +41,32 @@ werden mit einer Fehlermeldung abgelehnt, die die erlaubten Felder nennt.
 
 Welche Optionen und wegabhängigen Add-ons ein Suchweg hat, beschreibt der Core
 (`EulerCore.Path.all`); die Fähigkeiten folgen aus den Protokollen der
-Suchweg-Typen. `eulerziegel --capabilities` gibt sie aus:
+Suchweg-Typen. `eulerziegel --capabilities -v` gibt sie aus, `*` markiert den bevorzugten
+Weg je Verfahren; ohne `-v` fehlt die Zeile „Standardwerte“, mit `--tsv` entstehen Tabellen mit
+Kopfzeile aus Schlüsseln:
 
-| Suchweg | Optionen | primitiv | tripletCount | sidePairCapacity | filterStatistics |
-| --- | --- | --- | --- | --- | --- |
-| euclid/direct | generator=mn/mn-step/berggren | Filter | ja | – | – |
-| euclid/side-pairs (bevorzugt) | generator=mn/mn-step/berggren | schnell | ja | ja | ja |
-| brute-force/direct | lowerBound=off/on, parity=off/on, residues=off/on | Filter | – | – | ja |
-| brute-force/side-pairs (bevorzugt) | lowerBound=off/on, parity=off/on, residues=off/on | Filter | ja | ja | ja |
-| gaussian/direct (bevorzugt) | masks=half/all, factors=sieve/trial | schnell | ja | – | ja |
-| gaussian/side-pairs | masks=half/all, factors=sieve/trial | schnell | ja | ja | ja |
+```text
+Suchweg                   primitiv  Achsen
+euclid/direct             Filter    generator=mn/mn-step/berggren
+euclid/side-pairs *       schnell   generator=mn/mn-step/berggren
+brute-force/direct        Filter    lowerBound, parity, residues (off/on)
+brute-force/side-pairs *  schnell   lowerBound, parity, residues (off/on)
+gaussian/direct *         schnell   masks=half/all, factors=sieve/trial
+gaussian/side-pairs       schnell   masks=half/all, factors=sieve/trial
 
-Standardwerte: `factors=sieve, generator=mn, lowerBound=off, masks=half, parity=off, residues=off`.
+Suchweg                   Add-ons des Suchwegs
+euclid/direct             Tripelzahl
+euclid/side-pairs *       Tripelzahl, Seitenpaar-Reservierung, Filterstatistik
+brute-force/direct        Filterstatistik
+brute-force/side-pairs *  Tripelzahl, Seitenpaar-Reservierung, Filterstatistik
+gaussian/direct *         Tripelzahl, Filterstatistik
+gaussian/side-pairs       Tripelzahl, Seitenpaar-Reservierung, Filterstatistik
+
+Allgemein (alle Suchwege): Abbruch, Fortschritt, Signposts
+Standard: gaussian/direct; * bevorzugter Weg ohne --mode
+Standardwerte: factors=sieve, generator=mn, lowerBound=off, masks=half, parity=off, residues=off
+```
+
 Bis Core 0.18 war `lowerBound=on` Standard; Reihen und Repo-Profile mit `on` nennen den Wert ausdrücklich.
 
 `addOns.general` gilt für alle Suchwege. Eine nicht unterstützte Option ist ein
