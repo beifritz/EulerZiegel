@@ -120,8 +120,15 @@ struct CommandLineSetup {
     // MARK: - Dateien
 
     /// Schreibt eine eigene Datei, wenn sie fehlt oder veraltet ist; fremde Dateien bleiben.
+    /// Eine vorhandene Datei, die sich nicht als UTF-8 lesen lässt, gilt als fremd.
     private func place(_ content: String, at url: URL, marker: String) -> String {
-        let existing = try? String(contentsOf: url, encoding: .utf8)
+        var existing: String?
+        if fileManager.fileExists(atPath: url.path) {
+            guard let text = try? String(contentsOf: url, encoding: .utf8) else {
+                return "fremde Datei \(shown(url)) nicht angefasst"
+            }
+            existing = text
+        }
         if existing == content { return "aktuell (\(shown(url)))" }
         if let existing, !existing.contains(marker) { return "fremde Datei \(shown(url)) nicht angefasst" }
         do {
@@ -135,8 +142,8 @@ struct CommandLineSetup {
 
     /// Entfernt eine eigene Datei.
     private func remove(_ url: URL) -> String {
-        guard let existing = try? String(contentsOf: url, encoding: .utf8) else { return "nicht vorhanden" }
-        guard existing.contains("Erzeugt mit: eulerziegel") else { return "fremde Datei \(shown(url)) nicht angefasst" }
+        guard fileManager.fileExists(atPath: url.path) else { return "nicht vorhanden" }
+        guard let existing = try? String(contentsOf: url, encoding: .utf8), existing.contains("Erzeugt mit: eulerziegel") else { return "fremde Datei \(shown(url)) nicht angefasst" }
         do {
             try fileManager.removeItem(at: url)
         } catch {

@@ -75,6 +75,19 @@ struct CommandLineSetupTests {
         #expect(try String(contentsOf: plain.manURL, encoding: .utf8) == "eigene Seite")
     }
 
+    @Test("Unlesbare fremde Datei bleibt unberührt")
+    func unreadableForeign() throws {
+        defer { try? fileManager.removeItem(at: home) }
+        let plain = setup(try binary("Release"))
+        // Kein gültiges UTF-8: darf weder als fehlend gelten noch überschrieben werden.
+        let bytes = Data([0xFF, 0xFE, 0x00, 0xC3])
+        try fileManager.createDirectory(at: plain.manURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try bytes.write(to: plain.manURL)
+        #expect(try plain.install().contains("Manpage: fremde Datei ~/.local/share/man/man1/eulerziegel.1 nicht angefasst"))
+        #expect(plain.uninstall().contains("Manpage: fremde Datei ~/.local/share/man/man1/eulerziegel.1 nicht angefasst"))
+        #expect(try Data(contentsOf: plain.manURL) == bytes)
+    }
+
     @Test("Eigene Vervollständigung im oh-my-zsh-Plugin wird aktualisiert statt verdoppelt")
     func plugin() throws {
         defer { try? fileManager.removeItem(at: home) }

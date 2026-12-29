@@ -59,8 +59,8 @@ logarithmisch; sie wächst ungefähr wie √X:
 
 ## Installieren
 
-Voraussetzungen: macOS 15 oder neuer; Entwicklung mit aktuellem Xcode. Xcode 16.4 (Swift 6.1)
-soll ebenfalls bauen, ist aber nicht regelmäßig geprüft.
+Voraussetzungen: macOS 15 oder neuer; zum Bauen Xcode 26 oder neuer (Swift 6.2, unter anderem
+für `#bundle` im Core).
 
 In Xcode das Scheme `EulerZiegelApp (Release)` und „Any Mac“ wählen und über „Product →
 Archive“ archivieren. Die App enthält GUI, CLI und das gemeinsame Core-Framework für Intel und
@@ -80,7 +80,7 @@ eulerziegel --ranges 1-1000000 --algo euclid --tune      # Euklid, Worker und Pa
 eulerziegel --profile Profiles/CoreTests/Vergleich.json --all
 eulerziegel --store ziegel.sqlite --ranges 1-10000000 --tune   # in der Datei ziegel.sqlite ablegen
 eulerziegel --store ziegel.sqlite --series                     # Reihen mit Abdeckung und Prüfstand
-eulerziegel --store ziegel.sqlite --check 1 --algo brute-force # Reihe 1 unabhängig nachrechnen
+eulerziegel --store ziegel.sqlite --check 1 --algo euclid    # Reihe 1 mit Euklid nachrechnen
 eulerziegel --capabilities                               # Suchwege, Optionsachsen, Add-ons
 ```
 

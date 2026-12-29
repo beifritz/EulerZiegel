@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [CA] CLI: `--install` und `--uninstall` behandeln eine vorhandene, nicht als UTF-8 lesbare Datei als fremd und lassen sie stehen; bisher galt sie als fehlend und wurde überschrieben. Regressionstest `unreadableForeign`.
+- [CA] Doku: README nennt Xcode 26 (Swift 6.2) als Voraussetzung, weil der Core `#bundle` verwendet; die Gegenprüfung im CLI-Schnellstart rechnet mit Euklid statt Brute Force.
+
 ## [0.53.0] - 2026-12-29
 
 - [VI] Anwendung 0.53.0 (Build 72), Core 0.23.0 (Build 29) unverändert.
