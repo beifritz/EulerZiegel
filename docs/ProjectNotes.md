@@ -77,6 +77,10 @@ Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
 - **CLI:** `--install`, `--uninstall`, `--help` und `--version` nur als alleiniges Argument
   ausführen; heute richtet etwa `eulerziegel --name --install` die Befehlszeile ein, statt den
   fehlenden Profilnamen zu melden (Code-Review 29.12.2026). [CA]
+- **CLI:** `--install` und `--uninstall` mit Exitcode 1 beenden, wenn ein Teil scheitert
+  („nicht entfernt“, „nicht geschrieben“); heute endet die CLI mit 0 und die GUI meldet „Erledigt“.
+  Andockstelle: `CommandLineSetup` meldet neben den Zeilen, ob etwas scheiterte,
+  `setUpCommandLine` wertet das aus (Code-Review 29.12.2026). [CA]
 - **GUI:** „Befehlszeile einrichten…“ ruft die CLI synchron auf dem Hauptthread auf; außerhalb
   ausführen und mit Zeitgrenze versehen, damit eine hängende CLI die App nicht einfriert
   (`CommandLinePanels.execute`, Code-Review 29.12.2026). [CA]
