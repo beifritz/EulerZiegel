@@ -20,7 +20,7 @@ Die Meilensteine M20–M25 sind abgeschlossen (0.44.0–0.53.0). Nach dem Merge 
 
 ### Nach GitHub: Storage weiterentwickeln [VI]
 
-Eigenes Zeitfenster für Storage nach der Veröffentlichung auf GitHub; Ziel und Schritte legt [VI] dann fest. Kandidaten:
+Eigenes Zeitfenster für Storage nach der Veröffentlichung auf GitHub; Ziel und Schritte legt [VI] dann fest. Zuerst der A-Eintrag „Sichern über eine offene Datenbank“; weitere Kandidaten:
 Ablage primitiver Tripel (C), Reservierungstabelle für CLI und GUI zugleich und Schemaregeln
 als Trigger oder `CHECK` (beide Geparkt).
 
@@ -32,7 +32,9 @@ Reihenfolge. [VI] wählt Meilensteine bevorzugt aus A.
 
 ### A – hoher Nutzen, bald angehen
 
-Derzeit leer; [VI] entscheidet beim nächsten Meilenstein über den Ideen-Eingang.
+- **Storage:** Sichern in der GUI über eine Datenbank, die ein anderer Prozess offen hat, erkennen
+  und ablehnen; deren WAL kann bestätigte Transaktionen enthalten. Vor größeren produktiven
+  Datenbeständen erledigen, erster Schritt im Zeitfenster Storage (Code-Review 29.12.2026). [VI]
 
 ### B – sinnvoll, später oder als Ergänzung
 
@@ -57,8 +59,6 @@ Derzeit leer; [VI] entscheidet beim nächsten Meilenstein über den Ideen-Eingan
 - **CLI:** `--tsv` auch für Prüfläufe und eine bereits vollständige Reihe: Endzeile mit
   Ergebnisstatus (etwa `nichts zu tun`), Hinweistexte dann auf stderr. Heute auf Suchläufe
   beschränkt und so dokumentiert (Code-Review 29.12.2026). [CA]
-- **Storage:** Sichern in der GUI über eine Datenbank, die ein anderer Prozess offen hat, erkennen
-  und ablehnen; deren WAL kann bestätigte Transaktionen enthalten (Code-Review 29.12.2026). [CA]
 - **Core:** Drehzahlmesser Bereich 3 [VI]: Fortschritt innerhalb einer größten Kante a, wenn einzelne
   Kanten sehr lange dauern; der Core meldet heute nur den Fortschritt innerhalb eines Pakets.
 
