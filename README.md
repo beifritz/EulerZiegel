@@ -66,10 +66,10 @@ In Xcode das Scheme `EulerZiegelApp (Release)` und „Any Mac“ wählen und üb
 Archive“ archivieren. Die App enthält GUI, CLI und das gemeinsame Core-Framework für Intel und
 Apple Silicon. Liegt sie in `/Applications`, richtet ein Aufruf die CLI als `eulerziegel` samt
 Manpage und zsh-Vervollständigung ein, ohne Adminrechte; in der App tut dasselbe
-„Befehlszeile einrichten…“ im Menü „EulerZiegelApp“:
+„Befehlszeile einrichten…“ im Menü „EulerZiegel“:
 
 ```sh
-/Applications/EulerZiegelApp.app/Contents/MacOS/eulerziegel --install
+/Applications/EulerZiegel.app/Contents/Helpers/eulerziegel --install
 ```
 
 ## Schnellstart CLI

@@ -1,8 +1,8 @@
 import AppKit
 
-/// Menü „EulerZiegelApp“: Befehlszeile einrichten oder entfernen.
+/// Menü „EulerZiegel“: Befehlszeile einrichten oder entfernen.
 ///
-/// Beide Befehle fragen nach, rufen die CLI im App-Paket (`Contents/MacOS/eulerziegel`) mit
+/// Beide Befehle fragen nach, rufen die CLI im App-Paket (`Contents/Helpers/eulerziegel`) mit
 /// `--install` bzw. `--uninstall` auf und zeigen deren Meldungen. Die CLI kennt als einzige die
 /// Ablageorte; die App entscheidet nichts selbst.
 enum CommandLinePanels {
@@ -49,7 +49,8 @@ enum CommandLinePanels {
     /// Führt die CLI im App-Paket aus; die Laufzeit ist kurz, daher synchron.
     /// - Returns: Exitcode und zusammengefasste Ausgabe von stdout und stderr.
     private static func execute(_ argument: String) throws -> (Int32, String) {
-        guard let cli = Bundle.main.url(forAuxiliaryExecutable: "eulerziegel") else {
+        let cli = Bundle.main.bundleURL.appending(path: "Contents/Helpers/eulerziegel")
+        guard FileManager.default.isExecutableFile(atPath: cli.path) else {
             throw CocoaError(.fileNoSuchFile)
         }
         let process = Process()
