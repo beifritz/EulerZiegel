@@ -16,11 +16,11 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../AGENTS.md#projekt--euler
 
 ## Meilensteine
 
-Die Sichtungen M21–M25 sind abgeschlossen (0.45.0–0.49.0). Den nächsten Meilenstein legt [VI] fest.
+Die Sichtungen M21–M25 sind abgeschlossen (0.45.0–0.49.0). Als Nächstes testet [VI] und übernimmt danach nach `main`; Storage folgt nach GitHub.
 
-### Nach M25: Storage weiterentwickeln [VI]
+### Nach GitHub: Storage weiterentwickeln [VI]
 
-Eigenes Zeitfenster für Storage, Ziel und Schritte legt [VI] nach M25 fest. Kandidaten:
+Eigenes Zeitfenster für Storage nach der Veröffentlichung auf GitHub; Ziel und Schritte legt [VI] dann fest. Kandidaten:
 Ablage primitiver Tripel (C), Reservierungstabelle für CLI und GUI zugleich und Schemaregeln
 als Trigger oder `CHECK` (beide Geparkt).
 
