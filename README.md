@@ -62,11 +62,17 @@ logarithmisch; sie wächst ungefähr wie √X:
 Voraussetzungen: macOS 15 oder neuer; zum Bauen Xcode 26 oder neuer (Swift 6.2, unter anderem
 für `#bundle` im Core).
 
-In Xcode das Scheme `EulerZiegelApp (Release)` und „Any Mac“ wählen und über „Product →
-Archive“ archivieren. Die App enthält GUI, CLI und das gemeinsame Core-Framework für Intel und
-Apple Silicon. Liegt sie in `/Applications`, richtet ein Aufruf die CLI als `eulerziegel` samt
-Manpage und zsh-Vervollständigung ein, ohne Adminrechte; in der App tut dasselbe
-„Befehlszeile einrichten…“ im Menü „EulerZiegel“:
+Eine fertige App zum Herunterladen gibt es noch nicht. Sie wäre nur ad hoc signiert und nicht
+notarisiert; macOS bietet für eine solche App aus dem Netz zuerst nur „In den Papierkorb legen“
+an. EulerZiegel wird deshalb selbst gebaut, auf dem eigenen Mac entfällt diese Hürde.
+
+Repository klonen und `EulerZiegel.xcodeproj` in Xcode öffnen. Zum Ausprobieren genügt das
+Scheme `EulerZiegelApp` mit „Product → Run“. Für den Dauergebrauch das Scheme
+`EulerZiegelApp (Release)` und „Any Mac“ wählen, über „Product → Archive“ archivieren und die
+App aus dem Organizer exportieren. Die App enthält GUI, CLI und das gemeinsame Core-Framework
+für Intel und Apple Silicon. Liegt sie in `/Applications`, richtet ein Aufruf die CLI als
+`eulerziegel` samt Manpage und zsh-Vervollständigung ein, ohne Adminrechte; in der App tut
+dasselbe „Befehlszeile einrichten…“ im Menü „EulerZiegel“:
 
 ```sh
 /Applications/EulerZiegel.app/Contents/Helpers/eulerziegel --install
