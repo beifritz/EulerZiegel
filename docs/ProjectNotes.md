@@ -16,7 +16,7 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../AGENTS.md#projekt--euler
 
 ## Meilensteine
 
-Die Sichtungen M21–M25 sind abgeschlossen (0.45.0–0.49.0). Als Nächstes testet [VI] und übernimmt danach nach `main`; Storage folgt nach GitHub.
+Die Meilensteine M20–M25 sind abgeschlossen (0.44.0–0.52.1). Nach dem Merge nach `main` folgt die Veröffentlichung auf GitHub, danach das Zeitfenster Storage.
 
 ### Nach GitHub: Storage weiterentwickeln [VI]
 
