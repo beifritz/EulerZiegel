@@ -13,28 +13,6 @@ func exactDiagonalsAtArithmeticBoundaries() {
     #expect(Side(3 * scale).perfectFaceDiagonal(with: Side(4 * scale)) == 5 * scale)
 }
 
-/// Projektordner mit `Profiles/`, ermittelt aus dem Pfad dieser Datei (`Tests/UnitTests/`).
-let projectRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-
-/// Sammelt Batches für Ergebnisvergleiche in den Tests.
-struct TestSearchResult {
-    let bricks: [Brick]
-    let tripletCount: Int?
-}
-
-func searchAll(_ configuration: EulerCore.Configuration) async throws -> TestSearchResult {
-    try Task.checkCancellation()
-    var bricks: [Brick] = []
-    var count = 0
-    for try await batch in EulerCore.batches(configuration, addOns: .init(enabled: true, tripletCount: true)) {
-        bricks.append(contentsOf: batch.bricks)
-        count += batch.tripletCount ?? 0
-    }
-    try Task.checkCancellation()
-    let total = configuration.path.addOns.contains(.tripletCount) ? count : nil
-    return TestSearchResult(bricks: bricks.sorted(), tripletCount: total)
-}
-
 // Referenzaufruf der direkten Brute Force ohne Add-ons.
 extension BruteForce.DirectSearch {
     static func scan(from lowerBound: Edge, to upperBound: Edge, filters: FilterSet) throws -> [Brick] {

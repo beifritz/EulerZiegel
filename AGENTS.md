@@ -207,8 +207,10 @@ Einordnung und Begründung aller Prinzipien in [Prinzipien](docs/Prinzipien.md).
   - Zielstruktur [VI]: `Configuration` und `Storage` verwenden den Core unabhängig
     voneinander. CLI und GUI verbinden beide Bereiche.
   - `Profiles/`: JSON-Laufprofile für CLI, Tests und Experimente.
-  - `Tests/UnitTests` (Target `EulerZiegelCoreTests`) und `Tests/PerformanceTests`
-    (Target `EulerZiegelPerformanceTests`).
+  - `Tests/` nach denselben Bereichen: `Core/Unit`, `Configuration`, `Storage`, `CLI`, `GUI`
+    und `Shared` (gemeinsame Testhilfen) bilden das Target `EulerZiegelCoreTests`,
+    `Core/Performance` das Target `EulerZiegelPerformanceTests`. Ein Test liegt im Bereich
+    des Codes, den er hauptsächlich prüft.
 - `SearchDispatcher` wählt die Bereichsfunktion und bereitet sie vor; `RangeExecutor` verwaltet deren Ausführung ohne Kenntnis der Suchverfahren.
 - Bestehende Suchstrategien müssen für denselben Suchvertrag vergleichbare Ergebnisse liefern.
 - Performance nur in optimierten Builds mit reproduzierbaren Eingaben bewerten.

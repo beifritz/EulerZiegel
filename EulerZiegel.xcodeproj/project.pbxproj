@@ -121,14 +121,39 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		9F0F11C9307D61800086ED38 /* UnitTests */ = {
+		9F0F11C9307D61800086ED38 /* Unit */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = UnitTests;
+			path = Unit;
 			sourceTree = "<group>";
 		};
-		9F1288F330C6386F00128311 /* PerformanceTests */ = {
+		9F1288F330C6386F00128311 /* Performance */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = PerformanceTests;
+			path = Performance;
+			sourceTree = "<group>";
+		};
+		A1242026101900000000F003 /* Configuration */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Configuration;
+			sourceTree = "<group>";
+		};
+		A1242026101900000000F004 /* Storage */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Storage;
+			sourceTree = "<group>";
+		};
+		A1242026101900000000F005 /* CLI */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CLI;
+			sourceTree = "<group>";
+		};
+		A1242026101900000000F006 /* GUI */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = GUI;
+			sourceTree = "<group>";
+		};
+		A1242026101900000000F007 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
 			sourceTree = "<group>";
 		};
 		9F2D15DB30A7741A0053FDE9 /* Profiles */ = {
@@ -265,10 +290,23 @@
 		A1242026101900000000F001 /* Tests */ = {
 			isa = PBXGroup;
 			children = (
-				9F0F11C9307D61800086ED38 /* UnitTests */,
-				9F1288F330C6386F00128311 /* PerformanceTests */,
+				A1242026101900000000F002 /* Core */,
+				A1242026101900000000F003 /* Configuration */,
+				A1242026101900000000F004 /* Storage */,
+				A1242026101900000000F005 /* CLI */,
+				A1242026101900000000F006 /* GUI */,
+				A1242026101900000000F007 /* Shared */,
 			);
 			path = Tests;
+			sourceTree = "<group>";
+		};
+		A1242026101900000000F002 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				9F0F11C9307D61800086ED38 /* Unit */,
+				9F1288F330C6386F00128311 /* Performance */,
+			);
+			path = Core;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -322,7 +360,12 @@
 				9F0F11C6307D61800086ED38 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				9F0F11C9307D61800086ED38 /* UnitTests */,
+				9F0F11C9307D61800086ED38 /* Unit */,
+				A1242026101900000000F003 /* Configuration */,
+				A1242026101900000000F004 /* Storage */,
+				A1242026101900000000F005 /* CLI */,
+				A1242026101900000000F006 /* GUI */,
+				A1242026101900000000F007 /* Shared */,
 				A1242026101900000000D002 /* Configuration */,
 				A1242026101900000000D005 /* Storage */,
 			);
@@ -347,7 +390,7 @@
 				AAA000000000000000000003 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				9F1288F330C6386F00128311 /* PerformanceTests */,
+				9F1288F330C6386F00128311 /* Performance */,
 			);
 			name = EulerZiegelPerformanceTests;
 			packageProductDependencies = (

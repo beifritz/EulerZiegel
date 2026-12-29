@@ -123,7 +123,7 @@ mit fehlenden und überzähligen Ziegeln, Exit-Code 1 bei Abweichung.
 eines Bereichs im Listenformat mit Kopf (Bereich, Reihe, schwächste Stufe, Prüfsumme, Herkunft),
 wenn jede Kante darin mindestens unabhängig bestätigt ist; sonst nennt die CLI das erste zu
 schwach gesicherte Stück. Ohne `--ranges` gilt die ganze Reihe, eine vorhandene Datei bleibt
-unverändert. Die Testsuite liest `Tests/UnitTests/Testreferenz/Euklid-bis-10-Mio.txt`.
+unverändert. Die Testsuite liest `Tests/Storage/Testreferenz/Euklid-bis-10-Mio.txt`.
 
 ## Schema
 
