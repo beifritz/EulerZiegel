@@ -11,7 +11,8 @@ Ein gewöhnlicher Suchlauf nutzt die Datenbank nur mit `--store`.
 SQLite-Datenbank ab und rechnet beim nächsten Aufruf nur die fehlenden Bereiche:
 
 ```sh
-eulerziegel --ranges 1-5000000 --store                   # zentrale Datenbank, legt 1...5.000.000 ab
+export EULERZIEGEL_STORE=~/Documents/EulerZiegel/ziegel.sqlite  # Datenbank für --store ohne Pfad
+eulerziegel --ranges 1-5000000 --store                   # legt 1...5.000.000 ab
 eulerziegel --ranges 1-10000000 --store                  # rechnet nur 5.000.001...10.000.000
 eulerziegel --algo gaussian --ranges 1-10000000 --store  # zweite Ergebnisreihe in derselben Datenbank
 eulerziegel --series                                # Reihen mit Abdeckung, Lücken und Prüfstand
@@ -21,7 +22,7 @@ eulerziegel --stats                                 # Bestand und Zählreihe all
 eulerziegel --continue 2 --ranges 1-20000000 --tune # Reihe 2 mit ihrem Grundprofil erweitern
 eulerziegel --check 1 --algo gaussian               # Reihe 1 mit Gauß nachrechnen und vergleichen
 eulerziegel --check 1 --algo euclid --workers 4 --recheck  # Selbstprüfung als Wiederholungsmessung
-eulerziegel --ranges 1-500000 --store eigene.sqlite      # eigene Datei statt zentraler Datenbank
+eulerziegel --ranges 1-500000 --store eigene.sqlite      # andere Datei als EULERZIEGEL_STORE
 eulerziegel --store --backup Sicherung.sqlite            # Kopie der Datenbank, auch während eines Laufs
 ```
 
@@ -32,10 +33,11 @@ zeigt einen Stand zwischen zwei Transaktionen, ist mit `integrity_check` geprüf
 kommt ohne `-wal`-Datei aus. Eine vorhandene Zieldatei wird nicht überschrieben. Laufende
 Suchläufe erscheinen in der Kopie als unerwartet beendet und lassen sich dort fortsetzen.
 
-`--store` ohne Pfad meint die zentrale Datenbank
-`~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite`. Die Umgebungsvariable
-`EULERZIEGEL_STORE` ersetzt diesen Ort, schaltet die Datenbank aber nicht ein. Die App
-öffnet beim Start diese Datei statt der zuletzt geöffneten. Für `develop` setzen die Schemes
+Einen festen Ort gibt es nicht; Ort und Namen der Datei wählst du selbst.
+`--store <Datei>` nennt die Datenbank. `--store` ohne Pfad und die Befehle der Ablage
+(`--series`, `--gaps`, `--stats` usw.) nutzen die Datei aus der Umgebungsvariable
+`EULERZIEGEL_STORE`; fehlt sie, bricht die CLI mit einem Hinweis ab. Die Variable schaltet die
+Datenbank nicht ein. Die App öffnet beim Start diese Datei statt der zuletzt geöffneten. Für `develop` setzen die Schemes
 `EulerZiegelCLI`, `EulerZiegelApp` und ihre Release-Varianten sie auf die
 Dev-Datenbank `$(PROJECT_DIR)/Daten/dev.sqlite` (von git ausgenommen); im Terminal z. B.
 `export EULERZIEGEL_STORE="$PWD/Daten/dev.sqlite"` im Projektordner. Eine Datenbank enthält beliebig viele Ergebnisreihen aus

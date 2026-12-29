@@ -71,6 +71,8 @@ enum StoreError: LocalizedError, Equatable, Sendable {
     case unknownRun(UUID)
     /// Die abgelegten Daten widersprechen sich.
     case inconsistent(String)
+    /// Weder ein Pfad noch `EULERZIEGEL_STORE` nennt eine Datenbank.
+    case missingLocation
 
     /// Verständliche Erklärung.
     var errorDescription: String? {
@@ -81,6 +83,8 @@ enum StoreError: LocalizedError, Equatable, Sendable {
             String(localized: "Bereich \(String(range.lowerBound))...\(String(range.upperBound)) überschneidet einen gesicherten Bereich.")
         case .unknownRun(let id): String(localized: "Lauf \(id.uuidString) ist in der Datenbank nicht bekannt.")
         case .inconsistent(let reason): String(localized: "Datenbank widersprüchlich: \(reason)")
+        case .missingLocation:
+            String(localized: "Keine Datenbank angegeben: --store <Datei.sqlite> angeben oder EULERZIEGEL_STORE setzen.")
         }
     }
 }

@@ -85,7 +85,7 @@ final class StoreViewModel {
     /// - Parameter environment: Umgebung des Prozesses.
     func openAtLaunch(environment: [String: String] = ProcessInfo.processInfo.environment) async {
         guard store == nil, !isLoading, !isSaving else { return }
-        if let path = environment[StoreLocation.environmentKey], !path.isEmpty {
+        if StoreLocation.fromEnvironment(environment) != nil {
             // load stellt Fehler für den gemeinsamen Dialog bereit.
             try? await load(persistent: false) { try SQLiteStore(url: StoreLocation.resolve(path: nil, environment: environment)) }
             return

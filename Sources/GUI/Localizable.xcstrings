@@ -821,6 +821,9 @@
     "Keine Datenbank" : {
 
     },
+    "Keine Datenbank angegeben: --store <Datei.sqlite> angeben oder EULERZIEGEL_STORE setzen." : {
+
+    },
     "Keine Datenbank geöffnet" : {
 
     },

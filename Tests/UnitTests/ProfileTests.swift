@@ -716,7 +716,7 @@ struct CLIOptionTableTests {
         #expect(specifications.count == CLIOptionTable.all.count + CLIOptionTable.all.compactMap(\.short).count)
         #expect(specifications.contains("-q[nur Ergebnis, Ziegelzahl, Dauer, Fehler]"))
         #expect(specifications.contains("(- *)--help[diese Hilfe]"))
-        #expect(specifications.contains("--store[Datenbank, ohne Pfad die zentrale]::Datei.sqlite:_files -g '*.sqlite'"))
+        #expect(specifications.contains("--store[Datenbank, ohne Pfad aus EULERZIEGEL_STORE]::Datei.sqlite:_files -g '*.sqlite'"))
         #expect(specifications.contains { $0.hasPrefix("*--option[") && $0.contains("parity=on") })
         #expect(specifications.allSatisfy { spec in
             let summary = spec.drop { $0 != "[" }.dropFirst().prefix { $0 != "]" }

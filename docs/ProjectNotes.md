@@ -115,7 +115,6 @@ nicht ausgearbeitet und ändern keinen laufenden Meilenstein. Beim Abschluss
 eines Meilensteins entscheidet [VI] je Idee: Meilenstein, Backlog, Entwurf
 oder verwerfen.
 
-- 28.12.2026 [VI] Storage: Ort der zentralen Datenbank unter `~/Library/Application Support/EulerZiegel/` nochmals besprechen.
 
 ## Zurückgestellt
 

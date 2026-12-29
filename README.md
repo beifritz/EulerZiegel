@@ -60,9 +60,9 @@ Manpage und zsh-Vervollständigung ein, ohne Adminrechte; in der App tut dasselb
 eulerziegel --ranges 1-1000                               # Gauß direkt, ein Worker
 eulerziegel --ranges 1-1000000 --algo euclid --tune      # Euklid, Worker und Pakete abgestimmt
 eulerziegel --profile Profiles/CoreTests/Vergleich.json --all
-eulerziegel --store --ranges 1-10000000 --tune           # in der zentralen Datenbank ablegen
-eulerziegel --store --series                             # Reihen mit Abdeckung und Prüfstand
-eulerziegel --store --check 1 --algo brute-force         # Reihe 1 unabhängig nachrechnen
+eulerziegel --store ziegel.sqlite --ranges 1-10000000 --tune   # in der Datei ziegel.sqlite ablegen
+eulerziegel --store ziegel.sqlite --series                     # Reihen mit Abdeckung und Prüfstand
+eulerziegel --store ziegel.sqlite --check 1 --algo brute-force # Reihe 1 unabhängig nachrechnen
 eulerziegel --capabilities                               # Suchwege, Optionsachsen, Add-ons
 ```
 

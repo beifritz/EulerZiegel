@@ -82,10 +82,9 @@ enum ManPage {
         }
         lines.append(".SH UMGEBUNG")
         lines += [".TP", ".B EULERZIEGEL_STORE",
-                  escaped("Datenbank für --store ohne Pfad statt der zentralen.")]
+                  escaped("Datenbank für --store ohne Pfad; ohne Variable braucht --store einen Pfad.")]
         lines.append(".SH DATEIEN")
         for (path, meaning) in [
-            ("~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite", "zentrale Datenbank"),
             ("~/.local/bin/eulerziegel", "Link auf die CLI, angelegt von --install"),
             ("~/.local/share/man/man1/eulerziegel.1", "diese Seite, angelegt von --install"),
             ("~/.zsh/completions/_eulerziegel", "zsh-Vervollständigung, angelegt von --install"),

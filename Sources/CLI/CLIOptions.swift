@@ -10,7 +10,7 @@ struct CLIOptions {
     var output = CLIOutputStyle()
     /// Ob eine Ergebnisablage benutzt wird (`--store`, `--check`, `--series`); sonst keine Datenbank.
     var usesStore = false
-    /// Eigener Pfad der Ablage (`--store <Datei>`); nil bedeutet die zentrale Datenbank.
+    /// Eigener Pfad der Ablage (`--store <Datei>`); nil bedeutet die Datenbank aus `EULERZIEGEL_STORE`.
     var storePath: String? = nil
     /// Zu prüfende Reihe (`--check <id|Name>`); die Suchargumente beschreiben dann das Prüfverfahren.
     var checkSeries: String? = nil
@@ -140,12 +140,12 @@ struct CLIOptions {
                 index += 1
                 continue
             }
-            // `--store` ohne Pfad (Ende oder folgendes `--…`) meint die zentrale Datenbank.
+            // `--store` ohne Pfad (Ende oder folgende Option `-…`) meint die Datenbank aus `EULERZIEGEL_STORE`.
             if argument == "--store" {
                 guard !storeGiven else { throw ProfileError(message: "--store nur einmal angeben.") }
                 storeGiven = true
                 usesStore = true
-                if index + 1 < arguments.count, !arguments[index + 1].hasPrefix("--") {
+                if index + 1 < arguments.count, !arguments[index + 1].hasPrefix("-") {
                     guard !arguments[index + 1].isEmpty else { throw ProfileError(message: "Datenbankpfad ist leer.") }
                     storePath = arguments[index + 1]
                     index += 2
@@ -154,11 +154,11 @@ struct CLIOptions {
                 }
                 continue
             }
-            // `--stats` ohne Reihe (Ende oder folgendes `--…`) zählt alle Ziegel der Ablage.
+            // `--stats` ohne Reihe (Ende oder folgende Option `-…`) zählt alle Ziegel der Ablage.
             if argument == "--stats" {
                 guard stats == nil else { throw ProfileError(message: "--stats nur einmal angeben.") }
                 usesStore = true
-                if index + 1 < arguments.count, !arguments[index + 1].hasPrefix("--") {
+                if index + 1 < arguments.count, !arguments[index + 1].hasPrefix("-") {
                     guard !arguments[index + 1].isEmpty else { throw ProfileError(message: "Reihe für --stats ist leer.") }
                     stats = .series(arguments[index + 1])
                     index += 2

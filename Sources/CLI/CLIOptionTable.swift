@@ -94,7 +94,7 @@ enum CLIOptionTable {
                   group: .run, completion: .free("Dauer")),
 
             .init(name: "--store", argument: "<Datei.sqlite>", optionalArgument: true,
-                  summary: "Datenbank, ohne Pfad die zentrale", details: "Legt Funde und Abdeckung je abgeschlossenem Bereich ab und rechnet nur fehlende Bereiche. Ohne Pfad die zentrale Datenbank oder EULERZIEGEL_STORE.", group: .store, completion: .files("*.sqlite")),
+                  summary: "Datenbank, ohne Pfad aus EULERZIEGEL_STORE", details: "Legt Funde und Abdeckung je abgeschlossenem Bereich ab und rechnet nur fehlende Bereiche. Ohne Pfad gilt EULERZIEGEL_STORE; fehlt die Variable, bricht die CLI mit einem Hinweis ab.", group: .store, completion: .files("*.sqlite")),
             .init(name: "--continue", argument: "<Reihe>", summary: "Reihe fortsetzen", details: "Suchweg, Optionen und kleinste Kante kommen aus der Reihe, Bereiche und Ausführung aus den Argumenten; ohne --ranges bis zur größten gesicherten Kante. Gerechnet werden nur Lücken. --algo, --mode, --option, --min-edge und --profile sind unzulässig. \(storeRule)", group: .store, completion: series),
             .init(name: "--check", argument: "<Reihe>", summary: "Reihe nachrechnen und vergleichen", details: "Das Verfahren aus --algo, --mode und --option rechnet die Abdeckung nach und vergleicht je Paket; geprüft werden Kanten ohne bestandene Prüfung dieses Verfahrens. --ranges schneidet zu. Exitcode 1 bei Abweichung. \(storeRule)",
                   group: .store, completion: series),

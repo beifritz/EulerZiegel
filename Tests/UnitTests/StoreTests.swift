@@ -696,20 +696,23 @@ struct StoreSQLiteTests {
         #expect(!plain.usesStore && plain.storePath == nil)
         let file = try CLIOptions.parse(["--ranges", "1-500", "--store", "/tmp/x.sqlite"])
         #expect(file.usesStore && file.storePath == "/tmp/x.sqlite")
-        let central = try CLIOptions.parse(["--store", "--ranges", "1-500"])
-        #expect(central.usesStore && central.storePath == nil && central.configuration.selection == [1...500])
+        let withoutPath = try CLIOptions.parse(["--store", "--ranges", "1-500"])
+        #expect(withoutPath.usesStore && withoutPath.storePath == nil && withoutPath.configuration.selection == [1...500])
         let last = try CLIOptions.parse(["--ranges", "1-500", "--store"])
         #expect(last.usesStore && last.storePath == nil)
+        let short = try CLIOptions.parse(["--store", "-q", "--ranges", "1-500"])
+        #expect(short.usesStore && short.storePath == nil)
         #expect(try CLIOptions.parse(["--ranges", "1-10,50-60", "--store", "/tmp/x.sqlite"]).configuration.selection == [1...10, 50...60])
         #expect(throws: ProfileError.self) { try CLIOptions.parse(["--store", "a.sqlite", "--store", "b.sqlite"]) }
         #expect(throws: ProfileError.self) { try CLIOptions.parse(["--store", "--store"]) }
     }
 
-    @Test("Ablageort: zentrale Datenbank unter Application Support, Umgebungsvariable ersetzt den Ort")
+    @Test("Ablageort: eigener Pfad oder EULERZIEGEL_STORE, ohne beides ein Fehler")
     func location() throws {
-        let central = try StoreLocation.central(environment: [:])
-        #expect(central.path.hasSuffix("/Library/Application Support/EulerZiegel/EulerZiegel.sqlite"))
-        #expect(try StoreLocation.central(environment: [StoreLocation.environmentKey: "/tmp/a.sqlite"]).path == "/tmp/a.sqlite")
+        #expect(StoreLocation.fromEnvironment([:]) == nil)
+        #expect(StoreLocation.fromEnvironment([StoreLocation.environmentKey: ""]) == nil)
+        #expect(throws: StoreError.missingLocation) { try StoreLocation.resolve(path: nil, environment: [:]) }
+        #expect(StoreLocation.fromEnvironment([StoreLocation.environmentKey: "/tmp/a.sqlite"])?.path == "/tmp/a.sqlite")
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("euler-location-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
         let url = try StoreLocation.resolve(path: folder.appendingPathComponent("x.sqlite").path)

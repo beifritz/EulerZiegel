@@ -128,11 +128,6 @@ enum StorePanels {
         let panel = NSSavePanel()
         panel.title = String(localized: "Neue Datenbank")
         panel.nameFieldStringValue = "EulerZiegel.sqlite"
-        // Wie die CLI: Ordner der zentralen Datenbank, mit `EULERZIEGEL_STORE` deren Ordner.
-        if let folder = try? StoreLocation.central().deletingLastPathComponent() {
-            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            panel.directoryURL = folder
-        }
         panel.allowedContentTypes = [databaseType]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         Task {
