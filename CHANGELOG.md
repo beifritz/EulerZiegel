@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.53.4] - 2026-12-29
+
+- [VI] Anwendung 0.53.4 (Build 76), Core 0.23.0 (Build 29) unverändert.
+- [VI] Projekt: EulerZiegel ist öffentlich auf GitHub unter `https://github.com/beifritz/EulerZiegel` (`main`, `develop`, Versionstags); das NAS bleibt `origin`, GitHub ist das zusätzliche Remote `github`. Entscheidungen zu Teil B im GitHub-Entwurf.
+- [CA] CLI: Die Manpage nennt unter SIEHE AUCH die GitHub-Adresse des Projekts.
+
 ## [0.53.3] - 2026-12-29
 
 - [VI] Anwendung 0.53.3 (Build 75), Core 0.23.0 (Build 29) unverändert.

@@ -102,7 +102,7 @@ enum ManPage {
         ] {
             lines += [".TP", ".B \(escaped(command))", escaped(meaning)]
         }
-        lines += [".SH SIEHE AUCH", escaped("README, docs/Anleitung.md, docs/Ergebnisablage.md und docs/Profilformat.md im Projekt EulerZiegel.")]
+        lines += [".SH SIEHE AUCH", escaped("README, docs/Anleitung.md, docs/Ergebnisablage.md und docs/Profilformat.md im Projekt: https://github.com/beifritz/EulerZiegel")]
         return lines.joined(separator: "\n") + "\n"
     }
 

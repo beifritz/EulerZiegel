@@ -2,7 +2,7 @@
 
 Entwurf vom 25.12.2026 für M14; Teil A ist mit Version 0.37.1 umgesetzt. Die Empfehlungen sind Vorschläge [CA]. [VI] stimmt je Frage
 zu oder weicht ab. Vorbereitet wird zunächst alles ohne GitHub-Account (Teil A). Teil B hat
-[VI] am 29.12.2026 entschieden; die Schritte stehen unter „Veröffentlichen“.
+[VI] am 29.12.2026 entschieden und mit 0.53.4 umgesetzt (`github.com/beifritz/EulerZiegel`, öffentlich).
 
 **Ziel**
 

@@ -16,15 +16,7 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../AGENTS.md#projekt--euler
 
 ## Meilensteine
 
-Die Meilensteine M20–M25 sind abgeschlossen (0.44.0–0.53.0). Jetzt folgt die Veröffentlichung auf GitHub, danach das Zeitfenster Storage.
-
-### GitHub-Veröffentlichung [VI]
-
-Teil B des [Entwurfs](Entwuerfe/GitHub.md) ist entschieden (29.12.2026). Offen sind die Schritte
-unter „Veröffentlichen“: `github.com/beifritz/EulerZiegel` ist privat angelegt und mit `main`,
-`develop` und `v*` befüllt (29.12.2026); offen sind Durchsicht und Umstellen auf öffentlich. Danach in `ManPage.swift` unter
-„SIEHE AUCH“ „im Projekt EulerZiegel“ durch die GitHub-Adresse ersetzen (Patch-Version);
-CI erst nach der Veröffentlichung.
+Die Meilensteine M20–M25 sind abgeschlossen (0.44.0–0.53.0). EulerZiegel ist seit 0.53.4 öffentlich auf GitHub; jetzt folgt das Zeitfenster Storage.
 
 ### Nach GitHub: Storage weiterentwickeln [VI]
 
@@ -50,6 +42,9 @@ Reihenfolge. [VI] wählt Meilensteine bevorzugt aus A.
 
 ### B – sinnvoll, später oder als Ergänzung
 
+- **Projekt:** CI mit GitHub Actions: Build und volle Testsuite auf `main` (macOS-Runner, für
+  öffentliche Repositories kostenlos); Frage 11 im [GitHub-Entwurf](Entwuerfe/GitHub.md).
+  Zeitkritische Tests (`restartBruteForce`, `StoreViewModelTests`) vorher beachten.
 - **Storage:** Zählreihe N(X) außerhalb der App auswerten: SQL-Abfrage auf `bricks` in TablePro
   oder Python, Export als CSV. Die vollständige Grenze (`SQLiteStore.countSeries`) muss die
   Abfrage aus `ranges` nachbilden. Eine View im Schema oder `--stats` als CSV/JSON erst, wenn
