@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.53.5] - 2026-12-29
+
+- [VI] Anwendung 0.53.5 (Build 77), Core 0.23.0 (Build 29) unverändert.
+- [VI] Doku: Das README-Bild zeigt den Ziegel 240 × 117 × 44 flach liegend und durchsichtig, darin das Holzmodell seiner Ecke; je eine Fassung für hellen und dunklen Modus mit transparentem Hintergrund.
+
 ## [0.53.4] - 2026-12-29
 
 - [VI] Anwendung 0.53.4 (Build 76), Core 0.23.0 (Build 29) unverändert.

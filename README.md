@@ -1,6 +1,9 @@
 # EulerZiegel
 
-![Schrägbild des kleinsten primitiven Euler-Ziegels 240 × 117 × 44 mit gestrichelten Flächendiagonalen](docs/bilder/ziegel.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/ziegel-dunkel.png">
+  <img src="docs/bilder/ziegel.png" alt="Durchsichtiger Euler-Ziegel 240 × 117 × 44 mit dem Holzmodell seiner Ecke: Kanten 240, 117, 44 und die Flächendiagonalen als Hypotenusen">
+</picture>
 
 Ein Euler-Ziegel ist ein Quader, dessen Kanten und Flächendiagonalen alle ganzzahlig sind; der
 kleinste misst 240 × 117 × 44. Ob auch die Raumdiagonale ganzzahlig sein kann (perfekter
