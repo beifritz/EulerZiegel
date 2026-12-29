@@ -61,6 +61,7 @@ Derzeit leer; [VI] entscheidet beim nächsten Meilenstein über den Ideen-Eingan
 
 Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
 
+- **Tests:** `ScanLifecycleTests/restartBruteForce` beobachten. Seit 0.49.0 läuft der erste Lauf bis 50.000 (M25 R1); wird er in der vollen Suite wieder rot, Meldung, Uhrzeit und parallel laufende Arbeit im Forschungslog festhalten.
 - **GUI:** Beim Start einen veralteten Link `~/.local/bin/eulerziegel` (zeigt auf andere oder fehlende App) erkennen und Aktualisieren anbieten; andocken an „Befehlszeile einrichten“ (M20, F28).
 - **Core:** Die [Prioritätsanhebung bei `worker.value`](Experimente/LangeLaeufe/README.md)
   mit einer lesbaren Instruments-Spur gegenprüfen. Die M5-Aufnahme lieferte
