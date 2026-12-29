@@ -16,7 +16,7 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../AGENTS.md#projekt--euler
 
 ## Meilensteine
 
-Die Meilensteine M20–M25 sind abgeschlossen (0.44.0–0.53.0). Nach dem Merge nach `main` folgt die Veröffentlichung auf GitHub, danach das Zeitfenster Storage.
+Die Meilensteine M20–M25 sind abgeschlossen (0.44.0–0.53.0). EulerZiegel ist seit 0.53.4 öffentlich auf GitHub; jetzt folgt das Zeitfenster Storage.
 
 ### Nach GitHub: Storage weiterentwickeln [VI]
 
@@ -42,6 +42,9 @@ Reihenfolge. [VI] wählt Meilensteine bevorzugt aus A.
 
 ### B – sinnvoll, später oder als Ergänzung
 
+- **Projekt:** CI mit GitHub Actions: Build und volle Testsuite auf `main` (macOS-Runner, für
+  öffentliche Repositories kostenlos); Frage 11 im [GitHub-Entwurf](Entwuerfe/GitHub.md).
+  Zeitkritische Tests (`restartBruteForce`, `StoreViewModelTests`) vorher beachten.
 - **Storage:** Zählreihe N(X) außerhalb der App auswerten: SQL-Abfrage auf `bricks` in TablePro
   oder Python, Export als CSV. Die vollständige Grenze (`SQLiteStore.countSeries`) muss die
   Abfrage aus `ranges` nachbilden. Eine View im Schema oder `--stats` als CSV/JSON erst, wenn
@@ -77,6 +80,10 @@ Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
 - **CLI:** `--install`, `--uninstall`, `--help` und `--version` nur als alleiniges Argument
   ausführen; heute richtet etwa `eulerziegel --name --install` die Befehlszeile ein, statt den
   fehlenden Profilnamen zu melden (Code-Review 29.12.2026). [CA]
+- **CLI:** `--install` und `--uninstall` mit Exitcode 1 beenden, wenn ein Teil scheitert
+  („nicht entfernt“, „nicht geschrieben“); heute endet die CLI mit 0 und die GUI meldet „Erledigt“.
+  Andockstelle: `CommandLineSetup` meldet neben den Zeilen, ob etwas scheiterte,
+  `setUpCommandLine` wertet das aus (Code-Review 29.12.2026). [CA]
 - **GUI:** „Befehlszeile einrichten…“ ruft die CLI synchron auf dem Hauptthread auf; außerhalb
   ausführen und mit Zeitgrenze versehen, damit eine hängende CLI die App nicht einfriert
   (`CommandLinePanels.execute`, Code-Review 29.12.2026). [CA]
@@ -104,9 +111,6 @@ Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
 
 Bewusst ruhend, bis [VI] sie freigibt.
 
-- **Projekt:** GitHub-Account und Veröffentlichung (Teil B im [Entwurf](Entwuerfe/GitHub.md):
-  CI, Sichtbarkeit, Remote, Account, Anmeldung, `gh`), sobald [VI] sich dafür entscheidet.
-  Danach in `ManPage.swift` unter „SIEHE AUCH“ „im Projekt EulerZiegel“ durch die GitHub-Adresse ersetzen.
 - **Storage:** Die Bereichsreservierung gilt nur im Prozess; CLI und GUI zugleich können
   Bereiche doppelt rechnen (Sichern lehnt Überlappungen ab). Andockstelle: Reservierungstabelle
   im Schema, `SearchReservations` in `StoredSearch.swift`.
