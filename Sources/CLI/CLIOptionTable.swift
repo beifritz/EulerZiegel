@@ -171,7 +171,7 @@ enum CLIOptionTable {
         }
         lines += ["",
                   "Pause: Ctrl-Z oder kill -USR1 <pid> · Fortsetzen: fg oder kill -USR2 <pid>",
-                  "Stop: Ctrl-C · Bedienung im Einzelnen: README, Abschnitt CLI"]
+                  "Stop: Ctrl-C · Bedienung im Einzelnen: man eulerziegel"]
         return lines.joined(separator: "\n") + "\n"
     }
 
