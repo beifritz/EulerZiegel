@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.50.0] - 2026-12-29
+
+- [VI] Anwendung 0.50.0 (Build 68), Core 0.23.0 (Build 29) unverändert. Datenbank in Eigenregie: Die zentrale Datenbank unter `~/Library/Application Support/EulerZiegel/` entfällt, weil sie im Dialog der GUI kaum erreichbar war. Die GUI wählt Ort und Namen in „Neu…“ und „Öffnen…“ und öffnet beim Start wie bisher `EULERZIEGEL_STORE` oder die zuletzt offene Datei. Die CLI braucht `--store <Datei>`; ohne Pfad gilt `EULERZIEGEL_STORE`, sonst bricht sie mit einem Hinweis ab (`StoreError.missingLocation`). `StoreLocation.central` heißt `fromEnvironment` und liefert nil ohne Variable. Eine vorhandene Datei unter Library verschiebt [VI] selbst.
+- [VI] CLI: `--store` und `--stats` erkennen auch kurze Optionen wie `-q` als nächstes Argument; bisher wurde `--store -q` zur Datei `-q`. Neuer Fall im Test `cliStore`.
+- [VI] Doku: README, Ergebnisablage, Anleitung, Manpage und Glossar ohne „zentrale Datenbank“; die Beispiele setzen `EULERZIEGEL_STORE` oder nennen eine Datei.
 ## [0.49.0] - 2026-12-29
 
 - [VI] Anwendung 0.49.0 (Build 67), Core 0.23.0 (Build 29) unverändert; Meilenstein M25 „Tests sichten“, Befundliste `docs/Entwuerfe/Tests.md` alle wie empfohlen. Volle Suite dreimal hintereinander grün in je rund 94 s (vorher 93,8 s), 645 bestandene Fälle; Produktivcode unverändert.
