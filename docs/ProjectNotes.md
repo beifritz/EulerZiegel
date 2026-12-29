@@ -116,6 +116,8 @@ nicht ausgearbeitet und ändern keinen laufenden Meilenstein. Beim Abschluss
 eines Meilensteins entscheidet [VI] je Idee: Meilenstein, Backlog, Entwurf
 oder verwerfen.
 
+- 29.12.2026 [VI] GUI/Storage: feste Rangnummer je Ziegel (k-ter primitiver Ziegel) statt Zeilennummer; offen, welche Zählweise gilt (nach a, nach anderen Kanten, je Verfahren), nur bei lückenloser Abdeckung ab 1 eindeutig.
+
 
 ## Zurückgestellt
 
