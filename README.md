@@ -55,7 +55,7 @@ logarithmisch; sie wächst ungefähr wie √X:
 
 ![Seite „Datenbank“, Bereich „Statistik“: Zählreihe N(X) bis 10⁹ mit Ausgleichskurven](docs/bilder/statistik.png)
 
-*Stand: App 0.50, Dezember 2026.*
+*Stand: App 0.51, Dezember 2026.*
 
 ## Installieren
 
