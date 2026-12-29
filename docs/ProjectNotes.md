@@ -16,7 +16,7 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../AGENTS.md#projekt--euler
 
 ## Meilensteine
 
-Die Meilensteine M20–M25 sind abgeschlossen (0.44.0–0.52.1). Nach dem Merge nach `main` folgt die Veröffentlichung auf GitHub, danach das Zeitfenster Storage.
+Die Meilensteine M20–M25 sind abgeschlossen (0.44.0–0.53.0). Nach dem Merge nach `main` folgt die Veröffentlichung auf GitHub, danach das Zeitfenster Storage.
 
 ### Nach GitHub: Storage weiterentwickeln [VI]
 

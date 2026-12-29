@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.53.0] - 2026-12-29
+
+- [VI] Anwendung 0.53.0 (Build 72), Core 0.23.0 (Build 29) unverändert.
+- [VI] GUI/CLI: Die App heißt nach außen wie das Projekt, `EulerZiegel.app` (Menüleiste, Dock, „Über EulerZiegel“); die CLI `eulerziegel` liegt dafür unter `Contents/Helpers/` statt `Contents/MacOS/`, weil macOS Groß- und Kleinschreibung im Dateisystem nicht unterscheidet. Modul, Targets, Schemes und Bundle-ID bleiben `EulerZiegelApp`; eine bestehende Befehlszeile einmal neu einrichten. README, Projektkontext und Experiment `docs/Experimente/AppName/` nachgezogen.
+- [VI] Doku: Glossar „Laufanzeige“; Projektnotizen nennen M20–M25 als abgeschlossen, danach GitHub und Storage.
+
 ## [0.52.0] - 2026-12-29
 
 - [VI] Anwendung 0.52.0 (Build 71), Core 0.23.0 (Build 29) unverändert.
