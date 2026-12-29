@@ -161,7 +161,7 @@ struct AppCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
-            Button("Über EulerZiegelApp") { AboutPanel.show() }
+            Button("Über EulerZiegel") { AboutPanel.show() }
         }
         CommandGroup(after: .appSettings) {
             Button("Befehlszeile einrichten…") { CommandLinePanels.install() }

@@ -1,6 +1,6 @@
 # Experimente
 
-Die folgenden 24 Experimente sind nach Fragestellung gruppiert. Jeder Link
+Die folgenden 25 Experimente sind nach Fragestellung gruppiert. Jeder Link
 führt zur Auswertung oder zur Anleitung mit den zugehörigen Dateien.
 Das [Forschungslog](../Forschungslog.md) ordnet die Ergebnisse zeitlich ein.
 Messwerte beziehen sich auf die jeweils beschriebenen Builds und Rechner.
@@ -30,6 +30,7 @@ Messwerte beziehen sich auf die jeweils beschriebenen Builds und Rechner.
 
 ## Architektur, Ablage und Tests
 
+- [App-Name](AppName/README.md) benennt die App wie das Projekt und legt die CLI dafür nach `Contents/Helpers`.
 - [Add-ons](Addons/README.md) untersucht die Laufzeitkosten optionaler Suchfunktionen.
 - [Add-on-Module](AddonModules/README.md) untersucht gemeinsame Fähigkeiten der Suchwege.
 - [Swift-Protokolle](ProtocolLesson/README.md) zeigt generische Filter und Fähigkeiten anhand zweier ausführbarer Beispiele.
