@@ -14,13 +14,14 @@ print(version, flush=True)
 
 
 def run(name, upper, options, enabled):
-    args = [cli, *options.split(), "--progress", enabled, "--all"]
+    args = [cli, *options.split(), "--progress", enabled, "--all", "-v"]
     output = subprocess.run(args, text=True, capture_output=True, check=True)
     text = output.stdout
     if "Rechner: release" not in text or "Ergebnis vollständig" not in text:
         raise ValueError("Vollständiger Release-Lauf erforderlich")
-    bricks = re.findall(r"Brick\(a: .*?\)", text)
-    count = int(re.sub(r"\D", "", re.search(r"Euler-Bricks: (.+)", text)[1]))
+    # Ziegelliste „  1. a × b × c“; Rechner und Tripel stehen nur mit -v.
+    bricks = re.findall(r"^\s*[\d.]+\. ([\d.]+ × [\d.]+ × [\d.]+)$", text, re.M)
+    count = int(re.sub(r"\D", "", re.search(r"^Ziegel: (.+)$", text, re.M)[1]))
     triplets = re.search(r"Tripel: (.+)", text)[1]
     result = "\n".join([triplets, *bricks])
     reference = root / f"{upper}.txt"

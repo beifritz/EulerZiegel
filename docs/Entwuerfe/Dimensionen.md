@@ -1,6 +1,8 @@
 # GUI: „Dimensionen“ – gefundene Euler-Ziegel begreifbar machen [VI]
 
-Entwurf. Die Einplanung steht im [Backlog](../ProjectNotes.md#backlog).
+Entwurf. Die Einplanung steht im [Backlog](../ProjectNotes.md#backlog). Stand M20 (F21): Der Bereich
+zeigt nur noch den gewählten Ziegel als Skizze mit Kanten, Flächendiagonalen, Maßen und einem
+Volumenvergleich; Sammlung, Würfelkante und Größenleiter sind entfallen.
 
 **Ziel**
 
@@ -18,7 +20,7 @@ Spanne anschaulich machen, auch wenn man die Zahlen nicht mitliest.
 
 **Voraussetzungen**
 
-[GUI](../../README.md#gui) und die Übernahme der Pakete in `ScanViewModel` lesen.
+[Anleitung](../Anleitung.md) und die Übernahme der Pakete in `ScanViewModel` lesen.
 `ScanView`, `CoreActivityView`, die Ziegelliste und ihre Detailansicht
 auf geeignete Einbauorte prüfen. Die folgenden Details sind ein Vorschlag
 [CA] für den ersten Schritt.

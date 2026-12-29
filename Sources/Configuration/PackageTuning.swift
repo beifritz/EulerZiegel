@@ -52,3 +52,49 @@ extension RunProfile {
         run.suggestParallelism(processors: processors, limit: PackageTuning.limit(for: configuration))
     }
 }
+
+extension RunProfile.Run {
+    /// Zählt Pakete je Auswahlintervall, da der Core an jeder Lücke neu beginnt.
+    func batchCount(size: Int) -> Int? {
+        guard size > 0, !ranges.isEmpty else { return nil }
+        var previous = 0
+        var count = 0
+        for range in ranges {
+            guard range.start > previous, range.start <= range.end,
+                  range.end <= EulerCore.maximumEdge else { return nil }
+            count += EulerCore.Configuration.packageCount(in: range.start...range.end, size: size)
+            previous = range.end
+        }
+        return count
+    }
+
+    /// Übernimmt nur die Ausführungswerte für die tatsächlich anstehenden Bereiche.
+    mutating func tune(for selection: [ClosedRange<Edge>], processors: Int, limit: Int? = nil) {
+        guard !selection.isEmpty else { return }
+        var pending = self
+        pending.ranges = selection.map { RunProfile.EdgeRange(start: $0.lowerBound, end: $0.upperBound) }
+        pending.suggestParallelism(processors: processors, limit: limit)
+        workers = pending.workers
+        rangeSize = pending.rangeSize
+    }
+
+    /// Schlägt Worker und Paketgröße vor (GUI-Automatik, CLI `--tune`).
+    ///
+    /// Größere Läufe werden auf etwa vier Pakete je aktivem
+    /// Prozessor verteilt. Ungültige Bereiche lassen die Werte unverändert.
+    /// - Parameters:
+    ///   - processors: Anzahl aktiver Prozessorkerne.
+    ///   - limit: Optionale Obergrenze der Paketgröße, z. B. für Brute Force (`PackageTuning.limit(for:)`).
+    mutating func suggestParallelism(processors: Int, limit: Int? = nil) {
+        guard let edges = batchCount(size: 1) else { return }
+        let cores = min(edges, max(1, processors))
+        let target = (edges - 1) / (4 * cores) + 1
+        if let limit {
+            rangeSize = min(target, max(1, limit))
+        } else {
+            rangeSize = min(edges, EulerCore.Configuration.defaultRangeSize, max(10_000, target))
+        }
+        rangeSize = PackageTuning.roundedSize(rangeSize)
+        workers = min(cores, batchCount(size: rangeSize) ?? 1)
+    }
+}

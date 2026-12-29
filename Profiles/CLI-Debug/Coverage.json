@@ -12,8 +12,8 @@
       "tripletCount" : true
     }
   },
-  "name" : "CLI Coverage",
-  "note" : "Kleiner Euklid-Side-Pair-Lauf für Coverage und Ausführungszahlen im Debug-Build.",
+  "name" : "Coverage",
+  "note" : "Kleiner Lauf Euklid SidePairs für Coverage und Ausführungszahlen im Debug-Build.",
   "run" : {
     "rangeSize" : 250,
     "ranges" : [

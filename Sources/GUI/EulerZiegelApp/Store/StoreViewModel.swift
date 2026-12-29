@@ -7,6 +7,8 @@ import Observation
 @Observable
 final class StoreViewModel {
     private static let recentStoresKey = "recentStorePaths"
+    /// Datenbank, die beim nächsten Start wieder geöffnet wird; fehlt nach „Schließen“.
+    private static let openStoreKey = "openStorePath"
     /// Höchstzahl gemerkter Datenbanken im Menü „Zuletzt geöffnet“.
     static let recentLimit = 5
     private let defaults: UserDefaults?
@@ -62,18 +64,42 @@ final class StoreViewModel {
     }
 
     /// Neueste Läufe zuerst.
-    private(set) var runs: [SearchRun] = []
+    private(set) var runs: [RunRecord] = []
     private(set) var brickCount = 0
     var checkRunCount: Int { runs.count { $0.checkedSeries != nil } }
     var checkedEdgeCount: Int { series.reduce(0) { $0 + $1.checkedEdges } }
     private(set) var isLoading = false
     /// Laufendes stilles Neuladen; ein reguläres Laden wartet darauf.
     @ObservationIgnored private var refreshing: Task<Void, Never>?
+    /// Ob die geöffnete Ablage als nächste Startdatenbank gilt; nicht bei `EULERZIEGEL_STORE`.
+    @ObservationIgnored private var remembersStore = false
     /// Zählt Ladevorgänge mit geändertem Bestand; Ansichten mit eigenen Abfragen lesen danach neu.
     private(set) var revision = 0
     /// Verhindert einen Wechsel der Zielablage bis zum Abschluss des Schreibvorgangs.
     var isSaving = false
     var errorMessage: String?
+
+    /// Öffnet beim Start eines Fensters die Datenbank wie die CLI: `EULERZIEGEL_STORE`, sonst
+    /// die beim letzten Beenden geöffnete. Ohne beides bleibt das Fenster ohne Datenbank.
+    ///
+    /// Eine Datenbank aus der Umgebung wird nicht als nächste Startdatenbank gemerkt, damit eine
+    /// ohne die Variable gestartete App nicht die Dev-Datenbank öffnet.
+    /// - Parameter environment: Umgebung des Prozesses.
+    func openAtLaunch(environment: [String: String] = ProcessInfo.processInfo.environment) async {
+        guard store == nil, !isLoading, !isSaving else { return }
+        if StoreLocation.fromEnvironment(environment) != nil {
+            // load stellt Fehler für den gemeinsamen Dialog bereit.
+            try? await load(persistent: false) { try SQLiteStore(url: StoreLocation.resolve(path: nil, environment: environment)) }
+            return
+        }
+        guard let path = defaults?.string(forKey: Self.openStoreKey) else { return }
+        let url = URL(fileURLWithPath: path)
+        guard (try? url.checkResourceIsReachable()) == true else {
+            defaults?.removeObject(forKey: Self.openStoreKey)
+            return
+        }
+        try? await load { try SQLiteStore(url: url) }
+    }
 
     /// Ersetzt die bisherige Ablage erst nach vollständigem Einlesen.
     /// - Parameter url: Vom Benutzer gewählte SQLite-Datei.
@@ -128,8 +154,15 @@ final class StoreViewModel {
     }
 
     /// Gibt die Ablage und alle aus ihr geladenen Daten nach Abschluss laufender Zugriffe frei.
+    ///
+    /// Vergisst die Startdatenbank nur, wenn sie die eigene ist; eine Datenbank aus der Umgebung
+    /// oder die eines anderen Fensters bleibt gemerkt.
     func close() {
         guard !isSaving, !isLoading else { return }
+        if remembersStore, let store, defaults?.string(forKey: Self.openStoreKey) == store.url.path {
+            defaults?.removeObject(forKey: Self.openStoreKey)
+        }
+        remembersStore = false
         check = nil
         store = nil
         series = []
@@ -142,7 +175,7 @@ final class StoreViewModel {
     /// - Throws: Lesefehler der geöffneten Ablage.
     func reload() async throws {
         guard let store else { return }
-        try await load { store }
+        try await load(persistent: remembersStore) { store }
     }
 
     /// Liest den Bestand still neu, etwa nachdem die CLI in dieselbe Datenbank geschrieben hat.
@@ -203,14 +236,32 @@ final class StoreViewModel {
         }.value
     }
 
-    /// Liest die Paketraten je Suchweg außerhalb des Hauptthreads.
-    /// - Returns: Kanten/s und Ziegel/s je Suchweg und Kantenklasse; leer ohne Ablage oder Paketzeiten.
+    /// Zählt die Kanten der geplanten Auswahl eines Suchlaufs, die seine Reihe noch nicht abdeckt,
+    /// außerhalb des Hauptthreads.
+    /// - Parameter run: Suchlauf der geöffneten Ablage.
+    /// - Returns: Offene Kanten; nil ohne Ablage.
     /// - Throws: Lesefehler der geöffneten Ablage.
-    func packageRates() async throws -> [SQLiteStore.PackageRate] {
-        guard let store else { return [] }
+    func openEdges(run: RunRecord) async throws -> Int? {
+        guard let store else { return nil }
         return try await Task.detached(priority: .userInitiated) {
-            try store.packageRates()
+            let covered = try store.coverage(for: run.contract).ranges
+            return Self.openEdges(in: run.execution?.selection ?? [run.contract.edges], covered: covered)
         }.value
+    }
+
+    /// Kanten einer Auswahl außerhalb der abgedeckten Bereiche.
+    /// - Parameters:
+    ///   - selection: Geplante Bereiche größter Kanten.
+    ///   - covered: Abgedeckte Bereiche der Reihe, ohne Überlappung untereinander.
+    /// - Returns: Anzahl offener Kanten.
+    nonisolated static func openEdges(in selection: [ClosedRange<EulerZiegelCore.Edge>],
+                                      covered: [ClosedRange<EulerZiegelCore.Edge>]) -> Int {
+        selection.reduce(0) { total, range in
+            let overlap = covered.reduce(0) { sum, piece in
+                sum + max(0, min(range.upperBound, piece.upperBound) - max(range.lowerBound, piece.lowerBound) + 1)
+            }
+            return total + range.count - overlap
+        }
     }
 
     /// Liest die Rechenzeiten der Bereiche eines Laufs außerhalb des Hauptthreads.
@@ -231,7 +282,7 @@ final class StoreViewModel {
     ///   - quiet: Stilles Neuladen ohne `isLoading`; unveränderten Bestand nicht neu zuweisen und
     ///     nichts übernehmen, wenn inzwischen eine andere oder keine Ablage geöffnet ist.
     ///   - source: Öffnet die Ablage oder liefert die geöffnete.
-    private func load(quiet: Bool = false, _ source: @Sendable @escaping () throws -> SQLiteStore) async throws {
+    private func load(quiet: Bool = false, persistent: Bool = true, _ source: @Sendable @escaping () throws -> SQLiteStore) async throws {
         if !quiet {
             await refreshing?.value
             guard !isLoading else { return }
@@ -264,6 +315,8 @@ final class StoreViewModel {
             // Stilles Neuladen lässt eine offene Fehlermeldung anderer Vorgänge stehen.
             if !quiet {
                 remember(snapshot.0.url)
+                remembersStore = persistent
+                if persistent { defaults?.set(snapshot.0.url.path, forKey: Self.openStoreKey) }
                 errorMessage = nil
             }
         } catch {

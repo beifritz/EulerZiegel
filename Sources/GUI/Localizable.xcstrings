@@ -4,9 +4,6 @@
     "" : {
 
     },
-    " – Klick wechselt zu " : {
-
-    },
     "–" : {
 
     },
@@ -64,9 +61,6 @@
       }
     },
     "%@ Jahre" : {
-
-    },
-    "%@ Kanten/s" : {
 
     },
     "%@–%@" : {
@@ -172,12 +166,12 @@
         }
       }
     },
-    "%lld Ziegel, zusammen %@" : {
+    "%lld Worker · Paketgröße %lld · Priorität %@ · Add-ons %@" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$lld Ziegel, zusammen %2$@"
+            "value" : "%1$lld Worker · Paketgröße %2$lld · Priorität %3$@ · Add-ons %4$@"
           }
         }
       }
@@ -234,7 +228,7 @@
     "Abgeschlossen" : {
 
     },
-    "Abgeschlossene Kanten je Sekunde seit Beginn der Suche. Unter %@ s je Paket entfallen die Balken je Worker." : {
+    "Abgeschlossene Kanten je Sekunde seit Beginn der Suche" : {
 
     },
     "Abgeschlossene Pakete, mittlere Paketdauer und Durchsatz je Worker" : {
@@ -263,12 +257,6 @@
 
     },
     "Add-ons" : {
-
-    },
-    "Add-ons allgemein" : {
-
-    },
-    "Add-ons des Suchwegs" : {
 
     },
     "Aktion, die das Profil zuletzt gefüllt hat" : {
@@ -345,6 +333,9 @@
     "Ausführung der Prüfung" : {
 
     },
+    "Ausführungsart" : {
+
+    },
     "Ausgeklappt" : {
 
     },
@@ -363,7 +354,7 @@
     "Auswahl einschränken" : {
 
     },
-    "auto" : {
+    "Auswahl inzwischen vollständig" : {
 
     },
     "Automatisch abstimmen" : {
@@ -378,20 +369,42 @@
     "Balken je Worker" : {
 
     },
-    "Balken je Worker: " : {
-
-    },
     "bc ≈ %@" : {
 
     },
     "Beendet" : {
 
     },
+    "Befehlszeile einrichten?" : {
+
+    },
+    "Befehlszeile einrichten…" : {
+
+    },
+    "Befehlszeile entfernen?" : {
+
+    },
+    "Befehlszeile entfernen…" : {
+
+    },
     "Berechnete Ergebnisse werden spätestens nach 10 s, bei Pause und am Ende in der Datenbank gesichert." : {
+
+    },
+    "Berechnete, noch nicht gesicherte Kanten" : {
 
     },
     "Bereich" : {
 
+    },
+    "Bereich %@...%@ überschneidet einen gesicherten Bereich." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Bereich %1$@...%2$@ überschneidet einen gesicherten Bereich."
+          }
+        }
+      }
     },
     "Bereich %lld–%lld: Anfang liegt über dem Ende." : {
       "localizations" : {
@@ -407,9 +420,6 @@
 
     },
     "Bereich ungültig" : {
-
-    },
-    "Bereiche" : {
 
     },
     "Bereichsauswahl %@" : {
@@ -430,9 +440,6 @@
     "Bestand" : {
 
     },
-    "Bestand neu lesen (geschieht auch automatisch alle paar Sekunden)" : {
-
-    },
     "Bestand und Prüfung" : {
 
     },
@@ -448,7 +455,7 @@
     "Cheops-Pyramide" : {
 
     },
-    "Core" : {
+    "CLI nicht gestartet" : {
 
     },
     "Core %@" : {
@@ -475,6 +482,9 @@
     "Datenbank nicht zu öffnen: %@" : {
 
     },
+    "Datenbank öffnen oder neu anlegen" : {
+
+    },
     "Datenbank öffnen…" : {
 
     },
@@ -485,6 +495,9 @@
 
     },
     "Datenbank sichern…" : {
+
+    },
+    "Datenbank widersprüchlich: %@" : {
 
     },
     "Datenbank wird gelesen …" : {
@@ -508,6 +521,9 @@
     "Der neue Scan ersetzt die Ergebnisse des letzten Scans. Sichern ist mit ⌘S möglich." : {
 
     },
+    "Des Suchwegs" : {
+
+    },
     "Details" : {
 
     },
@@ -520,6 +536,16 @@
     "Die Datei kann nicht gelesen werden." : {
 
     },
+    "Die Datenbank gehört zu %@, angefragt ist %@; fortsetzbar nur bei gleichem Suchweg, gleichen Optionen und gleicher Untergrenze." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Die Datenbank gehört zu %1$@, angefragt ist %2$@; fortsetzbar nur bei gleichem Suchweg, gleichen Optionen und gleicher Untergrenze."
+          }
+        }
+      }
+    },
     "Die kleinste Kante muss mindestens 1 sein und darf den ersten Bereichsstart nicht überschreiten." : {
 
     },
@@ -529,16 +555,19 @@
     "Eingeklappt" : {
 
     },
-    "Einstellungen des Laufs als JSON-Profil sichern, etwa für die CLI" : {
+    "Einrichten" : {
 
     },
-    "Einzelziegel im Bereich" : {
+    "Einstellungen des Laufs als JSON-Profil sichern, etwa für die CLI" : {
 
     },
     "Ende" : {
 
     },
     "Entfernen" : {
+
+    },
+    "Entfernt Link, Manpage und Vervollständigung, soweit sie von „Befehlszeile einrichten“ stammen." : {
 
     },
     "entspricht etwa %@ × %@" : {
@@ -560,10 +589,16 @@
     "Ergebnisse verwerfen" : {
 
     },
+    "Erledigt" : {
+
+    },
     "Erste" : {
 
     },
     "Erweitern" : {
+
+    },
+    "Erweitert" : {
 
     },
     "Erweitert um %@" : {
@@ -597,6 +632,9 @@
 
     },
     "Filterstatistik erfassen" : {
+
+    },
+    "Flächendiagonalen" : {
 
     },
     "Form a:b:c ≈ 1 : %@ : %@" : {
@@ -636,7 +674,13 @@
     "Geladen: %@" : {
 
     },
+    "Geplante Auswahl des Laufs gegen die heute abgedeckten Bereiche seiner Reihe" : {
+
+    },
     "Geplante Pakete" : {
+
+    },
+    "Geprüft" : {
 
     },
     "Geprüfte Pakete" : {
@@ -670,19 +714,10 @@
     "Git-Stand" : {
 
     },
-    "Gleiches Volumen bedeutet weder gleiche Form noch gleiche Länge." : {
-
-    },
-    "Größenleiter" : {
-
-    },
     "Größte Kante" : {
 
     },
     "Größte Kante (a)" : {
-
-    },
-    "Größte Kante a" : {
 
     },
     "Größte Kante X" : {
@@ -695,9 +730,6 @@
 
     },
     "Grundprofil der Reihe in den Scan übernehmen; der Scan rechnet nur die Lücken" : {
-
-    },
-    "Grundprofil der Reihe mit den Lücken als Auswahl in den Scan übernehmen" : {
 
     },
     "Herkunft" : {
@@ -715,10 +747,10 @@
     "In Datenbank speichern" : {
 
     },
-    "Je Worker: Rechenzeit der Pakete ohne Wartezeiten, je halbe Zehnerpotenz der größten Kante a; die erste Klasse reicht bis 10.000. Die Paketgröße beeinflusst die Rate." : {
+    "Kandidaten" : {
 
     },
-    "Kandidaten" : {
+    "Kanten" : {
 
     },
     "Kanten %lld – %lld" : {
@@ -783,6 +815,12 @@
     "keine Antwort" : {
 
     },
+    "Keine Datenbank" : {
+
+    },
+    "Keine Datenbank angegeben: --store <Datei.sqlite> angeben oder EULERZIEGEL_STORE setzen." : {
+
+    },
     "Keine Datenbank geöffnet" : {
 
     },
@@ -793,9 +831,6 @@
 
     },
     "keine EulerZiegel-Datenbank (application_id %lld)" : {
-
-    },
-    "Keine geöffnet" : {
 
     },
     "Keine gesicherten Bereiche" : {
@@ -810,9 +845,6 @@
     "keine Migration von Schemaversion %lld" : {
 
     },
-    "Keine Paketzeiten: Erst Suchläufe ab Schemaversion 10 legen sie ab." : {
-
-    },
     "Keine Reihen vorhanden" : {
 
     },
@@ -820,9 +852,6 @@
 
     },
     "Keine Zählreihe: Die Reihe ist ab ihrer Untergrenze nicht abgedeckt." : {
-
-    },
-    "Kleinste Kante ab" : {
 
     },
     "Kleinste Kante ab (c)" : {
@@ -843,6 +872,9 @@
     "Lauf %@" : {
 
     },
+    "Lauf %@ ist in der Datenbank nicht bekannt." : {
+
+    },
     "Lauf abgebrochen" : {
 
     },
@@ -858,6 +890,9 @@
     "Laufeinstellungen" : {
 
     },
+    "Laufende Pakete je Worker als Balken; nur während der Suche mit mehreren Paketen" : {
+
+    },
     "Laufkennung %@" : {
 
     },
@@ -865,6 +900,9 @@
 
     },
     "Laufzeitanalyse" : {
+
+    },
+    "Legt den Link ~/.local/bin/eulerziegel auf die CLI dieser App an, dazu die Manpage und die zsh-Vervollständigung. ~/.zshrc bleibt unverändert." : {
 
     },
     "Letzte" : {
@@ -889,19 +927,16 @@
         }
       }
     },
-    "Lücken: Reihe %lld" : {
+    "Lückenlos ab der Untergrenze abgedeckt; dahinter wird nicht gezählt" : {
 
     },
-    "Lückenlos ab der Untergrenze abgedeckt; dahinter wird nicht gezählt" : {
+    "Maße" : {
 
     },
     "Maßstab: 1 mm je Kanteneinheit" : {
 
     },
     "Mauerziegel" : {
-
-    },
-    "minEdge nur im Block search angeben, nicht zusätzlich in run." : {
 
     },
     "Mond" : {
@@ -914,9 +949,6 @@
 
     },
     "Nebenher" : {
-
-    },
-    "Neu laden" : {
 
     },
     "Neu…" : {
@@ -934,6 +966,9 @@
     "Nicht abgeschlossen" : {
 
     },
+    "Nicht ausgeführt" : {
+
+    },
     "Nicht gesichert" : {
 
     },
@@ -941,6 +976,9 @@
 
     },
     "Nichts zu prüfen" : {
+
+    },
+    "noch %lld Kanten offen" : {
 
     },
     "noch %lld Teilstücke offen" : {
@@ -979,13 +1017,17 @@
     "Nur selbst" : {
 
     },
-    "Objekt" : {
-
+    "nur selbst %lld · unabhängig %lld · Referenz %lld · extern %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "nur selbst %1$lld · unabhängig %2$lld · Referenz %3$lld · extern %4$lld"
+          }
+        }
+      }
     },
-    "Offen" : {
-
-    },
-    "offene Kanten %lld" : {
+    "offene Kanten" : {
 
     },
     "Öffne eine Datenbank in der Seitenleiste oder lege dort eine neue an." : {
@@ -1144,9 +1186,6 @@
     "Raster" : {
 
     },
-    "Rate" : {
-
-    },
     "Raumdiagonale ≈ %@" : {
 
     },
@@ -1166,9 +1205,6 @@
 
     },
     "Reihe" : {
-
-    },
-    "Reihe %@ hat keine Lücken." : {
 
     },
     "Reihe %@ hat noch keine Bereiche." : {
@@ -1203,9 +1239,6 @@
     "Reihen" : {
 
     },
-    "Sammlung" : {
-
-    },
     "Scan" : {
 
     },
@@ -1235,9 +1268,6 @@
       }
     },
     "Schließen" : {
-
-    },
-    "Schnelle Pakete" : {
 
     },
     "Seite %@ von %@" : {
@@ -1334,7 +1364,7 @@
     "Tripelzahl erfassen" : {
 
     },
-    "Über EulerZiegelApp" : {
+    "Über EulerZiegel" : {
 
     },
     "Übereinstimmend %@" : {
@@ -1344,9 +1374,6 @@
 
     },
     "überlappende Bereiche" : {
-
-    },
-    "Übernehmen…" : {
 
     },
     "überzählig" : {
@@ -1502,9 +1529,6 @@
     "Workerzahl" : {
 
     },
-    "Würfel gleichen Volumens: Kante %@" : {
-
-    },
     "Zählkurve" : {
 
     },
@@ -1560,12 +1584,6 @@
 
     },
     "Ziegel werden geladen …" : {
-
-    },
-    "Ziegel/s" : {
-
-    },
-    "Ziegel/s je Suchweg" : {
 
     },
     "Ziegeldetails" : {

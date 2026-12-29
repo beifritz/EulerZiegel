@@ -1,3 +1,5 @@
+import Foundation
+
 //
 //  BruteForce.DirectSearch.swift
 //  EulerZiegel
@@ -16,7 +18,7 @@ extension BruteForce {
         ]
         static let algorithm = EulerCore.Algorithm.bruteForce
         static let mode = EulerCore.Mode.direct
-        static let summary = "Direkte Kantenkombinationen"
+        static let summary = String(localized: "Direkte Kantenkombinationen", bundle: #bundle)
         static var optionAxes: [EulerCore.OptionAxis] { BruteForce.Options.axes }
         /// Referenz nur ohne Vorfilter: Unterkante, Parität und Quadratreste aus.
         static var referenceOptions: EulerCore.Options {
@@ -76,7 +78,7 @@ extension BruteForce {
             for a in first...last {
                 try hooks.step(a - first, of: last - first + 1)
                 let start = F.Bound.start(of: a, minimum: lowerBound)
-                countLowerBoundSkips(start - lowerBound, hooks: hooks)
+                BruteForce.countLowerBoundSkips(start - lowerBound, hooks: hooks)
                 let bRange = start..<a
                 let bStep = F.Parity.skipsOddPairs && a.isOdd ? 2 : 1
                 let bStart =
@@ -133,7 +135,7 @@ extension BruteForce {
                 let bSquare = bSide.square
                 guard hasPerfectFaceDiagonal(aSquare, bSquare, filter: F.self, hooks: hooks) else { continue }
 
-                countLowerBoundSkips(start - lowerBound, hooks: hooks)
+                BruteForce.countLowerBoundSkips(start - lowerBound, hooks: hooks)
                 let cRange = start..<b
                 let requiresEvenC = F.Parity.skipsOddPairs && (a.isOdd || b.isOdd)
                 let cStep = requiresEvenC ? 2 : 1

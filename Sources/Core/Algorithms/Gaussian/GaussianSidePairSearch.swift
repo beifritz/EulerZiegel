@@ -1,3 +1,5 @@
+import Foundation
+
 extension Gaussian {
     /// Seitenpaarsuche über Gaußsche Zahlen, je größter Kante ohne Vorbereitung.
     ///
@@ -12,11 +14,11 @@ extension Gaussian {
         static let filterGroups: [EulerCore.FilterGroup] = [.gaussian, .skippedEdgesAndPairs]
         static let algorithm = EulerCore.Algorithm.gaussian
         static let mode = EulerCore.Mode.sidePairs
-        static let summary = "Partner je Kante aus Gaußschen Zahlen mit gemeinsamer Ziegelsuche"
-        static let searchPhase = "Zerlegen und Suchen"
+        static let summary = String(localized: "Partner je Kante aus Gaußschen Zahlen mit gemeinsamer Ziegelsuche", bundle: #bundle)
+        static let searchPhase = String(localized: "Zerlegen und Suchen", bundle: #bundle)
         static var optionAxes: [EulerCore.OptionAxis] { Gaussian.Options.axes }
 
-        /// Kanten je Siebblock; begrenzt den Speicher unabhängig von der Bereichsgröße.
+        /// Kanten je Siebblock; begrenzt den Speicher unabhängig von der Paketgröße.
         static let blockSize = 65_536
 
         /// Wiederverwendbare Puffer, damit die Partnererzeugung keinen Speicher anfordert.

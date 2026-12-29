@@ -5,7 +5,7 @@ extension EulerCore {
     ///
     /// Grundlage für Herkunft und Vollständigkeit gespeicherter Ergebnisse. Zwei Läufe
     /// mit gleichem Vertrag liefern für denselben Bereich dieselben Ziegel. Workerzahl,
-    /// Bereichsgröße und Add-ons gehören nicht dazu, weil sie Ergebnisse nicht ändern.
+    /// Paketgröße und Add-ons gehören nicht dazu, weil sie Ergebnisse nicht ändern.
     public struct Contract: Sendable, Hashable, Codable {
         /// Suchweg, z. B. `gaussian/direct`.
         public let path: String

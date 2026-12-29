@@ -11,9 +11,9 @@ extension EulerCore {
         /// Anzeigename für Bedienoberflächen, z. B. „Brute Force“.
         public var title: String {
             switch self {
-            case .euclid: "Euklid"
-            case .bruteForce: "Brute Force"
-            case .gaussian: "Gauß"
+            case .euclid: String(localized: "Euklid", bundle: #bundle)
+            case .bruteForce: String(localized: "Brute Force", bundle: #bundle)
+            case .gaussian: String(localized: "Gauß", bundle: #bundle)
             }
         }
 
@@ -36,8 +36,8 @@ extension EulerCore {
         /// Anzeigename für Bedienoberflächen, z. B. „Direkt“.
         public var title: String {
             switch self {
-            case .direct: "Direkt"
-            case .sidePairs: "SidePairs"
+            case .direct: String(localized: "Direkt", bundle: #bundle)
+            case .sidePairs: String(localized: "SidePairs", bundle: #bundle)
             }
         }
     }
@@ -197,7 +197,7 @@ extension EulerCore {
 
 /// Schrittweise erzeugte Arbeitsbereiche einer Bereichsauswahl.
 ///
-/// Kein Array über alle Stücke, damit kleine Bereichsgrößen keinen großen Speicher belegen.
+/// Kein Array über alle Stücke, damit kleine Paketgrößen keinen großen Speicher belegen.
 struct WorkRanges: Sequence, IteratorProtocol, Sendable {
     private let selection: [ClosedRange<Edge>]
     private let size: Int
@@ -206,7 +206,7 @@ struct WorkRanges: Sequence, IteratorProtocol, Sendable {
 
     /// - Parameters:
     ///   - selection: Aufsteigende, disjunkte Bereiche.
-    ///   - size: Positive Bereichsgröße.
+    ///   - size: Positive Paketgröße.
     init(selection: [ClosedRange<Edge>], size: Int) {
         self.selection = selection
         self.size = size

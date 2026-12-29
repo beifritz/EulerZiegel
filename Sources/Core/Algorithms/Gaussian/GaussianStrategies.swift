@@ -1,3 +1,5 @@
+import Foundation
+
 /// Namensraum des Verfahrens Gauß: Suchwege, Strategien und Optionen (`Gaussian.DirectSearch`, `Gaussian.HalfMasks`, …).
 enum Gaussian {}
 

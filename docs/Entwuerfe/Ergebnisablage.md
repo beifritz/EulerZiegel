@@ -5,7 +5,7 @@ Entwurf, umgesetzt mit M2 in Version 0.20.0 und M3 in Version 0.21.0 (siehe [Cha
 **Ziel**
 
 Jeder Lauf soll wählen können, wann seine Ergebnisse dauerhaft in die
-Ablage gelangen. Das gilt für alle drei Lauftypen: Suchlauf, Prüflauf
+Ablage gelangen. Das gilt für beide Laufarten: Suchlauf, Prüflauf
 und Nachprüfung.
 
 - **Nach Abschluss:** Der Lauf rechnet und hält seine Ergebnisse. Am Ende
@@ -47,7 +47,7 @@ Entscheidungen von [VI] am 20.12.2026, Dokumentmodell und CLI bestätigt:
   M3 erweitert nur um a-Bereiche, die `minEdge`-Frage wird später entschieden.
 - **Speichern** übernimmt nur die noch fehlenden Bereiche. Hat ein anderes
   Fenster oder ein CLI-Prozess inzwischen einen Teil abgelegt, bleibt dieser
-  unverändert. Das gilt auch beim Erweitern und für alle drei Lauftypen.
+  unverändert. Das gilt auch beim Erweitern und für beide Laufarten samt Nachprüfung.
 - **Pause** schreibt im Modus „nach Abschluss“ nichts. Entschieden wird am Ende.
 - **App beenden** mit ungesichertem Lauf fragt nach.
 - **Laufdaten:** Der Lauf-Eintrag entsteht erst beim Speichern. Verworfene Läufe
@@ -81,4 +81,4 @@ Entscheidungen von [VI] am 20.12.2026, Dokumentmodell und CLI bestätigt:
 - Ein parallel abgelegter Teilbereich bleibt beim Speichern unverändert.
   Der Rest wird ergänzt.
 - Pause, Stop, Absturz und Beenden der App verhalten sich je Modus wie
-  in der Tabelle. Alle drei Lauftypen sind geprüft.
+  in der Tabelle. Beide Laufarten samt Nachprüfung sind geprüft.

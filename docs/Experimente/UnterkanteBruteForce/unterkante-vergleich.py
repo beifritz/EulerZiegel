@@ -14,16 +14,17 @@ def run(binary, mode, ranges, minimum=1, algorithm="brute-force", options=(), st
     args = [binary, "--algo", algorithm, "--mode", mode, "--ranges", ranges,
             "--min-edge", str(minimum), "--workers", "1", "--range-size", "20000",
             "--add-ons", "on", "--progress", "on", "--triplet-count", "on",
-            "--filter-stats", "on" if stats else "off", "--all"]
+            "--filter-stats", "on" if stats else "off", "--all", "-v"]
     for option in options:
         args.extend(["--option", option])
     result = subprocess.run(args, capture_output=True, text=True)
     if result.returncode or "Ergebnis vollständig" not in result.stdout:
         raise RuntimeError((args, result.stderr[-500:], result.stdout[-500:]))
     output = result.stdout
-    bricks = sorted(re.findall(r"Brick\(a: .*?\)", output))
-    count = re.search(r"Euler-Bricks: (\d+)", output)
-    if not count or len(bricks) != int(count[1]):
+    # Ziegelliste „  1. a × b × c“; Tripel stehen nur mit -v.
+    bricks = sorted(re.findall(r"^\s*[\d.]+\. ([\d.]+ × [\d.]+ × [\d.]+)$", output, re.M))
+    count = re.search(r"^Ziegel: ([\d.]+)$", output, re.M)
+    if not count or len(bricks) != int(count[1].replace(".", "")):
         raise ValueError(output)
     triples = re.findall(r"^Tripel: (.+)$", output, re.M)
     seconds = float(re.search(r"Dauer: ([\d.,]+)s", output)[1].replace(",", "."))

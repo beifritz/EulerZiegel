@@ -1,3 +1,5 @@
+import Foundation
+
 /// Namensraum des Verfahrens Brute Force: Suchwege, Filterregeln und Optionen (`BruteForce.DirectSearch`, `BruteForce.Options`, …).
 enum BruteForce {}
 
@@ -97,12 +99,14 @@ extension BruteForce {
     }
 }
 
-/// Zählt die übersprungenen Partner vor der Parität, ohne sie einzeln zu besuchen.
-@inline(__always)
-func countLowerBoundSkips<H: SearchHooks>(_ skipped: Int, hooks: H) {
-    guard skipped > 0 else { return }
-    hooks.countFilter(.candidate, times: skipped)
-    hooks.countFilter(.lowerBoundRejected, times: skipped)
+extension BruteForce {
+    /// Zählt die übersprungenen Partner vor der Parität, ohne sie einzeln zu besuchen.
+    @inline(__always)
+    static func countLowerBoundSkips<H: SearchHooks>(_ skipped: Int, hooks: H) {
+        guard skipped > 0 else { return }
+        hooks.countFilter(.candidate, times: skipped)
+        hooks.countFilter(.lowerBoundRejected, times: skipped)
+    }
 }
 
 extension BruteForce {
@@ -172,13 +176,15 @@ extension EulerCore.FilterGroup {
     ])
 }
 
-/// Da die Diagonale mindestens a + 1 ist, muss der Partner im Quadrat größer
-/// als 2a sein. Der Start bei a kennzeichnet ein leeres Intervall.
-/// - Parameters:
-///   - a: Größte Kante.
-///   - minimum: Vertragliche Untergrenze aller Kanten.
-/// - Returns: Erste zulässige Schleifenposition, höchstens a.
-@inline(__always)
-func firstPartner(of a: Edge, minimum: Edge) -> Edge {
-    min(a, max(minimum, Int(integerSquareRoot(UInt64(2 * a))) + 1))
+extension BruteForce {
+    /// Da die Diagonale mindestens a + 1 ist, muss der Partner im Quadrat größer
+    /// als 2a sein. Der Start bei a kennzeichnet ein leeres Intervall.
+    /// - Parameters:
+    ///   - a: Größte Kante.
+    ///   - minimum: Vertragliche Untergrenze aller Kanten.
+    /// - Returns: Erste zulässige Schleifenposition, höchstens a.
+    @inline(__always)
+    static func firstPartner(of a: Edge, minimum: Edge) -> Edge {
+        min(a, max(minimum, Int(integerSquareRoot(UInt64(2 * a))) + 1))
+    }
 }

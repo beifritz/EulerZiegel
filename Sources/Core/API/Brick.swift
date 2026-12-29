@@ -67,16 +67,6 @@ public struct Brick: Comparable, Hashable, Sendable, CustomStringConvertible {
         gcd(gcd(a, b), c) == 1
     }
 
-    /// Vielfache `k · (a, b, c)` für `k = 1, 2, …`, solange die größte Kante höchstens
-    /// `maxEdge` ist. Die Suche meldet nur primitive Ziegel; alle Ziegel bis `maxEdge`
-    /// sind die Vielfachen der primitiven bis `maxEdge`.
-    /// - Parameter maxEdge: Obergrenze der größten Kante.
-    /// - Returns: Vielfache aufsteigend nach `k`; leer, wenn `a > maxEdge`.
-    public func multiples(upTo maxEdge: Edge) -> [Brick] {
-        guard a <= maxEdge else { return [] }
-        return (1...(maxEdge / a)).map { Brick(uncheckedA: a * $0, b: b * $0, c: c * $0) }
-    }
-
     /// Vergleicht kanonische Ziegel lexikographisch nach a, dann b und c.
     /// - Parameters:
     ///   - lhs: Linker Ziegel.

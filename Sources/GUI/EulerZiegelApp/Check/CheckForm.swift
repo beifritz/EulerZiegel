@@ -14,7 +14,7 @@ struct CheckPane: View {
         case .profile:
             CheckForm(series: request.series, viewModel: model, storage: storage)
                 .disabled(locked || storage.isLoading)
-        case .core:
+        case .run:
             ScrollView { CheckStatus(viewModel: model).padding(10) }
         case .dimensions:
             // Im Prüfmodus nicht angezeigt (`ScanPane.panes(checking:filterStatistics:)`).
@@ -73,7 +73,7 @@ private struct CheckForm: View {
             .textSelection(.enabled)
             SearchPathSection(search: $viewModel.profile.search)
             Section("Ausführung der Prüfung") {
-                ParallelismFields(run: $viewModel.profile.run, automaticTuning: $viewModel.automaticTuning, sizeLabel: "Paketgröße")
+                Toggle("Automatisch abstimmen", isOn: $viewModel.automaticTuning)
                 TimeBudgetField(timeLimit: $viewModel.profile.run.timeLimit,
                                 help: "Aktive Laufzeit, z. B. 90m, 8h oder 1h30m; danach endet die Prüfung wie mit Stop. Leer: ohne Budget.")
                 Toggle("Bestandene Bereiche erneut prüfen", isOn: Binding(
@@ -94,7 +94,8 @@ private struct CheckForm: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            AddOnSections(addOns: $viewModel.profile.addOns, search: viewModel.profile.search)
+            AdvancedSection(run: $viewModel.profile.run, automaticTuning: viewModel.automaticTuning,
+                            addOns: $viewModel.profile.addOns, search: viewModel.profile.search)
         }
         .onChange(of: viewModel.automaticTuning) { viewModel.prepare(series: series, storage: storage) }
         .onChange(of: viewModel.profile) { viewModel.prepare(series: series, storage: storage) }
@@ -134,7 +135,7 @@ private struct CheckStatus: View {
         VStack(alignment: .leading, spacing: 4) {
             TimelineView(.animation(minimumInterval: DisplayCadence.activity.inSeconds, paused: !viewModel.isRunning)) { _ in
                 let snapshot = currentSnapshot
-                CoreActivityView(
+                RunActivityView(
                     snapshot: snapshot, settings: viewModel.runSettings, isRunning: viewModel.isRunning,
                     state: viewModel.control?.state,
                     outstandingChunks: viewModel.control?.outstandingChunks ?? 0,
@@ -191,7 +192,7 @@ private struct CheckPreview: PreviewModifier {
     ScanView(viewModel: scan, storeViewModel: storage, mode: .check, layout: $layout)
         .frame(width: 1180, height: 1020)
         .onAppear {
-            if layout.isOpen(.bricks) { layout.toggle(.bricks) }
+            layout.show([.profile, .run])
         }
 }
 #endif

@@ -105,5 +105,6 @@ Beobachtungen:
 
 ## Nachfolge
 
-- Seit App 0.42.0 zeigt „Statistik“ das Diagramm „Ziegel/s je Suchweg“ (`SQLiteStore.packageRates`),
+- App 0.42.0 bis 0.43.0 zeigten in „Statistik“ das Diagramm „Ziegel/s je Suchweg“; mit M20 entfällt
+  es wieder, die Auswertung bleibt bei `auswerten.py`. `package_times` wird weiter geschrieben,
   und `HeldSearch` legt die Zeiten seiner zugeschnittenen Stücke ebenfalls ab.

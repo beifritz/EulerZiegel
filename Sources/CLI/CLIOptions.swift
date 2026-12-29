@@ -6,9 +6,11 @@ struct CLIOptions {
     let profile: RunProfile
     let configuration: EulerCore.Configuration
     let showAll: Bool
+    /// Menge und Form der Ausgabe (`-q`, `-v`, `--tsv`).
+    var output = CLIOutputStyle()
     /// Ob eine Ergebnisablage benutzt wird (`--store`, `--check`, `--series`); sonst keine Datenbank.
     var usesStore = false
-    /// Eigener Pfad der Ablage (`--store <Datei>`); nil bedeutet die zentrale Datenbank.
+    /// Eigener Pfad der Ablage (`--store <Datei>`); nil bedeutet die Datenbank aus `EULERZIEGEL_STORE`.
     var storePath: String? = nil
     /// Zu prüfende Reihe (`--check <id|Name>`); die Suchargumente beschreiben dann das Prüfverfahren.
     var checkSeries: String? = nil
@@ -49,13 +51,19 @@ struct CLIOptions {
     /// Ob Bereiche größter Kanten ausdrücklich gewählt sind (`--ranges` oder Profil);
     /// sonst prüft `--check` alle abgelegten Bereiche.
     var hasExplicitRange = false
-    /// Ob Worker und Bereichsgröße mit `--tune` vorgeschlagen wurden.
+    /// Ob Worker und Paketgröße mit `--tune` vorgeschlagen wurden.
     var tuned = false
     /// Ob `--workers` bzw. `--range-size` ausdrücklich angegeben sind; sie haben Vorrang vor `--tune`.
     var workersGiven = false
     var rangeSizeGiven = false
     /// Ob `--name` angegeben ist; dann behält `--continue` diesen Profilnamen.
     var nameGiven = false
+
+    /// Ziegel am Anfang und am Ende der gekürzten Ziegelliste ohne `--all`.
+    static let briefBrickEnds = 5
+
+    /// Bereiche ohne `--ranges` und ohne Profil.
+    static let defaultRanges = [RunProfile.EdgeRange(start: 1, end: 100)]
 
     /// Liest CLI-Argumente und lädt bei Bedarf das Profil.
     /// - Parameters:
@@ -65,7 +73,8 @@ struct CLIOptions {
     /// - Throws: Ein Argument-, Datei- oder Profilfehler.
     static func parse(_ arguments: [String],
                       processors: Int? = nil) throws -> CLIOptions {
-        var profile = RunProfile(ranges: [.init(start: 1, end: 100)])
+        var profile = RunProfile()
+        profile.run.ranges = defaultRanges
         var profilePath: String?
         var hasSearchArguments = false
         var showAll = false
@@ -99,9 +108,28 @@ struct CLIOptions {
         // Einzelne Add-ons aus dem Katalog; werden nach dem Laden eines Profils angewandt.
         var addOnOverrides: [(inout RunProfile.AddOns) -> Void] = []
         var index = 0
+        let known = CLIOptionTable.names
+        var output = CLIOutputStyle()
+        var levelGiven = false
 
         while index < arguments.count {
             let argument = arguments[index]
+            guard known.contains(argument) else {
+                throw ProfileError(message: argument.hasPrefix("-") ? "Unbekannte Option: \(argument)"
+                                                                    : "Unerwartetes Argument: \(argument)")
+            }
+            if ["-q", "--quiet", "-v", "--verbose"].contains(argument) {
+                guard !levelGiven else { throw ProfileError(message: "-q und -v nur einmal und nicht zusammen angeben.") }
+                levelGiven = true
+                output.level = argument == "-q" || argument == "--quiet" ? .quiet : .verbose
+                index += 1
+                continue
+            }
+            if argument == "--tsv" {
+                output.tsv = true
+                index += 1
+                continue
+            }
             if ["--all", "--series", "--recheck", "--tune"].contains(argument) {
                 switch argument {
                 case "--all": showAll = true
@@ -112,12 +140,12 @@ struct CLIOptions {
                 index += 1
                 continue
             }
-            // `--store` ohne Pfad (Ende oder folgendes `--…`) meint die zentrale Datenbank.
+            // `--store` ohne Pfad (Ende oder folgende Option `-…`) meint die Datenbank aus `EULERZIEGEL_STORE`.
             if argument == "--store" {
                 guard !storeGiven else { throw ProfileError(message: "--store nur einmal angeben.") }
                 storeGiven = true
                 usesStore = true
-                if index + 1 < arguments.count, !arguments[index + 1].hasPrefix("--") {
+                if index + 1 < arguments.count, !arguments[index + 1].hasPrefix("-") {
                     guard !arguments[index + 1].isEmpty else { throw ProfileError(message: "Datenbankpfad ist leer.") }
                     storePath = arguments[index + 1]
                     index += 2
@@ -126,11 +154,11 @@ struct CLIOptions {
                 }
                 continue
             }
-            // `--stats` ohne Reihe (Ende oder folgendes `--…`) zählt alle Ziegel der Ablage.
+            // `--stats` ohne Reihe (Ende oder folgende Option `-…`) zählt alle Ziegel der Ablage.
             if argument == "--stats" {
                 guard stats == nil else { throw ProfileError(message: "--stats nur einmal angeben.") }
                 usesStore = true
-                if index + 1 < arguments.count, !arguments[index + 1].hasPrefix("--") {
+                if index + 1 < arguments.count, !arguments[index + 1].hasPrefix("-") {
                     guard !arguments[index + 1].isEmpty else { throw ProfileError(message: "Reihe für --stats ist leer.") }
                     stats = .series(arguments[index + 1])
                     index += 2
@@ -349,7 +377,7 @@ struct CLIOptions {
         guard !recheck || checkSeries != nil else {
             throw ProfileError(message: "--recheck nur zusammen mit --check angeben.")
         }
-        return CLIOptions(profile: profile, configuration: configuration, showAll: showAll, usesStore: usesStore,
+        return CLIOptions(profile: profile, configuration: configuration, showAll: showAll, output: output, usesStore: usesStore,
                           storePath: storePath, checkSeries: checkSeries, listSeries: listSeries, backupPath: backupPath,
                           gapsSeries: gapsSeries, external: external, export: export, stats: stats,
                           continueSeries: continueSeries, recheck: recheck,
@@ -392,7 +420,7 @@ extension CLIOptions {
             if rangeSizeGiven { profile.run.rangeSize = given.rangeSize }
         }
         let configuration = try profile.configuration()
-        return CLIOptions(profile: profile, configuration: configuration, showAll: showAll,
+        return CLIOptions(profile: profile, configuration: configuration, showAll: showAll, output: output,
                           usesStore: true, storePath: storePath, continueSeries: continueSeries,
                           hasExplicitRange: hasExplicitRange, tuned: tuned,
                           workersGiven: workersGiven, rangeSizeGiven: rangeSizeGiven, nameGiven: nameGiven)

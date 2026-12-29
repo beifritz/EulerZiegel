@@ -21,6 +21,8 @@ runs=(
 )
 for args in "${runs[@]}"; do
   # shellcheck disable=SC2086
-  out=$(env -u EULERZIEGEL_STORE "$cli" $args --workers 1 --range-size 100000000 --add-ons off 2>&1)
-  echo "$args | $(grep -E '^Dauer' <<<"$out" | cut -d'|' -f1)"
+  out=$(env -u EULERZIEGEL_STORE "$cli" $args --workers 1 --range-size 100000000 --add-ons off --tsv 2>/dev/null)
+  # Endzeile als TSV: Spalte dauer_s über die Kopfzeile suchen, Sekunden mit Dezimalpunkt.
+  seconds=$(awk -F'\t' 'NR == 1 { for (i = 1; i <= NF; i++) if ($i == "dauer_s") k = i; next } { print $k }' <<<"$out")
+  echo "$args | Dauer ${seconds}s"
 done

@@ -27,19 +27,6 @@ struct ScanView: View {
                 }
                 .font(.title)
                 .fixedSize()
-                #if Debug
-                Text(verbatim: "Debug")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                #elseif Release
-                Text(verbatim: "Release")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                #else
-                Text("Unbekannte Konfiguration")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                #endif
                 Spacer()
                 if let request {
                     Menu {
@@ -54,26 +41,12 @@ struct ScanView: View {
                 }
             }
 
-            GeometryReader { geometry in
-                let height = geometry.size.height
-                let panes = ScanPane.panes(checking: request != nil,
-                                           filterStatistics: FilterStatisticsPane.isShown(scan: viewModel, check: request?.viewModel))
-                VStack(spacing: 0) {
-                    ForEach(panes, id: \.self) { pane in
-                        paneHeader(pane)
-                        paneContent(pane)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                            .frame(height: layout.height(of: pane, in: height, panes: panes))
-                            .clipped()
-                            .allowsHitTesting(layout.isOpen(pane))
-                            .accessibilityHidden(!layout.isOpen(pane))
-                        if pane != panes.last {
-                            separator(after: pane, height: height, panes: panes)
-                        }
-                    }
-                    Spacer(minLength: 0)
-                }
-            }
+            PaneStack(panes: ScanPane.panes(checking: request != nil,
+                                            filterStatistics: FilterStatisticsPane.isShown(scan: viewModel, check: request?.viewModel)),
+                      layout: $layout,
+                      title: { $0.title(checking: request != nil) },
+                      accessory: paneAccessory,
+                      content: paneContent)
 
             if !running, let request {
                 CheckPlanSummary(viewModel: request.viewModel)
@@ -81,7 +54,6 @@ struct ScanView: View {
             }
         }
         .padding()
-        .frame(minWidth: 480, minHeight: 560)
         .onChange(of: viewModel.profile.run.ranges) { viewModel.updateParallelism() }
         .onChange(of: viewModel.profile.search.minEdge) { viewModel.updateParallelism() }
         .onChange(of: viewModel.profile.run.priority) { viewModel.updateParallelism() }
@@ -96,64 +68,35 @@ struct ScanView: View {
         }
     }
 
-    private func paneHeader(_ pane: ScanPane) -> some View {
-        HStack {
-            Button {
-                layout.toggle(pane)
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: layout.isOpen(pane) ? "chevron.down" : "chevron.right")
-                        .frame(width: 14)
-                    Text(pane.title(checking: request != nil)).font(.headline)
-                    Spacer()
-                }
-                .contentShape(Rectangle())
+    @ViewBuilder
+    private func paneAccessory(_ pane: ScanPane) -> some View {
+        switch pane {
+        case .profile:
+            if request == nil && layout.isOpen(pane) {
+                ProfileActions(viewModel: viewModel, locked: locked)
             }
-            .buttonStyle(.plain)
-            .accessibilityValue(layout.isOpen(pane) ? Text("Ausgeklappt") : Text("Eingeklappt"))
-            switch pane {
-            case .profile:
-                if request == nil && layout.isOpen(pane) {
-                    ProfileActions(viewModel: viewModel, locked: locked)
-                }
-            case .core:
-                RunHeaderControls(target: target)
-                    .layoutPriority(1)
-            case .filterStatistics, .dimensions, .bricks:
-                EmptyView()
-            }
+        case .run:
+            RunHeaderControls(target: target)
+                .layoutPriority(1)
+        case .filterStatistics, .dimensions, .bricks:
+            EmptyView()
         }
-        .padding(.horizontal, 10)
-        .frame(height: ScanPaneLayout.headerHeight)
-        .background(.quaternary, in: RoundedRectangle(cornerRadius: 7))
     }
 
     @ViewBuilder
     private func paneContent(_ pane: ScanPane) -> some View {
         switch pane {
         case .profile: ProfilePane(viewModel: viewModel, storage: storeViewModel, request: request, locked: locked)
-        case .core: CorePane(viewModel: viewModel, storage: storeViewModel, request: request, locked: locked)
+        case .run: RunPane(viewModel: viewModel, storage: storeViewModel, request: request, locked: locked)
         case .filterStatistics: FilterStatisticsPane(viewModel: viewModel, request: request)
         case .dimensions: DimensionsScanPane(viewModel: viewModel)
         case .bricks: BricksPane(viewModel: viewModel, storage: storeViewModel, request: request, locked: locked)
         }
     }
-
-    @ViewBuilder
-    private func separator(after pane: ScanPane, height: CGFloat, panes: [ScanPane]) -> some View {
-        if let next = layout.neighbor(after: pane, panes: panes) {
-            ScanDivider { delta in
-                layout.resize(pane, next, by: delta, in: height, panes: panes)
-            }
-        } else {
-            Color.clear.frame(height: ScanPaneLayout.separatorHeight)
-        }
-    }
-
 }
 
-enum ScanPane: CaseIterable {
-    case profile, core, filterStatistics, dimensions, bricks
+enum ScanPane: StackPane {
+    case profile, run, filterStatistics, dimensions, bricks
 
     /// Bereiche eines Modus in Anzeigereihenfolge; „Dimensionen“ gibt es nur im Scan.
     /// - Parameters:
@@ -165,7 +108,7 @@ enum ScanPane: CaseIterable {
             switch pane {
             case .dimensions: !checking
             case .filterStatistics: filterStatistics
-            case .profile, .core, .bricks: true
+            case .profile, .run, .bricks: true
             }
         }
     }
@@ -173,7 +116,7 @@ enum ScanPane: CaseIterable {
     func title(checking: Bool) -> LocalizedStringKey {
         switch self {
         case .profile: checking ? "Bestand und Prüfung" : "Profil"
-        case .core: "Core"
+        case .run: "Lauf"
         case .filterStatistics: "Filterstatistik"
         case .dimensions: "Dimensionen"
         case .bricks: checking ? "Abweichungen" : "Ziegelliste"
@@ -184,7 +127,7 @@ enum ScanPane: CaseIterable {
     func systemImage(checking: Bool) -> String {
         switch self {
         case .profile: checking ? "checklist" : "slider.horizontal.3"
-        case .core: "cpu"
+        case .run: "gauge.with.needle"
         case .filterStatistics: "square.stack.3d.up"
         case .dimensions: "ruler"
         case .bricks: checking ? "exclamationmark.triangle" : "cube"
@@ -193,90 +136,26 @@ enum ScanPane: CaseIterable {
 
     var minimum: CGFloat {
         switch self {
-        case .profile, .core, .filterStatistics, .dimensions: 80
+        case .profile, .run, .filterStatistics, .dimensions: 80
         case .bricks: 120
         }
     }
-}
 
-/// Verteilt die freie Höhe nach Anteilen. Eingeklappte Bereiche behalten ihren Anteil
-/// für das nächste Öffnen, während die übrigen den frei gewordenen Platz nutzen.
-struct ScanPaneLayout {
-    static let headerHeight: CGFloat = 34
-    static let separatorHeight: CGFloat = 12
-    private var collapsed: Set<ScanPane> = []
-    private var weights: [ScanPane: CGFloat] = [.profile: 0.40, .core: 0.18, .filterStatistics: 0.14, .dimensions: 0.14, .bricks: 0.28]
-
-    func isOpen(_ pane: ScanPane) -> Bool { !collapsed.contains(pane) }
-
-    mutating func toggle(_ pane: ScanPane) {
-        collapsed.formSymmetricDifference([pane])
-    }
-
-    /// Öffnet genau die angegebenen Bereiche, z. B. nach einer Auswahl in der Seitenleiste.
-    mutating func show(_ panes: Set<ScanPane>) {
-        collapsed = Set(ScanPane.allCases).subtracting(panes)
-    }
-
-    /// - Parameter panes: Bereiche des angezeigten Modus (`ScanPane.panes(checking:)`).
-    func neighbor(after pane: ScanPane, panes: [ScanPane] = ScanPane.allCases) -> ScanPane? {
-        guard isOpen(pane) else { return nil }
-        return panes.drop(while: { $0 != pane }).dropFirst().first(where: isOpen)
-    }
-
-    private func scale(in height: CGFloat, panes: [ScanPane]) -> CGFloat {
-        let open = panes.filter(isOpen)
-        let available = height - CGFloat(panes.count) * Self.headerHeight - CGFloat(panes.count - 1) * Self.separatorHeight
-        let extra = available - open.reduce(0) { $0 + $1.minimum }
-        let total = open.reduce(0) { $0 + weights[$1, default: 0] }
-        return total > 0 ? max(0, extra) / total : 0
-    }
-
-    func height(of pane: ScanPane, in height: CGFloat, panes: [ScanPane] = ScanPane.allCases) -> CGFloat {
-        guard isOpen(pane) else { return 0 }
-        return pane.minimum + weights[pane, default: 0] * scale(in: height, panes: panes)
-    }
-
-    /// Verschiebt ausschließlich die Grenze zwischen zwei offenen Bereichen.
-    mutating func resize(_ upper: ScanPane, _ lower: ScanPane, by delta: CGFloat, in height: CGFloat,
-                         panes: [ScanPane] = ScanPane.allCases) {
-        let factor = scale(in: height, panes: panes)
-        guard factor > 0 else { return }
-        let amount = min(weights[lower, default: 0] - 0.001, max(0.001 - weights[upper, default: 0], delta / factor))
-        weights[upper, default: 0] += amount
-        weights[lower, default: 0] -= amount
+    var weight: CGFloat {
+        switch self {
+        case .profile: 0.40
+        case .run: 0.18
+        case .filterStatistics, .dimensions: 0.14
+        case .bricks: 0.28
+        }
     }
 }
 
-/// Relative Mausbewegung im Fenster, unabhängig vom wandernden Trenner.
-private struct ScanDivider: View {
-    let move: (CGFloat) -> Void
-    @State private var previous: CGFloat = 0
-    @State private var hovering = false
+typealias ScanPaneLayout = PaneLayout<ScanPane>
 
-    var body: some View {
-        ZStack {
-            Divider()
-            Capsule()
-                .fill(hovering ? Color.accentColor : Color.secondary)
-                .frame(width: 42, height: 4)
-        }
-        .frame(height: ScanPaneLayout.separatorHeight)
-        .contentShape(Rectangle())
-        .onHover { hovering = $0 }
-        .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
-            .onChanged { value in
-                move(value.translation.height - previous)
-                previous = value.translation.height
-            }
-            .onEnded { _ in previous = 0 })
-        .help("Ziehen, um die Bereichshöhe zu ändern")
-        .accessibilityElement()
-        .accessibilityLabel("Bereichshöhe")
-        .accessibilityAdjustableAction { direction in
-            move(direction == .increment ? 24 : -24)
-        }
-    }
+extension PaneLayout<ScanPane> {
+    /// Zu Beginn ist nur „Profil“ offen.
+    init() { self.init(open: [.profile]) }
 }
 
 #Preview {
@@ -286,7 +165,7 @@ private struct ScanDivider: View {
         .frame(width: 1420, height: 1120)
         .onAppear {
             model.automaticTuning = true
-            if layout.isOpen(.bricks) { layout.toggle(.bricks) }
+            layout.show([.profile, .run, .dimensions])
         }
 }
 
@@ -299,6 +178,7 @@ private struct ScanDivider: View {
     ScanView(viewModel: model, storeViewModel: StoreViewModel(), mode: .scan, layout: $layout)
         .frame(width: 760, height: 620)
         .task {
+            layout.show([.profile, .bricks])
             model.scan()
             await model.scanTask?.value
             model.selectedBrick = model.rows.first?.brick

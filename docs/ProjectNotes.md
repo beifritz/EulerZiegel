@@ -2,32 +2,43 @@
 
 Offene Arbeit in Meilensteinen. Jeder Meilenstein hat ein Ziel, wenige Schritte
 und eine Prüfung und endet mit einer Minor-Version. Der Backlog ist nach ABC
-geordnet, je Eintrag mit Bereich der [Quellstruktur](../README.md#quellstruktur). Neue Ideen kommen zuerst in den
+geordnet, je Eintrag mit Bereich der [Quellstruktur](../AGENTS.md#projekt--eulerziegel). Neue Ideen kommen zuerst in den
 [Eingang](#ideen-eingang).
 
 - Erledigtes und Entscheidungen: [Changelog](../CHANGELOG.md)
 - Messungen und Beobachtungen: [Forschungslog](Forschungslog.md),
   ausführlich im [Experimentverzeichnis](Experimente/README.md)
 - Ausführliche Ideen: [Entwürfe](Entwuerfe/)
-- Arbeitsregeln: [AGENTS.md](../AGENTS.md), Nutzung: [README.md](../README.md),
+- Arbeitsregeln: [AGENTS.md](../AGENTS.md), Nutzung: [README.md](../README.md) und [Anleitung](Anleitung.md),
   Begriffe: [Glossar](Glossar.md)
 
 [VI] legt Reihenfolge und Umfang der Meilensteine fest. [CA] kennzeichnet Vorschläge.
 
 ## Meilensteine
 
-Derzeit keiner; [VI] wählt den nächsten Meilenstein nah am [Zielbild](#zielbild-vi)
-(Zählung N(X) oder Formen der Ziegel).
+Die Meilensteine M20–M25 sind abgeschlossen (0.44.0–0.53.0). Nach dem Merge nach `main` folgt die Veröffentlichung auf GitHub, danach das Zeitfenster Storage.
+
+### Nach GitHub: Storage weiterentwickeln [VI]
+
+Eigenes Zeitfenster für Storage nach der Veröffentlichung auf GitHub; Ziel und Schritte legt [VI] dann fest. Zuerst der A-Eintrag „Sichern über eine offene Datenbank“; weitere Kandidaten:
+Ablage primitiver Tripel (C), Reservierungstabelle für CLI und GUI zugleich und Schemaregeln
+als Trigger oder `CHECK` (beide Geparkt).
 
 ## Backlog
 
 ABC-Einordnung nach Nutzen für das [Zielbild](#zielbild-vi) und Aufwand; vorn steht der
-Bereich der [Quellstruktur](../README.md#quellstruktur). Innerhalb einer Klasse ohne feste
+Bereich der [Quellstruktur](../AGENTS.md#projekt--eulerziegel). Innerhalb einer Klasse ohne feste
 Reihenfolge. [VI] wählt Meilensteine bevorzugt aus A.
 
 ### A – hoher Nutzen, bald angehen
 
-Derzeit leer; [VI] entscheidet beim nächsten Meilenstein über den Ideen-Eingang.
+- **Storage:** Sichern in der GUI über eine Datenbank, die ein anderer Prozess offen hat, erkennen
+  und ablehnen; deren WAL kann bestätigte Transaktionen enthalten. Vor größeren produktiven
+  Datenbeständen erledigen, erster Schritt im Zeitfenster Storage (Code-Review 29.12.2026). [VI]
+  Weg [CA]: Ziel vor dem Ersetzen selbst öffnen und auf `journal_mode = DELETE` stellen; das
+  gelingt nur ohne andere Verbindung und schreibt die WAL zurück, bei „busy“ mit Meldung
+  abbrechen; ist das Ziel keine Datenbank, wie heute ersetzen. Test mit zweiter offener
+  Verbindung. Verhaltensänderung, also Minor. Andockstelle: `SQLiteStore.backup(to:replacing:)`.
 
 ### B – sinnvoll, später oder als Ergänzung
 
@@ -46,6 +57,12 @@ Derzeit leer; [VI] entscheidet beim nächsten Meilenstein über den Ideen-Eingan
   `docs/Experimente/Gauss/README.md`): faire, nach Erzeugernorm gewichtete
   Grundlinie; gehäufte Erzeuger wie `22+17i` mit bekannten Ziegelfamilien
   abgleichen; Nutzung für GUI und Speicherung.
+- **Mathematik:** Plauderstunde Gauß [VI]: gemeinsam durchgehen, warum er der schnellste Suchweg
+  ist (Zerlegung statt Probieren, Sieb je Block, Zahl der Erzeuger); dazu Messung Sieb gegen
+  Probedivision (`factors=trial`).
+- **CLI:** `--tsv` auch für Prüfläufe und eine bereits vollständige Reihe: Endzeile mit
+  Ergebnisstatus (etwa `nichts zu tun`), Hinweistexte dann auf stderr. Heute auf Suchläufe
+  beschränkt und so dokumentiert (Code-Review 29.12.2026). [CA]
 - **Core:** Drehzahlmesser Bereich 3 [VI]: Fortschritt innerhalb einer größten Kante a, wenn einzelne
   Kanten sehr lange dauern; der Core meldet heute nur den Fortschritt innerhalb eines Pakets.
 
@@ -53,11 +70,17 @@ Derzeit leer; [VI] entscheidet beim nächsten Meilenstein über den Ideen-Eingan
 
 Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
 
-- **GUI:** `ScanLifecycleTests/restartBruteForce` scheitert in der vollen Testsuite zeitweise
-  (kein aktives Paket binnen 30 s), einzeln stets grün; Last oder Takt der Fortschrittsmeldung
-  unter vielen parallelen Tests prüfen. [CA]
-- **Core:** Sichtbare Core-Texte lokalisierbar machen, mit einer späteren fachlichen
-  Core-Änderung. [CA]
+- **Tests:** In der vollen Suite melden die Tests von `StoreViewModelTests` 35–49 s und
+  `ScanLifecycleTests/restartBruteForce` 38–44 s je Fall, weil sie auf dem MainActor warten; das
+  Zeitlimit der Suiten ist 1 min. Wird es knapp, Limit oder
+  Parallelität anpassen (beobachtet 29.12.2026). [CA]
+- **CLI:** `--install`, `--uninstall`, `--help` und `--version` nur als alleiniges Argument
+  ausführen; heute richtet etwa `eulerziegel --name --install` die Befehlszeile ein, statt den
+  fehlenden Profilnamen zu melden (Code-Review 29.12.2026). [CA]
+- **GUI:** „Befehlszeile einrichten…“ ruft die CLI synchron auf dem Hauptthread auf; außerhalb
+  ausführen und mit Zeitgrenze versehen, damit eine hängende CLI die App nicht einfriert
+  (`CommandLinePanels.execute`, Code-Review 29.12.2026). [CA]
+- **GUI:** Beim Start einen veralteten Link `~/.local/bin/eulerziegel` (zeigt auf andere oder fehlende App) erkennen und Aktualisieren anbieten; andocken an „Befehlszeile einrichten“ (M20, F28).
 - **Core:** Die [Prioritätsanhebung bei `worker.value`](Experimente/LangeLaeufe/README.md)
   mit einer lesbaren Instruments-Spur gegenprüfen. Die M5-Aufnahme lieferte
   keine Task-Zustände; der Log-Zugriff fehlte damals und ist inzwischen eingerichtet. [CA]
@@ -66,7 +89,8 @@ Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
   Xcode-Build springen die vier XCTest-Messungen von Euklid SidePairs je Iteration zwischen
   0,09 und 0,15 s (Streuung 15–18 %), im Build von `xcodebuild` liegen sie bei 0,153 s mit 1,6 %.
 - **Storage:** Ablage primitiver Tripel und Ableitung skalierter Ziegel untersuchen.
-  `bricks` bleibt primitiven Ziegeln vorbehalten.
+  `bricks` bleibt primitiven Ziegeln vorbehalten. Später andocken: `Brick.multiples(upTo:)` als Testhilfe in
+  `GaussianSearchTests.swift`.
 - **Mathematik:** Andere äußere Ordnungsachse [VI]: Suchweg nach `misc/Archiv/docs/InternetSuche/IntBrick64.c`
   mit der ungeraden Kante außen statt der größten, dazu das ij-Raster (Wikipedia, „Höhe
   primitiver pythagoreischer Tripel“, m = 1 + i + j, n = i − j; zerlegt die ungerade Kathete
@@ -82,16 +106,21 @@ Bewusst ruhend, bis [VI] sie freigibt.
 
 - **Projekt:** GitHub-Account und Veröffentlichung (Teil B im [Entwurf](Entwuerfe/GitHub.md):
   CI, Sichtbarkeit, Remote, Account, Anmeldung, `gh`), sobald [VI] sich dafür entscheidet.
+  Danach in `ManPage.swift` unter „SIEHE AUCH“ „im Projekt EulerZiegel“ durch die GitHub-Adresse ersetzen.
 - **Storage:** Die Bereichsreservierung gilt nur im Prozess; CLI und GUI zugleich können
   Bereiche doppelt rechnen (Sichern lehnt Überlappungen ab). Andockstelle: Reservierungstabelle
   im Schema, `SearchReservations` in `StoredSearch.swift`.
 - **Storage:** Regeln wie Überlappung, Funde im Bereich und Reihenname als Trigger, `CHECK`
   oder berechnete Spalte ins Schema legen; erst mit MariaDB (zurückgestellt). Die
   Ziegel-Validierung beim Öffnen dann nur auf Anforderung. Andockstelle: Schema in `SQLiteStore`.
+- **GUI:** Automatik der Balken je Worker (erst bei Paketen ab 1 s, Hase bei schnellen
+  Paketen), in M20 (F19) durch einen Schalter an/aus ersetzt. Andockstelle: `barsShown` und
+  `barsPossible` in `Shared/RunActivityView.swift`; Paketzeiten liefert `RunAnalysis`.
 - **GUI:** Fortschritt auf Anforderung statt im festen Takt; nutzt
   dieselbe Generation wie der Liefertakt.
 - **GUI:** „Dimensionen“ ausbauen ([Entwurf](Entwuerfe/Dimensionen.md)): Maßstabswahl
-  (nm bis m), Symbole in der Größenleiter, größerer Vergleichssatz, 3D-Ansicht.
+  (nm bis m), größerer Vergleichssatz, 3D-Ansicht; Sammlung aller Funde (Gesamtvolumen,
+  Würfelkante) und Größenleiter sind in M20 (F21) entfallen, siehe `CHANGELOG.md`.
   Andockstelle: `DimensionFormat.metersPerUnit` und `VolumeReference` in `Scan/Dimensions.swift`.
 - **Core/GUI:** Anschauung der Suchmechanik, am 27.12.2026 ohne Nutzen fürs Zielbild
   zurückgebaut [VI]: gewichtete Filterstatistik mit Speicherbalken (`1a08504`, `03d6fc2`),
@@ -105,6 +134,9 @@ Neue Ideen hier als eine Zeile mit Datum und Kürzel festhalten. Sie werden
 nicht ausgearbeitet und ändern keinen laufenden Meilenstein. Beim Abschluss
 eines Meilensteins entscheidet [VI] je Idee: Meilenstein, Backlog, Entwurf
 oder verwerfen.
+
+- 29.12.2026 [VI] GUI/Storage: feste Rangnummer je Ziegel (k-ter primitiver Ziegel) statt Zeilennummer; offen, welche Zählweise gilt (nach a, nach anderen Kanten, je Verfahren), nur bei lückenloser Abdeckung ab 1 eindeutig.
+- 29.12.2026 [VI] CLI: lesbares Ein-/Ausrichteskript unter `Contents/Helpers/`, damit man sieht, was `--install` tut; [CA] dagegen: zweite Umsetzung neben `CommandLineSetup`, stattdessen eher `--install --dry-run`.
 
 
 ## Zurückgestellt
@@ -123,8 +155,9 @@ oder verwerfen.
   Sprungweiten, Primfaktorzerlegung, Restklassen, Filter, andere Zahlensysteme, dynamische
   Schleifen, Tasks und Pakete. Heuristiken ohne Vollständigkeitsbeweis erlaubt; Bewährungsprobe
   ist die Übertragung auf unbekannte Bereiche ohne übersehene Ziegel.
-- MariaDB (läuft auf dem NAS) als zweite Umsetzung von `SearchStore`, sobald das Schema
-  zur Ruhe gekommen ist; bis dahin nur SQLite [VI].
+- MariaDB (läuft auf dem NAS) als zweite Ablage neben `SQLiteStore`, sobald das Schema
+  zur Ruhe gekommen ist; bis dahin nur SQLite [VI]. Später andocken: ein gemeinsames
+  Protokoll aus den Methoden unter „Suchlauf ablegen“ und „Prüflauf ablegen“ in `SQLiteStore`.
 
 ## Zielbild [VI]
 

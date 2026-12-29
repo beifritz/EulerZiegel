@@ -1,0 +1,35 @@
+{
+  "addOns" : {
+    "enabled" : true,
+    "general" : {
+      "cancellation" : true,
+      "progress" : true,
+      "signposts" : false
+    },
+    "path" : {
+      "filterStatistics" : false,
+      "sidePairCapacity" : 4,
+      "tripletCount" : true
+    }
+  },
+  "name" : "Vergleich",
+  "note" : "Kleiner Vergleichslauf Brute Force SidePairs mit lowerBound und parity bis 1.000; Beispiel im README und Testprofil.",
+  "run" : {
+    "rangeSize" : 100000,
+    "ranges" : [
+      {
+        "end" : 1000,
+        "start" : 1
+      }
+    ],
+    "workers" : 1
+  },
+  "search" : {
+    "algorithm" : "brute-force",
+    "mode" : "side-pairs",
+    "options" : {
+      "lowerBound" : "on",
+      "parity" : "on"
+    }
+  }
+}

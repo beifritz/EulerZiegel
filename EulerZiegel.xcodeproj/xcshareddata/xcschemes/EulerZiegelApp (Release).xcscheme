@@ -16,7 +16,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "9FDF2FDE2E7DFBDE00FC69CB"
-               BuildableName = "EulerZiegelApp.app"
+               BuildableName = "EulerZiegel.app"
                BlueprintName = "EulerZiegelApp"
                ReferencedContainer = "container:EulerZiegel.xcodeproj">
             </BuildableReference>
@@ -59,11 +59,18 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "9FDF2FDE2E7DFBDE00FC69CB"
-            BuildableName = "EulerZiegelApp.app"
+            BuildableName = "EulerZiegel.app"
             BlueprintName = "EulerZiegelApp"
             ReferencedContainer = "container:EulerZiegel.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
+      <EnvironmentVariables>
+         <EnvironmentVariable
+            key = "EULERZIEGEL_STORE"
+            value = "$(PROJECT_DIR)/Daten/dev.sqlite"
+            isEnabled = "YES">
+         </EnvironmentVariable>
+      </EnvironmentVariables>
    </LaunchAction>
    <ProfileAction
       buildConfiguration = "Release"
@@ -75,7 +82,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "9FDF2FDE2E7DFBDE00FC69CB"
-            BuildableName = "EulerZiegelApp.app"
+            BuildableName = "EulerZiegel.app"
             BlueprintName = "EulerZiegelApp"
             ReferencedContainer = "container:EulerZiegel.xcodeproj">
          </BuildableReference>

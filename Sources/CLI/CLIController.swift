@@ -39,7 +39,7 @@ private actor CLIProgress {
     }
 
     /// Schreibt eine kompakte Fortschrittszeile, z. B.
-    /// `Suche 38 % | Bereiche 21/60 | Ziegel 959 | 3,009s`.
+    /// `Suche 38 % | Pakete 21/60 | Ziegel 959 | 3,009s`.
     /// Die Phasenaufteilung der Laufzeit steht nur im Endblock.
     /// - Parameter control: Pausensteuerung; bei angeforderter Pause zählt die Zeile die offenen Pakete herunter.
     func status(control: EulerCore.RunControl? = nil) {
@@ -85,52 +85,133 @@ private actor CLIProgress {
         StatusLine.show(line)
     }
 
-    /// Schreibt den Endblock: Ergebnis, Dauer, Angaben zur Ablage und eine Auswahl der Ziegel.
+    /// Schreibt den Endblock: Ergebnis, Ziegelzahl und Dauer; im Standard dazu Filter, Ablage und
+    /// eine Auswahl der Ziegel, mit `-v` Tripel, Vorbereitung und Laufzeitanalyse. Mit `--tsv`
+    /// eine Kopf- und eine Datenzeile.
     /// - Parameters:
     ///   - incomplete: Ob der Lauf vorzeitig endete.
     ///   - reason: Grund bei unvollständigem Ergebnis.
-    ///   - footer: Zusätzliche Zeilen, z. B. Bestand und Bereichszeiten der Ablage.
-    func finish(incomplete: Bool, reason: String = "abgebrochen", footer: [String] = []) {
+    ///   - footer: Zusätzliche Zeilen, z. B. der Bestand der Reihe.
+    ///   - verboseFooter: Zeilen nur mit `-v`, z. B. Rechenzeiten der Ablage.
+    func finish(incomplete: Bool, reason: String = "abgebrochen", footer: [String] = [], verboseFooter: [String] = []) {
         let phase = phaseProgress?.snapshot()
         let duration = phase?.elapsed ?? started.duration(to: .now)
+        let analysis = phase.flatMap { RunAnalysis($0) }
         let sorted = bricks.sorted()
-        writeOutput(incomplete ? "\nErgebnis unvollständig (\(reason))\n" : "\nErgebnis vollständig\n")
-        writeOutput("Euler-Bricks: \(sorted.count.formatted(.number))\n")
-        if let tripletCount {
+        let output = options.output
+        if output.tsv {
+            writeOutput(endRow(incomplete: incomplete, reason: reason, duration: duration, analysis: analysis))
+            return
+        }
+        if output.showsChatter { writeOutput("\n") }
+        writeOutput(incomplete ? "Ergebnis unvollständig (\(reason))\n" : "Ergebnis vollständig\n")
+        writeOutput("Ziegel: \(sorted.count.formatted(.number))\n")
+        if output.isVerbose, let tripletCount {
             writeOutput("Tripel: \(tripletCount.formatted(.number))\n")
         }
-        if let filterStatistics {
-            writeOutput("Filter: \(FilterStatisticsText.summary(filterStatistics, for: path))\n")
-        } else if let hint = FilterStatisticsText.unavailableHint(for: options.profile) {
-            writeOutput("Filter: \(hint)\n")
+        if output.showsChatter {
+            if let filterStatistics {
+                writeOutput("Filter: \(FilterStatisticsText.summary(filterStatistics, for: path))\n")
+            } else if let hint = FilterStatisticsText.unavailableHint(for: options.profile) {
+                writeOutput("Filter: \(hint)\n")
+            }
         }
         var durationLine = "Dauer: \(duration.formatted(RunDurationFormat.style))"
-        if let phase {
+        if output.isVerbose, let phase {
             durationLine += " | Vorbereitung (\(path.preparationPhase)): \(RunDurationFormat.share(phase.preparationDuration, of: phase.elapsed))"
+        } else if output.showsChatter, let analysis {
+            durationLine += " · \(analysis.rateText) Kanten/s"
         }
         writeOutput(durationLine + "\n")
-        writeAnalysis(phase)
-        for line in footer { writeOutput(line + "\n") }
+        guard output.showsChatter else { return }
+        if output.isVerbose { writeAnalysis(phase) }
+        for line in footer + (output.isVerbose ? verboseFooter : []) { writeOutput(line + "\n") }
         writeBricks(sorted, all: options.showAll)
+    }
+
+    /// Endzeile für `--tsv`: Ergebnis, Ziegel, Dauer und Rate, dazu Suchweg und Ausführungsparameter.
+    private func endRow(incomplete: Bool, reason: String, duration: Duration,
+                        analysis: RunAnalysis?) -> String {
+        let profile = options.profile
+        let configuration = options.configuration
+        var table = CLITable(columns: [
+            .init(title: "", key: "ergebnis"), .init(title: "", key: "ziegel"), .init(title: "", key: "dauer_s"),
+            .init(title: "", key: "kanten_s"), .init(title: "", key: "tripel"), .init(title: "", key: "suchweg"),
+            .init(title: "", key: "optionen"), .init(title: "", key: "bereiche"), .init(title: "", key: "min_c"),
+            .init(title: "", key: "worker"), .init(title: "", key: "paketgroesse"), .init(title: "", key: "prioritaet"),
+            .init(title: "", key: "profil"),
+        ])
+        table.rows = [[
+            .text(incomplete ? reason : "vollständig"), .int(bricks.count), .seconds(duration.inSeconds),
+            analysis.map { .int(Int($0.totalRate.rounded())) } ?? .empty, tripletCount.map { .int($0) } ?? .empty,
+            .text(path.id), .text(CapabilityText.selectedOptions(profile)),
+            .text(profile.run.ranges.map { "\($0.start)-\($0.end)" }.joined(separator: ",")),
+            .int(profile.search.minEdge), .int(configuration.workers), .int(configuration.rangeSize),
+            .text(configuration.priority.rawValue), .text(profile.name),
+        ]]
+        return table.render(tsv: true)
     }
 }
 
-/// Ziegel ohne `--all` gekürzt auf die ersten und letzten drei.
+/// Ziegel als `1.155 × 1.100 × 1.008`.
+private func brickText(_ brick: Brick) -> String {
+    "\(brick.a.formatted(.number)) × \(brick.b.formatted(.number)) × \(brick.c.formatted(.number))"
+}
+
+/// Ziegel ohne `--all` ab mehr als `2 * CLIOptions.briefBrickEnds` gekürzt auf die ersten und letzten `CLIOptions.briefBrickEnds`.
 /// - Parameters:
 ///   - bricks: Sortierte Ziegel.
 ///   - all: Alle Ziegel ausgeben (`--all`).
 private func writeBricks(_ bricks: [Brick], all: Bool) {
+    let width = bricks.count.formatted(.number).count
     func line(_ index: Int) {
-        let brick = bricks[index]
-        writeOutput("  \((index + 1).formatted(.number)). Brick(a: \(brick.a.formatted(.number)), b: \(brick.b.formatted(.number)), c: \(brick.c.formatted(.number)))\n")
+        let number = (index + 1).formatted(.number)
+        writeOutput("  " + String(repeating: " ", count: width - number.count) + number + ". " + brickText(bricks[index]) + "\n")
     }
-    guard !all, bricks.count > 6 else {
+    guard !all, bricks.count > 2 * CLIOptions.briefBrickEnds else {
         bricks.indices.forEach(line)
         return
     }
-    (0..<3).forEach(line)
-    writeOutput("  … \((bricks.count - 6).formatted(.number)) weitere (alle mit --all)\n")
-    (bricks.count - 3..<bricks.count).forEach(line)
+    (0..<CLIOptions.briefBrickEnds).forEach(line)
+    writeOutput("  … \((bricks.count - 2 * CLIOptions.briefBrickEnds).formatted(.number)) weitere (alle mit --all)\n")
+    (bricks.count - CLIOptions.briefBrickEnds..<bricks.count).forEach(line)
+}
+
+/// Startblock im Standard: Lauf mit Profil, Suchweg und Rechner, dann Auswahl und Ausführung;
+/// Add-ons nur bei Abweichung vom Standard. Mit `-v` die ausführliche Form, mit `-q` oder `--tsv` nichts.
+/// - Parameters:
+///   - title: „Suchlauf“ oder „Prüflauf“.
+///   - options: Such- und Ausgabeoptionen.
+///   - effective: Tatsächlich ausgeführte Konfiguration, falls sie vom Profil abweicht (Prüflauf).
+private func writeStart(_ title: String, _ options: CLIOptions, effective: EulerCore.Configuration? = nil) {
+    guard options.output.showsChatter else { return }
+    guard !options.output.isVerbose else {
+        writeOutput("\(title) startet\n")
+        writeSettings(options, effective: effective)
+        return
+    }
+    let profile = options.profile
+    let host = RunRecord.Host.current
+    let changed = CapabilityText.changedOptions(profile)
+    writeOutput("\(title) „\(profile.name)“: \(CapabilityText.pathName(profile.search.algorithm, profile.search.mode))"
+        + (changed.isEmpty ? "" : " \(changed)") + " · \(host.model), \(host.cores) Kerne\n")
+    let run = effective.map { (edges: rangeText($0.edges), workers: $0.workers, size: $0.rangeSize, priority: $0.priority) }
+        ?? (edges: profile.run.rangesText, workers: profile.run.workers, size: profile.run.rangeSize, priority: profile.run.priority)
+    var parts = ["Auswahl a \(run.edges)"]
+    if profile.search.minEdge != 1 { parts.append("c ab \(profile.search.minEdge.formatted(.number))") }
+    parts.append("Worker \(run.workers.formatted(.number))")
+    parts.append("Paketgröße \(run.size.formatted(.number))" + (options.tuned ? " (--tune)" : ""))
+    if run.priority != .foreground { parts.append(run.priority.title) }
+    if let limit = profile.run.timeLimit { parts.append("Zeitbudget \(TimeBudget.Format().format(limit))") }
+    writeOutput(parts.joined(separator: " · ") + "\n")
+    if profile.addOns != RunProfile.AddOns() {
+        writeOutput(profile.addOns.enabled
+            ? "Add-ons: \(AddOnCatalog.summary(AddOnCatalog.general, in: profile.addOns)), \(AddOnCatalog.summary(AddOnCatalog.path, in: profile.addOns))\n"
+            : "Add-ons: aus\n")
+    }
+    if let hint = CapabilityText.ineffectiveHint(profile) {
+        writeOutput("Hinweis: \(hint)\n")
+    }
 }
 
 /// Gibt den Startblock aus: Einstellungen nach Suchweg, Lauf und Add-ons sowie den Rechner.
@@ -158,7 +239,7 @@ private func writeSettings(_ options: CLIOptions, effective: EulerCore.Configura
     if let hint = CapabilityText.ineffectiveHint(profile) {
         writeOutput("Hinweis: \(hint)\n")
     }
-    writeOutput("Rechner: \(SearchRun.Host.current.summary)\n")
+    writeOutput("Rechner: \(RunRecord.Host.current.summary)\n")
 }
 
 /// Rechenzeit der Bereiche eines abgelegten Laufs als Zeile für den Endblock.
@@ -166,7 +247,7 @@ private func writeSettings(_ options: CLIOptions, effective: EulerCore.Configura
 ///   - run: Abgeschlossener Lauf.
 ///   - store: Ablage des Laufs.
 /// - Returns: Zeile oder nil ohne erfasste Zeiten.
-private func rangeTimesLine(_ run: SearchRun, store: SQLiteStore) -> String? {
+private func rangeTimesLine(_ run: RunRecord, store: SQLiteStore) -> String? {
     guard let times = try? store.rangeTimes(run: run.id) else { return nil }
     let style = RunDurationFormat.style
     return "Rechenzeit der Bereiche: \(times.count.formatted(.number)) Bereiche"
@@ -174,58 +255,71 @@ private func rangeTimesLine(_ run: SearchRun, store: SQLiteStore) -> String? {
         + " | längster \(Duration.seconds(times.longest).formatted(style))"
 }
 
-/// Gruppierte Kurzhilfe der Argumente.
-private let usage = """
-    Verwendung: eulerziegel [Optionen] | --profile <Datei.json> [Ausgabe-, Add-on-Optionen, --priority]
-      Profil:               --name <Text> (Profilname, unter dem der Lauf abgelegt wird; Standard „Standard“
-                            bzw. der Name aus --profile)
-      Suchweg:              --algo \(EulerCore.Algorithm.allCases.map(\.rawValue).joined(separator: "|"))  --mode \(EulerCore.Mode.allCases.map(\.rawValue).joined(separator: "|"))
-                            (Standard \(EulerCore.Configuration.defaultAlgorithm.rawValue)/\(EulerCore.Configuration.defaultMode.rawValue); ohne --mode der bevorzugte Weg: \(EulerCore.Algorithm.allCases.map { "\($0.rawValue) \($0.preferredMode.rawValue)" }.joined(separator: ", ")))
-                            --option <Achse>=<Wert> (mehrfach; Achsen je Suchweg: --capabilities)
-      Lauf:                 --ranges <von>-<bis>,… (Bereiche der größten Kante a, z. B. 1-1000000)
-                            --min-edge <Int> (kleinste Kante c, Standard 1; bildet eine eigene Reihe)
-                            --workers <Int>  --range-size <Int>
-                            --tune (Worker und Paketgröße aus Bereichen und Prozessorkernen vorschlagen;
-                            ausdrücklich angegebene Werte haben Vorrang)
-                            --priority \(EulerCore.Priority.allCases.map(\.rawValue).joined(separator: "|")) (Vordergrund, Nebenher,
-                            Hintergrund; Standard foreground; auch mit --profile)
-                            --time-limit <Dauer> (aktive Laufzeit, z. B. 90m, 8h, 1h30m; danach wie Ctrl-C,
-                            Gesichertes bleibt, Exit-Code 3; auch mit --profile und --check)
-      Datenbank:            --store [<Datei.sqlite>] (primitive Ziegel ablegen, nur fehlende Bereiche rechnen;
-                            ohne Pfad die zentrale Datenbank ~/Library/Application Support/EulerZiegel/EulerZiegel.sqlite bzw. $\(StoreLocation.environmentKey))
-                            --check <id|Name> (Reihe mit dem Suchweg der Suchargumente nachrechnen und vergleichen)
-                            --recheck (mit --check auch bestandene Bereiche erneut prüfen, z. B. für Wiederholungsmessungen)
-                            --continue <id|Name> (Suchlauf auf bestehender Reihe: Suchweg, Optionen und kleinste
-                            Kante aus der Datenbank; ohne --ranges bis zur größten gesicherten Kante)
-                            --series (Reihen der Datenbank auflisten)
-                            --gaps <id|Name> (Lücken einer Reihe bis zur größten gesicherten Kante, Format wie --ranges)
-                            --stats [<id|Name>] (Pfad, Schemaversion, Bestand und Zählreihe bis zur
-                            vollständigen Grenze, ohne Reihe alle Ziegel der Datenbank)
-                            --backup <Datei.sqlite> (Datenbank im laufenden Betrieb sichern; Ziel darf nicht existieren)
-                            --external <id|Name> --list <Datei> --source <Text> [--as-of <Text>] (Reihe mit einer
-                            veröffentlichten Ziegelliste abgleichen, eine Zeile „a b c“ je Ziegel; ohne --ranges bis zur
-                            größten Kante der Liste; Stand ohne --as-of: Änderungsdatum der Datei)
-                            --export <id|Name> --list <Datei> (Testreferenz schreiben: Ziegel eines mindestens unabhängig
-                            bestätigten Bereichs mit Prüfsumme; ohne --ranges die ganze Reihe)
-      Add-ons allgemein:    --add-ons on|off  \(AddOnCatalog.helpLine(AddOnCatalog.general))
-      Add-ons des Suchwegs: \(AddOnCatalog.helpLine(AddOnCatalog.path))
-      Ausgabe:              --all  --help  --version  --capabilities (Fähigkeiten je Suchweg)
-                            --completion zsh (zsh-Vervollständigung ausgeben, siehe README)
-
-    """
-
-/// Anwendung und eingebetteter Core mit ihren jeweiligen Buildnummern und gemeinsamem Git-Stand.
+/// Anwendung und eingebetteter Core mit ihren jeweiligen Buildnummern und gemeinsamem Git-Stand,
+/// wie im Info-Fenster der App; nur ein Debug-Build nennt seine Build-Konfiguration.
 private var versionLine: String {
-    let info = Bundle.main.infoDictionary
-    let version = info?["CFBundleShortVersionString"] as? String ?? "?"
-    let build = info?["CFBundleVersion"] as? String ?? "?"
+    let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
     let revision = EulerCore.gitRevision.map { ", \($0)" } ?? ""
-    return "eulerziegel \(version) (\(build)), Core \(EulerCore.version)\(revision)"
+    return "eulerziegel \(appVersion) (\(build)), Core \(EulerCore.version)\(revision)\(debugSuffix)"
+}
+
+/// „, Debug“ in Debug-Builds, sonst leer; Release bleibt ohne Zusatz, damit niemand rätselt.
+private var debugSuffix: String {
+    #if DEBUG
+    ", Debug"
+    #else
+    ""
+    #endif
+}
+
+/// Anwendungsversion, z. B. `0.44.0`.
+private var appVersion: String {
+    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+}
+
+/// `--install` und `--uninstall` für das aufrufende Binary.
+private func setUpCommandLine(install: Bool) -> Int {
+    guard let executable = Bundle.main.executableURL?.resolvingSymlinksInPath() else {
+        writeError("Fehler: Pfad der CLI unbekannt.\n")
+        return 2
+    }
+    let environment = ProcessInfo.processInfo.environment
+    // Wie übliche Werkzeuge der Befehlszeile folgt das Zuhause $HOME.
+    let home = environment["HOME"].map { URL(filePath: $0, directoryHint: .isDirectory) }
+        ?? FileManager.default.homeDirectoryForCurrentUser
+    let setup = CommandLineSetup(home: home, executable: executable, environment: environment,
+                                 manPage: ManPage.text(version: appVersion), completion: ZshCompletion.script)
+    do {
+        let report = install ? try setup.install() : setup.uninstall()
+        writeOutput(report.lines.joined(separator: "\n") + "\n")
+        return report.failed ? 1 : 0
+    } catch {
+        writeError("Fehler: \(error.localizedDescription)\n")
+        return 2
+    }
 }
 
 private func writeOutput(_ message: String) {
     StatusLine.end()
     FileHandle.standardOutput.write(Data(message.utf8))
+}
+
+/// Zeigt die Manpage im Terminal formatiert mit `/usr/bin/man` an; `false`, wenn das nicht gelingt.
+/// Umgeleitet (Datei, Pipe) gibt `--manpage` stattdessen den Quelltext im Format man(7) aus.
+private func showManPage(_ text: String) -> Bool {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("eulerziegel-\(getpid()).1")
+    defer { try? FileManager.default.removeItem(at: url) }
+    do {
+        try Data(text.utf8).write(to: url)
+        let man = Process()
+        man.executableURL = URL(fileURLWithPath: "/usr/bin/man")
+        man.arguments = [url.path]
+        try man.run()
+        man.waitUntilExit()
+        return man.terminationStatus == 0
+    } catch {
+        return false
+    }
 }
 
 private func writeError(_ message: String) {
@@ -333,7 +427,7 @@ private final class PauseSignals: Sendable {
             case .afterSave:
                 writeError("Ctrl-Z: hält an, sobald gesichert ist – erneut Ctrl-Z hält sofort an\n")
             case .now:
-                writeError("Angehalten – fortsetzen mit fg\n")
+                writeError("Angehalten – weiter mit fg, im Hintergrund mit bg\n")
                 kill(getpid(), SIGSTOP)
             }
         }
@@ -366,7 +460,7 @@ private final class PauseSignals: Sendable {
                     return true
                 }
                 if suspend {
-                    writeError("Gesichert und angehalten – fortsetzen mit fg\n")
+                    writeError("Gesichert und angehalten – weiter mit fg, im Hintergrund mit bg\n")
                     kill(getpid(), SIGSTOP)
                 }
             }
@@ -378,10 +472,13 @@ private final class PauseSignals: Sendable {
         shared.state.withLock { $0.saved = true }
     }
 
-    /// Hinweiszeile mit Prozesskennung für Skripte und Bedienung.
+    /// Hinweiszeile mit Prozesskennung für Skripte und Bedienung (`-v`).
     static var hint: String {
         "Pause: Ctrl-Z oder kill -USR1 \(getpid()) | fortsetzen: fg oder kill -USR2 \(getpid())\n"
     }
+
+    /// Kurze Bedienzeile im Standard; die Signale nennt `--help`.
+    static let shortHint = "Pause Ctrl-Z · Fortsetzen fg · Stop Ctrl-C\n"
 
     /// Beendet die Signalbeobachtung; danach gilt wieder die Standardbehandlung.
     func stop() {
@@ -391,6 +488,13 @@ private final class PauseSignals: Sendable {
         signal(SIGUSR2, SIG_DFL)
         signal(SIGTSTP, SIG_DFL)
     }
+}
+
+/// Bedienzeile vor dem Lauf auf stderr: mit `-v` samt Prozesskennung, mit `-q` oder `--tsv` keine.
+private func writeHints(_ output: CLIOutputStyle) {
+    guard output.showsChatter else { return }
+    writeError(output.isVerbose ? PauseSignals.hint : PauseSignals.shortHint)
+    writeOutput("\n")
 }
 
 /// Pausenstand für die Statuszeile, z. B. „Pause angefordert, noch 3 Teilstücke offen“.
@@ -438,28 +542,49 @@ private func rangeText(_ range: ClosedRange<Edge>) -> String {
     "\(range.lowerBound.formatted(.number))...\(range.upperBound.formatted(.number))"
 }
 
-/// Listet die Reihen der Ablage mit Abdeckung und Prüfstand (`--series`).
+/// Listet die Reihen der Ablage mit Abdeckung und Prüfstand (`--series`): im Standard eine
+/// Zeile je Reihe mit geprüften und abweichenden Kanten, mit `-v` die Prüfstufen einzeln und den
+/// Anteil an der Kantengrenze; der Name steht hinten. `--tsv` liefert alle Spalten.
 private func listSeries(_ options: CLIOptions) -> Int {
     do {
         let url = try StoreLocation.resolve(path: options.storePath)
         let store = try SQLiteStore(url: url)
         let series = try store.series()
-        writeOutput("Datenbank: \(url.path)\n")
-        guard !series.isEmpty else {
+        let output = options.output
+        if output.showsChatter { writeOutput("Datenbank: \(url.path)\n") }
+        guard !series.isEmpty || output.tsv else {
             writeOutput("Keine Reihen.\n")
             return 0
         }
-        for item in series {
-            let upper = item.upperEdge.map { $0.formatted(.number) } ?? "–"
-            let share = item.maximumEdgeShare.formatted(.percent.precision(.significantDigits(1...2)))
-            writeOutput("\(item.id) | \(item.name) | bis \(upper) | Bereiche: \(item.ranges.formatted(.number))"
-                + " | abgedeckt: \(item.edges.formatted(.number)) (\(share) der Kantengrenze)"
-                + " | Lücken: \(item.gaps.formatted(.number)) (\(item.openEdges.formatted(.number)) Kanten offen)"
-                + " | Ziegel: \(item.bricks.formatted(.number)) | Kanten nur selbst: \(item.selfCheckedEdges.formatted(.number))"
-                + " | unabhängig: \(item.independentEdges.formatted(.number))"
-                + " | Referenz: \(item.referenceEdges.formatted(.number)) | extern: \(item.externalEdges.formatted(.number))"
-                + " | abweichend: \(item.mismatchedEdges.formatted(.number))"
-                + (item.damagedRanges > 0 ? " | Prüfsumme falsch: \(item.damagedRanges.formatted(.number)) Bereiche" : "") + "\n")
+        let detail = output.isVerbose || output.tsv
+        var columns: [CLITable.Column] = [
+            .init(title: "Nr.", key: "id", trailing: true), .init(title: "bis", key: "bis", trailing: true),
+            .init(title: "abgedeckt", key: "abgedeckt", trailing: true), .init(title: "Lücken", key: "luecken", trailing: true),
+            .init(title: "Ziegel", key: "ziegel", trailing: true), .init(title: "geprüft", key: "geprueft", trailing: true),
+            .init(title: "abw.", key: "abweichend", trailing: true),
+        ]
+        if detail {
+            columns += [.init(title: "offen", key: "offen", trailing: true), .init(title: "Anteil", key: "anteil", trailing: true),
+                        .init(title: "selbst", key: "selbst", trailing: true), .init(title: "unabh.", key: "unabhaengig", trailing: true),
+                        .init(title: "Ref.", key: "referenz", trailing: true), .init(title: "extern", key: "extern", trailing: true),
+                        .init(title: "defekt", key: "pruefsumme_falsch", trailing: true)]
+        }
+        columns.append(.init(title: "Reihe", key: "reihe"))
+        var table = CLITable(columns: columns)
+        table.rows = series.map { item in
+            var row: [CLITable.Cell] = [.int(Int(item.id)), item.upperEdge.map { .int($0) } ?? .empty, .int(item.edges),
+                                        .int(item.gaps), .int(item.bricks), .int(item.checkedEdges), .int(item.mismatchedEdges)]
+            if detail {
+                row += [.int(item.openEdges), .share(item.maximumEdgeShare), .int(item.selfCheckedEdges), .int(item.independentEdges),
+                        .int(item.referenceEdges), .int(item.externalEdges), .int(item.damagedRanges)]
+            }
+            return row + [.text(item.name)]
+        }
+        writeOutput(table.render(tsv: output.tsv, width: output.tsv ? nil : CLITable.terminalWidth))
+        if !output.tsv {
+            for item in series where item.damagedRanges > 0 {
+                writeOutput("Reihe \(item.id): Prüfsumme falsch in \(item.damagedRanges.formatted(.number)) Bereichen\n")
+            }
         }
         return 0
     } catch {
@@ -609,6 +734,12 @@ private func listStats(_ options: CLIOptions, target: CLIOptions.StatsTarget) ->
             lowerEdge = series.lowerEdge
         }
 
+        if options.output.tsv {
+            var table = CLITable(columns: [.init(title: "", key: "a_max"), .init(title: "", key: "ziegel")])
+            table.rows = counts.points.map { [.int($0.edge), .int($0.count)] }
+            writeOutput(table.render(tsv: true))
+            return 0
+        }
         let series = try store.series()
         let runs = try store.runs()
         let checkRuns = runs.count { $0.checkedSeries != nil }
@@ -636,12 +767,10 @@ private func listStats(_ options: CLIOptions, target: CLIOptions.StatsTarget) ->
             writeOutput("Keine Zählreihe: \(emptyMessage)\n")
             return 0
         }
-        let width = counts.points.map { $0.edge.formatted(.number).count }.max() ?? 0
-        writeOutput("größte Kante ≤ X | Ziegel\n")
-        for point in counts.points {
-            let edge = point.edge.formatted(.number)
-            writeOutput(String(repeating: " ", count: width - edge.count) + edge + " | " + point.count.formatted(.number) + "\n")
-        }
+        var table = CLITable(columns: [.init(title: "a ≤ X", key: "a_max", trailing: true),
+                                       .init(title: "Ziegel", key: "ziegel", trailing: true)])
+        table.rows = counts.points.map { [.int($0.edge), .int($0.count)] }
+        writeOutput(table.render(tsv: false))
         return 0
     } catch {
         writeError("Fehler: \(error.localizedDescription)\n")
@@ -670,7 +799,7 @@ private actor CheckTally {
     private(set) var matched = 0
     private(set) var mismatched = 0
 
-    func accept(_ check: EulerCore.Check) {
+    func accept(_ check: CheckResult) {
         guard !check.isMatch else {
             matched += 1
             return
@@ -680,7 +809,7 @@ private actor CheckTally {
             + " | fehlend \(check.missing.count.formatted(.number)) | überzählig \(check.extra.count.formatted(.number))\n")
         for (label, bricks) in [("fehlend", check.missing), ("überzählig", check.extra)] {
             for brick in bricks {
-                writeOutput("  \(label): Brick(a: \(brick.a.formatted(.number)), b: \(brick.b.formatted(.number)), c: \(brick.c.formatted(.number)))\n")
+                writeOutput("  \(label): \(brickText(brick))\n")
             }
         }
     }
@@ -700,13 +829,16 @@ private func runCheck(_ options: CLIOptions) async -> Int {
         check = try StoredCheck(store: try SQLiteStore(url: url), reference: options.checkSeries ?? "",
                                 checker: options.configuration, recheck: options.recheck,
                                 within: options.hasExplicitRange ? options.configuration.selection : nil)
-        writeOutput("Prüflauf startet\n")
-        writeSettings(options, effective: check.configuration)
-        writeOutput("Datenbank: \(url.path)\n")
-        let span = check.configuration.map { " (\(rangeText($0.edges)))" } ?? ""
-        writeOutput("Geprüfte Reihe: \(check.series.id) | \(check.series.name) | zu prüfen: \(check.ranges.count.formatted(.number)) Bereiche\(span)\n")
-        if check.isSelfCheck {
-            writeOutput("Hinweis: Prüfverfahren entspricht der Reihe; keine unabhängige Prüfung.\n")
+        writeStart("Prüflauf", options, effective: check.configuration)
+        if options.output.showsChatter {
+            if options.output.isVerbose { writeOutput("Datenbank: \(url.path)\n") }
+            let span = check.configuration.map { " (\(rangeText($0.edges)))" } ?? ""
+            let count = check.ranges.count
+            writeOutput("Geprüfte Reihe: \(check.series.id) | \(check.series.name) | zu prüfen: \(count.formatted(.number))"
+                + " \(count == 1 ? "Bereich" : "Bereiche")\(span)\n")
+            if check.isSelfCheck {
+                writeOutput("Hinweis: Prüfverfahren entspricht der Reihe; keine unabhängige Prüfung.\n")
+            }
         }
     } catch {
         writeError("Fehler: \(error.localizedDescription)\n")
@@ -716,14 +848,13 @@ private func runCheck(_ options: CLIOptions) async -> Int {
         writeOutput("Nichts zu prüfen.\n")
         return 0
     }
-    writeOutput("\n")
     let tally = CheckTally()
     let phaseProgress = options.profile.collectsProgress ? EulerCore.Progress(configuration: configuration) : nil
     let addOns = options.profile.coreAddOns(progress: phaseProgress)
     let signals = PauseSignals(storesResults: true)
     defer { signals.stop() }
     let observer = Task {
-        guard let phaseProgress else { return }
+        guard let phaseProgress, options.output.showsChatter else { return }
         while !Task.isCancelled {
             let requested = signals.control.state == .requested
             do { try await Task.sleep(for: requested ? .milliseconds(100) : .seconds(1)) } catch { return }
@@ -739,12 +870,12 @@ private func runCheck(_ options: CLIOptions) async -> Int {
     }
     defer {
         observer.cancel()
-        writeAnalysis(phaseProgress?.snapshot())
+        if options.output.isVerbose { writeAnalysis(phaseProgress?.snapshot()) }
     }
     let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled],
                                                          reason: "EulerZiegel-Prüflauf")
     defer { ProcessInfo.processInfo.endActivity(activity) }
-    writeError(PauseSignals.hint)
+    writeHints(options.output)
     let task = Task {
         try await check.run(profileName: options.profile.name, addOns: addOns, control: signals.control,
                             pauseSaved: { signals.pauseSaved() }) {
@@ -769,7 +900,7 @@ private func runCheck(_ options: CLIOptions) async -> Int {
         if let seconds = run?.seconds {
             writeOutput("Dauer: \(Duration.seconds(seconds).formatted(RunDurationFormat.style))\n")
         }
-        if let run, let line = rangeTimesLine(run, store: check.store) { writeOutput(line + "\n") }
+        if options.output.isVerbose, let run, let line = rangeTimesLine(run, store: check.store) { writeOutput(line + "\n") }
         return await tally.mismatched == 0 ? 0 : 1
     } catch is CancellationError where budgetReached {
         writeOutput("\nZeitbudget erreicht, Prüfung unvollständig; \(await tally.summary())\n")
@@ -789,7 +920,7 @@ struct CLIController {
     static func run() async -> Int {
         let arguments = Array(CommandLine.arguments.dropFirst())
         if arguments.contains("--help") {
-            writeOutput(versionLine + "\n" + usage)
+            writeOutput(versionLine + "\n\n" + CLIOptionTable.help)
             return 0
         }
         if arguments.contains("--version") {
@@ -804,16 +935,24 @@ struct CLIController {
             writeOutput(ZshCompletion.script)
             return 0
         }
+        if arguments.contains("--manpage") {
+            let text = ManPage.text(version: appVersion)
+            if isatty(STDOUT_FILENO) != 1 || !showManPage(text) { writeOutput(text) }
+            return 0
+        }
+        if arguments.contains("--install") || arguments.contains("--uninstall") {
+            return setUpCommandLine(install: arguments.contains("--install"))
+        }
         if arguments.contains("--capabilities") {
-            writeOutput(CapabilityText.table() + "\n")
+            let verbose = arguments.contains("-v") || arguments.contains("--verbose")
+            writeOutput(CLITable.capabilities(CLIOutputStyle(level: verbose ? .verbose : .normal, tsv: arguments.contains("--tsv"))))
             return 0
         }
         var parsed: CLIOptions
         do {
             parsed = try CLIOptions.parse(arguments)
         } catch {
-            writeError("Fehler: \(error.localizedDescription)\n")
-            writeOutput(usage)
+            writeError("Fehler: \(error.localizedDescription)\nHilfe: eulerziegel --help\n")
             return 2
         }
 
@@ -839,16 +978,22 @@ struct CLIController {
         }
         let options = parsed
 
-        writeOutput("Suchlauf startet\n")
-        writeSettings(options)
+        let output = options.output
+        writeStart("Suchlauf", options)
         var storedSearch: StoredSearch?
         if options.usesStore {
             do {
                 let url = try StoreLocation.resolve(path: options.storePath)
                 let stored = try StoredSearch(url: url, configuration: options.configuration)
-                writeOutput("Datenbank: \(url.path) | Reihe: \(options.configuration.contract.series)\n")
-                writeOutput("Abdeckung: \(stored.coverage.ranges.count.formatted(.number)) Bereiche"
-                    + " | fehlend: \(stored.missing.isEmpty ? "nichts" : stored.missing.map { "\($0.lowerBound.formatted(.number))...\($0.upperBound.formatted(.number))" }.joined(separator: ", "))\n")
+                if output.isVerbose {
+                    writeOutput("Datenbank: \(url.path) | Reihe: \(options.configuration.contract.series)\n")
+                    writeOutput("Abdeckung: \(stored.coverage.ranges.count.formatted(.number)) Bereiche"
+                        + " | fehlend: \(stored.missing.isEmpty ? "nichts" : stored.missing.map { "\($0.lowerBound.formatted(.number))...\($0.upperBound.formatted(.number))" }.joined(separator: ", "))\n")
+                } else if output.showsChatter {
+                    let open = stored.missing.reduce(0) { $0 + $1.count }
+                    writeOutput("Datenbank: \(url.lastPathComponent) · zu rechnen \(open.formatted(.number)) Kanten"
+                        + " in \(stored.missing.count.formatted(.number)) \(stored.missing.count == 1 ? "Bereich" : "Bereichen")\n")
+                }
                 guard stored.remaining != nil else {
                     writeOutput("Datenbank vollständig; nichts zu rechnen.\n")
                     return 0
@@ -859,8 +1004,6 @@ struct CLIController {
                 return 2
             }
         }
-        writeOutput("\n")
-
         let progress = CLIProgress(options: options)
         // Kein Ruhezustand bei Untätigkeit, solange gerechnet wird.
         let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled],
@@ -868,8 +1011,8 @@ struct CLIController {
         defer { ProcessInfo.processInfo.endActivity(activity) }
         let signals = PauseSignals(storesResults: storedSearch != nil)
         defer { signals.stop() }
-        writeError(PauseSignals.hint)
-        let search = Task { () async throws -> [String] in
+        writeHints(output)
+        let search = Task { () async throws -> (footer: [String], verbose: [String]) in
             // Mit Ablage nur die fehlenden Bereiche; der Fortschritt zählt dann genau diese.
             let configuration = storedSearch?.remaining ?? options.configuration
             let phaseProgress = options.profile.collectsProgress ? EulerCore.Progress(configuration: configuration) : nil
@@ -885,14 +1028,15 @@ struct CLIController {
                 let series = try stored.store.series(stored.configuration.contract.series)
                 let total = series?.bricks ?? 0
                 let ranges = series?.ranges ?? 0
-                let footer = ["Datenbank: \(total.formatted(.number)) primitive Ziegel in \(ranges.formatted(.number)) Bereichen der Reihe"]
-                return footer + (run.flatMap { rangeTimesLine($0, store: stored.store) }.map { [$0] } ?? [])
+                let footer = ["Datenbank: \(total.formatted(.number)) primitive Ziegel in \(ranges.formatted(.number))"
+                              + " \(ranges == 1 ? "Bereich" : "Bereichen") der Reihe"]
+                return (footer, run.flatMap { rangeTimesLine($0, store: stored.store) }.map { [$0] } ?? [])
             }
             try await EulerCore.forEachBatch(configuration, addOns: addOns, control: signals.control) { batch in
                 await progress.accept(batch)
             }
             try Task.checkCancellation()
-            return []
+            return ([], [])
         }
         let interrupt = InterruptSignals { search.cancel() }
         // Das Zeitbudget endet wie Ctrl-C; Pausen zählen nicht.
@@ -903,7 +1047,7 @@ struct CLIController {
             return true
         }
         let timer = Task {
-            guard options.profile.collectsProgress else { return }
+            guard options.profile.collectsProgress, output.showsChatter else { return }
             while !Task.isCancelled {
                 await progress.status(control: signals.control)
                 // Während einer angeforderten Pause zählt die Zeile die offenen Pakete zügig herunter.
@@ -918,10 +1062,10 @@ struct CLIController {
         let budgetReached = await budget.value
         timer.cancel()
         await timer.value
-        if options.profile.collectsProgress { await progress.status() }
+        if options.profile.collectsProgress, output.showsChatter { await progress.status() }
         switch result {
         case .success(let footer):
-            await progress.finish(incomplete: false, footer: footer)
+            await progress.finish(incomplete: false, footer: footer.footer, verboseFooter: footer.verbose)
             return 0
         case .failure(is CancellationError) where budgetReached:
             await progress.finish(incomplete: true, reason: "Zeitbudget erreicht")

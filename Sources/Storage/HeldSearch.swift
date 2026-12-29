@@ -18,7 +18,7 @@ struct HeldSearch: Sendable {
     /// ersetzt sie durch dieselbe Reihe mit neuer Auswahl und gegebenenfalls höherer Obergrenze.
     private(set) var configuration: EulerCore.Configuration
     /// Ausführungsparameter einschließlich Add-ons; die Auswahl umfasst alle Teile des Laufs.
-    private(set) var execution: SearchRun.Execution
+    private(set) var execution: RunRecord.Execution
     /// Startzeitpunkt des Laufs.
     let startedAt: Date
     /// Berechnete Aussagen in der Reihenfolge ihres Eingangs.
@@ -44,9 +44,9 @@ struct HeldSearch: Sendable {
     var edgeCount: Int { batches.reduce(0) { $0 + $1.edges.count } }
 
     /// Berechnete Bereiche, angrenzende vereinigt.
-    var coverage: EulerCore.Coverage {
+    var coverage: Coverage {
         // Batches eines Laufs überschneiden sich nicht; die Vereinigung kann daher nicht scheitern.
-        (try? EulerCore.Coverage(Self.joined(batches.map(\.edges)))) ?? EulerCore.Coverage()
+        (try? Coverage(Coverage.joined(batches.map(\.edges)))) ?? Coverage()
     }
 
     /// Hält eine berechnete Aussage.
@@ -64,21 +64,8 @@ struct HeldSearch: Sendable {
         precondition(addition.contract.series == configuration.contract.series)
         configuration = addition
         execution = .init(workers: addition.workers, rangeSize: addition.rangeSize,
-                          selection: Self.joined(execution.selection + addition.selection), addOns: execution.addOns,
+                          selection: Coverage.joined(execution.selection + addition.selection), addOns: execution.addOns,
                           priority: addition.priority)
-    }
-
-    /// Ordnet Bereiche und vereinigt überlappende oder direkt angrenzende.
-    static func joined(_ ranges: [ClosedRange<Edge>]) -> [ClosedRange<Edge>] {
-        var result: [ClosedRange<Edge>] = []
-        for range in ranges.sorted(by: { $0.lowerBound < $1.lowerBound }) {
-            if let last = result.last, range.lowerBound <= last.upperBound + 1 {
-                result[result.count - 1] = last.lowerBound...max(last.upperBound, range.upperBound)
-            } else {
-                result.append(range)
-            }
-        }
-        return result
     }
 
     /// Sichert die noch fehlenden Teile der gehaltenen Aussagen als neuen Lauf (F3).
@@ -93,7 +80,7 @@ struct HeldSearch: Sendable {
     /// - Throws: Lese- und Schreibfehler. Nach einem Schreibfehler, etwa weil ein anderer Prozess
     ///   zwischen Lesen und Schreiben ablegte, steht der Lauf mit Status `failed` in der Ablage.
     @discardableResult
-    func save(to store: SQLiteStore, seconds: Double, complete: Bool) throws -> SearchRun? {
+    func save(to store: SQLiteStore, seconds: Double, complete: Bool) throws -> RunRecord? {
         let coverage = try store.coverage(for: configuration.contract)
         // Erst zuschneiden, dann vereinigen: Batches einer Erweiterung tragen eine andere
         // Obergrenze im Vertrag und lassen sich nicht mit `Batch.joined` verbinden.
@@ -113,7 +100,7 @@ struct HeldSearch: Sendable {
             }
         }
         guard !pieces.isEmpty else { return nil }
-        let run = SearchRun(profileName: profileName, contract: configuration.contract, startedAt: startedAt,
+        let run = RunRecord(profileName: profileName, contract: configuration.contract, startedAt: startedAt,
                             execution: execution)
         try store.begin(run)
         do {
@@ -136,15 +123,8 @@ struct HeldSearch: Sendable {
     ///   - batch: Gehaltene Aussage.
     ///   - coverage: Abdeckung der Reihe beim Sichern.
     /// - Returns: Stücke aufsteigend; leer, wenn die Aussage schon ganz abgedeckt ist.
-    static func pieces(of batch: EulerCore.Batch, missingIn coverage: EulerCore.Coverage) -> [Piece] {
-        var gaps: [ClosedRange<Edge>] = []
-        var next = batch.edges.lowerBound
-        for covered in coverage.ranges where covered.upperBound >= next {
-            guard covered.lowerBound <= batch.edges.upperBound else { break }
-            if next < covered.lowerBound { gaps.append(next...(covered.lowerBound - 1)) }
-            next = covered.upperBound + 1
-        }
-        if next <= batch.edges.upperBound { gaps.append(next...batch.edges.upperBound) }
+    static func pieces(of batch: EulerCore.Batch, missingIn coverage: Coverage) -> [Piece] {
+        let gaps = coverage.missing(in: batch.edges)
         let seconds = batch.elapsed.inSeconds
         return gaps.map { gap in
             (gap, batch.bricks.filter { gap.contains($0.a) },

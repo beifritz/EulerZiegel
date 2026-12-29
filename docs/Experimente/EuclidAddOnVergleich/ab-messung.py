@@ -19,7 +19,6 @@
 # Instruktionen und Zyklen eines Einzellaufs: /usr/bin/time -l <cli> <argumente>
 
 import argparse
-import re
 import statistics
 import subprocess
 
@@ -34,9 +33,10 @@ bins = {"alt": args.alt, "neu": args.neu}
 
 
 def run(binary, cli_args):
-    """Dauer in Sekunden aus der Ausgabezeile `Dauer: …s` (deutsches Zahlformat)."""
-    out = subprocess.check_output([binary, *cli_args], stderr=subprocess.DEVNULL, text=True)
-    return float(re.search(r"^Dauer: ([0-9.,]+)s$", out, re.M)[1].replace(".", "").replace(",", "."))
+    """Dauer in Sekunden aus der TSV-Endzeile (`--tsv`, Spalte `dauer_s`)."""
+    out = subprocess.check_output([binary, *cli_args, "--tsv"], stderr=subprocess.DEVNULL, text=True)
+    header, row = (line.split("\t") for line in out.strip().splitlines()[-2:])
+    return float(row[header.index("dauer_s")])
 
 
 for spec in args.specs:

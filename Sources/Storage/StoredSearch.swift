@@ -14,7 +14,7 @@ struct StoredSearch {
     /// Vollständige Konfiguration des Laufs.
     let configuration: EulerCore.Configuration
     /// Bereits vor dem Lauf abgedeckte Bereiche.
-    let coverage: EulerCore.Coverage
+    let coverage: Coverage
     /// Konfiguration nur der fehlenden Bereiche; nil, wenn nichts fehlt.
     let remaining: EulerCore.Configuration?
 
@@ -60,7 +60,7 @@ struct StoredSearch {
     func run(profileName: String, addOns: EulerCore.AddOns, control: EulerCore.RunControl? = nil,
              saving: SavePolicy = .init(), saved: @escaping @Sendable ([ClosedRange<Edge>]) -> Void = { _ in },
              pauseSaved: @escaping @Sendable () -> Void = {},
-             computed: (EulerCore.Batch) async throws -> Void) async throws -> SearchRun? {
+             computed: (EulerCore.Batch) async throws -> Void) async throws -> RunRecord? {
         // Reserviert die Bereiche atomar gegen gleichzeitige Suchläufe dieses Prozesses; was ein
         // anderer Lauf inzwischen reserviert hat, entfällt hier.
         guard let planned = remaining,
@@ -68,7 +68,7 @@ struct StoredSearch {
             return nil
         }
         defer { SearchReservations.shared.release(reservation) }
-        let run = SearchRun(profileName: profileName, contract: remaining.contract,
+        let run = RunRecord(profileName: profileName, contract: remaining.contract,
                                  execution: .init(configuration: remaining, addOns: addOns))
         try store.begin(run)
         let clock = ContinuousClock()
@@ -192,6 +192,6 @@ final class SearchReservations: Sendable {
             }
         }
         guard !pieces.isEmpty else { return configuration }
-        return try configuration.remaining(after: EulerCore.Coverage(pieces))
+        return try configuration.remaining(after: Coverage(pieces))
     }
 }

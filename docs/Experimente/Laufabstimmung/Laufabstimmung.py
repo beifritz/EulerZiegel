@@ -7,12 +7,13 @@ import sys
 
 def measure(cli, algorithm, mode, selection, arguments):
     command = [cli, "--algo", algorithm, "--mode", mode, "--ranges", selection,
-               "--add-ons", "on", "--progress", "on", "--all", *arguments.split()]
+               "--add-ons", "on", "--progress", "on", "--all", "-v", *arguments.split()]
     output = subprocess.run(command, check=True, capture_output=True, text=True).stdout
     if "Ergebnis vollständig" not in output or "Rechner: release" not in output:
         raise ValueError("Vollständiger Release-Lauf erforderlich")
-    bricks = re.findall(r"Brick\(a: .*?\)", output)
-    if not bricks or len(bricks) != int(re.search(r"Euler-Bricks: (\d+)", output)[1]):
+    # Ziegelliste „  1. a × b × c“ und Zeile „Ziegel: N“ der Textausgabe (-v für den Rechner).
+    bricks = re.findall(r"^\s*[\d.]+\. ([\d.]+ × [\d.]+ × [\d.]+)$", output, re.M)
+    if not bricks or len(bricks) != int(re.search(r"^Ziegel: ([\d.]+)$", output, re.M)[1].replace(".", "")):
         raise ValueError("Unvollständige Ziegelliste")
     seconds = re.search(r"Dauer: ([0-9.,]+)\s*s", output)[1]
     return round(float(seconds.replace(",", ".")) * 1000), bricks

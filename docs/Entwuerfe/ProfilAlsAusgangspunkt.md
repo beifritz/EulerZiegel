@@ -14,8 +14,8 @@ wird nur aus dem Profil. So muss sich niemand merken, woher ein Wert stammt, etw
 
 - Begriffe nach dem [Glossar](../Glossar.md): Profil, Profilname, Grundprofil, Reihe, Lauf,
   Prüfauftrag, Lücke.
-- Bedienung heute: [README](../../README.md), Abschnitte „Fenster“, „Bestand ansehen“ und
-  „Ergebnisablage“; Profilformat in [Profilformat](../Profilformat.md).
+- Bedienung heute: [Anleitung](../Anleitung.md), Abschnitte „Fenster“ und „Bestand ansehen“, sowie
+  [Ergebnisablage](../Ergebnisablage.md); Profilformat in [Profilformat](../Profilformat.md).
 
 **Ausgangslage**
 

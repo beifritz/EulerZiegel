@@ -123,3 +123,13 @@ einen anschaulichen Quader. Einzelziegel und Gesamtvolumen erzählen dabei
 unterschiedliche Geschichten. Der [Entwurf „Dimensionen“](Entwuerfe/Dimensionen.md)
 beschreibt Vergleichsobjekte und Meilensteine. Diese Darstellung gehört an
 die Ergebnisübernahme und soll die mathematische Suche nicht belasten.
+
+## Warum die CLI unter `Contents/Helpers` liegt
+
+App und CLI sollen heißen wie das Projekt: `EulerZiegel.app` und `eulerziegel`. Im
+Programmordner `Contents/MacOS/` ginge das nicht, weil macOS Groß- und Kleinschreibung im
+Dateisystem standardmäßig nicht unterscheidet. Apple sieht für Hilfsprogramme neben
+`Contents/MacOS/` auch `Contents/Helpers/` vor; dort liegt die CLI. Ein Download enthält
+weiter GUI, CLI und Core, und „Befehlszeile einrichten…“ verlinkt die CLI aus dem Paket.
+Modulname, Targets, Schemes und Bundle-ID behalten `EulerZiegelApp`, damit Tests und
+gespeicherte Einstellungen gültig bleiben ([Experiment](Experimente/AppName/README.md)).

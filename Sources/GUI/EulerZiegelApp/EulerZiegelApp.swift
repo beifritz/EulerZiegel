@@ -24,9 +24,21 @@ private struct AppWindow: View {
     @State private var viewModel = ScanViewModel()
     @State private var storeViewModel = StoreViewModel(defaults: .standard)
 
+    /// Debug-Builds tönen die ganze App orange, damit sie beim Testen sofort von Release
+    /// unterscheidbar sind; Release behält die Systemakzentfarbe.
+    private static var tint: Color? {
+        #if DEBUG
+        .orange
+        #else
+        nil
+        #endif
+    }
+
     var body: some View {
         AppNavigationView(viewModel: viewModel, storeViewModel: storeViewModel)
+            .tint(Self.tint)
             .onAppear { appDelegate.register(scan: viewModel, storage: storeViewModel) }
+            .task { await storeViewModel.openAtLaunch() }
             .onDisappear {
                 if viewModel.isScanning { viewModel.stop() }
                 if storeViewModel.check?.viewModel.isRunning == true { storeViewModel.check?.viewModel.stop() }
@@ -99,11 +111,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 /// Standard-Info-Fenster; unter der App-Version stehen Core-Version und Git-Stand wie bei
-/// `eulerziegel --version`.
+/// `eulerziegel --version`, in Debug-Builds darunter „Debug“.
 enum AboutPanel {
-    /// Zusatztext, z. B. „Core 0.20.0 (26)“ und darunter „v0.28.0“.
+    /// Zusatztext, z. B. „Core 0.20.0 (26)“, darunter „v0.28.0“ und nur in Debug-Builds „Debug“.
     static var credits: String {
         String(localized: "Core \(EulerCore.version)") + (EulerCore.gitRevision.map { "\n\($0)" } ?? "")
+            + debugLine
+    }
+
+    /// Release bleibt ohne Zusatz, damit niemand rätselt.
+    private static var debugLine: String {
+        #if DEBUG
+        "\nDebug"
+        #else
+        ""
+        #endif
     }
 
     @MainActor static func show() {
@@ -130,6 +152,8 @@ extension FocusedValues {
 }
 
 /// Menüleiste: Ablagebefehle im Menü „Ablage“ des Systems, Laufsteuerung im Menü „Lauf“.
+/// Das Menü „Hilfe“ enthält nur die Befehlssuche des Systems; einen Hilfe-Katalog gibt es nicht.
+/// Das App-Menü richtet die Befehlszeile ein oder entfernt sie (`CommandLinePanels`).
 ///
 /// Die Befehle wirken auf das aktive Fenster, weil Modus und Auswahl je Fenster gelten.
 struct AppCommands: Commands {
@@ -137,8 +161,13 @@ struct AppCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
-            Button("Über EulerZiegelApp") { AboutPanel.show() }
+            Button("Über EulerZiegel") { AboutPanel.show() }
         }
+        CommandGroup(after: .appSettings) {
+            Button("Befehlszeile einrichten…") { CommandLinePanels.install() }
+            Button("Befehlszeile entfernen…") { CommandLinePanels.uninstall() }
+        }
+        CommandGroup(replacing: .help) {}
         CommandGroup(after: .newItem) {
             let storage = window?.run.storage
             let blocked = storage == nil || storage?.isLoading == true || storage?.isSaving == true
@@ -149,16 +178,12 @@ struct AppCommands: Commands {
             Button("Datenbank öffnen…") { storage.map(StorePanels.open) }
                 .keyboardShortcut("o")
                 .disabled(blocked)
-            Menu("Zuletzt geöffnet") {
-                ForEach(storage?.recentStoreURLs ?? [], id: \.self) { url in
-                    Button(url.lastPathComponent) { Task { await storage?.openRecent(url) } }
-                        .help(url.path)
-                }
-                Divider()
-                Button("Liste löschen") { storage?.clearRecentStores() }
-                    .disabled(storage?.recentStoreURLs.isEmpty != false)
+            if let storage {
+                RecentStoresMenu(viewModel: storage)
+                    .disabled(blocked)
+            } else {
+                Menu("Zuletzt geöffnet") {}.disabled(true)
             }
-            .disabled(blocked || storage?.recentStoreURLs.isEmpty != false)
             Button("Datenbank sichern…") { storage.map(StorePanels.backup) }
                 .disabled(storage?.store == nil || storage?.isLoading == true || storage?.isBackingUp == true)
             Button("Datenbank schließen") { storage?.close() }
@@ -197,31 +222,10 @@ struct AppCommands: Commands {
     }
 }
 
-/// Ansichten der Datenbank im gleichnamigen Abschnitt der Seitenleiste.
-enum StoreDestination: Hashable, CaseIterable {
-    case series
-    case runs
-    case bricks
-    case stats
-
-    var label: Label<Text, Image> {
-        switch self {
-        case .series:
-            Label("Reihen", systemImage: "tablecells")
-        case .runs:
-            Label("Läufe", systemImage: "clock.arrow.circlepath")
-        case .bricks:
-            Label("Ziegel", systemImage: "cube")
-        case .stats:
-            Label("Statistik", systemImage: "chart.bar")
-        }
-    }
-}
-
-/// Eintrag der Seitenleiste: ein Bereich von Scan oder Prüfung oder eine Datenbankansicht.
+/// Eintrag der Seitenleiste: ein Bereich von Scan, Prüfung oder Datenbank.
 enum SidebarItem: Hashable {
     case pane(ScanMode, ScanPane)
-    case store(StoreDestination)
+    case store(StorePane)
 }
 
 /// Jedes Fenster verwaltet seine Auswahl mit den Ansichtsmodellen seines `AppWindow`.
@@ -232,10 +236,11 @@ enum SidebarItem: Hashable {
 private struct AppNavigationView: View {
     let viewModel: ScanViewModel
     let storeViewModel: StoreViewModel
-    /// Gewählte Datenbankansicht; nil zeigt die Laufansicht.
-    @State private var storeDestination: StoreDestination?
+    /// Ob die Datenbankansicht statt der Laufansicht erscheint.
+    @State private var showsStore = false
     @State private var mode: ScanMode
     @State private var layout = ScanPaneLayout()
+    @State private var storeLayout = StorePaneLayout()
 
     init(viewModel: ScanViewModel, storeViewModel: StoreViewModel) {
         self.viewModel = viewModel
@@ -250,7 +255,7 @@ private struct AppNavigationView: View {
 
     private var sidebarSelection: Binding<Set<SidebarItem>> {
         Binding(get: {
-            if let storeDestination { return [.store(storeDestination)] }
+            if showsStore { return Set(StorePane.allCases.filter(storeLayout.isOpen).map(SidebarItem.store)) }
             let shown = shownMode
             return Set(panes(shown).filter(layout.isOpen).map { .pane(shown, $0) })
         }, set: select)
@@ -264,11 +269,11 @@ private struct AppNavigationView: View {
         mode.select(.scan, scan: viewModel, storage: storeViewModel)
         guard mode == .scan else { return }
         if adopt(), !layout.isOpen(.profile) { layout.toggle(.profile) }
-        storeDestination = nil
+        showsStore = false
     }
 
     /// Wechselt zur Prüfung der vom Lauf geprüften Reihe und übernimmt seine Einstellungen.
-    private func continueCheck(_ run: SearchRun) {
+    private func continueCheck(_ run: RunRecord) {
         guard let series = storeViewModel.series.first(where: { $0.name == run.checkedSeries }) else {
             storeViewModel.errorMessage = String(localized: "Reihe \(run.checkedSeries ?? "–") ist nicht mehr vorhanden.")
             return
@@ -278,29 +283,29 @@ private struct AppNavigationView: View {
         if check.viewModel.continueRun(run, series: series, storage: storeViewModel), !layout.isOpen(.profile) {
             layout.toggle(.profile)
         }
-        storeDestination = nil
+        showsStore = false
     }
 
     private func select(_ items: Set<SidebarItem>) {
         let added = items.subtracting(sidebarSelection.wrappedValue)
         var addedModes: [ScanMode] = []
         for item in added {
-            switch item {
-            case .store(let destination):
-                storeDestination = destination
-                return
-            case .pane(let mode, _):
-                addedModes.append(mode)
-            }
+            if case .pane(let mode, _) = item { addedModes.append(mode) }
         }
-        // Eine reine Abwahl in der Datenbank lässt deren Ansicht stehen.
-        if addedModes.isEmpty && storeDestination != nil { return }
+        // Ein neuer Datenbankeintrag oder eine Abwahl in der Datenbank bleibt in deren Ansicht.
+        if added.contains(where: { if case .store = $0 { true } else { false } }) || (addedModes.isEmpty && showsStore) {
+            showsStore = true
+            storeLayout.show(Set(items.compactMap { item in
+                if case .store(let pane) = item { pane } else { nil }
+            }))
+            return
+        }
         let wanted = addedModes.first { $0 != shownMode } ?? shownMode
         if wanted != shownMode {
             mode.select(wanted, scan: viewModel, storage: storeViewModel)
             guard shownMode == wanted else { return }
         }
-        storeDestination = nil
+        showsStore = false
         layout.show(Set(items.compactMap { item in
             if case .pane(wanted, let pane) = item { pane } else { nil }
         }))
@@ -330,14 +335,42 @@ private struct AppNavigationView: View {
         }
     }
 
+    @ViewBuilder
+    private func storePane(_ pane: StorePane) -> some View {
+        switch pane {
+        case .series:
+            SeriesListView(viewModel: storeViewModel, scan: viewModel) { series in
+                mode.select(.check, scan: viewModel, storage: storeViewModel, series: series)
+                if mode == .check && storeViewModel.check?.series.id == series.id { showsStore = false }
+            } continueScan: { series in
+                // Der Profilname kommt wie bei `--continue` aus dem jüngsten Suchlauf der Reihe.
+                let name = try? storeViewModel.store?.latestSearchProfileName(series: series)
+                continueInScan { viewModel.continueSeries(series, profileName: name ?? nil) }
+            }
+        case .runs:
+            RunsListView(viewModel: storeViewModel,
+                         canContinue: !viewModel.isScanning && storeViewModel.check?.viewModel.isRunning != true) { run in
+                continueInScan { viewModel.continueRun(run) }
+            } repeatRun: { run in
+                continueInScan { viewModel.repeatRun(run) }
+            } continueCheck: { run in
+                continueCheck(run)
+            }
+        case .bricks:
+            BricksListView(viewModel: storeViewModel)
+        case .stats:
+            StatsView(viewModel: storeViewModel)
+        }
+    }
+
     var body: some View {
         NavigationSplitView(columnVisibility: .constant(.all)) {
             List(selection: sidebarSelection) {
                 Section("Scan") { paneRows(.scan) }
                 Section("Prüfung") { paneRows(.check) }
                 Section("Datenbank") {
-                    ForEach(StoreDestination.allCases, id: \.self) { destination in
-                        destination.label.tag(SidebarItem.store(destination))
+                    ForEach(StorePane.allCases, id: \.self) { pane in
+                        Label(pane.title, systemImage: pane.systemImage).tag(SidebarItem.store(pane))
                             .selectionDisabled(storeViewModel.store == nil)
                             .disabled(storeViewModel.store == nil)
                     }
@@ -347,7 +380,7 @@ private struct AppNavigationView: View {
                 if viewModel.isScanning || storeViewModel.check?.viewModel.isRunning == true {
                     Button {
                         mode = viewModel.isScanning ? .scan : .check
-                        storeDestination = nil
+                        showsStore = false
                     } label: {
                         HStack(spacing: 6) {
                             ProgressView().controlSize(.small)
@@ -366,51 +399,31 @@ private struct AppNavigationView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 StoreControls(viewModel: storeViewModel)
             }
-            .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 300)
             .toolbar(removing: .sidebarToggle)
+            // Muss nach `.toolbar(removing:)` stehen, sonst gilt das Systemminimum von 140.
+            .navigationSplitViewColumnWidth(min: 160, ideal: 200, max: 300)
         } detail: {
-            switch storeDestination {
-            case nil:
+            if showsStore {
+                StoreView(title: "Datenbank", viewModel: storeViewModel) {
+                    PaneStack(panes: StorePane.allCases, layout: $storeLayout, title: { $0.title },
+                              accessory: { _ in EmptyView() }, content: storePane)
+                }
+            } else {
                 ScanView(viewModel: viewModel, storeViewModel: storeViewModel, mode: mode, layout: $layout)
-            case .series:
-                SeriesListView(viewModel: storeViewModel, scan: viewModel) { series in
-                    mode.select(.check, scan: viewModel, storage: storeViewModel, series: series)
-                    if mode == .check && storeViewModel.check?.series.id == series.id { storeDestination = nil }
-                } continueScan: { series in
-                    // Der Profilname kommt wie bei `--continue` aus dem jüngsten Suchlauf der Reihe.
-                    let name = try? storeViewModel.store?.latestSearchProfileName(series: series)
-                    continueInScan { viewModel.continueSeries(series, profileName: name ?? nil) }
-                } continueGaps: { series, gaps in
-                    let name = try? storeViewModel.store?.latestSearchProfileName(series: series)
-                    continueInScan { viewModel.continueGaps(series, gaps: gaps, profileName: name ?? nil) }
-                }
-            case .runs:
-                RunsListView(viewModel: storeViewModel,
-                             canContinue: !viewModel.isScanning && storeViewModel.check?.viewModel.isRunning != true) { run in
-                    continueInScan { viewModel.continueRun(run) }
-                } repeatRun: { run in
-                    continueInScan { viewModel.repeatRun(run) }
-                } continueCheck: { run in
-                    continueCheck(run)
-                }
-            case .bricks:
-                BricksListView(viewModel: storeViewModel)
-            case .stats:
-                StatsView(viewModel: storeViewModel)
             }
         }
         .onChange(of: storeViewModel.store.map(ObjectIdentifier.init)) {
             viewModel.storesResults = false
             mode = .scan
             // Ohne Datenbank gibt es keine Datenbankansicht; zurück zur Laufansicht.
-            if storeViewModel.store == nil { storeDestination = nil }
+            if storeViewModel.store == nil { showsStore = false }
         }
         .onChange(of: storeViewModel.check == nil) {
             if storeViewModel.check == nil { mode = .scan }
         }
         .focusedSceneValue(\.windowCommands, WindowCommands(
             run: target,
-            showScan: { storeDestination = nil }
+            showScan: { showsStore = false }
         ))
         .frame(minWidth: 960, idealWidth: 1320, minHeight: 620, idealHeight: 960)
     }

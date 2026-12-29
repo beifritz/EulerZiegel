@@ -12,39 +12,61 @@ struct RunsListView: View {
     /// Ob gerade ein Lauf übernommen werden darf (kein Scan und keine Prüfung aktiv).
     var canContinue = false
     /// Übernimmt einen Suchlauf mit seinen Einstellungen in den Scan.
-    var continueRun: (SearchRun) -> Void = { _ in }
+    var continueRun: (RunRecord) -> Void = { _ in }
     /// Übernimmt einen Suchlauf unverändert in den Scan.
-    var repeatRun: (SearchRun) -> Void = { _ in }
+    var repeatRun: (RunRecord) -> Void = { _ in }
     /// Übernimmt einen Prüflauf mit seinen Einstellungen in die Prüfung.
-    var continueCheck: (SearchRun) -> Void = { _ in }
+    var continueCheck: (RunRecord) -> Void = { _ in }
     @State private var exportItem: ProfileExport?
     @State private var exportName = "profil.json"
     @State private var selection: UUID?
     /// Bereichszeiten des ausgewählten Laufs; nil, solange nicht geladen oder nicht erfasst.
     @State private var rangeTimes: (count: Int, total: Double, longest: Double)?
+    /// Kanten der geplanten Auswahl des ausgewählten Suchlaufs, die seine Reihe noch nicht abdeckt;
+    /// nil, solange nicht geladen.
+    @State private var openEdges: Int?
+    /// Lauf, zu dem `rangeTimes` und `openEdges` gehören.
+    @State private var loadedRun: UUID?
+
+    private struct DetailKey: Equatable {
+        let run: UUID
+        let revision: Int
+    }
 
     var body: some View {
-        StoreView(title: "Läufe", viewModel: viewModel) {
+        VStack(spacing: 16) {
             if viewModel.runs.isEmpty {
                 ContentUnavailableView("Keine Läufe vorhanden", systemImage: "clock")
             } else {
                 runsTable
+                    .frame(minHeight: StorePane.tableMinimum)
                 if let selection, let run = viewModel.runs.first(where: { $0.id == selection }) {
-                    details(for: run)
-                        .task(id: run.id) {
-                            rangeTimes = nil
+                    TableDetails { details(for: run) }
+                        // Neu lesen bei anderem Lauf oder geändertem Bestand; nur ein Laufwechsel leert die Werte.
+                        .task(id: DetailKey(run: run.id, revision: viewModel.revision)) {
+                            if loadedRun != run.id {
+                                rangeTimes = nil
+                                openEdges = nil
+                                loadedRun = run.id
+                            }
                             rangeTimes = try? await viewModel.rangeTimes(run: run.id)
+                            openEdges = run.checkedSeries == nil ? try? await viewModel.openEdges(run: run) : nil
                         }
                     if run.checkedSeries == nil {
                         HStack {
+                            if let openEdges {
+                                Text(openEdges == 0 ? "Auswahl inzwischen vollständig" : "noch \(openEdges) Kanten offen")
+                                    .foregroundStyle(.secondary)
+                                    .help("Geplante Auswahl des Laufs gegen die heute abgedeckten Bereiche seiner Reihe")
+                            }
                             Spacer()
                             Button("Als Profil sichern…") { export(run) }
                                 .help("Einstellungen des Laufs als JSON-Profil sichern, etwa für die CLI")
                             Button("Wiederholen…") { repeatRun(run) }
                                 .help("Alle Einstellungen des Laufs samt Add-ons in den Scan übernehmen; ohne Datenbank, damit die ganze Auswahl neu gerechnet wird")
                                 .disabled(!canContinue)
-                            // Nur Suchläufe, die nicht abgeschlossen sind und von keinem Prozess mehr gerechnet werden.
-                            if ![.finished, .running].contains(run.status) {
+                            // Nur mit offenem Rest und wenn kein Prozess den Lauf noch rechnet.
+                            if run.status != .running, let openEdges, openEdges > 0 {
                                 Button("Fortsetzen…") { continueRun(run) }
                                     .help("Profil, Auswahl und Ausführung des Laufs in den Scan übernehmen; der Scan rechnet nur Fehlendes")
                                     .disabled(!canContinue)
@@ -69,7 +91,7 @@ struct RunsListView: View {
     }
 
     /// Bereitet das JSON-Profil eines Suchlaufs für den Speicherdialog vor.
-    private func export(_ run: SearchRun) {
+    private func export(_ run: RunRecord) {
         do {
             exportItem = ProfileExport(data: try RunProfileStore.encode(ScanViewModel.profile(repeating: run)))
             exportName = "\(run.profileName).json"
@@ -84,6 +106,19 @@ struct RunsListView: View {
                 Text(run.startedAt, format: .dateTime.day().month().year().hour().minute().second())
             }
             .width(min: 155, ideal: 175)
+            // Status und Art gleich nach dem Start, damit sie auch bei schmalem Fenster sichtbar bleiben.
+            TableColumn("Status") { run in
+                statusLabel(run.status)
+            }
+            .width(min: 55, ideal: 65)
+            TableColumn("Art") { run in
+                if run.checkedSeries == nil {
+                    Text("Suche")
+                } else {
+                    Text("Prüfung")
+                }
+            }
+            .width(min: 70, ideal: 80)
             TableColumn("Profilname", value: \.profileName)
                 .width(min: 100, ideal: 140)
             TableColumn("Reihe") { run in
@@ -104,22 +139,10 @@ struct RunsListView: View {
                 }
             }
             .width(min: 62, ideal: 75)
-            TableColumn("Status") { run in
-                statusLabel(run.status)
-            }
-            .width(min: 55, ideal: 65)
-            TableColumn("Art") { run in
-                if run.checkedSeries == nil {
-                    Text("Suche")
-                } else {
-                    Text("Prüfung")
-                }
-            }
-            .width(min: 70, ideal: 80)
         }
     }
 
-    private func statusLabel(_ status: SearchRunStatus) -> some View {
+    private func statusLabel(_ status: RunStatus) -> some View {
         let symbol: String
         let title: LocalizedStringKey
         switch status {
@@ -132,7 +155,7 @@ struct RunsListView: View {
         return Text(verbatim: symbol).help(Text(title)).accessibilityLabel(Text(title))
     }
 
-    private func details(for run: SearchRun) -> some View {
+    private func details(for run: RunRecord) -> some View {
         GroupBox("Laufdetails") {
             VStack(alignment: .leading, spacing: 6) {
                 LabeledContent("UUID", value: run.id.uuidString)
@@ -176,17 +199,12 @@ struct RunsListView: View {
     }
 }
 
-private extension SearchRun {
+private extension RunRecord {
     var optionsText: String {
         let values = contract.options.values
         return values.isEmpty ? "–" : values.sorted { $0.key < $1.key }
             .map { "\($0.key)=\($0.value)" }.joined(separator: ", ")
     }
-}
-
-#Preview("Läufe ohne Ablage") {
-    RunsListView(viewModel: StoreViewModel())
-        .frame(width: 800, height: 500)
 }
 
 #if DEBUG

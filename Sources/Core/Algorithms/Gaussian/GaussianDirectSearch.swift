@@ -1,3 +1,5 @@
+import Foundation
+
 extension Gaussian {
     /// Direkte Gauß-Suche ohne Seitenpaartabelle.
     ///
@@ -11,7 +13,7 @@ extension Gaussian {
         static let filterGroups: [EulerCore.FilterGroup] = [.gaussian, .skippedEdgesAndPairs]
         static let algorithm = EulerCore.Algorithm.gaussian
         static let mode = EulerCore.Mode.direct
-        static let summary = "Partner je Kante paarweise prüfen, ohne Seitenpaartabelle"
+        static let summary = String(localized: "Partner je Kante paarweise prüfen, ohne Seitenpaartabelle", bundle: #bundle)
         static var optionAxes: [EulerCore.OptionAxis] { Gaussian.Options.axes }
 
         /// Sucht in einem Bereich größter Kanten.

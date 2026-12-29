@@ -1,6 +1,6 @@
 # Profilformat
 
-Gemeinsames JSON-Laufprofil für CLI, GUI und Tests. Einstieg: [README](../README.md#nutzung).
+Gemeinsames JSON-Laufprofil für CLI, GUI und Tests. Einstieg: [README](../README.md#schnellstart-cli).
 
 Profile verwenden ein gemeinsames JSON-Format ohne Versionsfeld, gegliedert in
 Grundprofil (`search`: Suchweg, Optionen, kleinste Kante; bestimmt die Reihe), Lauf (`run`:
@@ -23,8 +23,7 @@ Bereiche und Ausführungsparameter) und Add-ons (`addOns`), zum Beispiel:
 Pflichtfelder: `name`, `search.algorithm`, `search.mode`, `run.ranges` (Bereiche der
 größten Kante, z. B. `[{ "start": 201, "end": 300 }, { "start": 801, "end": 1000 }]`).
 Das optionale `search.minEdge` (Standard 1) begrenzt die kleinste Kante und gehört zur Reihe.
-Frühere Profile mit `run.minEdge` werden weiter gelesen; gespeichert wird es unter `search`.
-Beide Angaben zugleich sind ein Fehler.
+Unter `run` ist `minEdge` ein unbekanntes Feld.
 Eine fehlende `note` ist leer; sie lässt sich in der GUI mehrzeilig bearbeiten.
 Fehlende `options` bzw. Achsen erhalten ihren Standard, fehlende `workers` und `rangeSize` 1 und 100.000.
 Das optionale `run.priority` wählt die Task-Priorität: `foreground` (Vordergrund, Standard),
@@ -42,18 +41,32 @@ werden mit einer Fehlermeldung abgelehnt, die die erlaubten Felder nennt.
 
 Welche Optionen und wegabhängigen Add-ons ein Suchweg hat, beschreibt der Core
 (`EulerCore.Path.all`); die Fähigkeiten folgen aus den Protokollen der
-Suchweg-Typen. `eulerziegel --capabilities` gibt sie aus:
+Suchweg-Typen. `eulerziegel --capabilities -v` gibt sie aus, `*` markiert den bevorzugten
+Weg je Verfahren; ohne `-v` fehlt die Zeile „Standardwerte“, mit `--tsv` entstehen Tabellen mit
+Kopfzeile aus Schlüsseln:
 
-| Suchweg | Optionen | primitiv | tripletCount | sidePairCapacity | filterStatistics |
-| --- | --- | --- | --- | --- | --- |
-| euclid/direct | generator=mn/mn-step/berggren | Filter | ja | – | – |
-| euclid/side-pairs (bevorzugt) | generator=mn/mn-step/berggren | schnell | ja | ja | ja |
-| brute-force/direct | lowerBound=off/on, parity=off/on, residues=off/on | Filter | – | – | ja |
-| brute-force/side-pairs (bevorzugt) | lowerBound=off/on, parity=off/on, residues=off/on | Filter | ja | ja | ja |
-| gaussian/direct (bevorzugt) | masks=half/all, factors=sieve/trial | schnell | ja | – | ja |
-| gaussian/side-pairs | masks=half/all, factors=sieve/trial | schnell | ja | ja | ja |
+```text
+Suchweg                   primitiv  Achsen
+euclid/direct             Filter    generator=mn/mn-step/berggren
+euclid/side-pairs *       schnell   generator=mn/mn-step/berggren
+brute-force/direct        Filter    lowerBound, parity, residues (off/on)
+brute-force/side-pairs *  schnell   lowerBound, parity, residues (off/on)
+gaussian/direct *         schnell   masks=half/all, factors=sieve/trial
+gaussian/side-pairs       schnell   masks=half/all, factors=sieve/trial
 
-Standardwerte: `factors=sieve, generator=mn, lowerBound=off, masks=half, parity=off, residues=off`.
+Suchweg                   Add-ons des Suchwegs
+euclid/direct             Tripelzahl
+euclid/side-pairs *       Tripelzahl, Seitenpaar-Reservierung, Filterstatistik
+brute-force/direct        Filterstatistik
+brute-force/side-pairs *  Tripelzahl, Seitenpaar-Reservierung, Filterstatistik
+gaussian/direct *         Tripelzahl, Filterstatistik
+gaussian/side-pairs       Tripelzahl, Seitenpaar-Reservierung, Filterstatistik
+
+Allgemein (alle Suchwege): Abbruch, Fortschritt, Signposts
+Standard: gaussian/direct; * bevorzugter Weg ohne --mode
+Standardwerte: factors=sieve, generator=mn, lowerBound=off, masks=half, parity=off, residues=off
+```
+
 Bis Core 0.18 war `lowerBound=on` Standard; Reihen und Repo-Profile mit `on` nennen den Wert ausdrücklich.
 
 `addOns.general` gilt für alle Suchwege. Eine nicht unterstützte Option ist ein
@@ -99,7 +112,8 @@ Die CLI-Optionen `--add-ons`, `--cancellation`, `--progress`, `--signposts`,
 überschreiben die Profilwerte; `--help` zeigt sie nach Suchweg, Lauf und Add-ons
 gruppiert und beginnt mit der Versionszeile. `--version` gibt nur diese aus:
 Anwendung und Core haben eigene Versionen und Buildnummern, gefolgt vom gemeinsamen
-Git-Stand, z. B. `eulerziegel 0.11.0 (16), Core 0.10.0 (15), 0fb6b54`.
+Git-Stand und der Build-Konfiguration, z. B.
+`eulerziegel 0.43.0 (61), Core 0.22.0 (28), v0.43.0-37-g9f71e45476ba, Release`.
 GUI und CLI verwenden dieselbe Anwendungsversion. In `runs.core_version` steht
 die Version des tatsächlich geladenen Frameworks einschließlich Core-Build.
 Der Core prüft Grenzen und erlaubte
@@ -107,14 +121,11 @@ Kombinationen; die Profilschicht prüft zusätzlich Format und Namen.
 
 Alle hinterlegten Profile sind auf dieses Format umgestellt. Es gibt keine
 Versionsprüfung oder automatische Übersetzung früherer Profilformate.
-Die CLI-Profile haben jeweils einen klaren Zweck: `CLI-Debug/Golden.json` prüft
-Euklid direkt bis 1.000, `CLI-Debug/Parallel.json` den parallelen SidePairs-Lauf.
-`CLI-Release/Benchmark.json` misst SidePairs bis 10.000.000 mit 100 Workern und
-Paketgröße 100.000. `CLI-Release/Compare.json` nutzt Brute Force direkt bis
-1.000 und ist bei gleichem Bereich und gleicher Parallelisierung im Ergebnis mit
-Golden vergleichbar. `CLI-Release/Profiling.json` ist das Startargument der Aktion „Profile“
+Jedes Profil unter `Profiles/` nennt seinen Zweck in `note`; der Name entspricht dem Dateinamen.
+`CLI-Debug` enthält Prüfläufe, `CLI-Release` Messläufe und `CoreTests` Testprofile.
+`CLI-Release/Profiling.json` ist das Startargument der Aktion „Profile“
 beider CLI-Schemes: Euklid SidePairs bis 100.000.000 mit 4 Workern, 20 Paketen und Signposts
-(Points of Interest `prepare` und `range`), etwa 17 s. Der CLI-Build kopiert das Profil neben die ausführbare Datei.
+(Points of Interest `prepare` und `range`), etwa 17 s. Die Skriptphase „Instruments-Profil“ des CLI-Targets kopiert das Profil neben die ausführbare Datei.
 Die CLI löst das Scheme-Argument `--profile @executable_path/Profiling.json` dort auf.
 Damit hängt die Aktion weder vom Arbeitsverzeichnis noch von der Makroexpansion im Scheme ab.
 Bleiben die Points of Interest auf einem

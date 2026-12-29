@@ -1,7 +1,7 @@
 # Fortschritt, Abstimmung und Laufzeitanalyse
 
 Wie GUI und CLI Fortschritt melden, Workerzahl und Paketgröße abstimmen und
-Laufzeiten auswerten. Die Bedienung steht in der [README](../README.md#gui),
+Laufzeiten auswerten. Die Bedienung steht in der [Anleitung](Anleitung.md),
 die Begriffe im [Glossar](Glossar.md).
 
 ## Fortschritt im Core
@@ -56,14 +56,6 @@ Gesamtdurchsatz. Laufende Pakete zählen dabei ganz, Lücken gar nicht.
 Bei teurer werdenden Kanten und wenigen Restpaketen kann die Schätzung
 deutlich abweichen. Nach Stop entfällt sie.
 
-Kanten/s steht als Drehzahlmesser in der Ziegelzeile, unabhängig von der Workerzahl.
-Die Automatik beginnt ohne Balken, damit kurze Scans nicht aufblitzen. Sie erkennt
-langsame Pakete, sobald ein aktives Paket 1 s überschreitet oder nach der ersten vollen
-Welle (so viele Pakete wie Worker) die mittlere Paketzeit bei 1 s oder darüber liegt; dann
-erscheinen die Balken und bleiben bis zum Ende des Laufs. Liegt nach der ersten Welle die
-mittlere Paketzeit darunter und läuft kein Paket länger, zeigt ein Hase die schnellen
-Pakete. Ein kurzes Randpaket am Anfang (z. B. eine einzelne Kante) macht die Pakete so
-nicht schnell. Der Schalter am Ende der
-Zeile „Pakete“ erscheint während der Suche und wechselt reihum zwischen „auto“, „an“ und
-„aus“. Eine feste Wahl ist farbig und bleibt über Läufe erhalten, z. B. gegen das Hin und
-Her der Automatik bei Paketen um 1 s.
+Kanten/s steht unter „Details“, unabhängig von der Workerzahl. Der Schalter
+„Balken je Worker“ darunter zeigt während der Suche mit mehreren Paketen jedes aktive
+Paket als Balken; er ist anfangs aus und bleibt über Läufe erhalten.

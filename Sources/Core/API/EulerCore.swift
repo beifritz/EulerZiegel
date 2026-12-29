@@ -66,7 +66,7 @@ extension EulerCore {
     public enum Error: LocalizedError, Equatable, Sendable {
         /// Die globalen Kantengrenzen sind ungültig (`start < 1`, `end < start` oder `end > maximumEdge`).
         case invalidEdgeRange(start: Edge, end: Edge)
-        /// Workerzahl oder Bereichsgröße ist nicht positiv.
+        /// Workerzahl oder Paketgröße ist nicht positiv.
         case invalidParallelConfiguration
         /// Die Bereichsauswahl ist leer.
         case emptySelection
@@ -83,29 +83,31 @@ extension EulerCore {
         /// Der Wert ist für die Achse nicht zulässig.
         case invalidOptionValue(key: String, value: String, allowed: [String])
 
-        /// Verständliche Erklärung einer ungültigen Suchkonfiguration.
+        /// Verständliche Erklärung einer ungültigen Suchkonfiguration. Kanten erscheinen ohne
+        /// Tausenderpunkte, wie sie in Profil und CLI eingegeben werden.
         public var errorDescription: String? {
             switch self {
             case .invalidEdgeRange(let start, let end):
-                "Kanten \(start)...\(end): Kanten müssen zwischen 1 und \(EulerCore.maximumEdge) liegen; Ende muss mindestens Start sein."
-            case .invalidParallelConfiguration: "Workerzahl und Bereichsgröße müssen größer als null sein."
-            case .emptySelection: "Mindestens einen Bereich angeben."
+                String(localized: "Kanten \(String(start))...\(String(end)): Kanten müssen zwischen 1 und \(String(EulerCore.maximumEdge)) liegen; Ende muss mindestens Start sein.", bundle: #bundle)
+            case .invalidParallelConfiguration: String(localized: "Workerzahl und Paketgröße müssen größer als null sein.", bundle: #bundle)
+            case .emptySelection: String(localized: "Mindestens einen Bereich angeben.", bundle: #bundle)
             case .selectionOutsideEdges(let range, let edges):
-                "Bereich \(range.lowerBound)...\(range.upperBound) liegt außerhalb der Kantengrenzen \(edges.lowerBound)...\(edges.upperBound) (kleinste Kante bis Obergrenze)."
+                String(localized: "Bereich \(String(range.lowerBound))...\(String(range.upperBound)) liegt außerhalb der Kantengrenzen \(String(edges.lowerBound))...\(String(edges.upperBound)) (kleinste Kante bis Obergrenze).", bundle: #bundle)
             case .overlappingSelection(let first, let second):
-                "Bereiche \(first.lowerBound)...\(first.upperBound) und \(second.lowerBound)...\(second.upperBound) müssen aufsteigend sein und dürfen sich nicht überlappen."
-            case .invalidSidePairCapacity: "Die Seitenpaar-Reservierung darf nicht negativ sein."
-            case .unsupportedPath(let path): "Suchweg \(path) existiert nicht."
+                String(localized: "Bereiche \(String(first.lowerBound))...\(String(first.upperBound)) und \(String(second.lowerBound))...\(String(second.upperBound)) müssen aufsteigend sein und dürfen sich nicht überlappen.", bundle: #bundle)
+            case .invalidSidePairCapacity: String(localized: "Die Seitenpaar-Reservierung darf nicht negativ sein.", bundle: #bundle)
+            case .unsupportedPath(let path): String(localized: "Suchweg \(path) existiert nicht.", bundle: #bundle)
             case .unknownOption(let key, let path):
-                "Option \(key) gibt es bei \(path) nicht; zulässig: \(Self.optionKeys(of: path))."
-            case .invalidOptionValue(let key, let value, let allowed): "Option \(key)=\(value) ist ungültig; zulässig: \(allowed.joined(separator: ", "))."
+                String(localized: "Option \(key) gibt es bei \(path) nicht; zulässig: \(Self.optionKeys(of: path)).", bundle: #bundle)
+            case .invalidOptionValue(let key, let value, let allowed):
+                String(localized: "Option \(key)=\(value) ist ungültig; zulässig: \(allowed.joined(separator: ", ")).", bundle: #bundle)
             }
         }
 
         /// Achsenschlüssel eines Suchwegs für Fehlermeldungen.
         private static func optionKeys(of path: String) -> String {
             let keys = EulerCore.Path.all.first { $0.id == path }?.options.map(\.key) ?? []
-            return keys.isEmpty ? "keine" : keys.joined(separator: ", ")
+            return keys.isEmpty ? String(localized: "keine", bundle: #bundle) : keys.joined(separator: ", ")
         }
     }
 }
@@ -117,8 +119,27 @@ extension EulerCore {
 /// Swift (`Error`); innerhalb von `EulerCore` meint `Error` daher `EulerCore.Error`.
 /// Implementierungsdetails bleiben intern (`Algorithms`, `Search`, `AddOns`, `Math`).
 public enum EulerCore {
-    /// Größte Suchkante; begrenzt Quadratsummen und Int-Zwischenwerte.
-    public static let maximumEdge: Edge = CoreGlobal.maximumEdge
+    /// Größte Suchkante, deren doppelte Quadratzahl in `SquareSum` passt; begrenzt
+    /// Quadratsummen und Int-Zwischenwerte.
+    ///
+    /// Zahlenvertrag für geprüfte Suchaufträge und öffentliche Ziegel. Der Core setzt eine
+    /// Plattform mit mindestens 64 Bit breitem `Int` voraus. `EulerCore.Configuration` und
+    /// `Brick(a:b:c:)` prüfen positive Kanten bis `maximumEdge`. Bereichsenden und
+    /// Array-Indizes sind Teil dieser Grenzen; Workerzahl und Paketgröße sind unabhängig
+    /// davon positive `Int`-Werte.
+    ///
+    /// Für zwei geprüfte Kanten passen ihre Quadratsumme in `SquareSum` und ihre
+    /// ganzzahlige Flächendiagonale in `Int`. Ein Euklid-Parameter `m` ist höchstens
+    /// die vierte Wurzel von `2 * maximumEdge²`. Damit sind auch `m²`, `n²` und
+    /// `2 * m * n` in `Int` darstellbar. Primitive Katheten können die Suchgrenze
+    /// überschreiten; erst nach Begrenzung auf die Suchkanten dürfen ihre Quadrate
+    /// als gültige Flächensumme vorausgesetzt werden. Skalierungsfaktoren werden
+    /// vor der Multiplikation durch die jeweilige Bereichsobergrenze begrenzt.
+    ///
+    /// Diese Grenzen garantieren weder verfügbaren Speicher noch die praktische
+    /// Ausführbarkeit großer Suchräume oder die Darstellbarkeit beliebiger Mengen
+    /// von Ergebnissen in einem `Int`-Zähler.
+    public static let maximumEdge: Edge = Edge(integerSquareRoot(SquareSum.max / 2))
 
     /// Liefert abgeschlossene Bereiche in Abschlussreihenfolge.
     /// - Parameters:
@@ -224,7 +245,7 @@ extension EulerCore {
         }
 
         private struct ReusedControl: LocalizedError {
-            var errorDescription: String? { "Jeder Lauf benötigt eine eigene Pausensteuerung." }
+            var errorDescription: String? { String(localized: "Jeder Lauf benötigt eine eigene Pausensteuerung.", bundle: #bundle) }
         }
 
         func end() { release(ending: true) }

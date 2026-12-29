@@ -30,24 +30,18 @@ enum CapabilityText {
         return path.options.isEmpty ? "–" : path.options.map { "\($0.key)=\(resolved[$0.key] ?? $0.defaultValue)" }.joined(separator: ", ")
     }
 
-    /// Tabelle aller Suchwege mit Optionen, Art der Primitivsuche und wegabhängigen Add-ons.
-    ///
-    /// Spalte `primitiv`: `schnell` mit eigenem Schnellpfad, `Filter` mit gefilterter voller Suche.
-    /// - Returns: Mehrzeiliger Text im Markdown-Tabellenformat.
-    static func table() -> String {
-        let pathAddOns = EulerCore.AddOn.allCases.filter { !$0.isGeneral }
-        var lines = ["| Suchweg | Optionen | primitiv | " + pathAddOns.map(\.rawValue).joined(separator: " | ") + " |",
-                     "| --- | --- | --- | " + pathAddOns.map { _ in "---" }.joined(separator: " | ") + " |"]
-        for path in EulerCore.Path.all {
-            let cells = pathAddOns.map { path.addOns.contains($0) ? "ja" : "–" }
-            lines.append("| \(path.id)\(path.isPreferred ? " (bevorzugt)" : "") | \(axes(path)) | \(path.searchesPrimitiveBricks ? "schnell" : "Filter") | " + cells.joined(separator: " | ") + " |")
+    /// Vom Standard abweichende Optionen eines Profils, z. B. `parity=on, residues=on`.
+    /// - Parameter profile: Laufprofil.
+    /// - Returns: Abweichende Optionen; leer, wenn alle Achsen auf ihrem Standard stehen.
+    static func changedOptions(_ profile: RunProfile) -> String {
+        guard let path = profile.search.path, let resolved = try? path.resolve(profile.search.options) else {
+            return selectedOptions(profile)
         }
-        let general = EulerCore.AddOn.allCases.filter(\.isGeneral).map(\.rawValue).joined(separator: ", ")
-        lines.append("Allgemein (alle Suchwege): \(general)")
-        lines.append("Standard: \(EulerCore.Configuration.defaultAlgorithm.rawValue)/\(EulerCore.Configuration.defaultMode.rawValue); ohne Ausführungsart gilt der bevorzugte Weg des Verfahrens")
-        lines.append("Standardwerte: " + EulerCore.Path.all.flatMap(\.options).reduce(into: [String: String]()) { $0[$1.key] = $1.defaultValue }
-            .sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ", "))
-        return lines.joined(separator: "\n")
+        return path.options.compactMap { axis in
+            let value = resolved[axis.key] ?? axis.defaultValue
+            return value == axis.defaultValue ? nil : "\(axis.key)=\(value)"
+        }
+        .joined(separator: ", ")
     }
 
     /// Suchwege, die ein Add-on unterstützen, z. B. für Hinweistexte.

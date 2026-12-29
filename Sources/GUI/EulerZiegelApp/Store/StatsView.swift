@@ -1,17 +1,15 @@
 import Charts
 import SwiftUI
 
-/// Kennzahlen der geöffneten Ablage über alle Ergebnisreihen hinweg.
+/// Kennzahlen der geöffneten Ablage: oben die Zählreihe, darunter Bestand, unten Pfad und Schemaversion.
 struct StatsView: View {
     let viewModel: StoreViewModel
 
     var body: some View {
-        StoreView(title: "Statistik", viewModel: viewModel) {
+        VStack(spacing: 16) {
             Form {
-                Section("Datenbank") {
-                    LabeledContent("Pfad", value: viewModel.storeURL?.path ?? "–")
-                        .textSelection(.enabled)
-                    LabeledContent("Schemaversion", value: SQLiteStore.schemaVersion, format: .number)
+                if !viewModel.series.isEmpty {
+                    CountSeriesSection(viewModel: viewModel)
                 }
                 Section("Bestand") {
                     LabeledContent("Reihen", value: viewModel.series.count, format: .number)
@@ -20,9 +18,10 @@ struct StatsView: View {
                     LabeledContent("Davon Prüfläufe", value: viewModel.checkRunCount, format: .number)
                     LabeledContent("Übereinstimmende Kanten", value: viewModel.checkedEdgeCount, format: .number)
                 }
-                if !viewModel.series.isEmpty {
-                    CountSeriesSection(viewModel: viewModel)
-                    PackageRateSection(viewModel: viewModel)
+                Section("Datenbank") {
+                    LabeledContent("Pfad", value: viewModel.storeURL?.path ?? "–")
+                        .textSelection(.enabled)
+                    LabeledContent("Schemaversion", value: SQLiteStore.schemaVersion, format: .number)
                 }
             }
             .formStyle(.grouped)
@@ -95,76 +94,6 @@ private struct CountSeriesSection: View {
             }
         }
         .onChange(of: series.id) { counts = nil }
-    }
-}
-
-/// Ziegel/s bzw. Kanten/s je Suchweg über der größten Kante aus `package_times`
-/// (Experiment Paketzeiten).
-private struct PackageRateSection: View {
-    let viewModel: StoreViewModel
-    @State private var rates: [SQLiteStore.PackageRate] = []
-    @AppStorage("statsPackageRateEdges") private var showsEdges = false
-
-    var body: some View {
-        // Der Abschnitt bleibt auch ohne Paketzeiten stehen, damit `task` läuft.
-        Section {
-            if rates.isEmpty {
-                Text("Keine Paketzeiten: Erst Suchläufe ab Schemaversion 10 legen sie ab.")
-                    .foregroundStyle(.secondary)
-            } else {
-                Picker("Rate", selection: $showsEdges) {
-                    Text("Ziegel/s").tag(false)
-                    Text("Kanten/s").tag(true)
-                }
-                .pickerStyle(.segmented)
-                PackageRateChart(rates: rates, showsEdges: showsEdges)
-                    .frame(height: 240)
-            }
-        } header: {
-            Text("Ziegel/s je Suchweg")
-        } footer: {
-            Text("Je Worker: Rechenzeit der Pakete ohne Wartezeiten, je halbe Zehnerpotenz der größten Kante a; die erste Klasse reicht bis 10.000. Die Paketgröße beeinflusst die Rate.")
-                .foregroundStyle(.secondary)
-        }
-        .task(id: viewModel.revision) {
-            do {
-                let result = try await viewModel.packageRates()
-                guard !Task.isCancelled else { return }
-                rates = result
-            } catch {
-                if !Task.isCancelled { viewModel.errorMessage = error.localizedDescription }
-            }
-        }
-    }
-}
-
-/// Raten je Suchweg doppelt logarithmisch; Klassen ohne Fund entfallen bei Ziegel/s.
-private struct PackageRateChart: View {
-    let rates: [SQLiteStore.PackageRate]
-    let showsEdges: Bool
-
-    var body: some View {
-        let shown = rates.map { (path: $0.path, edge: Double($0.upperEdge), value: showsEdges ? $0.edgesPerSecond : $0.bricksPerSecond) }
-            .filter { $0.value > 0 }
-        let label = showsEdges ? String(localized: "Kanten/s") : String(localized: "Ziegel/s")
-        let xDomain = CountCurve.decades(shown.map(\.edge))
-        let yDomain = CountCurve.decades(shown.map(\.value))
-        Chart(Array(shown.enumerated()), id: \.offset) { _, point in
-            LineMark(x: .value("Größte Kante a", point.edge), y: .value(label, point.value),
-                     series: .value("Suchweg", point.path))
-                .foregroundStyle(by: .value("Suchweg", point.path))
-            PointMark(x: .value("Größte Kante a", point.edge), y: .value(label, point.value))
-                .foregroundStyle(by: .value("Suchweg", point.path))
-                .symbolSize(20)
-        }
-        .chartLegend(position: .bottom, alignment: .leading)
-        .chartXScale(domain: xDomain, type: .log)
-        .chartYScale(domain: yDomain, type: .log)
-        .chartXAxis { CountCurve.axis(CountCurve.powers(xDomain)) }
-        .chartYAxis { CountCurve.axis(CountCurve.powers(yDomain)) }
-        .chartXAxisLabel("Größte Kante a")
-        .chartYAxisLabel(label)
-        .accessibilityLabel("Ziegel/s je Suchweg")
     }
 }
 
@@ -244,11 +173,6 @@ private struct CountCurve: View {
 }
 
 #if DEBUG
-#Preview("Statistik ohne Ablage") {
-    StatsView(viewModel: StoreViewModel())
-        .frame(width: 800, height: 500)
-}
-
 #Preview("Statistik mit Beispieldaten") {
     @Previewable @State var model = StoreViewModel()
     StatsView(viewModel: model)

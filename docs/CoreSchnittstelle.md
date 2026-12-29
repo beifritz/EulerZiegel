@@ -1,6 +1,6 @@
 # Core-Schnittstelle
 
-Suchwege, Vertrag und asynchrone Schnittstelle des Frameworks `EulerZiegelCore`. Einstieg: [Quellstruktur](../README.md#quellstruktur).
+Suchwege, Vertrag und asynchrone Schnittstelle des Frameworks `EulerZiegelCore`. Einstieg: Quellstruktur in [AGENTS.md](../AGENTS.md#projekt--eulerziegel).
 
 ## Suchwege und Typen
 
@@ -33,9 +33,14 @@ und Speicherung liegen außerhalb.
 | Laufzeit | `EulerCore.Progress.Snapshot`: Anteile, Bereichszahlen, Dauern |
 | Beschreibung | `EulerCore.Path.all`: Kennung, Optionsachsen, Add-ons, Fähigkeiten, Kurzbeschreibung, Phasennamen, Filterzählergruppen und Referenzoptionen (`isReference(options:)`) |
 | Prüfung | `EulerCore.Error`, `EulerCore.maximumEdge`, `version`, `gitRevision` |
-| Reihen | `EulerCore.Contract` mit `series`, `EulerCore.Coverage`, `remaining(after:)`, `EulerCore.Check` |
+| Reihen | `EulerCore.Contract`; Reihenname, Abdeckung und Vergleich liegen in Storage |
 
-Außerhalb berechnet: Vielfache (`Brick.multiples(upTo:)` als Hilfe), Volumen,
+Sichtbare Texte des Core (Fehlermeldungen, Namen von Verfahren und Ausführungsart,
+Zusammenfassungen, Phasen, Optionsachsen, Filterzähler) stehen im String Catalog des
+Frameworks (`Sources/Core/Localizable.xcstrings`) und werden über `bundle: #bundle`
+geladen; Kanten erscheinen in Meldungen ohne Tausenderpunkte.
+
+Außerhalb berechnet: Vielfache, Volumen,
 Diagonal-Näherungen, Anteile und formatierte Ausgabe der Filterstatistik, Formatierung, Profile,
 Laufdaten und Ablage.
 
@@ -49,9 +54,8 @@ Die Aliase prüfen keine Werte; Indizes und Zähler bleiben `Int`. Der aktuelle
 Suchbereich und die Konvertierung von `maximumEdge` setzen ein mindestens 64 Bit
 breites `Int` voraus. Bei einem Wechsel des Grundtyps müssen insbesondere
 Paketgrößen, Indizes, Umrechnungen und Überlaufgrenzen erneut geprüft werden.
-`CoreGlobal.swift` bündelt die interne Kantengrenze und den gemeinsamen Vertrag;
-`EulerCore.maximumEdge` stellt dieselbe Grenze öffentlich bereit. Die Konfiguration
-validiert Eingaben einmal. Interne Aufrufer gewährleisten ihre Voraussetzungen;
+`EulerCore.maximumEdge` trägt die Kantengrenze und beschreibt den gemeinsamen
+Zahlenvertrag. Die Konfiguration validiert Eingaben einmal. Interne Aufrufer gewährleisten ihre Voraussetzungen;
 `assert` prüft ausgewählte Voraussetzungen nur in Debug-Builds.
 
 ## Asynchrone Schnittstelle

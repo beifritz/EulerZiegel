@@ -131,8 +131,7 @@ struct RunProfile: Codable, Equatable, Sendable {
             self.timeLimit = timeLimit
         }
 
-        /// `minEdge` steht nur noch in früheren Profilen hier; `RunProfile` übernimmt es nach `search`.
-        enum CodingKeys: String, CodingKey, CaseIterable { case ranges, minEdge, workers, rangeSize, priority, timeLimit }
+        enum CodingKeys: String, CodingKey, CaseIterable { case ranges, workers, rangeSize, priority, timeLimit }
 
         /// Liest den Block; `ranges` ist Pflicht.
         /// - Parameter decoder: Decoder des Blocks `run`.
@@ -268,19 +267,6 @@ struct RunProfile: Codable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey, CaseIterable { case name, note, search, run, addOns }
 
-    /// Erstellt ein Profil aus Einzelwerten; fehlende Werte erhalten die Standards.
-    init(name: String = "Standard", note: String = "", ranges: [EdgeRange] = [EdgeRange(start: 1, end: 1_000)],
-         algorithm: EulerCore.Algorithm = EulerCore.Configuration.defaultAlgorithm,
-         mode: EulerCore.Mode = EulerCore.Configuration.defaultMode,
-         workers: Int = EulerCore.Configuration.defaultWorkers, rangeSize: Int = EulerCore.Configuration.defaultRangeSize,
-         options: EulerCore.Options = [:], addOns: AddOns = AddOns()) {
-        self.name = name
-        self.note = note
-        self.search = Search(algorithm: algorithm, mode: mode, options: options)
-        self.run = Run(ranges: ranges, workers: workers, rangeSize: rangeSize)
-        self.addOns = addOns
-    }
-
     /// Übersetzt die Add-on-Einstellungen für den Core; einzige Stelle für CLI und GUI.
     /// - Parameters:
     ///   - progress: Fortschrittsobjekt, sofern Fortschritt erfasst wird.
@@ -355,52 +341,6 @@ struct RunProfile: Codable, Equatable, Sendable {
     }
 }
 
-extension RunProfile.Run {
-    /// Zählt Pakete je Auswahlintervall, da der Core an jeder Lücke neu beginnt.
-    func batchCount(size: Int) -> Int? {
-        guard size > 0, !ranges.isEmpty else { return nil }
-        var previous = 0
-        var count = 0
-        for range in ranges {
-            guard range.start > previous, range.start <= range.end,
-                  range.end <= EulerCore.maximumEdge else { return nil }
-            count += EulerCore.Configuration.packageCount(in: range.start...range.end, size: size)
-            previous = range.end
-        }
-        return count
-    }
-
-    /// Übernimmt nur die Ausführungswerte für die tatsächlich anstehenden Bereiche.
-    mutating func tune(for selection: [ClosedRange<Edge>], processors: Int, limit: Int? = nil) {
-        guard !selection.isEmpty else { return }
-        var pending = self
-        pending.ranges = selection.map { RunProfile.EdgeRange(start: $0.lowerBound, end: $0.upperBound) }
-        pending.suggestParallelism(processors: processors, limit: limit)
-        workers = pending.workers
-        rangeSize = pending.rangeSize
-    }
-
-    /// Schlägt Worker und Bereichsgröße vor (GUI-Automatik, CLI `--tune`).
-    ///
-    /// Größere Läufe werden auf etwa vier Pakete je aktivem
-    /// Prozessor verteilt. Ungültige Bereiche lassen die Werte unverändert.
-    /// - Parameters:
-    ///   - processors: Anzahl aktiver Prozessorkerne.
-    ///   - limit: Optionale Obergrenze der Paketgröße, z. B. für Brute Force (`PackageTuning.limit(for:)`).
-    mutating func suggestParallelism(processors: Int, limit: Int? = nil) {
-        guard let edges = batchCount(size: 1) else { return }
-        let cores = min(edges, max(1, processors))
-        let target = (edges - 1) / (4 * cores) + 1
-        if let limit {
-            rangeSize = min(target, max(1, limit))
-        } else {
-            rangeSize = min(edges, EulerCore.Configuration.defaultRangeSize, max(10_000, target))
-        }
-        rangeSize = PackageTuning.roundedSize(rangeSize)
-        workers = min(cores, batchCount(size: rangeSize) ?? 1)
-    }
-}
-
 extension RunProfile {
     /// Liest das Profilformat mit Blöcken `search`, `run` und `addOns`.
     /// - Parameter decoder: Decoder der Profildatei.
@@ -413,14 +353,6 @@ extension RunProfile {
         note = try values.decodeIfPresent(String.self, forKey: .note) ?? ""
         search = try values.decode(Search.self, forKey: .search)
         run = try values.decode(Run.self, forKey: .run)
-        // Frühere Profile führen `minEdge` unter `run`; es gehört zur Reihe und wandert nach `search`.
-        let legacy = try values.nestedContainer(keyedBy: Run.CodingKeys.self, forKey: .run)
-        if legacy.contains(.minEdge) {
-            guard !(try values.nestedContainer(keyedBy: Search.CodingKeys.self, forKey: .search).contains(.minEdge)) else {
-                throw ProfileError(message: String(localized: "minEdge nur im Block search angeben, nicht zusätzlich in run."))
-            }
-            search.minEdge = try legacy.decode(Edge.self, forKey: .minEdge)
-        }
         addOns = try values.decodeIfPresent(AddOns.self, forKey: .addOns) ?? AddOns()
     }
 }

@@ -27,26 +27,26 @@ struct StoredCheck {
     /// - Parameters:
     ///   - store: Geöffnete Ablage.
     ///   - reference: Kennung (`series.id`) oder Name der Reihe.
-    ///   - checker: Prüfverfahren mit Workerzahl und Bereichsgröße der Batches; seine Untergrenze
+    ///   - checker: Prüfverfahren mit Workerzahl und Paketgröße der Batches; seine Untergrenze
     ///     muss der Reihe entsprechen.
     ///   - recheck: Auch Bereiche prüfen, die dieses Verfahren bereits bestanden haben.
     ///   - within: Aufsteigende Bereiche größter Kanten, auf die die Prüfung beschränkt wird.
     ///     nil prüft alle Kandidaten.
-    /// - Throws: `EulerCore.StoreError` bei unbekannter Reihe oder abweichender Untergrenze.
+    /// - Throws: `StoreError` bei unbekannter Reihe oder abweichender Untergrenze.
     init(store: SQLiteStore, reference: String, checker: EulerCore.Configuration, recheck: Bool = false,
          within: [ClosedRange<Edge>]? = nil) throws {
         guard let series = try store.series(reference) else {
-            throw EulerCore.StoreError.inconsistent(String(localized: "unbekannte Reihe \(reference)"))
+            throw StoreError.inconsistent(String(localized: "unbekannte Reihe \(reference)"))
         }
         guard checker.edges.lowerBound == series.lowerEdge else {
-            throw EulerCore.StoreError.incompatibleContract(
+            throw StoreError.incompatibleContract(
                 stored: series.name, requested: String(localized: "Prüfung ab \(checker.edges.lowerBound) (Untergrenze der Reihe: \(series.lowerEdge))"))
         }
         self.store = store
         self.series = series
         isSelfCheck = checker.contract.series == series.name
         // Angrenzende Bereiche verschiedener Läufe zusammenfassen, damit Prüfpakete über ihre Grenzen reichen.
-        let candidates = Self.joined(recheck ? try store.ranges(series: series.name).map(\.edges)
+        let candidates = Coverage.joined(recheck ? try store.ranges(series: series.name).map(\.edges)
                                              : try store.uncheckedRanges(series: series.name, checker: checker.contract))
         self.candidates = candidates
         ranges = within.map { Self.intersection(candidates, $0) } ?? candidates
@@ -99,9 +99,9 @@ struct StoredCheck {
              onBatch: ((EulerCore.Batch) async -> Void)? = nil,
              saving: SavePolicy = .init(), saved: @escaping @Sendable ([ClosedRange<Edge>]) -> Void = { _ in },
              pauseSaved: @escaping @Sendable () -> Void = {},
-             deliver: (EulerCore.Check) async throws -> Void) async throws -> SearchRun? {
+             deliver: (CheckResult) async throws -> Void) async throws -> RunRecord? {
         guard let configuration else { return nil }
-        let run = SearchRun(profileName: profileName, contract: configuration.contract, checkedSeries: series.name,
+        let run = RunRecord(profileName: profileName, contract: configuration.contract, checkedSeries: series.name,
                                  execution: .init(configuration: configuration, addOns: addOns))
         try store.begin(run)
         let clock = ContinuousClock()
@@ -110,7 +110,7 @@ struct StoredCheck {
         // Teilergebnisse je Paket (Untergrenze); Batches kommen ungeordnet und können Teile eines Pakets sein.
         var pending: [Edge: (covered: Int, bricks: [Brick], elapsed: Duration)] = [:]
         let store = store
-        let buffer = WriteBuffer<(check: EulerCore.Check, elapsed: Duration)>(
+        let buffer = WriteBuffer<(check: CheckResult, elapsed: Duration)>(
             policy: saving,
             record: { item in
                 try store.record(item.check, run: run.id, elapsed: item.elapsed)
@@ -131,7 +131,7 @@ struct StoredCheck {
                     }
                     pending[range.lowerBound] = nil
                     let stored = try store.storedBricks(series: series.name, in: range)
-                    let check = EulerCore.Check(edges: range, stored: stored, found: part.bricks)
+                    let check = CheckResult(edges: range, stored: stored, found: part.bricks)
                     try buffer.add((check, part.elapsed))
                     try await deliver(check)
                 }
@@ -141,19 +141,6 @@ struct StoredCheck {
             return try store.complete(run, seconds: seconds(), failure: error)
         }
         return try store.complete(run, seconds: seconds(), failure: nil)
-    }
-
-    /// Sortiert Bereiche und vereinigt angrenzende.
-    static func joined(_ ranges: [ClosedRange<Edge>]) -> [ClosedRange<Edge>] {
-        var result: [ClosedRange<Edge>] = []
-        for range in ranges.sorted(by: { $0.lowerBound < $1.lowerBound }) {
-            if let last = result.last, last.upperBound + 1 == range.lowerBound {
-                result[result.count - 1] = last.lowerBound...range.upperBound
-            } else {
-                result.append(range)
-            }
-        }
-        return result
     }
 
     /// Schnitt zweier Listen aufsteigender, disjunkter Bereiche.
