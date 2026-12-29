@@ -1,8 +1,8 @@
 # GitHub vorbereiten [VI]
 
 Entwurf vom 25.12.2026 für M14; Teil A ist mit Version 0.37.1 umgesetzt. Die Empfehlungen sind Vorschläge [CA]. [VI] stimmt je Frage
-zu oder weicht ab. Vorbereitet wird zunächst alles ohne GitHub-Account (Teil A). Teil B ruht,
-bis [VI] sich für GitHub entscheidet.
+zu oder weicht ab. Vorbereitet wird zunächst alles ohne GitHub-Account (Teil A). Teil B hat
+[VI] am 29.12.2026 entschieden; die Schritte stehen unter „Veröffentlichen“.
 
 **Ziel**
 
@@ -47,16 +47,16 @@ wird, entscheidet [VI] später.
 | 9 | Releases | zu jedem Versionstag das vorhandene Archiv `EulerZiegel-x.y.z-n-Universal.zip` (App mit CLI) als Release-Anhang | lauffähig ohne Xcode auf Intel und Apple Silicon ab macOS 15; nur ad hoc signiert, nicht notarisiert: beim ersten Start „Trotzdem öffnen“ in den Systemeinstellungen oder `xattr -dr com.apple.quarantine` | vorerst ohne Archiv [VI]: Feldversuch vom 26.12.2026 auf einem fremden MacBook (macOS 15, Xcode 16.4) scheiterte, macOS bot nur „In den Papierkorb legen“; erst aktuelles Xcode und eigener Build liefen. README beschreibt das Selbstbauen. Das Archiv je Merge (AGENTS.md, Schritt 7) bleibt lokal unter `build/` für den eigenen Gebrauch; Release-Anhänge auf GitHub erst nach weiteren Feldversuchen oder mit Notarisierung |
 | 10 | Mitwirkung | Fragen und Hinweise willkommen, Beiträge ohne Zusage; keine eigene Beitragsanleitung | Lernprojekt mit einer Person in der Leitung | ja |
 
-## Teil B – erst mit Account (ruht)
+## Teil B – mit Account
 
 | # | Frage | Empfehlung [CA] | Begründung | Entscheidung [VI] |
 | --- | --- | --- | --- | --- |
-| 11 | Automatische Builds (CI) | GitHub Actions erst nach der Veröffentlichung, dann Build und Tests auf `main` | macOS-Rechenzeit ist im privaten Repository teuer, öffentlich frei | |
-| 12 | Sichtbarkeit | zuerst privat, nach Durchsicht öffentlich | in Ruhe ansehen, bevor andere es sehen | |
-| 13 | Remote | GitHub als zweites Remote `github`; `origin` bleibt | das Netzlaufwerk bleibt die Hauptablage | |
-| 14 | Account | persönlicher kostenloser Account; Name frei, auch ein Pseudonym | private Repositories sind kostenlos | |
-| 15 | Anmeldung | Zwei-Faktor-Anmeldung mit Authenticator-App; „Keep my email addresses private“ an | GitHub verlangt 2FA. Anmeldeadresse des Accounts getrennt von der Projektadresse (z. B. eigene Adresse für GitHub); `eulerziegel@` nur als zusätzliche, bestätigte Adresse hinterlegen, damit GitHub die Commits dem Account zuordnet | |
-| 16 | Zugang von diesem Mac | GitHub CLI `gh`, Anmeldung über den Browser | kein eigener SSH-Schlüssel nötig | |
+| 11 | Automatische Builds (CI) | GitHub Actions erst nach der Veröffentlichung, dann Build und Tests auf `main` | macOS-Rechenzeit ist im privaten Repository teuer, öffentlich frei | wie empfohlen: erst nach der Veröffentlichung |
+| 12 | Sichtbarkeit | zuerst privat, nach Durchsicht öffentlich | in Ruhe ansehen, bevor andere es sehen | wie empfohlen |
+| 13 | Remote | GitHub als zweites Remote `github`; `origin` bleibt | das Netzlaufwerk bleibt die Hauptablage | wie empfohlen |
+| 14 | Account | persönlicher kostenloser Account; Name frei, auch ein Pseudonym | private Repositories sind kostenlos | wie empfohlen |
+| 15 | Anmeldung | Zwei-Faktor-Anmeldung mit Authenticator-App; „Keep my email addresses private“ an | GitHub verlangt 2FA. Anmeldeadresse des Accounts getrennt von der Projektadresse (z. B. eigene Adresse für GitHub); `eulerziegel@` nur als zusätzliche, bestätigte Adresse hinterlegen, damit GitHub die Commits dem Account zuordnet | wie empfohlen: Authenticator-App, Adressen privat, Anmeldeadresse getrennt, `eulerziegel@` zusätzlich bestätigt |
+| 16 | Zugang von diesem Mac | GitHub CLI `gh`, Anmeldung über den Browser | kein eigener SSH-Schlüssel nötig | wie empfohlen; [VI] installiert `gh` selbst (Homebrew läuft über ein anderes Konto) |
 
 ## GitHub in fünf Begriffen
 
@@ -77,8 +77,8 @@ wird, entscheidet [VI] später.
    2. AGENTS.md und Doku auf private Angaben durchsehen (7).
    3. Bundle-IDs nach Entscheidung (4).
    4. Bereinigte Kopie der Historie in einem eigenen lokalen Ordner mit Prüfskript (2, 3, 8).
-3. Teil B, sobald [VI] sich für GitHub entscheidet; die Schritte mit dem Account macht [VI]
-   selbst, Befehle bereite ich vor.
+3. Teil B nach den Entscheidungen [VI]; die Schritte mit dem Account macht [VI] selbst
+   (Abschnitt „Veröffentlichen“).
 
 **Prüfung**
 
@@ -86,6 +86,25 @@ wird, entscheidet [VI] später.
 - In der bereinigten Kopie fehlen `docs/InternetSuche/`, `mixes/` und `misc/` in allen
   Commits; die private Adresse kommt nicht vor; Build und Tests der Kopie sind grün.
 - Das Original-Repository ist unverändert.
+
+## Veröffentlichen
+
+Schritte mit Account, Remote und Sichtbarkeit führt [VI] selbst aus oder gibt sie einzeln frei.
+
+1. Account anlegen, 2FA mit Authenticator-App, „Keep my email addresses private“ an,
+   `eulerziegel@` als zusätzliche Adresse bestätigen (14, 15).
+2. `gh` installieren und mit `gh auth login` über den Browser anmelden (16).
+3. Vor dem ersten Push prüfen: `git log --all --format='%ae %ce' | sort -u` zeigt nur die
+   Projektadresse; der Baum enthält keine Pfade, NAS-Adressen oder privaten Mails.
+4. Privates Repository ohne README und Lizenz anlegen, Remote `github` zusätzlich zu `origin`
+   (12, 13): `gh repo create <Account>/EulerZiegel --private`,
+   `git remote add github https://github.com/<Account>/EulerZiegel.git`.
+5. Nur `main`, `develop` und die Versionstags hochladen (8):
+   `git push github main develop`, `git push github 'refs/tags/v*:refs/tags/v*'`.
+6. Auf GitHub durchsehen, dann öffentlich stellen:
+   `gh repo edit <Account>/EulerZiegel --visibility public --accept-visibility-change-consequences`.
+7. Danach `ManPage.swift` unter „SIEHE AUCH“ auf die GitHub-Adresse umstellen (Patch-Version),
+   später CI mit Build und Tests auf `main` (11).
 
 **Später andocken**
 

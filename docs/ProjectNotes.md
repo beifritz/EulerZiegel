@@ -16,7 +16,15 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../AGENTS.md#projekt--euler
 
 ## Meilensteine
 
-Die Meilensteine M20–M25 sind abgeschlossen (0.44.0–0.53.0). Nach dem Merge nach `main` folgt die Veröffentlichung auf GitHub, danach das Zeitfenster Storage.
+Die Meilensteine M20–M25 sind abgeschlossen (0.44.0–0.53.0). Jetzt folgt die Veröffentlichung auf GitHub, danach das Zeitfenster Storage.
+
+### GitHub-Veröffentlichung [VI]
+
+Teil B des [Entwurfs](Entwuerfe/GitHub.md) ist entschieden (29.12.2026). Offen sind die Schritte
+unter „Veröffentlichen“: Account und `gh` durch [VI], Remote `github`, privat hochladen
+(nur `main`, `develop`, `v*`), Durchsicht, öffentlich. Danach in `ManPage.swift` unter
+„SIEHE AUCH“ „im Projekt EulerZiegel“ durch die GitHub-Adresse ersetzen (Patch-Version);
+CI erst nach der Veröffentlichung.
 
 ### Nach GitHub: Storage weiterentwickeln [VI]
 
@@ -108,9 +116,6 @@ Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
 
 Bewusst ruhend, bis [VI] sie freigibt.
 
-- **Projekt:** GitHub-Account und Veröffentlichung (Teil B im [Entwurf](Entwuerfe/GitHub.md):
-  CI, Sichtbarkeit, Remote, Account, Anmeldung, `gh`), sobald [VI] sich dafür entscheidet.
-  Danach in `ManPage.swift` unter „SIEHE AUCH“ „im Projekt EulerZiegel“ durch die GitHub-Adresse ersetzen.
 - **Storage:** Die Bereichsreservierung gilt nur im Prozess; CLI und GUI zugleich können
   Bereiche doppelt rechnen (Sichern lehnt Überlappungen ab). Andockstelle: Reservierungstabelle
   im Schema, `SearchReservations` in `StoredSearch.swift`.
