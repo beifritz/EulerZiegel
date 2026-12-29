@@ -264,7 +264,8 @@ final class ScanViewModel {
     }
 
     var brickCount: Int { rows.count }
-    var sortOrder = [KeyPathComparator(\BrickRow.a), KeyPathComparator(\BrickRow.b), KeyPathComparator(\BrickRow.c)] {
+    /// Vorgabe: größte Kante absteigend, damit neue Funde oben erscheinen.
+    var sortOrder = [KeyPathComparator(\BrickRow.a, order: .reverse), KeyPathComparator(\BrickRow.b), KeyPathComparator(\BrickRow.c)] {
         didSet { updateVisibleRows() }
     }
 

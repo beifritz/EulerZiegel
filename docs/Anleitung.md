@@ -88,7 +88,7 @@ jeden Zähler im Verhältnis dazu. Die Suchwege prüfen Paare statt einzelner Ka
 Force direkt bis 2.000 sind 3,35 Mio. Kandidaten etwa 0,25 % der 1,33 Mrd. Kantenkombinationen.
 „Laufeinstellungen“ zeigt, womit der laufende oder letzte Lauf gestartet wurde: Reihe,
 gerechnete Auswahl, Worker, Paketgröße, Pakete, Priorität und Add-ons. Die
-Ziegelliste ist über die Spaltenköpfe sortierbar und zeigt ab 1.000 Ziegeln Seiten.
+Ziegelliste ist über die Spaltenköpfe sortierbar (Vorgabe: a absteigend, neue Funde oben) und zeigt ab 1.000 Ziegeln Seiten.
 Ein gewählter Ziegel zeigt rechts Kantenverhältnisse, Volumen und genäherte Diagonalen.
 Der Bereich „Dimensionen“ zwischen Core und Ziegelliste (nur im Scan) zeigt den gewählten Ziegel oder sonst
 den bisher größten Fund als Schrägbild mit den Kanten a, b, c und gestrichelten Flächendiagonalen, dazu

@@ -21,6 +21,7 @@ struct BricksListView: View {
                 ContentUnavailableView("Keine Reihen vorhanden", systemImage: "tablecells")
             }
         }
+        .padding(.top, 6)
         .onChange(of: viewModel.storeURL) { selectedSeries = nil }
     }
 }

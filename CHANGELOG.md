@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] GUI: Die Ziegelliste im Scan sortiert vorgegeben nach a absteigend, neue Funde stehen oben; Aufwand je Übernahme unverändert. Datenbank → Ziegel: 6 pt Abstand zwischen Pane-Kopf und Auswahl „Reihe“.
+
 ## [0.50.1] - 2026-12-29
 
 - [VI] Anwendung 0.50.1 (Build 69), Core 0.23.0 (Build 29) unverändert. Tests nach Bereichen wie `Sources/`: `Tests/Core/Unit`, `Configuration`, `Storage`, `CLI`, `GUI` und `Shared` bilden `EulerZiegelCoreTests`, `Tests/Core/Performance` bildet `EulerZiegelPerformanceTests`. Gemeinsame Testhilfen (`searchAll`, `projectRoot`, `temporaryFileURL`, `temporaryStoreURL`, `removeStore`) stehen in `Tests/Shared/TestSupport.swift`; die Testreferenz liegt unter `Tests/Storage/Testreferenz/`.

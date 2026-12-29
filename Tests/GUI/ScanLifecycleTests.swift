@@ -239,7 +239,7 @@ struct ScanLifecycleTests {
         model.scan()
         await model.scanTask?.value
         let expected = try BruteForce.DirectSearch.scan(from: 1, to: 1000, filters: []).filter(\.isPrimitive)
-        #expect(model.rows.map(\.brick) == expected)
+        #expect(model.rows.map(\.brick) == expected.reversed())
         #expect(model.brickCount == 5)
         let ids = Set(model.rows.map(\.id))
         for key in [\BrickRow.a, \BrickRow.b, \BrickRow.c] {
