@@ -290,9 +290,9 @@ private func setUpCommandLine(install: Bool) -> Int {
     let setup = CommandLineSetup(home: home, executable: executable, environment: environment,
                                  manPage: ManPage.text(version: appVersion), completion: ZshCompletion.script)
     do {
-        let lines = install ? try setup.install() : setup.uninstall()
-        writeOutput(lines.joined(separator: "\n") + "\n")
-        return 0
+        let report = install ? try setup.install() : setup.uninstall()
+        writeOutput(report.lines.joined(separator: "\n") + "\n")
+        return report.failed ? 1 : 0
     } catch {
         writeError("Fehler: \(error.localizedDescription)\n")
         return 2

@@ -322,7 +322,13 @@ struct StoreSQLiteTests {
 
         #expect(throws: SQLiteStore.BackupError.self) { try store.backup(to: copy) }
         #expect(throws: SQLiteStore.BackupError.self) { try store.backup(to: url) }
+        // Begleitdateien der ersetzten Datei bleiben weder neben der Sicherung noch unter freiem Namen.
+        try Data("alte WAL".utf8).write(to: URL(fileURLWithPath: copy.path + "-wal"))
         try store.backup(to: copy, replacing: true)
+        #expect(!FileManager.default.fileExists(atPath: copy.path + "-wal"))
+        let folder = copy.deletingLastPathComponent()
+        let leftovers = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.contains(copy.lastPathComponent) && $0.contains("-alt-") }
+        #expect(leftovers.isEmpty)
         #expect(try SQLiteStore(url: copy).runs().count == 2)
     }
 

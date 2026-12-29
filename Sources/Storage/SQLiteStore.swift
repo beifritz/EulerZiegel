@@ -249,10 +249,23 @@ final class SQLiteStore: @unchecked Sendable {
             }
         }
         if replacing, files.fileExists(atPath: destination.path) {
-            _ = try files.replaceItemAt(destination, withItemAt: temporary)
-            // Begleitdateien der ersetzten Datenbank gehören nicht zur Sicherung; erst nach dem
-            // Ersetzen entfernen, damit ein Fehlschlag die bisherige Datenbank vollständig lässt.
-            for suffix in ["-wal", "-shm"] { try? files.removeItem(atPath: destination.path + suffix) }
+            // Begleitdateien der bisherigen Datenbank gehören nicht zur Sicherung. Sie werden vor
+            // dem Ersetzen beiseitegelegt, damit SQLite eine alte WAL nie in die Sicherung einspielt,
+            // und bei einem Fehlschlag zurückgelegt, damit die bisherige Datenbank vollständig bleibt.
+            var aside: [(original: String, moved: String)] = []
+            do {
+                for suffix in ["-wal", "-shm"] where files.fileExists(atPath: destination.path + suffix) {
+                    let moved = temporary.path + "-alt" + suffix
+                    try files.moveItem(atPath: destination.path + suffix, toPath: moved)
+                    aside.append((destination.path + suffix, moved))
+                }
+                _ = try files.replaceItemAt(destination, withItemAt: temporary)
+            } catch {
+                for item in aside { try? files.moveItem(atPath: item.moved, toPath: item.original) }
+                throw error
+            }
+            // Liegen sie unter freiem Namen, stört ein verbliebener Rest die Sicherung nicht.
+            for item in aside { try? files.removeItem(atPath: item.moved) }
         } else {
             // Scheitert, wenn das Ziel inzwischen entstanden ist; ohne `replacing` bleibt es unberührt.
             try files.moveItem(at: temporary, to: destination)

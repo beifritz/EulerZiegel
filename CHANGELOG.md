@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [CA] CLI: `--install` und `--uninstall` enden mit Exitcode 1, wenn ein Schreiben oder Entfernen scheitert; die GUI zeigt dann „Nicht ausgeführt“ statt „Erledigt“. `CommandLineSetup` liefert dafür einen `Report` mit Zeilen und Fehlschlag. Test `failedStep`.
+- [CA] Storage: Beim Sichern über eine vorhandene Datei legt `backup(to:replacing:)` deren WAL- und SHM-Dateien vor dem Ersetzen unter freie Namen, bei einem Fehlschlag zurück; eine alte WAL kann so nie in die Sicherung eingespielt werden.
+- [CA] Tests: `restartBruteForce` wartet nach 0,3 s höchstens 2 s auf ein sichtbares aktives Paket, ohne es zu verlangen.
+
 - [CA] CLI: `--install` und `--uninstall` erkennen eigene Manpage und Vervollständigung nur noch an der Kennzeile an ihrer Stelle im erzeugten Text (Manpage Zeile 1, Vervollständigung Zeile 2 nach `#compdef`); eine Erwähnung an anderer Stelle gilt als fremd.
 
 ## [0.53.2] - 2026-12-29

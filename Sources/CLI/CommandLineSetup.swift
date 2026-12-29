@@ -15,6 +15,24 @@ struct CommandLineSetup {
         var errorDescription: String? { message }
     }
 
+    /// Meldungen eines Aufrufs, eine je Zeile, und ob ein Schritt gescheitert ist.
+    struct Report {
+        var lines: [String] = []
+        /// Ein Schreiben oder Entfernen ist gescheitert; die CLI endet dann mit Exitcode 1.
+        var failed = false
+
+        mutating func add(_ prefix: String, _ step: Step) {
+            lines.append(prefix + step.text)
+            if step.failed { failed = true }
+        }
+    }
+
+    /// Ergebnis eines einzelnen Schritts.
+    struct Step {
+        let text: String
+        var failed = false
+    }
+
     let home: URL
     /// Ziel des Links, Symlinks bereits aufgelöst.
     let executable: URL
@@ -37,62 +55,62 @@ struct CommandLineSetup {
     var completionURL: URL { home.appending(path: ".zsh/completions/_eulerziegel") }
 
     /// Richtet Link, Manpage und Vervollständigung ein oder aktualisiert sie.
-    /// - Returns: Meldungen, eine je Zeile.
+    /// - Returns: Meldungen und ob ein Schritt gescheitert ist.
     /// - Throws: `Failure`, wenn an der Stelle des Links etwas Fremdes liegt.
-    func install() throws -> [String] {
-        var lines = [try installLink()]
-        lines.append("Manpage: " + place(manPage, at: manURL, marker: ManPage.marker))
+    func install() throws -> Report {
+        var report = Report(lines: [try installLink()])
+        report.add("Manpage: ", place(manPage, at: manURL, marker: ManPage.marker))
         let plugins = pluginCompletions
         let own = plugins.filter(isOwn)
         for url in plugins where !isOwn(url) {
-            lines.append("Vervollständigung: fremde Datei \(shown(url)) nicht angefasst")
+            report.lines.append("Vervollständigung: fremde Datei \(shown(url)) nicht angefasst")
         }
         for url in own {
-            lines.append("Vervollständigung: " + place(completion, at: url, marker: ZshCompletion.marker))
+            report.add("Vervollständigung: ", place(completion, at: url, marker: ZshCompletion.marker))
         }
         if own.isEmpty || fileManager.fileExists(atPath: completionURL.path) {
-            lines.append("Vervollständigung: " + place(completion, at: completionURL, marker: ZshCompletion.marker))
+            report.add("Vervollständigung: ", place(completion, at: completionURL, marker: ZshCompletion.marker))
             if !zshrcMentions(".zsh/completions") {
-                lines.append("  in ~/.zshrc vor compinit: fpath=(~/.zsh/completions $fpath)")
+                report.lines.append("  in ~/.zshrc vor compinit: fpath=(~/.zsh/completions $fpath)")
             }
             // Das zsh von macOS lädt Vervollständigungen erst mit compinit; Oh My Zsh ruft es selbst auf.
             if !zshrcMentions("compinit") && !zshrcMentions("oh-my-zsh.sh") {
-                lines.append("  in ~/.zshrc danach: autoload -Uz compinit && compinit")
+                report.lines.append("  in ~/.zshrc danach: autoload -Uz compinit && compinit")
             }
         }
         // Eine GUI-App erbt nicht den PATH der Shell, daher zählt auch die Erwähnung in der Konfiguration.
         if !pathContains(linkURL.deletingLastPathComponent()) && !zshrcMentions(".local/bin") {
-            lines.append("  in ~/.zshrc: export PATH=\"$HOME/.local/bin:$PATH\"")
+            report.lines.append("  in ~/.zshrc: export PATH=\"$HOME/.local/bin:$PATH\"")
         }
-        return lines
+        return report
     }
 
     /// Entfernt Link, Manpage und Vervollständigung, soweit sie von `install` stammen.
     /// Vervollständigungen in oh-my-zsh-Plugins bleiben, das Plugin gehört dem Nutzer.
-    /// - Returns: Meldungen, eine je Zeile.
-    func uninstall() -> [String] {
-        var lines: [String]
+    /// - Returns: Meldungen und ob ein Schritt gescheitert ist.
+    func uninstall() -> Report {
+        var report = Report()
         if let destination = linkDestination {
             if URL(filePath: destination).lastPathComponent == "eulerziegel" {
                 do {
                     try fileManager.removeItem(at: linkURL)
-                    lines = ["Link: entfernt"]
+                    report.add("Link: ", Step(text: "entfernt"))
                 } catch {
-                    lines = ["Link: nicht entfernt (\(error.localizedDescription))"]
+                    report.add("Link: ", Step(text: "nicht entfernt (\(error.localizedDescription))", failed: true))
                 }
             } else {
-                lines = ["Link: fremder Link \(shown(linkURL)) nicht angefasst"]
+                report.add("Link: ", Step(text: "fremder Link \(shown(linkURL)) nicht angefasst"))
             }
         } else {
-            lines = [fileManager.fileExists(atPath: linkURL.path)
-                     ? "Link: fremde Datei \(shown(linkURL)) nicht angefasst" : "Link: nicht vorhanden"]
+            report.add("Link: ", Step(text: fileManager.fileExists(atPath: linkURL.path)
+                                      ? "fremde Datei \(shown(linkURL)) nicht angefasst" : "nicht vorhanden"))
         }
-        lines.append("Manpage: " + remove(manURL, marker: ManPage.marker, like: manPage))
-        lines.append("Vervollständigung: " + remove(completionURL, marker: ZshCompletion.marker, like: completion))
+        report.add("Manpage: ", remove(manURL, marker: ManPage.marker, like: manPage))
+        report.add("Vervollständigung: ", remove(completionURL, marker: ZshCompletion.marker, like: completion))
         for url in pluginCompletions {
-            lines.append("Vervollständigung im Plugin bleibt: \(shown(url))")
+            report.lines.append("Vervollständigung im Plugin bleibt: \(shown(url))")
         }
-        return lines
+        return report
     }
 
     // MARK: - Link
@@ -143,37 +161,41 @@ struct CommandLineSetup {
 
     /// Schreibt eine eigene Datei, wenn sie fehlt oder veraltet ist; fremde Dateien bleiben.
     /// Eine vorhandene Datei, die sich nicht als UTF-8 lesen lässt, gilt als fremd.
-    private func place(_ content: String, at url: URL, marker: String) -> String {
-        if isSymbolicLink(url) { return "fremder Link \(shown(url)) nicht angefasst" }
+    private func place(_ content: String, at url: URL, marker: String) -> Step {
+        if isSymbolicLink(url) { return Step(text: "fremder Link \(shown(url)) nicht angefasst") }
         var existing: String?
         if fileManager.fileExists(atPath: url.path) {
             guard let text = try? String(contentsOf: url, encoding: .utf8) else {
-                return "fremde Datei \(shown(url)) nicht angefasst"
+                return Step(text: "fremde Datei \(shown(url)) nicht angefasst")
             }
             existing = text
         }
-        if existing == content { return "aktuell (\(shown(url)))" }
-        if let existing, !Self.carries(marker, like: content, in: existing) { return "fremde Datei \(shown(url)) nicht angefasst" }
+        if existing == content { return Step(text: "aktuell (\(shown(url)))") }
+        if let existing, !Self.carries(marker, like: content, in: existing) {
+            return Step(text: "fremde Datei \(shown(url)) nicht angefasst")
+        }
         do {
             try fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try content.write(to: url, atomically: true, encoding: .utf8)
         } catch {
-            return "nicht geschrieben (\(error.localizedDescription))"
+            return Step(text: "nicht geschrieben (\(error.localizedDescription))", failed: true)
         }
-        return (existing == nil ? "eingerichtet" : "aktualisiert") + " (\(shown(url)))"
+        return Step(text: (existing == nil ? "eingerichtet" : "aktualisiert") + " (\(shown(url)))")
     }
 
     /// Entfernt eine eigene Datei, erkennbar an derselben Kennzeile wie beim Schreiben.
-    private func remove(_ url: URL, marker: String, like template: String) -> String {
-        if isSymbolicLink(url) { return "fremder Link \(shown(url)) nicht angefasst" }
-        guard fileManager.fileExists(atPath: url.path) else { return "nicht vorhanden" }
-        guard let existing = try? String(contentsOf: url, encoding: .utf8), Self.carries(marker, like: template, in: existing) else { return "fremde Datei \(shown(url)) nicht angefasst" }
+    private func remove(_ url: URL, marker: String, like template: String) -> Step {
+        if isSymbolicLink(url) { return Step(text: "fremder Link \(shown(url)) nicht angefasst") }
+        guard fileManager.fileExists(atPath: url.path) else { return Step(text: "nicht vorhanden") }
+        guard let existing = try? String(contentsOf: url, encoding: .utf8), Self.carries(marker, like: template, in: existing) else {
+            return Step(text: "fremde Datei \(shown(url)) nicht angefasst")
+        }
         do {
             try fileManager.removeItem(at: url)
         } catch {
-            return "nicht entfernt (\(error.localizedDescription))"
+            return Step(text: "nicht entfernt (\(error.localizedDescription))", failed: true)
         }
-        return "entfernt"
+        return Step(text: "entfernt")
     }
 
     private func isOwn(_ url: URL) -> Bool {

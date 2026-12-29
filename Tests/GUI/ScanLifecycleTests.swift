@@ -207,10 +207,14 @@ struct ScanLifecycleTests {
         model.profile.run.ranges = [.init(start: 1, end: 50_000)]
         model.scan()
         defer { model.stop() }
-        // Wie ein Klick auf Stop unabhängig vom ausgelasteten Rechenpool warten.
-        await withCheckedContinuation { continuation in
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { continuation.resume() }
-        }
+        // Wie ein Klick auf Stop unabhängig vom ausgelasteten Rechenpool warten: mindestens 0,3 s,
+        // dann höchstens 2 s auf ein sichtbares aktives Paket, ohne es zu verlangen.
+        let patience = ContinuousClock.now.advanced(by: .seconds(2))
+        repeat {
+            await withCheckedContinuation { continuation in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { continuation.resume() }
+            }
+        } while model.activePackageCount == 0 && model.isScanning && ContinuousClock.now < patience
         try #require(model.isScanning)
         model.stop()
         model.profile.search = mode == .direct

@@ -30,7 +30,7 @@ struct CommandLineSetupTests {
     func roundTrip() throws {
         defer { try? fileManager.removeItem(at: home) }
         let release = try binary("Release")
-        let first = try setup(release).install()
+        let first = try setup(release).install().lines
         #expect(first[0] == "Link: eingerichtet → ~/Products/Release/eulerziegel")
         #expect(first.contains("Manpage: eingerichtet (~/.local/share/man/man1/eulerziegel.1)"))
         #expect(first.contains("Vervollständigung: eingerichtet (~/.zsh/completions/_eulerziegel)"))
@@ -40,21 +40,21 @@ struct CommandLineSetupTests {
 
         // Mit Oh My Zsh entfällt der Hinweis auf compinit.
         try "source $ZSH/oh-my-zsh.sh\n".write(to: home.appending(path: ".zshrc"), atomically: true, encoding: .utf8)
-        let again = try setup(release, path: home.appending(path: ".local/bin").path).install()
+        let again = try setup(release, path: home.appending(path: ".local/bin").path).install().lines
         #expect(!again.contains { $0.contains("compinit && compinit") })
         #expect(again[0] == "Link: aktuell → ~/Products/Release/eulerziegel")
         #expect(again.contains("Manpage: aktuell (~/.local/share/man/man1/eulerziegel.1)"))
         #expect(!again.contains { $0.contains("export PATH=") })
 
         let debug = try binary("Debug")
-        #expect(try setup(debug).install()[0] == "Link: aktualisiert → ~/Products/Debug/eulerziegel")
+        #expect(try setup(debug).install().lines[0] == "Link: aktualisiert → ~/Products/Debug/eulerziegel")
         let link = setup(debug).linkURL
         #expect(try fileManager.destinationOfSymbolicLink(atPath: link.path) == debug.path)
 
-        let removed = setup(debug).uninstall()
+        let removed = setup(debug).uninstall().lines
         #expect(removed == ["Link: entfernt", "Manpage: entfernt", "Vervollständigung: entfernt"])
         #expect(!fileManager.fileExists(atPath: setup(debug).manURL.path))
-        #expect(setup(debug).uninstall()[0] == "Link: nicht vorhanden")
+        #expect(setup(debug).uninstall().lines[0] == "Link: nicht vorhanden")
     }
 
     @Test("Fremde Dateien und Links bleiben unberührt")
@@ -64,14 +64,14 @@ struct CommandLineSetupTests {
         let plain = setup(release)
         try fileManager.createDirectory(at: plain.linkURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try fileManager.createSymbolicLink(at: plain.linkURL, withDestinationURL: URL(filePath: "/usr/bin/true"))
-        #expect(throws: CommandLineSetup.Failure.self) { try plain.install() }
-        #expect(plain.uninstall()[0].hasPrefix("Link: fremder Link"))
+        #expect(throws: CommandLineSetup.Failure.self) { try plain.install().lines }
+        #expect(plain.uninstall().lines[0].hasPrefix("Link: fremder Link"))
 
         try fileManager.removeItem(at: plain.linkURL)
         try fileManager.createDirectory(at: plain.manURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "eigene Seite".write(to: plain.manURL, atomically: true, encoding: .utf8)
-        #expect(try plain.install().contains("Manpage: fremde Datei ~/.local/share/man/man1/eulerziegel.1 nicht angefasst"))
-        #expect(plain.uninstall().contains("Manpage: fremde Datei ~/.local/share/man/man1/eulerziegel.1 nicht angefasst"))
+        #expect(try plain.install().lines.contains("Manpage: fremde Datei ~/.local/share/man/man1/eulerziegel.1 nicht angefasst"))
+        #expect(plain.uninstall().lines.contains("Manpage: fremde Datei ~/.local/share/man/man1/eulerziegel.1 nicht angefasst"))
         #expect(try String(contentsOf: plain.manURL, encoding: .utf8) == "eigene Seite")
     }
 
@@ -83,9 +83,25 @@ struct CommandLineSetupTests {
         let bytes = Data([0xFF, 0xFE, 0x00, 0xC3])
         try fileManager.createDirectory(at: plain.manURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try bytes.write(to: plain.manURL)
-        #expect(try plain.install().contains("Manpage: fremde Datei ~/.local/share/man/man1/eulerziegel.1 nicht angefasst"))
-        #expect(plain.uninstall().contains("Manpage: fremde Datei ~/.local/share/man/man1/eulerziegel.1 nicht angefasst"))
+        #expect(try plain.install().lines.contains("Manpage: fremde Datei ~/.local/share/man/man1/eulerziegel.1 nicht angefasst"))
+        #expect(plain.uninstall().lines.contains("Manpage: fremde Datei ~/.local/share/man/man1/eulerziegel.1 nicht angefasst"))
         #expect(try Data(contentsOf: plain.manURL) == bytes)
+    }
+
+    @Test("Ein gescheitertes Schreiben wird gemeldet und als Fehlschlag gekennzeichnet")
+    func failedStep() throws {
+        let plain = setup(try binary("Release"))
+        let folder = plain.manURL.deletingLastPathComponent()
+        try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+        try fileManager.setAttributes([.posixPermissions: 0o555], ofItemAtPath: folder.path)
+        defer {
+            try? fileManager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path)
+            try? fileManager.removeItem(at: home)
+        }
+        let report = try plain.install()
+        #expect(report.failed)
+        #expect(report.lines.contains { $0.hasPrefix("Manpage: nicht geschrieben") })
+        #expect(!plain.uninstall().failed)
     }
 
     @Test("Links an der Stelle der Manpage und eine bloße Erwähnung der Kennzeile bleiben unberührt")
@@ -96,22 +112,22 @@ struct CommandLineSetupTests {
         try fileManager.createDirectory(at: plain.manURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try fileManager.createSymbolicLink(atPath: plain.manURL.path, withDestinationPath: home.appending(path: "fehlt.1").path)
         let message = "Manpage: fremder Link ~/.local/share/man/man1/eulerziegel.1 nicht angefasst"
-        #expect(try plain.install().contains(message))
-        #expect(plain.uninstall().contains(message))
+        #expect(try plain.install().lines.contains(message))
+        #expect(plain.uninstall().lines.contains(message))
         #expect(try fileManager.destinationOfSymbolicLink(atPath: plain.manURL.path) == home.appending(path: "fehlt.1").path)
 
         // Eigene Vervollständigung, die die Kennzeile nur erwähnt: weder ersetzt noch gelöscht.
         let own = "# Erzeugt mit: eulerziegel, von Hand angepasst\n"
         try fileManager.createDirectory(at: plain.completionURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try own.write(to: plain.completionURL, atomically: true, encoding: .utf8)
-        #expect(plain.uninstall().contains("Vervollständigung: fremde Datei ~/.zsh/completions/_eulerziegel nicht angefasst"))
+        #expect(plain.uninstall().lines.contains("Vervollständigung: fremde Datei ~/.zsh/completions/_eulerziegel nicht angefasst"))
         #expect(try String(contentsOf: plain.completionURL, encoding: .utf8) == own)
 
         // Volle Kennzeile, aber nicht an ihrer Stelle (Zeile 2 nach `#compdef`): ebenfalls fremd.
         let quoted = "#compdef eigenes\n# Notiz\n\(ZshCompletion.marker)\n"
         try quoted.write(to: plain.completionURL, atomically: true, encoding: .utf8)
-        #expect(try plain.install().contains("Vervollständigung: fremde Datei ~/.zsh/completions/_eulerziegel nicht angefasst"))
-        #expect(plain.uninstall().contains("Vervollständigung: fremde Datei ~/.zsh/completions/_eulerziegel nicht angefasst"))
+        #expect(try plain.install().lines.contains("Vervollständigung: fremde Datei ~/.zsh/completions/_eulerziegel nicht angefasst"))
+        #expect(plain.uninstall().lines.contains("Vervollständigung: fremde Datei ~/.zsh/completions/_eulerziegel nicht angefasst"))
         #expect(try String(contentsOf: plain.completionURL, encoding: .utf8) == quoted)
     }
 
@@ -124,12 +140,12 @@ struct CommandLineSetupTests {
         // Aus der GUI fehlt ~/.local/bin im PATH; die Erwähnung in ~/.zprofile genügt.
         try "export PATH=$HOME/.local/bin:$PATH\n".write(to: home.appending(path: ".zprofile"), atomically: true, encoding: .utf8)
         let setup = setup(try binary("Release"))
-        let lines = try setup.install()
+        let lines = try setup.install().lines
         #expect(!lines.contains { $0.contains("export PATH=") })
         #expect(lines.contains("Vervollständigung: aktualisiert (~/.oh-my-zsh/custom/plugins/eulerziegel/_eulerziegel)"))
         #expect(!fileManager.fileExists(atPath: setup.completionURL.path))
         #expect(try String(contentsOf: plugin, encoding: .utf8) == ZshCompletion.script)
-        #expect(setup.uninstall().contains("Vervollständigung im Plugin bleibt: ~/.oh-my-zsh/custom/plugins/eulerziegel/_eulerziegel"))
+        #expect(setup.uninstall().lines.contains("Vervollständigung im Plugin bleibt: ~/.oh-my-zsh/custom/plugins/eulerziegel/_eulerziegel"))
         #expect(fileManager.fileExists(atPath: plugin.path))
     }
 

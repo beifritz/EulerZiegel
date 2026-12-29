@@ -66,8 +66,9 @@ Reihenfolge. [VI] wählt Meilensteine bevorzugt aus A.
 
 Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
 
-- **Tests:** In der vollen Suite melden die Tests von `StoreViewModelTests` 35–49 s, weil sie
-  auf dem MainActor warten; das Zeitlimit der Suite ist 1 min. Wird es knapp, Limit oder
+- **Tests:** In der vollen Suite melden die Tests von `StoreViewModelTests` 35–49 s und
+  `ScanLifecycleTests/restartBruteForce` 38–44 s je Fall, weil sie auf dem MainActor warten; das
+  Zeitlimit der Suiten ist 1 min. Wird es knapp, Limit oder
   Parallelität anpassen (beobachtet 29.12.2026). [CA]
 - **CLI:** `--install`, `--uninstall`, `--help` und `--version` nur als alleiniges Argument
   ausführen; heute richtet etwa `eulerziegel --name --install` die Befehlszeile ein, statt den
