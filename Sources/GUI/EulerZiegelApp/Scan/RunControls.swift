@@ -58,7 +58,7 @@ struct RunTarget {
     }
 }
 
-/// Laufsteuerung in der Kopfzeile „Core“; Laufzeit und offene Teilstücke werden nur während
+/// Laufsteuerung in der Kopfzeile „Lauf“; Laufzeit und offene Teilstücke werden nur während
 /// eines Laufs fortgeschrieben, weil `RunControl` nicht beobachtbar ist.
 struct RunHeaderControls: View {
     let target: RunTarget

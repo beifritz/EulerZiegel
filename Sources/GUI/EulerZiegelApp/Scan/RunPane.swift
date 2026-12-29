@@ -1,8 +1,8 @@
 import SwiftUI
 import EulerZiegelCore
 
-/// Bereich „Core“: Laufanzeige des Scans oder der Prüfung.
-struct CorePane: View {
+/// Bereich „Lauf“: Laufanzeige des Scans oder der Prüfung.
+struct RunPane: View {
     let viewModel: ScanViewModel
     let storage: StoreViewModel
     let request: CheckRequest?
@@ -68,7 +68,7 @@ private struct ScanStatus: View {
             }
             // Der Takt liest Zustand und offene Teilstücke der nicht beobachtbaren `RunControl`.
             TimelineView(.animation(minimumInterval: DisplayCadence.activity.inSeconds, paused: !viewModel.isScanning)) { _ in
-                CoreActivityView(
+                RunActivityView(
                     snapshot: viewModel.phaseProgress, settings: viewModel.runSettings,
                     isRunning: viewModel.isScanning,
                     state: viewModel.control?.state,

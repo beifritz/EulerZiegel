@@ -87,7 +87,7 @@ struct ScanView: View {
     private func paneContent(_ pane: ScanPane) -> some View {
         switch pane {
         case .profile: ProfilePane(viewModel: viewModel, storage: storeViewModel, request: request, locked: locked)
-        case .run: CorePane(viewModel: viewModel, storage: storeViewModel, request: request, locked: locked)
+        case .run: RunPane(viewModel: viewModel, storage: storeViewModel, request: request, locked: locked)
         case .filterStatistics: FilterStatisticsPane(viewModel: viewModel, request: request)
         case .dimensions: DimensionsScanPane(viewModel: viewModel)
         case .bricks: BricksPane(viewModel: viewModel, storage: storeViewModel, request: request, locked: locked)

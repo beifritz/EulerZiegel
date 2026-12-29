@@ -7,7 +7,7 @@ import EulerZiegelCore
 /// offene Kanten, Phasen, Fachzähler, Balken je Worker (Schalter an/aus) und Laufzeitanalyse
 /// liegen unter „Details“, die Startwerte des Laufs unter „Laufeinstellungen“. Die Zählerliste der Filterstatistik zeigt der
 /// Bereich „Filterstatistik“ (`FilterStatisticsPane`).
-struct CoreActivityView: View {
+struct RunActivityView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("activityDetailsExpanded") private var detailsExpanded = false
     @AppStorage("activitySettingsExpanded") private var settingsExpanded = false
@@ -319,7 +319,7 @@ private struct RangeDots: View {
 }
 
 /// Zeigt je Worker einen festen Platz. Ein Paket behält seinen Platz bis zum Abschluss,
-/// freie Plätze bleiben sichtbar (z. B. Nachläufer vor einer Pause). Im Core-Bereich kann
+/// freie Plätze bleiben sichtbar (z. B. Nachläufer vor einer Pause). Im Bereich „Lauf“ kann
 /// die verfügbare Höhe kleiner sein als die benötigte Höhe des Rasters.
 private struct PackageProgress: View {
     let snapshot: EulerCore.Progress.Snapshot
@@ -495,7 +495,7 @@ extension Text {
 /// Eigene Einstellungen aller Vorschauen dieser Datei: Balken je Worker an, Details und
 /// Laufeinstellungen aufgeklappt – unabhängig von den Einstellungen der App.
 @MainActor private let previewDefaults: UserDefaults = {
-    let defaults = UserDefaults(suiteName: "CoreActivityPreview") ?? .standard
+    let defaults = UserDefaults(suiteName: "RunActivityPreview") ?? .standard
     defaults.set(true, forKey: "activityBarsShown")
     defaults.set(true, forKey: "activityDetailsExpanded")
     defaults.set(true, forKey: "activitySettingsExpanded")
@@ -506,7 +506,7 @@ extension Text {
     VStack(spacing: 24) {
         ForEach(EulerCore.Algorithm.allCases, id: \.self) { algorithm in
             if let configuration = try? EulerCore.Configuration(from: 1, to: 9900, algorithm: algorithm, rangeSize: 100) {
-                CoreActivityView(snapshot: EulerCore.Progress(configuration: configuration).snapshot(),
+                RunActivityView(snapshot: EulerCore.Progress(configuration: configuration).snapshot(),
                                  settings: RunSettings(configuration: configuration, addOns: .init()), isRunning: true,
                                  brickCount: 1204, tripletCount: nil, filterStatistics: .init(),
                                  activeCount: 0, saving: {
@@ -562,7 +562,7 @@ private struct AnalysisPreview: PreviewModifier {
 
     func body(content: Content, context: Run) -> some View {
         let snapshot = running ? context.half : context.end
-        CoreActivityView(snapshot: snapshot, settings: RunSettings(configuration: context.configuration, addOns: .init()),
+        RunActivityView(snapshot: snapshot, settings: RunSettings(configuration: context.configuration, addOns: .init()),
                          isRunning: running, state: state, outstandingChunks: outstandingChunks,
                          brickCount: running ? context.halfBricks : context.endBricks,
                          tripletCount: nil, filterStatistics: nil,

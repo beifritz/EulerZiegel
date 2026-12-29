@@ -5,7 +5,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 ## [Unreleased]
 
 - [VI] Doku: README-Bilder erneuert: Holzmodell ohne Küche, Zählreihe mit „Lauf“ in der Seitenleiste und `example.sqlite` statt der Dev-Datenbank.
-- [VI] GUI: Der Bereich „Core“ in Scan und Prüfung heißt jetzt „Lauf“ wie das Menü, mit Tachonadel statt CPU-Symbol; im Code `ScanPane.run`. Anleitung, Glossar („Laufanzeige“) und README nachgezogen; „Core“ bleibt dem Framework vorbehalten.
+- [VI] GUI: Der Bereich „Core“ in Scan und Prüfung heißt jetzt „Lauf“ wie das Menü, mit Tachonadel statt CPU-Symbol; im Code `ScanPane.run`, `RunPane` und `RunActivityView` (vorher `CorePane`, `CoreActivityView`); GUI-Diagramm neu gerendert. Anleitung, Glossar („Laufanzeige“) und README nachgezogen; „Core“ bleibt dem Framework vorbehalten.
 ## [0.51.0] - 2026-12-29
 
 - [VI] Anwendung 0.51.0 (Build 70), Core 0.23.0 (Build 29) unverändert.

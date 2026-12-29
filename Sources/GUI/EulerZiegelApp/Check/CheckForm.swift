@@ -135,7 +135,7 @@ private struct CheckStatus: View {
         VStack(alignment: .leading, spacing: 4) {
             TimelineView(.animation(minimumInterval: DisplayCadence.activity.inSeconds, paused: !viewModel.isRunning)) { _ in
                 let snapshot = currentSnapshot
-                CoreActivityView(
+                RunActivityView(
                     snapshot: snapshot, settings: viewModel.runSettings, isRunning: viewModel.isRunning,
                     state: viewModel.control?.state,
                     outstandingChunks: viewModel.control?.outstandingChunks ?? 0,
