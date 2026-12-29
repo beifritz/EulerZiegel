@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] CLI: `--manpage` zeigt die Manpage im Terminal formatiert mit `man` an; umgeleitet (Datei, Pipe) gibt es weiter den Quelltext im Format man(7) aus.
 - [VI] CLI: `--help` verweist für die Bedienung auf `man eulerziegel` statt auf den nicht mehr vorhandenen README-Abschnitt CLI; das App-Archiv enthält kein README.
 - [VI] Doku: README mit Abschnitt „Ergebnis“ (N(X) bis 10⁹, Prüfstand, Laufzeit bis 10⁸, Bild der Zählreihe), Holzmodell unter „Entstehung und Dank“ und „Weiterlesen“ in „Zum Benutzen“ und „Zum Mitdenken“ mit Hinweis auf die Doku als Lerntagebuch. Prinzipien: Regeln wachsen mit der Erfahrung, geänderte Grundsätze erhalten eine Changelog-Zeile. Forschungslog: schräge Fläche der Ecke 240 × 117 × 44 ist kein Heron-Dreieck.
 - [VI] GUI: Die Ziegelliste im Scan sortiert vorgegeben nach a absteigend, neue Funde stehen oben; Aufwand je Übernahme unverändert. Datenbank → Ziegel: 6 pt Abstand zwischen Pane-Kopf und Auswahl „Reihe“.

@@ -304,6 +304,24 @@ private func writeOutput(_ message: String) {
     FileHandle.standardOutput.write(Data(message.utf8))
 }
 
+/// Zeigt die Manpage im Terminal formatiert mit `/usr/bin/man` an; `false`, wenn das nicht gelingt.
+/// Umgeleitet (Datei, Pipe) gibt `--manpage` stattdessen den Quelltext im Format man(7) aus.
+private func showManPage(_ text: String) -> Bool {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("eulerziegel-\(getpid()).1")
+    defer { try? FileManager.default.removeItem(at: url) }
+    do {
+        try Data(text.utf8).write(to: url)
+        let man = Process()
+        man.executableURL = URL(fileURLWithPath: "/usr/bin/man")
+        man.arguments = [url.path]
+        try man.run()
+        man.waitUntilExit()
+        return man.terminationStatus == 0
+    } catch {
+        return false
+    }
+}
+
 private func writeError(_ message: String) {
     StatusLine.end()
     FileHandle.standardError.write(Data(message.utf8))
@@ -918,7 +936,8 @@ struct CLIController {
             return 0
         }
         if arguments.contains("--manpage") {
-            writeOutput(ManPage.text(version: appVersion))
+            let text = ManPage.text(version: appVersion)
+            if isatty(STDOUT_FILENO) != 1 || !showManPage(text) { writeOutput(text) }
             return 0
         }
         if arguments.contains("--install") || arguments.contains("--uninstall") {
