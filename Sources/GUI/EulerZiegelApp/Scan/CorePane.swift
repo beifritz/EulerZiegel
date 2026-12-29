@@ -10,7 +10,7 @@ struct CorePane: View {
 
     var body: some View {
         if let request {
-            CheckPane(pane: .core, request: request, storage: storage, locked: locked)
+            CheckPane(pane: .run, request: request, storage: storage, locked: locked)
                 .id(request.series.id)
         } else {
             ScrollView {

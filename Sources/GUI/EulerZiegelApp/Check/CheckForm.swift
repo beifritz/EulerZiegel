@@ -14,7 +14,7 @@ struct CheckPane: View {
         case .profile:
             CheckForm(series: request.series, viewModel: model, storage: storage)
                 .disabled(locked || storage.isLoading)
-        case .core:
+        case .run:
             ScrollView { CheckStatus(viewModel: model).padding(10) }
         case .dimensions:
             // Im Prüfmodus nicht angezeigt (`ScanPane.panes(checking:filterStatistics:)`).
@@ -192,7 +192,7 @@ private struct CheckPreview: PreviewModifier {
     ScanView(viewModel: scan, storeViewModel: storage, mode: .check, layout: $layout)
         .frame(width: 1180, height: 1020)
         .onAppear {
-            layout.show([.profile, .core])
+            layout.show([.profile, .run])
         }
 }
 #endif

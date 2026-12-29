@@ -28,7 +28,7 @@ stoppt seinen Lauf, beim Beenden fragt die App für alle Fenster mit ungesichert
 
 ## Laufsteuerung
 
-Die Kopfzeile „Core“ enthält Scan oder Prüfen, Pause,
+Die Kopfzeile „Lauf“ enthält Scan oder Prüfen, Pause,
 Fortsetzen und Stop sowie die aktive Laufzeit. Sie bleibt auch eingeklappt
 sichtbar. Das Menü „Lauf“ enthält dieselben Befehle für das aktive Fenster:
 „Scan starten“ bzw. „Prüfung starten“ (⌘R, wechselt zur Scan-Ansicht),

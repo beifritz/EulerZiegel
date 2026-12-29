@@ -92,7 +92,7 @@ Alle Optionen mit Standardwerten, Ausgabe, Pause (Ctrl-Z), Abbruch und Exitcodes
 
 Die Seitenleiste wählt „Scan“, „Prüfung“ oder „Datenbank“ und darin die Bereiche; ⌘-Klick
 nimmt weitere hinzu. Im Scan stellt „Profil“ Suchweg, Auswahl größter Kanten und Lauf ein, die
-Kopfzeile „Core“ startet, pausiert und stoppt; die Ziegelliste füllt sich laufend, „Dimensionen“
+Kopfzeile „Lauf“ startet, pausiert und stoppt; die Ziegelliste füllt sich laufend, „Dimensionen“
 zeigt den gewählten Ziegel als Schrägbild. Unten in der Seitenleiste öffnet oder legt man eine
 Datenbank an; mit ihr rechnet ein Scan nur fehlende Bereiche, „Reihen“ zeigt den Bestand und
 „Prüfen…“ rechnet eine Reihe mit einem anderen Verfahren nach. Alles Weitere steht in der

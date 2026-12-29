@@ -75,7 +75,7 @@ struct ScanView: View {
             if request == nil && layout.isOpen(pane) {
                 ProfileActions(viewModel: viewModel, locked: locked)
             }
-        case .core:
+        case .run:
             RunHeaderControls(target: target)
                 .layoutPriority(1)
         case .filterStatistics, .dimensions, .bricks:
@@ -87,7 +87,7 @@ struct ScanView: View {
     private func paneContent(_ pane: ScanPane) -> some View {
         switch pane {
         case .profile: ProfilePane(viewModel: viewModel, storage: storeViewModel, request: request, locked: locked)
-        case .core: CorePane(viewModel: viewModel, storage: storeViewModel, request: request, locked: locked)
+        case .run: CorePane(viewModel: viewModel, storage: storeViewModel, request: request, locked: locked)
         case .filterStatistics: FilterStatisticsPane(viewModel: viewModel, request: request)
         case .dimensions: DimensionsScanPane(viewModel: viewModel)
         case .bricks: BricksPane(viewModel: viewModel, storage: storeViewModel, request: request, locked: locked)
@@ -96,7 +96,7 @@ struct ScanView: View {
 }
 
 enum ScanPane: StackPane {
-    case profile, core, filterStatistics, dimensions, bricks
+    case profile, run, filterStatistics, dimensions, bricks
 
     /// Bereiche eines Modus in Anzeigereihenfolge; „Dimensionen“ gibt es nur im Scan.
     /// - Parameters:
@@ -108,7 +108,7 @@ enum ScanPane: StackPane {
             switch pane {
             case .dimensions: !checking
             case .filterStatistics: filterStatistics
-            case .profile, .core, .bricks: true
+            case .profile, .run, .bricks: true
             }
         }
     }
@@ -116,7 +116,7 @@ enum ScanPane: StackPane {
     func title(checking: Bool) -> LocalizedStringKey {
         switch self {
         case .profile: checking ? "Bestand und Prüfung" : "Profil"
-        case .core: "Core"
+        case .run: "Lauf"
         case .filterStatistics: "Filterstatistik"
         case .dimensions: "Dimensionen"
         case .bricks: checking ? "Abweichungen" : "Ziegelliste"
@@ -127,7 +127,7 @@ enum ScanPane: StackPane {
     func systemImage(checking: Bool) -> String {
         switch self {
         case .profile: checking ? "checklist" : "slider.horizontal.3"
-        case .core: "cpu"
+        case .run: "gauge.with.needle"
         case .filterStatistics: "square.stack.3d.up"
         case .dimensions: "ruler"
         case .bricks: checking ? "exclamationmark.triangle" : "cube"
@@ -136,7 +136,7 @@ enum ScanPane: StackPane {
 
     var minimum: CGFloat {
         switch self {
-        case .profile, .core, .filterStatistics, .dimensions: 80
+        case .profile, .run, .filterStatistics, .dimensions: 80
         case .bricks: 120
         }
     }
@@ -144,7 +144,7 @@ enum ScanPane: StackPane {
     var weight: CGFloat {
         switch self {
         case .profile: 0.40
-        case .core: 0.18
+        case .run: 0.18
         case .filterStatistics, .dimensions: 0.14
         case .bricks: 0.28
         }
@@ -165,7 +165,7 @@ extension PaneLayout<ScanPane> {
         .frame(width: 1420, height: 1120)
         .onAppear {
             model.automaticTuning = true
-            layout.show([.profile, .core, .dimensions])
+            layout.show([.profile, .run, .dimensions])
         }
 }
 
