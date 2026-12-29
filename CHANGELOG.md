@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.50.1] - 2026-12-29
+
+- [VI] Anwendung 0.50.1 (Build 69), Core 0.23.0 (Build 29) unverändert. Tests nach Bereichen wie `Sources/`: `Tests/Core/Unit`, `Configuration`, `Storage`, `CLI`, `GUI` und `Shared` bilden `EulerZiegelCoreTests`, `Tests/Core/Performance` bildet `EulerZiegelPerformanceTests`. Gemeinsame Testhilfen (`searchAll`, `projectRoot`, `temporaryFileURL`, `temporaryStoreURL`, `removeStore`) stehen in `Tests/Shared/TestSupport.swift`; die Testreferenz liegt unter `Tests/Storage/Testreferenz/`.
+- [VI] Projektnotizen: Storage-Zeitfenster nach der Veröffentlichung auf GitHub; `restartBruteForce` unter C zur Beobachtung.
 ## [0.50.0] - 2026-12-29
 
 - [VI] Anwendung 0.50.0 (Build 68), Core 0.23.0 (Build 29) unverändert. Datenbank in Eigenregie: Die zentrale Datenbank unter `~/Library/Application Support/EulerZiegel/` entfällt, weil sie im Dialog der GUI kaum erreichbar war. Die GUI wählt Ort und Namen in „Neu…“ und „Öffnen…“ und öffnet beim Start wie bisher `EULERZIEGEL_STORE` oder die zuletzt offene Datei. Die CLI braucht `--store <Datei>`; ohne Pfad gilt `EULERZIEGEL_STORE`, sonst bricht sie mit einem Hinweis ab (`StoreError.missingLocation`). `StoreLocation.central` heißt `fromEnvironment` und liefert nil ohne Variable. Eine vorhandene Datei unter Library verschiebt [VI] selbst.
