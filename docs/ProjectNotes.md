@@ -35,6 +35,10 @@ Reihenfolge. [VI] wählt Meilensteine bevorzugt aus A.
 - **Storage:** Sichern in der GUI über eine Datenbank, die ein anderer Prozess offen hat, erkennen
   und ablehnen; deren WAL kann bestätigte Transaktionen enthalten. Vor größeren produktiven
   Datenbeständen erledigen, erster Schritt im Zeitfenster Storage (Code-Review 29.12.2026). [VI]
+  Weg [CA]: Ziel vor dem Ersetzen selbst öffnen und auf `journal_mode = DELETE` stellen; das
+  gelingt nur ohne andere Verbindung und schreibt die WAL zurück, bei „busy“ mit Meldung
+  abbrechen; ist das Ziel keine Datenbank, wie heute ersetzen. Test mit zweiter offener
+  Verbindung. Verhaltensänderung, also Minor. Andockstelle: `SQLiteStore.backup(to:replacing:)`.
 
 ### B – sinnvoll, später oder als Ergänzung
 
