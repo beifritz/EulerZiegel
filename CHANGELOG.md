@@ -4,7 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
-- [VI] Doku: Das README-Bild zeigt den Ziegel 240 × 117 × 44 flach liegend und durchsichtig, darin das Holzmodell seiner Ecke; je eine Fassung für hellen und dunklen Modus mit transparentem Hintergrund. Erzeugt mit `swift docs/bilder/ziegel.swift docs/bilder`.
+- [VI] Doku: Das README-Bild zeigt den Ziegel 240 × 117 × 44 flach liegend und durchsichtig, darin das Holzmodell seiner Ecke; je eine Fassung für hellen und dunklen Modus mit transparentem Hintergrund.
 
 ## [0.53.4] - 2026-12-29
 
