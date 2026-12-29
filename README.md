@@ -39,6 +39,24 @@ Jedes Verfahren gibt es direkt und über Seitenpaare. Alle melden nur primitive 
 ändern den Weg, nie die Funde. Funde, Abdeckung und Prüfungen liegen auf Wunsch in einer
 SQLite-Datenbank ([Ergebnisablage](docs/Ergebnisablage.md)).
 
+## Ergebnis
+
+Anzahl N(X) der primitiven Euler-Ziegel mit größter Kante a ≤ X:
+
+| X | 10³ | 10⁴ | 10⁵ | 10⁶ | 10⁷ | 10⁸ | 10⁹ |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| N(X) | 5 | 19 | 65 | 242 | 704 | 1.884 | 4.631 |
+
+Euklid SidePairs hat lückenlos bis 10⁹ gesucht, Gauß direkt dieselbe Reihe bis 10⁹ ohne
+Abweichung nachgerechnet, Brute Force bis 10⁶. Bis zur Kantengrenze 3.037.000.499 findet Gauß
+7.045 Ziegel (gegengeprüft bis 526,4 Mio.). Bis 10⁸ braucht Gauß direkt mit 10 Workern auf
+einem MacBook Pro (M1 Pro, Release) etwa 10 s. Die App zeigt die Zählreihe doppelt
+logarithmisch; sie wächst ungefähr wie √X:
+
+![Seite „Datenbank“, Bereich „Statistik“: Zählreihe N(X) bis 10⁹ mit Ausgleichskurven](docs/bilder/statistik.png)
+
+*Stand: App 0.50, Dezember 2026.*
+
 ## Installieren
 
 Voraussetzungen: macOS 15 oder neuer; Entwicklung mit aktuellem Xcode. Xcode 16.4 (Swift 6.1)
@@ -82,12 +100,22 @@ Datenbank an; mit ihr rechnet ein Scan nur fehlende Bereiche, „Reihen“ zeigt
 
 ## Weiterlesen
 
+Die Doku ist auch ein Lerntagebuch: Sie hält fest, wie und warum Entscheidungen fallen. Wer
+nur App oder CLI nutzen will, braucht dieses README, die Anleitung und `man eulerziegel`.
+
+**Zum Benutzen**
+
 - [Anleitung](docs/Anleitung.md): Bedienung der App.
 - [Ergebnisablage](docs/Ergebnisablage.md): Reihen, Fortsetzen, Prüfen und Schema der Datenbank.
 - [Profilformat](docs/Profilformat.md): JSON-Laufprofile.
+- [Glossar](docs/Glossar.md): Begriffe und verbindliche Benennungen.
+
+**Zum Mitdenken**
+
+- [Prinzipien](docs/Prinzipien.md): Prinzipien für Code und App-Design und wie das Projekt sie einsetzt.
+- [Projektkontext](docs/Projektkontext.md): Gründe für Entwurfsentscheidungen.
 - [Core-Schnittstelle](docs/CoreSchnittstelle.md): Suchwege, Suchvertrag und asynchrone Schnittstelle.
 - [Fortschritt](docs/Fortschritt.md): Fortschritt, Abstimmung und Laufzeitanalyse.
-- [Glossar](docs/Glossar.md): Begriffe und verbindliche Benennungen.
 - [Experimente](docs/Experimente/README.md) und [Forschungslog](docs/Forschungslog.md):
   Messungen und Beobachtungen.
 - [Diagramme](docs/diagramme/README.md): Aufbau von Core, Ablage, Anwendung und GUI.
@@ -119,6 +147,11 @@ Den Anstoß gab ein YouTube-Video von DorFuchs zu Euler-Ziegeln (etwa 2019). Das
 Python-Skript mit rund 20 Zeilen brauchte nach seiner Angabe für die Kanten bis 1.000 etwa
 15 Minuten. Mit diesem Skript hat EulerZiegel angefangen; heute rechnet der Golden-Run denselben
 Bereich im Debug-Build in wenigen Millisekunden. Danke an DorFuchs für die Anregung.
+
+![Holzmodell einer Ecke des Ziegels 240 × 117 × 44 mit Bleistiftmaßen](docs/bilder/modell.jpg)
+
+Eine Ecke des Ziegels 240 × 117 × 44 als Holzmodell: drei rechtwinklige Dreiecke, ihre
+Hypotenusen sind die Flächendiagonalen 267, 244 und 125.
 
 ## Lizenz
 

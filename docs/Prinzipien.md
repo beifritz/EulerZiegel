@@ -9,6 +9,9 @@ Standard, manche Exoten, und manche sehen gut aus, bergen aber ein verborgenes R
 Kartonaverband ist so einer – zwei Schalen mit Luftschicht, gut gedämmt, aber selten gebunden,
 und im Hohlraum kann es brennen. (Hier spricht kurz der Maurer; danach wieder Software.)
 
+Die Prinzipien wachsen mit der Erfahrung. Erweist sich eine Regel als falsch, wird sie geändert,
+nicht verteidigt; jeder geänderte Grundsatz erhält eine Zeile im [Changelog](../CHANGELOG.md).
+
 **Spalten**
 
 - **Einsatz:** wann das Prinzip hier greift.

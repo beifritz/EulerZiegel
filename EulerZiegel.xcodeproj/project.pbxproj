@@ -131,31 +131,6 @@
 			path = Performance;
 			sourceTree = "<group>";
 		};
-		A1242026101900000000F003 /* Configuration */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Configuration;
-			sourceTree = "<group>";
-		};
-		A1242026101900000000F004 /* Storage */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Storage;
-			sourceTree = "<group>";
-		};
-		A1242026101900000000F005 /* CLI */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = CLI;
-			sourceTree = "<group>";
-		};
-		A1242026101900000000F006 /* GUI */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = GUI;
-			sourceTree = "<group>";
-		};
-		A1242026101900000000F007 /* Shared */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Shared;
-			sourceTree = "<group>";
-		};
 		9F2D15DB30A7741A0053FDE9 /* Profiles */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Profiles;
@@ -200,6 +175,31 @@
 		A1242026101900000000D005 /* Storage */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Storage;
+			sourceTree = "<group>";
+		};
+		A1242026101900000000F003 /* Configuration */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Configuration;
+			sourceTree = "<group>";
+		};
+		A1242026101900000000F004 /* Storage */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Storage;
+			sourceTree = "<group>";
+		};
+		A1242026101900000000F005 /* CLI */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CLI;
+			sourceTree = "<group>";
+		};
+		A1242026101900000000F006 /* GUI */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = GUI;
+			sourceTree = "<group>";
+		};
+		A1242026101900000000F007 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -361,13 +361,13 @@
 			);
 			fileSystemSynchronizedGroups = (
 				9F0F11C9307D61800086ED38 /* Unit */,
+				A1242026101900000000D002 /* Configuration */,
+				A1242026101900000000D005 /* Storage */,
 				A1242026101900000000F003 /* Configuration */,
 				A1242026101900000000F004 /* Storage */,
 				A1242026101900000000F005 /* CLI */,
 				A1242026101900000000F006 /* GUI */,
 				A1242026101900000000F007 /* Shared */,
-				A1242026101900000000D002 /* Configuration */,
-				A1242026101900000000D005 /* Storage */,
 			);
 			name = EulerZiegelCoreTests;
 			packageProductDependencies = (

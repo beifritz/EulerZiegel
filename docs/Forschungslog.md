@@ -8,6 +8,15 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-29 – Ecke des kleinsten Ziegels: schräge Fläche kein Heron-Dreieck
+
+- Holzmodell der Ecke 240 × 117 × 44 (README): Die Flächendiagonalen 267, 244 und 125 bilden die
+  schräge Fläche. Nach dem Satz von de Gua ist ihr Flächenquadrat die Summe der Quadrate der drei
+  rechtwinkligen Flächen: 14.040² + 5.280² + 2.574² = 231.625.476, kein Quadrat (F ≈ 15.219,3).
+  Die Fläche ist also nicht ganzzahlig. Offen: ob das für primitive Ziegel allgemein gilt.
+- Messung: Gauß direkt bis 10⁸ mit `--tune` (10 Worker, Paketgröße 100.000), Release, MacBookPro18,1:
+  1.884 Ziegel in 9,9 s (10,09 Mio. Kanten/s). Zählwerte N(X) bis 10⁹ aus der Dev-Datenbank im README.
+
 ## 2026-12-28 – Laufzeitwächter: Ausrichtungseffekt bei Brute Force SidePairs
 
 - M21: `testBruteForceSidePairsParityResidues` 0,30 s statt 0,175 s (+72 %, Streuung unter 0,3 %),
