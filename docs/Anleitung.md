@@ -106,7 +106,8 @@ nicht mehr vorhandene Dateien fallen beim Öffnen heraus. Beim Start öffnet ein
 Datenbank, die beim letzten Beenden offen war; nach „Schließen“ startet es ohne Datenbank.
 Ist `EULERZIEGEL_STORE` gesetzt, öffnet es wie die CLI diese Datei, aus Xcode die
 Dev-Datenbank. Ort und Namen wählst du in „Neu…“ und „Öffnen…“ selbst. „Datenbank sichern…“ schreibt
-eine geprüfte Kopie, auch während ein Lauf schreibt (wie `--backup`). Unter „Lauf“
+eine geprüfte Kopie, auch während ein Lauf schreibt (wie `--backup`). Eine Zieldatei, die ein
+anderes Fenster oder Programm offen hat, ersetzt es nicht. Unter „Lauf“
 schaltet „In Datenbank speichern“ die Datenbank für den nächsten Scan ein; der Schalter
 gehört nicht zum Profil und ist nach dem Laden eines Profils aus. Mit Datenbank
 rechnet der Scan nur die fehlenden Bereiche der Reihe, „Stop“ erhält die schon

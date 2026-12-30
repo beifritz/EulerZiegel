@@ -300,7 +300,7 @@ struct StoreSQLiteTests {
         #expect(try StoredSearch(url: url, configuration: other).missing.reduce(0) { $0 + $1.count } >= 400)
     }
 
-    @Test("Sicherung während eines offenen Laufs: eigenständige, gleiche Datei; Ziel wird nur auf Wunsch ersetzt")
+    @Test("Sicherung während eines offenen Laufs: eigenständige, gleiche Datei; Ziel wird nur auf Wunsch und nur geschlossen ersetzt")
     func backup() async throws {
         let url = temporaryStoreURL()
         let copy = temporaryStoreURL()
@@ -316,9 +316,16 @@ struct StoreSQLiteTests {
         #expect(!FileManager.default.fileExists(atPath: copy.path + "-wal"))
         #expect(try storedInt(copy, "SELECT COUNT(*) FROM pragma_integrity_check WHERE integrity_check = 'ok'") == 1)
         #expect(try storedBricks(copy) == storedBricks(url))
-        let restored = try SQLiteStore(url: copy)
-        #expect(try restored.series().map(\.name) == store.series().map(\.name))
-        #expect(try restored.runs().map(\.id) == store.runs().map(\.id))
+        do {
+            let restored = try SQLiteStore(url: copy)
+            #expect(try restored.series().map(\.name) == store.series().map(\.name))
+            #expect(try restored.runs().map(\.id) == store.runs().map(\.id))
+            // Solange eine andere Verbindung die Sicherung offen hat, bleibt sie unverändert.
+            try store.begin(RunRecord(profileName: "später", contract: configuration.contract,
+                                      execution: .init(configuration: configuration, addOns: .init())))
+            #expect(throws: SQLiteStore.BackupError.self) { try store.backup(to: copy, replacing: true) }
+            #expect(try restored.runs().count == 2)
+        }
 
         #expect(throws: SQLiteStore.BackupError.self) { try store.backup(to: copy) }
         #expect(throws: SQLiteStore.BackupError.self) { try store.backup(to: url) }
@@ -329,7 +336,7 @@ struct StoreSQLiteTests {
         let folder = copy.deletingLastPathComponent()
         let leftovers = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.contains(copy.lastPathComponent) && $0.contains("-alt-") }
         #expect(leftovers.isEmpty)
-        #expect(try SQLiteStore(url: copy).runs().count == 2)
+        #expect(try SQLiteStore(url: copy).runs().count == 3)
     }
 
     @Test("Zeitbudget beendet den Lauf wie Stop; die Fortsetzung rechnet den Rest")

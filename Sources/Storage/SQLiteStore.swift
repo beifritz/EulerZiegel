@@ -178,6 +178,9 @@ final class SQLiteStore: @unchecked Sendable {
         try execute("PRAGMA foreign_keys = ON")
         sqlite3_busy_timeout(db, 5_000)
         try prepareSchema()
+        // Erst nach der Kennungsprüfung, damit fremde Dateien unverändert bleiben. Auch eine Sicherung
+        // ohne WAL läuft so wieder im WAL-Modus; nur dort erkennt `backup` eine offene Zieldatei.
+        try execute("PRAGMA journal_mode = WAL")
         try check()
     }
 
@@ -198,8 +201,9 @@ final class SQLiteStore: @unchecked Sendable {
     /// - Parameters:
     ///   - destination: Zieldatei; ihr Ordner muss existieren.
     ///   - replacing: Ob eine vorhandene Zieldatei ersetzt wird, z. B. nach Bestätigung im Sichern-Dialog.
-    /// - Throws: `BackupError`, wenn das Ziel die Datenbank selbst ist, schon existiert oder die
-    ///   Sicherung bzw. ihre Prüfung scheitert; Dateifehler beim Verschieben.
+    ///     Eine Datenbank, die eine andere Verbindung offen hat, wird nicht ersetzt.
+    /// - Throws: `BackupError`, wenn das Ziel die Datenbank selbst ist, schon existiert, anderswo
+    ///   offen ist oder die Sicherung bzw. ihre Prüfung scheitert; Dateifehler beim Verschieben.
     func backup(to destination: URL, replacing: Bool = false) throws {
         func canonical(_ url: URL) -> String { url.standardizedFileURL.resolvingSymlinksInPath().path }
         guard canonical(destination) != canonical(url) else {
@@ -249,6 +253,7 @@ final class SQLiteStore: @unchecked Sendable {
             }
         }
         if replacing, files.fileExists(atPath: destination.path) {
+            try Self.closeForReplacing(destination)
             // Begleitdateien der bisherigen Datenbank gehören nicht zur Sicherung. Sie werden vor
             // dem Ersetzen beiseitegelegt, damit SQLite eine alte WAL nie in die Sicherung einspielt,
             // und bei einem Fehlschlag zurückgelegt, damit die bisherige Datenbank vollständig bleibt.
@@ -272,6 +277,28 @@ final class SQLiteStore: @unchecked Sendable {
         }
     }
 
+    /// Schließt eine zu ersetzende Datenbank ab oder lehnt das Ersetzen ab, solange sie offen ist.
+    ///
+    /// Stellt das Ziel auf `journal_mode = DELETE`. Im WAL-Modus, den die Ablage führt, gelingt das
+    /// nur ohne andere Verbindung und schreibt dabei die WAL in die Datei zurück; deren bestätigte
+    /// Transaktionen gingen sonst mit dem Ersetzen verloren, und der andere Prozess schriebe in
+    /// eine verschwundene Datei. Ist das Ziel keine Datenbank, bleibt es beim Ersetzen.
+    /// - Throws: `BackupError`, wenn eine andere Verbindung das Ziel offen hat.
+    private static func closeForReplacing(_ destination: URL) throws {
+        var handle: OpaquePointer?
+        defer { sqlite3_close(handle) }
+        guard sqlite3_open_v2(destination.path, &handle, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK,
+              let handle else { return }
+        // Ohne Wartezeit: Eine offene Verbindung meldet sofort „busy“.
+        sqlite3_busy_timeout(handle, 0)
+        switch sqlite3_exec(handle, "PRAGMA journal_mode = DELETE", nil, nil, nil) & 0xFF {
+        case SQLITE_BUSY, SQLITE_LOCKED:
+            throw BackupError(message: String(localized: "Zieldatei \(destination.path) ist in einem anderen Programm geöffnet. Bitte dort schließen oder ein anderes Ziel wählen."))
+        default:
+            return
+        }
+    }
+
     /// Fehler beim Sichern mit Grund, z. B. vorhandene Zieldatei oder gescheiterte Prüfung der Kopie.
     struct BackupError: LocalizedError {
         let message: String
@@ -286,7 +313,6 @@ final class SQLiteStore: @unchecked Sendable {
         let version = try scalar("PRAGMA user_version") ?? 0
         let tables = try scalar("SELECT COUNT(*) FROM sqlite_master") ?? 0
         if tables == 0 {
-            try execute("PRAGMA journal_mode = WAL")
             try transaction {
                 try execute("PRAGMA application_id = \(Self.applicationID)")
                 try execute("PRAGMA user_version = \(Self.schemaVersion)")

@@ -1595,6 +1595,9 @@
     "Ziehen, um die Bereichshöhe zu ändern" : {
 
     },
+    "Zieldatei %@ ist in einem anderen Programm geöffnet. Bitte dort schließen oder ein anderes Ziel wählen." : {
+
+    },
     "Zu prüfende Pakete: %lld" : {
 
     },

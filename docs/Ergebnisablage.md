@@ -30,7 +30,9 @@ eulerziegel --store --backup Sicherung.sqlite            # Kopie der Datenbank, 
 
 `--backup <Datei>` sichert die Datenbank mit der Online-Sicherung von SQLite: Die Kopie
 zeigt einen Stand zwischen zwei Transaktionen, ist mit `integrity_check` geprüft und
-kommt ohne `-wal`-Datei aus. Eine vorhandene Zieldatei wird nicht überschrieben. Laufende
+kommt ohne `-wal`-Datei aus. Eine vorhandene Zieldatei wird nicht überschrieben. Die App ersetzt
+sie nach Rückfrage, aber nur, wenn kein anderes Programm sie offen hat; sonst bleibt sie
+unverändert, mit Meldung. Beim Öffnen stellt die Ablage eine Sicherung wieder auf WAL. Laufende
 Suchläufe erscheinen in der Kopie als unerwartet beendet und lassen sich dort fortsetzen.
 
 Einen festen Ort gibt es nicht; Ort und Namen der Datei wählst du selbst.
