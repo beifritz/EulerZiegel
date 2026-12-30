@@ -73,6 +73,16 @@
         }
       }
     },
+    "%@, davon frei %@ (%@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, davon frei %2$@ (%3$@)"
+          }
+        }
+      }
+    },
     "%@: (%@, %@, %@)" : {
       "localizations" : {
         "de" : {
@@ -372,6 +382,9 @@
     "Beendet" : {
 
     },
+    "Befehl kopieren" : {
+
+    },
     "Befehlszeile einrichten?" : {
 
     },
@@ -467,6 +480,9 @@
     "Das Zeitbudget muss positiv sein (run.timeLimit in Sekunden)." : {
 
     },
+    "Datei" : {
+
+    },
     "Datenbank" : {
 
     },
@@ -531,6 +547,9 @@
 
     },
     "Die Datei kann nicht gelesen werden." : {
+
+    },
+    "Die Datei lässt sich verkleinern, etwa nach einer Migration." : {
 
     },
     "Die Datenbank gehört zu %@, angefragt ist %@; fortsetzbar nur bei gleichem Suchweg, gleichen Optionen und gleicher Untergrenze." : {
@@ -860,6 +879,9 @@
     "Kopieren" : {
 
     },
+    "Kopiert den sqlite3-Befehl, der eine kompakte Kopie neben die Datei schreibt" : {
+
+    },
     "Kubikkilometer" : {
 
     },
@@ -937,6 +959,9 @@
 
     },
     "Mauerziegel" : {
+
+    },
+    "Mit geschlossener App im Terminal einfügen; die kompakte Kopie prüfen, dann das Original ersetzen. Siehe Ergebnisablage." : {
 
     },
     "Mond" : {

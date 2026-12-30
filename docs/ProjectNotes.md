@@ -44,7 +44,9 @@ App 0.54.0; Core unverändert.
    ([CA]: stehen lassen, Schema unverändert). Entschieden [VI]: Migration auf Schema 11;
    die Prüfansicht zählt Prüfläufe.
 4. `--stats` nennt Dateigröße und freien Platz und schlägt ab einem Viertel freien Platzes
-   `VACUUM INTO` vor; `VACUUM` selbst bleibt außerhalb der App [VI].
+   `VACUUM INTO` vor; `VACUUM` selbst bleibt außerhalb der App [VI]. Die Statistik der App
+   zeigt dasselbe und kopiert den Befehl. Später andocken: Knopf „Verkleinern“ erst bei
+   Bedarf [VI] in `DatabaseSection` (`StatsView.swift`) mit `SQLiteStore.FileSpace`.
 
 **Prüfung:** Build GUI in Debug und Release, Storage-Tests je Schritt, volle Suite vor dem
 Abschluss; Hand-Test mit CLI und GUI zugleich (Sichern über offene Datei, gleiche Reihe

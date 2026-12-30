@@ -751,11 +751,10 @@ private func listStats(_ options: CLIOptions, target: CLIOptions.StatsTarget) ->
             Schemaversion: \(SQLiteStore.schemaVersion.formatted(.number))
             Datei: \(space.bytes.formatted(.byteCount(style: .file))), davon frei \(space.freeBytes.formatted(.byteCount(style: .file))) (\(space.freeShare.formatted(.percent.precision(.fractionLength(0)))))\n\n
             """)
-        // Erst ab einem Viertel freien Platzes, sonst wäre der Hinweis Rauschen.
-        if space.freeShare >= 0.25 {
+        if space.isWorthCompacting {
             writeOutput("""
                 Hinweis: Die Datei lässt sich verkleinern. Bei geschlossener App und CLI:
-                  sqlite3 "\(url.path)" "VACUUM INTO '\(url.deletingPathExtension().path)-kompakt.sqlite'"
+                  \(SQLiteStore.FileSpace.compactCommand(for: url))
                   Die kompakte Kopie prüfen, dann das Original ersetzen (siehe docs/Ergebnisablage.md).\n\n
                 """)
         }

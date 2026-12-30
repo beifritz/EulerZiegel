@@ -177,7 +177,9 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
   liegen zwei Referenzkurven darüber, c · X^α mit angepasstem c und α und c · √X; liegen die
   Punkte auf einer Geraden, passt diese Wachstumsform. Beides ist eine Beobachtung an den
   Daten, kein Beweis. Darunter stehen Reihen, Ziegel, Läufe, Prüfläufe und übereinstimmende
-  Kanten, ganz unten Pfad und Schemaversion. Paketraten je Suchweg wertet
+  Kanten, ganz unten Pfad, Dateigröße mit freiem Platz und Schemaversion. Ist mindestens ein
+  Viertel der Datei frei, etwa nach einer Migration, kopiert „Befehl kopieren“ den
+  `sqlite3`-Befehl zum Verkleinern (siehe [Ergebnisablage](Ergebnisablage.md)). Paketraten je Suchweg wertet
   `docs/Experimente/Paketzeiten/auswerten.py` aus.
 - Alle vier Ansichten lesen den Bestand alle 5 s still neu, solange die App aktiv ist, sodass
   etwa Läufe der CLI in derselben Datenbank erscheinen; während eines eigenen Laufs erst nach

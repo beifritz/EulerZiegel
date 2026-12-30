@@ -66,6 +66,8 @@ final class StoreViewModel {
     /// Neueste Läufe zuerst.
     private(set) var runs: [RunRecord] = []
     private(set) var brickCount = 0
+    /// Größe und freier Platz der Datei; nil ohne geöffnete Ablage.
+    private(set) var fileSpace: SQLiteStore.FileSpace?
     var checkRunCount: Int { runs.count { $0.checkedSeries != nil } }
     var checkedEdgeCount: Int { series.reduce(0) { $0 + $1.checkedEdges } }
     private(set) var isLoading = false
@@ -168,6 +170,7 @@ final class StoreViewModel {
         series = []
         runs = []
         brickCount = 0
+        fileSpace = nil
         errorMessage = nil
     }
 
@@ -293,13 +296,15 @@ final class StoreViewModel {
             // Die SQLite-Konsistenzprüfung kann bei großen Ablagen länger dauern.
             let snapshot = try await Task.detached(priority: .userInitiated) {
                 let store = try source()
-                return try (store, store.series(), Array(store.runs().reversed()), store.brickCount())
+                return try (store, store.series(), Array(store.runs().reversed()), store.brickCount(), store.fileSpace())
             }.value
             if quiet, store !== snapshot.0 || (series == snapshot.1 && runs == snapshot.2 && brickCount == snapshot.3) {
+                // Der freie Platz ändert sich auch ohne neuen Bestand, etwa nach `VACUUM` von außen.
+                if store === snapshot.0, fileSpace != snapshot.4 { fileSpace = snapshot.4 }
                 return
             }
             if store !== snapshot.0 { check = nil }
-            (store, series, runs, brickCount) = snapshot
+            (store, series, runs, brickCount, fileSpace) = snapshot
             revision += 1
             if let current = check {
                 if let updated = series.first(where: { $0.id == current.series.id && $0.ranges > 0 }) {

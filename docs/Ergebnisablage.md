@@ -36,9 +36,10 @@ unverändert, mit Meldung. Beim Öffnen stellt die Ablage eine Sicherung wieder 
 Suchläufe erscheinen in der Kopie als unerwartet beendet und lassen sich dort fortsetzen.
 Die Sicherung übernimmt freie Seiten der Datei und verkleinert sie nicht.
 
-`--stats` nennt die Größe der Datei und ihren freien Platz. Frei werden Seiten, wenn eine
+`--stats` und die Statistik der App nennen die Größe der Datei und ihren freien Platz. Frei werden Seiten, wenn eine
 Migration Zeilen vereinigt, etwa Schema 11 die Prüfzeilen; die Datei kann dabei vorübergehend
-sogar wachsen. Ist mindestens ein Viertel frei, schlägt `--stats` den passenden Befehl vor.
+sogar wachsen. Ist mindestens ein Viertel frei, schlägt `--stats` den passenden Befehl vor; die App
+kopiert ihn mit „Befehl kopieren“.
 Verkleinern lässt sich die Datei mit SQLite selbst, bei geschlossener App und CLI:
 
 ```sh

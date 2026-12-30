@@ -1587,6 +1587,13 @@ final class SQLiteStore: @unchecked Sendable {
         let freeBytes: Int
         /// Anteil des freien Platzes an der Datei.
         var freeShare: Double { bytes > 0 ? Double(freeBytes) / Double(bytes) : 0 }
+        /// Ob sich Verkleinern lohnt; erst ab einem Viertel freien Platzes, sonst wäre ein Hinweis Rauschen.
+        var isWorthCompacting: Bool { freeShare >= 0.25 }
+
+        /// Befehl, der eine kompakte Kopie neben die Datei schreibt; `VACUUM` bleibt außerhalb der App.
+        static func compactCommand(for url: URL) -> String {
+            "sqlite3 \"\(url.path)\" \"VACUUM INTO '\(url.deletingPathExtension().path)-kompakt.sqlite'\""
+        }
     }
 
     /// Belegung der Datei aus `page_count`, `freelist_count` und `page_size`.

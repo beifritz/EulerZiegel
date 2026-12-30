@@ -212,6 +212,8 @@ struct StoreViewModelTests {
         #expect(rows == otherRows && rows.count == 5)
         #expect(model.series.count == 2 && model.brickCount == 5)
         #expect(model.checkRunCount == 0 && model.checkedEdgeCount == 0)
+        // Frisch angelegt: Dateigröße bekannt, kein Anlass zum Verkleinern.
+        #expect((model.fileSpace?.bytes ?? 0) > 0 && model.fileSpace?.isWorthCompacting == false)
 
         let check = try StoredCheck(store: SQLiteStore(url: url), reference: euclid.contract.series,
                                     checker: direct, within: nil)
