@@ -101,7 +101,10 @@ Optionen fehlt oder abweicht; `--recheck` prüft die ganze Abdeckung erneut, etw
 Selbstprüfung mit anderer Workerzahl als Wiederholungsmessung zu nutzen. `--ranges`
 schneidet die Prüfung auf diese Bereiche zu, ohne Angabe gilt die ganze Abdeckung.
 Worker und `--range-size` bestimmen die Prüfpakete, unabhängig von den abgelegten
-Bereichen; die abgelegte Prüfdauer ist die Summe der Batch-Rechenzeiten eines Pakets. Die
+Bereichen; die abgelegte Prüfdauer ist die Summe der Batch-Rechenzeiten eines Pakets.
+Bestandene Pakete eines Prüflaufs vereinigt die Ablage je zusammenhängendem Bereich zu
+einer Prüfzeile mit summiertem Bestand und summierter Prüfdauer; abweichende Pakete bleiben
+eigene Zeilen mit ihren Ziegeln. Die
 kleinste Kante stammt von der Reihe, ein
 abweichendes `--min-edge` ist ein Fehler. Prüft das Verfahren seine eigene
 Reihe, weist die CLI darauf hin (keine unabhängige Prüfung). Ausgabe je abweichendem
@@ -144,7 +147,7 @@ früheren Einzelablage (Schema 1 und 2) werden abgelehnt und neu gerechnet:
 | `ranges(series_id, start_edge, end_edge, run_id, seconds, brick_count, brick_hash)` | abgeschlossene Bereiche größter Kanten je Reihe; angrenzende Bereiche desselben Laufs werden vereinigt, `seconds` ist die Summe ihrer Rechenzeiten im Worker (`EulerCore.Batch.elapsed`), `brick_count` und `brick_hash` die Prüfsumme der Funde |
 | `bricks(a, b, c)` | primitive Ziegel, `a > b > c`, jeder einmal |
 | `findings(series_id, a, b, c)` | Funde: welche Reihe welchen Ziegel gefunden hat; der Bereich folgt aus `a` |
-| `checks(id, run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds)` | Prüfergebnis je Prüfpaket (`matched`/`mismatch`) mit Rechenzeit des Prüfverfahrens; die Grenzen wählt der Prüflauf, sie liegen in der Abdeckung |
+| `checks(id, run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds)` | Prüfergebnis (`matched`/`mismatch`) mit Rechenzeit des Prüfverfahrens; je Prüflauf eine Zeile je zusammenhängendem bestandenen Bereich und je abweichendem Prüfpaket, in der Abdeckung |
 | `check_differences(check_id, a, b, c, kind)` | vom Prüfer zusätzlich gefunden (`missing`) bzw. nur im Bestand (`extra`) |
 | `external_checks(id, series_id, start_edge, end_edge, source, as_of, checked_at, result, listed, stored, missing, extra)` | Abgleich mit einer veröffentlichten Liste je abgedecktem Stück |
 | `package_times(run_id, start_edge, end_edge, seconds, bricks)` | Rechenzeit und Funde je geliefertem Paket eines Suchlaufs; `ranges` vereinigt die Pakete, hier bleiben sie einzeln ([Experiment Paketzeiten](Experimente/Paketzeiten/README.md)) |
@@ -154,7 +157,7 @@ Spalten bleiben bei älteren Läufen NULL (unbekannt). Schema 5 legt `series`, `
 `checks` neu an: Funde und Prüfungen verweisen nicht mehr auf einen Bereichsanfang, angrenzende
 Bereiche desselben Laufs werden vereinigt. Schema 6 ergänzt `runs.priority`, Schema 7 führt
 Brute-Force-Reihen ohne `lowerBound` zusammen (siehe oben), Schema 8 rechnet die Prüfsummen der
-Bereiche aus den Funden nach, Schema 9 legt `external_checks` an, Schema 10 `package_times` (ältere Läufe ohne Paketzeiten). Jeder Bereich und jedes Prüfergebnis wird in einer Transaktion geschrieben. Im WAL-Modus
+Bereiche aus den Funden nach, Schema 9 legt `external_checks` an, Schema 10 `package_times` (ältere Läufe ohne Paketzeiten), Schema 11 vereinigt bestandene Prüfzeilen eines Laufs je zusammenhängendem Bereich und legt den Index `checks_run` an (die Datei schrumpft erst nach `VACUUM`). Jeder Bereich und jedes Prüfergebnis wird in einer Transaktion geschrieben. Im WAL-Modus
 können Datenbankbetrachter während eines Laufs lesen. Beim Öffnen prüft die Ablage
 Kennung und Schemaversion, Läufe passend zu ihrer Reihe, überlappende
 Bereiche je Reihe, Funde außerhalb ihres Bereichs, Prüfungen innerhalb der Abdeckung und passend zum

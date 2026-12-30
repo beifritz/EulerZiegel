@@ -18,8 +18,9 @@ import SQLite3
 ///   angrenzende Bereiche desselben Laufs werden beim Ablegen vereinigt (ab Schemaversion 5).
 /// - `bricks`: primitive Ziegel, kanonisch `a > b > c`, jeder genau einmal.
 /// - `findings`: welche Reihe welchen Ziegel gefunden hat; der Bereich folgt aus der größten Kante `a`.
-/// - `checks`, `check_differences`: Prüfergebnisse je Prüfpaket mit Rechenzeit und abweichende Ziegel;
-///   ein Prüfpaket liegt in der Abdeckung, seine Grenzen wählt der Prüflauf.
+/// - `checks`, `check_differences`: Prüfergebnisse mit Rechenzeit und abweichende Ziegel; je Prüflauf
+///   eine Zeile je zusammenhängendem bestandenen Bereich und je abweichendem Prüfpaket (ab
+///   Schemaversion 11). Die Grenzen der Prüfpakete wählt der Prüflauf, sie liegen in der Abdeckung.
 /// - `external_checks`: Abgleiche mit veröffentlichten Listen je abgedecktem Bereich.
 /// - `package_times`: Rechenzeit und Funde je geliefertem Paket eines Suchlaufs.
 ///
@@ -43,7 +44,7 @@ final class SQLiteStore: @unchecked Sendable {
     /// Kennung im Dateikopf (`PRAGMA application_id`), ASCII „EZbr“.
     static let applicationID: Int32 = 0x455A_6272
     /// Aktuelle Schemaversion (`PRAGMA user_version`).
-    static let schemaVersion: Int32 = 10
+    static let schemaVersion: Int32 = 11
 
     /// Migrationen je Ausgangsversion; Eintrag `n` hebt Version `n` auf `n + 1`.
     /// Versionen 1 und 2 (eine Datei je Reihe) werden nicht migriert, sondern neu gerechnet.
@@ -106,7 +107,45 @@ final class SQLiteStore: @unchecked Sendable {
         8: [externalChecksTable, "CREATE INDEX external_checks_series ON external_checks(series_id, start_edge)"],
         // Experiment Paketzeiten: Rechenzeit je geliefertem Paket.
         9: [packageTimesTable],
+        // Übereinstimmende Prüfzeilen eines Laufs je zusammenhängendem Bereich zu einer Zeile vereinigen,
+        // wie `record(_:run:elapsed:)` sie seither schreibt; Abweichungen bleiben einzeln.
+        10: [
+            checksRunIndex,
+            """
+            CREATE TEMP TABLE check_blocks AS
+            WITH marked AS (
+                SELECT c.id, c.run_id, c.start_edge, c.end_edge, c.stored, c.seconds,
+                       CASE WHEN c.start_edge = LAG(c.end_edge) OVER (PARTITION BY c.run_id ORDER BY c.start_edge) + 1
+                            THEN 0 ELSE 1 END AS opens
+                FROM checks c
+                WHERE c.result = 'matched' AND NOT EXISTS (SELECT 1 FROM check_differences d WHERE d.check_id = c.id)
+            )
+            SELECT id, run_id, start_edge, end_edge, stored, seconds,
+                   SUM(opens) OVER (PARTITION BY run_id ORDER BY start_edge ROWS UNBOUNDED PRECEDING) AS block
+            FROM marked
+            """,
+            """
+            CREATE TEMP TABLE check_merged AS
+            SELECT run_id, block, MIN(id) AS keep, MIN(start_edge) AS start_edge, MAX(end_edge) AS end_edge,
+                   SUM(stored) AS stored, SUM(seconds) AS seconds
+            FROM check_blocks GROUP BY run_id, block HAVING COUNT(*) > 1
+            """,
+            """
+            DELETE FROM checks WHERE id IN (
+                SELECT b.id FROM check_blocks b JOIN check_merged m ON m.run_id = b.run_id AND m.block = b.block
+                WHERE b.id <> m.keep)
+            """,
+            """
+            UPDATE checks SET start_edge = m.start_edge, end_edge = m.end_edge, stored = m.stored, seconds = m.seconds
+            FROM check_merged m WHERE checks.id = m.keep
+            """,
+            "DROP TABLE check_blocks",
+            "DROP TABLE check_merged",
+        ],
     ]
+    /// Index der Prüfzeilen je Lauf; `record(_:run:elapsed:)` sucht darin angrenzende Zeilen (ab Schemaversion 11).
+    private static let checksRunIndex = "CREATE INDEX IF NOT EXISTS checks_run ON checks(run_id, start_edge)"
+
     /// Spalten der Ausführungsparameter und des Rechners in `runs` (ab Schemaversion 4).
     private static let runColumns = [
         "workers INTEGER", "range_size BIGINT", "selection TEXT", "add_ons TEXT",
@@ -140,8 +179,8 @@ final class SQLiteStore: @unchecked Sendable {
         /// Mit einer veröffentlichten Liste übereinstimmende Kanten (`external_checks`).
         let externalEdges: Int
         let mismatchedEdges: Int
-        /// Gespeicherte Prüfpakete einschließlich Wiederholungen und abweichender Ergebnisse.
-        let checkCount: Int
+        /// Prüfläufe mit mindestens einer Prüfzeile in dieser Reihe, einschließlich Wiederholungen.
+        let checkRuns: Int
         /// Kleinste und größte Zahl der Prüfungen über einer geprüften Kante.
         let leastChecks: Int
         let mostChecks: Int
@@ -482,6 +521,7 @@ final class SQLiteStore: @unchecked Sendable {
         "CREATE INDEX findings_brick ON findings(a, b, c)",
         "CREATE INDEX ranges_run ON ranges(run_id)",
         "CREATE INDEX checks_series ON checks(series_id, start_edge)",
+        checksRunIndex,
         externalChecksTable,
         "CREATE INDEX external_checks_series ON external_checks(series_id, start_edge)",
         packageTimesTable,
@@ -1045,6 +1085,7 @@ final class SQLiteStore: @unchecked Sendable {
                               .int(check.edges.upperBound), .int(check.edges.lowerBound)]) == check.edges.count else {
                 throw StoreError.inconsistent(String(localized: "Geprüfter Bereich \(check.edges.lowerBound)–\(check.edges.upperBound) liegt nicht in der Abdeckung"))
             }
+            if check.isMatch, try joinMatchedNeighbours(of: check, run: run, seconds: elapsed.inSeconds) { return }
             try execute("""
                 INSERT INTO checks (run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -1061,6 +1102,32 @@ final class SQLiteStore: @unchecked Sendable {
         }
     }
 
+    /// Vereinigt ein übereinstimmendes Prüfergebnis mit den direkt angrenzenden übereinstimmenden
+    /// Prüfzeilen desselben Laufs.
+    ///
+    /// So steht je zusammenhängendem bestandenen Bereich eines Laufs eine Zeile in `checks`, unabhängig
+    /// von Paketgröße und Lieferreihenfolge; Bestand und Rechenzeit werden summiert. Abweichende
+    /// Ergebnisse bleiben eigene Zeilen mit ihren Unterschieden. Läuft in der Transaktion von `record`.
+    /// - Returns: false, wenn keine angrenzende Zeile existiert und das Ergebnis neu einzutragen ist.
+    private func joinMatchedNeighbours(of check: CheckResult, run: UUID, seconds: Double) throws -> Bool {
+        let neighbours = try query("""
+            SELECT id, start_edge, end_edge, stored, seconds FROM checks
+            WHERE run_id = ? AND result = 'matched' AND (end_edge = ? OR start_edge = ?)
+            """, [.text(run.uuidString), .int(check.edges.lowerBound - 1), .int(check.edges.upperBound + 1)]) { row in
+            (id: row.int(0), edges: row.int(1)...row.int(2), stored: row.int(3), seconds: row.isNull(4) ? 0 : row.double(4))
+        }
+        guard let kept = neighbours.first else { return false }
+        let edges = neighbours.reduce(check.edges) { min($0.lowerBound, $1.edges.lowerBound)...max($0.upperBound, $1.edges.upperBound) }
+        try execute("UPDATE checks SET start_edge = ?, end_edge = ?, stored = ?, seconds = ? WHERE id = ?",
+                    [.int(edges.lowerBound), .int(edges.upperBound),
+                     .int(neighbours.reduce(check.stored) { $0 + $1.stored }),
+                     .real(neighbours.reduce(seconds) { $0 + $1.seconds }), .int(kept.id)])
+        for other in neighbours.dropFirst() {
+            try execute("DELETE FROM checks WHERE id = ?", [.int(other.id)])
+        }
+        return true
+    }
+
     // MARK: Lesen
 
     /// Kennung einer Reihe; nil, wenn sie nicht existiert.
@@ -1074,11 +1141,11 @@ final class SQLiteStore: @unchecked Sendable {
             SELECT s.id, \(Self.nameSQL("s")), s.path, s.options, s.lower_edge,
                    (SELECT MAX(end_edge) FROM ranges r WHERE r.series_id = s.id),
                    (SELECT COUNT(*) FROM findings f WHERE f.series_id = s.id),
-                   (SELECT COUNT(*) FROM checks c WHERE c.series_id = s.id)
+                   (SELECT COUNT(DISTINCT c.run_id) FROM checks c WHERE c.series_id = s.id)
             FROM series s ORDER BY s.id
             """) { row in
             (id: row.int(0), name: row.text(1), path: row.text(2), options: row.text(3), lowerEdge: row.int(4),
-             upperEdge: row.isNull(5) ? nil : row.int(5), bricks: row.int(6), checkCount: row.int(7))
+             upperEdge: row.isNull(5) ? nil : row.int(5), bricks: row.int(6), checkRuns: row.int(7))
         }
         return try rows.map { row in
             let coverage = try ranges(seriesID: row.id).map(\.edges)
@@ -1102,7 +1169,7 @@ final class SQLiteStore: @unchecked Sendable {
                           lowerEdge: row.lowerEdge, ranges: coverage.count, edges: coverage.reduce(0) { $0 + $1.count }, gaps: gaps,
                           upperEdge: row.upperEdge, bricks: row.bricks, selfCheckedEdges: edges[.selfChecked] ?? 0,
                           independentEdges: edges[.independent] ?? 0, referenceEdges: edges[.reference] ?? 0,
-                          externalEdges: edges[.external] ?? 0, mismatchedEdges: edges[.mismatched] ?? 0, checkCount: row.checkCount,
+                          externalEdges: edges[.external] ?? 0, mismatchedEdges: edges[.mismatched] ?? 0, checkRuns: row.checkRuns,
                           leastChecks: most == 0 ? 0 : least, mostChecks: most,
                           damagedRanges: try checksumMismatches(seriesID: row.id).count)
         }

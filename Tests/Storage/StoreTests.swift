@@ -595,6 +595,38 @@ struct StoreSQLiteTests {
         #expect(try storedInt(url, "SELECT SUM(brick_count) FROM ranges") == bricks.count)
     }
 
+    @Test("Migration 10 → 11: bestandene Prüfzeilen eines Laufs je zusammenhängendem Bereich vereinigt")
+    func migratesVersion10() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let configuration = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 100)
+        try await StoredSearch(url: url, configuration: configuration).run(profileName: "Bestand", addOns: .init()) { _ in }
+        let checker = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .gaussian, rangeSize: 100)
+        try await StoredCheck(store: SQLiteStore(url: url), reference: configuration.contract.series, checker: checker)
+            .run(profileName: "Prüfung", addOns: .init()) { _ in }
+        #expect(try storedInt(url, "SELECT COUNT(*) FROM checks") == 1)
+        // Prüfzeilen wie vor Schemaversion 11: eine je Paket, dazu eine Abweichung mitten im Lauf.
+        try manipulate(url, """
+            DROP INDEX checks_run;
+            WITH RECURSIVE k(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM k WHERE n < 9)
+            INSERT INTO checks (run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds)
+            SELECT c.run_id, c.series_id, 100 * n + 1, 100 * n + 100, CASE WHEN n = 4 THEN 'mismatch' ELSE 'matched' END,
+                   1, 0, 0, 0.5 FROM checks c, k;
+            DELETE FROM checks WHERE start_edge = 1 AND end_edge = 1000;
+            PRAGMA user_version = 10;
+            """)
+        let store = try SQLiteStore(url: url)
+        #expect(try storedInt(url, "PRAGMA user_version") == Int(SQLiteStore.schemaVersion))
+        #expect(try storedInt(url, "SELECT COUNT(*) FROM sqlite_master WHERE name = 'checks_run'") == 1)
+        #expect(try storedInt(url, "SELECT COUNT(*) FROM checks") == 3)
+        #expect(try storedInt(url, "SELECT COUNT(*) FROM checks WHERE start_edge = 1 AND end_edge = 400 AND result = 'matched' AND stored = 4") == 1)
+        #expect(try storedInt(url, "SELECT COUNT(*) FROM checks WHERE start_edge = 401 AND end_edge = 500 AND result = 'mismatch'") == 1)
+        #expect(try storedInt(url, "SELECT COUNT(*) FROM checks WHERE start_edge = 501 AND end_edge = 1000 AND stored = 5") == 1)
+        #expect(try storedInt(url, "SELECT CAST(SUM(seconds) * 10 AS INTEGER) FROM checks") == 50)
+        let series = try #require(try store.series().first)
+        #expect(series.checkRuns == 1 && series.mismatchedEdges == 100 && series.checksPerEdge == 1...1)
+    }
+
     @Test("Migration 5 → 6: ältere Läufe ohne Priorität, neue Läufe mit Priorität")
     func migratesVersion5() async throws {
         let url = temporaryStoreURL()

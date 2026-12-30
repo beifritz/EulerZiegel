@@ -63,12 +63,12 @@ private struct CheckForm: View {
                 LabeledContent("Prüfungen") {
                     let counts = series.checksPerEdge
                     if counts.lowerBound == counts.upperBound {
-                        Text("\(series.checkCount) insgesamt · \(counts.lowerBound) je Kante")
+                        Text("\(counts.lowerBound) je Kante · Prüfläufe: \(series.checkRuns)")
                     } else {
-                        Text("\(series.checkCount) insgesamt · \(counts.lowerBound)–\(counts.upperBound) je Kante")
+                        Text("\(counts.lowerBound)–\(counts.upperBound) je Kante · Prüfläufe: \(series.checkRuns)")
                     }
                 }
-                .help("Alle gespeicherten Prüfpakete einschließlich Wiederholungen und Abweichungen")
+                .help("Prüfungen je geprüfter Kante einschließlich Wiederholungen und Abweichungen; dazu die Zahl der Prüfläufe")
             }
             .textSelection(.enabled)
             SearchPathSection(search: $viewModel.profile.search)

@@ -103,22 +103,12 @@
         }
       }
     },
-    "%lld insgesamt · %lld je Kante" : {
+    "%lld je Kante · Prüfläufe: %lld" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$lld insgesamt · %2$lld je Kante"
-          }
-        }
-      }
-    },
-    "%lld insgesamt · %lld–%lld je Kante" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld insgesamt · %2$lld–%3$lld je Kante"
+            "value" : "%1$lld je Kante · Prüfläufe: %2$lld"
           }
         }
       }
@@ -182,6 +172,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$lld–%2$lld"
+          }
+        }
+      }
+    },
+    "%lld–%lld je Kante · Prüfläufe: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld–%2$lld je Kante · Prüfläufe: %3$lld"
           }
         }
       }
@@ -282,9 +282,6 @@
 
     },
     "Alle Einstellungen des Laufs samt Add-ons in den Scan übernehmen; ohne Datenbank, damit die ganze Auswahl neu gerechnet wird" : {
-
-    },
-    "Alle gespeicherten Prüfpakete einschließlich Wiederholungen und Abweichungen" : {
 
     },
     "Alle Kombinationen a > b > c der gelieferten Bereiche: der naive Suchraum. Seitenpaar-Wege zählen Paare; ihr Verhältnis vergleicht die Arbeit mit diesem Suchraum." : {
@@ -1175,6 +1172,9 @@
 
     },
     "Prüfungen" : {
+
+    },
+    "Prüfungen je geprüfter Kante einschließlich Wiederholungen und Abweichungen; dazu die Zahl der Prüfläufe" : {
 
     },
     "Prüfverfahren, Auswahl und Ausführung des Laufs in die Prüfung übernehmen; sie prüft nur, was noch nicht bestanden ist" : {

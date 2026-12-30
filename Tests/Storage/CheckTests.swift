@@ -153,7 +153,9 @@ struct StoredCheckTests {
         #expect(mismatches.map(\.edges) == [211...240])
         #expect(mismatches.first?.missing == [try brick(240, 117, 44)] && mismatches.first?.extra.isEmpty == true)
         #expect(results.map(\.stored).reduce(0, +) == 4)
-        #expect(try storedChecks(url, series: series).count == 34)
+        // Abgelegt wird je zusammenhängendem bestandenen Bereich eine Zeile, die Abweichung einzeln.
+        #expect(try storedChecks(url, series: series).map(\.edges).sorted { $0.lowerBound < $1.lowerBound }
+                == [1...210, 211...240, 241...1_000])
         let run = try #require(try SQLiteStore(url: url).runs().first { $0.checkedSeries == series })
         #expect(run.execution?.rangeSize == 30 && run.execution?.selection == [1...1_000])
     }
@@ -168,8 +170,8 @@ struct StoredCheckTests {
         let next = try EulerCore.Configuration(from: 1, to: 250, algorithm: .gaussian, rangeSize: 100)
         let plan = try StoredCheck(store: SQLiteStore(url: url), reference: series, checker: next)
         #expect(plan.packageCount == 3)
-        _ = try await check(url, series, next)
-        #expect(try storedChecks(url, series: series).map(\.edges) == [1...75, 76...100, 101...200, 201...250])
+        #expect(try await check(url, series, next).map(\.edges) == [76...100, 101...200, 201...250])
+        #expect(try storedChecks(url, series: series).map(\.edges) == [1...75, 76...250])
     }
 
     @Test("Die Einschränkung schneidet die abgelegten Bereiche zu")
@@ -199,7 +201,9 @@ struct StoredCheckTests {
         #expect(directChecks.allSatisfy { $0.isMatch })
         let partial = try #require(try SQLiteStore(url: url).series().first)
         #expect(partial.uncheckedEdges == 300 && partial.checkedEdges == 700)
-        #expect(partial.checkCount == 7 && partial.checksPerEdge == 0...1)
+        #expect(partial.checkRuns == 1 && partial.checksPerEdge == 0...1)
+        // Bestandene Pakete eines Laufs bilden eine Prüfzeile, unabhängig von der Paketgröße.
+        #expect(try storedChecks(url, series: series).map(\.edges) == [1...700])
 
         let gauss = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .gaussian, mode: .sidePairs, rangeSize: 100)
         let gaussChecks = try await check(url, series, gauss)
@@ -219,7 +223,7 @@ struct StoredCheckTests {
         #expect(runs.filter { $0.checkedSeries == series }.count == 4)
         #expect(runs.allSatisfy { $0.status == .finished })
         #expect(try store.series().first?.checkedEdges == 1_500)
-        #expect(try storedChecks(url, series: series).count == 25)
+        #expect(try storedChecks(url, series: series).map(\.edges) == [1...700, 1...1_000, 701...1_000, 1_001...1_500])
     }
 
     @Test("Vollständigkeitskarte zeigt Lücken und ungeprüfte Bereiche bis zur größten Kante")
@@ -258,16 +262,17 @@ struct StoredCheckTests {
         #expect(row.checkedEdges == 200 && row.mismatchedEdges == 100)
         #expect(try store.coverageMap(series: row) == [.init(edges: 1...200, state: .independent),
                                                        .init(edges: 201...300, state: .mismatched)])
-        #expect(row.uncheckedEdges == 0 && row.checkCount == 9)
+        #expect(row.uncheckedEdges == 0 && row.checkRuns == 3)
         #expect(row.checksPerEdge == 3...3)
         #expect(try store.uncheckedRanges(series: name, checker: gauss.contract) == [201...300])
         #expect(try store.uncheckedRanges(series: name, checker: euclid.contract).isEmpty)
         try manipulate(url, "INSERT INTO findings SELECT id, 240, 117, 44 FROM series")
         #expect(try await check(url, name, gauss).map(\.edges) == [201...300])
         #expect(try store.series().first?.independentEdges == 300)
-        #expect(try storedInt(url, "SELECT COUNT(*) FROM checks") == 10)
+        // Je Lauf eine Zeile, nur die Wiederholung teilt sich in Bestanden und Abweichung.
+        #expect(try storedInt(url, "SELECT COUNT(*) FROM checks") == 5)
         let corrected = try #require(try store.series().first)
-        #expect(corrected.checkCount == 10 && corrected.checksPerEdge == 3...4)
+        #expect(corrected.checkRuns == 4 && corrected.checksPerEdge == 3...4)
         #expect(corrected.uncheckedEdges == 0 && corrected.mismatchedEdges == 0)
     }
 
@@ -309,15 +314,15 @@ struct StoredCheckTests {
         #expect(results.filter { !$0.isMatch }.map(\.edges) == [201...300])
         #expect(results.first { !$0.isMatch }?.missing == [expected])
 
-        let stored = try storedChecks(url, series: series)
-        #expect(stored.count == results.count)
-        for (row, result) in zip(stored, results) {
-            #expect(row.edges == result.edges)
-            #expect(row.result == (result.isMatch ? "matched" : "mismatch"))
-            #expect(row.stored == result.stored)
-            #expect(row.missingCount == result.missing.count && row.missing == result.missing)
-            #expect(row.extraCount == result.extra.count && row.extra == result.extra)
-        }
+        // Bestandene Pakete bilden je zusammenhängendem Bereich eine Zeile, die Abweichung bleibt einzeln.
+        let stored = try storedChecks(url, series: series).sorted { $0.edges.lowerBound < $1.edges.lowerBound }
+        #expect(stored.map(\.edges) == [1...200, 201...300, 301...1_000])
+        #expect(stored.map(\.stored).reduce(0, +) == results.map(\.stored).reduce(0, +))
+        let row = try #require(stored.first { $0.result == "mismatch" })
+        let result = try #require(results.first { !$0.isMatch })
+        #expect(row.edges == result.edges && row.stored == result.stored)
+        #expect(row.missingCount == result.missing.count && row.missing == result.missing)
+        #expect(row.extraCount == result.extra.count && row.extra == result.extra)
         // Das abweichende Prüfpaket bleibt ungeprüft und wird beim nächsten Lauf erneut verglichen.
         #expect(try await check(url, series, gauss).map(\.edges) == [201...300])
     }
@@ -396,7 +401,7 @@ struct StoredCheckTests {
         }
         let store = try SQLiteStore(url: url)
         #expect(try store.runs().last?.status == .cancelled)
-        #expect(try storedChecks(url, series: series).count == 3)
+        #expect(try storedChecks(url, series: series).map(\.edges) == [1...300])
         #expect(try await check(url, series, gauss).count == 7)
     }
 
