@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Doku: Im README stehen das Ziegelbild und die Statistik mittig; das Statistikbild zeigt die App 0.53.5.
+
 ## [0.53.5] - 2026-12-29
 
 - [VI] Anwendung 0.53.5 (Build 77), Core 0.23.0 (Build 29) unverändert.
