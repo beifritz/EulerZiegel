@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Doku: Im README stehen das Ziegelbild und die Statistik mittig; das Statistikbild zeigt die App 0.53.5.
 - [VI] Projekt: Regeln für `main` und Tags. Nach `main` gehen Meilensteine und Patches nur bei Fehlern, die den `main`-Stand betreffen; jeder Code-Stand auf `main` erhält einen Tag. Reine Doku-Korrekturen gehen über `docs/<name>` von `main` aus ohne Version, Tag und Archiv; Doku-Änderungen erhöhen keine Version mehr. Über `main`, Tag und Archiv entscheidet der Agent, gepusht wird nur nach Freigabe.
 - [CA] Storage: Reihenübersicht, Prüfstand und Prüfung beim Öffnen sind bei vielen Prüfzeilen deutlich schneller, bei gleichem Ergebnis. Das Prüfverfahren wird je Prüflauf einmal bestimmt statt je Teilstück, die Abdeckungsprüfung beim Öffnen sucht zuerst den Bereich, der die Prüfung enthält, und die Zählreihe aller Ziegel liest nur noch die Abdeckung. Gemessen an einer Datenbank mit 830.000 Prüfzeilen: `--stats` 1,6 s statt 10,6 s, `--series` 1,3 s statt 6,5 s.
 
