@@ -21,7 +21,8 @@ Die Meilensteine M20–M25 sind abgeschlossen (0.44.0–0.53.0). EulerZiegel ist
 ### M26 Storage: sicher sichern, prozessübergreifend reservieren, Prüfzeilen bündeln [VI]
 
 **Ziel:** Bevor größere produktive Datenbestände entstehen, verliert die Ablage beim Sichern
-keine Daten, rechnet keine Bereiche doppelt und schwillt nicht mit Prüfzeilen an. Endet mit
+keine Daten, rechnet keine Bereiche doppelt und schwillt nicht mit Prüfzeilen an; nach der
+Migration führt `--stats` zum Verkleinern der Datei. Endet mit
 App 0.54.0; Core unverändert.
 
 **Schritte:**
@@ -40,7 +41,10 @@ App 0.54.0; Core unverändert.
    790.000 Zeilen). Weg [CA]: benachbarte übereinstimmende Prüfergebnisse eines Laufs vor dem
    Schreiben vereinigen (wie `StoredSearch.joinedAdjacent`), Abweichungen bleiben einzeln.
    Zu Beginn entscheidet [VI], ob bestehende Zeilen per Migration zusammengefasst werden
-   ([CA]: stehen lassen, Schema unverändert).
+   ([CA]: stehen lassen, Schema unverändert). Entschieden [VI]: Migration auf Schema 11;
+   die Prüfansicht zählt Prüfläufe.
+4. `--stats` nennt Dateigröße und freien Platz und schlägt ab einem Viertel freien Platzes
+   `VACUUM INTO` vor; `VACUUM` selbst bleibt außerhalb der App [VI].
 
 **Prüfung:** Build GUI in Debug und Release, Storage-Tests je Schritt, volle Suite vor dem
 Abschluss; Hand-Test mit CLI und GUI zugleich (Sichern über offene Datei, gleiche Reihe

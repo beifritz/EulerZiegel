@@ -1579,6 +1579,23 @@ final class SQLiteStore: @unchecked Sendable {
         try scalar("SELECT COUNT(*) FROM bricks") ?? 0
     }
 
+    /// Größe der Datenbankdatei und darin freier Platz, etwa nach einer Migration, die Zeilen vereinigt.
+    struct FileSpace: Equatable {
+        /// Belegte Seiten der Datei in Bytes.
+        let bytes: Int
+        /// Davon freie Seiten in Bytes; erst `VACUUM` gibt sie an das Dateisystem zurück.
+        let freeBytes: Int
+        /// Anteil des freien Platzes an der Datei.
+        var freeShare: Double { bytes > 0 ? Double(freeBytes) / Double(bytes) : 0 }
+    }
+
+    /// Belegung der Datei aus `page_count`, `freelist_count` und `page_size`.
+    func fileSpace() throws -> FileSpace {
+        let pageSize = try scalar("PRAGMA page_size") ?? 0
+        return FileSpace(bytes: (try scalar("PRAGMA page_count") ?? 0) * pageSize,
+                         freeBytes: (try scalar("PRAGMA freelist_count") ?? 0) * pageSize)
+    }
+
     /// Primitive Ziegel einer Reihe, aufsteigend.
     func bricks(series name: String) throws -> [Brick] {
         guard let id = try seriesID(name) else { return [] }

@@ -34,6 +34,21 @@ kommt ohne `-wal`-Datei aus. Eine vorhandene Zieldatei wird nicht überschrieben
 sie nach Rückfrage, aber nur, wenn kein anderes Programm sie offen hat; sonst bleibt sie
 unverändert, mit Meldung. Beim Öffnen stellt die Ablage eine Sicherung wieder auf WAL. Laufende
 Suchläufe erscheinen in der Kopie als unerwartet beendet und lassen sich dort fortsetzen.
+Die Sicherung übernimmt freie Seiten der Datei und verkleinert sie nicht.
+
+`--stats` nennt die Größe der Datei und ihren freien Platz. Frei werden Seiten, wenn eine
+Migration Zeilen vereinigt, etwa Schema 11 die Prüfzeilen; die Datei kann dabei vorübergehend
+sogar wachsen. Ist mindestens ein Viertel frei, schlägt `--stats` den passenden Befehl vor.
+Verkleinern lässt sich die Datei mit SQLite selbst, bei geschlossener App und CLI:
+
+```sh
+sqlite3 Datei.sqlite "VACUUM INTO 'Datei-kompakt.sqlite'"
+```
+
+Die kompakte Kopie in App oder CLI öffnen und prüfen, dann das Original durch sie ersetzen.
+`sqlite3 Datei.sqlite "VACUUM"` verkleinert die Datei an Ort und Stelle, braucht kurz Platz für
+eine zweite Kopie und scheitert mit `database is locked`, solange ein anderer Prozess sie offen
+hat. Im laufenden Betrieb ist das nicht nötig: Die Ablage löscht kaum und nutzt freie Seiten wieder.
 
 Einen festen Ort gibt es nicht; Ort und Namen der Datei wählst du selbst.
 `--store <Datei>` nennt die Datenbank. `--store` ohne Pfad und die Befehle der Ablage
@@ -78,7 +93,8 @@ Der Profilname kommt wie in der GUI aus dem jüngsten Suchlauf der Reihe, `--nam
 als `--ranges` übernehmen lässt, z. B. um nur einen Teil davon fortzusetzen.
 `--stats [<id|Name>]` zeigt Pfad, Schemaversion und den Bestand der gesamten Datenbank
 wie die GUI-Ansicht „Statistik“ (Reihen, verschiedene primitive Ziegel, Läufe insgesamt,
-davon Prüfläufe und übereinstimmende Kanten). Die Auswahl beschränkt nur die Zählreihe.
+davon Prüfläufe und übereinstimmende Kanten), davor Dateigröße und freien Platz (siehe
+[Sichern und Ort](#sichern-und-ort)). Die Auswahl beschränkt nur die Zählreihe.
 Für eine gewählte Reihe zeigt sie die Anzahl primitiver Ziegel mit größter Kante
 `a ≤ X` für X = 10, 20, 50, 100, … und an der vollständigen Grenze, bis zu der die Reihe
 lückenlos ab ihrer Untergrenze abgedeckt ist. Dahinter wird nicht gezählt. Bei einer

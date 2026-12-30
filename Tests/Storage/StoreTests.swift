@@ -630,6 +630,26 @@ struct StoreSQLiteTests {
         #expect(series.checkRuns == 1 && series.mismatchedEdges == 100 && series.checksPerEdge == 1...1)
     }
 
+    @Test("Freier Platz der Datei: nach Löschen sichtbar, nach VACUUM fast keiner")
+    func fileSpace() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let configuration = try EulerCore.Configuration(from: 1, to: 300, rangeSize: 100)
+        try await StoredSearch(url: url, configuration: configuration).run(profileName: "Bestand", addOns: .init()) { _ in }
+        #expect(try SQLiteStore(url: url).fileSpace().freeShare < 0.25)
+        // Wie nach einer Migration, die viele Zeilen vereinigt: Die Seiten bleiben, werden aber frei.
+        try manipulate(url, """
+            CREATE TABLE ballast AS WITH RECURSIVE k(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM k WHERE n < 5000)
+            SELECT n, hex(randomblob(200)) AS x FROM k;
+            DROP TABLE ballast;
+            """)
+        let freed = try SQLiteStore(url: url).fileSpace()
+        #expect(freed.freeShare >= 0.25 && freed.freeBytes < freed.bytes)
+        try manipulate(url, "VACUUM")
+        let compact = try SQLiteStore(url: url).fileSpace()
+        #expect(compact.freeBytes == 0 && compact.bytes < freed.bytes)
+    }
+
     @Test("Migration 5 → 6: ältere Läufe ohne Priorität, neue Läufe mit Priorität")
     func migratesVersion5() async throws {
         let url = temporaryStoreURL()

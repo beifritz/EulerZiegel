@@ -745,10 +745,21 @@ private func listStats(_ options: CLIOptions, target: CLIOptions.StatsTarget) ->
         let checkRuns = runs.count { $0.checkedSeries != nil }
         let checkedEdges = series.reduce(0) { $0 + $1.checkedEdges }
         let limit = counts.complete.map { $0.formatted(.number) } ?? "–"
+        let space = try store.fileSpace()
         writeOutput("""
             Datenbank: \(url.path)
             Schemaversion: \(SQLiteStore.schemaVersion.formatted(.number))
-
+            Datei: \(space.bytes.formatted(.byteCount(style: .file))), davon frei \(space.freeBytes.formatted(.byteCount(style: .file))) (\(space.freeShare.formatted(.percent.precision(.fractionLength(0)))))\n\n
+            """)
+        // Erst ab einem Viertel freien Platzes, sonst wäre der Hinweis Rauschen.
+        if space.freeShare >= 0.25 {
+            writeOutput("""
+                Hinweis: Die Datei lässt sich verkleinern. Bei geschlossener App und CLI:
+                  sqlite3 "\(url.path)" "VACUUM INTO '\(url.deletingPathExtension().path)-kompakt.sqlite'"
+                  Die kompakte Kopie prüfen, dann das Original ersetzen (siehe docs/Ergebnisablage.md).\n\n
+                """)
+        }
+        writeOutput("""
             Bestand
             Reihen: \(series.count.formatted(.number))
             Verschiedene primitive Ziegel: \(try store.brickCount().formatted(.number))
