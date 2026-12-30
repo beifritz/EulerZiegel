@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.54.0] - 2026-12-30
+
+- [VI] Anwendung 0.54.0 (Build 78), Core 0.23.0 (Build 29) unverändert. Meilenstein M26 Storage abgeschlossen: sicher sichern, prozessübergreifend reservieren, Prüfzeilen bündeln, Schema 11.
 - [VI] Storage: Sichern auf die geöffnete Datenbank selbst gelingt still statt mit Fehlermeldung; die Datenbank ist schon gesichert, die Ablage schreibt nur die WAL zurück (`wal_checkpoint(PASSIVE)`). Gilt für „Datenbank sichern…“ und `--backup`.
 - [VI] GUI: Die Statistik nennt im Bereich „Datenbank“ Dateigröße und freien Platz; ab einem Viertel freien Platzes kopiert „Befehl kopieren“ den `sqlite3`-Befehl für `VACUUM INTO`. Ein Knopf zum Verkleinern in der App folgt erst bei Bedarf. Die Vorschau „Datenbank mit viel freiem Platz“ füllt die Vorschaudatenbank mit gelöschtem Ballast (M26, Schritt 4).
 - [VI] CLI: `--stats` nennt Dateigröße und freien Platz der Datenbank (`SQLiteStore.fileSpace`) und schlägt ab einem Viertel freien Platzes den Befehl `sqlite3 … "VACUUM INTO …"` mit den Pfaden vor; `VACUUM` bleibt außerhalb der App. Nach der Migration auf Schema 11 wächst die große Datenbank zunächst auf 120 MB (98 % frei), die kompakte Kopie hat 2,8 MB (M26, Schritt 4).

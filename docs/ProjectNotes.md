@@ -16,41 +16,7 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../AGENTS.md#projekt--euler
 
 ## Meilensteine
 
-Die Meilensteine M20–M25 sind abgeschlossen (0.44.0–0.53.0). EulerZiegel ist seit 0.53.4 öffentlich auf GitHub; jetzt folgt das Zeitfenster Storage mit M26.
-
-### M26 Storage: sicher sichern, prozessübergreifend reservieren, Prüfzeilen bündeln [VI]
-
-**Ziel:** Bevor größere produktive Datenbestände entstehen, verliert die Ablage beim Sichern
-keine Daten, rechnet keine Bereiche doppelt und schwillt nicht mit Prüfzeilen an; nach der
-Migration führt `--stats` zum Verkleinern der Datei. Endet mit
-App 0.54.0; Core unverändert.
-
-**Schritte:**
-
-1. Sichern über eine Datenbank, die ein anderer Prozess offen hat, erkennen und ablehnen; deren
-   WAL kann bestätigte Transaktionen enthalten (Code-Review 29.12.2026). Weg [CA]: Ziel vor dem
-   Ersetzen selbst öffnen und auf `journal_mode = DELETE` stellen; das gelingt nur ohne andere
-   Verbindung und schreibt die WAL zurück, bei „busy“ mit Meldung abbrechen; ist das Ziel keine
-   Datenbank, wie heute ersetzen. Test mit zweiter offener Verbindung. Andockstelle:
-   `SQLiteStore.backup(to:replacing:)`.
-2. Reservierung über Prozessgrenzen, damit CLI und GUI zugleich keine Bereiche doppelt rechnen.
-   Weg [CA]: keine neue Tabelle; Bereiche fremder laufender Suchläufe (`status = 'running'`,
-   gehaltener `RunLock`) beim Start in einer `BEGIN IMMEDIATE`-Transaktion abziehen.
-   `SearchReservations` bleibt für Läufe im selben Prozess.
-3. Prüfzeilen bündeln: Brute-Force-Prüfläufe legen je Kante eine Prüfzeile ab (12 Läufe ≈
-   790.000 Zeilen). Weg [CA]: benachbarte übereinstimmende Prüfergebnisse eines Laufs vor dem
-   Schreiben vereinigen (wie `StoredSearch.joinedAdjacent`), Abweichungen bleiben einzeln.
-   Zu Beginn entscheidet [VI], ob bestehende Zeilen per Migration zusammengefasst werden
-   ([CA]: stehen lassen, Schema unverändert). Entschieden [VI]: Migration auf Schema 11;
-   die Prüfansicht zählt Prüfläufe.
-4. `--stats` nennt Dateigröße und freien Platz und schlägt ab einem Viertel freien Platzes
-   `VACUUM INTO` vor; `VACUUM` selbst bleibt außerhalb der App [VI]. Die Statistik der App
-   zeigt dasselbe und kopiert den Befehl. Später andocken: Knopf „Verkleinern“ erst bei
-   Bedarf [VI] in `DatabaseSection` (`StatsView.swift`) mit `SQLiteStore.FileSpace`.
-
-**Prüfung:** Build GUI in Debug und Release, Storage-Tests je Schritt, volle Suite vor dem
-Abschluss; Hand-Test mit CLI und GUI zugleich (Sichern über offene Datei, gleiche Reihe
-fortsetzen); Zeilenzahl und Reihenübersicht an einer Kopie der großen Datenbank messen.
+Die Meilensteine M20–M26 sind abgeschlossen (0.44.0–0.54.0). EulerZiegel ist seit 0.53.4 öffentlich auf GitHub; im Zeitfenster Storage folgt MariaDB.
 
 ### Danach: MariaDB als zweite Ablage [VI]
 
@@ -96,7 +62,8 @@ Zurzeit keine Einträge.
   ist (Zerlegung statt Probieren, Sieb je Block, Zahl der Erzeuger); dazu Messung Sieb gegen
   Probedivision (`factors=trial`).
 - **CLI:** `--tsv` auch für Prüfläufe und eine bereits vollständige Reihe: Endzeile mit
-  Ergebnisstatus (etwa `nichts zu tun`), Hinweistexte dann auf stderr. Heute auf Suchläufe
+  Ergebnisstatus (etwa `nichts zu tun`, getrennt nach „vollständig“ und „rechnet gerade ein
+  anderer Lauf“), Hinweistexte dann auf stderr. Heute auf Suchläufe
   beschränkt und so dokumentiert (Code-Review 29.12.2026). [CA]
 - **Core:** Drehzahlmesser Bereich 3 [VI]: Fortschritt innerhalb einer größten Kante a, wenn einzelne
   Kanten sehr lange dauern; der Core meldet heute nur den Fortschritt innerhalb eines Pakets.
@@ -144,7 +111,7 @@ Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
 Bewusst ruhend, bis [VI] sie freigibt.
 
 - **Storage:** Regeln wie Überlappung, Funde im Bereich und Reihenname als Trigger, `CHECK`
-  oder berechnete Spalte ins Schema legen; erst mit MariaDB (eigener Meilenstein nach M26). Die
+  oder berechnete Spalte ins Schema legen; erst mit MariaDB (eigener Meilenstein). Die
   Ziegel-Validierung beim Öffnen dann nur auf Anforderung. Andockstelle: Schema in `SQLiteStore`.
 - **GUI:** Automatik der Balken je Worker (erst bei Paketen ab 1 s, Hase bei schnellen
   Paketen), in M20 (F19) durch einen Schalter an/aus ersetzt. Andockstelle: `barsShown` und
