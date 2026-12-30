@@ -56,7 +56,11 @@ fortsetzen); Zeilenzahl und Reihenübersicht an einer Kopie der großen Datenban
 
 Eigener Meilenstein; Ziel und Schritte legt [VI] fest. MariaDB läuft auf dem NAS. Später
 andocken: ein gemeinsames Protokoll aus den Methoden unter „Suchlauf ablegen“ und
-„Prüflauf ablegen“ in `SQLiteStore`.
+„Prüflauf ablegen“ in `SQLiteStore`. Vorgabe [VI]: Wie heute mit mehreren Fenstern und
+der CLI schreiben mehrere Läufe zugleich, ohne dass einer die anderen kennt. Zu klären [CA]:
+Die Reservierung erkennt fremde Läufe über Sperrdateien (`RunLock`, `flock`), das gilt nur
+auf einem Rechner; mit MariaDB braucht sie ein Kennzeichen in der Datenbank, etwa eine
+Lebenszeichen-Spalte am Lauf oder `GET_LOCK`.
 
 ## Backlog
 
