@@ -15,8 +15,10 @@ struct StoredSearch {
     let configuration: EulerCore.Configuration
     /// Bereits vor dem Lauf abgedeckte Bereiche.
     let coverage: Coverage
-    /// Konfiguration nur der fehlenden Bereiche; nil, wenn nichts fehlt.
+    /// Konfiguration nur der fehlenden, nicht anderweitig reservierten Bereiche; nil, wenn nichts zu rechnen ist.
     let remaining: EulerCore.Configuration?
+    /// Ob Bereiche fehlen, die alle gerade ein anderer laufender Suchlauf rechnet (`remaining` ist dann nil).
+    let isReservedElsewhere: Bool
 
     /// Lädt die Ablage und bestimmt die fehlenden Bereiche.
     /// - Parameters:
@@ -41,6 +43,7 @@ struct StoredSearch {
         remaining = try open
             .flatMap { try SearchReservations.shared.excludingOthers(from: $0, store: store.url) }
             .flatMap { try SearchReservations.excluding(running, from: $0) }
+        isReservedElsewhere = open != nil && remaining == nil
     }
 
     /// Fehlende Bereiche vor dem Lauf.

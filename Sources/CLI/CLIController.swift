@@ -995,7 +995,9 @@ struct CLIController {
                         + " in \(stored.missing.count.formatted(.number)) \(stored.missing.count == 1 ? "Bereich" : "Bereichen")\n")
                 }
                 guard stored.remaining != nil else {
-                    writeOutput("Datenbank vollständig; nichts zu rechnen.\n")
+                    writeOutput(stored.isReservedElsewhere
+                        ? "Fehlende Bereiche rechnet gerade ein anderer Lauf; nichts zu rechnen.\n"
+                        : "Datenbank vollständig; nichts zu rechnen.\n")
                     return 0
                 }
                 storedSearch = stored

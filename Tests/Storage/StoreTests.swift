@@ -318,8 +318,11 @@ struct StoreSQLiteTests {
             let run = try await search.run(profileName: "GUI", addOns: .init()) { computed.append($0.edges) }
             #expect(run?.execution?.selection == [501...1_000])
             #expect(computed.allSatisfy { $0.lowerBound >= 501 })
-            #expect(try StoredSearch(url: url, configuration: full).remaining == nil)
+            // Nichts mehr zu rechnen, aber nicht vollständig: Den Rest rechnet der andere Prozess.
+            let busy = try StoredSearch(url: url, configuration: full)
+            #expect(busy.remaining == nil && busy.isReservedElsewhere)
         }
+        #expect(try !StoredSearch(url: url, configuration: try .init(from: 1, to: 1_000, rangeSize: 100, selection: [501...1_000])).isReservedElsewhere)
         // Ohne Halter gilt der fremde Lauf als unerwartet beendet und reserviert nichts mehr.
         #expect(try StoredSearch(url: url, configuration: full).missing == [1...500])
     }
