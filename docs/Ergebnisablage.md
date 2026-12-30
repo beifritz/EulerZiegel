@@ -35,6 +35,8 @@ sie nach Rückfrage, aber nur, wenn kein anderes Programm sie offen hat; sonst b
 unverändert, mit Meldung. Beim Öffnen stellt die Ablage eine Sicherung wieder auf WAL. Laufende
 Suchläufe erscheinen in der Kopie als unerwartet beendet und lassen sich dort fortsetzen.
 Die Sicherung übernimmt freie Seiten der Datei und verkleinert sie nicht.
+Als Ziel die geöffnete Datei selbst gelingt ohne Kopie: Jede Transaktion ist schon
+festgeschrieben, die Ablage schreibt nur die WAL in die Datei zurück.
 
 `--stats` und die Statistik der App nennen die Größe der Datei und ihren freien Platz. Frei werden Seiten, wenn eine
 Migration Zeilen vereinigt, etwa Schema 11 die Prüfzeilen; die Datei kann dabei vorübergehend

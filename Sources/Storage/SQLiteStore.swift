@@ -241,12 +241,15 @@ final class SQLiteStore: @unchecked Sendable {
     ///   - destination: Zieldatei; ihr Ordner muss existieren.
     ///   - replacing: Ob eine vorhandene Zieldatei ersetzt wird, z. B. nach Bestätigung im Sichern-Dialog.
     ///     Eine Datenbank, die eine andere Verbindung offen hat, wird nicht ersetzt.
-    /// - Throws: `BackupError`, wenn das Ziel die Datenbank selbst ist, schon existiert, anderswo
-    ///   offen ist oder die Sicherung bzw. ihre Prüfung scheitert; Dateifehler beim Verschieben.
+    ///     Ist das Ziel die Datenbank selbst, ist sie schon gesichert, weil jede Transaktion
+    ///     sofort festgeschrieben wird; dann wird nur die WAL in die Datei zurückgeschrieben.
+    /// - Throws: `BackupError`, wenn das Ziel schon existiert, anderswo offen ist oder die
+    ///   Sicherung bzw. ihre Prüfung scheitert; Dateifehler beim Verschieben.
     func backup(to destination: URL, replacing: Bool = false) throws {
         func canonical(_ url: URL) -> String { url.standardizedFileURL.resolvingSymlinksInPath().path }
         guard canonical(destination) != canonical(url) else {
-            throw BackupError(message: String(localized: "Sicherung nicht in die geöffnete Datenbank selbst schreiben."))
+            try execute("PRAGMA wal_checkpoint(PASSIVE)")
+            return
         }
         let files = FileManager.default
         guard replacing || !files.fileExists(atPath: destination.path) else {

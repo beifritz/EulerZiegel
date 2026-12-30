@@ -327,7 +327,7 @@ struct StoreSQLiteTests {
         #expect(try StoredSearch(url: url, configuration: full).missing == [1...500])
     }
 
-    @Test("Sicherung während eines offenen Laufs: eigenständige, gleiche Datei; Ziel wird nur auf Wunsch und nur geschlossen ersetzt")
+    @Test("Sicherung während eines offenen Laufs: eigenständige, gleiche Datei; Ziel wird nur auf Wunsch und nur geschlossen ersetzt, sich selbst zu sichern gelingt")
     func backup() async throws {
         let url = temporaryStoreURL()
         let copy = temporaryStoreURL()
@@ -355,7 +355,11 @@ struct StoreSQLiteTests {
         }
 
         #expect(throws: SQLiteStore.BackupError.self) { try store.backup(to: copy) }
-        #expect(throws: SQLiteStore.BackupError.self) { try store.backup(to: url) }
+        // Auf sich selbst gesichert ist die Datenbank schon; der Inhalt bleibt gleich.
+        let bricks = try storedBricks(url)
+        try store.backup(to: url)
+        try store.backup(to: url, replacing: true)
+        #expect(try storedBricks(url) == bricks)
         // Begleitdateien der ersetzten Datei bleiben weder neben der Sicherung noch unter freiem Namen.
         try Data("alte WAL".utf8).write(to: URL(fileURLWithPath: copy.path + "-wal"))
         try store.backup(to: copy, replacing: true)
