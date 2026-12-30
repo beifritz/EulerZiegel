@@ -23,7 +23,7 @@ gewählten Bereiche, bleibt nur der zuletzt geöffnete offen. Zu Beginn sind nur
 eigenen Prüfauftrag und eigene Ergebnisse und rechnet unabhängig; „Scan läuft“ oben in
 der Seitenleiste führt zum Lauf des Fensters. Setzen zwei Fenster dieselbe Reihe in
 derselben Datei fort, rechnet das spätere nur die Bereiche, die das frühere nicht
-reserviert hat; CLI und GUI zugleich stimmen sich nicht ab. Schließen eines Fensters
+reserviert hat; ebenso, wenn die CLI dieselbe Reihe gerade rechnet. Schließen eines Fensters
 stoppt seinen Lauf, beim Beenden fragt die App für alle Fenster mit ungesicherten Ergebnissen nach.
 
 ## Laufsteuerung

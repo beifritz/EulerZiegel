@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [CA] Storage: CLI und GUI rechnen dieselbe Reihe zugleich ohne doppelte Bereiche. Ein Suchlauf zieht beim Start die Auswahl aller laufenden Suchläufe seiner Reihe ab, deren Sperrdatei ein Prozess hält, und trägt sich in derselben Schreibtransaktion ein (`SQLiteStore.beginSearch`, `runningRanges`); ohne Schemaänderung. Unerwartet beendete Läufe reservieren nichts. Die Reservierung im Prozess (`SearchReservations`) bleibt (M26, Schritt 2).
 - [CA] Storage: Sichern ersetzt keine Zieldatei mehr, die ein anderes Fenster oder Programm offen hat; die Sicherung bricht mit Meldung ab und das Ziel bleibt unverändert, auch dessen WAL mit bestätigten Transaktionen. Erkannt wird das beim Umstellen des Ziels auf `journal_mode = DELETE`, das nur ohne andere Verbindung gelingt. Dafür öffnet die Ablage jede EulerZiegel-Datenbank im WAL-Modus, auch eine Sicherung (M26, Schritt 1).
 - [VI] Doku: Im README stehen das Ziegelbild und die Statistik mittig; das Statistikbild zeigt die App 0.53.5.
 - [VI] Projekt: Regeln für `main` und Tags. Nach `main` gehen Meilensteine und Patches nur bei Fehlern, die den `main`-Stand betreffen; jeder Code-Stand auf `main` erhält einen Tag. Reine Doku-Korrekturen gehen über `docs/<name>` von `main` aus ohne Version, Tag und Archiv; Doku-Änderungen erhöhen keine Version mehr. Über `main`, Tag und Archiv entscheidet der Agent, gepusht wird nur nach Freigabe.

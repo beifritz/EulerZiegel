@@ -57,7 +57,10 @@ gespeicherten Lauf gibt die CLI Rechner und Rechenzeit der Bereiche (Anzahl, Sum
 längster) aus. Nach einem Abbruch (Ctrl-C) bleiben gelieferte Bereiche gültig, der nächste
 Aufruf ergänzt die Lücken. Ein laufender Lauf hält eine Sperrdatei im Ordner
 `<Ablage>-runs/` neben der Datenbank. Endet der Prozess unerwartet, gibt das System
-die Sperre frei, und der Lauf erscheint trotz `running` als unerwartet beendet.
+die Sperre frei, und der Lauf erscheint trotz `running` als unerwartet beendet. Solange
+ein Suchlauf seine Sperre hält, rechnen andere Suchläufe derselben Reihe, auch aus CLI
+und GUI zugleich, seine Auswahl nicht mit; Planen und Eintragen des Laufs geschehen dafür in
+einer Schreibtransaktion.
 `--store` rechnet nur die
 fehlenden Teile dieser Bereiche. Vor der Ablage prüft die Datenbankanbindung alle drei Flächendiagonalen,
 Primitivität und Bereichszugehörigkeit. Ein ungültiger Fund verwirft den

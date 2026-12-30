@@ -636,48 +636,90 @@ final class SQLiteStore: @unchecked Sendable {
     /// - Parameter run: Lauf mit Status `running`.
     /// - Throws: Bei nicht fortsetzbarem Vertrag oder Schreibfehlern.
     func begin(_ run: RunRecord) throws {
-        // Erst sperren, dann eintragen: Ein sichtbarer Lauf `running` hat so immer eine gehaltene Sperre.
-        let descriptor = try RunLock.acquire(run: run.id, store: url)
-        do {
-            try insert(run)
-        } catch {
-            RunLock.release(descriptor, run: run.id, store: url)
-            throw error
-        }
-        connectionLock.withLock { runLocks[run.id] = descriptor }
+        _ = try begin(planned: { run })
     }
 
-    private func insert(_ run: RunRecord) throws {
-        try transaction {
-            let series: Int
-            if let checked = run.checkedSeries {
-                guard let id = try seriesID(checked) else { throw StoreError.inconsistent(String(localized: "unbekannte Reihe \(checked)")) }
-                series = id
-            } else if let id = try seriesID(run.contract.series) {
-                series = id
-            } else {
-                try execute("INSERT INTO series (path, options, lower_edge) VALUES (?, ?, ?)",
-                            [.text(run.contract.path), .text(Self.optionsText(run.contract.options)),
-                             .int(run.contract.lowerEdge)])
-                series = Int(sqlite3_last_insert_rowid(db))
+    /// Hält einen Suchlauf fest, ohne die Bereiche laufender Suchläufe seiner Reihe.
+    ///
+    /// Lesen, Planen und Eintragen geschehen in einer Schreibtransaktion. Setzen zwei Prozesse
+    /// dieselbe Reihe zugleich fort, z. B. CLI und GUI, plant der zweite erst nach dem Eintrag
+    /// des ersten und rechnet dessen Bereiche nicht noch einmal.
+    /// - Parameters:
+    ///   - series: Reihe des Laufs.
+    ///   - plan: Erhält die Bereiche laufender Suchläufe (`runningRanges`) und liefert den Lauf
+    ///     für den Rest; nil, wenn nichts übrig ist.
+    /// - Returns: Der begonnene Lauf; nil, wenn `plan` keinen lieferte.
+    /// - Throws: Fehler aus `plan`, bei nicht fortsetzbarem Vertrag oder Schreibfehlern.
+    func beginSearch(series: String, plan: ([ClosedRange<Edge>]) throws -> RunRecord?) throws -> RunRecord? {
+        try begin(planned: { try plan(runningRanges(series: series)) })
+    }
+
+    private func begin(planned: () throws -> RunRecord?) throws -> RunRecord? {
+        var begun: (run: RunRecord, descriptor: Int32)?
+        do {
+            try transaction {
+                guard let run = try planned() else { return }
+                // Erst sperren, dann eintragen: Ein sichtbarer Lauf `running` hat so immer eine gehaltene Sperre.
+                let descriptor = try RunLock.acquire(run: run.id, store: url)
+                begun = (run, descriptor)
+                try insertRow(run)
             }
-            try execute("""
-                INSERT INTO runs (id, kind, series_id, path, options, lower_edge, upper_edge, profile_name, core_version,
-                                  git_revision, started_at, seconds, status, workers, range_size, selection, add_ons,
-                                  build, host_model, host_cores, os_version, priority)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, [.text(run.id.uuidString), .text(run.checkedSeries == nil ? "search" : "check"), .int(series),
-                      .text(run.contract.path), .text(Self.optionsText(run.contract.options)),
-                      .int(run.contract.lowerEdge), .int(run.contract.upperEdge), .text(run.profileName),
-                      .text(run.contract.coreVersion), run.gitRevision.map(Value.text) ?? .null,
-                      .text(run.startedAt.formatted(.iso8601)), .text(run.status.rawValue),
-                      run.execution.map { .int($0.workers) } ?? .null, run.execution.map { .int($0.rangeSize) } ?? .null,
-                      run.execution.map { .text(Self.selectionText($0.selection)) } ?? .null,
-                      run.execution.map { .text($0.addOns) } ?? .null,
-                      run.host.map { .text($0.build) } ?? .null, run.host.map { .text($0.model) } ?? .null,
-                      run.host.map { .int($0.cores) } ?? .null, run.host.map { .text($0.osVersion) } ?? .null,
-                      run.execution?.priority.map { .text($0.rawValue) } ?? .null])
+        } catch {
+            if let begun { RunLock.release(begun.descriptor, run: begun.run.id, store: url) }
+            throw error
         }
+        guard let begun else { return nil }
+        connectionLock.withLock { runLocks[begun.run.id] = begun.descriptor }
+        return begun.run
+    }
+
+    /// Bereiche der laufenden Suchläufe einer Reihe, auch aus anderen Prozessen.
+    ///
+    /// Ein Lauf zählt, solange ein Prozess seine Sperre hält; ein unerwartet beendeter Lauf
+    /// reserviert nichts. Bereits abgelegte Teile sind enthalten, liegen aber ohnehin in der Abdeckung.
+    /// - Parameter name: Reihenname.
+    /// - Returns: Auswahl der Läufe, bei Läufen ohne Ausführungsparameter ihr Kantenbereich.
+    func runningRanges(series name: String) throws -> [ClosedRange<Edge>] {
+        try query("""
+            SELECT r.id, r.selection, r.lower_edge, r.upper_edge FROM runs r JOIN series s ON r.series_id = s.id
+            WHERE r.kind = 'search' AND r.status = 'running' AND \(Self.nameSQL("s")) = ?
+            """, [.text(name)]) { row -> [ClosedRange<Edge>] in
+            guard let id = UUID(uuidString: row.text(0)) else { throw StoreError.inconsistent(String(localized: "Laufkennung \(row.text(0))")) }
+            guard RunLock.isHeld(run: id, store: url) else { return [] }
+            return row.isNull(1) ? [row.int(2)...row.int(3)] : try Self.selection(row.text(1))
+        }.flatMap { $0 }
+    }
+
+    /// Trägt einen Lauf ein; der Aufrufer hält die Schreibtransaktion.
+    private func insertRow(_ run: RunRecord) throws {
+        let series: Int
+        if let checked = run.checkedSeries {
+            guard let id = try seriesID(checked) else { throw StoreError.inconsistent(String(localized: "unbekannte Reihe \(checked)")) }
+            series = id
+        } else if let id = try seriesID(run.contract.series) {
+            series = id
+        } else {
+            try execute("INSERT INTO series (path, options, lower_edge) VALUES (?, ?, ?)",
+                        [.text(run.contract.path), .text(Self.optionsText(run.contract.options)),
+                         .int(run.contract.lowerEdge)])
+            series = Int(sqlite3_last_insert_rowid(db))
+        }
+        try execute("""
+            INSERT INTO runs (id, kind, series_id, path, options, lower_edge, upper_edge, profile_name, core_version,
+                              git_revision, started_at, seconds, status, workers, range_size, selection, add_ons,
+                              build, host_model, host_cores, os_version, priority)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, [.text(run.id.uuidString), .text(run.checkedSeries == nil ? "search" : "check"), .int(series),
+                  .text(run.contract.path), .text(Self.optionsText(run.contract.options)),
+                  .int(run.contract.lowerEdge), .int(run.contract.upperEdge), .text(run.profileName),
+                  .text(run.contract.coreVersion), run.gitRevision.map(Value.text) ?? .null,
+                  .text(run.startedAt.formatted(.iso8601)), .text(run.status.rawValue),
+                  run.execution.map { .int($0.workers) } ?? .null, run.execution.map { .int($0.rangeSize) } ?? .null,
+                  run.execution.map { .text(Self.selectionText($0.selection)) } ?? .null,
+                  run.execution.map { .text($0.addOns) } ?? .null,
+                  run.host.map { .text($0.build) } ?? .null, run.host.map { .text($0.model) } ?? .null,
+                  run.host.map { .int($0.cores) } ?? .null, run.host.map { .text($0.osVersion) } ?? .null,
+                  run.execution?.priority.map { .text($0.rawValue) } ?? .null])
     }
 
     /// Rechenzeit eines gelieferten Pakets für `package_times`.

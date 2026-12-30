@@ -300,6 +300,30 @@ struct StoreSQLiteTests {
         #expect(try StoredSearch(url: url, configuration: other).missing.reduce(0) { $0 + $1.count } >= 400)
     }
 
+    @Test("Laufender Suchlauf eines anderen Prozesses reserviert seine Bereiche, bis er seine Sperre freigibt")
+    func runningRunsReserveAcrossProcesses() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let full = try EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 100)
+        do {
+            // Eine zweite Verbindung mit eigenem Lauf steht für einen anderen Prozess, etwa die CLI:
+            // Die Reservierung dieses Prozesses kennt ihren Lauf nicht, nur die Ablage.
+            let foreign = try SQLiteStore(url: url)
+            let part = try EulerCore.Configuration(from: 1, to: 500, rangeSize: 100)
+            try foreign.begin(RunRecord(profileName: "CLI", contract: part.contract,
+                                        execution: .init(configuration: part, addOns: .init())))
+            let search = try StoredSearch(url: url, configuration: full)
+            #expect(search.missing == [501...1_000])
+            var computed: [ClosedRange<Edge>] = []
+            let run = try await search.run(profileName: "GUI", addOns: .init()) { computed.append($0.edges) }
+            #expect(run?.execution?.selection == [501...1_000])
+            #expect(computed.allSatisfy { $0.lowerBound >= 501 })
+            #expect(try StoredSearch(url: url, configuration: full).remaining == nil)
+        }
+        // Ohne Halter gilt der fremde Lauf als unerwartet beendet und reserviert nichts mehr.
+        #expect(try StoredSearch(url: url, configuration: full).missing == [1...500])
+    }
+
     @Test("Sicherung während eines offenen Laufs: eigenständige, gleiche Datei; Ziel wird nur auf Wunsch und nur geschlossen ersetzt")
     func backup() async throws {
         let url = temporaryStoreURL()
