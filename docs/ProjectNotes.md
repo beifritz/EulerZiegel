@@ -16,13 +16,41 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../AGENTS.md#projekt--euler
 
 ## Meilensteine
 
-Die Meilensteine M20–M25 sind abgeschlossen (0.44.0–0.53.0). EulerZiegel ist seit 0.53.4 öffentlich auf GitHub; jetzt folgt das Zeitfenster Storage.
+Die Meilensteine M20–M25 sind abgeschlossen (0.44.0–0.53.0). EulerZiegel ist seit 0.53.4 öffentlich auf GitHub; jetzt folgt das Zeitfenster Storage mit M26.
 
-### Nach GitHub: Storage weiterentwickeln [VI]
+### M26 Storage: sicher sichern, prozessübergreifend reservieren, Prüfzeilen bündeln [VI]
 
-Eigenes Zeitfenster für Storage nach der Veröffentlichung auf GitHub; Ziel und Schritte legt [VI] dann fest. Zuerst der A-Eintrag „Sichern über eine offene Datenbank“; weitere Kandidaten:
-Ablage primitiver Tripel (C), Reservierungstabelle für CLI und GUI zugleich und Schemaregeln
-als Trigger oder `CHECK` (beide Geparkt).
+**Ziel:** Bevor größere produktive Datenbestände entstehen, verliert die Ablage beim Sichern
+keine Daten, rechnet keine Bereiche doppelt und schwillt nicht mit Prüfzeilen an. Endet mit
+App 0.54.0; Core unverändert.
+
+**Schritte:**
+
+1. Sichern über eine Datenbank, die ein anderer Prozess offen hat, erkennen und ablehnen; deren
+   WAL kann bestätigte Transaktionen enthalten (Code-Review 29.12.2026). Weg [CA]: Ziel vor dem
+   Ersetzen selbst öffnen und auf `journal_mode = DELETE` stellen; das gelingt nur ohne andere
+   Verbindung und schreibt die WAL zurück, bei „busy“ mit Meldung abbrechen; ist das Ziel keine
+   Datenbank, wie heute ersetzen. Test mit zweiter offener Verbindung. Andockstelle:
+   `SQLiteStore.backup(to:replacing:)`.
+2. Reservierung über Prozessgrenzen, damit CLI und GUI zugleich keine Bereiche doppelt rechnen.
+   Weg [CA]: keine neue Tabelle; Bereiche fremder laufender Suchläufe (`status = 'running'`,
+   gehaltener `RunLock`) beim Start in einer `BEGIN IMMEDIATE`-Transaktion abziehen.
+   `SearchReservations` bleibt für Läufe im selben Prozess.
+3. Prüfzeilen bündeln: Brute-Force-Prüfläufe legen je Kante eine Prüfzeile ab (12 Läufe ≈
+   790.000 Zeilen). Weg [CA]: benachbarte übereinstimmende Prüfergebnisse eines Laufs vor dem
+   Schreiben vereinigen (wie `StoredSearch.joinedAdjacent`), Abweichungen bleiben einzeln.
+   Zu Beginn entscheidet [VI], ob bestehende Zeilen per Migration zusammengefasst werden
+   ([CA]: stehen lassen, Schema unverändert).
+
+**Prüfung:** Build GUI in Debug und Release, Storage-Tests je Schritt, volle Suite vor dem
+Abschluss; Hand-Test mit CLI und GUI zugleich (Sichern über offene Datei, gleiche Reihe
+fortsetzen); Zeilenzahl und Reihenübersicht an einer Kopie der großen Datenbank messen.
+
+### Danach: MariaDB als zweite Ablage [VI]
+
+Eigener Meilenstein; Ziel und Schritte legt [VI] fest. MariaDB läuft auf dem NAS. Später
+andocken: ein gemeinsames Protokoll aus den Methoden unter „Suchlauf ablegen“ und
+„Prüflauf ablegen“ in `SQLiteStore`.
 
 ## Backlog
 
@@ -32,13 +60,7 @@ Reihenfolge. [VI] wählt Meilensteine bevorzugt aus A.
 
 ### A – hoher Nutzen, bald angehen
 
-- **Storage:** Sichern in der GUI über eine Datenbank, die ein anderer Prozess offen hat, erkennen
-  und ablehnen; deren WAL kann bestätigte Transaktionen enthalten. Vor größeren produktiven
-  Datenbeständen erledigen, erster Schritt im Zeitfenster Storage (Code-Review 29.12.2026). [VI]
-  Weg [CA]: Ziel vor dem Ersetzen selbst öffnen und auf `journal_mode = DELETE` stellen; das
-  gelingt nur ohne andere Verbindung und schreibt die WAL zurück, bei „busy“ mit Meldung
-  abbrechen; ist das Ziel keine Datenbank, wie heute ersetzen. Test mit zweiter offener
-  Verbindung. Verhaltensänderung, also Minor. Andockstelle: `SQLiteStore.backup(to:replacing:)`.
+Zurzeit keine Einträge.
 
 ### B – sinnvoll, später oder als Ergänzung
 
@@ -111,11 +133,8 @@ Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
 
 Bewusst ruhend, bis [VI] sie freigibt.
 
-- **Storage:** Die Bereichsreservierung gilt nur im Prozess; CLI und GUI zugleich können
-  Bereiche doppelt rechnen (Sichern lehnt Überlappungen ab). Andockstelle: Reservierungstabelle
-  im Schema, `SearchReservations` in `StoredSearch.swift`.
 - **Storage:** Regeln wie Überlappung, Funde im Bereich und Reihenname als Trigger, `CHECK`
-  oder berechnete Spalte ins Schema legen; erst mit MariaDB (zurückgestellt). Die
+  oder berechnete Spalte ins Schema legen; erst mit MariaDB (eigener Meilenstein nach M26). Die
   Ziegel-Validierung beim Öffnen dann nur auf Anforderung. Andockstelle: Schema in `SQLiteStore`.
 - **GUI:** Automatik der Balken je Worker (erst bei Paketen ab 1 s, Hase bei schnellen
   Paketen), in M20 (F19) durch einen Schalter an/aus ersetzt. Andockstelle: `barsShown` und
@@ -141,7 +160,6 @@ oder verwerfen.
 
 - 29.12.2026 [VI] GUI/Storage: feste Rangnummer je Ziegel (k-ter primitiver Ziegel) statt Zeilennummer; offen, welche Zählweise gilt (nach a, nach anderen Kanten, je Verfahren), nur bei lückenloser Abdeckung ab 1 eindeutig.
 - 29.12.2026 [VI] CLI: lesbares Ein-/Ausrichteskript unter `Contents/Helpers/`, damit man sieht, was `--install` tut; [CA] dagegen: zweite Umsetzung neben `CommandLineSetup`, stattdessen eher `--install --dry-run`.
-- 29.12.2026 [CA] Storage/Core: Brute-Force-Prüfläufe legen je Kante eine Prüfzeile ab (12 Läufe ≈ 790.000 Zeilen); größere Pakete beim Prüfen oder zusammengefasste Prüfzeilen erwägen.
 
 
 ## Zurückgestellt
@@ -160,9 +178,6 @@ oder verwerfen.
   Sprungweiten, Primfaktorzerlegung, Restklassen, Filter, andere Zahlensysteme, dynamische
   Schleifen, Tasks und Pakete. Heuristiken ohne Vollständigkeitsbeweis erlaubt; Bewährungsprobe
   ist die Übertragung auf unbekannte Bereiche ohne übersehene Ziegel.
-- MariaDB (läuft auf dem NAS) als zweite Ablage neben `SQLiteStore`, sobald das Schema
-  zur Ruhe gekommen ist; bis dahin nur SQLite [VI]. Später andocken: ein gemeinsames
-  Protokoll aus den Methoden unter „Suchlauf ablegen“ und „Prüflauf ablegen“ in `SQLiteStore`.
 
 ## Zielbild [VI]
 
