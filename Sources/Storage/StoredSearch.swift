@@ -15,8 +15,10 @@ struct StoredSearch {
     let configuration: EulerCore.Configuration
     /// Bereits vor dem Lauf abgedeckte Bereiche.
     let coverage: Coverage
-    /// Konfiguration nur der fehlenden Bereiche; nil, wenn nichts fehlt.
+    /// Konfiguration nur der fehlenden, nicht anderweitig reservierten Bereiche; nil, wenn nichts zu rechnen ist.
     let remaining: EulerCore.Configuration?
+    /// Ob Bereiche fehlen, die alle gerade ein anderer laufender Suchlauf rechnet (`remaining` ist dann nil).
+    let isReservedElsewhere: Bool
 
     /// Lädt die Ablage und bestimmt die fehlenden Bereiche.
     /// - Parameters:
@@ -37,7 +39,11 @@ struct StoredSearch {
         self.configuration = configuration
         coverage = try store.coverage(for: configuration.contract)
         let open = try configuration.remaining(after: coverage)
-        remaining = try open.flatMap { try SearchReservations.shared.excludingOthers(from: $0, store: store.url) }
+        let running = try store.runningRanges(series: configuration.contract.series)
+        remaining = try open
+            .flatMap { try SearchReservations.shared.excludingOthers(from: $0, store: store.url) }
+            .flatMap { try SearchReservations.excluding(running, from: $0) }
+        isReservedElsewhere = open != nil && remaining == nil
     }
 
     /// Fehlende Bereiche vor dem Lauf.
@@ -62,15 +68,20 @@ struct StoredSearch {
              pauseSaved: @escaping @Sendable () -> Void = {},
              computed: (EulerCore.Batch) async throws -> Void) async throws -> RunRecord? {
         // Reserviert die Bereiche atomar gegen gleichzeitige Suchläufe dieses Prozesses; was ein
-        // anderer Lauf inzwischen reserviert hat, entfällt hier.
+        // anderer Lauf inzwischen reserviert hat, entfällt hier. Laufende Suchläufe anderer Prozesse
+        // zieht `beginSearch` in derselben Transaktion ab, in der es den Lauf einträgt.
         guard let planned = remaining,
-              let (reservation, remaining) = try SearchReservations.shared.reserve(planned, store: store.url) else {
+              let (reservation, reserved) = try SearchReservations.shared.reserve(planned, store: store.url) else {
             return nil
         }
         defer { SearchReservations.shared.release(reservation) }
-        let run = RunRecord(profileName: profileName, contract: remaining.contract,
-                                 execution: .init(configuration: remaining, addOns: addOns))
-        try store.begin(run)
+        var remaining = reserved
+        guard let run = try store.beginSearch(series: reserved.contract.series, plan: { running in
+            guard let free = try SearchReservations.excluding(running, from: reserved) else { return nil }
+            remaining = free
+            return RunRecord(profileName: profileName, contract: free.contract,
+                             execution: .init(configuration: free, addOns: addOns))
+        }) else { return nil }
         let clock = ContinuousClock()
         let started = clock.now
         func seconds() -> Double { (control?.elapsed(since: started) ?? started.duration(to: clock.now)).inSeconds }
@@ -129,8 +140,8 @@ struct StoredSearch {
 /// Zwei Fenster, die dieselbe Reihe gleichzeitig fortsetzen, rechnen so keine Bereiche doppelt:
 /// Jeder Lauf reserviert beim Start seine fehlenden Bereiche, ohne die bereits reservierten,
 /// und gibt sie am Ende frei. Was ein abgebrochener Lauf nicht mehr gesichert hat, bleibt eine
-/// Lücke für den nächsten Lauf. Die Reservierung gilt nur im Prozess; CLI und GUI zugleich
-/// schützt sie nicht (später andocken: Reservierungstabelle im Schema).
+/// Lücke für den nächsten Lauf. Die Reservierung gilt im Prozess; gegen laufende Suchläufe
+/// anderer Prozesse, z. B. CLI und GUI zugleich, schützt `SQLiteStore.beginSearch`.
 final class SearchReservations: Sendable {
     static let shared = SearchReservations()
 
@@ -182,7 +193,8 @@ final class SearchReservations: Sendable {
 
     /// Auswahl ohne die reservierten Bereiche; überlappende Reservierungen werden zuvor auf die
     /// Auswahl beschnitten, damit sie eine überlappungsfreie Abdeckung bilden.
-    private static func excluding(_ reserved: [ClosedRange<Edge>],
+    /// - Returns: Konfiguration der übrigen Bereiche; nil, wenn nichts übrig ist.
+    static func excluding(_ reserved: [ClosedRange<Edge>],
                                   from configuration: EulerCore.Configuration) throws -> EulerCore.Configuration? {
         let pieces = configuration.selection.flatMap { wanted in
             reserved.compactMap { range -> ClosedRange<Edge>? in

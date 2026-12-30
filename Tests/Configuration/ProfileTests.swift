@@ -658,7 +658,7 @@ func continueSeries() async throws {
     let legacy = SQLiteStore.Series(id: 9, name: "brute-force/direct parity=off,residues=off ab 1", path: "brute-force/direct",
                                     options: ["parity": "off", "residues": "off"], lowerEdge: 1, ranges: 1, edges: 100, gaps: 0,
                                     upperEdge: 100, bricks: 0, selfCheckedEdges: 0, independentEdges: 0, referenceEdges: 0, externalEdges: 0, mismatchedEdges: 0,
-                                    checkCount: 0, leastChecks: 0, mostChecks: 0, damagedRanges: 0)
+                                    checkRuns: 0, leastChecks: 0, mostChecks: 0, damagedRanges: 0)
     #expect(throws: ProfileError.self) { try CLIOptions.parse(["--continue", "9"]).continuing(legacy) }
 }
 

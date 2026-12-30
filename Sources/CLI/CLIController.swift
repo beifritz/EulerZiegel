@@ -745,10 +745,20 @@ private func listStats(_ options: CLIOptions, target: CLIOptions.StatsTarget) ->
         let checkRuns = runs.count { $0.checkedSeries != nil }
         let checkedEdges = series.reduce(0) { $0 + $1.checkedEdges }
         let limit = counts.complete.map { $0.formatted(.number) } ?? "–"
+        let space = try store.fileSpace()
         writeOutput("""
             Datenbank: \(url.path)
             Schemaversion: \(SQLiteStore.schemaVersion.formatted(.number))
-
+            Datei: \(space.bytes.formatted(.byteCount(style: .file))), davon frei \(space.freeBytes.formatted(.byteCount(style: .file))) (\(space.freeShare.formatted(.percent.precision(.fractionLength(0)))))\n\n
+            """)
+        if space.isWorthCompacting {
+            writeOutput("""
+                Hinweis: Die Datei lässt sich verkleinern. Bei geschlossener App und CLI:
+                  \(SQLiteStore.FileSpace.compactCommand(for: url))
+                  Die kompakte Kopie prüfen, dann das Original ersetzen (siehe docs/Ergebnisablage.md).\n\n
+                """)
+        }
+        writeOutput("""
             Bestand
             Reihen: \(series.count.formatted(.number))
             Verschiedene primitive Ziegel: \(try store.brickCount().formatted(.number))
@@ -995,7 +1005,9 @@ struct CLIController {
                         + " in \(stored.missing.count.formatted(.number)) \(stored.missing.count == 1 ? "Bereich" : "Bereichen")\n")
                 }
                 guard stored.remaining != nil else {
-                    writeOutput("Datenbank vollständig; nichts zu rechnen.\n")
+                    writeOutput(stored.isReservedElsewhere
+                        ? "Fehlende Bereiche rechnet gerade ein anderer Lauf; nichts zu rechnen.\n"
+                        : "Datenbank vollständig; nichts zu rechnen.\n")
                     return 0
                 }
                 storedSearch = stored

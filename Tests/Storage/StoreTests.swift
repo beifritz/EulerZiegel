@@ -300,7 +300,34 @@ struct StoreSQLiteTests {
         #expect(try StoredSearch(url: url, configuration: other).missing.reduce(0) { $0 + $1.count } >= 400)
     }
 
-    @Test("Sicherung während eines offenen Laufs: eigenständige, gleiche Datei; Ziel wird nur auf Wunsch ersetzt")
+    @Test("Laufender Suchlauf eines anderen Prozesses reserviert seine Bereiche, bis er seine Sperre freigibt")
+    func runningRunsReserveAcrossProcesses() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let full = try EulerCore.Configuration(from: 1, to: 1_000, rangeSize: 100)
+        do {
+            // Eine zweite Verbindung mit eigenem Lauf steht für einen anderen Prozess, etwa die CLI:
+            // Die Reservierung dieses Prozesses kennt ihren Lauf nicht, nur die Ablage.
+            let foreign = try SQLiteStore(url: url)
+            let part = try EulerCore.Configuration(from: 1, to: 500, rangeSize: 100)
+            try foreign.begin(RunRecord(profileName: "CLI", contract: part.contract,
+                                        execution: .init(configuration: part, addOns: .init())))
+            let search = try StoredSearch(url: url, configuration: full)
+            #expect(search.missing == [501...1_000])
+            var computed: [ClosedRange<Edge>] = []
+            let run = try await search.run(profileName: "GUI", addOns: .init()) { computed.append($0.edges) }
+            #expect(run?.execution?.selection == [501...1_000])
+            #expect(computed.allSatisfy { $0.lowerBound >= 501 })
+            // Nichts mehr zu rechnen, aber nicht vollständig: Den Rest rechnet der andere Prozess.
+            let busy = try StoredSearch(url: url, configuration: full)
+            #expect(busy.remaining == nil && busy.isReservedElsewhere)
+        }
+        #expect(try !StoredSearch(url: url, configuration: try .init(from: 1, to: 1_000, rangeSize: 100, selection: [501...1_000])).isReservedElsewhere)
+        // Ohne Halter gilt der fremde Lauf als unerwartet beendet und reserviert nichts mehr.
+        #expect(try StoredSearch(url: url, configuration: full).missing == [1...500])
+    }
+
+    @Test("Sicherung während eines offenen Laufs: eigenständige, gleiche Datei; Ziel wird nur auf Wunsch und nur geschlossen ersetzt, sich selbst zu sichern gelingt")
     func backup() async throws {
         let url = temporaryStoreURL()
         let copy = temporaryStoreURL()
@@ -316,12 +343,23 @@ struct StoreSQLiteTests {
         #expect(!FileManager.default.fileExists(atPath: copy.path + "-wal"))
         #expect(try storedInt(copy, "SELECT COUNT(*) FROM pragma_integrity_check WHERE integrity_check = 'ok'") == 1)
         #expect(try storedBricks(copy) == storedBricks(url))
-        let restored = try SQLiteStore(url: copy)
-        #expect(try restored.series().map(\.name) == store.series().map(\.name))
-        #expect(try restored.runs().map(\.id) == store.runs().map(\.id))
+        do {
+            let restored = try SQLiteStore(url: copy)
+            #expect(try restored.series().map(\.name) == store.series().map(\.name))
+            #expect(try restored.runs().map(\.id) == store.runs().map(\.id))
+            // Solange eine andere Verbindung die Sicherung offen hat, bleibt sie unverändert.
+            try store.begin(RunRecord(profileName: "später", contract: configuration.contract,
+                                      execution: .init(configuration: configuration, addOns: .init())))
+            #expect(throws: SQLiteStore.BackupError.self) { try store.backup(to: copy, replacing: true) }
+            #expect(try restored.runs().count == 2)
+        }
 
         #expect(throws: SQLiteStore.BackupError.self) { try store.backup(to: copy) }
-        #expect(throws: SQLiteStore.BackupError.self) { try store.backup(to: url) }
+        // Auf sich selbst gesichert ist die Datenbank schon; der Inhalt bleibt gleich.
+        let bricks = try storedBricks(url)
+        try store.backup(to: url)
+        try store.backup(to: url, replacing: true)
+        #expect(try storedBricks(url) == bricks)
         // Begleitdateien der ersetzten Datei bleiben weder neben der Sicherung noch unter freiem Namen.
         try Data("alte WAL".utf8).write(to: URL(fileURLWithPath: copy.path + "-wal"))
         try store.backup(to: copy, replacing: true)
@@ -329,7 +367,7 @@ struct StoreSQLiteTests {
         let folder = copy.deletingLastPathComponent()
         let leftovers = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.contains(copy.lastPathComponent) && $0.contains("-alt-") }
         #expect(leftovers.isEmpty)
-        #expect(try SQLiteStore(url: copy).runs().count == 2)
+        #expect(try SQLiteStore(url: copy).runs().count == 3)
     }
 
     @Test("Zeitbudget beendet den Lauf wie Stop; die Fortsetzung rechnet den Rest")
@@ -562,6 +600,58 @@ struct StoreSQLiteTests {
         #expect(series.damagedRanges == 0)
         let bricks = try store.bricks(series: configuration.contract.series)
         #expect(try storedInt(url, "SELECT SUM(brick_count) FROM ranges") == bricks.count)
+    }
+
+    @Test("Migration 10 → 11: bestandene Prüfzeilen eines Laufs je zusammenhängendem Bereich vereinigt")
+    func migratesVersion10() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let configuration = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .euclid, rangeSize: 100)
+        try await StoredSearch(url: url, configuration: configuration).run(profileName: "Bestand", addOns: .init()) { _ in }
+        let checker = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: .gaussian, rangeSize: 100)
+        try await StoredCheck(store: SQLiteStore(url: url), reference: configuration.contract.series, checker: checker)
+            .run(profileName: "Prüfung", addOns: .init()) { _ in }
+        #expect(try storedInt(url, "SELECT COUNT(*) FROM checks") == 1)
+        // Prüfzeilen wie vor Schemaversion 11: eine je Paket, dazu eine Abweichung mitten im Lauf.
+        try manipulate(url, """
+            DROP INDEX checks_run;
+            WITH RECURSIVE k(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM k WHERE n < 9)
+            INSERT INTO checks (run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds)
+            SELECT c.run_id, c.series_id, 100 * n + 1, 100 * n + 100, CASE WHEN n = 4 THEN 'mismatch' ELSE 'matched' END,
+                   1, 0, 0, 0.5 FROM checks c, k;
+            DELETE FROM checks WHERE start_edge = 1 AND end_edge = 1000;
+            PRAGMA user_version = 10;
+            """)
+        let store = try SQLiteStore(url: url)
+        #expect(try storedInt(url, "PRAGMA user_version") == Int(SQLiteStore.schemaVersion))
+        #expect(try storedInt(url, "SELECT COUNT(*) FROM sqlite_master WHERE name = 'checks_run'") == 1)
+        #expect(try storedInt(url, "SELECT COUNT(*) FROM checks") == 3)
+        #expect(try storedInt(url, "SELECT COUNT(*) FROM checks WHERE start_edge = 1 AND end_edge = 400 AND result = 'matched' AND stored = 4") == 1)
+        #expect(try storedInt(url, "SELECT COUNT(*) FROM checks WHERE start_edge = 401 AND end_edge = 500 AND result = 'mismatch'") == 1)
+        #expect(try storedInt(url, "SELECT COUNT(*) FROM checks WHERE start_edge = 501 AND end_edge = 1000 AND stored = 5") == 1)
+        #expect(try storedInt(url, "SELECT CAST(SUM(seconds) * 10 AS INTEGER) FROM checks") == 50)
+        let series = try #require(try store.series().first)
+        #expect(series.checkRuns == 1 && series.mismatchedEdges == 100 && series.checksPerEdge == 1...1)
+    }
+
+    @Test("Freier Platz der Datei: nach Löschen sichtbar, nach VACUUM fast keiner")
+    func fileSpace() async throws {
+        let url = temporaryStoreURL()
+        defer { removeStore(url) }
+        let configuration = try EulerCore.Configuration(from: 1, to: 300, rangeSize: 100)
+        try await StoredSearch(url: url, configuration: configuration).run(profileName: "Bestand", addOns: .init()) { _ in }
+        #expect(try SQLiteStore(url: url).fileSpace().freeShare < 0.25)
+        // Wie nach einer Migration, die viele Zeilen vereinigt: Die Seiten bleiben, werden aber frei.
+        try manipulate(url, """
+            CREATE TABLE ballast AS WITH RECURSIVE k(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM k WHERE n < 5000)
+            SELECT n, hex(randomblob(200)) AS x FROM k;
+            DROP TABLE ballast;
+            """)
+        let freed = try SQLiteStore(url: url).fileSpace()
+        #expect(freed.freeShare >= 0.25 && freed.freeBytes < freed.bytes)
+        try manipulate(url, "VACUUM")
+        let compact = try SQLiteStore(url: url).fileSpace()
+        #expect(compact.freeBytes == 0 && compact.bytes < freed.bytes)
     }
 
     @Test("Migration 5 → 6: ältere Läufe ohne Priorität, neue Läufe mit Priorität")

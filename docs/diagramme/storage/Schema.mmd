@@ -1,4 +1,4 @@
-%% SQLite-Schema der Ablage (Schemaversion 10, Sources/Storage/SQLiteStore.swift).
+%% SQLite-Schema der Ablage (Schemaversion 11, Sources/Storage/SQLiteStore.swift).
 %% Beziehungen stehen als Kind }o--|| Eltern, weil rendern.sh "o{" als Raute deuten würde.
 erDiagram
     meta {
@@ -67,7 +67,7 @@ erDiagram
         CHAR run_id FK
         INTEGER series_id FK
         BIGINT start_edge "innerhalb der Abdeckung"
-        BIGINT end_edge
+        BIGINT end_edge "bestanden: zusammenhängend je Lauf"
         VARCHAR result "matched oder mismatch"
         INTEGER stored
         INTEGER missing

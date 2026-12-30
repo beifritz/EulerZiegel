@@ -23,7 +23,7 @@ gewählten Bereiche, bleibt nur der zuletzt geöffnete offen. Zu Beginn sind nur
 eigenen Prüfauftrag und eigene Ergebnisse und rechnet unabhängig; „Scan läuft“ oben in
 der Seitenleiste führt zum Lauf des Fensters. Setzen zwei Fenster dieselbe Reihe in
 derselben Datei fort, rechnet das spätere nur die Bereiche, die das frühere nicht
-reserviert hat; CLI und GUI zugleich stimmen sich nicht ab. Schließen eines Fensters
+reserviert hat; ebenso, wenn die CLI dieselbe Reihe gerade rechnet. Schließen eines Fensters
 stoppt seinen Lauf, beim Beenden fragt die App für alle Fenster mit ungesicherten Ergebnissen nach.
 
 ## Laufsteuerung
@@ -106,7 +106,8 @@ nicht mehr vorhandene Dateien fallen beim Öffnen heraus. Beim Start öffnet ein
 Datenbank, die beim letzten Beenden offen war; nach „Schließen“ startet es ohne Datenbank.
 Ist `EULERZIEGEL_STORE` gesetzt, öffnet es wie die CLI diese Datei, aus Xcode die
 Dev-Datenbank. Ort und Namen wählst du in „Neu…“ und „Öffnen…“ selbst. „Datenbank sichern…“ schreibt
-eine geprüfte Kopie, auch während ein Lauf schreibt (wie `--backup`). Unter „Lauf“
+eine geprüfte Kopie, auch während ein Lauf schreibt (wie `--backup`). Eine Zieldatei, die ein
+anderes Fenster oder Programm offen hat, ersetzt es nicht. Unter „Lauf“
 schaltet „In Datenbank speichern“ die Datenbank für den nächsten Scan ein; der Schalter
 gehört nicht zum Profil und ist nach dem Laden eines Profils aus. Mit Datenbank
 rechnet der Scan nur die fehlenden Bereiche der Reihe, „Stop“ erhält die schon
@@ -176,7 +177,9 @@ fertig ist. „Abweichungen“ listet fehlende und überzählige Ziegel.
   liegen zwei Referenzkurven darüber, c · X^α mit angepasstem c und α und c · √X; liegen die
   Punkte auf einer Geraden, passt diese Wachstumsform. Beides ist eine Beobachtung an den
   Daten, kein Beweis. Darunter stehen Reihen, Ziegel, Läufe, Prüfläufe und übereinstimmende
-  Kanten, ganz unten Pfad und Schemaversion. Paketraten je Suchweg wertet
+  Kanten, ganz unten Pfad, Dateigröße mit freiem Platz und Schemaversion. Ist mindestens ein
+  Viertel der Datei frei, etwa nach einer Migration, kopiert „Befehl kopieren“ den
+  `sqlite3`-Befehl zum Verkleinern (siehe [Ergebnisablage](Ergebnisablage.md)). Paketraten je Suchweg wertet
   `docs/Experimente/Paketzeiten/auswerten.py` aus.
 - Alle vier Ansichten lesen den Bestand alle 5 s still neu, solange die App aktiv ist, sodass
   etwa Läufe der CLI in derselben Datenbank erscheinen; während eines eigenen Laufs erst nach

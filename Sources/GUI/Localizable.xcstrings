@@ -73,6 +73,16 @@
         }
       }
     },
+    "%@, davon frei %@ (%@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, davon frei %2$@ (%3$@)"
+          }
+        }
+      }
+    },
     "%@: (%@, %@, %@)" : {
       "localizations" : {
         "de" : {
@@ -103,22 +113,12 @@
         }
       }
     },
-    "%lld insgesamt · %lld je Kante" : {
+    "%lld je Kante · Prüfläufe: %lld" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$lld insgesamt · %2$lld je Kante"
-          }
-        }
-      }
-    },
-    "%lld insgesamt · %lld–%lld je Kante" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld insgesamt · %2$lld–%3$lld je Kante"
+            "value" : "%1$lld je Kante · Prüfläufe: %2$lld"
           }
         }
       }
@@ -182,6 +182,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$lld–%2$lld"
+          }
+        }
+      }
+    },
+    "%lld–%lld je Kante · Prüfläufe: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld–%2$lld je Kante · Prüfläufe: %3$lld"
           }
         }
       }
@@ -284,9 +294,6 @@
     "Alle Einstellungen des Laufs samt Add-ons in den Scan übernehmen; ohne Datenbank, damit die ganze Auswahl neu gerechnet wird" : {
 
     },
-    "Alle gespeicherten Prüfpakete einschließlich Wiederholungen und Abweichungen" : {
-
-    },
     "Alle Kombinationen a > b > c der gelieferten Bereiche: der naive Suchraum. Seitenpaar-Wege zählen Paare; ihr Verhältnis vergleicht die Arbeit mit diesem Suchraum." : {
 
     },
@@ -373,6 +380,9 @@
 
     },
     "Beendet" : {
+
+    },
+    "Befehl kopieren" : {
 
     },
     "Befehlszeile einrichten?" : {
@@ -470,6 +480,9 @@
     "Das Zeitbudget muss positiv sein (run.timeLimit in Sekunden)." : {
 
     },
+    "Datei" : {
+
+    },
     "Datenbank" : {
 
     },
@@ -534,6 +547,9 @@
 
     },
     "Die Datei kann nicht gelesen werden." : {
+
+    },
+    "Die Datei lässt sich verkleinern, etwa nach einer Migration." : {
 
     },
     "Die Datenbank gehört zu %@, angefragt ist %@; fortsetzbar nur bei gleichem Suchweg, gleichen Optionen und gleicher Untergrenze." : {
@@ -614,6 +630,9 @@
 
     },
     "fehlend" : {
+
+    },
+    "Fehlende Bereiche rechnet gerade ein anderer Lauf" : {
 
     },
     "Fehler beim Scan oder bei der Profilverwaltung" : {
@@ -860,6 +879,9 @@
     "Kopieren" : {
 
     },
+    "Kopiert den sqlite3-Befehl, der eine kompakte Kopie neben die Datei schreibt" : {
+
+    },
     "Kubikkilometer" : {
 
     },
@@ -937,6 +959,9 @@
 
     },
     "Mauerziegel" : {
+
+    },
+    "Mit geschlossener App im Terminal einfügen; die kompakte Kopie prüfen, dann das Original ersetzen. Siehe Ergebnisablage." : {
 
     },
     "Mond" : {
@@ -1177,6 +1202,9 @@
     "Prüfungen" : {
 
     },
+    "Prüfungen je geprüfter Kante einschließlich Wiederholungen und Abweichungen; dazu die Zahl der Prüfläufe" : {
+
+    },
     "Prüfverfahren, Auswahl und Ausführung des Laufs in die Prüfung übernehmen; sie prüft nur, was noch nicht bestanden ist" : {
 
     },
@@ -1296,9 +1324,6 @@
 
     },
     "Sicherung nicht abzuschließen" : {
-
-    },
-    "Sicherung nicht in die geöffnete Datenbank selbst schreiben." : {
 
     },
     "Sicherung nicht zu beginnen" : {
@@ -1593,6 +1618,9 @@
 
     },
     "Ziehen, um die Bereichshöhe zu ändern" : {
+
+    },
+    "Zieldatei %@ ist in einem anderen Programm geöffnet. Bitte dort schließen oder ein anderes Ziel wählen." : {
 
     },
     "Zu prüfende Pakete: %lld" : {

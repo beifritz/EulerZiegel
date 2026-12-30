@@ -680,7 +680,9 @@ final class ScanViewModel {
                 if let stored, stored.remaining == nil {
                     await MainActor.run {
                         guard let self, self.activeRunID == runID else { return }
-                        self.resultDescription = String(localized: "Bereits vollständig abgedeckt")
+                        self.resultDescription = stored.isReservedElsewhere
+                            ? String(localized: "Fehlende Bereiche rechnet gerade ein anderer Lauf")
+                            : String(localized: "Bereits vollständig abgedeckt")
                     }
                     return
                 }

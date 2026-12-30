@@ -18,8 +18,9 @@ import SQLite3
 ///   angrenzende Bereiche desselben Laufs werden beim Ablegen vereinigt (ab Schemaversion 5).
 /// - `bricks`: primitive Ziegel, kanonisch `a > b > c`, jeder genau einmal.
 /// - `findings`: welche Reihe welchen Ziegel gefunden hat; der Bereich folgt aus der größten Kante `a`.
-/// - `checks`, `check_differences`: Prüfergebnisse je Prüfpaket mit Rechenzeit und abweichende Ziegel;
-///   ein Prüfpaket liegt in der Abdeckung, seine Grenzen wählt der Prüflauf.
+/// - `checks`, `check_differences`: Prüfergebnisse mit Rechenzeit und abweichende Ziegel; je Prüflauf
+///   eine Zeile je zusammenhängendem bestandenen Bereich und je abweichendem Prüfpaket (ab
+///   Schemaversion 11). Die Grenzen der Prüfpakete wählt der Prüflauf, sie liegen in der Abdeckung.
 /// - `external_checks`: Abgleiche mit veröffentlichten Listen je abgedecktem Bereich.
 /// - `package_times`: Rechenzeit und Funde je geliefertem Paket eines Suchlaufs.
 ///
@@ -43,7 +44,7 @@ final class SQLiteStore: @unchecked Sendable {
     /// Kennung im Dateikopf (`PRAGMA application_id`), ASCII „EZbr“.
     static let applicationID: Int32 = 0x455A_6272
     /// Aktuelle Schemaversion (`PRAGMA user_version`).
-    static let schemaVersion: Int32 = 10
+    static let schemaVersion: Int32 = 11
 
     /// Migrationen je Ausgangsversion; Eintrag `n` hebt Version `n` auf `n + 1`.
     /// Versionen 1 und 2 (eine Datei je Reihe) werden nicht migriert, sondern neu gerechnet.
@@ -106,7 +107,45 @@ final class SQLiteStore: @unchecked Sendable {
         8: [externalChecksTable, "CREATE INDEX external_checks_series ON external_checks(series_id, start_edge)"],
         // Experiment Paketzeiten: Rechenzeit je geliefertem Paket.
         9: [packageTimesTable],
+        // Übereinstimmende Prüfzeilen eines Laufs je zusammenhängendem Bereich zu einer Zeile vereinigen,
+        // wie `record(_:run:elapsed:)` sie seither schreibt; Abweichungen bleiben einzeln.
+        10: [
+            checksRunIndex,
+            """
+            CREATE TEMP TABLE check_blocks AS
+            WITH marked AS (
+                SELECT c.id, c.run_id, c.start_edge, c.end_edge, c.stored, c.seconds,
+                       CASE WHEN c.start_edge = LAG(c.end_edge) OVER (PARTITION BY c.run_id ORDER BY c.start_edge) + 1
+                            THEN 0 ELSE 1 END AS opens
+                FROM checks c
+                WHERE c.result = 'matched' AND NOT EXISTS (SELECT 1 FROM check_differences d WHERE d.check_id = c.id)
+            )
+            SELECT id, run_id, start_edge, end_edge, stored, seconds,
+                   SUM(opens) OVER (PARTITION BY run_id ORDER BY start_edge ROWS UNBOUNDED PRECEDING) AS block
+            FROM marked
+            """,
+            """
+            CREATE TEMP TABLE check_merged AS
+            SELECT run_id, block, MIN(id) AS keep, MIN(start_edge) AS start_edge, MAX(end_edge) AS end_edge,
+                   SUM(stored) AS stored, SUM(seconds) AS seconds
+            FROM check_blocks GROUP BY run_id, block HAVING COUNT(*) > 1
+            """,
+            """
+            DELETE FROM checks WHERE id IN (
+                SELECT b.id FROM check_blocks b JOIN check_merged m ON m.run_id = b.run_id AND m.block = b.block
+                WHERE b.id <> m.keep)
+            """,
+            """
+            UPDATE checks SET start_edge = m.start_edge, end_edge = m.end_edge, stored = m.stored, seconds = m.seconds
+            FROM check_merged m WHERE checks.id = m.keep
+            """,
+            "DROP TABLE check_blocks",
+            "DROP TABLE check_merged",
+        ],
     ]
+    /// Index der Prüfzeilen je Lauf; `record(_:run:elapsed:)` sucht darin angrenzende Zeilen (ab Schemaversion 11).
+    private static let checksRunIndex = "CREATE INDEX IF NOT EXISTS checks_run ON checks(run_id, start_edge)"
+
     /// Spalten der Ausführungsparameter und des Rechners in `runs` (ab Schemaversion 4).
     private static let runColumns = [
         "workers INTEGER", "range_size BIGINT", "selection TEXT", "add_ons TEXT",
@@ -140,8 +179,8 @@ final class SQLiteStore: @unchecked Sendable {
         /// Mit einer veröffentlichten Liste übereinstimmende Kanten (`external_checks`).
         let externalEdges: Int
         let mismatchedEdges: Int
-        /// Gespeicherte Prüfpakete einschließlich Wiederholungen und abweichender Ergebnisse.
-        let checkCount: Int
+        /// Prüfläufe mit mindestens einer Prüfzeile in dieser Reihe, einschließlich Wiederholungen.
+        let checkRuns: Int
         /// Kleinste und größte Zahl der Prüfungen über einer geprüften Kante.
         let leastChecks: Int
         let mostChecks: Int
@@ -178,6 +217,9 @@ final class SQLiteStore: @unchecked Sendable {
         try execute("PRAGMA foreign_keys = ON")
         sqlite3_busy_timeout(db, 5_000)
         try prepareSchema()
+        // Erst nach der Kennungsprüfung, damit fremde Dateien unverändert bleiben. Auch eine Sicherung
+        // ohne WAL läuft so wieder im WAL-Modus; nur dort erkennt `backup` eine offene Zieldatei.
+        try execute("PRAGMA journal_mode = WAL")
         try check()
     }
 
@@ -198,12 +240,16 @@ final class SQLiteStore: @unchecked Sendable {
     /// - Parameters:
     ///   - destination: Zieldatei; ihr Ordner muss existieren.
     ///   - replacing: Ob eine vorhandene Zieldatei ersetzt wird, z. B. nach Bestätigung im Sichern-Dialog.
-    /// - Throws: `BackupError`, wenn das Ziel die Datenbank selbst ist, schon existiert oder die
+    ///     Eine Datenbank, die eine andere Verbindung offen hat, wird nicht ersetzt.
+    ///     Ist das Ziel die Datenbank selbst, ist sie schon gesichert, weil jede Transaktion
+    ///     sofort festgeschrieben wird; dann wird nur die WAL in die Datei zurückgeschrieben.
+    /// - Throws: `BackupError`, wenn das Ziel schon existiert, anderswo offen ist oder die
     ///   Sicherung bzw. ihre Prüfung scheitert; Dateifehler beim Verschieben.
     func backup(to destination: URL, replacing: Bool = false) throws {
         func canonical(_ url: URL) -> String { url.standardizedFileURL.resolvingSymlinksInPath().path }
         guard canonical(destination) != canonical(url) else {
-            throw BackupError(message: String(localized: "Sicherung nicht in die geöffnete Datenbank selbst schreiben."))
+            try execute("PRAGMA wal_checkpoint(PASSIVE)")
+            return
         }
         let files = FileManager.default
         guard replacing || !files.fileExists(atPath: destination.path) else {
@@ -249,6 +295,7 @@ final class SQLiteStore: @unchecked Sendable {
             }
         }
         if replacing, files.fileExists(atPath: destination.path) {
+            try Self.closeForReplacing(destination)
             // Begleitdateien der bisherigen Datenbank gehören nicht zur Sicherung. Sie werden vor
             // dem Ersetzen beiseitegelegt, damit SQLite eine alte WAL nie in die Sicherung einspielt,
             // und bei einem Fehlschlag zurückgelegt, damit die bisherige Datenbank vollständig bleibt.
@@ -272,6 +319,28 @@ final class SQLiteStore: @unchecked Sendable {
         }
     }
 
+    /// Schließt eine zu ersetzende Datenbank ab oder lehnt das Ersetzen ab, solange sie offen ist.
+    ///
+    /// Stellt das Ziel auf `journal_mode = DELETE`. Im WAL-Modus, den die Ablage führt, gelingt das
+    /// nur ohne andere Verbindung und schreibt dabei die WAL in die Datei zurück; deren bestätigte
+    /// Transaktionen gingen sonst mit dem Ersetzen verloren, und der andere Prozess schriebe in
+    /// eine verschwundene Datei. Ist das Ziel keine Datenbank, bleibt es beim Ersetzen.
+    /// - Throws: `BackupError`, wenn eine andere Verbindung das Ziel offen hat.
+    private static func closeForReplacing(_ destination: URL) throws {
+        var handle: OpaquePointer?
+        defer { sqlite3_close(handle) }
+        guard sqlite3_open_v2(destination.path, &handle, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK,
+              let handle else { return }
+        // Ohne Wartezeit: Eine offene Verbindung meldet sofort „busy“.
+        sqlite3_busy_timeout(handle, 0)
+        switch sqlite3_exec(handle, "PRAGMA journal_mode = DELETE", nil, nil, nil) & 0xFF {
+        case SQLITE_BUSY, SQLITE_LOCKED:
+            throw BackupError(message: String(localized: "Zieldatei \(destination.path) ist in einem anderen Programm geöffnet. Bitte dort schließen oder ein anderes Ziel wählen."))
+        default:
+            return
+        }
+    }
+
     /// Fehler beim Sichern mit Grund, z. B. vorhandene Zieldatei oder gescheiterte Prüfung der Kopie.
     struct BackupError: LocalizedError {
         let message: String
@@ -286,7 +355,6 @@ final class SQLiteStore: @unchecked Sendable {
         let version = try scalar("PRAGMA user_version") ?? 0
         let tables = try scalar("SELECT COUNT(*) FROM sqlite_master") ?? 0
         if tables == 0 {
-            try execute("PRAGMA journal_mode = WAL")
             try transaction {
                 try execute("PRAGMA application_id = \(Self.applicationID)")
                 try execute("PRAGMA user_version = \(Self.schemaVersion)")
@@ -456,6 +524,7 @@ final class SQLiteStore: @unchecked Sendable {
         "CREATE INDEX findings_brick ON findings(a, b, c)",
         "CREATE INDEX ranges_run ON ranges(run_id)",
         "CREATE INDEX checks_series ON checks(series_id, start_edge)",
+        checksRunIndex,
         externalChecksTable,
         "CREATE INDEX external_checks_series ON external_checks(series_id, start_edge)",
         packageTimesTable,
@@ -546,6 +615,17 @@ final class SQLiteStore: @unchecked Sendable {
         """
     }
 
+    /// Bedingung, dass das Stück `alias.start_edge…alias.end_edge` einer Reihe nicht ganz abgedeckt ist (SQL-Ausdruck).
+    /// Im Regelfall liegt es in einem einzigen Bereich; dann genügt eine Indexsuche nach dem letzten
+    /// Bereich, der nicht nach dem Stück beginnt. Nur sonst wird über `coveredSQL` summiert.
+    private static func uncoveredSQL(_ alias: String) -> String {
+        """
+        COALESCE((SELECT r.end_edge FROM ranges r WHERE r.series_id = \(alias).series_id AND r.start_edge <= \(alias).start_edge
+                  ORDER BY r.start_edge DESC LIMIT 1), -1) < \(alias).end_edge
+        AND \(coveredSQL("\(alias).series_id", "\(alias).start_edge", "\(alias).end_edge")) <> \(alias).end_edge - \(alias).start_edge + 1
+        """
+    }
+
     /// Prüft Bestandsregeln, die das Schema allein nicht erzwingt, z. B. nach Bearbeitung in einem Datenbankbetrachter.
     private func check() throws {
         let mismatchedRuns = try scalar("""
@@ -566,11 +646,11 @@ final class SQLiteStore: @unchecked Sendable {
         let foreignChecks = try scalar("""
             SELECT COUNT(*) FROM checks c LEFT JOIN runs u ON c.run_id = u.id
             WHERE u.kind IS NOT 'check' OR u.series_id IS NOT c.series_id
-               OR \(Self.coveredSQL("c.series_id", "c.start_edge", "c.end_edge")) <> c.end_edge - c.start_edge + 1
+               OR (\(Self.uncoveredSQL("c")))
             """) ?? 0
         let outsideExternal = try scalar("""
             SELECT COUNT(*) FROM external_checks e
-            WHERE \(Self.coveredSQL("e.series_id", "e.start_edge", "e.end_edge")) <> e.end_edge - e.start_edge + 1
+            WHERE \(Self.uncoveredSQL("e"))
             """) ?? 0
         guard outsideExternal == 0 else { throw StoreError.inconsistent(String(localized: "Externer Abgleich liegt außerhalb der Abdeckung")) }
         guard foreignChecks == 0 else { throw StoreError.inconsistent(String(localized: "Prüfung liegt außerhalb der Abdeckung oder passt nicht zum Prüflauf")) }
@@ -599,48 +679,90 @@ final class SQLiteStore: @unchecked Sendable {
     /// - Parameter run: Lauf mit Status `running`.
     /// - Throws: Bei nicht fortsetzbarem Vertrag oder Schreibfehlern.
     func begin(_ run: RunRecord) throws {
-        // Erst sperren, dann eintragen: Ein sichtbarer Lauf `running` hat so immer eine gehaltene Sperre.
-        let descriptor = try RunLock.acquire(run: run.id, store: url)
-        do {
-            try insert(run)
-        } catch {
-            RunLock.release(descriptor, run: run.id, store: url)
-            throw error
-        }
-        connectionLock.withLock { runLocks[run.id] = descriptor }
+        _ = try begin(planned: { run })
     }
 
-    private func insert(_ run: RunRecord) throws {
-        try transaction {
-            let series: Int
-            if let checked = run.checkedSeries {
-                guard let id = try seriesID(checked) else { throw StoreError.inconsistent(String(localized: "unbekannte Reihe \(checked)")) }
-                series = id
-            } else if let id = try seriesID(run.contract.series) {
-                series = id
-            } else {
-                try execute("INSERT INTO series (path, options, lower_edge) VALUES (?, ?, ?)",
-                            [.text(run.contract.path), .text(Self.optionsText(run.contract.options)),
-                             .int(run.contract.lowerEdge)])
-                series = Int(sqlite3_last_insert_rowid(db))
+    /// Hält einen Suchlauf fest, ohne die Bereiche laufender Suchläufe seiner Reihe.
+    ///
+    /// Lesen, Planen und Eintragen geschehen in einer Schreibtransaktion. Setzen zwei Prozesse
+    /// dieselbe Reihe zugleich fort, z. B. CLI und GUI, plant der zweite erst nach dem Eintrag
+    /// des ersten und rechnet dessen Bereiche nicht noch einmal.
+    /// - Parameters:
+    ///   - series: Reihe des Laufs.
+    ///   - plan: Erhält die Bereiche laufender Suchläufe (`runningRanges`) und liefert den Lauf
+    ///     für den Rest; nil, wenn nichts übrig ist.
+    /// - Returns: Der begonnene Lauf; nil, wenn `plan` keinen lieferte.
+    /// - Throws: Fehler aus `plan`, bei nicht fortsetzbarem Vertrag oder Schreibfehlern.
+    func beginSearch(series: String, plan: ([ClosedRange<Edge>]) throws -> RunRecord?) throws -> RunRecord? {
+        try begin(planned: { try plan(runningRanges(series: series)) })
+    }
+
+    private func begin(planned: () throws -> RunRecord?) throws -> RunRecord? {
+        var begun: (run: RunRecord, descriptor: Int32)?
+        do {
+            try transaction {
+                guard let run = try planned() else { return }
+                // Erst sperren, dann eintragen: Ein sichtbarer Lauf `running` hat so immer eine gehaltene Sperre.
+                let descriptor = try RunLock.acquire(run: run.id, store: url)
+                begun = (run, descriptor)
+                try insertRow(run)
             }
-            try execute("""
-                INSERT INTO runs (id, kind, series_id, path, options, lower_edge, upper_edge, profile_name, core_version,
-                                  git_revision, started_at, seconds, status, workers, range_size, selection, add_ons,
-                                  build, host_model, host_cores, os_version, priority)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, [.text(run.id.uuidString), .text(run.checkedSeries == nil ? "search" : "check"), .int(series),
-                      .text(run.contract.path), .text(Self.optionsText(run.contract.options)),
-                      .int(run.contract.lowerEdge), .int(run.contract.upperEdge), .text(run.profileName),
-                      .text(run.contract.coreVersion), run.gitRevision.map(Value.text) ?? .null,
-                      .text(run.startedAt.formatted(.iso8601)), .text(run.status.rawValue),
-                      run.execution.map { .int($0.workers) } ?? .null, run.execution.map { .int($0.rangeSize) } ?? .null,
-                      run.execution.map { .text(Self.selectionText($0.selection)) } ?? .null,
-                      run.execution.map { .text($0.addOns) } ?? .null,
-                      run.host.map { .text($0.build) } ?? .null, run.host.map { .text($0.model) } ?? .null,
-                      run.host.map { .int($0.cores) } ?? .null, run.host.map { .text($0.osVersion) } ?? .null,
-                      run.execution?.priority.map { .text($0.rawValue) } ?? .null])
+        } catch {
+            if let begun { RunLock.release(begun.descriptor, run: begun.run.id, store: url) }
+            throw error
         }
+        guard let begun else { return nil }
+        connectionLock.withLock { runLocks[begun.run.id] = begun.descriptor }
+        return begun.run
+    }
+
+    /// Bereiche der laufenden Suchläufe einer Reihe, auch aus anderen Prozessen.
+    ///
+    /// Ein Lauf zählt, solange ein Prozess seine Sperre hält; ein unerwartet beendeter Lauf
+    /// reserviert nichts. Bereits abgelegte Teile sind enthalten, liegen aber ohnehin in der Abdeckung.
+    /// - Parameter name: Reihenname.
+    /// - Returns: Auswahl der Läufe, bei Läufen ohne Ausführungsparameter ihr Kantenbereich.
+    func runningRanges(series name: String) throws -> [ClosedRange<Edge>] {
+        try query("""
+            SELECT r.id, r.selection, r.lower_edge, r.upper_edge FROM runs r JOIN series s ON r.series_id = s.id
+            WHERE r.kind = 'search' AND r.status = 'running' AND \(Self.nameSQL("s")) = ?
+            """, [.text(name)]) { row -> [ClosedRange<Edge>] in
+            guard let id = UUID(uuidString: row.text(0)) else { throw StoreError.inconsistent(String(localized: "Laufkennung \(row.text(0))")) }
+            guard RunLock.isHeld(run: id, store: url) else { return [] }
+            return row.isNull(1) ? [row.int(2)...row.int(3)] : try Self.selection(row.text(1))
+        }.flatMap { $0 }
+    }
+
+    /// Trägt einen Lauf ein; der Aufrufer hält die Schreibtransaktion.
+    private func insertRow(_ run: RunRecord) throws {
+        let series: Int
+        if let checked = run.checkedSeries {
+            guard let id = try seriesID(checked) else { throw StoreError.inconsistent(String(localized: "unbekannte Reihe \(checked)")) }
+            series = id
+        } else if let id = try seriesID(run.contract.series) {
+            series = id
+        } else {
+            try execute("INSERT INTO series (path, options, lower_edge) VALUES (?, ?, ?)",
+                        [.text(run.contract.path), .text(Self.optionsText(run.contract.options)),
+                         .int(run.contract.lowerEdge)])
+            series = Int(sqlite3_last_insert_rowid(db))
+        }
+        try execute("""
+            INSERT INTO runs (id, kind, series_id, path, options, lower_edge, upper_edge, profile_name, core_version,
+                              git_revision, started_at, seconds, status, workers, range_size, selection, add_ons,
+                              build, host_model, host_cores, os_version, priority)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, [.text(run.id.uuidString), .text(run.checkedSeries == nil ? "search" : "check"), .int(series),
+                  .text(run.contract.path), .text(Self.optionsText(run.contract.options)),
+                  .int(run.contract.lowerEdge), .int(run.contract.upperEdge), .text(run.profileName),
+                  .text(run.contract.coreVersion), run.gitRevision.map(Value.text) ?? .null,
+                  .text(run.startedAt.formatted(.iso8601)), .text(run.status.rawValue),
+                  run.execution.map { .int($0.workers) } ?? .null, run.execution.map { .int($0.rangeSize) } ?? .null,
+                  run.execution.map { .text(Self.selectionText($0.selection)) } ?? .null,
+                  run.execution.map { .text($0.addOns) } ?? .null,
+                  run.host.map { .text($0.build) } ?? .null, run.host.map { .text($0.model) } ?? .null,
+                  run.host.map { .int($0.cores) } ?? .null, run.host.map { .text($0.osVersion) } ?? .null,
+                  run.execution?.priority.map { .text($0.rawValue) } ?? .null])
     }
 
     /// Rechenzeit eines gelieferten Pakets für `package_times`.
@@ -926,9 +1048,10 @@ final class SQLiteStore: @unchecked Sendable {
     /// - Throws: Bei unbekannter Reihe.
     func uncheckedRanges(series: String, checker: EulerCore.Contract) throws -> [ClosedRange<Edge>] {
         guard let id = try seriesID(series) else { throw StoreError.inconsistent(String(localized: "unbekannte Reihe \(series)")) }
-        let group = CheckGroup(path: checker.path, options: Self.optionsText(checker.options))
+        let checks = try checkRows(seriesID: id)
+        let group = checks.groups.firstIndex(of: CheckGroup(path: checker.path, options: Self.optionsText(checker.options)))
         var result: [ClosedRange<Edge>] = []
-        try Self.sweep(coverage: ranges(seriesID: id).map(\.edges), checks: checkRows(seriesID: id)) { segment, active in
+        try Self.sweep(coverage: ranges(seriesID: id).map(\.edges), checks: checks.rows) { segment, active in
             guard active.last(where: { $0.group == group })?.matched != true else { return }
             if let last = result.last, last.upperBound + 1 == segment.lowerBound {
                 result[result.count - 1] = last.lowerBound...segment.upperBound
@@ -965,6 +1088,7 @@ final class SQLiteStore: @unchecked Sendable {
                               .int(check.edges.upperBound), .int(check.edges.lowerBound)]) == check.edges.count else {
                 throw StoreError.inconsistent(String(localized: "Geprüfter Bereich \(check.edges.lowerBound)–\(check.edges.upperBound) liegt nicht in der Abdeckung"))
             }
+            if check.isMatch, try joinMatchedNeighbours(of: check, run: run, seconds: elapsed.inSeconds) { return }
             try execute("""
                 INSERT INTO checks (run_id, series_id, start_edge, end_edge, result, stored, missing, extra, seconds)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -981,6 +1105,32 @@ final class SQLiteStore: @unchecked Sendable {
         }
     }
 
+    /// Vereinigt ein übereinstimmendes Prüfergebnis mit den direkt angrenzenden übereinstimmenden
+    /// Prüfzeilen desselben Laufs.
+    ///
+    /// So steht je zusammenhängendem bestandenen Bereich eines Laufs eine Zeile in `checks`, unabhängig
+    /// von Paketgröße und Lieferreihenfolge; Bestand und Rechenzeit werden summiert. Abweichende
+    /// Ergebnisse bleiben eigene Zeilen mit ihren Unterschieden. Läuft in der Transaktion von `record`.
+    /// - Returns: false, wenn keine angrenzende Zeile existiert und das Ergebnis neu einzutragen ist.
+    private func joinMatchedNeighbours(of check: CheckResult, run: UUID, seconds: Double) throws -> Bool {
+        let neighbours = try query("""
+            SELECT id, start_edge, end_edge, stored, seconds FROM checks
+            WHERE run_id = ? AND result = 'matched' AND (end_edge = ? OR start_edge = ?)
+            """, [.text(run.uuidString), .int(check.edges.lowerBound - 1), .int(check.edges.upperBound + 1)]) { row in
+            (id: row.int(0), edges: row.int(1)...row.int(2), stored: row.int(3), seconds: row.isNull(4) ? 0 : row.double(4))
+        }
+        guard let kept = neighbours.first else { return false }
+        let edges = neighbours.reduce(check.edges) { min($0.lowerBound, $1.edges.lowerBound)...max($0.upperBound, $1.edges.upperBound) }
+        try execute("UPDATE checks SET start_edge = ?, end_edge = ?, stored = ?, seconds = ? WHERE id = ?",
+                    [.int(edges.lowerBound), .int(edges.upperBound),
+                     .int(neighbours.reduce(check.stored) { $0 + $1.stored }),
+                     .real(neighbours.reduce(seconds) { $0 + $1.seconds }), .int(kept.id)])
+        for other in neighbours.dropFirst() {
+            try execute("DELETE FROM checks WHERE id = ?", [.int(other.id)])
+        }
+        return true
+    }
+
     // MARK: Lesen
 
     /// Kennung einer Reihe; nil, wenn sie nicht existiert.
@@ -994,11 +1144,11 @@ final class SQLiteStore: @unchecked Sendable {
             SELECT s.id, \(Self.nameSQL("s")), s.path, s.options, s.lower_edge,
                    (SELECT MAX(end_edge) FROM ranges r WHERE r.series_id = s.id),
                    (SELECT COUNT(*) FROM findings f WHERE f.series_id = s.id),
-                   (SELECT COUNT(*) FROM checks c WHERE c.series_id = s.id)
+                   (SELECT COUNT(DISTINCT c.run_id) FROM checks c WHERE c.series_id = s.id)
             FROM series s ORDER BY s.id
             """) { row in
             (id: row.int(0), name: row.text(1), path: row.text(2), options: row.text(3), lowerEdge: row.int(4),
-             upperEdge: row.isNull(5) ? nil : row.int(5), bricks: row.int(6), checkCount: row.int(7))
+             upperEdge: row.isNull(5) ? nil : row.int(5), bricks: row.int(6), checkRuns: row.int(7))
         }
         return try rows.map { row in
             let coverage = try ranges(seriesID: row.id).map(\.edges)
@@ -1008,19 +1158,21 @@ final class SQLiteStore: @unchecked Sendable {
             var edges = [CoverageState: Int]()
             var least = Int.max
             var most = 0
-            try Self.sweep(coverage: coverage, checks: checkRows(seriesID: row.id)) { segment, active in
+            let checks = try checkRows(seriesID: row.id)
+            let kinds = Self.kinds(of: checks.groups, own: own)
+            Self.sweep(coverage: coverage, checks: checks.rows) { segment, active in
                 guard !active.isEmpty else { return }
                 // Prüfungen je Kante ohne externe Abgleiche.
-                let checks = active.count(where: { !$0.group.isExternal })
-                least = min(least, checks)
-                most = max(most, checks)
-                edges[Self.state(of: active, own: own), default: 0] += segment.count
+                let count = active.count(where: { kinds[$0.group] != .external })
+                least = min(least, count)
+                most = max(most, count)
+                edges[Self.state(of: active, kinds: kinds), default: 0] += segment.count
             }
             return Series(id: row.id, name: row.name, path: row.path, options: Self.options(row.options),
                           lowerEdge: row.lowerEdge, ranges: coverage.count, edges: coverage.reduce(0) { $0 + $1.count }, gaps: gaps,
                           upperEdge: row.upperEdge, bricks: row.bricks, selfCheckedEdges: edges[.selfChecked] ?? 0,
                           independentEdges: edges[.independent] ?? 0, referenceEdges: edges[.reference] ?? 0,
-                          externalEdges: edges[.external] ?? 0, mismatchedEdges: edges[.mismatched] ?? 0, checkCount: row.checkCount,
+                          externalEdges: edges[.external] ?? 0, mismatchedEdges: edges[.mismatched] ?? 0, checkRuns: row.checkRuns,
                           leastChecks: most == 0 ? 0 : least, mostChecks: most,
                           damagedRanges: try checksumMismatches(seriesID: row.id).count)
         }
@@ -1118,7 +1270,7 @@ final class SQLiteStore: @unchecked Sendable {
     /// - Returns: Grenze und Zählwerte; ohne vollständigen Anfang keine Zählwerte.
     /// - Throws: Lesefehler.
     func countSeries(series: Series) throws -> CountSeries {
-        guard let complete = try completeEdge(series) else { return CountSeries(complete: nil, points: []) }
+        guard let complete = try completeEdge(seriesID: series.id, lowerEdge: series.lowerEdge) else { return CountSeries(complete: nil, points: []) }
         let edges = try query("SELECT a FROM findings WHERE series_id = ? AND a <= ? ORDER BY a",
                               [.int(series.id), .int(complete)]) { $0.int(0) }
         return Self.counts(edges, upTo: complete)
@@ -1132,20 +1284,22 @@ final class SQLiteStore: @unchecked Sendable {
     /// - Returns: Grenze und Zählwerte; ohne vollständige Reihe ab 1 keine Zählwerte.
     /// - Throws: Lesefehler.
     func countAll() throws -> CountSeries {
-        let complete = try series().filter { $0.lowerEdge == 1 }.compactMap { try completeEdge($0) }.max()
+        // Nur Abdeckung der Reihen ab 1; den Prüfstand aus `series()` braucht die Zählreihe nicht.
+        let complete = try query("SELECT id FROM series WHERE lower_edge = 1") { $0.int(0) }
+            .compactMap { try completeEdge(seriesID: $0, lowerEdge: 1) }.max()
         guard let complete else { return CountSeries(complete: nil, points: []) }
         let edges = try query("SELECT a FROM bricks WHERE a <= ? ORDER BY a", [.int(complete)]) { $0.int(0) }
         return Self.counts(edges, upTo: complete)
     }
 
     /// Größte Kante, bis zu der eine Reihe lückenlos ab ihrer Untergrenze abgedeckt ist.
-    private func completeEdge(_ series: Series) throws -> Edge? {
-        var next = series.lowerEdge
-        for range in try ranges(seriesID: series.id).map(\.edges) {
+    private func completeEdge(seriesID: Int, lowerEdge: Edge) throws -> Edge? {
+        var next = lowerEdge
+        for range in try ranges(seriesID: seriesID).map(\.edges) {
             guard range.lowerBound <= next else { break }
             next = max(next, range.upperBound + 1)
         }
-        return next > series.lowerEdge ? next - 1 : nil
+        return next > lowerEdge ? next - 1 : nil
     }
 
     /// Zählwerte an den Stützstellen bis `complete` aus aufsteigend sortierten größten Kanten.
@@ -1210,8 +1364,10 @@ final class SQLiteStore: @unchecked Sendable {
         let coverage = try ranges(seriesID: series.id).map(\.edges)
         let own = CheckGroup(path: series.path, options: try text("SELECT options FROM series WHERE id = ?", [.int(series.id)]) ?? "")
         var segments = Self.gaps(in: coverage, from: series.lowerEdge).map { CoverageSegment(edges: $0, state: .gap) }
-        try Self.sweep(coverage: coverage, checks: checkRows(seriesID: series.id)) { segment, active in
-            segments.append(CoverageSegment(edges: segment, state: active.isEmpty ? .unchecked : Self.state(of: active, own: own)))
+        let checks = try checkRows(seriesID: series.id)
+        let kinds = Self.kinds(of: checks.groups, own: own)
+        Self.sweep(coverage: coverage, checks: checks.rows) { segment, active in
+            segments.append(CoverageSegment(edges: segment, state: active.isEmpty ? .unchecked : Self.state(of: active, kinds: kinds)))
         }
         segments.sort { $0.edges.lowerBound < $1.edges.lowerBound }
         var merged: [CoverageSegment] = []
@@ -1225,18 +1381,27 @@ final class SQLiteStore: @unchecked Sendable {
         return merged
     }
 
+    /// Prüfstand je Prüfverfahren bei bestandener Prüfung; einmal je Reihe bestimmt, nicht je Stück.
+    /// - Parameters:
+    ///   - groups: Prüfverfahren aus `checkRows(seriesID:)`.
+    ///   - own: Prüfverfahren der Reihe selbst.
+    private static func kinds(of groups: [CheckGroup], own: CheckGroup) -> [CoverageState] {
+        groups.map { $0.isExternal ? .external : $0 == own ? .selfChecked : $0.isReference ? .reference : .independent }
+    }
+
     /// Prüfstand eines Stücks mit mindestens einer Prüfung: je Prüfverfahren zählt die jüngste.
     /// - Parameters:
     ///   - active: Prüfungen über dem Stück, älteste zuerst.
-    ///   - own: Prüfverfahren der Reihe selbst.
-    private static func state(of active: [CheckRow], own: CheckGroup) -> CoverageState {
-        var latest: [CheckGroup: Bool] = [:]
-        for check in active { latest[check.group] = check.matched }
-        let states = latest.map { group, matched -> CoverageState in
-            !matched ? .mismatched : group.isExternal ? .external : group == own ? .selfChecked
-                : group.isReference ? .reference : .independent
+    ///   - kinds: Prüfstand je Prüfverfahren aus `kinds(of:own:)`.
+    private static func state(of active: some BidirectionalCollection<CheckRow>, kinds: [CoverageState]) -> CoverageState {
+        var seen: [Int] = []
+        var state = CoverageState.unchecked
+        for check in active.reversed() where !seen.contains(check.group) {
+            seen.append(check.group)
+            let current = check.matched ? kinds[check.group] : .mismatched
+            if current.rawValue > state.rawValue { state = current }
         }
-        return states.max { $0.rawValue < $1.rawValue } ?? .unchecked
+        return state
     }
 
     /// Prüfverfahren eines Prüfergebnisses: Suchweg und Optionstext des Prüflaufs.
@@ -1258,25 +1423,42 @@ final class SQLiteStore: @unchecked Sendable {
     /// Prüfergebnis für die Auswertung in Kanten.
     private struct CheckRow {
         let edges: ClosedRange<Edge>
-        let group: CheckGroup
+        /// Index des Prüfverfahrens in `checkRows(seriesID:).groups`.
+        let group: Int
         let matched: Bool
     }
 
     /// Prüfergebnisse einer Reihe in Ablagereihenfolge (älteste zuerst), danach die externen
-    /// Abgleiche je Quelle; je Prüfgruppe zählt in `state(of:own:)` die jüngste.
-    private func checkRows(seriesID: Int) throws -> [CheckRow] {
-        try query("""
-            SELECT c.start_edge, c.end_edge, u.path, u.options, c.result FROM checks c JOIN runs u ON u.id = c.run_id
+    /// Abgleiche je Quelle; je Prüfverfahren zählt in `state(of:kinds:)` die jüngste.
+    /// - Returns: Prüfergebnisse und die Prüfverfahren, auf die `CheckRow.group` zeigt.
+    private func checkRows(seriesID: Int) throws -> (rows: [CheckRow], groups: [CheckGroup]) {
+        var groups: [CheckGroup] = []
+        func index(of group: CheckGroup) -> Int {
+            if let index = groups.firstIndex(of: group) { return index }
+            groups.append(group)
+            return groups.count - 1
+        }
+        // Prüfverfahren einmal je Prüflauf bestimmen; die Prüfzeilen tragen nur die Zeilennummer des Laufs.
+        var groupOfRun: [Int: Int] = [:]
+        for (run, group) in try query("SELECT rowid, path, options FROM runs WHERE series_id = ? AND kind = 'check'",
+                                      [.int(seriesID)], { ($0.int(0), CheckGroup(path: $0.text(1), options: $0.text(2))) }) {
+            groupOfRun[run] = index(of: group)
+        }
+        let rows = try query("""
+            SELECT c.start_edge, c.end_edge, u.rowid, c.result = 'matched' FROM checks c JOIN runs u ON u.id = c.run_id
             WHERE c.series_id = ? ORDER BY c.id
             """, [.int(seriesID)]) { row in
-            CheckRow(edges: row.int(0)...row.int(1), group: CheckGroup(path: row.text(2), options: row.text(3)),
-                     matched: row.text(4) == "matched")
-        } + query("""
-            SELECT start_edge, end_edge, source, result FROM external_checks WHERE series_id = ? ORDER BY id
-            """, [.int(seriesID)]) { row in
-            CheckRow(edges: row.int(0)...row.int(1), group: CheckGroup(path: row.text(2), options: "", isExternal: true),
-                     matched: row.text(3) == "matched")
+            guard let group = groupOfRun[row.int(2)] else {
+                throw StoreError.inconsistent(String(localized: "Prüfung liegt außerhalb der Abdeckung oder passt nicht zum Prüflauf"))
+            }
+            return CheckRow(edges: row.int(0)...row.int(1), group: group, matched: row.int(3) != 0)
         }
+        let external = try query("""
+            SELECT start_edge, end_edge, source, result = 'matched' FROM external_checks WHERE series_id = ? ORDER BY id
+            """, [.int(seriesID)]) { row in
+            (edges: row.int(0)...row.int(1), group: CheckGroup(path: row.text(2), options: "", isExternal: true), matched: row.int(3) != 0)
+        }
+        return (rows + external.map { CheckRow(edges: $0.edges, group: index(of: $0.group), matched: $0.matched) }, groups)
     }
 
     /// Zerlegt die Abdeckung an allen Grenzen von Bereichen und Prüfungen und meldet jedes Stück
@@ -1286,7 +1468,7 @@ final class SQLiteStore: @unchecked Sendable {
     ///   - checks: Prüfungen in Ablagereihenfolge; dieselbe Reihenfolge gilt in `body`.
     ///   - body: Erhält jedes abgedeckte Stück und die dort aktiven Prüfungen (älteste zuerst).
     private static func sweep(coverage: [ClosedRange<Edge>], checks: [CheckRow],
-                              _ body: (ClosedRange<Edge>, [CheckRow]) -> Void) {
+                              _ body: (ClosedRange<Edge>, LazyMapSequence<[Int], CheckRow>) -> Void) {
         let byStart = checks.indices.sorted { checks[$0].edges.lowerBound < checks[$1].edges.lowerBound }
         var next = 0
         var active: [Int] = []
@@ -1295,14 +1477,16 @@ final class SQLiteStore: @unchecked Sendable {
             while start <= range.upperBound {
                 active.removeAll { checks[$0].edges.upperBound < start }
                 while next < byStart.count, checks[byStart[next]].edges.lowerBound <= start {
-                    if checks[byStart[next]].edges.upperBound >= start { active.append(byStart[next]) }
+                    // Aktive Prüfungen bleiben in Ablagereihenfolge sortiert.
+                    let index = byStart[next]
+                    if checks[index].edges.upperBound >= start { active.insert(index, at: active.firstIndex { $0 > index } ?? active.endIndex) }
                     next += 1
                 }
                 // Das Stück endet vor der nächsten Grenze: Bereichsende, Ende einer aktiven oder Start einer neuen Prüfung.
                 var end = range.upperBound
                 for index in active { end = min(end, checks[index].edges.upperBound) }
                 if next < byStart.count { end = min(end, checks[byStart[next]].edges.lowerBound - 1) }
-                body(start...end, active.sorted().map { checks[$0] })
+                body(start...end, active.lazy.map { checks[$0] })
                 start = end + 1
             }
         }
@@ -1396,6 +1580,30 @@ final class SQLiteStore: @unchecked Sendable {
     /// - Throws: SQLite-Lesefehler.
     func brickCount() throws -> Int {
         try scalar("SELECT COUNT(*) FROM bricks") ?? 0
+    }
+
+    /// Größe der Datenbankdatei und darin freier Platz, etwa nach einer Migration, die Zeilen vereinigt.
+    struct FileSpace: Equatable {
+        /// Belegte Seiten der Datei in Bytes.
+        let bytes: Int
+        /// Davon freie Seiten in Bytes; erst `VACUUM` gibt sie an das Dateisystem zurück.
+        let freeBytes: Int
+        /// Anteil des freien Platzes an der Datei.
+        var freeShare: Double { bytes > 0 ? Double(freeBytes) / Double(bytes) : 0 }
+        /// Ob sich Verkleinern lohnt; erst ab einem Viertel freien Platzes, sonst wäre ein Hinweis Rauschen.
+        var isWorthCompacting: Bool { freeShare >= 0.25 }
+
+        /// Befehl, der eine kompakte Kopie neben die Datei schreibt; `VACUUM` bleibt außerhalb der App.
+        static func compactCommand(for url: URL) -> String {
+            "sqlite3 \"\(url.path)\" \"VACUUM INTO '\(url.deletingPathExtension().path)-kompakt.sqlite'\""
+        }
+    }
+
+    /// Belegung der Datei aus `page_count`, `freelist_count` und `page_size`.
+    func fileSpace() throws -> FileSpace {
+        let pageSize = try scalar("PRAGMA page_size") ?? 0
+        return FileSpace(bytes: (try scalar("PRAGMA page_count") ?? 0) * pageSize,
+                         freeBytes: (try scalar("PRAGMA freelist_count") ?? 0) * pageSize)
     }
 
     /// Primitive Ziegel einer Reihe, aufsteigend.

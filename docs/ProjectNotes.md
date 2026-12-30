@@ -16,13 +16,17 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../AGENTS.md#projekt--euler
 
 ## Meilensteine
 
-Die Meilensteine M20–M25 sind abgeschlossen (0.44.0–0.53.0). EulerZiegel ist seit 0.53.4 öffentlich auf GitHub; jetzt folgt das Zeitfenster Storage.
+Die Meilensteine M20–M26 sind abgeschlossen (0.44.0–0.54.0). EulerZiegel ist seit 0.53.4 öffentlich auf GitHub; im Zeitfenster Storage folgt MariaDB.
 
-### Nach GitHub: Storage weiterentwickeln [VI]
+### Danach: MariaDB als zweite Ablage [VI]
 
-Eigenes Zeitfenster für Storage nach der Veröffentlichung auf GitHub; Ziel und Schritte legt [VI] dann fest. Zuerst der A-Eintrag „Sichern über eine offene Datenbank“; weitere Kandidaten:
-Ablage primitiver Tripel (C), Reservierungstabelle für CLI und GUI zugleich und Schemaregeln
-als Trigger oder `CHECK` (beide Geparkt).
+Eigener Meilenstein; Ziel und Schritte legt [VI] fest. MariaDB läuft auf dem NAS. Später
+andocken: ein gemeinsames Protokoll aus den Methoden unter „Suchlauf ablegen“ und
+„Prüflauf ablegen“ in `SQLiteStore`. Vorgabe [VI]: Wie heute mit mehreren Fenstern und
+der CLI schreiben mehrere Läufe zugleich, ohne dass einer die anderen kennt. Zu klären [CA]:
+Die Reservierung erkennt fremde Läufe über Sperrdateien (`RunLock`, `flock`), das gilt nur
+auf einem Rechner; mit MariaDB braucht sie ein Kennzeichen in der Datenbank, etwa eine
+Lebenszeichen-Spalte am Lauf oder `GET_LOCK`.
 
 ## Backlog
 
@@ -32,13 +36,7 @@ Reihenfolge. [VI] wählt Meilensteine bevorzugt aus A.
 
 ### A – hoher Nutzen, bald angehen
 
-- **Storage:** Sichern in der GUI über eine Datenbank, die ein anderer Prozess offen hat, erkennen
-  und ablehnen; deren WAL kann bestätigte Transaktionen enthalten. Vor größeren produktiven
-  Datenbeständen erledigen, erster Schritt im Zeitfenster Storage (Code-Review 29.12.2026). [VI]
-  Weg [CA]: Ziel vor dem Ersetzen selbst öffnen und auf `journal_mode = DELETE` stellen; das
-  gelingt nur ohne andere Verbindung und schreibt die WAL zurück, bei „busy“ mit Meldung
-  abbrechen; ist das Ziel keine Datenbank, wie heute ersetzen. Test mit zweiter offener
-  Verbindung. Verhaltensänderung, also Minor. Andockstelle: `SQLiteStore.backup(to:replacing:)`.
+Zurzeit keine Einträge.
 
 ### B – sinnvoll, später oder als Ergänzung
 
@@ -64,7 +62,8 @@ Reihenfolge. [VI] wählt Meilensteine bevorzugt aus A.
   ist (Zerlegung statt Probieren, Sieb je Block, Zahl der Erzeuger); dazu Messung Sieb gegen
   Probedivision (`factors=trial`).
 - **CLI:** `--tsv` auch für Prüfläufe und eine bereits vollständige Reihe: Endzeile mit
-  Ergebnisstatus (etwa `nichts zu tun`), Hinweistexte dann auf stderr. Heute auf Suchläufe
+  Ergebnisstatus (etwa `nichts zu tun`, getrennt nach „vollständig“ und „rechnet gerade ein
+  anderer Lauf“), Hinweistexte dann auf stderr. Heute auf Suchläufe
   beschränkt und so dokumentiert (Code-Review 29.12.2026). [CA]
 - **Core:** Drehzahlmesser Bereich 3 [VI]: Fortschritt innerhalb einer größten Kante a, wenn einzelne
   Kanten sehr lange dauern; der Core meldet heute nur den Fortschritt innerhalb eines Pakets.
@@ -111,11 +110,8 @@ Core-Einträge erst mit der nächsten fachlichen Core-Änderung.
 
 Bewusst ruhend, bis [VI] sie freigibt.
 
-- **Storage:** Die Bereichsreservierung gilt nur im Prozess; CLI und GUI zugleich können
-  Bereiche doppelt rechnen (Sichern lehnt Überlappungen ab). Andockstelle: Reservierungstabelle
-  im Schema, `SearchReservations` in `StoredSearch.swift`.
 - **Storage:** Regeln wie Überlappung, Funde im Bereich und Reihenname als Trigger, `CHECK`
-  oder berechnete Spalte ins Schema legen; erst mit MariaDB (zurückgestellt). Die
+  oder berechnete Spalte ins Schema legen; erst mit MariaDB (eigener Meilenstein). Die
   Ziegel-Validierung beim Öffnen dann nur auf Anforderung. Andockstelle: Schema in `SQLiteStore`.
 - **GUI:** Automatik der Balken je Worker (erst bei Paketen ab 1 s, Hase bei schnellen
   Paketen), in M20 (F19) durch einen Schalter an/aus ersetzt. Andockstelle: `barsShown` und
@@ -159,9 +155,6 @@ oder verwerfen.
   Sprungweiten, Primfaktorzerlegung, Restklassen, Filter, andere Zahlensysteme, dynamische
   Schleifen, Tasks und Pakete. Heuristiken ohne Vollständigkeitsbeweis erlaubt; Bewährungsprobe
   ist die Übertragung auf unbekannte Bereiche ohne übersehene Ziegel.
-- MariaDB (läuft auf dem NAS) als zweite Ablage neben `SQLiteStore`, sobald das Schema
-  zur Ruhe gekommen ist; bis dahin nur SQLite [VI]. Später andocken: ein gemeinsames
-  Protokoll aus den Methoden unter „Suchlauf ablegen“ und „Prüflauf ablegen“ in `SQLiteStore`.
 
 ## Zielbild [VI]
 

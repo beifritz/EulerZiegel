@@ -1,7 +1,8 @@
 import Charts
 import SwiftUI
 
-/// Kennzahlen der geöffneten Ablage: oben die Zählreihe, darunter Bestand, unten Pfad und Schemaversion.
+/// Kennzahlen der geöffneten Ablage: oben die Zählreihe, darunter Bestand, unten Pfad, Dateigröße
+/// und Schemaversion, bei viel freiem Platz mit Hinweis zum Verkleinern.
 struct StatsView: View {
     let viewModel: StoreViewModel
 
@@ -18,13 +19,48 @@ struct StatsView: View {
                     LabeledContent("Davon Prüfläufe", value: viewModel.checkRunCount, format: .number)
                     LabeledContent("Übereinstimmende Kanten", value: viewModel.checkedEdgeCount, format: .number)
                 }
-                Section("Datenbank") {
-                    LabeledContent("Pfad", value: viewModel.storeURL?.path ?? "–")
-                        .textSelection(.enabled)
-                    LabeledContent("Schemaversion", value: SQLiteStore.schemaVersion, format: .number)
-                }
+                DatabaseSection(viewModel: viewModel)
             }
             .formStyle(.grouped)
+        }
+    }
+}
+
+/// Pfad, Dateigröße mit freiem Platz und Schemaversion. Lohnt sich Verkleinern, kopiert ein Knopf
+/// den `sqlite3`-Befehl wie bei `eulerziegel --stats`; `VACUUM` selbst bleibt außerhalb der App.
+private struct DatabaseSection: View {
+    let viewModel: StoreViewModel
+
+    var body: some View {
+        let space = viewModel.fileSpace
+        let compacting = space?.isWorthCompacting == true
+        Section {
+            LabeledContent("Pfad", value: viewModel.storeURL?.path ?? "–")
+                .textSelection(.enabled)
+            if let space {
+                LabeledContent("Datei") {
+                    Text("\(space.bytes.formatted(.byteCount(style: .file))), davon frei \(space.freeBytes.formatted(.byteCount(style: .file))) (\(space.freeShare.formatted(.percent.precision(.fractionLength(0)))))")
+                }
+            }
+            if compacting, let url = viewModel.storeURL {
+                LabeledContent {
+                    Button("Befehl kopieren") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(SQLiteStore.FileSpace.compactCommand(for: url), forType: .string)
+                    }
+                    .help("Kopiert den sqlite3-Befehl, der eine kompakte Kopie neben die Datei schreibt")
+                } label: {
+                    Label("Die Datei lässt sich verkleinern, etwa nach einer Migration.", systemImage: "info.circle")
+                }
+            }
+            LabeledContent("Schemaversion", value: SQLiteStore.schemaVersion, format: .number)
+        } header: {
+            Text("Datenbank")
+        } footer: {
+            if compacting {
+                Text("Mit geschlossener App im Terminal einfügen; die kompakte Kopie prüfen, dann das Original ersetzen. Siehe Ergebnisablage.")
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 }
@@ -178,5 +214,13 @@ private struct CountCurve: View {
     StatsView(viewModel: model)
         .frame(width: 900, height: 560)
         .previewStore(model)
+}
+
+#Preview("Datenbank mit viel freiem Platz") {
+    @Previewable @State var model = StoreViewModel()
+    Form { DatabaseSection(viewModel: model) }
+        .formStyle(.grouped)
+        .frame(width: 960, height: 620)
+        .previewStore(model, freeSpace: true)
 }
 #endif

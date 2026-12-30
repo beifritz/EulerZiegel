@@ -66,7 +66,7 @@ struct ScanLifecycleTests {
         let series = SQLiteStore.Series(id: 1, name: contract.series, path: contract.path, options: contract.options,
                                         lowerEdge: 10, ranges: 2, edges: 602, gaps: 2, upperEdge: 900, bricks: 0,
                                         selfCheckedEdges: 0, independentEdges: 0, referenceEdges: 0, externalEdges: 0, mismatchedEdges: 0,
-                                        checkCount: 0, leastChecks: 0, mostChecks: 0, damagedRanges: 0)
+                                        checkRuns: 0, leastChecks: 0, mostChecks: 0, damagedRanges: 0)
         #expect(model.continueSeries(series, profileName: "Letzter Lauf"))
         #expect(model.profile.name == "Letzter Lauf")
         #expect(model.originTitle == "Fortsetzen: Reihe 1" && !model.isEditedSinceOrigin)
@@ -79,7 +79,7 @@ struct ScanLifecycleTests {
                                         path: "brute-force/direct", options: ["parity": "off", "residues": "off"],
                                         lowerEdge: 1, ranges: 1, edges: 100, gaps: 0, upperEdge: 100, bricks: 0,
                                         selfCheckedEdges: 0, independentEdges: 0, referenceEdges: 0, externalEdges: 0, mismatchedEdges: 0,
-                                        checkCount: 0, leastChecks: 0, mostChecks: 0, damagedRanges: 0)
+                                        checkRuns: 0, leastChecks: 0, mostChecks: 0, damagedRanges: 0)
         #expect(!model.continueSeries(legacy))
         #expect(model.profile == before && model.errorMessage != nil)
         #expect(model.originTitle == "Fortsetzen: Reihe 1")

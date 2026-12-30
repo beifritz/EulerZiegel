@@ -104,12 +104,21 @@ Einordnung und Begründung aller Prinzipien in [Prinzipien](docs/Prinzipien.md).
 - Verworfene Experimente löschen oder bei weiterem Nutzen unter `archive/...` erhalten.
 - Pausierte Experimente bleiben als `experiment/...` bestehen; ihr Stand wird unter
   `docs/Experimente/` zusammengefasst und in `docs/ProjectNotes.md` als offen geführt.
-- Nur geprüfte Meilensteine nach `main` übernehmen.
+- Ob, wann und wie ein Stand nach `main` geht, entscheidet der Agent nach diesen Regeln [VI].
+- Nach `main` gehen geprüfte Meilensteine; ein Patch nur bei einem Fehler, der Ergebnisse
+  oder Bedienung des `main`-Stands betrifft. Nachbesserungen und Ausgabeänderungen warten
+  auf `develop` auf den nächsten Meilenstein.
+- Bei reinen Doku-Korrekturen, die auf GitHub sichtbar sein sollen: Branch `docs/<name>` von
+  `main`, mit `git merge --no-ff` nach `main` (Betreff `Doku <name> übernehmen [VI]`), danach
+  `main` nach `develop` zurückführen. Ohne Versionssprung, Tag und Archiv; die Changelog-Zeile
+  steht unter `[Unreleased]` und geht mit der nächsten Version auf.
 - Ergebnisdaten: Die Dev-Datenbank (`Daten/dev.sqlite`, nicht in git; von den CLI- und App-Schemes
   über `EULERZIEGEL_STORE` gesetzt) gilt für `develop` und Experimente ohne Schemaänderung. Experimente, die das Schema ändern,
   nutzen eine eigene Datei (`--store <Datei>` bzw. `EULERZIEGEL_STORE`). Referenzdaten
   kommen später aus geprüften `main`-Ständen.
 - Versionen werden auf `develop` vergeben, Tags nur auf `main`; nicht jede Version erhält einen Tag.
+- Jeder Stand auf `main` mit geändertem Code erhält einen Tag, reine Doku-Stände nicht.
+  Bestehende Tags bleiben erhalten.
 - Zwei Versionslinien mit eigenen Buildnummern führen. Die Anwendung umfasst GUI, CLI,
   Configuration und Storage. Das Framework `EulerZiegelCore` hat seine eigene Version.
 - Bei Änderungen ausschließlich an der Anwendung bleiben Core-Version und Core-Build unverändert.
@@ -117,7 +126,8 @@ Einordnung und Begründung aller Prinzipien in [Prinzipien](docs/Prinzipien.md).
 - Je betroffener Linie Minor (`0.x.0`) für einen abgeschlossenen Arbeitsblock oder geändertes
   Verhalten erhöhen, insbesondere für neue Suchverfahren im Core und Schema- oder
   Prüfablaufänderungen in der Anwendung.
-- Je betroffener Linie Patch (`0.x.y`) bei reinen Fehlerbehebungen, Doku- oder Ausgabeänderungen erhöhen.
+- Je betroffener Linie Patch (`0.x.y`) bei reinen Fehlerbehebungen oder Ausgabeänderungen erhöhen;
+  reine Doku-Änderungen erhöhen keine Version.
 - Bei jedem Versionssprung und jedem Archiv-Build der jeweiligen Linie
   `CURRENT_PROJECT_VERSION` um 1 erhöhen. Ein App-Archiv erhöht allein den Anwendungsbuild.
 - `MARKETING_VERSION` und `CURRENT_PROJECT_VERSION` in Debug und Release für die Anwendung
@@ -126,7 +136,7 @@ Einordnung und Begründung aller Prinzipien in [Prinzipien](docs/Prinzipien.md).
 - Beim Versionssprung `[Unreleased]` im `CHANGELOG.md` im selben Commit zu
   `## [x.y.z] - Datum` mit der Anwendungsversion abschließen. Beide Versionen und Builds
   im Abschnitt nennen. Betreff `Version x.y.z (Build n)`.
-- Beim Merge nach `main`:
+- Beim Merge einer Version nach `main`:
   1. Prüfen, dass der übernommene Stand eine abgeschlossene Version ist (sonst vorher Versionssprung).
   2. `CHANGELOG.md` auf Vollständigkeit prüfen.
   3. Alle Diagramme unter `docs/diagramme/` mit dem Code abgleichen (Core: alle Suchwege,
@@ -136,7 +146,7 @@ Einordnung und Begründung aller Prinzipien in [Prinzipien](docs/Prinzipien.md).
   5. Mit `git merge --no-ff` übernehmen. Betreff `Release x.y.z zusammenführen [VI]`; der Rumpf
      nennt die übernommenen Versionen seit dem letzten Tag, abgeschlossene Meilensteine und
      die fünf bis acht wichtigsten Änderungen als Stichpunkte und verweist auf `CHANGELOG.md`.
-  6. Jeden Merge mit einem annotierten Git-Tag zur Anwendungsversion im Format
+  6. Den Merge mit einem annotierten Git-Tag zur Anwendungsversion im Format
      `vMAJOR.MINOR.PATCH` versehen. Erste Zeile `EulerZiegel x.y.z (Build n) mit Core a.b.c
      (Build m)`, darunter dieselben Stichpunkte wie im Merge-Commit. Der Changelog bleibt die
      ausführliche Quelle und wird nicht kopiert.
@@ -147,7 +157,7 @@ Einordnung und Begründung aller Prinzipien in [Prinzipien](docs/Prinzipien.md).
   8. `main` nach `develop` zurückführen (`git merge --no-ff main`), damit der Tag von
      `develop` aus erreichbar ist und `git describe` in den Laufdaten den Meilenstein nennt.
 - Während der Aufbau- und Forschungsphase Versionen unter `1.0.0` verwenden.
-- Pushen nur durch [VI] oder nach ausdrücklicher Freigabe.
+- Pushen von Branches und Tags nur durch [VI] oder nach ausdrücklicher Freigabe.
 - Diagramm-SVGs unter `docs/diagramme/` sind erzeugt: nie von Hand bearbeiten, bei Konflikten
   neu rendern. Je Klon den Hook aktivieren: `git config core.hooksPath .githooks`.
 
