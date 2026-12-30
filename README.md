@@ -1,9 +1,11 @@
 # EulerZiegel
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/ziegel-dunkel.png">
-  <img src="docs/bilder/ziegel.png" alt="Durchsichtiger Euler-Ziegel 240 × 117 × 44 mit dem Holzmodell seiner Ecke: Kanten 240, 117, 44 und die Flächendiagonalen als Hypotenusen">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/ziegel-dunkel.png">
+    <img src="docs/bilder/ziegel.png" alt="Durchsichtiger Euler-Ziegel 240 × 117 × 44 mit dem Holzmodell seiner Ecke: Kanten 240, 117, 44 und die Flächendiagonalen als Hypotenusen">
+  </picture>
+</p>
 
 Ein Euler-Ziegel ist ein Quader, dessen Kanten und Flächendiagonalen alle ganzzahlig sind; der
 kleinste misst 240 × 117 × 44. Ob auch die Raumdiagonale ganzzahlig sein kann (perfekter
@@ -56,9 +58,11 @@ Abweichung nachgerechnet, Brute Force bis 10⁶. Bis zur Kantengrenze 3.037.000.
 einem MacBook Pro (M1 Pro, Release) etwa 10 s. Die App zeigt die Zählreihe doppelt
 logarithmisch; sie wächst ungefähr wie √X:
 
-![Seite „Datenbank“, Bereich „Statistik“: Zählreihe N(X) bis 10⁹ mit Ausgleichskurven](docs/bilder/statistik.png)
+<p align="center">
+  <img src="docs/bilder/statistik.png" alt="Seite „Datenbank“, Bereich „Statistik“: Zählreihe N(X) bis 10⁹ mit Ausgleichskurven">
+</p>
 
-*Stand: App 0.52, Dezember 2026.*
+*Stand: App 0.53.5, Dezember 2026.*
 
 ## Installieren
 
