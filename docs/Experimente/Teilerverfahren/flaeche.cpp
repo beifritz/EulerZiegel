@@ -28,7 +28,7 @@ vector<uint32_t> sieve(i64 n){
 }
 struct PK {uint32_t p; int k;};
 struct Factors {
-    PK f[20]; int n=0;
+    PK f[12]; int n=0;
     Factors(i64 m,const vector<uint32_t>& spf){
         while(m>1){
             uint32_t p=spf[m]?spf[m]:uint32_t(m); int k=0;
@@ -43,7 +43,7 @@ struct Factors {
 struct Factor {i64 p, power; bool shared;};
 // Exponenten von N = (b/2)² bzw. b², gemeinsame Primzahlen mit k nur 0 oder voll.
 struct Plan {
-    Factor f[20]; int n=0; i64 cost=1;
+    Factor f[12]; int n=0; i64 cost=1;
     Plan(const Factors& B,const Factors& K,bool even){
         int i=0,j=0;
         while(i<B.n || j<K.n){

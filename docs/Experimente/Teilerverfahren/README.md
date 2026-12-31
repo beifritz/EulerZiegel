@@ -3,7 +3,7 @@
 Stand 2026-12-31 [CA]. Prototyp in C++ außerhalb der App, entstanden aus den
 Erkundungen zum [Entwurf „Blumenstrauß“](../../Entwuerfe/Blumenstrauss.md).
 
-[Prototyp](teiler.cpp) · [Paketvariante C2](flaeche.cpp) · [Buildskript](teiler.sh) · [Prüfung](pruefe.py) ·
+[Prototyp](teiler.cpp) · [Paketvariante C2](flaeche.cpp) · [C2 in Swift](flaeche.swift) · [Buildskript](teiler.sh) · [Prüfung](pruefe.py) ·
 [Laufzeitvergleich](vergleich.py) · [Einzelzeiten bis 100 Mio.](messung-100M.tsv)
 
 ## Idee
@@ -148,6 +148,46 @@ so schnell, gegen den Prototyp ab 1 (10,5 s) dreimal so langsam. Offene Hebel: S
 X/3 für k und kleinere Katheten, Fall a ungerade mit gerader Zerlegungsseite auf gerades c
 beschränken, Vorbereitung verkleinern. B1 scheidet aus, weil Fall B je Paket alle Flächenpaare
 bis U durchläuft. B2 entspricht für ungerade a im Wesentlichen Gauß direkt.
+
+## Sprachvergleich C++ und Swift
+
+[Swift-Fassung](flaeche.swift) von C2, Zeile für Zeile nach `flaeche.cpp` übertragen, mit
+denselben Schritten, Zählern und Ausgaben. Die Ziegellisten sind bis 10⁸ gleich (1.884).
+Die Messung trennt die Sprache vom Verfahren. Apple clang 21 (`-O3`) und Swift 6.4.4 (`-O`),
+ein Thread, MacBookPro18,1, interne Zeit inklusive Vorbereitung:
+
+| Fassung | bis 2·10⁷ (Median aus 3) | bis 10⁸ | Faktor zu C++ |
+|---|---:|---:|---:|
+| C++ | 4,88 s | 30,5 s | 1,0 |
+| Swift, direkt übertragen | 15,36 s | – | 3,1 |
+| Swift, angepasst | 9,07 s | 56,0 s | 1,8 |
+
+Mit `-Ounchecked`, also ohne Überlauf- und Bereichsprüfungen, wurde die direkte Übertragung
+nur 8 % schneller. Die Prüfungen sind nicht der Hauptgrund. Das Time-Profil zeigte zuerst
+32 % Kopierzeit (`memmove`): Swift kopiert feste Listen (`InlineArray`) bei Übergabe und
+Zuweisung vollständig, C++ optimiert diese Kopien weg. Drei Anpassungen, die erste auch in C++:
+
+1. Listen mit 12 statt 20 Plätzen; eine Zahl bis 10⁸ hat höchstens 8 verschiedene
+   Primfaktoren. C++ blieb dabei gleich schnell, Swift 15,4 → 10,9 s.
+2. In `Plan.init` die Bedingungen ohne `||` und `&&`. Deren rechte Seite ist eine
+   Autoclosure; mit `borrowing`-Parametern meldete der Compiler, dass sie die Parameter
+   einfängt. 10,7 → 9,1 s.
+3. `&*=` für die Primzahlpotenz, deren Grenze feststeht. Kein messbarer Unterschied.
+
+Profil bei 10⁷ nach den Anpassungen, in Millisekunden Rechenzeit:
+
+| Funktion | C++ | Swift | Faktor |
+|---|---:|---:|---:|
+| `walk` (Teilerweg) | 835 | 1.112 | 1,3 |
+| `Plan.init` (Pläne mischen) | 584 | 1.215 | 2,1 |
+| gesamt | 2.269 | 4.103 | 1,8 |
+
+**Einordnung.** Der rekursive Teilerweg mit reiner Ganzzahlrechnung ist in Swift 30 %
+langsamer. Den größeren Abstand verursacht der Umgang mit kleinen festen Listen. Für die
+Umsetzung im Core folgt daraus: Pläne nicht als Wert weiterreichen oder kopieren, sondern in
+wiederverwendeten Puffern halten, keine Kurzschlussoperatoren in den heißen Mischschleifen,
+und den Abstand zu `flaeche.cpp` mit denselben Zählern messen. Gegen `gaussian/direct`
+(61,9 s bis 10⁸) liegt selbst die angepasste Swift-Fassung von C2 vorn.
 
 ## Verwandte Arbeit
 
