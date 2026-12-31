@@ -58,10 +58,10 @@ schneller.
    Vergleich mit `gaussian/direct` an zufälligen Teilbereichen. Erledigt, dazu Performancetest
    mit Baseline.
 5. Messung Release-CLI bis 10⁸ gegen `gaussian/direct`, ein Worker und `--tune`; Diagramme
-   `Suchwege` und `Uebersicht` nachziehen. Messung erledigt: bis 10⁸ gleichauf mit Gauß direkt
-   (60,6 gegenüber 59,2 s), Ziel „schneller“ dort verfehlt
-   ([Suchweg im Core](Experimente/Teilerverfahren/README.md#suchweg-im-core)). Offen: Entscheidung
-   [VI] über weitere Optimierung oder Übernahme; Diagramme bei Übernahme.
+   `Suchwege` und `Uebersicht` nachziehen. Messung erledigt: nach der Optimierung bis 10⁸ mit
+   einem Worker 40,9 s gegenüber 59,2 s für Gauß direkt, mit `--tune` 6,6 gegenüber 9,5 s
+   ([Suchweg im Core](Experimente/Teilerverfahren/README.md#suchweg-im-core)). Offen: Diagramme
+   und Übernahme nach `develop`.
 
 **Prüfung.** Bis 10⁸ dieselben 1.884 Ziegel wie `Daten/dev.sqlite`; `--check` zwischen
 `divisor/direct` und `gaussian/direct` ohne Abweichung; Laufzeit mit einem Worker unter der von
