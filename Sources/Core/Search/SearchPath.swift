@@ -155,7 +155,8 @@ enum SearchPaths {
     static var all: [any SearchPath.Type] {
         [Euclid.DirectSearch.self, Euclid.SidePairSearch.self,
          BruteForce.DirectSearch.self, BruteForce.SidePairSearch.self,
-         Gaussian.DirectSearch.self, Gaussian.SidePairSearch.self]
+         Gaussian.DirectSearch.self, Gaussian.SidePairSearch.self,
+         Divisor.DirectSearch.self]
     }
 
     /// Suchweg-Typ zu Verfahren und Ausführungsart.
