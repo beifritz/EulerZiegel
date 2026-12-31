@@ -4,9 +4,9 @@ Suchwege, Vertrag und asynchrone Schnittstelle des Frameworks `EulerZiegelCore`.
 
 ## Suchwege und Typen
 
-Die sechs Suchwege sind nach Algorithmus und Modus benannt: `Euclid.DirectSearch`,
+Die sieben Suchwege sind nach Algorithmus und Modus benannt: `Euclid.DirectSearch`,
 `Euclid.SidePairSearch`, `BruteForce.DirectSearch`, `BruteForce.SidePairSearch`,
-`Gaussian.DirectSearch` und `Gaussian.SidePairSearch`. Jeder Suchweg ist ein Typ, der
+`Gaussian.DirectSearch`, `Gaussian.SidePairSearch` und `Divisor.DirectSearch`. Jeder Suchweg ist ein Typ, der
 `SearchPath` erfüllt; Fähigkeiten, Optionsachsen und Phasennamen für Fortschrittsanzeigen
 beschreibt er selbst, `EulerCore.Path` veröffentlicht sie für CLI, GUI und Profil.
 Die Seitenpaarsuchen teilen die `SidePairTable`: Je Verfahren erzeugt der Suchweg die
@@ -139,7 +139,7 @@ Euklid/Direkt bereitet einmal den global begrenzten Tripelgraphen seriell vor;
 Worker kombinieren daraus Ziegel nach größter Kante. Tripelcounts werden nach
 größter Kathete genau einem Bereich zugeordnet. Brute Force/Direkt teilt die
 äußere a-Schleife auf. Auch mit einem Worker wird `rangeSize` berücksichtigt.
-Der Ablauf kennt weder MN-Parameter noch Seitentabellen. Alle sechs Suchwege
+Der Ablauf kennt weder MN-Parameter noch Seitentabellen. Alle sieben Suchwege
 verwenden denselben Bereichsablauf; direkte Brute Force bleibt eine unabhängige
 Referenz. Zusätzliche Wrapper oder öffentliche Typen werden nur für konkrete
 Aufrufer eingeführt; unterschiedliche Suchverträge bleiben getrennt.

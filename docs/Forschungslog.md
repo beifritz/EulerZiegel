@@ -8,6 +8,16 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-31 – Teilerverfahren als Suchweg `divisor/direct`
+
+- Variante C2 im Core ([Suchweg im Core](Experimente/Teilerverfahren/README.md#suchweg-im-core)):
+  bis 10⁸ dieselben 1.884 Ziegel wie `gaussian/direct`. Ein Worker 40,9 s gegenüber 59,2 s,
+  `--tune` 6,6 s gegenüber 9,5 s (M1 Pro, Release); C++-Prototyp 37,1 s.
+- Swift-Lehren aus der Optimierung (bis 10⁷ von 16,3 über 4,27 auf 2,72 s): Hilfen mit `inout`
+  auf Eigenschaften statisch halten, Puffer als Zeiger statt Arrays, Schranken im Elternknoten
+  prüfen. Divisionen durch Produkte zu ersetzen brachte kaum etwas; Restfilter vor dem Quadrattest
+  und Paritätsregel für die 2 ohne messbaren Gewinn.
+
 ## 2026-12-31 – Teilerverfahren, Trefferprognose ohne Zeitgewinn
 
 - Teilerverfahren ([Experiment](Experimente/Teilerverfahren/README.md)): Jeder primitive Ziegel hat

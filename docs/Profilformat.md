@@ -53,6 +53,7 @@ brute-force/direct        Filter    lowerBound, parity, residues (off/on)
 brute-force/side-pairs *  schnell   lowerBound, parity, residues (off/on)
 gaussian/direct *         schnell   masks=half/all, factors=sieve/trial
 gaussian/side-pairs       schnell   masks=half/all, factors=sieve/trial
+divisor/direct *          schnell   –
 
 Suchweg                   Add-ons des Suchwegs
 euclid/direct             Tripelzahl
@@ -61,6 +62,7 @@ brute-force/direct        Filterstatistik
 brute-force/side-pairs *  Tripelzahl, Seitenpaar-Reservierung, Filterstatistik
 gaussian/direct *         Tripelzahl, Filterstatistik
 gaussian/side-pairs       Tripelzahl, Seitenpaar-Reservierung, Filterstatistik
+divisor/direct *          –
 
 Allgemein (alle Suchwege): Abbruch, Fortschritt, Signposts
 Standard: gaussian/direct; * bevorzugter Weg ohne --mode

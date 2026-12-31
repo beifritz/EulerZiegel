@@ -28,13 +28,19 @@ flowchart TD
         GPartners --> GDirect & GPairs
     end
 
-    Paths -.-> EDirect & EPairs & BDirect & BPairs & GDirect & GPairs
+    subgraph Divisor["Teilerverfahren"]
+        DLegs["Divisor.DirectSearch.prepareRun<br/>Primitive Kathetenpaare bis zur Obergrenze<br/>kleinste Primfaktoren bis 2m"]
+        DDirect["Divisor.DirectSearch<br/>Fläche k · (big, small) mit größter Kante a im Block<br/>a aus dem Faktorsieb, c aus den Teilern von a² oder b²<br/>Teilerweg mit Schranken, Quadrattest der anderen Seite"]
+        DLegs --> DDirect
+    end
+
+    Paths -.-> EDirect & EPairs & BDirect & BPairs & GDirect & GPairs & DLegs
     EPairs & BPairs & GPairs --> Table
     EDirect & BDirect --> Select["Alle Ziegel, ohne Schnellpfad<br/>RangeResult.onlyPrimitive"]
-    Select & GDirect & Table --> Result
+    Select & GDirect & DDirect & Table --> Result
 
     %% Rollen (Stil in mermaid.css, Legende erzeugt rendern.sh)
     class Paths,EOptions,BOptions,GOptions api
     class Table execution
-    class EGenerator,EDirect,EPairs,BDirect,BPairs,GPartners,GDirect,GPairs math
+    class EGenerator,EDirect,EPairs,BDirect,BPairs,GPartners,GDirect,GPairs,DLegs,DDirect math
     class Result,Select result
