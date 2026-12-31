@@ -177,7 +177,9 @@ extension Divisor.DirectSearch {
 
         /// Durchläuft den Bereich in Siebblöcken; Fortschritt je Block, Abbruch je Fläche.
         mutating func run(_ range: ClosedRange<Edge>) throws {
-            let cut = max(4, Int(integerSquareRoot(UInt64(range.upperBound))))
+            // Paare bis zur Blockgröße haben oft mehrere Vielfache je Block; die erste Schleife
+            // zerlegt sie einmal je Block statt je Fläche.
+            let cut = max(Divisor.DirectSearch.blockSize, Int(integerSquareRoot(UInt64(range.upperBound))))
             var blockStart = range.lowerBound
             while blockStart <= range.upperBound {
                 try hooks.step(blockStart - range.lowerBound, of: range.count)
