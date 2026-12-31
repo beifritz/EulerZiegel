@@ -48,7 +48,9 @@ schneller.
 **Vorgehen.**
 1. Vorstudie im Prototyp: Variante C mit Paketen umsetzen und bis 10⁸ gegen den Prototyp und
    `gaussian/direct` messen (Gesamtzeit, Kosten je Paketgröße, Kandidaten und Quadrattests).
-   B1 und B2 nur messen, wenn C deutlich langsamer ist. Danach entscheidet [VI] über die Variante.
+   B1 und B2 nur messen, wenn C deutlich langsamer ist. Danach entscheidet [VI] über die Variante. Erledigt: Variante C2
+   ([Vorstudie](Experimente/Teilerverfahren/README.md#vorstudie-pakete-nach-größter-kante)), Name
+   `divisor`/„Teilerverfahren“ [VI].
 2. Ausgangsstand auf `develop` committen, Branch `experiment/teilerverfahren`.
 3. Suchweg-Typ in `Core/Algorithms/Divisor/` mit `SearchPath`, Fähigkeiten und Eintrag in
    `SearchPaths.all`; `minEdge` als Schranke an alle drei Kanten.
