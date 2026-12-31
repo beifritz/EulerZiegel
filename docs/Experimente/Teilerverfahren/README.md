@@ -3,7 +3,7 @@
 Stand 2026-12-31 [CA]. Prototyp in C++ außerhalb der App, entstanden aus den
 Erkundungen zum [Entwurf „Blumenstrauß“](../../Entwuerfe/Blumenstrauss.md).
 
-[Prototyp](teiler.cpp) · [Buildskript](teiler.sh) · [Prüfung](pruefe.py) ·
+[Prototyp](teiler.cpp) · [Paketvariante C2](flaeche.cpp) · [Buildskript](teiler.sh) · [Prüfung](pruefe.py) ·
 [Laufzeitvergleich](vergleich.py) · [Einzelzeiten bis 100 Mio.](messung-100M.tsv)
 
 ## Idee
@@ -104,6 +104,50 @@ brauchte bis 100 Mio. 9,9 s ([Forschungslog](../../Forschungslog.md), 29.12.2026
 - Die Untergrenze `minEdge` ließe sich als Schranke an alle drei Kanten anlegen.
 - Ein reines Produkt für die Anzahl gemeinsamer Partner zweier Kanten, ohne
   einzelne Quadrattests, folgt aus der Herleitung bisher nicht.
+
+## Vorstudie: Pakete nach größter Kante
+
+[Prototyp C2](flaeche.cpp), Stand 2026-12-31 [CA], Schritt 1 des Experiments in den
+[Projektnotizen](../../ProjectNotes.md). Der Prototyp `teiler.cpp` rechnet nur ab 1. Bei 31 %
+der Ziegel bis 10⁸ ist die ungerade Kante die größte (597 von 1.884).
+
+**Variante C2.** Jeder primitive Ziegel hat genau eine Fläche (a, b), die seine größte Kante a
+enthält und eindeutig festliegt:
+
+- a gerade: b ist die andere gerade Kante, c ist ungerade und c < a. Das ist das Paar des
+  Teilerverfahrens, mit der schärferen Schranke c < a statt c ≤ X.
+- a ungerade: b ist die größere gerade Kante, c ist gerade und c < b.
+
+c ist Partner von a und von b. Zerlegt wird die Seite mit weniger Kandidaten, die andere prüft
+der Quadrattest. Die Primitivität sichert dieselbe Exponentenregel mit g = ggT(a, b) = k für
+die Skalierung k des primitiven Paars. Für p = 2 gilt sie nur, wenn beide Kanten durch 4
+teilbar sind. Flächen mit k ≡ 2 (mod 4) fallen daher weg. Eine gemeinsame Primzahl liegt fest
+in einem Faktor, so entsteht jedes c genau einmal. Die primitiven Paare und ihre Zerlegungen
+werden einmal je Lauf vorbereitet; ein Paket liest nur die Paare mit k·big ∈ [L, U].
+
+**Ergebnis.** Bis 10⁷ ist die Ziegelliste bytegleich mit `teiler --all`, bis 10⁸ stimmt die
+Anzahl (1.884). Zeiten intern, ein Thread, MacBookPro18,1:
+
+| X | Pakete | Flächen | Quadrattests | Vorbereitung | Gesamt |
+|---:|---:|---:|---:|---:|---:|
+| 20.000.000 | 1 | 26.179.104 | 67.629.028 | 0,78 s | 4,93 s |
+| 20.000.000 | 20 | gleich | gleich | 0,84 s | 5,33 s |
+| 20.000.000 | 200 | gleich | gleich | 0,83 s | 5,85 s |
+| 20.000.000 | 2.000 | gleich | gleich | 0,82 s | 6,84 s |
+| 100.000.000 | 1 | 145.267.430 | 433.695.724 | 5,20 s | 30,65 s |
+| 100.000.000 | 1.000 | gleich | gleich | 5,16 s | 37,17 s |
+
+Bis 10⁸ teilen sich die Fälle fast hälftig: a gerade 71,1 Mio. Flächen und 273 Mio.
+Quadrattests (Prototyp ab 1: 362 Mio.), a ungerade 74,2 Mio. Flächen und 160 Mio.
+Quadrattests. Allein der Fall a gerade braucht 18,7 s mit Vorbereitung. Der Prozess belegt bis
+10⁸ 2,3 GB, vor allem für das Sieb bis X und die Zerlegungen.
+
+**Einordnung.** C2 trennt Pakete ohne Mehrarbeit; kleine Pakete kosten nur die Suche nach den
+passenden Paaren. Gegen `gaussian/direct` mit einem Worker (61,9 s bis 10⁸) ist C2 etwa doppelt
+so schnell, gegen den Prototyp ab 1 (10,5 s) dreimal so langsam. Offene Hebel: Sieb nur bis
+X/3 für k und kleinere Katheten, Fall a ungerade mit gerader Zerlegungsseite auf gerades c
+beschränken, Vorbereitung verkleinern. B1 scheidet aus, weil Fall B je Paket alle Flächenpaare
+bis U durchläuft. B2 entspricht für ungerade a im Wesentlichen Gauß direkt.
 
 ## Verwandte Arbeit
 
