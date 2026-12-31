@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+## [0.55.0] - 2026-12-31
+
+- [VI] Anwendung 0.55.0 (Build 79), Core 0.24.0 (Build 30). Experiment Teilerverfahren als Suchweg übernommen: neues Verfahren `divisor` mit `divisor/direct`.
 - [VI] Core: Neues Verfahren `divisor` (Teilerverfahren) mit dem Suchweg `divisor/direct`, bevorzugt für sein Verfahren; Standard bleibt `gaussian/direct`. Jeder primitive Ziegel hat genau eine Fläche (a, b) mit größter Kante a, ein skaliertes Kathetenpaar; die dritte Kante folgt aus den Teilern von a² bzw. b², gemeinsame Primzahlen mit der Skalierung liegen ganz auf einer Seite. Ohne Optionsachsen, Tripelzählung und Filterstatistik. Bis 10⁸ mit einem Worker 40,9 s gegenüber 59,2 s für `gaussian/direct`, mit `--tune` 6,6 gegenüber 9,5 s ([Experiment](docs/Experimente/Teilerverfahren/README.md#suchweg-im-core)).
 - [CA] Tests: Suchwegtests laufen über `EulerCore.Path.all` statt über feste Paare aus Verfahren und Modus; neu `DivisorSearchTests` (Vergleich mit `gaussian/direct` in Ausschnitten, kleinen Paketen und mehreren Workern) und der Performancetest `testDivisorDirect` mit Baseline 0,078 s.
 - [CA] Doku: README, Profilformat, Core-Schnittstelle, Glossar und Diagramm `Suchwege` nennen das Teilerverfahren; Experiment mit Optimierungsschritten und Messung bis 10⁸, Forschungslog, Backlog-Eintrag zum Speicher der Kathetenpaare.
