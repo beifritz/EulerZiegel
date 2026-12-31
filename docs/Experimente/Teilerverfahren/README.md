@@ -105,6 +105,51 @@ brauchte bis 100 Mio. 9,9 s ([Forschungslog](../../Forschungslog.md), 29.12.2026
 - Ein reines Produkt für die Anzahl gemeinsamer Partner zweier Kanten, ohne
   einzelne Quadrattests, folgt aus der Herleitung bisher nicht.
 
+## Verwandte Arbeit
+
+Robert D. Matson, „Results of computer search for a perfect cuboid“ (2015),
+beschreibt den Algorithmus von Bill Butler
+([durangobill.com/IntegerBrick.html](http://www.durangobill.com/IntegerBrick.html))
+mit eigenen Erweiterungen. Die lokale Kopie liegt außerhalb von git unter
+`misc/Archiv/docs/InternetSuche/S58.pdf`.
+
+**Gemeinsamer Kern.** Beide Verfahren bestimmen die Partner einer Kante aus
+den Teilern ihres Quadrats, nicht durch Probieren. Butler bildet zur
+ungeraden Kante X die geraden Partner Y = (X² − i²)/(2i) aus Teilertripeln
+D₁·D₂·D₃ = X mit i = D₁²·D₃. Das Teilerverfahren bildet zur geraden Kante u
+die ungeraden Partner w = |d − N/d| mit N = (u/2)². Grundlage ist in beiden
+Fällen (h − w)(h + w) = Quadrat einer Kathete. Matson schließt die größten
+Y-Werte mathematisch aus. Das Teilerverfahren bricht Zweige mit w > X ab.
+
+| | Butler/Matson | Teilerverfahren |
+|---|---|---|
+| Ziel | perfekter Quader, auch die Raumdiagonale ganzzahlig | alle primitiven Ziegel bis zur größten Kante X |
+| Ausgangskante | eine ungerade Kante X | ein Paar gerader Kanten u, v |
+| Erzeugt | alle geraden Partner Y von X, ohne obere Grenze | nur ungerade Kandidaten w ≤ X |
+| Prüfung | Paare aus der Y-Liste: ist Y₁² + Y₂² ein Y₃² derselben Liste? Hash-Tabelle, Teilbarkeit durch 16 oder 19 | ein Quadrattest v² + w² je Kandidat |
+| Primitivität | nicht vorab | über die Exponentenwahl vor dem Test |
+| Aufteilung | nach ungerader Kante, Bereiche getrennt | ab 1, nach größter Kante offen |
+
+Die Partnerbildung aus Primfaktoren nutzt auch Gauß im Core. Neu am
+Teilerverfahren sind der Start beim Paar gerader Kanten mit einem Quadrattest
+je Kandidat statt Paarbildung in einer Partnerliste und die vorab gesicherte
+Primitivität.
+
+**Anregungen.**
+
+- Butlers Aufteilung nach der ungeraden Kante trennt Bereiche sauber. Sie
+  liefert aber Aussagen über die ungerade Kante, nicht über die größte Kante a
+  des Suchvertrags.
+- Matson nennt Teilbarkeitsregeln. Am Bestand von 7.045 Ziegeln in
+  `Daten/dev.sqlite` gelten ausnahmslos: eine gerade Kante durch 16, eine
+  Kante durch 9 und eine weitere durch 3, eine durch 5, eine durch 11. Die
+  Regel mit 7 erfüllen nur 5.146 Ziegel; sie gilt für perfekte Quader, nicht
+  für alle Ziegel. Die 16er-Regel filtert im Teilerverfahren nichts, weil
+  v = 4t·2mn stets durch 16 teilbar ist. Ob 5 und 11 Kandidaten vor dem
+  Quadrattest messbar einsparen, ist nicht geprüft.
+- Matson rechnet mit bis zu 180 Bit Genauigkeit. Aus demselben Grund prüft
+  das Teilerverfahren Quadrate ganzzahlig.
+
 ## Reproduktion
 
 ```sh
