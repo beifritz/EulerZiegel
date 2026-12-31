@@ -18,6 +18,45 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../AGENTS.md#projekt--euler
 
 Die Meilensteine M20–M26 sind abgeschlossen (0.44.0–0.54.0). EulerZiegel ist seit 0.53.4 öffentlich auf GitHub; im Zeitfenster Storage folgt MariaDB.
 
+### Experiment Teilerverfahren als Suchweg [VI]
+
+**Ziel.** Der Core hat einen Suchweg, der primitive Ziegel aus Paaren gerader Kanten und den
+Teilern von (u/2)² bestimmt ([Experiment](Experimente/Teilerverfahren/README.md)). Er liefert
+für jeden Bereich größter Kanten dieselben Ziegel wie `gaussian/direct` und ist mit einem Worker
+schneller.
+
+**Voraussetzungen.** README des Experiments mit Herleitung, Primitivitätsregel und C++-Prototyp
+`teiler.cpp`; Testreferenz bis 10 Mio.; `Daten/dev.sqlite` bis 10⁸ als Vergleich.
+
+**Umfang.**
+- Kernfrage ist die Aufteilung nach größter Kante a. Bei 31 % der Ziegel bis 10⁸ ist die ungerade
+  Kante w die größte (597 von 1.884). Für ein Paket [L, U] gibt es zwei Fälle:
+  (A) die größere gerade Kante liegt in [L, U], w ist kleiner;
+  (B) w liegt in [L, U], beide geraden Kanten sind kleiner. Fall B durchläuft in der einfachen
+  Form alle Flächenpaare bis U je Paket.
+- Arbeitsname [CA]: Verfahren `divisor`, Namensraum `Divisor`, Suchweg `divisor/direct`;
+  Glossar-Eintrag „Teilerverfahren“ mit dem Experiment.
+- Zunächst ohne Optionsachsen, Filter und Seitenpaartabelle; allgemeine Add-ons und Hooks wie bei
+  `gaussian/direct`. Die Teilbarkeitsregeln für 5 und 11 bleiben außen vor.
+- Quadrattest ganzzahlig, Kanten bis `EulerCore.maximumEdge` ohne Überlauf.
+
+**Vorgehen.**
+1. Vorstudie im Prototyp: Paketmodus `--range L U` für die Fälle A und B. Für Fall B die
+   Teilerschranke auf w ∈ [L, U] einengen und die Kosten je Paketgröße bis 10⁸ messen. Danach
+   entscheidet [VI] zwischen Paarschleife mit enger Schranke und Partnern der ungeraden Kante
+   (Butler-Richtung).
+2. Ausgangsstand auf `develop` committen, Branch `experiment/teilerverfahren`.
+3. Suchweg-Typ in `Core/Algorithms/Divisor/` mit `SearchPath`, Fähigkeiten und Eintrag in
+   `SearchPaths.all`; `minEdge` als Schranke an alle drei Kanten.
+4. Tests: Testreferenz bis 10 Mio., Pakete mit Rändern an Fundkanten, mehrere Worker, `minEdge`,
+   Vergleich mit `gaussian/direct` an zufälligen Teilbereichen.
+5. Messung Release-CLI bis 10⁸ gegen `gaussian/direct`, ein Worker und `--tune`; Diagramme
+   `Suchwege` und `Uebersicht` nachziehen.
+
+**Prüfung.** Bis 10⁸ dieselben 1.884 Ziegel wie `Daten/dev.sqlite`; `--check` zwischen
+`divisor/direct` und `gaussian/direct` ohne Abweichung; Laufzeit mit einem Worker unter der von
+`gaussian/direct`. Bei Übernahme Minor-Version für Core und Anwendung.
+
 ### Danach: MariaDB als zweite Ablage [VI]
 
 Eigener Meilenstein; Ziel und Schritte legt [VI] fest. MariaDB läuft auf dem NAS. Später
@@ -136,7 +175,6 @@ eines Meilensteins entscheidet [VI] je Idee: Meilenstein, Backlog, Entwurf
 oder verwerfen.
 
 - 29.12.2026 [VI] GUI/Storage: feste Rangnummer je Ziegel (k-ter primitiver Ziegel) statt Zeilennummer; offen, welche Zählweise gilt (nach a, nach anderen Kanten, je Verfahren), nur bei lückenloser Abdeckung ab 1 eindeutig.
-- 31.12.2026 [CA] Core: Teilerverfahren als neuer Suchweg; C++-Prototyp bis 10⁸ etwa 6× schneller als `gaussian/direct` mit einem Worker, offen ist die Aufteilung nach größter Kante ([Experiment](Experimente/Teilerverfahren/README.md)).
 - 29.12.2026 [VI] CLI: lesbares Ein-/Ausrichteskript unter `Contents/Helpers/`, damit man sieht, was `--install` tut; [CA] dagegen: zweite Umsetzung neben `CommandLineSetup`, stattdessen eher `--install --dry-run`.
 
 

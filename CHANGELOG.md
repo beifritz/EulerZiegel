@@ -4,7 +4,7 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
-- [VI] Doku: Experiment `docs/Experimente/Teilerverfahren/` mit C++-Prototyp, Prüf- und Messskript. Das Teilerverfahren bestimmt die ungerade Kante aus den Teilern einer geraden Kante und ist bis 10⁸ mit einem Worker etwa 6-mal so schnell wie `gaussian/direct`; als Suchweg-Idee im Ideen-Eingang; Vergleich mit dem Algorithmus von Butler/Matson (perfekter Quader) unter „Verwandte Arbeit“. Forschungslog: Teilerverfahren und Negativbefunde zur Trefferprognose.
+- [VI] Doku: Experiment `docs/Experimente/Teilerverfahren/` mit C++-Prototyp, Prüf- und Messskript. Das Teilerverfahren bestimmt die ungerade Kante aus den Teilern einer geraden Kante und ist bis 10⁸ mit einem Worker etwa 6-mal so schnell wie `gaussian/direct`; als Experiment „Teilerverfahren als Suchweg“ in den Projektnotizen eingeplant; Vergleich mit dem Algorithmus von Butler/Matson (perfekter Quader) unter „Verwandte Arbeit“. Forschungslog: Teilerverfahren und Negativbefunde zur Trefferprognose.
 
 ## [0.54.0] - 2026-12-30
 
