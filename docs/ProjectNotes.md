@@ -51,13 +51,17 @@ schneller.
    B1 und B2 nur messen, wenn C deutlich langsamer ist. Danach entscheidet [VI] über die Variante. Erledigt: Variante C2
    ([Vorstudie](Experimente/Teilerverfahren/README.md#vorstudie-pakete-nach-größter-kante)), Name
    `divisor`/„Teilerverfahren“ [VI].
-2. Ausgangsstand auf `develop` committen, Branch `experiment/teilerverfahren`.
+2. Ausgangsstand auf `develop` committen, Branch `experiment/teilerverfahren`. Erledigt.
 3. Suchweg-Typ in `Core/Algorithms/Divisor/` mit `SearchPath`, Fähigkeiten und Eintrag in
-   `SearchPaths.all`; `minEdge` als Schranke an alle drei Kanten.
+   `SearchPaths.all`; `minEdge` als Schranke an alle drei Kanten. Erledigt.
 4. Tests: Testreferenz bis 10 Mio., Pakete mit Rändern an Fundkanten, mehrere Worker, `minEdge`,
-   Vergleich mit `gaussian/direct` an zufälligen Teilbereichen.
+   Vergleich mit `gaussian/direct` an zufälligen Teilbereichen. Erledigt, dazu Performancetest
+   mit Baseline.
 5. Messung Release-CLI bis 10⁸ gegen `gaussian/direct`, ein Worker und `--tune`; Diagramme
-   `Suchwege` und `Uebersicht` nachziehen.
+   `Suchwege` und `Uebersicht` nachziehen. Messung erledigt: bis 10⁸ gleichauf mit Gauß direkt
+   (60,6 gegenüber 59,2 s), Ziel „schneller“ dort verfehlt
+   ([Suchweg im Core](Experimente/Teilerverfahren/README.md#suchweg-im-core)). Offen: Entscheidung
+   [VI] über weitere Optimierung oder Übernahme; Diagramme bei Übernahme.
 
 **Prüfung.** Bis 10⁸ dieselben 1.884 Ziegel wie `Daten/dev.sqlite`; `--check` zwischen
 `divisor/direct` und `gaussian/direct` ohne Abweichung; Laufzeit mit einem Worker unter der von
