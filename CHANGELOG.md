@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an EulerZiegel werden in dieser Datei festgehalten
 
 ## [Unreleased]
 
+- [VI] Doku: Experiment `docs/Experimente/Teilerverfahren/` mit C++-Prototyp, Prüf- und Messskript. Das Teilerverfahren bestimmt die ungerade Kante aus den Teilern einer geraden Kante und ist bis 10⁸ mit einem Worker etwa 6-mal so schnell wie `gaussian/direct`; als Suchweg-Idee im Ideen-Eingang. Forschungslog: Teilerverfahren und Negativbefunde zur Trefferprognose.
+
 ## [0.54.0] - 2026-12-30
 
 - [VI] Anwendung 0.54.0 (Build 78), Core 0.23.0 (Build 29) unverändert. Meilenstein M26 Storage abgeschlossen: sicher sichern, prozessübergreifend reservieren, Prüfzeilen bündeln, Schema 11.

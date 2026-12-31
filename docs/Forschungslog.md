@@ -8,6 +8,27 @@ Aufgaben in den [ProjectNotes](ProjectNotes.md).
 Beobachtungen gelten für die genannten Grenzen und Builds; sie sind keine Beweise.
 Ältere Messwerte sind nicht automatisch Messwerte des aktuellen Core.
 
+## 2026-12-31 – Teilerverfahren, Trefferprognose ohne Zeitgewinn
+
+- Teilerverfahren ([Experiment](Experimente/Teilerverfahren/README.md)): Jeder primitive Ziegel hat
+  genau ein Paar gerader Kanten u, v. Die ungerade Kante folgt aus den Teilern d von m² mit
+  u = 2^s·m als w = |d − (u/2)²/d|. Gemeinsame ungerade Primfaktoren von u und v dürfen nur
+  vollständig auf einer Seite liegen; das sichert die Primitivität vor dem Quadrattest.
+  C++-Prototyp bis 10⁸: 1.884 Ziegel, gleich wie `Daten/dev.sqlite`, 1.127 Grenzen von N(X) bestätigt.
+- Ein Worker, Ausgabe aller Ziegel: Teiler 10,5 s, `gaussian/direct` 61,9 s (Faktor 5,9),
+  bis 2·10⁷ Faktor 6,3. Primfaktoren je Grundfläche statt über eine Siebtabelle mit X/4 Einträgen
+  zu zerlegen, sparte 33 %. Offen: Pakete nach größter Kante, weil auch w die größte sein kann.
+- Ganzzahliger Quadrattest nötig: `sqrt(double)` kann ab Quadratsummen über 2⁵³ (Kanten ab
+  etwa 9,5·10⁷) ein Quadrat verfehlen.
+- Trefferprognose (Gauß direkt bis 3·10⁷, Pakete zu 250 Kanten, lokale Ablage außerhalb des Repos):
+  Mit Paketzeiten werden die 80-%-Intervalle für das nächste Trefferpaket nur 1 % schmaler als
+  aus der Funddichte allein (beide 141 von 175). Die Trefferchance steigt beim Warten nicht
+  verlässlich. Fibonacci- und Goldener-Schnitt-Muster in Fundabständen liegen im Rahmen
+  lokaler Zufallsmischungen.
+- c/b ist um 0,5 nicht spiegelsymmetrisch: Median 0,4997, aber 190 zu 285 Ziegel in den
+  Randklassen (7.045 Ziegel aus `Daten/dev.sqlite`). Kein primitiver Ziegel erfüllt a = b + c,
+  weil a + b + c ungerade ist.
+
 ## 2026-12-29 – Ecke des kleinsten Ziegels: schräge Fläche kein Heron-Dreieck
 
 - Holzmodell der Ecke 240 × 117 × 44 (README): Die Flächendiagonalen 267, 244 und 125 bilden die

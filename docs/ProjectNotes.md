@@ -136,6 +136,7 @@ eines Meilensteins entscheidet [VI] je Idee: Meilenstein, Backlog, Entwurf
 oder verwerfen.
 
 - 29.12.2026 [VI] GUI/Storage: feste Rangnummer je Ziegel (k-ter primitiver Ziegel) statt Zeilennummer; offen, welche Zählweise gilt (nach a, nach anderen Kanten, je Verfahren), nur bei lückenloser Abdeckung ab 1 eindeutig.
+- 31.12.2026 [CA] Core: Teilerverfahren als neuer Suchweg; C++-Prototyp bis 10⁸ etwa 6× schneller als `gaussian/direct` mit einem Worker, offen ist die Aufteilung nach größter Kante ([Experiment](Experimente/Teilerverfahren/README.md)).
 - 29.12.2026 [VI] CLI: lesbares Ein-/Ausrichteskript unter `Contents/Helpers/`, damit man sieht, was `--install` tut; [CA] dagegen: zweite Umsetzung neben `CommandLineSetup`, stattdessen eher `--install --dry-run`.
 
 

@@ -1,6 +1,6 @@
 # Experimente
 
-Die folgenden 25 Experimente sind nach Fragestellung gruppiert. Jeder Link
+Die folgenden 26 Experimente sind nach Fragestellung gruppiert. Jeder Link
 führt zur Auswertung oder zur Anleitung mit den zugehörigen Dateien.
 Das [Forschungslog](../Forschungslog.md) ordnet die Ergebnisse zeitlich ein.
 Messwerte beziehen sich auf die jeweils beschriebenen Builds und Rechner.
@@ -14,6 +14,7 @@ Messwerte beziehen sich auf die jeweils beschriebenen Builds und Rechner.
 - [Diagonalabstände](Diagonalabstaende/README.md) untersucht die Abstände 1 bis 14 mit demselben Prüfskript.
 - [Unterkante bei Brute Force](UnterkanteBruteForce/README.md) vergleicht die Suche mit verschiedenen Schranken.
 - [Suchraumanalyse](Suchraumanalyse/README.md) zählt Suchraum und Prüfschritte je Suchweg und rechnet daraus Laufzeiten hoch.
+- [Teilerverfahren](Teilerverfahren/README.md) bestimmt die ungerade Kante aus den Teilern einer geraden Kante; C++-Prototyp gegen Gauß direkt.
 
 ## Laufzeit und Arbeitsverteilung
 
