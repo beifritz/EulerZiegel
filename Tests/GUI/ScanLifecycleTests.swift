@@ -289,7 +289,7 @@ struct ScanLifecycleTests {
     }
 
     @Test("Alle Verfahren verwenden den asynchronen Core",
-          arguments: [EulerCore.Algorithm.euclid, .bruteForce, .gaussian])
+          arguments: EulerCore.Algorithm.allCases)
     func knownBrick(algorithm: EulerCore.Algorithm) async {
         let model = ScanViewModel()
         model.profile.search.algorithm = algorithm

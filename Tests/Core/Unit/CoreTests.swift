@@ -42,9 +42,9 @@ extension Euclid.DirectSearch {
 struct CoreIntegrationTests {
 
     @Test("Add-ons steuern Fortschritt und Tripelzahl unabhängig",
-          arguments: EulerCore.Algorithm.allCases, EulerCore.Mode.allCases)
-    func addOns(algorithm: EulerCore.Algorithm, mode: EulerCore.Mode) async throws {
-        let config = try EulerCore.Configuration(from: 1, to: 300, algorithm: algorithm, mode: mode, workers: 3, rangeSize: 100)
+          arguments: EulerCore.Path.all)
+    func addOns(path: EulerCore.Path) async throws {
+        let config = try EulerCore.Configuration(from: 1, to: 300, algorithm: path.algorithm, mode: path.mode, workers: 3, rangeSize: 100)
         let reference = try await searchAll(config)
         for enabled in [false, true] {
             for count in [false, true] {
@@ -65,7 +65,8 @@ struct CoreIntegrationTests {
         for try await batch in EulerCore.batches(config) { #expect(batch.tripletCount == nil) }
     }
 
-    @Test("Seitenpaar-Reservierung verändert die Ergebnisse nicht", arguments: EulerCore.Algorithm.allCases)
+    @Test("Seitenpaar-Reservierung verändert die Ergebnisse nicht",
+          arguments: EulerCore.Path.all.filter { $0.mode == .sidePairs }.map(\.algorithm))
     func sidePairCapacity(algorithm: EulerCore.Algorithm) async throws {
         let config = try EulerCore.Configuration(from: 1, to: 1000, algorithm: algorithm, mode: .sidePairs, workers: 2, rangeSize: 250)
         let reference = try await searchAll(config)
@@ -90,9 +91,9 @@ struct CoreIntegrationTests {
     }
 
     @Test("Suchergebnisse mit und ohne Fortschritt stimmen überein",
-          arguments: EulerCore.Algorithm.allCases, EulerCore.Mode.allCases)
-    func optionalProgress(algorithm: EulerCore.Algorithm, mode: EulerCore.Mode) async throws {
-        let configuration = try EulerCore.Configuration(from: 1, to: 300, algorithm: algorithm, mode: mode,
+          arguments: EulerCore.Path.all)
+    func optionalProgress(path: EulerCore.Path) async throws {
+        let configuration = try EulerCore.Configuration(from: 1, to: 300, algorithm: path.algorithm, mode: path.mode,
                                                           workers: 3, rangeSize: 100)
         let progress = EulerCore.Progress(configuration: configuration)
         func batches(_ progress: EulerCore.Progress?) async throws -> [EulerCore.Batch] {

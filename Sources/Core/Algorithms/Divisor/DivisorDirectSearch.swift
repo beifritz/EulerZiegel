@@ -91,6 +91,7 @@ extension Divisor {
         static func scanRange<H: SearchHooks>(_ range: ClosedRange<Edge>, configuration: EulerCore.Configuration, prepared: Prepared, hooks: H) throws -> RangeResult {
             var search = Scan(prepared: prepared, minimum: configuration.edges.lowerBound, hooks: hooks)
             try search.run(range)
+            _ = hooks.finish(count: 0)   // Abschluss des Fortschritts; Tripel zählt der Weg nicht.
             return RangeResult(largestEdgeRange: range, bricks: search.bricks)
         }
 

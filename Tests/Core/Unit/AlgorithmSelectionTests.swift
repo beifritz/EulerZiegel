@@ -61,13 +61,13 @@ struct AlgorithmSelectionTests {
             #expect(expected == known.compactMap { Brick(a: $0.0, b: $0.1, c: $0.2) }.sorted())
         }
         var referenceCount: Int?
-        for algorithm in [EulerCore.Algorithm.euclid, .bruteForce, .gaussian] {
-            // Kleine Bereiche zusätzlich mit Paketgröße 1 und einem einzigen Paket.
-            let sizes = [max(1, (bounds.count + 2) / 3)] + (bounds.count <= 1_000 ? [1, 1_000] : [])
-            for mode in [EulerCore.Mode.direct, .sidePairs] {
+        // Kleine Bereiche zusätzlich mit Paketgröße 1 und einem einzigen Paket.
+        let sizes = [max(1, (bounds.count + 2) / 3)] + (bounds.count <= 1_000 ? [1, 1_000] : [])
+        for path in EulerCore.Path.all {
+            do {
                 for size in sizes {
                     let config = try EulerCore.Configuration(from: bounds.lowerBound, to: bounds.upperBound,
-                        algorithm: algorithm, mode: mode, workers: 3, rangeSize: size)
+                        algorithm: path.algorithm, mode: path.mode, workers: 3, rangeSize: size)
                     var bricks: [Brick] = []
                     var ranges: [ClosedRange<Edge>] = []
                     var counts: [Int?] = []
@@ -103,8 +103,9 @@ struct AlgorithmSelectionTests {
             #expect(reference == independentBricks(bounds.0...bounds.1))
             #expect(expectedCount == independentPairCount(bounds.0...bounds.1))
         }
-        for algorithm in [EulerCore.Algorithm.euclid, .bruteForce, .gaussian] {
-            for mode in [EulerCore.Mode.direct, .sidePairs] {
+        for path in EulerCore.Path.all {
+            let algorithm = path.algorithm, mode = path.mode
+            do {
                 let workers = [1, 3]
                 let filters: [FilterSet] = algorithm == .bruteForce ? FilterSet.combinations : [[]]
                 for workerCount in workers {
@@ -152,7 +153,7 @@ struct AlgorithmSelectionTests {
         for algorithm in EulerCore.Algorithm.allCases {
             #expect(EulerCore.Path.all.filter { $0.algorithm == algorithm && $0.isPreferred }.count == 1)
         }
-        #expect(EulerCore.Algorithm.allCases.map(\.preferredMode) == [.sidePairs, .sidePairs, .direct])
+        #expect(EulerCore.Algorithm.allCases.map(\.preferredMode) == [.sidePairs, .sidePairs, .direct, .direct])
         let standard = try EulerCore.Configuration(from: 1, to: 240)
         #expect((standard.algorithm, standard.mode) == (.gaussian, .direct))
         #expect(try EulerCore.Configuration(from: 1, to: 240, algorithm: .bruteForce).mode == .sidePairs)
@@ -172,15 +173,13 @@ struct AlgorithmSelectionTests {
 
     @Test("Abbruch vor dem Start beendet jeden Suchweg mit CancellationError", arguments: [1, 3])
     func explicitAlgorithmCancellation(workers: Int) async throws {
-        for algorithm in [EulerCore.Algorithm.euclid, .bruteForce, .gaussian] {
-            for mode in [EulerCore.Mode.direct, .sidePairs] {
-                let config = try EulerCore.Configuration(from: 1, to: 240, algorithm: algorithm, mode: mode, workers: workers)
-                let task = Task {
-                    withUnsafeCurrentTask { $0?.cancel() }
-                    return try await searchAll(config)
-                }
-                await #expect(throws: CancellationError.self) { try await task.value }
+        for path in EulerCore.Path.all {
+            let config = try EulerCore.Configuration(from: 1, to: 240, algorithm: path.algorithm, mode: path.mode, workers: workers)
+            let task = Task {
+                withUnsafeCurrentTask { $0?.cancel() }
+                return try await searchAll(config)
             }
+            await #expect(throws: CancellationError.self) { try await task.value }
         }
     }
 
@@ -258,7 +257,8 @@ struct CapabilityTests {
             (.bruteForce, .direct, ["lowerBound", "parity", "residues"], general.union([.filterStatistics])),
             (.bruteForce, .sidePairs, ["lowerBound", "parity", "residues"], general.union([.tripletCount, .sidePairCapacity, .filterStatistics])),
             (.gaussian, .direct, ["masks", "factors"], general.union([.tripletCount, .filterStatistics])),
-            (.gaussian, .sidePairs, ["masks", "factors"], general.union([.tripletCount, .sidePairCapacity, .filterStatistics]))
+            (.gaussian, .sidePairs, ["masks", "factors"], general.union([.tripletCount, .sidePairCapacity, .filterStatistics])),
+            (.divisor, .direct, [], general)
         ]
         #expect(EulerCore.Path.all.map(\.id) == expected.map { "\($0.0.rawValue)/\($0.1.rawValue)" })
         for (algorithm, mode, keys, addOns) in expected {
@@ -278,7 +278,8 @@ struct CapabilityTests {
             "brute-force/direct": ("Suche vorbereiten", "Suche"),
             "brute-force/side-pairs": ("Suche vorbereiten", "Seitenpaare und Suche"),
             "gaussian/direct": ("Suche vorbereiten", "Suche"),
-            "gaussian/side-pairs": ("Suche vorbereiten", "Zerlegen und Suchen")
+            "gaussian/side-pairs": ("Suche vorbereiten", "Zerlegen und Suchen"),
+            "divisor/direct": ("Kathetenpaare erzeugen", "Suche")
         ]
         #expect(Set(EulerCore.Path.all.map(\.id)) == Set(expected.keys))
         for path in EulerCore.Path.all {
