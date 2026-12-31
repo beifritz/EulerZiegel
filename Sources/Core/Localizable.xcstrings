@@ -36,6 +36,9 @@
     "Direkte Kantenkombinationen" : {
 
     },
+    "Dritte Kante aus den Teilern eines Kantenquadrats" : {
+
+    },
     "Dynamische Unterkante für ganzzahlige Flächendiagonalen" : {
 
     },
@@ -68,6 +71,9 @@
       }
     },
     "Kanten übersprungen" : {
+
+    },
+    "Kathetenpaare erzeugen" : {
 
     },
     "keine" : {
@@ -166,6 +172,9 @@
 
     },
     "Suchweg %@ existiert nicht." : {
+
+    },
+    "Teiler" : {
 
     },
     "Treffer" : {

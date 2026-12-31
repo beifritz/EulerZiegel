@@ -16,54 +16,9 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../AGENTS.md#projekt--euler
 
 ## Meilensteine
 
-Die Meilensteine M20–M26 sind abgeschlossen (0.44.0–0.54.0). EulerZiegel ist seit 0.53.4 öffentlich auf GitHub. Als Nächstes läuft das Experiment Teilerverfahren, danach folgt MariaDB [VI].
+Die Meilensteine M20–M26 sind abgeschlossen (0.44.0–0.54.0). EulerZiegel ist seit 0.53.4 öffentlich auf GitHub. Das Experiment Teilerverfahren ist mit 0.55.0 übernommen; als Nächstes folgt MariaDB [VI].
 
-### Experiment Teilerverfahren als Suchweg [VI]
-
-**Ziel.** Der Core hat einen Suchweg, der primitive Ziegel aus Paaren gerader Kanten und den
-Teilern von (u/2)² bestimmt ([Experiment](Experimente/Teilerverfahren/README.md)). Er liefert
-für jeden Bereich größter Kanten dieselben Ziegel wie `gaussian/direct` und ist mit einem Worker
-schneller.
-
-**Voraussetzungen.** README des Experiments mit Herleitung, Primitivitätsregel und C++-Prototyp
-`teiler.cpp`; Testreferenz bis 10 Mio.; `Daten/dev.sqlite` bis 10⁸ als Vergleich.
-
-**Umfang.**
-- Kernfrage ist die Aufteilung nach größter Kante a. Bei 31 % der Ziegel bis 10⁸ ist die ungerade
-  Kante w die größte (597 von 1.884). Für ein Paket [L, U] gibt es zwei Fälle:
-  (A) die größere gerade Kante liegt in [L, U], w ist kleiner;
-  (B) w liegt in [L, U], beide geraden Kanten sind kleiner. Fall B durchläuft in der einfachen
-  Form alle Flächenpaare bis U je Paket; bei vielen Paketen ein Vielfaches der Gesamtarbeit.
-- Varianten [CA]: (B1) Paarschleife gerader Kanten wie im Prototyp, je Paket mit Schranke
-  w ∈ [L, U]; (B2) Fall A wie im Prototyp, Fall B über die Partner der ungeraden Kante
-  (Butler-Richtung, ähnlich Gauß); (C) Fläche aus größter und mittlerer Kante (a, b) mit
-  a ∈ [L, U], die kleinste Kante c aus den Teilern von b², Primitivität mit g = ggT(a, b) wie im
-  Prototyp. C trennt Pakete ohne Fallunterscheidung, prüft aber mehr Flächen als nur gerade Paare.
-- Arbeitsname [CA]: Verfahren `divisor`, Namensraum `Divisor`, Suchweg `divisor/direct`;
-  Glossar-Eintrag „Teilerverfahren“ mit dem Experiment.
-- Zunächst ohne Optionsachsen, Filter und Seitenpaartabelle; allgemeine Add-ons und Hooks wie bei
-  `gaussian/direct`. Die Teilbarkeitsregeln für 5 und 11 bleiben außen vor.
-- Quadrattest ganzzahlig, Kanten bis `EulerCore.maximumEdge` ohne Überlauf.
-
-**Vorgehen.**
-1. Vorstudie im Prototyp: Variante C mit Paketen umsetzen und bis 10⁸ gegen den Prototyp und
-   `gaussian/direct` messen (Gesamtzeit, Kosten je Paketgröße, Kandidaten und Quadrattests).
-   B1 und B2 nur messen, wenn C deutlich langsamer ist. Danach entscheidet [VI] über die Variante. Erledigt: Variante C2
-   ([Vorstudie](Experimente/Teilerverfahren/README.md#vorstudie-pakete-nach-größter-kante)), Name
-   `divisor`/„Teilerverfahren“ [VI].
-2. Ausgangsstand auf `develop` committen, Branch `experiment/teilerverfahren`.
-3. Suchweg-Typ in `Core/Algorithms/Divisor/` mit `SearchPath`, Fähigkeiten und Eintrag in
-   `SearchPaths.all`; `minEdge` als Schranke an alle drei Kanten.
-4. Tests: Testreferenz bis 10 Mio., Pakete mit Rändern an Fundkanten, mehrere Worker, `minEdge`,
-   Vergleich mit `gaussian/direct` an zufälligen Teilbereichen.
-5. Messung Release-CLI bis 10⁸ gegen `gaussian/direct`, ein Worker und `--tune`; Diagramme
-   `Suchwege` und `Uebersicht` nachziehen.
-
-**Prüfung.** Bis 10⁸ dieselben 1.884 Ziegel wie `Daten/dev.sqlite`; `--check` zwischen
-`divisor/direct` und `gaussian/direct` ohne Abweichung; Laufzeit mit einem Worker unter der von
-`gaussian/direct`. Bei Übernahme Minor-Version für Core und Anwendung.
-
-### Danach: MariaDB als zweite Ablage [VI]
+### MariaDB als zweite Ablage [VI]
 
 Eigener Meilenstein; Ziel und Schritte legt [VI] fest. MariaDB läuft auf dem NAS. Später
 andocken: ein gemeinsames Protokoll aus den Methoden unter „Suchlauf ablegen“ und
@@ -85,6 +40,9 @@ Zurzeit keine Einträge.
 
 ### B – sinnvoll, später oder als Ergänzung
 
+- **Core:** Teilerverfahren für große Grenzen: Die Liste der Kathetenpaare wächst linear mit der
+  Obergrenze (bis 10⁸ rund 290 MB, nahe `maximumEdge` rund 9 GB). Später andocken in
+  `Divisor.DirectSearch.prepareRun`: je Paket nur die Paare erzeugen, die es braucht.
 - **Projekt:** CI mit GitHub Actions: Build und volle Testsuite auf `main` (macOS-Runner, für
   öffentliche Repositories kostenlos); Frage 11 im [GitHub-Entwurf](Entwuerfe/GitHub.md).
   Zeitkritische Tests (`restartBruteForce`, `StoreViewModelTests`) vorher beachten.

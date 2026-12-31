@@ -28,7 +28,7 @@ struct TestReferenceTests {
     }
 
     /// Grenzen so gewählt, dass auch Debug-Builds in wenigen Sekunden fertig sind.
-    @Test("Bevorzugte Suchwege treffen die Testreferenz bis 100.000", arguments: [EulerCore.Algorithm.euclid, .gaussian])
+    @Test("Bevorzugte Suchwege treffen die Testreferenz bis 100.000", arguments: [EulerCore.Algorithm.euclid, .gaussian, .divisor])
     func preferredPaths(algorithm: EulerCore.Algorithm) async throws {
         let configuration = try EulerCore.Configuration(from: 1, to: 100_000, algorithm: algorithm)
         let found = try await searchAll(configuration).bricks

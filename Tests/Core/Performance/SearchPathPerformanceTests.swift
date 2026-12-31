@@ -1,7 +1,7 @@
 import XCTest
 import EulerZiegelCore
 
-/// Grundfunktion der sechs Suchwege ohne Add-ons, Standardoptionen.
+/// Grundfunktion aller Suchwege ohne Add-ons, Standardoptionen.
 final class SearchPathPerformanceTests: SearchPerformanceTestCase {
     func testEuclidDirect() throws {
         let range = MeasurementRange.upTo150k
@@ -30,6 +30,15 @@ final class SearchPathPerformanceTests: SearchPerformanceTestCase {
     func testGaussianSidePairs() throws {
         let range = MeasurementRange.upTo400k
         let configuration = try makeConfiguration(algorithm: .gaussian, mode: .sidePairs, range: range)
+        measure(metrics: [XCTClockMetric()], options: measureOptions()) {
+            runSearch(configuration, range: range)
+        }
+    }
+
+    /// Gleicher Bereich wie Gauß direkt, damit beide Direktwege vergleichbar bleiben.
+    func testDivisorDirect() throws {
+        let range = MeasurementRange.upTo500k
+        let configuration = try makeConfiguration(algorithm: .divisor, mode: .direct, range: range)
         measure(metrics: [XCTClockMetric()], options: measureOptions()) {
             runSearch(configuration, range: range)
         }

@@ -570,7 +570,7 @@ struct FilterStatisticsTests {
     }
 }
 
-@Test("Signposts ändern keine Ergebnisse", arguments: [EulerCore.Algorithm.euclid, .bruteForce, .gaussian])
+@Test("Signposts ändern keine Ergebnisse", arguments: EulerCore.Algorithm.allCases)
 func signpostsKeepResults(algorithm: EulerCore.Algorithm) async throws {
     let configuration = try EulerCore.Configuration(from: 1, to: 1_000, algorithm: algorithm, workers: 2, rangeSize: 250)
     func collect(_ addOns: EulerCore.AddOns) async throws -> ([Brick], Int) {

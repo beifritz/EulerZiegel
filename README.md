@@ -15,8 +15,8 @@ EulerZiegel ist ein freies Forschungs‑ und Hobbyprojekt rund um Mathematik und
 Mittelpunkt stehen Neugier, Experimente und das saubere Umsetzen von Ideen – ohne Produktdruck.
 
 > **In English:** EulerZiegel searches for primitive Euler bricks (cuboids whose edges and
-> face diagonals are all integers) with three independent methods – brute force, Euclid's
-> formula and Gaussian integers – and compares them for correctness and speed. It is a macOS
+> face diagonals are all integers) with four independent methods – brute force, Euclid's
+> formula, Gaussian integers and divisors of a squared edge – and compares them for correctness and speed. It is a macOS
 > learning and research project in Swift with a command-line tool and a SwiftUI app sharing
 > one JSON profile format. Build it with Xcode (schemes `EulerZiegelApp`, `EulerZiegelCLI`);
 > documentation is in German. Licensed under the [BSD 3-Clause License](LICENSE).
@@ -28,8 +28,8 @@ Mittelpunkt stehen Neugier, Experimente und das saubere Umsetzen von Ideen – o
   Swift, KI).
 - Vollständige, nachvollziehbare Ergebnisse für klar begrenzte Suchbereiche auf dem eigenen
   Mac (derzeit routinemäßig bis 10 Mio., Kantengrenze `EulerCore.maximumEdge`).
-- Verfahren vergleichen: Brute Force als unabhängige Referenz, Euklid und Gauß als schnelle
-  Verfahren. Das Zielbild steht in den [Projektnotizen](docs/ProjectNotes.md).
+- Verfahren vergleichen: Brute Force als unabhängige Referenz, Euklid, Gauß und das
+  Teilerverfahren als schnelle Verfahren. Das Zielbild steht in den [Projektnotizen](docs/ProjectNotes.md).
 
 ## Verfahren
 
@@ -39,8 +39,12 @@ Mittelpunkt stehen Neugier, Experimente und das saubere Umsetzen von Ideen – o
    kombiniert sie.
 3. **Gauß** bestimmt die Partner jeder Kante aus ihrer Primfaktorzerlegung über Gaußsche
    Zahlen, ohne globale Vorbereitung.
+4. **Teilerverfahren** geht von der Fläche mit der größten Kante aus, einem skalierten
+   Kathetenpaar, und bestimmt die dritte Kante aus den Teilern eines Kantenquadrats
+   ([Experiment](docs/Experimente/Teilerverfahren/README.md)).
 
-Jedes Verfahren gibt es direkt und über Seitenpaare. Alle melden nur primitive Ziegel; Optionen
+Brute Force, Euklid und Gauß gibt es direkt und über Seitenpaare, das Teilerverfahren nur
+direkt. Alle melden nur primitive Ziegel; Optionen
 ändern den Weg, nie die Funde. Funde, Abdeckung und Prüfungen liegen auf Wunsch in einer
 SQLite-Datenbank ([Ergebnisablage](docs/Ergebnisablage.md)).
 

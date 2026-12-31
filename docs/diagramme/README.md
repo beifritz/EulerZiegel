@@ -5,7 +5,7 @@ Die Links führen zu den gerenderten SVGs, „Quelle“ zur Mermaid-Datei. Lokal
 ## Core
 
 - [Übersicht](core/Uebersicht.svg) ([Quelle](core/Uebersicht.mmd)) – öffentliche API, Vorbereitung, Bereichsausführung und Ergebnis.
-- [Suchwege](core/Suchwege.svg) ([Quelle](core/Suchwege.mmd)) – die sechs registrierten Wege, ihre Optionen und gemeinsamen Bausteine.
+- [Suchwege](core/Suchwege.svg) ([Quelle](core/Suchwege.mmd)) – die sieben registrierten Wege, ihre Optionen und gemeinsamen Bausteine.
 - [Hooks und Add-ons](core/Hooks.svg) ([Quelle](core/Hooks.mmd)) – Auswahl der Worker-Variante und Einhängepunkte.
 - [SidePairs](core/SidePairs.svg) ([Quelle](core/SidePairs.mmd)) – Paarquellen und gemeinsame Tabellenschleife.
 - [Gauß direkt](core/GaussDirekt.svg) ([Quelle](core/GaussDirekt.mmd)) – Partnerpuffer und paarweise Prüfung je größter Kante.

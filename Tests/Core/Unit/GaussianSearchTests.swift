@@ -327,7 +327,7 @@ struct PrimitiveBrickTests {
     }
 
     @Test("Filterstatistik der Primitivsuche: Schnellpfade zählen gleich",
-          arguments: EulerCore.Path.all.filter { $0.searchesPrimitiveBricks && $0.algorithm != .bruteForce })
+          arguments: EulerCore.Path.all.filter { $0.searchesPrimitiveBricks && $0.algorithm != .bruteForce && $0.addOns.contains(.filterStatistics) })
     func primitiveStatistics(path: EulerCore.Path) async throws {
         let upper = 20_000
         let primitive = try await statistics(path, to: upper)
@@ -359,10 +359,10 @@ struct PrimitiveBrickTests {
         #expect(statistics.primitiveSkippedEdges + statistics.primitiveSkippedPairs == 0)
     }
 
-    @Test("Schnellpfad bei allen SidePairs-Wegen und Gauß direct")
+    @Test("Schnellpfad bei allen SidePairs-Wegen, Gauß direct und Teilerverfahren")
     func fastPaths() {
         #expect(EulerCore.Path.all.filter(\.searchesPrimitiveBricks).map(\.id)
-                == ["euclid/side-pairs", "brute-force/side-pairs", "gaussian/direct", "gaussian/side-pairs"])
+                == ["euclid/side-pairs", "brute-force/side-pairs", "gaussian/direct", "gaussian/side-pairs", "divisor/direct"])
     }
 }
 

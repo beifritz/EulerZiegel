@@ -189,6 +189,56 @@ wiederverwendeten Puffern halten, keine Kurzschlussoperatoren in den heißen Mis
 und den Abstand zu `flaeche.cpp` mit denselben Zählern messen. Gegen `gaussian/direct`
 (61,9 s bis 10⁸) liegt selbst die angepasste Swift-Fassung von C2 vorn.
 
+## Suchweg im Core
+
+Variante C2 als `divisor/direct` in
+[`DivisorDirectSearch.swift`](../../../Sources/Core/Algorithms/Divisor/DivisorDirectSearch.swift),
+Branch `experiment/teilerverfahren`. Die Vorbereitung erzeugt die primitiven Kathetenpaare bis
+zur oberen Grenze samt Faktortabelle. Ein Paket zerlegt seine größten Kanten blockweise mit
+`SegmentedFactorSieve`. Ohne Optionsachsen, Tripelzählung und Filterstatistik; Abbruch,
+Fortschritt (je Block) und Signposts wie bei den anderen Wegen.
+
+**Prüfung.** Bis 10⁷ dieselben 704 Ziegel wie `flaeche --all`, bis 10⁸ dieselben 1.884 wie
+`gaussian/direct`. Die Suchwegtests laufen über alle Wege aus `Path.all`; dazu der Vergleich mit
+`gaussian/direct` in Ausschnitten ab 12.345, 500.000 und 2 Mio., mit kleinen Paketen und bis zu
+drei Workern (`Tests/Core/Unit/DivisorSearchTests.swift`).
+
+**Optimierung.** Release-CLI bis 10⁷, ein Worker, ein Paket, Median aus drei bis fünf Läufen:
+
+| Schritt | Dauer |
+|---|---:|
+| Erste Fassung (Hilfen als Methoden: `self` je Aufruf kopiert) | 16,3 s |
+| Hilfen statisch, Puffer als Arrays | 4,27 s |
+| Puffer als Zeiger in einer temporären Allokation | 3,55 s |
+| Teilerweg ohne Divisionen: `e = N / d`, Schranken als Produkte (`d ≥ e ⇔ d² ≥ N`) | 3,50 s |
+| Schranken der Kinder im Elternknoten prüfen, Schleife bricht bei zu großem `d` ab | 3,14 s |
+| Merkzeichen „teilt k“ beim Zusammenführen statt linearer Suche | 2,81 s |
+| Paare bis zur Blockgröße in der ersten Schleife (einmal je Block zerlegt) | 2,72 s |
+
+Ohne messbaren Gewinn und daher verworfen: Stufen nach Potenz sortieren (3,27 bzw. 3,59 s statt
+3,14 s), die Zweierpotenz im Fall „a ungerade“ auf d und e verteilen (c muss dort gerade sein),
+Restfilter modulo 64 vor dem Quadrattest. Der Teilerweg ruft sich nach dem Umbau vor allem für
+Knoten auf, die die Schranken passieren; Zeit kosten jetzt Aufruf und Rücksprung.
+
+**Messung.** Release-CLI, MacBookPro18,1, Bereich 1 bis 10⁸, ohne Ablage, je ein Lauf:
+
+| Lauf | Worker | Pakete | Dauer |
+|---|---:|---:|---:|
+| `divisor/direct`, erste Fassung | 1 | 1.000 | 60,6 s |
+| `divisor/direct` | 1 | 1.000 | 40,9 s |
+| `gaussian/direct` | 1 | 1.000 | 59,2 s |
+| `divisor/direct`, `--tune` | 10 | 1.000 | 6,6 s |
+| `gaussian/direct`, `--tune` | 10 | 1.000 | 9,5 s |
+| `flaeche.cpp --packages` | 1 | 1.000 | 37,1 s |
+
+Performancetest `testDivisorDirect` bis 500.000, ein Worker: 0,078 s gegenüber 0,156 s für
+`testGaussianDirect`; als Baseline eingetragen.
+
+**Einordnung.** Mit einem Worker ist der Teilerweg bis 10⁸ rund 30 % schneller als Gauß direkt,
+mit `--tune` ebenso. Der Abstand zum C++-Prototyp beträgt noch etwa 10 %. Die Liste der
+Kathetenpaare wächst linear mit der Grenze (16 B je Paar, bis 10⁸ rund 290 MB); für Läufe nahe
+`maximumEdge` müsste ein Paket nur die Paare erzeugen, die es braucht.
+
 ## Verwandte Arbeit
 
 Robert D. Matson, „Results of computer search for a perfect cuboid“ (2015),

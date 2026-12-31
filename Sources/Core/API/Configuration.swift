@@ -7,6 +7,8 @@ extension EulerCore {
         case bruteForce = "brute-force"
         /// Partner je Kante aus Gaußschen Zahlen.
         case gaussian
+        /// Dritte Kante aus den Teilern eines Kantenquadrats (Teilerverfahren).
+        case divisor
 
         /// Anzeigename für Bedienoberflächen, z. B. „Brute Force“.
         public var title: String {
@@ -14,6 +16,7 @@ extension EulerCore {
             case .euclid: String(localized: "Euklid", bundle: #bundle)
             case .bruteForce: String(localized: "Brute Force", bundle: #bundle)
             case .gaussian: String(localized: "Gauß", bundle: #bundle)
+            case .divisor: String(localized: "Teiler", bundle: #bundle)
             }
         }
 
