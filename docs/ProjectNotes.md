@@ -16,7 +16,7 @@ geordnet, je Eintrag mit Bereich der [Quellstruktur](../AGENTS.md#projekt--euler
 
 ## Meilensteine
 
-Die Meilensteine M20–M26 sind abgeschlossen (0.44.0–0.54.0). EulerZiegel ist seit 0.53.4 öffentlich auf GitHub; im Zeitfenster Storage folgt MariaDB.
+Die Meilensteine M20–M26 sind abgeschlossen (0.44.0–0.54.0). EulerZiegel ist seit 0.53.4 öffentlich auf GitHub. Als Nächstes läuft das Experiment Teilerverfahren, danach folgt MariaDB [VI].
 
 ### Experiment Teilerverfahren als Suchweg [VI]
 
@@ -33,7 +33,12 @@ schneller.
   Kante w die größte (597 von 1.884). Für ein Paket [L, U] gibt es zwei Fälle:
   (A) die größere gerade Kante liegt in [L, U], w ist kleiner;
   (B) w liegt in [L, U], beide geraden Kanten sind kleiner. Fall B durchläuft in der einfachen
-  Form alle Flächenpaare bis U je Paket.
+  Form alle Flächenpaare bis U je Paket; bei vielen Paketen ein Vielfaches der Gesamtarbeit.
+- Varianten [CA]: (B1) Paarschleife gerader Kanten wie im Prototyp, je Paket mit Schranke
+  w ∈ [L, U]; (B2) Fall A wie im Prototyp, Fall B über die Partner der ungeraden Kante
+  (Butler-Richtung, ähnlich Gauß); (C) Fläche aus größter und mittlerer Kante (a, b) mit
+  a ∈ [L, U], die kleinste Kante c aus den Teilern von b², Primitivität mit g = ggT(a, b) wie im
+  Prototyp. C trennt Pakete ohne Fallunterscheidung, prüft aber mehr Flächen als nur gerade Paare.
 - Arbeitsname [CA]: Verfahren `divisor`, Namensraum `Divisor`, Suchweg `divisor/direct`;
   Glossar-Eintrag „Teilerverfahren“ mit dem Experiment.
 - Zunächst ohne Optionsachsen, Filter und Seitenpaartabelle; allgemeine Add-ons und Hooks wie bei
@@ -41,10 +46,9 @@ schneller.
 - Quadrattest ganzzahlig, Kanten bis `EulerCore.maximumEdge` ohne Überlauf.
 
 **Vorgehen.**
-1. Vorstudie im Prototyp: Paketmodus `--range L U` für die Fälle A und B. Für Fall B die
-   Teilerschranke auf w ∈ [L, U] einengen und die Kosten je Paketgröße bis 10⁸ messen. Danach
-   entscheidet [VI] zwischen Paarschleife mit enger Schranke und Partnern der ungeraden Kante
-   (Butler-Richtung).
+1. Vorstudie im Prototyp: Variante C mit Paketen umsetzen und bis 10⁸ gegen den Prototyp und
+   `gaussian/direct` messen (Gesamtzeit, Kosten je Paketgröße, Kandidaten und Quadrattests).
+   B1 und B2 nur messen, wenn C deutlich langsamer ist. Danach entscheidet [VI] über die Variante.
 2. Ausgangsstand auf `develop` committen, Branch `experiment/teilerverfahren`.
 3. Suchweg-Typ in `Core/Algorithms/Divisor/` mit `SearchPath`, Fähigkeiten und Eintrag in
    `SearchPaths.all`; `minEdge` als Schranke an alle drei Kanten.
